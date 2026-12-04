@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { preparePlaceHumanTargetGrid } from "../../../../../packages/motions/src/compose/internal/preparePlaceHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../../../../../packages/motions/src/internal/target-grid/preparePlaceHumanTargetGrid";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";

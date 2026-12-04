@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFingering } from "../../posture/internal/HumanFingering";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
+import { readHumanDigitBones } from "../../internal/hand-kinematics/readHumanDigitBones";
 import { prepareHumanHandVoiceTiming } from "./prepareHumanHandVoiceTiming";
 
 export namespace measureHumanHandVoice {

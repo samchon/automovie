@@ -24,7 +24,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

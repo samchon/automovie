@@ -1,26 +1,26 @@
 import type {
   IHumanFootOffsetBody,
-} from "../../../posture/internal/IHumanFootOffsetBody";
+} from "../../foot-support/IHumanFootOffsetBody";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
   prepareHumanRangeLimit,
 } from "../../reach-range/prepareHumanRangeLimit";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import {
   prepareHumanFootOffset,
-} from "../../../posture/internal/prepareHumanFootOffset";
+} from "../../jump/prepareHumanFootOffset";
 import {
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import { HumanFootRotation } from "../../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../../foot-support/HumanFootRotation";
 
 /*
  * A standing foot rolled onto its toes: the heel rises about the toes' joint,

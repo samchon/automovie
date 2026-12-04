@@ -11,14 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanFootHeadingPitch } from "../../posture/internal/IHumanFootHeadingPitch";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanArticulatedFootHeight } from "../../posture/internal/prepareHumanArticulatedFootHeight";
-import { prepareHumanFootHeight } from "../../posture/internal/prepareHumanFootHeight";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
+import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
+import { humanFootRoll } from "../foot-support/humanFootRoll";
+import { prepareHumanArticulatedFootHeight } from "../foot-support/prepareHumanArticulatedFootHeight";
+import { prepareHumanFootHeight } from "../foot-support/prepareHumanFootHeight";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootSwing } from "./IWalkFootSwing";
 import { type IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";

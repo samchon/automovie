@@ -12,19 +12,19 @@ import type {
 
 import {
   assembleHumanArmTarget,
-} from "../../compose/internal/assembleHumanArmTarget";
+} from "../../internal/arm-targeting/assembleHumanArmTarget";
 import { HumanHand } from "./HumanHand";
 import type {
   IHumanHandTargetPosture as IPosture,
-} from "./IHumanHandTargetPosture";
+} from "../../internal/hand-kinematics/IHumanHandTargetPosture";
 import {
   prepareAssembleHumanHandTarget,
-} from "./prepareAssembleHumanHandTarget";
-import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareAssembleHumanHandTarget";
+import { prepareHumanHandAlignment } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
-} from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareOrientedHumanHandTarget";
+import { preparePlaceHumanHandSurface } from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 
 /*
  * Prepare fixed body/hand/surface/shape/options for changing world places.

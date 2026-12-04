@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
 
-import { prepareHumanCustodyDemands } from "../../compose/internal/prepareHumanCustodyDemands";
+import { prepareHumanCustodyDemands } from "../prop-custody/prepareHumanCustodyDemands";
 
 import { admitPutDown } from "./admitPutDown";
 

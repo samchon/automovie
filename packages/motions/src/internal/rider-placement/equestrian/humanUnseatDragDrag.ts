@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
+import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
 import { HumanMountedFrame, prepareHumanMountedFrameContact } from "./HumanMountedFrame";
 import {
   HumanUnseatFlight,

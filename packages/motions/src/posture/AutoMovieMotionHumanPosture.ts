@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanPosture } from "./internal/prepareDisplayHumanPosture";
+import { prepareDisplayHumanPosture } from "../internal/body-kinematics/prepareDisplayHumanPosture";
 import { prepareHumanColliderDistanceBody } from "../internal/collider-distance/prepareHumanColliderDistanceBody";
 import { prepareHumanColliderPlacement } from "../internal/collider-placement/prepareHumanColliderPlacement";
 

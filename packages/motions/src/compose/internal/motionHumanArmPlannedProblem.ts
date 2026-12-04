@@ -13,13 +13,13 @@ import type {
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";
+import { HUMAN_ARM_PLANNED_STEP } from "../../internal/arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
-import type { IHumanArmPlannedProblemScope } from "./IHumanArmPlannedProblemScope";
+import type { IHumanArmPlannedProblemScope } from "../../internal/arm-pose-planning/IHumanArmPlannedProblemScope";
 import { humanArmRideGripped } from "./humanArmRideGripped";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
 import { prepareHumanArmRideRiding } from "./prepareHumanArmRideRiding";
 

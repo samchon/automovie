@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { prepareHumanApproachAction } from "./prepareHumanApproachAction";
-import { HUMAN_GAIT_ESCORT } from "../../compose/locomotion/HUMAN_GAIT_ESCORT";
+import { HUMAN_GAIT_ESCORT } from "../locomotion/HUMAN_GAIT_ESCORT";
 import { withHumanGaitPreset } from "./withHumanGaitPreset";
 
 /** Approach the person's left side and match their pace. */

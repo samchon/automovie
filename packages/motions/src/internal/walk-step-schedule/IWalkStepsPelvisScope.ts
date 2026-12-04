@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IRunStanceStance } from "../../compose/locomotion/IRunStanceStance";
+import type { IRunStanceStance } from "../locomotion/IRunStanceStance";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { WalkPace } from "./WalkPace";
 import type { WalkPath } from "../walk-footprints/WalkPath";

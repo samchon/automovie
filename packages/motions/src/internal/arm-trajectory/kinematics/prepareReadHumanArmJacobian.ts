@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { HUMAN_ARM_DIMENSIONS } from "../../../posture/internal/HUMAN_ARM_DIMENSIONS";
-import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
+import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
-import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
-import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
+import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import { prepareHumanArmJacobianColumns } from "./prepareHumanArmJacobianColumns";
 
 /**

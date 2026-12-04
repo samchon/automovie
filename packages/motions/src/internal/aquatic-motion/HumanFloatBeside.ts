@@ -25,16 +25,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /*
  * A posture turned rigidly about a world point: the pitch and the roll are

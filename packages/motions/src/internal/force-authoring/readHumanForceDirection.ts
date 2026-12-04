@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**
  * Read which way an impulse tips a body: to its front, back, left or right, by

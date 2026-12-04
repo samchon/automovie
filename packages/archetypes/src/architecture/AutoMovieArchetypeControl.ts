@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "./constants/ADA_RANGES";
+import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
 
 import {
   createControlArchetype,

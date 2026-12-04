@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IPoleVaultTakeoffFrame } from "./IPoleVaultTakeoffFrame";

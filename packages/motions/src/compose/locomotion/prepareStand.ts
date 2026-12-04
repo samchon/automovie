@@ -12,15 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { prepareHumanArmSwing } from "../../internal/arm-trajectory/swing/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
-import { STAND_NO_SWAY as NO_SWAY } from "./STAND_NO_SWAY";
-import { STAND_SIDES as SIDES } from "./STAND_SIDES";
-import { STAND_SWAY_FREQUENCY } from "./STAND_SWAY_FREQUENCY";
-import { preparePoseStand } from "./preparePoseStand";
+import { STAND_NO_SWAY as NO_SWAY } from "../../internal/locomotion/STAND_NO_SWAY";
+import { STAND_SIDES as SIDES } from "../../internal/locomotion/STAND_SIDES";
+import { STAND_SWAY_FREQUENCY } from "../../internal/locomotion/STAND_SWAY_FREQUENCY";
+import { preparePoseStand } from "../../internal/foot-support/preparePoseStand";
 import { prepareStandCarry } from "./prepareStandCarry";
-import { prepareStandClock } from "./prepareStandClock";
-import { prepareSwayStand } from "./prepareSwayStand";
+import { prepareStandClock } from "../../internal/foot-support/prepareStandClock";
+import { prepareSwayStand } from "../../internal/locomotion/prepareSwayStand";
 import { settleStand } from "./settleStand";
 
 /*

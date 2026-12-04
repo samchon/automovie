@@ -1,10 +1,10 @@
 import { measureHumanTouchReachDuration } from "./measureHumanTouchReachDuration";
 import type { IAutoMovieMotionClock, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
-import { prepareHumanTouchFormPeriod } from "../../compose/internal/prepareHumanTouchFormPeriod";
+import { HUMAN_TOUCH_FORM_FORMS } from "../touch-placement/HUMAN_TOUCH_FORM_FORMS";
+import { humanTimingSeconds } from "../human-reaction/balance/humanTimingSeconds";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
+import { prepareHumanTouchEffectorPoint } from "../touch-placement/prepareHumanTouchEffectorPoint";
+import { prepareHumanTouchFormPeriod } from "../touch-placement/prepareHumanTouchFormPeriod";
 import type { IHumanTouchClockPreparation } from "./IHumanTouchClockPreparation";
 import { prepareHumanTouchClockPhrase } from "./prepareHumanTouchClockPhrase";
 

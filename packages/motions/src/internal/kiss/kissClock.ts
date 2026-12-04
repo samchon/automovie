@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionMeeting,
   IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
-import { motionMeetingLocal } from "../../compose/internal/motionMeetingLocal";
+import { motionMeetingLocal } from "../meeting-contacts/motionMeetingLocal";
 
 /**
  * The fixed phrase both roles of a hand kiss share, with the same contact

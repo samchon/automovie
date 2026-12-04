@@ -7,9 +7,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGroundFrame } from "../../../law/internal/prepareHumanGroundFrame";
+import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
-import { refuseHumanMissing } from "../../../perform/internal/refuseHumanMissing";
+import { refuseHumanMissing } from "../refuseHumanMissing";
 import type { CarrierBones } from "../CarrierBones";
 import type { ContactEvent } from "./ContactEvent";
 import type { ContactPoint } from "./ContactPoint";

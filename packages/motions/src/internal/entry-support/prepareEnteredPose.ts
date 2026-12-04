@@ -11,7 +11,7 @@ import type {
 import {
   prepareBaseAstrideRide,
 } from "../../authoring/internal/prepareBaseAstrideRide";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";

@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import type { TrajectoryHumanLegsSeeded } from "../../internal/rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
 
 /*
  * The companion types of a sit's legs and hands' spans (`prepareSitHandSpans`).

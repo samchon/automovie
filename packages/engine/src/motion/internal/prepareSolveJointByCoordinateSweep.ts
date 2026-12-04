@@ -6,11 +6,11 @@ import type {
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { readNormalizedQuaternion } from "../../internal/rotation/readNormalizedQuaternion";
-import type { IJointProjectionClamp } from "./IJointProjectionClamp";
-import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
+import type { IJointProjectionClamp } from "../../internal/joint-projection/IJointProjectionClamp";
+import type { IJointProjectionEvaluation } from "../../internal/joint-projection/IJointProjectionEvaluation";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";
 import { prepareClinicalAxis } from "./prepareClinicalAxis";
-import { preparePairJointProjection } from "./preparePairJointProjection";
+import { preparePairJointProjection } from "../../internal/joint-projection/preparePairJointProjection";
 
 /*
  * A reader that projects one target by refining a clinical coordinate at a time, for a

@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
 import type { IWalkStepFootInherited } from "./IWalkStepFootInherited";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
 
 /**

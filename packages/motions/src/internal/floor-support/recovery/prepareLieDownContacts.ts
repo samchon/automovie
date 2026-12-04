@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanMaterialContactFloor,
-} from "../../../posture/internal/prepareHumanMaterialContactFloor";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
+} from "../../material-contact/posture/prepareHumanMaterialContactFloor";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 
 /*
  * The lie's base window from the settled instant: the seat bearing for a seated

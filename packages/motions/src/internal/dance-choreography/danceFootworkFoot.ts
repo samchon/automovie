@@ -13,14 +13,14 @@ import {
 } from "@automovie/engine";
 
 import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
-import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
+import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
+import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanToesOnFloorRow } from "../foot-support/prepareHumanToesOnFloorRow";
 
 /**
  * One foot's trajectory through its keys.

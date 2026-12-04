@@ -2,7 +2,7 @@ import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engin
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCatchObject, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";

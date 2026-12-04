@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanAheadDemands } from "../../../../../packages/motions/src/perform/internal/prepareHumanAheadDemands";
-import { readHumanAheadCut } from "../../../../../packages/motions/src/perform/internal/readHumanAheadCut";
+import { prepareHumanAheadDemands } from "../../../../../packages/motions/src/internal/action-placement/prepareHumanAheadDemands";
+import { readHumanAheadCut } from "../../../../../packages/motions/src/internal/action-placement/readHumanAheadCut";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**

@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmConnect } from "../../posture/internal/HumanArmConnect";
-import { turnOver } from "./turnOver";
+import { turnOver } from "../../internal/floor/turnOver";
 
 /*
  * Sleep with seeded position changes: over a long lie, the lying performer

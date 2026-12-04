@@ -6,9 +6,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
 import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";

@@ -19,11 +19,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
-import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanElbowPole } from "../body-kinematics/prepareHumanElbowPole";
+import { contactWindowSocket } from "../law/contactWindowSocket";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

@@ -9,7 +9,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * Prepare the optional waltz box's common clock, turning placements and

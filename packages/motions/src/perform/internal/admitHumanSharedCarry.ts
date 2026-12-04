@@ -16,8 +16,8 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
-import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
-import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
+import { prepareReadHumanGrips } from "../../internal/human-contact-windows/prepareReadHumanGrips";
+import { refuseHumanSharedCarry } from "../../internal/assisted-transitions/refuseHumanSharedCarry";
 
 /*
  * Admit every declared shared carry against the realized segments and their

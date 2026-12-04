@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 
 /*
  * A stepping foot pointed in the air: its toes turned down by `POINT` degrees

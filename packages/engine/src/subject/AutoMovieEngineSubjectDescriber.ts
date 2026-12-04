@@ -17,8 +17,8 @@ import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePopulationRuntime } from "../populationRuntime/AutoMovieEnginePopulationRuntime";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSubjects } from "./AutoMovieEngineSubjects";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
+import { subjectMaterials } from "../internal/subject-geometry/subjectMaterials";
+import { subjectPlacedBounds } from "../internal/subject-geometry/subjectPlacedBounds";
 
 /**
  * Describes the subjects of one compiled shot artifact, sharing every index and

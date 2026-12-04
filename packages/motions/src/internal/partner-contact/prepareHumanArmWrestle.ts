@@ -18,23 +18,23 @@ import type {
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
-import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
+import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../arm-joint-tracks/IHumanArmJointTrajectoryInput";
+import { humanBaseUnder } from "./humanBaseUnder";
+import { humanTimingTransport } from "./humanTimingTransport";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/prepareHumanArmJointTrajectoryCarrier";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { prepareHumanTrunkPoseTurned } from "../trunk-pose/prepareHumanTrunkPoseTurned";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactSite } from "../material-contact/geometry/IHumanMaterialContactSite";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareHumanMaterialContact } from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactPosture } from "../material-contact/posture/prepareHumanMaterialContactPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { ARM_WRESTLE_GAP } from "./ARM_WRESTLE_GAP";

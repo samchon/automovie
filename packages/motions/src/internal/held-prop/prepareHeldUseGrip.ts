@@ -18,8 +18,8 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
 import { prepareGraspUse } from "../grasp/prepareGraspUse";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";

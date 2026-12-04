@@ -11,7 +11,7 @@ import {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanFollow } from "../action-preparation/prepareHumanFollow";
-import { humanInfluenceKeys } from "../../authoring/internal/humanInfluenceKeys";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 
 /** Admit the swinging chain and prepare its driven joint tracks. */
 export function prepareHumanSecondaryFollow<Instant extends string>(

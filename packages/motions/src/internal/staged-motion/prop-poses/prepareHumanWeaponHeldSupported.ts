@@ -12,7 +12,7 @@ import type {
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../../../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanWeaponHeldRise } from "./humanWeaponHeldRise";

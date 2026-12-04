@@ -16,23 +16,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanGraspReachStanding } from "../../internal/grasp/prepareHumanGraspReachStanding";
+import { prepareHumanGraspSearch } from "../../internal/body-kinematics/prepareHumanGraspSearch";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanClasp } from "./HumanClasp";
 import { HumanClaspClearance } from "./HumanClaspClearance";
-import { humanMeetingClaspForward } from "./humanMeetingClaspForward";
+import { humanMeetingClaspForward } from "../../internal/meeting-contacts/humanMeetingClaspForward";
 
 /**
  * Pick both palm turns at one fixed contact, keeping the pump reachable.

@@ -24,7 +24,7 @@ import { prepareHumanArmTargetSurfaceGoal } from "../../compose/internal/prepare
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import { palmSagitta } from "./palmSagitta";
 import { prepareHandReach } from "./prepareHandReach";
 

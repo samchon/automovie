@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MEETING_KINDS } from "./HUMAN_MEETING_KINDS";
-import { motionHumanMeetingKind } from "../../compose/internal/motionHumanMeetingKind";
+import { motionHumanMeetingKind } from "./motionHumanMeetingKind";
 import {
   prepareHumanMeetingTabletop,
 } from "../../authoring/internal/prepareHumanMeetingTabletop";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanMeetingUpRotation } from "./prepareHumanMeetingUpRotation";
 import { prepareHumanMeetingClaspRotation } from "./prepareHumanMeetingClaspRotation";
 

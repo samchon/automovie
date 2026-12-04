@@ -33,9 +33,9 @@ import { SKATEBOARD_ABSORB_DROP } from "./SKATEBOARD_ABSORB_DROP";
 import { SKATEBOARD_PUSH_DROP } from "./SKATEBOARD_PUSH_DROP";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 
 /**

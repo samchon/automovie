@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
+import { clearHumanLimbGoal } from "../../internal/limb-chain-placement/clearHumanLimbGoal";
 import {
   clearHumanLimbGoalExternal,
-} from "../../posture/internal/clearHumanLimbGoalExternal";
-import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
+} from "../../internal/limb-chain-placement/clearHumanLimbGoalExternal";
+import type { IMotionHumanArmBaseArm } from "../../internal/arm-motion-phrases/IMotionHumanArmBaseArm";
 
 /*
  * What the arms are read against at an instant: the pose with the planned

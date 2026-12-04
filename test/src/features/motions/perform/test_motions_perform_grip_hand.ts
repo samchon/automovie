@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_CHANNEL_ORDER } from "../../../../../packages/motions/src/compose/internal/HUMAN_CHANNEL_ORDER";
+import { HUMAN_CHANNEL_ORDER } from "../../../../../packages/motions/src/internal/action-channels/HUMAN_CHANNEL_ORDER";
 import {
   prepareHumanPerformanceBones,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";

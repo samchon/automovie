@@ -26,21 +26,21 @@ import type {
 
 import type {
   ISupportTrajectoryTrajectory,
-} from "../../compose/locomotion/ISupportTrajectoryTrajectory";
-import { planSupport } from "../../compose/locomotion/planSupport";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+} from "../../internal/support-contacts/ISupportTrajectoryTrajectory";
+import { planSupport } from "../../internal/support-contacts/planSupport";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { PlanNamedVaultData } from "./PlanNamedVaultData";
 import { crossingSurface } from "./crossingSurface";
 import { prepareCrossingClearance } from "./prepareCrossingClearance";
 import { prepareVaultArmFrames } from "./prepareVaultArmFrames";
-import { stepVaultSupport } from "./stepVaultSupport";
+import { stepVaultSupport } from "../../internal/terrain/stepVaultSupport";
 
 /*
  * Cross a raised fixed top with one palm and the opposite foot bearing on it:

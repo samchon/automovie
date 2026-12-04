@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanStrikingBlade,
 } from "@automovie/interface";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePrecisionStrokePeak } from "../precision-strokes/preparePrecisionStrokePeak";
 
 /** Read the traced arm trajectory, or preserve the fitted plan when a second hand supports the stage prop. */

@@ -14,7 +14,7 @@ import type {
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorLocal } from "../touch-placement/prepareHumanTouchEffectorLocal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 
 /**
  * Fit the requested hand and grounded stance. A bare fingertip may roll from

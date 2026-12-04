@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPlayground,
 } from "@automovie/interface";
-import { HumanSeesawRide } from "../../../carrier/internal/HumanSeesawRide";
+import { HumanSeesawRide } from "../../carrier-rotation/HumanSeesawRide";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

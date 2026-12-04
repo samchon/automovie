@@ -10,8 +10,8 @@ import type {
   IAdmittedHumanArmTrajectory,
 } from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmBase } from "./IHumanArmBase";
-import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
+import { mirrorHumanArmRefusal } from "../../internal/bone-symmetry/mirrorHumanArmRefusal";
 import { planHumanArmTrajectory } from "../../internal/arm-trajectory/solver/planHumanArmTrajectory";
 
 /*

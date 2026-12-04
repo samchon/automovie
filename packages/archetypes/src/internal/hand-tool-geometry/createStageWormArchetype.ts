@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { FIELD_IMPLEMENTS } from "../../props/constants/FIELD_IMPLEMENTS";
+import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
 import { type IParams, prepare } from "./LongImplementDraw";
 

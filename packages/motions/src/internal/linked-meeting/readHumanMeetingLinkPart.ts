@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanMeetingLink,
-} from "../../authoring/internal/prepareHumanMeetingLink";
+} from "../meeting-contacts/prepareHumanMeetingLink";
 
 /** Admit a prepared link or fit the requested partner hold. */
 export function readHumanMeetingLinkPart<Instant extends string>(

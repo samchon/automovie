@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { RUN_INTERRUPTS } from "../../compose/locomotion/RUN_INTERRUPTS";
-import { RUN_YIELDS } from "../../compose/locomotion/RUN_YIELDS";
+import { RUN_INTERRUPTS } from "../locomotion/RUN_INTERRUPTS";
+import { RUN_YIELDS } from "../locomotion/RUN_YIELDS";
 
 /** Prepare running footfalls and the legal end and in-travel cuts. */
 export function prepareHumanRunAction(

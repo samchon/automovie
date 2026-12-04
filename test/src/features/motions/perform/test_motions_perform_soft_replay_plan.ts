@@ -20,7 +20,7 @@ import {
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import {
   solveHumanPerformanceSoft,
-} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
+} from "../../../../../packages/motions/src/internal/soft-prop-boundary/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { softPanel } from "../../internal/softPanel";
 import { vclose } from "../../internal/vclose";

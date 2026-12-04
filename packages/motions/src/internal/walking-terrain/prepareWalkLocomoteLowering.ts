@@ -3,8 +3,8 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import {
   prepareHumanSampledTracks,
 } from "../posture-curves/sampling/prepareHumanSampledTracks";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLocomoteSwingsSwing";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { walkLocomoteLoweringMarks } from "./walkLocomoteLoweringMarks";
 import { walkLocomoteLoweringPitchTolerance } from "./walkLocomoteLoweringPitchTolerance";

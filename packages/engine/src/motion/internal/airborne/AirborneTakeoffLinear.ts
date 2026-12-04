@@ -13,7 +13,7 @@ import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovie
 import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
 import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
-import { airborneInstantFactor } from "./airborneInstantFactor";
+import { airborneInstantFactor } from "../../../internal/airborne-motion/airborneInstantFactor";
 
 /*
  * The linearized shooting relation `angle = turning L - lagging` in the

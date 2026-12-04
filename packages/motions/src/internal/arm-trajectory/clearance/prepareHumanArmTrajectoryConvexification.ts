@@ -40,7 +40,7 @@ import type {
   IHumanArmTrajectoryJacobiansMotion,
 } from "../solver/IHumanArmTrajectoryJacobiansMotion";
 import type { IHumanArmTrajectorySmooth } from "../solver/IHumanArmTrajectorySmooth";
-import { humanContactFreedomResidual } from "../../../posture/internal/humanContactFreedomResidual";
+import { humanContactFreedomResidual } from "../../contact-freedom/humanContactFreedomResidual";
 import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
 import { prepareHumanArmSmoothGradient } from "../solver/prepareHumanArmSmoothGradient";
 import { prepareHumanArmSweepEnds } from "../../../posture/internal/prepareHumanArmSweepEnds";
@@ -49,7 +49,7 @@ import { prepareHumanArmTrajectoryLimitRows } from "../solver/prepareHumanArmTra
 import { prepareHumanArmTrajectoryRanges } from "../solver/prepareHumanArmTrajectoryRanges";
 import {
   prepareReadHumanArmTravelStep,
-} from "../../../posture/internal/prepareReadHumanArmTravelStep";
+} from "../prepareReadHumanArmTravelStep";
 import { readHumanArmTravelBack } from "../timing/readHumanArmTravelBack";
 import type { IHumanArmTrajectoryConvexProblem } from "./IHumanArmTrajectoryConvexProblem";
 

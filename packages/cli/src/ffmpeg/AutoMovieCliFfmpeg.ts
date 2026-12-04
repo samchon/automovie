@@ -1,4 +1,4 @@
-import type { IAutoMovieFfmpegSources } from "./IAutoMovieFfmpegSources";
+import type { IAutoMovieFfmpegSources } from "../internal/ffmpeg/IAutoMovieFfmpegSources";
 import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 

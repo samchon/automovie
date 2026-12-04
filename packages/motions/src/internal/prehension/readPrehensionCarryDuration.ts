@@ -1,4 +1,4 @@
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 
 /*
  * Peak wrist speed while an object is carried in the hand, metres per second;

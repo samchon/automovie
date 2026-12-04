@@ -7,8 +7,8 @@ import type {
 
 import {
   prepareReadPreparedRotation,
-} from "../../perform/internal/prepareReadPreparedRotation";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+} from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 
 /** Extend the toes by the swing's heel rise about the toe joint. */

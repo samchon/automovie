@@ -23,30 +23,30 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareSwungArms } from "../../carrier/internal/prepareSwungArms";
 import type {
   IHumanFramePrepared,
-} from "../../posture/internal/IHumanFramePrepared";
+} from "./IHumanFramePrepared";
 import {
   humanPostureHeading,
-} from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+} from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import {
   prepareHumanFootOffset,
-} from "../../posture/internal/prepareHumanFootOffset";
+} from "../jump/prepareHumanFootOffset";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import {
   prepareLowerHumanPosture,
-} from "../../posture/internal/prepareLowerHumanPosture";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+} from "../body-kinematics/prepareLowerHumanPosture";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 import {
   prepareHumanTrunkPoseIncline,
 } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import {
   prepareHumanTrunkPosePivot,
-} from "../../compose/internal/prepareHumanTrunkPosePivot";
+} from "../trunk-pose/prepareHumanTrunkPosePivot";
 import type { IStandFootprints } from "../foot-support/IStandFootprints";
-import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
-import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { WALK_LEAN } from "../locomotion/WALK_LEAN";
+import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import { standFootprints } from "../foot-support/standFootprints";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";

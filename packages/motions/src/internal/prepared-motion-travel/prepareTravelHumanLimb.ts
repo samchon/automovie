@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanLimbTravel } from "./IHumanLimbTravel";
 import type { IHumanTravel } from "./IHumanTravel";

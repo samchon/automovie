@@ -34,9 +34,9 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { listResolvedBones } from "../prop-interception/listResolvedBones";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { readHumanArmObstacleBones } from "../arm-clearance/obstacles/readHumanArmObstacleBones";
 import type { IHumanBendChain } from "./IHumanBendChain";

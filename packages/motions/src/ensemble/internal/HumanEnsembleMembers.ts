@@ -11,8 +11,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
-import { HUMAN_ENSEMBLE_PRESETS } from "./HUMAN_ENSEMBLE_PRESETS";
+import { HUMAN_ATTRIBUTE_EFFECTS } from "../../internal/ensemble/HUMAN_ATTRIBUTE_EFFECTS";
+import { HUMAN_ENSEMBLE_PRESETS } from "../../internal/ensemble/HUMAN_ENSEMBLE_PRESETS";
 import { HumanAttribute } from "./HumanAttribute";
 import { HumanFormation } from "./HumanFormation";
 

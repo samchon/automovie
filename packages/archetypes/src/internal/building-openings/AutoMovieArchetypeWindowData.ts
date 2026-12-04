@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
-import { ADA_RANGES } from "../../architecture/constants/ADA_RANGES";
+import { ADA_RANGES } from "../building-access/ADA_RANGES";
 
 /*
  * Window sizes, for which no standard was read.

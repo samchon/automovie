@@ -21,12 +21,12 @@ import {
   AutoMovieEngineBoneIndex,
 } from "@automovie/engine";
 
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanElbowPole } from "../../compose/internal/prepareHumanElbowPole";
+import { prepareHumanElbowPole } from "../body-kinematics/prepareHumanElbowPole";
 
 /**
  * A workout's writer whose fists are hung on two grips, as still rings are hung

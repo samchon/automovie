@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
-import { admitPhysicalPlaybackMetadata } from "./internal/admitPhysicalPlaybackMetadata";
-import { encodePhysicalPlayback } from "./internal/encodePhysicalPlayback";
+import { admitPhysicalPlaybackMetadata } from "../internal/physical-playback/admitPhysicalPlaybackMetadata";
+import { encodePhysicalPlayback } from "../internal/physical-playback/encodePhysicalPlayback";
 import { prepareCompletedPhysicalPlaybackBreaks } from "../internal/physical-playback/prepareCompletedPhysicalPlaybackBreaks";
 import { preparePhysicalPlaybackSegment } from "../internal/physical-playback/preparePhysicalPlaybackSegment";
 import { readPhysicalPlaybackStep } from "../internal/physical-playback/readPhysicalPlaybackStep";
-import { decodePhysicalPlayback } from "./internal/playback/decodePhysicalPlayback";
+import { decodePhysicalPlayback } from "../internal/physical-playback/decodePhysicalPlayback";
 import { prepareCompletedPhysicalOwnership } from "../internal/physical-playback/prepareCompletedPhysicalOwnership";
 
 /**

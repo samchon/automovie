@@ -9,8 +9,8 @@ import {
 } from "../posture-curves/sampling/prepareHumanSampledTracks";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
-} from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { walkLegDorsal } from "../../compose/locomotion/walkLegDorsal";
+} from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { walkLegDorsal } from "../locomotion/walkLegDorsal";
 import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
 import type { IClimbStairsToesFrame } from "./IClimbStairsToesFrame";

@@ -11,7 +11,7 @@ import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKi
 import type { prepareChainFit } from "./prepareChainFit";
 import { prepareFitChainBend } from "./prepareFitChainBend";
 import { prepareOrientChainBend } from "./prepareOrientChainBend";
-import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
+import { prepareSeedChainTwist } from "../../internal/motion-chain/prepareSeedChainTwist";
 
 /*
  * A reader that fits a reachable two-bone chain to a model-frame target under the rig's

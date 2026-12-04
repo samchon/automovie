@@ -21,24 +21,24 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanPlacedGirdle } from "../../compose/internal/humanPlacedGirdle";
+import { humanPlacedGirdle } from "../../internal/body-placement/humanPlacedGirdle";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../../internal/staged-motion/partner-sequences/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { placeHumanLeg } from "../../internal/limb-chain-placement/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanLegPhraseBetween } from "../../internal/leg-placement/prepareHumanLegPhraseBetween";
-import { prepareHumanPlacedPitch } from "../../compose/internal/prepareHumanPlacedPitch";
-import { prepareHumanPlacedRoot } from "../../compose/internal/prepareHumanPlacedRoot";
+import { prepareHumanPlacedPitch } from "../../internal/body-placement/prepareHumanPlacedPitch";
+import { prepareHumanPlacedRoot } from "../../internal/body-placement/prepareHumanPlacedRoot";
 import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 
 /*
  * A handstand kicked up from standing, held and stepped down.

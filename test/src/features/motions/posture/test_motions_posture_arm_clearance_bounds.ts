@@ -16,13 +16,13 @@ import {
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSweepEnds";
 import {
   prepareHumanArmSweepGradient,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSweepGradient";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSweepGradient";
 import {
   prepareHumanArmTrajectoryClusters,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryClusters";
 import {
   prepareReachesHumanArmCluster,
-} from "../../../../../packages/motions/src/posture/internal/prepareReachesHumanArmCluster";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareReachesHumanArmCluster";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
 

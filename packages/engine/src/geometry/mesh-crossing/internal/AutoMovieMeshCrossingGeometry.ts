@@ -1,8 +1,8 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
-import type { IAutoMovieMeshCrossingSnapshot } from "./IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import type { IAutoMovieMeshCrossingSnapshot } from "../../../internal/mesh-crossing/IAutoMovieMeshCrossingSnapshot";
+import type { IAutoMovieMeshCrossingTriangle } from "../../../internal/mesh-crossing/IAutoMovieMeshCrossingTriangle";
 
 /*
  * Internal geometry ownership for immutable crossing snapshots and refits. The

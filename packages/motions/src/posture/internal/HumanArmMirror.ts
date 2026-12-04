@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanArmBase } from "./IHumanArmBase";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
 
 /*
  * The mirror image across the world's x = 0 plane of what an arm is read

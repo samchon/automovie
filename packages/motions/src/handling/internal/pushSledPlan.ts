@@ -26,30 +26,30 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { HumanArmJointTrajectoryReader } from "../../compose/internal/HumanArmJointTrajectoryReader";
-import type { IHumanArmJointTrajectoryCarrier } from "../../compose/internal/IHumanArmJointTrajectoryCarrier";
-import type { IHumanArmJointTrajectoryInput } from "../../compose/internal/IHumanArmJointTrajectoryInput";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../compose/internal/prepareHumanArmJointTrajectoryCarrier";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../internal/arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import type { HumanArmJointTrajectoryReader } from "../../internal/arm-joint-tracks/HumanArmJointTrajectoryReader";
+import type { IHumanArmJointTrajectoryCarrier } from "../../internal/arm-joint-tracks/IHumanArmJointTrajectoryCarrier";
+import type { IHumanArmJointTrajectoryInput } from "../../internal/arm-joint-tracks/IHumanArmJointTrajectoryInput";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../internal/arm-joint-tracks/prepareHumanArmJointTrajectoryCarrier";
 import { prepareHumanTrunkPoseSunk } from "../../internal/trunk-pose/prepareHumanTrunkPoseSunk";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { planStand } from "../../compose/locomotion/planStand";
-import { planWalk } from "../../compose/locomotion/planWalk";
-import { walkDelayed } from "../../compose/locomotion/walkDelayed";
+import { prepareResolveHumanTrunk } from "../../internal/trunk-pose/prepareResolveHumanTrunk";
+import { planStand } from "../../internal/locomotion/planStand";
+import { planWalk } from "../../internal/gait-admission/planWalk";
+import { walkDelayed } from "../../internal/locomotion/walkDelayed";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_CHEST } from "../../internal/body-kinematics/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
+import { humanFreedomChoiceChosen } from "../../internal/contact-freedom/humanFreedomChoiceChosen";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanSampledTrajectory } from "../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";

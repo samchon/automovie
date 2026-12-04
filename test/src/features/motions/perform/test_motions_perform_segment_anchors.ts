@@ -21,11 +21,11 @@ import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/i
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   preparePosedHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/preparePosedHumanFrame";
 import { settleHumanSegments } from "../../../../../packages/motions/src/perform/internal/settleHumanSegments";
 import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
-import { prepareHumanLimbReference } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbReference";
-import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/posture/internal/prepareReadHumanLimbSeed";
+import { prepareHumanLimbReference } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/internal/body-kinematics/prepareReadHumanLimbSeed";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";

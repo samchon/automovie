@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionProfile,
 } from "@automovie/interface";
 
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStateCurve } from "../prepared-tracks/prepareHumanStateCurve";
 
 /*

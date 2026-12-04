@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareAlignHumanHandSurface } from "../../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import type { IHumanPoloHandHand } from "./IHumanPoloHandHand";
 import type { IHumanPoloHandPlane } from "./IHumanPoloHandPlane";
 import type { IHumanPoloHandStation } from "./IHumanPoloHandStation";

@@ -20,17 +20,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanCustodyGrip } from "../../internal/prop-custody/humanCustodyGrip";
+import { humanHeldHold } from "../../internal/held-prop/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { holdInfantBasis } from "../../tasks/internal/holdInfantBasis";
+import { holdInfantBasis } from "../../internal/tasks/holdInfantBasis";
 import { prepareHoldInfantCrook } from "../../tasks/internal/prepareHoldInfantCrook";
 
 /**

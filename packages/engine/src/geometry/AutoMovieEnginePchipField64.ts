@@ -1,7 +1,7 @@
 import { AutoMovieEnginePchip64 } from "./AutoMovieEnginePchip64";
-import { evaluatePchipPowers } from "./curve/internal/evaluatePchipPowers";
-import { readPchipWidths } from "./curve/internal/readPchipWidths";
-import { resolvePchipPowers } from "./curve/internal/resolvePchipPowers";
+import { evaluatePchipPowers } from "../internal/curve-interpolation/evaluatePchipPowers";
+import { readPchipWidths } from "../internal/curve-interpolation/readPchipWidths";
+import { resolvePchipPowers } from "../internal/curve-interpolation/resolvePchipPowers";
 
 /**
  * Componentwise Fritsch–Butland interpolation in one caller-defined coordinate

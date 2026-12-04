@@ -19,18 +19,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import type { IPrepareHumanFloorRestRest } from "../../../posture/internal/IPrepareHumanFloorRestRest";
-import type { IPrepareHumanPostureTrajectoryKnot } from "../../../posture/internal/IPrepareHumanPostureTrajectoryKnot";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHumanFloorRest } from "../../../posture/internal/prepareHumanFloorRest";
-import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanPostureTrajectory } from "../../../posture/internal/prepareHumanPostureTrajectory";
-import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
+import type { IPrepareHumanFloorRestRest } from "../IPrepareHumanFloorRestRest";
+import type { IPrepareHumanPostureTrajectoryKnot } from "../../posture-curves/IPrepareHumanPostureTrajectoryKnot";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRest";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
+import { prepareHumanPostureTrajectory } from "../../posture-curves/prepareHumanPostureTrajectory";
+import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
-import type { IMotionIntervalPrepared } from "../../../compose/internal/IMotionIntervalPrepared";
-import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
-import { standEntry } from "../../../compose/locomotion/standEntry";
+import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../kneeling/prepareMotionClock";
+import { standEntry } from "../../locomotion/standEntry";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareFloorArmClearance } from "../prepareFloorArmClearance";
 import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";

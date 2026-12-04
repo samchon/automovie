@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 
-import { APPLIANCE_BANDS } from "../../architecture/constants/APPLIANCE_BANDS";
+import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 
 import { washingMachine } from "./ApplianceConstruction";
 

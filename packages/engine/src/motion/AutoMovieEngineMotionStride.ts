@@ -14,7 +14,7 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
-import { findStrideFoothold } from "./internal/findStrideFoothold";
+import { findStrideFoothold } from "../internal/motion-stance/findStrideFoothold";
 import { spatialFrame } from "./internal/spatial/spatialFrame";
 
 /**

@@ -21,20 +21,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
+import { humanHeldGrip } from "../../internal/held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../internal/held-prop/humanHeldHold";
+import { motionClockPhrase } from "../../internal/staged-motion/partner-sequences/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
+import { prepareHumanHeldPoint } from "../../internal/held-prop/prepareHumanHeldPoint";
+import { trajectoryArmAtPace } from "../../internal/arm-trajectory/trajectoryArmAtPace";
 import { prepareDanceBeats } from "../../internal/dance-choreography/prepareDanceBeats";
 import { requireHeldStrokeReach } from "../../internal/held-stroke/requireHeldStrokeReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { ConductData } from "./ConductData";
 import { conductFigure } from "./conductFigure";
-import { conductTip } from "./conductTip";
+import { conductTip } from "../../internal/music/conductTip";
 
 /*
  * Beat time with a held baton. Register as `conduct`.

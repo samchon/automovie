@@ -15,12 +15,12 @@ import type {
   IAutoMovieVector3,
   IAutoMovieMotionHumanGrasp,
 } from "@automovie/interface";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanTouchArmReference } from "../touch-placement/prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidLaid } from "../touch-placement/prepareHumanTouchLaidLaid";
 import { prepareHumanTouchLaidSettled } from "../touch-placement/prepareHumanTouchLaidSettled";
-import { touchPrimitive } from "../../compose/internal/touchPrimitive";
+import { touchPrimitive } from "../touch-placement/touchPrimitive";
 import type { IHumanTouchHandPreparation } from "./IHumanTouchHandPreparation";
 
 /**

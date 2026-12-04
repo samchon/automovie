@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import { seated } from "./seated";
 
 /*

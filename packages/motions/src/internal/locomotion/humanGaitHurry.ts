@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { HUMAN_GAIT_HURRY } from "../../compose/locomotion/HUMAN_GAIT_HURRY";
+import { HUMAN_GAIT_HURRY } from "./HUMAN_GAIT_HURRY";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { walk } from "./walk";
 

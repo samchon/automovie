@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineCamera } from "../AutoMovieEngineCamera";
 import { AutoMovieEngineCameraClearance } from "../AutoMovieEngineCameraClearance";
 import { AutoMovieEngineProjection } from "../AutoMovieEngineProjection";
-import { projectFrustumBox } from "./projectFrustumBox";
+import { projectFrustumBox } from "../../internal/camera-projection/projectFrustumBox";
 
 /*
  * Grade the live camera at one shot-local second against the contract's

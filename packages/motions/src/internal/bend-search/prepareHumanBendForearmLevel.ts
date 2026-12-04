@@ -4,7 +4,7 @@ import type { IHumanBendChain } from "./IHumanBendChain";
 import type {
   IHumanBendSearchCandidate,
 } from "./IHumanBendSearchCandidate";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanBendFixed as IFixed } from "./IHumanBendFixed";
 import type { IHumanBendMoment as IMoment } from "./IHumanBendMoment";
 import {

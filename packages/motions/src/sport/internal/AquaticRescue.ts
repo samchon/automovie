@@ -22,17 +22,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticRescueBounds } from "./AquaticRescueBounds";
 

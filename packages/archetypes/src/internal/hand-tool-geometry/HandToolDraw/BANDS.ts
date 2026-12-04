@@ -1,5 +1,5 @@
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
-import { TOOL_BANDS } from "../../../props/constants/TOOL_BANDS";
+import { TOOL_BANDS } from "../TOOL_BANDS";
 
 import type { Kind } from "./Kind";
 import type { Dimension } from "./Dimension";

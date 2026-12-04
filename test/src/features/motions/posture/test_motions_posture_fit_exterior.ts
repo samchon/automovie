@@ -15,12 +15,12 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
-import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
-import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorMiss";
-import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorPrepare";
+import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/internal/body-fit/exterior/HumanFitExteriorReader";
+import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/internal/body-fit/exterior/IHumanFitExteriorPair";
+import { humanFitExteriorMiss } from "../../../../../packages/motions/src/internal/body-fit/exterior/humanFitExteriorMiss";
+import { humanFitExteriorPrepare } from "../../../../../packages/motions/src/internal/body-fit/exterior/humanFitExteriorPrepare";
 import { prepareHumanBodyFitFit } from "../../../../../packages/motions/src/internal/body-fit/prepareHumanBodyFitFit";
-import { prepareHumanFitExteriorRow } from "../../../../../packages/motions/src/posture/internal/prepareHumanFitExteriorRow";
+import { prepareHumanFitExteriorRow } from "../../../../../packages/motions/src/internal/body-fit/exterior/prepareHumanFitExteriorRow";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

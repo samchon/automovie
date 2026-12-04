@@ -13,11 +13,11 @@ import {
 } from "../../../../../packages/motions/src/internal/object-articulation/readProvisionalHumanObjectTravel";
 import {
   beginHumanTether,
-} from "../../../../../packages/motions/src/perform/internal/beginHumanTether";
+} from "../../../../../packages/motions/src/internal/tethered-props/beginHumanTether";
 import { composeHumanPerson } from "../../../../../packages/motions/src/internal/frame-composition/composeHumanPerson";
 import {
   prepareFindSettledHumanSegment,
-} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
+} from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "./standingPerformanceState";
 
 /**

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import type { IHumanSimulationMember } from "../../internal/simulation-playback/IHumanSimulationMember";
 
 /*
  * The world box a simulated window's bodies can reach: every segment origin

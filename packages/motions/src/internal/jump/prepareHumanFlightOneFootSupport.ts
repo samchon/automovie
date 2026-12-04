@@ -1,19 +1,19 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareJumpPath } from "./prepareJumpPath";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { HUMAN_FOOT_ROTATION_PITCH } from "../foot-support/HUMAN_FOOT_ROTATION_PITCH";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareHumanFlightIncoming } from "../../authoring/internal/prepareHumanFlightIncoming";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanFlightIncoming } from "../airborne-motion/prepareHumanFlightIncoming";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 
 /** Prepare a single displayed support through absorption or ball-pivot push. */

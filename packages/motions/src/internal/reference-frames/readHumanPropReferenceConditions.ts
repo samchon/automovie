@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
 } from "@automovie/interface";
-import { portableHumanPropSphere } from "../../authoring/internal/portableHumanPropSphere";
+import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Check the named prop's sites, holding and travel limits at the action second. */

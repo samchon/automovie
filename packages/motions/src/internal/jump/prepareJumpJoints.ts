@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { STAND_ELBOW } from "../../compose/locomotion/STAND_ELBOW";
-import { standAbduction } from "../../compose/locomotion/standAbduction";
+import { STAND_ELBOW } from "./STAND_ELBOW";
+import { standAbduction } from "../locomotion/standAbduction";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
 
 /*

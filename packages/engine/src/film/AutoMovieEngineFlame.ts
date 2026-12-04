@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineRandom } from "../random/AutoMovieEngineRandom";
-import { appendFlamesArtifact } from "../validation/internal/appendFlamesArtifact";
+import { appendFlamesArtifact } from "../internal/shot-artifacts/appendFlamesArtifact";
 
 /** Public operations for Auto Movie Engine Flame. */
 export namespace AutoMovieEngineFlame {

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsScaled } from "./prepareHumanBodyFitRowsScaled";
-import { prepareHumanJacobianVelocityY } from "../../posture/internal/prepareHumanJacobianVelocityY";
+import { prepareHumanJacobianVelocityY } from "../arm-trajectory/kinematics/prepareHumanJacobianVelocityY";
 
 /**
  * Read a support candidate's vertical derivative.

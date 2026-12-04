@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import type { IHumanTouchPresentation } from "./IHumanTouchPresentation";
 
 /**

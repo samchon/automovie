@@ -12,8 +12,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { humanLimbReads } from "../../posture/internal/humanLimbReads";
-import { humanSettledJoints } from "../../posture/internal/humanSettledJoints";
+import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
+import { humanSettledJoints } from "./humanSettledJoints";
 import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 
 /** Clamp selected joints on the original rig and rebuild its bound readers. */

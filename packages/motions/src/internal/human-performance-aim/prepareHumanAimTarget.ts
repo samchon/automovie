@@ -33,7 +33,7 @@ import {
   prepareHumanPerformanceWhen,
 } from "../human-performance-reading/prepareHumanPerformanceWhen";
 import { findHumanProp } from "../action-placement";
-import { refuseHumanMissing } from "../../perform/internal/refuseHumanMissing";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type { HumanAimReader } from "./HumanAimReader";
 
 /*

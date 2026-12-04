@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
-import { WALK_REACH_EXTENSION } from "../../../compose/locomotion/WALK_REACH_EXTENSION";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanTimingSeconds } from "./humanTimingSeconds";
+import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";

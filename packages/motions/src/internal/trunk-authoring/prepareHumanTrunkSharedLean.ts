@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import { prepareHumanTrunkPoseBend } from "../trunk-pose/prepareHumanTrunkPoseBend";
-import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
+import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPosePelvisRoom } from "../trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 

@@ -11,9 +11,9 @@ import type {
 import { AutoMovieMotionHumanPose } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/compose/locomotion/prepareWalkSwingSeams";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
+import { prepareWalkSwingSeams } from "../../../../../packages/motions/src/internal/body-kinematics/prepareWalkSwingSeams";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";

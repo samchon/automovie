@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanSlot } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanSlot";
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { seated } from "../../../../../packages/motions/src/everyday/internal/seated";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";

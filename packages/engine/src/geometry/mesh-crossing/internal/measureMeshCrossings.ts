@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineGeometry } from "../../AutoMovieEngineGeometry";
 import { AutoMovieMeshCrossingGeometry } from "./AutoMovieMeshCrossingGeometry";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import type { IAutoMovieMeshCrossingTriangle } from "../../../internal/mesh-crossing/IAutoMovieMeshCrossingTriangle";
 
 /*
  * Walk the same candidates and predicates for a full census or one witness.

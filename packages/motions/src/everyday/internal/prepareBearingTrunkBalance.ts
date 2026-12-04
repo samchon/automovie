@@ -11,7 +11,7 @@ import type {
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
-import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
+import { prepareHumanSupportPatch } from "../../internal/support-balance-audit/prepareHumanSupportPatch";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 
 /*

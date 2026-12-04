@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareBlendHumanJoint } from "../../../../../packages/motions/src/posture/internal/prepareBlendHumanJoint";
+import { prepareBlendHumanJoint } from "../../../../../packages/motions/src/internal/joint-interpolation/prepareBlendHumanJoint";
 import { nclose, throwsError } from "../../internal/predicates";
 
 /** Integer hinge endpoints and dyadic progress produce exact readings here. */

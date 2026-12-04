@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   admitForgedCastEntries,
-} from "../../../../../packages/engine/src/film/internal/admitForgedCastEntries";
+} from "../../../../../packages/engine/src/internal/film-shared/admitForgedCastEntries";
 import { createModel } from "../../internal/fixtures";
 
 /**

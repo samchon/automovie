@@ -9,16 +9,16 @@ import {
 } from "@automovie/engine";
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
+import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
 import { prepareHumanTrunkPoseBend } from "../trunk-pose/prepareHumanTrunkPoseBend";
 import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
 import { prepareHumanTrunkPoseHingeRoom } from "../trunk-pose/prepareHumanTrunkPoseHingeRoom";
-import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
+import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
-import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";

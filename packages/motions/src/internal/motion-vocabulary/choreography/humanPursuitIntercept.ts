@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanStep } from "../../../authoring/AutoMovieMotionHumanStep";
-import { RUN_INTERRUPTS } from "../../../compose/locomotion/RUN_INTERRUPTS";
-import { RUN_NAME } from "../../../compose/locomotion/RUN_NAME";
-import { RUN_YIELDS } from "../../../compose/locomotion/RUN_YIELDS";
-import { planRun } from "../../../compose/locomotion/planRun";
-import { walkApproachChest } from "../../../compose/locomotion/walkApproachChest";
+import { RUN_INTERRUPTS } from "../../locomotion/RUN_INTERRUPTS";
+import { RUN_NAME } from "../../locomotion/RUN_NAME";
+import { RUN_YIELDS } from "../../locomotion/RUN_YIELDS";
+import { planRun } from "../../gait-admission/planRun";
+import { walkApproachChest } from "../../locomotion/walkApproachChest";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*

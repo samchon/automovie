@@ -28,10 +28,10 @@ import type {
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
-import { frameHumanSurface } from "./frameHumanSurface";
-import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
+import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../internal/prepared-track-sampling/preparePlacePreparedBone";
+import { frameHumanSurface } from "../../internal/reference-frames/frameHumanSurface";
+import { measureHumanThreadOpening } from "../../internal/apparel/overhead/measureHumanThreadOpening";
 import {
   type ISockFaceProbe,
   type ISockObservedSolid,

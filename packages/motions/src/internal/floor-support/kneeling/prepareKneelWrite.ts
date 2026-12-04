@@ -12,14 +12,14 @@ import type {
 
 import {
   humanPostureHeading,
-} from "../../../posture/internal/humanPostureHeading";
+} from "../../body-kinematics/humanPostureHeading";
 import {
   prepareLowerHumanPosture,
-} from "../../../posture/internal/prepareLowerHumanPosture";
+} from "../../body-kinematics/prepareLowerHumanPosture";
 import { prepareHumanTrunkPoseTip } from "../../trunk-pose/prepareHumanTrunkPoseTip";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../../compose/internal/prepareLiveHumanLegGoal";
+} from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareKneelLean } from "./prepareKneelLean";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { isKneelFootStill } from "./isKneelFootStill";

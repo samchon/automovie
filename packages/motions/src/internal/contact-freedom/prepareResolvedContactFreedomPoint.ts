@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedomPoint } from "../../posture/internal/prepareHumanContactFreedomPoint";
+import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 
 /** Admit slide and roll limits before binding the reader for a world-space site. */

@@ -26,7 +26,7 @@ import {
 } from "../../../../../packages/motions/src/internal/soft-prop-display/prepareHumanSoftGripLoad";
 import {
   solveHumanPerformanceSoft,
-} from "../../../../../packages/motions/src/perform/internal/solveHumanPerformanceSoft";
+} from "../../../../../packages/motions/src/internal/soft-prop-boundary/solveHumanPerformanceSoft";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { softPanel } from "../../internal/softPanel";

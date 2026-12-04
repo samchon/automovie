@@ -13,12 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
-import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
+import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
 
 /*
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor

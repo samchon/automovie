@@ -19,12 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planWalk } from "../../compose/locomotion/planWalk";
+import { planWalk } from "../../internal/gait-admission/planWalk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountPushTip } from "../../internal/rider-placement/mount-transfers/HumanMountPush";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 import { HumanSupportFrame } from "./HumanSupportFrame";
 import { HumanSupportStepData } from "./HumanSupportStepData";

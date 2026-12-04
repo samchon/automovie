@@ -6,8 +6,8 @@ import type {
 import { prepareHumanObjectState } from "../object-articulation/prepareHumanObjectState";
 import {
   prepareBeginHumanTether as prepareBegin,
-} from "../../perform/internal/prepareBeginHumanTether";
-import { requireHumanTetherProp as prop } from "../../perform/internal/requireHumanTetherProp";
+} from "./prepareBeginHumanTether";
+import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
 
 /** Read driver travel after the tether's first active articulation. */
 export function prepareHumanTetherPaid(

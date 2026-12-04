@@ -7,9 +7,9 @@ import type {
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
-import { prepareDecodeHumanArm } from "../../../posture/internal/prepareDecodeHumanArm";
+import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import { prepareHumanArmBranch } from "../solver/prepareHumanArmBranch";
-import { prepareSolveHumanArmShoulder } from "../../../posture/internal/prepareSolveHumanArmShoulder";
+import { prepareSolveHumanArmShoulder } from "../../arm-placement/prepareSolveHumanArmShoulder";
 
 /*
  * One arm's reader of a trajectory's knots: the arm at any second, the knots'

@@ -23,11 +23,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareCarryHumanPosture } from "../../internal/body-kinematics/prepareCarryHumanPosture";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
@@ -37,8 +37,8 @@ import { lieTogetherCurl } from "./lieTogetherCurl";
 import { lieTogetherDrape } from "./lieTogetherDrape";
 import { lieTogetherNeck } from "./lieTogetherNeck";
 import { lieTogetherReach } from "./lieTogetherReach";
-import { prepareLieTogetherFrame } from "./prepareLieTogetherFrame";
-import { prepareLieTogetherShifted } from "./prepareLieTogetherShifted";
+import { prepareLieTogetherFrame } from "../../internal/floor/prepareLieTogetherFrame";
+import { prepareLieTogetherShifted } from "../../internal/floor/prepareLieTogetherShifted";
 
 /*
  * Lie together with a partner. Both already lie on the support (`lieDown`,

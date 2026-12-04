@@ -1,6 +1,7 @@
 import type { IAutoMovieConicArcField, IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
 import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
 import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEngineConicHermiteField";
+import { failure } from "../engineViewSectionField/failure";
 
 export function evaluate(
   prepared: IAutoMovieViewSectionField.IPrepared,
@@ -49,9 +50,6 @@ export function evaluate(
 /*
  * Convert the original numerical premise into its named failure record.
  */
-function failure(detail: string): IAutoMovieConicArcField.IFailure {
-  return { success: false, detail };
-}
 
 /*
  * Keep signed curvature products in logarithmic scale until the original final

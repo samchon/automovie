@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootSole } from "../../../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFootSole } from "../../../foot-support/prepareHumanFootSole";
 
 /*
  * The entry geometry a stagger's pendulum starts from (`StaggerPendulum`),

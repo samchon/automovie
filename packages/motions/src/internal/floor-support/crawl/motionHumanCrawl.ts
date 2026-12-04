@@ -21,17 +21,17 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
-import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../stance-preparation/humanBaseStill";
 import { motionClock } from "../../phase-clock/motionClock";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { prepareBearingTrunkBalance } from "../../../everyday/internal/prepareBearingTrunkBalance";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../../law/internal/HumanPhysics";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import type { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
+import { humanFrameForward } from "./humanFrameForward";
+import type { prepareHumanFootAt } from "./prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { CRAWL_HOVER } from "./CRAWL_HOVER";

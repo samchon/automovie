@@ -8,7 +8,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/index";
-import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IModelRestFaces } from "./IModelRestFaces";
 import type { IModelRestPart } from "./IModelRestPart";
 

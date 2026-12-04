@@ -32,8 +32,8 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";

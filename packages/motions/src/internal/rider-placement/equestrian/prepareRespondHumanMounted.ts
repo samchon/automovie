@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderLean } from "../mount-transfers/prepareHumanMountRiderLean";
 

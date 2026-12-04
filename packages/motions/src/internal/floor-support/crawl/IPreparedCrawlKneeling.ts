@@ -6,7 +6,7 @@ import type {
   AutoMovieHumanSide,
 } from "@automovie/interface";
 import { resolvePlantedCrawlFoot } from "./resolvePlantedCrawlFoot";
-import { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 
 /*

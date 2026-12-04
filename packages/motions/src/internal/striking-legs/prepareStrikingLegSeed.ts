@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IStrikingLegSeed } from "./IStrikingLegSeed";
 import { readStrikingLegBend } from "./readStrikingLegBend";
 

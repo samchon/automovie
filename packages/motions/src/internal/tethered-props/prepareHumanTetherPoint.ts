@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { refuseHumanTether as refuse } from "../../perform/internal/refuseHumanTether";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 
 /** Bind a prop's named local point to its later world frame. */

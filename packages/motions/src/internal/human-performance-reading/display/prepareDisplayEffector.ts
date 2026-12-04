@@ -7,9 +7,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { prepareHumanAuditHeldSole } from "../../floor-contact-audit/prepareHumanAuditHeldSole";
-import { contactWindowSocket } from "../../../law/internal/contactWindowSocket";
-import { prepareHumanGroundClearance } from "../../../law/internal/prepareHumanGroundClearance";
-import { prepareHumanGroundFrame } from "../../../law/internal/prepareHumanGroundFrame";
+import { contactWindowSocket } from "../../law/contactWindowSocket";
+import { prepareHumanGroundClearance } from "../../law/prepareHumanGroundClearance";
+import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import type { ContactPoint } from "./ContactPoint";
 import type { IPersonDemand } from "./IPersonDemand";
 import { prepareDisplaySurface } from "./prepareDisplaySurface";

@@ -30,7 +30,7 @@ import {
 } from "../../../../../packages/motions/src/internal/walk-step-schedule/planWalkSteps";
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import {
   runSpeed,
 } from "../../../../../packages/motions/src/internal/gait-admission/runSpeed";

@@ -13,11 +13,11 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
-import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
+import type { IHumanPalmOnSpherePlace } from "../../internal/prop-interception/IHumanPalmOnSpherePlace";
 import { humanArmCarryCarried } from "./humanArmCarryCarried";
-import { humanHandShape } from "./humanHandShape";
+import { humanHandShape } from "../../internal/hand-kinematics/humanHandShape";
 import { humanPalmOnSphereAxes } from "./humanPalmOnSphereAxes";
-import { prepareHumanPalmOnSpherePlace } from "./prepareHumanPalmOnSpherePlace";
+import { prepareHumanPalmOnSpherePlace } from "../../internal/prop-interception/prepareHumanPalmOnSpherePlace";
 
 /*
  * An arm carried to a place of the air: the hand surface laid on a point with a

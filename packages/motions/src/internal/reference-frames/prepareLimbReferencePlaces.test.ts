@@ -22,7 +22,7 @@ import { motionActionContext } from "../../../../../test/src/features/internal/m
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameReader } from "./prepareHumanFrameReader";
 

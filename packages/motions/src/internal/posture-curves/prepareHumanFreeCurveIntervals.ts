@@ -16,7 +16,7 @@ import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKno
 import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import { humanPostureRawEligible } from "../../posture/internal/humanPostureRawEligible";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
 
 /*

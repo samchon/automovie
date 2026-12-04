@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*

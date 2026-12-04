@@ -1,4 +1,4 @@
-import { prepareCarriedClockShare } from "../../../motion/internal/prepareCarriedClockShare";
+import { prepareCarriedClockShare } from "../../motion-profile/prepareCarriedClockShare";
 
 /**
  * Prepare the quintic displacement per unit initial velocity.

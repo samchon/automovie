@@ -15,11 +15,11 @@ import type {
   IAutoMovieMotionHumanWeaponPresent,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { humanArmPlannedTogether } from "../../../compose/internal/humanArmPlannedTogether";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { motionClockPhrase } from "../partner-sequences/motionClockPhrase";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";

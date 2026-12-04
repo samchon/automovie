@@ -37,12 +37,12 @@ import { prepareHumanPart } from "../../internal/action-preparation/prepareHuman
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../internal/material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactBody } from "../../internal/material-contact/geometry/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../internal/material-contact/geometry/prepareHumanMaterialContactPoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
@@ -50,8 +50,8 @@ import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
 import type { admitBasePhaseSupport } from "./admitBasePhaseSupport";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareReadHumanStance } from "./prepareReadHumanStance";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
+import { prepareReadHumanStance } from "../../internal/foot-support/prepareReadHumanStance";
 import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 const LEGS = [

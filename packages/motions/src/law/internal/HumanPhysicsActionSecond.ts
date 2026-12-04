@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "./HumanPhysics";
-import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
+import { HumanPhysicsInvalid } from "../../internal/law/HumanPhysicsInvalid";
 
 /*
  * Resolve a bound or request its local clock's named events.

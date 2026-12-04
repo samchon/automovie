@@ -28,7 +28,7 @@ import {
 } from "../../internal/locomotion/HumanGait";
 import { run } from "../../internal/locomotion/run";
 import { walk } from "../../internal/locomotion/walk";
-import { HUMAN_MANOEUVRES } from "./HUMAN_MANOEUVRES";
+import { HUMAN_MANOEUVRES } from "../../internal/ensemble/HUMAN_MANOEUVRES";
 import { HumanFormation } from "./HumanFormation";
 import { manoeuvreCrossings } from "./manoeuvreCrossings";
 import { manoeuvreSteered } from "./manoeuvreSteered";

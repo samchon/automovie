@@ -1,4 +1,4 @@
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";

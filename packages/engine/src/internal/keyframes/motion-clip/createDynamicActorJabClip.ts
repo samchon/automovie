@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 import {
   prepareActorWeightedArmPose,
-} from "../../../perform/internal/prepareActorWeightedArmPose";
+} from "../../actor-synthesis/prepareActorWeightedArmPose";
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 import { createDynamicActorPoseClip } from "./createDynamicActorPoseClip";
 

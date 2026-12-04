@@ -11,7 +11,7 @@ import { HumanSegmentClock } from "../../../../../packages/motions/src/perform/i
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   preparePosedHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/preparePosedHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/preparePosedHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

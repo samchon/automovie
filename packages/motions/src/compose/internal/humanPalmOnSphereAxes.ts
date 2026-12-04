@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanPalmOnSphereResolutionOf } from "./humanPalmOnSphereResolutionOf";
+import { humanPalmOnSphereResolutionOf } from "../../internal/prop-interception/humanPalmOnSphereResolutionOf";
 
 /*
  * A palm laid on a sphere (a ball the hand pushes, presses or catches): the

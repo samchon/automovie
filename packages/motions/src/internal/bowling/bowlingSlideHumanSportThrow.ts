@@ -16,15 +16,15 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { bowlingSlideSchedule } from "./bowlingSlideSchedule";
 import { BOWLING_TERMINAL_SWING_SHARE } from "./BOWLING_TERMINAL_SWING_SHARE";
 import type { IBowlingSlideSchedule } from "./IBowlingSlideSchedule";

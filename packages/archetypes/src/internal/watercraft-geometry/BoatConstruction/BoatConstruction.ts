@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuild
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
-import { BOAT_MODELS } from "../../../vehicles/constants/BOAT_MODELS";
+import { BOAT_MODELS } from "../BOAT_MODELS";
 import * as BoatHull from "../BoatHull";
 import { blade as boatOarsBlade } from "../BoatOars";
 import * as BoatRecipe from "../BoatRecipe";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * Where the elbow is read for a hand's lay: hanging under the shoulder, or out

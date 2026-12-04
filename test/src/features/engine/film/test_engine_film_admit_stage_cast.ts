@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { admitStageCast } from "../../../../../packages/engine/src/film/staging/internal/admitStageCast";
+import { admitStageCast } from "../../../../../packages/engine/src/internal/scene-staging/admitStageCast";
 
 /**
  * Cast admission preserves the first model for a declared id, requires one

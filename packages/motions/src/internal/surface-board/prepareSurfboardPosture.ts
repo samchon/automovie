@@ -19,10 +19,10 @@ import { prepareSurfaceBoardAnkle } from "./prepareSurfaceBoardAnkle";
 import { readSurfaceBoardWorldPoint } from "./readSurfaceBoardWorldPoint";
 import { readSurfaceBoardHeading } from "./readSurfaceBoardHeading";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IPrepareSurfboardPostureProps } from "./IPrepareSurfboardPostureProps";
 
 /**

@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 
 /*

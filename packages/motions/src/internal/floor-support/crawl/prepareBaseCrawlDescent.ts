@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { expectHumanBase } from "../../entry-support/expectHumanBase";
-import { standEntry } from "../../../compose/locomotion/standEntry";
+import { standEntry } from "../../locomotion/standEntry";
 import { CRAWL_ARM } from "./CRAWL_ARM";
 import { crawlContacts } from "./crawlContacts";
 import { crawlDown } from "./crawlDown";
@@ -44,12 +44,12 @@ import { KNEEL_PHASE_SECONDS } from "../kneeling/KNEEL_PHASE_SECONDS";
 import { prepareDryKneeSupport } from "../kneeling/prepareDryKneeSupport";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "./humanFrameForward";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { admitBasePhaseSupport } from "../../../authoring/internal/admitBasePhaseSupport";
-import { prepareBasePhasePlan } from "../../../authoring/internal/prepareBasePhasePlan";
+import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */
 export function prepareBaseCrawlDescent<Instant extends string>(

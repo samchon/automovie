@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
-import { readHumanAffordanceSpan } from "../../authoring/internal/readHumanAffordanceSpan";
+import { readHumanAffordanceSpan } from "../object-affordances/readHumanAffordanceSpan";
 
 /**
  * The displacement of a site along a prop's contact, at a time.

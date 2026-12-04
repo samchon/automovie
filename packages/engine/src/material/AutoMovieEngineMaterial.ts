@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { fadeGradientNoise } from "../random/internal/fadeGradientNoise";
+import { fadeGradientNoise } from "../internal/gradient-noise/fadeGradientNoise";
 
 /** Deterministic material sampling and procedural surface calculations. */
 export namespace AutoMovieEngineMaterial {

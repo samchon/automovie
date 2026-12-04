@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { SwimStroke } from "../../sport/internal/SwimStroke";

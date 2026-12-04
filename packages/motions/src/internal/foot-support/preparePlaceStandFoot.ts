@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "./prepareHumanFootPivotPlacement";
 import type { IHumanStandFoot } from "./IHumanStandFoot";
 import type { IStandFootPlacement } from "./IStandFootPlacement";
 

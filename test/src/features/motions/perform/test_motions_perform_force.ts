@@ -10,7 +10,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanForce } from "../../../../../packages/motions/src/perform/internal/HumanForce";
-import { readHumanBlastImpulse } from "../../../../../packages/motions/src/perform/internal/readHumanBlastImpulse";
+import { readHumanBlastImpulse } from "../../../../../packages/motions/src/internal/human-hit-resolution/readHumanBlastImpulse";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

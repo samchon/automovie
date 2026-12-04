@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 
 /** The lowest sole socket of a foot, world metres. */

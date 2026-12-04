@@ -1,7 +1,7 @@
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 
 /**

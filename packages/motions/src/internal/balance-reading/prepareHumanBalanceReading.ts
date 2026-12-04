@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";

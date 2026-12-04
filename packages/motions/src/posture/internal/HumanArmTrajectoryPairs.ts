@@ -22,16 +22,16 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmExcess } from "../../internal/arm-trajectory/solver/IHumanArmExcess";
 import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
-import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryBoxGap } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryProbeBox";
 import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
 import { noteHumanArmExcess } from "../../internal/arm-trajectory/solver/noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/noteHumanArmExcessExact";
 import { prepareHumanArmShapeBoxDistance } from "../../internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
-import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
-import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
+import { prepareHumanContactFreedomHeld } from "../../internal/contact-freedom/prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomPoint } from "../../internal/contact-freedom/prepareHumanContactFreedomPoint";
+import { prepareHumanLinkCertificateCertify } from "../../internal/limb-chain-placement/prepareHumanLinkCertificateCertify";
 import { readHumanArmExcessBucket } from "../../internal/arm-trajectory/solver/readHumanArmExcessBucket";
 
 /*

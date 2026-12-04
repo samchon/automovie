@@ -12,17 +12,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { BEND_LOWER_REACH } from "../../internal/arm-placement/BEND_LOWER_REACH";
 import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
-import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReachShort";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { prepareWalkReachShort } from "../../internal/locomotion/prepareWalkReachShort";
+import { walkWalking } from "../../internal/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
 import type { pickUpPosture } from "./pickUpPosture";
 import type { IPickUpStepReach } from "../../internal/pickup/IPickUpStepReach";
 import type { PickUpStepDistance } from "../../internal/pickup/PickUpStepDistance";
 import { readPickUpStepReach } from "../../internal/pickup/readPickUpStepReach";
-import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
+import { preparePickUpAdjustShoulder } from "../../internal/prop-handling/preparePickUpAdjustShoulder";
 
 /*
  * A stance that takes one adjustment step toward a grip its arm still misses, a

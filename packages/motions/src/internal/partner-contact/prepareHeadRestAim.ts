@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareKissPose } from "../kiss/prepareKissPose";
 import type { IHeadRestAim } from "./IHeadRestAim";
 import type { IHeadRestAimAngles } from "./IHeadRestAimAngles";

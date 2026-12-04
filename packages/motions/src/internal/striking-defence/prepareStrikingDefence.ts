@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
 import type { IMotionPreparedValue } from "../phase-clock/IMotionPreparedValue";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import { motionPrepared } from "../../compose/internal/motionPrepared";
+import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
+import { motionPrepared } from "../phase-clock/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
 import { STRIKING_SKILL_TIMING } from "../striking-timing/STRIKING_SKILL_TIMING";

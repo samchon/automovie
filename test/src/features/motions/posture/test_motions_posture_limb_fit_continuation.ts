@@ -19,10 +19,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
-import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/posture/internal/HumanLimbVanishedRefusal";
+import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/internal/limb-chain-placement/HumanLimbVanishedRefusal";
 import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
-import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanLimb } from "../../../../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

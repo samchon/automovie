@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { gestureSignal } from "../../everyday/internal/gestureSignal";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";

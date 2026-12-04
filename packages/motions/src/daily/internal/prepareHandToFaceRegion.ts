@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
-import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
+import { isHumanTargetTrunk } from "../../internal/trunk-pose/isHumanTargetTrunk";
+import { prepareTouchRegionFrame } from "../../internal/touch-placement/prepareTouchRegionFrame";
 import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";

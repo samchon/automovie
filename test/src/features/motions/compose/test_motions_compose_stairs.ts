@@ -29,10 +29,10 @@ import {
   preparePlaceClimbStairsToes,
 } from "../../../../../packages/motions/src/internal/stair-contact/preparePlaceClimbStairsToes";
 import { type ICrutchStairsFlightClimb, crutchStairsFlightResolve } from "../../../../../packages/motions/src/internal/mobility-aids/crutches/crutchStairsFlight";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/internal/foot-support/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/internal/foot-support/humanFootHeadingPitch";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/internal/dance-choreography/prepareHumanFootPoint";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

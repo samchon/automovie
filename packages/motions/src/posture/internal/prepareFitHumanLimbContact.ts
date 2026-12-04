@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootPitch } from "./humanFootPitch";
+import { humanFootPitch } from "../../internal/foot-support/humanFootPitch";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
 /*

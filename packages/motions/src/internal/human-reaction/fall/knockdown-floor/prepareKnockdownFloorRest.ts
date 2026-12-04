@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanFloorRest } from "../../../../posture/internal/prepareHumanFloorRest";
+import { prepareHumanFloorRest } from "../../../body-kinematics/prepareHumanFloorRest";
 
 /**
  * Bind one unchanged body's floor readers for repeated current postures.

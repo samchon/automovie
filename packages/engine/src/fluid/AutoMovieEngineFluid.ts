@@ -32,10 +32,10 @@ import { AutoMovieEngineFluidMaxFlows } from "./AutoMovieEngineFluidMaxFlows";
 import { AutoMovieEngineFluidMaxSprayParticles } from "./AutoMovieEngineFluidMaxSprayParticles";
 import { AutoMovieEngineFluidMaxSprays } from "./AutoMovieEngineFluidMaxSprays";
 import { AutoMovieEngineFluidMaxSteps } from "./AutoMovieEngineFluidMaxSteps";
-import { emitFluidSpray } from "./internal/emitFluidSpray";
-import { prepareFluidSprayEmitter } from "./internal/prepareFluidSprayEmitter";
-import { prepareFluidSurfaceGrid } from "./internal/prepareFluidSurfaceGrid";
-import { sampleFluidSurfaceGrid } from "./internal/sampleFluidSurfaceGrid";
+import { emitFluidSpray } from "../internal/fluid-spray/emitFluidSpray";
+import { prepareFluidSprayEmitter } from "../internal/fluid-spray/prepareFluidSprayEmitter";
+import { prepareFluidSurfaceGrid } from "../internal/fluid-surface/prepareFluidSurfaceGrid";
+import { sampleFluidSurfaceGrid } from "../internal/fluid-surface/sampleFluidSurfaceGrid";
 
 /** Canonical diagnostics for deterministic shallow-water domains. */
 export namespace AutoMovieEngineFluid {

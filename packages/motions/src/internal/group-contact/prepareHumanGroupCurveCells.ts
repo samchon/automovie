@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
 import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCells";
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
-import { prepareFindPreparedSegment } from "../../perform/internal/prepareFindPreparedSegment";
+import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 
 function prepareCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCells {
   const find: (time: number) => number = prepareFindPreparedSegment(curve);

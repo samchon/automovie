@@ -17,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IWalkPoleFrameGoal } from "../../compose/locomotion/IWalkPoleFrameGoal";
-import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
-import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
-import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
+import type { IWalkPoleFrameGoal } from "../locomotion/IWalkPoleFrameGoal";
+import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
+import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
+import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";

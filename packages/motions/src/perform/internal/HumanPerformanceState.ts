@@ -53,7 +53,7 @@ import {
 import {
   resolveHumanPerformanceSchedule,
 } from "../../internal/performance-schedule/resolveHumanPerformanceSchedule";
-import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
+import { HumanPerformanceSoftBudget } from "../../internal/human-performance-reading/HumanPerformanceSoftBudget";
 import { listHumanTethersForProp } from "../../internal/tethered-props/listHumanTethersForProp";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { admitHumanSharedCarry } from "./admitHumanSharedCarry";
@@ -63,12 +63,12 @@ import {
 import { arrestHumanStrikes } from "./arrestHumanStrikes";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { createHumanPerformancePerson } from "./createHumanPerformancePerson";
-import { prepareFindSettledHumanSegment } from "./prepareFindSettledHumanSegment";
-import { prepareHumanDrivenProp } from "./prepareHumanDrivenProp";
+import { prepareFindSettledHumanSegment } from "../../internal/action-placement/prepareFindSettledHumanSegment";
+import { prepareHumanDrivenProp } from "../../internal/object-articulation/prepareHumanDrivenProp";
 import { prepareHumanGroupContacts } from "../../internal/group-contact/prepareHumanGroupContacts";
 import { prepareHumanPerformance } from "./prepareHumanPerformance";
 import { sourceHumanLayers } from "../../internal/performance-layers/sourceHumanLayers";
-import { validateInitialPropMounts } from "./validateInitialPropMounts";
+import { validateInitialPropMounts } from "../../internal/rider-placement/validateInitialPropMounts";
 
 /*
  * Everything a performance resolves and its readers share: the people with

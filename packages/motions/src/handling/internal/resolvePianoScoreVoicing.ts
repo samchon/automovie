@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 
 /*
  * Place the wrist for a voicing from the key centers and the performer's finger

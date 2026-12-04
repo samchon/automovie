@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanElbowPath } from "../../../compose/internal/prepareHumanElbowPath";
+import { prepareHumanElbowPath } from "../../posture-curves/prepareHumanElbowPath";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareWardrobeGripGoal } from "./prepareWardrobeGripGoal";
 

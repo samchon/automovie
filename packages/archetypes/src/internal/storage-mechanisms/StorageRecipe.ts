@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
-import { STORAGE_BANDS } from "../../furniture/constants/STORAGE_BANDS";
+import { STORAGE_BANDS } from "./STORAGE_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeStorage publishes. Its builders read them here, so

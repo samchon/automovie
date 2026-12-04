@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { listResolvedBones } from "./listResolvedBones";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
 import { readCatchSpherePalm } from "./readCatchSpherePalm";

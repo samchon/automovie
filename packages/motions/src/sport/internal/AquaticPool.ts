@@ -20,11 +20,11 @@ import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareSurfaceStroke } from "../../internal/surface-swim/prepareSurfaceStroke";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../internal/material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import { AquaticDive } from "./AquaticDive";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticWallContact } from "./AquaticWallContact";

@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IRideRestingHandsRest } from "./IRideRestingHandsRest";
 
 /*

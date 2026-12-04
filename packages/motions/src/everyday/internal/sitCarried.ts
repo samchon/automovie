@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareCarryHumanPosture } from "../../internal/body-kinematics/prepareCarryHumanPosture";
 
 /*
  * Carry a low sit in the frame of its moving seat. A high mount has already

@@ -8,11 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../../compose/internal/prepareHumanLegGoal";
-import { prepareLiveHumanLegGoal as prepareLegGoal } from "../../../compose/internal/prepareLiveHumanLegGoal";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanLegGoal } from "../../limb-chain-placement/prepareHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 
 /**
  * Prepare bearing-leg goals for an exercise anchored to its stance.

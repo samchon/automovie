@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { personContactSupport } from "../../law/internal/personContactSupport";
+import { personContactSupport } from "../../internal/law/personContactSupport";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanAuditWindowHold } from "../../internal/floor-contact-audit/prepareHumanAuditWindowHold";
 import { readHumanAuditContactWindows } from "../../internal/floor-contact-audit/readHumanAuditContactWindows";
@@ -27,7 +27,7 @@ import { readHumanAuditSampleTimes } from "../../internal/motion-audit-timing/re
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
-import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../internal/collider-audit/prepareMotionHumanAuditDepths";
 
 /*
  * How deep a displayed body's own parts pass into one another: the tangle a

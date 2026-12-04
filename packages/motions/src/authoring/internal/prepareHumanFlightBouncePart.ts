@@ -19,13 +19,13 @@ import type {
 import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFlightBounce } from "./prepareHumanFlightBounce";
 
 /** Prepare the root and its independently movable animation bed together. */

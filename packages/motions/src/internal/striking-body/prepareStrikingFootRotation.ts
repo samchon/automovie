@@ -1,5 +1,5 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 
 /**
  * Aim the rest toe axis (+Z) and instep normal (+Y) along nonparallel world

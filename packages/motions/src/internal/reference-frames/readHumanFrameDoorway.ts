@@ -12,8 +12,8 @@ import type { IHumanTravelDoorWayWay } from "../door-traversal/humanTravelDoorWa
 import {
   prepareHumanTravelDoorWay,
 } from "../door-traversal/prepareHumanTravelDoorWay";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameTurn } from "./humanFrameTurn";
+import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
 export function readHumanFrameDoorway(

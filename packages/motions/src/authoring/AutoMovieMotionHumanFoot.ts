@@ -35,34 +35,34 @@ import type {
 import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../compose/internal/prepareLiveHumanLegGoal";
+} from "../internal/pool-transitions/prepareLiveHumanLegGoal";
 import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../internal/prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../law/internal/personContactSupport";
-import { prepareLayPreparedLimb } from "../perform/internal/prepareLayPreparedLimb";
-import { preparePlacePreparedBone } from "../perform/internal/preparePlacePreparedBone";
-import { HUMAN_FOOT_ROTATION_PITCH } from "../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
-import { HumanFootRotation } from "../posture/internal/HumanFootRotation";
-import { humanFootHeadingPitch } from "../posture/internal/humanFootHeadingPitch";
-import { humanFootRoll } from "../posture/internal/humanFootRoll";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { personContactSupport } from "../internal/law/personContactSupport";
+import { prepareLayPreparedLimb } from "../internal/prepared-track-sampling/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../internal/prepared-track-sampling/preparePlacePreparedBone";
+import { HUMAN_FOOT_ROTATION_PITCH } from "../internal/foot-support/HUMAN_FOOT_ROTATION_PITCH";
+import { HumanFootRotation } from "../internal/foot-support/HumanFootRotation";
+import { humanFootHeadingPitch } from "../internal/foot-support/humanFootHeadingPitch";
+import { humanFootRoll } from "../internal/foot-support/humanFootRoll";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanFootOffset } from "../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../posture/internal/prepareHumanFootSockets";
+} from "../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareHumanFootPedal } from "./internal/prepareHumanFootPedal";
+import { humanInfluenceKeys } from "../internal/motion-influence/humanInfluenceKeys";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
+import { prepareHumanFootPedal } from "../internal/prepared-tracks/prepareHumanFootPedal";
 
 /**
  * Places a foot: planted on a surface bearing on a point, rocked about its

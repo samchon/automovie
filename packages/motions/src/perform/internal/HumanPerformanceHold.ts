@@ -16,20 +16,20 @@ import { HumanPropFlight } from "./HumanPropFlight";
 import { prepareHumanObjectHeldFit } from "../../internal/object-placement/prepareHumanObjectHeldFit";
 import { bindHumanGripFrame } from "../../internal/object-grips/bindHumanGripFrame";
 import { placeHumanHeldProp } from "../../internal/object-grips/placeHumanHeldProp";
-import type { IHumanCustody } from "./IHumanCustody";
-import { continuesHumanDrive } from "./continuesHumanDrive";
+import type { IHumanCustody } from "../../internal/prop-custody/IHumanCustody";
+import { continuesHumanDrive } from "../../internal/object-articulation/continuesHumanDrive";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
-import { prepareGuideHumanSharedCarry } from "./prepareGuideHumanSharedCarry";
-import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
-import { prepareRefuseHumanMountCycle } from "./prepareRefuseHumanMountCycle";
-import { prepareSolveHumanHoldMoved } from "./prepareSolveHumanHoldMoved";
-import { refuseHumanMissing } from "./refuseHumanMissing";
-import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
-import { seatHumanDrivenGrip } from "./seatHumanDrivenGrip";
-import { selectHumanCustody } from "./selectHumanCustody";
+import { prepareGuideHumanSharedCarry } from "../../internal/assisted-transitions/prepareGuideHumanSharedCarry";
+import { prepareHumanHoldCarrier } from "../../internal/assisted-transitions/prepareHumanHoldCarrier";
+import { prepareReadHumanGrips } from "../../internal/human-contact-windows/prepareReadHumanGrips";
+import { prepareRefuseHumanMountCycle } from "../../internal/rider-placement/prepareRefuseHumanMountCycle";
+import { prepareSolveHumanHoldMoved } from "../../internal/assisted-transitions/prepareSolveHumanHoldMoved";
+import { refuseHumanMissing } from "../../internal/human-performance-reading/refuseHumanMissing";
+import { refuseHumanSharedCarry } from "../../internal/assisted-transitions/refuseHumanSharedCarry";
+import { seatHumanDrivenGrip } from "../../internal/object-articulation/seatHumanDrivenGrip";
+import { selectHumanCustody } from "../../internal/prop-custody/selectHumanCustody";
 import { solveHumanHoldSeat } from "./solveHumanHoldSeat";
 
 /*

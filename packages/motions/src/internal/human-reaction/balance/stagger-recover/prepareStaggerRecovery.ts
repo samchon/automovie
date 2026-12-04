@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../../compose/internal/humanTimingSeconds";
+import { humanTimingSeconds } from "../humanTimingSeconds";
 import type { StaggerPendulum } from "../StaggerPendulum";
 import { prepareStaggerPendulum } from "../stagger-pendulum/prepareStaggerPendulum";
 import { prepareStaggerAdmission } from "../prepareStaggerAdmission";

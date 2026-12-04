@@ -22,13 +22,13 @@ import type {
 } from "@automovie/interface";
 
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanGraspSearch } from "../../internal/body-kinematics/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
 import { HumanClaspClearance } from "./HumanClaspClearance";

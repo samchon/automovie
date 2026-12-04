@@ -19,31 +19,31 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_PLANNED_LEAST } from "../../compose/internal/HUMAN_ARM_PLANNED_LEAST";
-import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
-import type { TrajectoryHumanElbowPathLimb } from "../../compose/internal/TrajectoryHumanElbowPathLimb";
-import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareTrajectoryHumanElbowPathSeed } from "../../compose/internal/prepareTrajectoryHumanElbowPathSeed";
+import { HUMAN_ARM_PLANNED_LEAST } from "../../internal/arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../internal/limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryHumanElbowPathLimb } from "../../internal/walk-tempo/TrajectoryHumanElbowPathLimb";
+import type { TrajectoryLimbSwivelKnotsRates } from "../../internal/limb-swivel/TrajectoryLimbSwivelKnotsRates";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareTrajectoryHumanElbowPathSeed } from "../../internal/walk-tempo/prepareTrajectoryHumanElbowPathSeed";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
-} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsBetween";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
-} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
-import { trajectoryHumanElbowPathLaid } from "../../compose/internal/trajectoryHumanElbowPathLaid";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsRates";
+import { trajectoryHumanElbowPathLaid } from "../../internal/walk-tempo/trajectoryHumanElbowPathLaid";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carryHumanHolds } from "./carryHumanHolds";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
 import { fitHumanSegment } from "./fitHumanSegment";
-import { haltHumanMotion } from "./haltHumanMotion";
-import { humanCarriedGoal } from "./humanCarriedGoal";
-import { placeHumanDrivenProps } from "./placeHumanDrivenProps";
-import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
+import { haltHumanMotion } from "../../internal/human-hit-resolution/haltHumanMotion";
+import { humanCarriedGoal } from "../../internal/assisted-transitions/humanCarriedGoal";
+import { placeHumanDrivenProps } from "../../internal/object-articulation/placeHumanDrivenProps";
+import { prepareFindEnteredHumanSegment } from "../../internal/action-placement/prepareFindEnteredHumanSegment";
 import { prepareHumanCarry } from "./prepareHumanCarry";
-import { prepareHumanTransition } from "./prepareHumanTransition";
-import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
+import { prepareHumanTransition } from "../../internal/action-placement/prepareHumanTransition";
+import { preparePosedHumanFrame } from "../../internal/frame-composition/preparePosedHumanFrame";
 
 /*
  * Solve every placed action once more and its limb fits once, on the action as

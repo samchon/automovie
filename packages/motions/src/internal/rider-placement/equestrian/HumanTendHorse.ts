@@ -21,9 +21,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
-import { prepareHumanGripFingers } from "../../../compose/internal/prepareHumanGripFingers";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

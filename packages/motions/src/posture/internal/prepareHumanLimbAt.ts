@@ -11,11 +11,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
-import type { IHumanLimbRead } from "./IHumanLimbRead";
+import type { IHumanLimbPlaced } from "../../internal/limb-chain-placement/IHumanLimbPlaced";
+import type { IHumanLimbRead } from "../../internal/limb-chain-placement/IHumanLimbRead";
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
-import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
-import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
+import { prepareMergeHumanLimbView } from "../../internal/limb-chain-placement/prepareMergeHumanLimbView";
+import { prepareReadHumanLimbRequest } from "../../internal/limb-chain-placement/prepareReadHumanLimbRequest";
 
 /*
  * One limb of one pose placed toward any point of one goal at a prescribed

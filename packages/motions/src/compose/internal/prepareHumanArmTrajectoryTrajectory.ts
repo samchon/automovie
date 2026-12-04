@@ -17,14 +17,14 @@ import type {
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../../internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
-import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
-import type { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { HumanLimbVanishedRefusal } from "../../internal/limb-chain-placement/HumanLimbVanishedRefusal";
+import type { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
+import { prepareReadHumanLimbSeed } from "../../internal/body-kinematics/prepareReadHumanLimbSeed";
 import type { IHumanArmTrajectoryProps } from "./IHumanArmTrajectoryProps";
-import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
-import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
+import { captureHumanArmFitInput } from "../../internal/arm-targeting/captureHumanArmFitInput";
+import { humanArmTrajectoryGrid } from "../../internal/arm-trajectory/humanArmTrajectoryGrid";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { sameHumanArmFitInput } from "../../internal/arm-targeting/sameHumanArmFitInput";
 
 /*
  * The group's trajectory: its trajectories and whether the model admits them;

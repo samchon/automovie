@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,

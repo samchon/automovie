@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { carryHumanRootEntryVelocity } from "./carryHumanRootEntryVelocity";
 
 test("carries a signed opening velocity while preserving the next key and later path", () => {

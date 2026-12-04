@@ -7,7 +7,7 @@ import type {
 
 import {
   prepareHumanFrameFixedPoint,
-} from "../../posture/internal/prepareHumanFrameFixedPoint";
+} from "./prepareHumanFrameFixedPoint";
 
 /*
  * The point a leg's knee bends toward: ahead of the knee's rest place on the

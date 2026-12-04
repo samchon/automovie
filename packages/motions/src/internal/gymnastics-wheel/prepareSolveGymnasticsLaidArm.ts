@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /** Prepare the laid arm fit while keeping its bearing hand in place. */

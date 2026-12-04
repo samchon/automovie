@@ -6,19 +6,19 @@ import type {
 
 import type {
   IHumanFootHeadingPitch,
-} from "../../posture/internal/IHumanFootHeadingPitch";
+} from "../foot-support/IHumanFootHeadingPitch";
 import type {
   IHumanFootOffsetBody,
-} from "../../posture/internal/IHumanFootOffsetBody";
+} from "../foot-support/IHumanFootOffsetBody";
 import {
   humanFootHeadingPitch,
-} from "../../posture/internal/humanFootHeadingPitch";
+} from "../foot-support/humanFootHeadingPitch";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../posture/internal/prepareHumanFootPivotPlacement";
+} from "../foot-support/prepareHumanFootPivotPlacement";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+} from "../dance-choreography/prepareHumanFootPoint";
 
 /*
  * A scheduled foot with its heel risen about its ball by a toe extension, the

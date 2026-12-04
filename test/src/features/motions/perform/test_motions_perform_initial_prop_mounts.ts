@@ -8,7 +8,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { validateInitialPropMounts } from "../../../../../packages/motions/src/perform/internal/validateInitialPropMounts";
+import { validateInitialPropMounts } from "../../../../../packages/motions/src/internal/rider-placement/validateInitialPropMounts";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { softPanel } from "../../internal/softPanel";
 

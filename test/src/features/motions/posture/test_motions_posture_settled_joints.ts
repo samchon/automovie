@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanSettledJoints } from "../../../../../packages/motions/src/posture/internal/humanSettledJoints";
+import { humanSettledJoints } from "../../../../../packages/motions/src/internal/body-kinematics/humanSettledJoints";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

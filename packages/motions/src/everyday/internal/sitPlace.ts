@@ -10,9 +10,9 @@ import type {
 
 import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { HUMAN_POSTURE_KNEE } from "../../internal/body-kinematics/HUMAN_POSTURE_KNEE";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
 import { seated } from "./seated";
 
 /*

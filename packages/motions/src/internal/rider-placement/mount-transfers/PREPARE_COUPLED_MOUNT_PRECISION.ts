@@ -1,4 +1,4 @@
-import { humanFitVariablesResolution } from "../../../posture/internal/humanFitVariablesResolution";
+import { humanFitVariablesResolution } from "../../body-fit/variables/humanFitVariablesResolution";
 
 /*
  * Positional tolerance for PolygonMan's mounted surface fit, metres.

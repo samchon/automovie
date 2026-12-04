@@ -7,8 +7,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type {
   IHumanArmSweepPlacement as Placement,
-} from "./IHumanArmSweepPlacement";
-import { prepareHumanArmSweepGradient } from "./prepareHumanArmSweepGradient";
+} from "../../internal/arm-trajectory/kinematics/IHumanArmSweepPlacement";
+import { prepareHumanArmSweepGradient } from "../../internal/arm-trajectory/kinematics/prepareHumanArmSweepGradient";
 
 /*
  * Distribute the closest chord point's gradient by its two affine weights

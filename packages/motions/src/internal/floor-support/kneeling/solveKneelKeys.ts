@@ -11,14 +11,14 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
+import { humanFrameForward } from "../crawl/humanFrameForward";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
+} from "../../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
 import { kneelPlace } from "./kneelPlace";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";

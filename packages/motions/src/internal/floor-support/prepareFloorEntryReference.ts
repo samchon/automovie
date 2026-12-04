@@ -9,7 +9,7 @@ import { readFloorEntryPosture } from "./readFloorEntryPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHips } from "./prepareHips";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 
 /*
  * How a law that gets the body down onto the floor (a crawl, an inchworm, a lie

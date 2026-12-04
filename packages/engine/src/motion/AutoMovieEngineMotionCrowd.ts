@@ -11,7 +11,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareFlock } from "./internal/prepareFlock";
+import { prepareFlock } from "../internal/crowd-motion/prepareFlock";
 import { prepareSteerCrowdContact } from "./internal/prepareSteerCrowdContact";
 import { steerAutoMovieCrowdGeometry } from "./internal/steerAutoMovieCrowdGeometry";
 import { steerCrowdContacts } from "./internal/steerCrowdContacts";

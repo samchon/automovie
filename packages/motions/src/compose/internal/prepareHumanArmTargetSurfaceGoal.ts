@@ -11,8 +11,8 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
-import { assembleHumanArmTarget } from "./assembleHumanArmTarget";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
+import { assembleHumanArmTarget } from "../../internal/arm-targeting/assembleHumanArmTarget";
 
 /*
  * Prepare a fixed local hand surface while world placement keeps varying.

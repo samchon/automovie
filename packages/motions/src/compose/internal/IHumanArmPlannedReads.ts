@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
+import type { IHumanArmPlannedAtResult } from "../../internal/arm-pose-planning/IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
-import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedReadEntry } from "../../internal/arm-pose-planning/IHumanArmPlannedReadEntry";
 
 /*
  * The readings.

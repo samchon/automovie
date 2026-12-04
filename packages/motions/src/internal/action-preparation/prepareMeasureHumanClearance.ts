@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanLinkCertificateClearance,
-} from "../../posture/internal/prepareHumanLinkCertificateClearance";
+} from "../limb-chain-placement/prepareHumanLinkCertificateClearance";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";
 

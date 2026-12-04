@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
-import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { prepareHumanTrunkPoseBalanced } from "../trunk-pose/prepareHumanTrunkPoseBalanced";
 import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionStack } from "@automovie/engine";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./influenceKeyTimes";
+import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareHumanTrunkLedInfluence } from "./prepareHumanTrunkLedInfluence";
 
 /**

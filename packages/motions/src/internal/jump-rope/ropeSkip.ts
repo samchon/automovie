@@ -14,8 +14,8 @@ import type { IRopeSkipHopHop } from "./IRopeSkipHopHop";
 import { ropeSkipHop } from "./ropeSkipHop";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { prepareStandKeys } from "../foot-support/prepareStandKeys";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 
 /**
  * One low two-foot hop in place, designed to accompany a single rope turn.

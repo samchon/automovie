@@ -6,8 +6,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
+import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "./prepareFitHumanPosture";
 
 /**
  * Resolve authored joints and limb goals into a canonical pose.

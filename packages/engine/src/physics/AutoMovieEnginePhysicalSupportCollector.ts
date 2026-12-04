@@ -12,7 +12,7 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
  * The input {@link AutoMovieEnginePhysicalSupportCollector.collect} reads: one

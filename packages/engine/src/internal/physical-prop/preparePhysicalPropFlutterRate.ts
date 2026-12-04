@@ -1,5 +1,5 @@
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
-import { AIR_DENSITY } from "../../physics/internal/AIR_DENSITY";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 
 /** Prepare the quasi-steady air forces and pitching torque of a thin plate. */

@@ -21,10 +21,10 @@ import type {
 import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
-import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
+import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { admitHumanIceGlide } from "./admitHumanIceGlide";
 import { ICE_GLIDE_UP } from "./ICE_GLIDE_UP";

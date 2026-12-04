@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmReachAttitude } from "../../../compose/internal/prepareHumanArmReachAttitude";
+import { prepareHumanArmReachAttitude } from "../../arm-joint-range/prepareHumanArmReachAttitude";
 import {
   preparePlaceHumanHandSurface,
-} from "../../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/HumanMountRider";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";

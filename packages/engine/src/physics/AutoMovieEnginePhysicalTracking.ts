@@ -22,7 +22,7 @@ import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalContactRelease } from "./internal/preparePhysicalContactRelease";
+import { preparePhysicalContactRelease } from "../internal/physical-contact-release/preparePhysicalContactRelease";
 
 /**
  * Bounded implicit PD in a joint frame. Tan, Liu & Turk (2011), stable PD,

@@ -60,10 +60,10 @@ import { preparePhysicalBalanceStepPair } from "../internal/physical-balance/pre
 
 
 
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
-import { preparePhysicalBalancePlanImplementation } from "./internal/preparePhysicalBalancePlanImplementation";
-import { preparePhysicalBalanceSettleImplementation } from "./internal/preparePhysicalBalanceSettleImplementation";
-import { preparePhysicalBalanceSwingImplementation } from "./internal/preparePhysicalBalanceSwingImplementation";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { preparePhysicalBalancePlanImplementation } from "../internal/physical-balance/preparePhysicalBalancePlanImplementation";
+import { preparePhysicalBalanceSettleImplementation } from "../internal/physical-balance/preparePhysicalBalanceSettleImplementation";
+import { preparePhysicalBalanceSwingImplementation } from "../internal/physical-balance/preparePhysicalBalanceSwingImplementation";
 import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
 

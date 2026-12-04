@@ -22,34 +22,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
+import { HUMAN_CHANNEL_ORDER } from "../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
+import { prepareReadPreparedRotation } from "../internal/prepared-track-sampling/prepareReadPreparedRotation";
 import type { IHumanPoseBones } from "../internal/body-kinematics/IHumanPoseBones";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanPostureRawTranslated } from "../posture/internal/prepareHumanPostureRawTranslated";
+} from "../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanPostureRawTranslated } from "../internal/body-kinematics/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFall } from "./internal/prepareHumanFall";
 import { prepareHumanFallPart } from "./internal/prepareHumanFallPart";
-import { prepareHumanFlightArrest } from "./internal/prepareHumanFlightArrest";
+import { prepareHumanFlightArrest } from "../internal/airborne-motion/prepareHumanFlightArrest";
 import { prepareHumanFlightBounce } from "./internal/prepareHumanFlightBounce";
 import { prepareHumanFlightBouncePart } from "./internal/prepareHumanFlightBouncePart";
 import { prepareHumanFlightDiveLineup } from "./internal/prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstImmersion } from "./internal/prepareHumanFlightFeetFirstImmersion";
-import { prepareHumanFlightImpact } from "./internal/prepareHumanFlightImpact";
+import { prepareHumanFlightImpact } from "../internal/airborne-motion/prepareHumanFlightImpact";
 import { measureHumanFlightLeap } from "../internal/jump/measureHumanFlightLeap";
 import { prepareHumanFlightLeap } from "../internal/jump/prepareHumanFlightLeap";
-import { prepareHumanFlightMatArrival } from "./internal/prepareHumanFlightMatArrival";
+import { prepareHumanFlightMatArrival } from "../internal/airborne-motion/prepareHumanFlightMatArrival";
 import { prepareHumanFlightRebound } from "../internal/jump/prepareHumanFlightRebound";
-import { prepareHumanFlightRotation } from "./internal/prepareHumanFlightRotation";
+import { prepareHumanFlightRotation } from "../internal/airborne-motion/prepareHumanFlightRotation";
 import { prepareHumanFlightSwing } from "./internal/prepareHumanFlightSwing";
 import { prepareHumanFlightSwingPart } from "./internal/prepareHumanFlightSwingPart";
 import { prepareHumanFlightLanding } from "../internal/jump/prepareHumanFlightLanding";

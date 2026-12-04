@@ -19,7 +19,7 @@ import type {
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { firstContactImpact } from "./internal/firstContactImpact";
-import { prepareContinuousContact } from "./internal/prepareContinuousContact";
+import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
 import { prepareSampleContactWeapon } from "./internal/prepareSampleContactWeapon";
 
 /** Public operations for Auto Movie Engine Composition Contact. */

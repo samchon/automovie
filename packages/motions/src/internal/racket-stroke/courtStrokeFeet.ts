@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 
 /** Prepare both foot placements and ground-support intervals using the pelvis flight curve. */
 export function courtStrokeFeet({

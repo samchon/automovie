@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { seatedHandsThighs } from "./seatedHandsThighs";
 

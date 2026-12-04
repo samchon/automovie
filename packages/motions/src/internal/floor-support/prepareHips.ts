@@ -8,7 +8,7 @@ import {
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /*
  * Where a posture's hips joint is: its root plus the hips' rest place turned

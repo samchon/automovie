@@ -31,7 +31,7 @@ import { liftBuiltRouteFloorPoint } from "../built-route-floor/liftBuiltRouteFlo
 import { prepareBuiltRouteFloor } from "../built-route-floor/prepareBuiltRouteFloor";
 import { readNearestBuiltRouteFloorEdge } from "../built-route-floor/readNearestBuiltRouteFloorEdge";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";

@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_HOLD_MESH_LIMBS } from "./HUMAN_HOLD_MESH_LIMBS";
-import { humanInteractionMeshAdapt } from "./humanInteractionMeshAdapt";
+import { HUMAN_HOLD_MESH_LIMBS } from "../../internal/interaction-mesh/HUMAN_HOLD_MESH_LIMBS";
+import { humanInteractionMeshAdapt } from "../../internal/interaction-mesh/humanInteractionMeshAdapt";
 
 /** The whole cast's adaptation to the subjects of a meeting. */
 export namespace HumanHoldMesh {

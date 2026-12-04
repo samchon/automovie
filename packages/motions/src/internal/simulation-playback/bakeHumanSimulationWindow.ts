@@ -21,11 +21,11 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindHumanSimulationGrips } from "../../perform/internal/bindHumanSimulationGrips";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import type { IHumanSimulationMember } from "../../perform/internal/IHumanSimulationMember";
+import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import { placeHumanSimulationColliders } from "../../perform/internal/placeHumanSimulationColliders";
 import { placeHumanSimulationImpulses } from "../../perform/internal/placeHumanSimulationImpulses";
 import { planHumanSimulationBody } from "../../perform/internal/planHumanSimulationBody";
-import { prepareReadHumanSimulatedPose } from "../../perform/internal/prepareReadHumanSimulatedPose";
+import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 import { reachHumanSimulation } from "../../perform/internal/reachHumanSimulation";
 import { sampleHumanSimulationTargets } from "../../perform/internal/sampleHumanSimulationTargets";
 import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";

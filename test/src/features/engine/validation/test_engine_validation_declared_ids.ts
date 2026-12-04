@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { collectDeclaredIds } from "../../../../../packages/engine/src/validation/internal/collectDeclaredIds";
+import { collectDeclaredIds } from "../../../../../packages/engine/src/internal/validation-shared/collectDeclaredIds";
 
 /**
  * `collectDeclaredIds` gathers the declared ids and reports each repeat at the

@@ -12,17 +12,17 @@ import type {
 
 import {
   prepareHumanLinkCertificateClearance,
-} from "../../posture/internal/prepareHumanLinkCertificateClearance";
+} from "../../internal/limb-chain-placement/prepareHumanLinkCertificateClearance";
 import {
   prepareHumanLinkCertificatePair,
-} from "../../posture/internal/prepareHumanLinkCertificatePair";
+} from "../../internal/limb-chain-placement/prepareHumanLinkCertificatePair";
 import {
   prepareHumanLinkCertificateSegment,
-} from "../../posture/internal/prepareHumanLinkCertificateSegment";
-import { prepareHumanPartContacts } from "../../posture/internal/prepareHumanPartContacts";
+} from "../../internal/limb-chain-placement/prepareHumanLinkCertificateSegment";
+import { prepareHumanPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanPartContacts";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
-import { prepareMotionHumanAuditDepths } from "./prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../internal/collider-audit/prepareMotionHumanAuditDepths";
 
 /*
  * What lets the penetration audits (`AutoMovieMotionHumanAuditTangle` of one

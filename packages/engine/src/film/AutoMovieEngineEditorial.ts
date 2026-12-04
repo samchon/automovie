@@ -18,13 +18,13 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEnginePlayback } from "./AutoMovieEnginePlayback";
-import type { IAuthoredShot } from "./internal/IAuthoredShot";
-import type { IEditorialMarkerTimelineProps } from "./internal/IEditorialMarkerTimelineProps";
-import type { RequiredEvent } from "./internal/RequiredEvent";
-import { TIME_EPSILON } from "./internal/TIME_EPSILON";
-import { checkCutPropContinuity } from "./internal/checkCutPropContinuity";
-import { exactPlaybackHardCut } from "./internal/exactPlaybackHardCut";
-import { placed } from "./internal/placed";
+import type { IAuthoredShot } from "../internal/film-shared/IAuthoredShot";
+import type { IEditorialMarkerTimelineProps } from "../internal/editorial-timeline/IEditorialMarkerTimelineProps";
+import type { RequiredEvent } from "../internal/editorial-timeline/RequiredEvent";
+import { TIME_EPSILON } from "../internal/editorial-timeline/TIME_EPSILON";
+import { checkCutPropContinuity } from "../internal/editorial-timeline/checkCutPropContinuity";
+import { exactPlaybackHardCut } from "../internal/film-shared/exactPlaybackHardCut";
+import { placed } from "../internal/editorial-timeline/placed";
 
 /** Cut a sequence and lay out its shot, event and editorial-marker timelines. */
 export namespace AutoMovieEngineEditorial {

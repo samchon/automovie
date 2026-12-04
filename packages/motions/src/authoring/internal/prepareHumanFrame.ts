@@ -5,7 +5,7 @@ import type {
 
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IHumanFrameReader } from "./IHumanFrameReader";
+import type { IHumanFrameReader } from "../../internal/reference-frames/IHumanFrameReader";
 import { prepareHumanFrameReader as prepareFrame } from "../../internal/reference-frames/prepareHumanFrameReader";
 
 /*

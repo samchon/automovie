@@ -12,13 +12,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../internal/arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../../internal/balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
-import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { prepareHumanPostureCorrection } from "../../internal/walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 
 /*
  * An operated mechanism's balance correction, written with the reach's lean: a

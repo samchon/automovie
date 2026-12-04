@@ -18,7 +18,7 @@ import type {
 import { catchSphereHandPart } from "../../internal/prop-interception/catchSphereHandPart";
 import { catchSphereHandParts } from "../../internal/prop-interception/catchSphereHandParts";
 import { prepareInspectCatchSphereHand } from "../../internal/prop-interception/prepareInspectCatchSphereHand";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareHumanCollidersDistance } from "../../internal/collider-distance/prepareHumanCollidersDistance";
 import {
   prepareHumanPerformanceBones,

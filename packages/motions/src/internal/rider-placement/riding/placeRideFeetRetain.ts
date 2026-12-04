@@ -15,7 +15,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { contactWindowSocket } from "../../../law/internal/contactWindowSocket";
+import { contactWindowSocket } from "../../law/contactWindowSocket";
 import type { IPlaceRideFeetRetain } from "./IPlaceRideFeetRetain";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 

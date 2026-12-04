@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * The root's height that flexes both knees `KNEE` degrees over the feet:

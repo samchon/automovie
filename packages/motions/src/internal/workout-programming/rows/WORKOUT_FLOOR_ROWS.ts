@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanWorkoutKind,
 } from "@automovie/interface";
 
-import { standAbduction } from "../../../compose/locomotion/standAbduction";
+import { standAbduction } from "../../locomotion/standAbduction";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { createWorkoutStep } from "../phase/createWorkoutStep";
 import { createWorkoutHeldPoseStep } from "../phase/createWorkoutHeldPoseStep";

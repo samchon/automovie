@@ -11,7 +11,7 @@ import { measureHumanAuditPartnerContact } from "../../../../packages/motions/sr
 import { measureHumanAuditJointRange } from "../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditJointRange";
 import { measureHumanAuditBoneSpin } from "../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditBoneSpin";
 import { readHumanAuditTimingFaults } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditTimingFaults";
-import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
 import { motionHumanRepeat } from "./motionHumanRepeat";

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { frameHumanSurface } from "./frameHumanSurface";
 
 /**
  * Admit the share and place the point from the centre's +X toward its +Z.

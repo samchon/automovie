@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,
-} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
+} from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 

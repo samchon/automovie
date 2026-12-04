@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareAlignHumanHandSurface } from "../../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import type { ICrutchContacts } from "./ICrutchContacts";
 import { UP } from "./UP";
 

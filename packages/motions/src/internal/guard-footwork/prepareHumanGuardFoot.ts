@@ -7,7 +7,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import type { IHumanGuardFoot } from "./IHumanGuardFoot";
-import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
@@ -16,13 +16,13 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   prepareReadPreparedVector,
-} from "../../perform/internal/prepareReadPreparedVector";
+} from "../prepared-track-sampling/prepareReadPreparedVector";
 import {
   prepareReadPreparedRotation,
-} from "../../perform/internal/prepareReadPreparedRotation";
+} from "../prepared-track-sampling/prepareReadPreparedRotation";
 import {
   preparePlacePreparedBone,
-} from "../../perform/internal/preparePlacePreparedBone";
+} from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 

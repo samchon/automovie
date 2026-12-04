@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { prepareDrinkingShoulder } from "./prepareDrinkingShoulder";
+import { prepareDrinkingShoulder } from "../../internal/touch-placement/drinking/prepareDrinkingShoulder";
 
 test("measures clinical arm angles in the performer?s heading", () => {
   const ROUNDING: number = 1e-9;

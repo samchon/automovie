@@ -16,12 +16,12 @@ import type {
 import type { IKneelFootKey } from "../../floor-support/kneeling/IKneelFootKey";
 import { prepareKneelTuckedFoot } from "../../floor-support/kneeling/prepareKneelTuckedFoot";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "./prepareHipJoints";
+import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IHumanMountedSeatsContext } from "./IHumanMountedSeatsContext";
 import { HUMAN_MOUNTED_SEATS_BENCH } from "./HUMAN_MOUNTED_SEATS_BENCH";
 

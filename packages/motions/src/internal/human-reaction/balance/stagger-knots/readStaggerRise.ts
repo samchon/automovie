@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-import { HUMAN_FOOT_BEARING } from "../../../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../../foot-support/HUMAN_FOOT_BEARING";
 import { STAGGER_FOOT_LIFT } from "../stagger-bounds/STAGGER_FOOT_LIFT";
 
 /**

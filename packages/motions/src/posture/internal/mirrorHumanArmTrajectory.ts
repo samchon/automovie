@@ -3,8 +3,8 @@ import type { IAutoMovieHumanEffectorPointLimit } from "@automovie/interface";
 import { HumanArmMirror } from "./HumanArmMirror";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmBase } from "./IHumanArmBase";
-import { prepareHumanContactFreedomMirrored } from "./prepareHumanContactFreedomMirrored";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
+import { prepareHumanContactFreedomMirrored } from "../../internal/contact-freedom/prepareHumanContactFreedomMirrored";
 
 /*
  * A problem in the mirror image of its world: every arm on the other side,

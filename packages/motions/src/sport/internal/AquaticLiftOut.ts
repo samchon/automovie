@@ -19,22 +19,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import type { IHumanMaterialContactFace } from "../../internal/material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../internal/material-contact/geometry/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 

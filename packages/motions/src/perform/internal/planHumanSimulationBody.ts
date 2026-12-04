@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import type { IHumanSimulationMember } from "../../internal/simulation-playback/IHumanSimulationMember";
 import type { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { prepareCoupleHumanSimulationGrips } from "./prepareCoupleHumanSimulationGrips";
 

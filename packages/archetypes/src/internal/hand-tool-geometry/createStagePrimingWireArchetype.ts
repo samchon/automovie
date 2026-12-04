@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { PRIMING_WIRE } from "../../props/constants/PRIMING_WIRE";
+import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
 import { type IParams, prepare } from "./HandToolDraw";
 

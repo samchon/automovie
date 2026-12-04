@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 
 /**
  * The frontal inclination that directs the upper trunk toward a target beside

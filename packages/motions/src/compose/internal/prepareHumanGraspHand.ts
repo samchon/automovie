@@ -19,12 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
+import type { HumanHandAxis } from "../../internal/hand-kinematics/HumanHandAxis";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
+import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 
 /*
  * The wrist goal that lays a hand's grip socket on a grasp target: the grip

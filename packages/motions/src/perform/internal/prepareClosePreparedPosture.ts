@@ -10,11 +10,11 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { HUMAN_POSTURE_LIMBS } from "../../internal/body-kinematics/HUMAN_POSTURE_LIMBS";
+import type { IPreparedPostureClosed } from "../../internal/prepared-track-sampling/IPreparedPostureClosed";
+import type { IPreparedPostureLaid } from "../../internal/prepared-track-sampling/IPreparedPostureLaid";
+import { prepareMixPreparedJoint } from "../../internal/prepared-track-sampling/prepareMixPreparedJoint";
 import { prepareSolveHumanGoals } from "./prepareSolveHumanGoals";
 
 /*

@@ -10,14 +10,14 @@ import type {
 import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import type { IExerciseLungeProps } from "./IExerciseLungeProps";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 
 /**
  * The lunge's primitives and the trailing foot's plant.

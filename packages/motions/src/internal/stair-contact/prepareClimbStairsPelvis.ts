@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
 
 /*

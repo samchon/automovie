@@ -19,8 +19,8 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { precisionThrow } from "../internal/precisionThrow";

@@ -21,8 +21,8 @@ import { standingPerformanceState } from "../../../../../test/src/features/inter
 import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
-import { prepareFindSettledHumanSegment } from "../../perform/internal/prepareFindSettledHumanSegment";
-import { prepareReadSettledHumanPose } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { prepareReadSettledHumanPose } from "./prepareReadHumanFrame";
 
 const SIX: readonly AutoMovieHumanoidBone[] = [
   "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",

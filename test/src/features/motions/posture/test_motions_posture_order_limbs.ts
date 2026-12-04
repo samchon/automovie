@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   orderHumanLimbs,
-} from "../../../../../packages/motions/src/posture/internal/orderHumanLimbs";
+} from "../../../../../packages/motions/src/internal/limb-chain-placement/orderHumanLimbs";
 import { throwsError } from "../../internal/throwsError";
 
 /**

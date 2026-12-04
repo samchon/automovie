@@ -15,10 +15,10 @@ import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
 import { HUMAN_ARM_TRAJECTORY_PATH } from "../kinematics/HUMAN_ARM_TRAJECTORY_PATH";
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "../kinematics/HUMAN_ARM_TRAJECTORY_SITE";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type { IHumanArmSweepStepNear } from "../clearance/IHumanArmSweepStepNear";
 import type { IHumanArmSweepHalfStep } from "../clearance/IHumanArmSweepHalfStep";
@@ -28,14 +28,14 @@ import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTraje
 import { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareHumanArmSurfaceLift } from "../../arm-contact/surface/prepareHumanArmSurfaceLift";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHumanArmTrajectoryMaterialSweep";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
-import { prepareReadHumanArmTravelStep } from "../../../posture/internal/prepareReadHumanArmTravelStep";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
 
 /*
  * The objective and the constraints' violations of an arms' trajectory at an

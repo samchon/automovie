@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 import { planConversationGaze } from "../internal/human-gesture/planConversationGaze";
-import { planGroupGlances } from "../authoring/internal/planGroupGlances";
+import { planGroupGlances } from "../internal/gaze/planGroupGlances";
 import { readHumanGazeShare } from "../internal/gaze/readHumanGazeShare";
 
 /** Plans and measures a participant's attention during conversation. */

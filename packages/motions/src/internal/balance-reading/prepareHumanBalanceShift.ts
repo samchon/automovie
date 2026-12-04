@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { humanFootBones } from "../foot-support/humanFootBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { HUMAN_BALANCE_RANGE } from "../../compose/internal/HUMAN_BALANCE_RANGE";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
+import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 

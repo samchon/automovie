@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { HumanMountPushPitched } from "./HumanMountPushPitched";
 import { prepareHumanMountPushPitch } from "./prepareHumanMountPushPitch";
 import { prepareHumanMountPushBend } from "./prepareHumanMountPushBend";

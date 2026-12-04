@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-import { HOLSTER_BANDS } from "../../weapons/constants/HOLSTER_BANDS";
-import { HOLSTER_BLADES } from "../../weapons/constants/HOLSTER_BLADES";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 
 /*
  * The recipe values AutoMovieArchetypeHolster publishes. Its builders read them here, so

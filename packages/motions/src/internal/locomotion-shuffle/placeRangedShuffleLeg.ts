@@ -8,7 +8,7 @@ import type {
 
 import {
   prepareReadPreparedLimbFrame,
-} from "../../perform/internal/prepareReadPreparedLimbFrame";
+} from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import { prepareShuffleBone } from "./prepareShuffleBone";

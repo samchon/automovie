@@ -17,8 +17,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { ICarrierDrawOver } from "./ICarrierDrawOver";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

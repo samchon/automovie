@@ -9,7 +9,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {

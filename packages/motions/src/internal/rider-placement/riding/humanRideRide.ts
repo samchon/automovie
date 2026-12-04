@@ -19,11 +19,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareCarryHumanPosture } from "../../../posture/internal/prepareCarryHumanPosture";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
+import { prepareHipJoints } from "../equestrian/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import {
   HeldRideArms,
   type IHeldRideArmsKept,

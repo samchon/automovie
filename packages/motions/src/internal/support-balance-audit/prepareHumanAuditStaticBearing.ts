@@ -4,8 +4,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
 import { prepareHumanAuditWindowHold } from "../floor-contact-audit/prepareHumanAuditWindowHold";
 import type { IHumanAuditStaticBearing } from "./IHumanAuditStaticBearing";
 

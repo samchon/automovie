@@ -26,25 +26,25 @@ import { STRETCH_INTENSITY } from "./STRETCH_INTENSITY";
 import { motionManner } from "../../compose/internal/motionManner";
 import { stretchTimetable } from "./stretchTimetable";
 import { planStretchHoldClock } from "./planStretchHoldClock";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { prepareHumanLegPhraseBetween } from "../leg-placement/prepareHumanLegPhraseBetween";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { humanHeadTilt } from "../../compose/internal/humanHeadTilt";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { humanHeadTilt } from "../head-placement/humanHeadTilt";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { stretchCrossBodyArms } from "./stretchCrossBodyArms";
-import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
+import { humanJointsPulse } from "../authored-joint-motion/humanJointsPulse";
 import { stretchOverheadPlace } from "./stretchOverheadPlace";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { stretchQuadriceps } from "./stretchQuadriceps";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
 import { STRETCH_KNEE } from "./STRETCH_KNEE";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanTouchEffectorPad } from "../touch-placement/prepareHumanTouchEffectorPad";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { prepareHumanPlacedGrid } from "./prepareHumanPlacedGrid";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan a stretch.

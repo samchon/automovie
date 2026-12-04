@@ -1,4 +1,4 @@
-import { HUMAN_TRUNK_POSE_ZERO } from "../../compose/internal/HUMAN_TRUNK_POSE_ZERO";
+import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
 
 /*
  * Add a share of the spine's flexion to one bone, keeping its abduction

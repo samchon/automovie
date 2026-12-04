@@ -28,7 +28,7 @@ import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
 import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanGuardSwing } from "../guard-footwork/IHumanGuardSwing";

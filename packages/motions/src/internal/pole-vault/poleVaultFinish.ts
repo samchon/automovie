@@ -21,17 +21,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkPoleFrameHand } from "../../compose/locomotion/IWalkPoleFrameHand";
+import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 import { readWorkoutSupportPoint } from "../workout-planning/prop-support/readWorkoutSupportPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContact } from "../../posture/internal/prepareHumanMaterialContact";
+import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../material-contact/geometry/IHumanMaterialContactSite";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanMaterialContactPosture } from "../material-contact/posture/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactStill } from "../material-contact/site/prepareHumanMaterialContactStill";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { GymnasticsMat } from "../../sport/internal/GymnasticsMat";

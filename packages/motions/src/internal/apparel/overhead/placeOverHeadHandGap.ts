@@ -21,10 +21,10 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanHandFingers } from "../../../compose/internal/prepareHumanHandFingers";
+import { prepareHumanHandFingers } from "../../hand-kinematics/prepareHumanHandFingers";
 import {
   prepareAssembleHumanPosture,
-} from "../../../posture/internal/prepareAssembleHumanPosture";
+} from "../../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

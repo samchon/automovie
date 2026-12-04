@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSegment, IAutoMoviePose } from "@automovie/interface";
-import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 
 /** Prepare the displayed pose of an already resolved performer. */

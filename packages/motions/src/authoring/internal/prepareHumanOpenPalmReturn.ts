@@ -23,15 +23,15 @@ import { prepareHumanPart } from "../../internal/action-preparation/prepareHuman
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareClearedHumanArm } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /**
  * Fit the open palm once and carry the arm and its fingers on one out-and-back path.

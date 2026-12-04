@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuild
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../../core/AutoMovieArchetypeMaterial";
 import type { AutoMovieArchetypeStreetFixture } from "../../../architecture/AutoMovieArchetypeStreetFixture";
-import { STREET_FIXTURE_BANDS } from "../../../architecture/constants/STREET_FIXTURE_BANDS";
-import { STREET_FIXTURE_MODELS } from "../../../architecture/constants/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_BANDS } from "../STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../STREET_FIXTURE_MODELS";
 import { streetFixture } from "../../mounted-fixtures/FixtureDraw";
 
 import type { IFixture } from "./IFixture";

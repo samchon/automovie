@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 
 /*
  * A free-space transfer time, preserving a readable short phase on screen.

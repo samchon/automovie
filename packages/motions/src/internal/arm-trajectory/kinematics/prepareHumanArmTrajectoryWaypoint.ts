@@ -17,7 +17,7 @@ import {
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its

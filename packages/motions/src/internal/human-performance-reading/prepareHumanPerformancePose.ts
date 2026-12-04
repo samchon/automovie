@@ -4,7 +4,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { findHumanPerson } from "../action-placement";
-import { prepareReadSettledHumanPose } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareReadSettledHumanPose } from "../frame-composition/prepareReadHumanFrame";
 import { prepareHumanPerformancePoseOf } from "./prepareHumanPerformancePoseOf";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 

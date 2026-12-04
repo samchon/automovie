@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { prepareHumanArmSwing } from "../../internal/arm-trajectory/swing/prepareHumanArmSwing";
 import { HumanSupportCarry } from "./HumanSupportCarry";
 
 /*

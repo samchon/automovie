@@ -26,19 +26,19 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareScullStation } from "../../authoring/internal/prepareScullStation";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { HUMAN_CHANNEL_ORDER } from "../../internal/action-channels/HUMAN_CHANNEL_ORDER";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanBendTrunk } from "../../internal/bend-search/prepareHumanBendTrunk";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePrecisionStrokeSpeed } from "../../internal/precision-strokes/precisionStrokePeak";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { AquaticCrew } from "./AquaticCrew";

@@ -9,10 +9,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/internal/collider-audit/prepareMotionHumanAuditDepths";
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";

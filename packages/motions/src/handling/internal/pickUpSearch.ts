@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
+import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../internal/grasp/HUMAN_GRIP_CANDIDATES_TURNS";
 import {
   prepareHumanGraspPlacements,
-} from "../../compose/internal/prepareHumanGraspPlacements";
+} from "../../internal/grasp/prepareHumanGraspPlacements";
 import { prepareGraspUse } from "../../internal/grasp/prepareGraspUse";
 import { pickUpPosture } from "./pickUpPosture";
 

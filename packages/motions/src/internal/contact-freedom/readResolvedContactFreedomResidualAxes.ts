@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanContactFreedomResidual } from "../../posture/internal/humanContactFreedomResidual";
+import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 
 /** Read constrained axes after any world-space frame has been resolved. */

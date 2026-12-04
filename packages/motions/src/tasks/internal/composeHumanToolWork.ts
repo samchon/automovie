@@ -8,7 +8,7 @@ import type {
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { useTool } from "./useTool";
+import { useTool } from "../../internal/tool-use/useTool";
 
 /*
  * One-handed tool work from a working base composed from shipped actions :

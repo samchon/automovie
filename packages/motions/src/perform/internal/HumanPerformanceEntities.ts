@@ -13,7 +13,7 @@ import type {
 
 import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
+import { HumanPerformancePlacePerformer } from "../../internal/human-performance-reading/HumanPerformancePlacePerformer";
 
 /*
  * Plans a performance's entities beside its people, the people leading.

@@ -59,8 +59,8 @@ import { AutoMovieEngineAnalysisReportMaxGaps } from "./AutoMovieEngineAnalysisR
 import { AutoMovieEngineDaylightSkyModel } from "./AutoMovieEngineDaylightSkyModel";
 import { AutoMovieEngineEnvironment } from "./AutoMovieEngineEnvironment";
 import { AutoMovieEngineSabineConstant } from "./AutoMovieEngineSabineConstant";
-import { artificialIlluminance } from "./internal/artificialIlluminance";
-import { daylightSettings } from "./internal/daylightSettings";
+import { artificialIlluminance } from "../internal/lighting-analysis/artificialIlluminance";
+import { daylightSettings } from "../internal/lighting-analysis/daylightSettings";
 
 /**
  * Deterministic analyses for declared acoustic, daylight, envelope and air

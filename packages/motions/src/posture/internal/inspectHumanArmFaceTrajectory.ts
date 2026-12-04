@@ -6,7 +6,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type {
   IHumanArmTrajectoryKnotRates,
 } from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
@@ -14,8 +14,8 @@ import type {
   IAdmittedHumanArmTrajectory,
 } from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
+import { prepareResolveHumanArmChain } from "../../internal/arm-placement/prepareResolveHumanArmChain";
 
 /*
  * Inspect a fixed-parent arm's placed tool face against its active contact.

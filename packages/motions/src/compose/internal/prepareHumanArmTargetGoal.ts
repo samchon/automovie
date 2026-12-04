@@ -10,8 +10,8 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
-import { prepareHumanArmTargetFromWrist } from "./prepareHumanArmTargetFromWrist";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
+import { prepareHumanArmTargetFromWrist } from "../../internal/arm-placement/prepareHumanArmTargetFromWrist";
 
 /*
  * The limb goal that puts a hand surface on its target: the wrist placed for

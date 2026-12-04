@@ -18,15 +18,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { planSupport } from "../../../compose/locomotion/planSupport";
+import { planSupport } from "../../support-contacts/planSupport";
 import {
   prepareSupportContactPoints,
 } from "../../support-contacts/prepareSupportContactPoints";
-import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { carryCrutchHands } from "./carryCrutchHands";
 import {

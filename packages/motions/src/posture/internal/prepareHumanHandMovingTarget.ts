@@ -15,18 +15,18 @@ import {
 import { HumanHand } from "./HumanHand";
 import type {
   IHumanHandTargetEmitter as ITargetEmitter,
-} from "./IHumanHandTargetEmitter";
+} from "../../internal/hand-kinematics/IHumanHandTargetEmitter";
 import type {
   IHumanHandTargetPosture as IPosture,
-} from "./IHumanHandTargetPosture";
+} from "../../internal/hand-kinematics/IHumanHandTargetPosture";
 import {
   prepareAssembleHumanHandTarget,
-} from "./prepareAssembleHumanHandTarget";
-import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareAssembleHumanHandTarget";
+import { prepareHumanHandAlignment } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
-} from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareOrientedHumanHandTarget";
+import { preparePlaceHumanHandSurface } from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 
 /*
  * Prepare one fixed surface for changing world places and headings. The

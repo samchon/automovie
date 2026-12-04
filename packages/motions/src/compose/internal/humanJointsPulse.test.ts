@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { humanJointsPulse } from "./humanJointsPulse";
+import { humanJointsPulse } from "../../internal/authored-joint-motion/humanJointsPulse";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 
 test(

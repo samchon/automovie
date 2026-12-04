@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IStrikingStepSupport } from "./IStrikingStepSupport";
 
 /** Continue an entry step's supports until their authored landing. */

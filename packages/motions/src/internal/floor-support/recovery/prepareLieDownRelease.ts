@@ -22,9 +22,9 @@ import {
 } from "@automovie/engine";
 import {
   prepareHumanFootOffset,
-} from "../../../posture/internal/prepareHumanFootOffset";
-import { HUMAN_FOOT_SOCKETS } from "../../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
+} from "../../jump/prepareHumanFootOffset";
+import { HUMAN_FOOT_SOCKETS } from "../../foot-support/HUMAN_FOOT_SOCKETS";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 
 /*
  * The release from a standing entry's first phase into the second

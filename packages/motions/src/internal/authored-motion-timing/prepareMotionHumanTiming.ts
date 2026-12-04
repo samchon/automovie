@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanTiming } from "@automovie/interface";
 
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
+import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 
 /*
  * The time of a movement to a place, by the rule the place asks for.

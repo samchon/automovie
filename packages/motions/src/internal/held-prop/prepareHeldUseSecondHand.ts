@@ -18,21 +18,21 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
+import type { IHumanGraspFrame } from "../grasp/IHumanGraspFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
+import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { humanHandForm } from "../../compose/internal/humanHandForm";
-import { motionHumanArmStated } from "../../compose/internal/motionHumanArmStated";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { humanHandForm } from "../hand-kinematics/humanHandForm";
+import { motionHumanArmStated } from "../arm-motion-phrases/motionHumanArmStated";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

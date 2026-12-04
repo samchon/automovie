@@ -7,7 +7,7 @@ import type {
 
 import { motionManner } from "../../compose/internal/motionManner";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkWalking } from "./walkWalking";
 
 /*
  * A mood's gait: the normal walk in the manner preset of the mood, a tempo

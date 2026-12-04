@@ -3,8 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentState";
-import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";
-import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/internal/posture-curves/humanMinimumJerkSplineCyclic";
+import { humanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/internal/posture-curves/humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/internal/posture-curves/quintic/humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/prepareHumanQuinticSegmentState";
 

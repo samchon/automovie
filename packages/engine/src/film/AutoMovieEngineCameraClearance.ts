@@ -26,19 +26,19 @@ import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSa
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
-import type { IMeasuredObstacle } from "./internal/IMeasuredObstacle";
-import type { IObstacleState } from "./internal/IObstacleState";
-import type { ITake } from "./internal/ITake";
-import { admitObstacles } from "./internal/admitObstacles";
-import { cameraClearanceSampleTimes } from "./internal/cameraClearanceSampleTimes";
-import { inflateBox } from "./internal/inflateBox";
-import { measureObstacles } from "./internal/measureObstacles";
-import { prepareMovingBounds } from "./internal/prepareMovingBounds";
-import { refuseEvaluation } from "./internal/refuseEvaluation";
-import { rotationArcMargin } from "./internal/rotationArcMargin";
-import { segmentIntersectsBox } from "./internal/segmentIntersectsBox";
-import { sphereCenter } from "./internal/sphereCenter";
-import { unionBoxes } from "./internal/unionBoxes";
+import type { IMeasuredObstacle } from "../internal/camera-clearance/IMeasuredObstacle";
+import type { IObstacleState } from "../internal/camera-clearance/IObstacleState";
+import type { ITake } from "../internal/camera-clearance/ITake";
+import { admitObstacles } from "../internal/camera-clearance/admitObstacles";
+import { cameraClearanceSampleTimes } from "../internal/camera-clearance/cameraClearanceSampleTimes";
+import { inflateBox } from "../internal/camera-clearance/inflateBox";
+import { measureObstacles } from "../internal/camera-clearance/measureObstacles";
+import { prepareMovingBounds } from "../internal/camera-clearance/prepareMovingBounds";
+import { refuseEvaluation } from "../internal/camera-clearance/refuseEvaluation";
+import { rotationArcMargin } from "../internal/camera-clearance/rotationArcMargin";
+import { segmentIntersectsBox } from "../internal/camera-clearance/segmentIntersectsBox";
+import { sphereCenter } from "../internal/camera-clearance/sphereCenter";
+import { unionBoxes } from "../internal/camera-clearance/unionBoxes";
 
 /** Evaluate camera clearance, section planes and depth precision. */
 export namespace AutoMovieEngineCameraClearance {

@@ -26,7 +26,7 @@ import type {
 import { AutoMovieMotionHumanIntercept } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
+import { stageCatch } from "../../../../../packages/motions/src/internal/prop-interception/stageCatch";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { stockCourtBall } from "../../internal/fixtures/stockCourtBall";
 import { motionActionContext } from "../../internal/motionActionContext";

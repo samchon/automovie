@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   admittedSupportPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/admittedSupportPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/admittedSupportPosture";
 
 /**
  * Support admission keeps a prior key's identity only for its certified shape.

@@ -17,9 +17,9 @@ import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareFindEnteredHumanSegment,
-} from "../../perform/internal/prepareFindEnteredHumanSegment";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+} from "../../internal/action-placement/prepareFindEnteredHumanSegment";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
+import { humanFrameTurn } from "../../internal/reference-frames/humanFrameTurn";
 import { HumanFormation } from "./HumanFormation";
 
 /*

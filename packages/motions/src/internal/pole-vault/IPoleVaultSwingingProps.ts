@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 
 /** Prepared take-off, grip and body inputs to the supported vault swing. */

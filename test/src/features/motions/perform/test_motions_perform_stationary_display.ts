@@ -21,16 +21,16 @@ import { prepareHumanRootTrack } from "../../../../../packages/motions/src/inter
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,
-} from "../../../../../packages/motions/src/perform/internal/prepareFindSettledHumanSegment";
+} from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import {
   prepareReadHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/prepareReadHumanFrame";
 import {
   prepareStationaryHumanDisplay,
-} from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanDisplay";
+} from "../../../../../packages/motions/src/internal/human-performance-reading/display/prepareStationaryHumanDisplay";
 import {
   prepareStationaryHumanMaterial,
-} from "../../../../../packages/motions/src/perform/internal/prepareStationaryHumanMaterial";
+} from "../../../../../packages/motions/src/internal/material-contact/geometry/prepareStationaryHumanMaterial";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose, vclose } from "../../internal/predicates";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

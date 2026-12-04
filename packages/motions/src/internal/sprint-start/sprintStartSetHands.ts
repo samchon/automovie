@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { ISprintSetBridge } from "./ISprintSetBridge";
 
 /** Place the sprinter's hand support at the line from the selected stance frame. */

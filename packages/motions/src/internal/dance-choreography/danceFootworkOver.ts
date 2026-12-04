@@ -12,8 +12,8 @@ import {
 } from "@automovie/engine";
 
 import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { preparePelvisReachHeight } from "../../posture/internal/preparePelvisReachHeight";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { preparePelvisReachHeight } from "../foot-support/preparePelvisReachHeight";
 
 /**
  * A trajectory's hips set over its feet: the feet's midpoint on the floor plan at

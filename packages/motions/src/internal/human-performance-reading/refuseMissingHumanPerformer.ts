@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
-import { refuseHumanMissing } from "../../perform/internal/refuseHumanMissing";
+import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /**
  * The refusal of a person the performance declares none under, listing the

@@ -26,14 +26,14 @@ import type { IHeldWorkPush } from "./IHeldWorkPush";
 import type { IHeldWorkPushGrasp } from "./IHeldWorkPushGrasp";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { prepareHumanGraspRoll } from "../../handling/internal/prepareHumanGraspRoll";
+import { prepareHumanGraspRoll } from "../grasp/prepareHumanGraspRoll";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHeldDigitContactPosition } from "./prepareHeldDigitContactPosition";
 

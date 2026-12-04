@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanKiss,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
-import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanRiseFoot } from "../floor-support/recovery/prepareHumanRiseFoot";
+import { prepareHumanRiseLift } from "../floor-support/recovery/prepareHumanRiseLift";
+import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 
 /**
  * The body of a kiss at a share of its solved angles: risen on the toes by the

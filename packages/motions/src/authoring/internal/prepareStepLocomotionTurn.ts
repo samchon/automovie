@@ -16,7 +16,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 
 export namespace prepareStepLocomotionTurn {
   /** Verify the existing stride continuation against the displayed cut pose. */

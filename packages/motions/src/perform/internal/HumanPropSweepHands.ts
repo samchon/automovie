@@ -13,7 +13,7 @@ import {
   prepareHumanPerformanceProp,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import type { HumanPropSweep } from "./HumanPropSweep";
-import { collectHumanGrips } from "./collectHumanGrips";
+import { collectHumanGrips } from "../../internal/prop-custody/collectHumanGrips";
 
 /*
  * The hands a prop's flight sweep reads (`HumanPropSweep`): a collider read

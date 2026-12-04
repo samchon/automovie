@@ -18,38 +18,38 @@ import {
 } from "@automovie/engine";
 import {
   prepareHumanArmAnglesAngles,
-} from "../../../compose/internal/prepareHumanArmAnglesAngles";
+} from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { prepareCrawlFlatHands } from "./prepareCrawlFlatHands";
 import { prepareCrawlFootRoll } from "./prepareCrawlFootRoll";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
   prepareHumanFootOffset,
-} from "../../../posture/internal/prepareHumanFootOffset";
+} from "../../jump/prepareHumanFootOffset";
 import { prepareCrawlArmPosture } from "./prepareCrawlArmPosture";
 import { prepareCrawlDownResolution } from "./prepareCrawlDownResolution";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../../posture/internal/prepareHumanFootPivotPlacement";
+} from "../../foot-support/prepareHumanFootPivotPlacement";
 import {
   HUMAN_BALANCE_TOLERANCE,
-} from "../../../compose/internal/HUMAN_BALANCE_TOLERANCE";
+} from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import { KNEEL_SIT_FLEXION } from "../kneeling/KNEEL_SIT_FLEXION";
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import {
   prepareHumanBalanceShift,
 } from "../../balance-reading/prepareHumanBalanceShift";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "./humanFrameForward";
 import {
   prepareHumanBalanceCentre,
 } from "../../balance-reading/prepareHumanBalanceCentre";
 import { crawlDownTiming } from "./crawlDownTiming";
 import {
   prepareHumanShapeBlend,
-} from "../../../posture/internal/prepareHumanShapeBlend";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+} from "../../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /*
  * Build the way down.

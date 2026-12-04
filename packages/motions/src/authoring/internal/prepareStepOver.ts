@@ -31,10 +31,10 @@ import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstac
 import { stepOver } from "../../everyday/internal/stepOver";
 import { stepOverPath } from "../../everyday/internal/stepOverPath";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedRotation } from "../../internal/prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 
 export namespace prepareStepOver {
   /** Time the two nominal swings by the crossing's existing leg-length law. */

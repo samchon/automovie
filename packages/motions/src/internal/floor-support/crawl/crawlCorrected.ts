@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { prepareBearingTrunkBalance } from "../../../everyday/internal/prepareBearingTrunkBalance";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_BALANCE_TOLERANCE } from "../../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanPostureCorrection } from "../../../compose/internal/prepareHumanPostureCorrection";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanPostureCorrection } from "../../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 
 /*
  * The crawl's whole primitive with its trunk correction solved at its knots on

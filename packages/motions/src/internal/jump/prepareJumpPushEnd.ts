@@ -6,16 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
-import { prepareWalkLegHeelRise } from "../../compose/locomotion/prepareWalkLegHeelRise";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
+import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
 import type { IJumpPushProps } from "./IJumpPushProps";

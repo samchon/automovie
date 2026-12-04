@@ -13,7 +13,7 @@ import {
 } from "@automovie/engine";
 
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * The carriage row: the hips on the caller's world path and heading, the root

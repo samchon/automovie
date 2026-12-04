@@ -27,13 +27,13 @@ import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajecto
 import { AutoMovieEngineMotionTrajectoryFailure } from "./AutoMovieEngineMotionTrajectoryFailure";
 import { AirborneMomentumDefect } from "./internal/airborne/AirborneMomentumDefect";
 import { AirborneShapeHistory } from "./internal/airborne/AirborneShapeHistory";
-import { AirborneShapeInertia } from "./internal/airborne/AirborneShapeInertia";
+import { AirborneShapeInertia } from "../internal/airborne-motion/AirborneShapeInertia";
 import { AirborneShapeReduction } from "./internal/airborne/AirborneShapeReduction";
-import type { IAirborneOwnedInstant } from "./internal/airborne/IAirborneOwnedInstant";
-import { airborneInstantFactor } from "./internal/airborne/airborneInstantFactor";
+import type { IAirborneOwnedInstant } from "../internal/airborne-motion/IAirborneOwnedInstant";
+import { airborneInstantFactor } from "../internal/airborne-motion/airborneInstantFactor";
 import { constantAirborneFactor } from "./internal/airborne/constantAirborneFactor";
-import { isNativeAirborneHistory } from "./internal/airborne/isNativeAirborneHistory";
-import { prepareAirborneRotationFlight } from "./internal/airborne/prepareAirborneRotationFlight";
+import { isNativeAirborneHistory } from "../internal/airborne-motion/isNativeAirborneHistory";
+import { prepareAirborneRotationFlight } from "../internal/airborne-motion/prepareAirborneRotationFlight";
 import { solveAirborneInvariant } from "./internal/solveAirborneInvariant";
 import { tabulateAirborneShapeKnots } from "./internal/tabulateAirborneShapeKnots";
 

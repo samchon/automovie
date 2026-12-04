@@ -5,7 +5,7 @@ import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
-import { OBSTACLE_BANDS } from "./constants/OBSTACLE_BANDS";
+import { OBSTACLE_BANDS } from "../internal/outdoor-structures/OBSTACLE_BANDS";
 import { obstacle } from "../internal/mounted-fixtures/FixtureDraw";
 
 import { createObstacleArchetype } from "../internal/mounted-fixtures/createObstacleArchetype";

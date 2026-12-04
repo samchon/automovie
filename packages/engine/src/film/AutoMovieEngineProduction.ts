@@ -16,10 +16,10 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineStory } from "./AutoMovieEngineStory";
-import { frame } from "./internal/frame";
-import { greatestCommonDivisor } from "./internal/greatestCommonDivisor";
-import { resolveProductionLighting } from "./internal/resolveProductionLighting";
-import { roundProductionGridTick } from "./internal/roundProductionGridTick";
+import { frame } from "../internal/production-clock/frame";
+import { greatestCommonDivisor } from "../internal/production-clock/greatestCommonDivisor";
+import { resolveProductionLighting } from "../internal/production-clock/resolveProductionLighting";
+import { roundProductionGridTick } from "../internal/production-clock/roundProductionGridTick";
 
 /** Resolve production frame rates, frame grids, render layers and lighting. */
 export namespace AutoMovieEngineProduction {

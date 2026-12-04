@@ -18,31 +18,31 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TIP_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_TIP_PROBE";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "./HUMAN_ARM_TRAJECTORY_TOUCH";
+} from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareDecodeHumanArm } from "../../internal/arm-placement/prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
 import {
   prepareHumanArmTrajectoryDistal,
-} from "./prepareHumanArmTrajectoryDistal";
+} from "../../internal/arm-trajectory/prepareHumanArmTrajectoryDistal";
 import {
   prepareHumanContactFreedomHeld,
-} from "./prepareHumanContactFreedomHeld";
+} from "../../internal/contact-freedom/prepareHumanContactFreedomHeld";
 import {
   prepareHumanContactFreedomPoint,
-} from "./prepareHumanContactFreedomPoint";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { preparePlaceHumanArmGeometry } from "./preparePlaceHumanArmGeometry";
-import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
+} from "../../internal/contact-freedom/prepareHumanContactFreedomPoint";
+import { preparePlaceHumanArm } from "../../internal/arm-placement/preparePlaceHumanArm";
+import { preparePlaceHumanArmGeometry } from "../../internal/arm-placement/preparePlaceHumanArmGeometry";
+import { prepareReadHumanArmTravelStep } from "../../internal/arm-trajectory/prepareReadHumanArmTravelStep";
+import { prepareResolveHumanArmChain } from "../../internal/arm-placement/prepareResolveHumanArmChain";
+import { prepareSolveHumanArmShoulder } from "../../internal/arm-placement/prepareSolveHumanArmShoulder";
 
 /*
  * Step a hand contact along a world-space site. Keeping the distal angles fixed

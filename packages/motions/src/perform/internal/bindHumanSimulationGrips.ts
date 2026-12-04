@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../../law/internal/personContactSupport";
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import { personContactSupport } from "../../internal/law/personContactSupport";
+import type { IHumanSimulationMember } from "../../internal/simulation-playback/IHumanSimulationMember";
 import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
 
 /*

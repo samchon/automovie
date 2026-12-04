@@ -24,9 +24,9 @@ import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
 import { prepareTravelHumanBone } from "../prepared-motion-travel/prepareTravelHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanGloveMaterialKey } from "../../authoring/internal/IHumanGloveMaterialKey";
-import type { IHumanGloveProbe } from "../../authoring/internal/IHumanGloveProbe";
-import { prepareHumanGloveJointBounds } from "../../authoring/internal/prepareHumanGloveJointBounds";
+import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
+import type { IHumanGloveProbe } from "./IHumanGloveProbe";
+import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;

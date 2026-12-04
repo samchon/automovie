@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { ISwipeTouchscreenStroke } from "./ISwipeTouchscreenStroke";
 import type { ISwipeTouchscreenStrokeProps } from "./ISwipeTouchscreenStrokeProps";

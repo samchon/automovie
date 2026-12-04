@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase"
 import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { lieDownRoutes } from "./internal/lieDownRoutes";
+import { lieDownRoutes } from "../internal/floor/lieDownRoutes";
 
 /**
  * The floor templates: going down to the floor, moving over it and lying on a

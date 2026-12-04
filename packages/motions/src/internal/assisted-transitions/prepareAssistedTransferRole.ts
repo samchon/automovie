@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGr
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { standQuietKey } from "../locomotion/standQuietKey";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";

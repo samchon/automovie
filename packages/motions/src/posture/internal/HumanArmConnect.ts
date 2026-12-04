@@ -1,4 +1,4 @@
-import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "./HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
+import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "../../internal/deterministic-sampling/HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
 import {
   prepareHumanArmPathCallLimit,
 } from "../../internal/arm-trajectory/solver/prepareHumanArmPathCallLimit";
@@ -8,14 +8,14 @@ import {
 import type {
   IHumanArmPathSmoothingSpace,
 } from "../../internal/arm-trajectory/solver/IHumanArmPathSmoothingSpace";
-import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
-import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
-import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
-import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
-import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
-import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
-import { nextHumanRandomSeed } from "./nextHumanRandomSeed";
-import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTwisterUniformReal";
+import type { IHumanMersenneTwisterDrawn } from "../../internal/arm-trajectory/solver/IHumanMersenneTwisterDrawn";
+import type { IHumanMersenneTwisterState } from "../../internal/arm-trajectory/solver/IHumanMersenneTwisterState";
+import type { IHumanRandomSeedsState } from "../../internal/deterministic-sampling/IHumanRandomSeedsState";
+import { createHumanRandomSeeds } from "../../internal/deterministic-sampling/createHumanRandomSeeds";
+import { humanMersenneTwisterCreate } from "../../internal/arm-trajectory/solver/humanMersenneTwisterCreate";
+import { humanMersenneTwisterUniform01 } from "../../internal/arm-trajectory/solver/humanMersenneTwisterUniform01";
+import { nextHumanRandomSeed } from "../../internal/deterministic-sampling/nextHumanRandomSeed";
+import { prepareHumanMersenneTwisterUniformReal } from "../../internal/arm-trajectory/solver/prepareHumanMersenneTwisterUniformReal";
 
 /*
  * A valid path between two configurations of a time-indexed joint space:

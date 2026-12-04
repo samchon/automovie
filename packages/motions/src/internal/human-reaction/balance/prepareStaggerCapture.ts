@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { humanTimingSeconds } from "./humanTimingSeconds";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";

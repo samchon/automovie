@@ -23,13 +23,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";

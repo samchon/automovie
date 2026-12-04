@@ -21,8 +21,8 @@ import { HUMAN_BONES_THIGHS } from "../../../body-kinematics/HUMAN_BONES_THIGHS"
 import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,
-} from "../../../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanFootSockets } from "../../../../posture/internal/prepareHumanFootSockets";
+} from "../../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanFootSockets } from "../../../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import type { ILeg } from "./ILeg";
 import { LEGS } from "./LEGS";

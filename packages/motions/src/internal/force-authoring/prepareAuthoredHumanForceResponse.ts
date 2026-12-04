@@ -7,11 +7,11 @@ import type {
 import type { IHumanForceExchangeAnswer } from "../force-exchange/IHumanForceExchangeAnswer";
 import { prepareHumanForceExchangeAnswer } from "../force-exchange/prepareHumanForceExchangeAnswer";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 
 /**

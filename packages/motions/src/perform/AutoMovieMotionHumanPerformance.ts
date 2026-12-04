@@ -62,7 +62,7 @@ import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanS
 import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
 import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
-import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
+import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
 
 /**
  * Resolves an authored performance and reads its people and props at film

@@ -12,7 +12,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineGravity } from "./AutoMovieEngineGravity";
-import { AIR_DENSITY } from "./internal/AIR_DENSITY";
+import { AIR_DENSITY } from "../internal/physical-air/AIR_DENSITY";
 import { prepareProjectileDragFlight } from "../internal/projectile-flight/prepareProjectileDragFlight";
 import { prepareBallisticProjectileKinematics } from "../internal/projectile-flight/prepareBallisticProjectileKinematics";
 

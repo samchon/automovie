@@ -5,7 +5,7 @@ import { nclose } from "../../../../../test/src/features/internal/nclose";
 import {
   throwsError,
 } from "../../../../../test/src/features/internal/throwsError";
-import { humanTimingSeconds } from "./humanTimingSeconds";
+import { humanTimingSeconds } from "../../internal/human-reaction/balance/humanTimingSeconds";
 
 test(
   "uses authored time for each span and refuses invalid timing inputs",

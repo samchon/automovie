@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
-import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
-import { preparePhysicalContactBindingRows } from "./preparePhysicalContactBindingRows";
+import type { IPhysicalContactPoseReference } from "../../internal/physical-contact-targets/IPhysicalContactPoseReference";
+import type { ResolvePhysicalContactPose } from "../../internal/physical-contact-targets/ResolvePhysicalContactPose";
+import { preparePhysicalContactBindingRows } from "../../internal/physical-contact-targets/preparePhysicalContactBindingRows";
 import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
 

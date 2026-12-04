@@ -14,7 +14,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import type { IPhaseTimingAxis } from "./preparePhaseTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionMannerTime } from "./motionMannerTime";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { readAuthoredHumanPhases } from "./readAuthoredHumanPhases";
 import { HUMAN_REACH_PHASE_ALIASES } from "./HUMAN_REACH_PHASE_ALIASES";

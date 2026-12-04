@@ -18,30 +18,30 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
-import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_MATERIAL_CONTACT_NORMAL,
-} from "../../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+} from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type {
   IHumanMaterialContactSite,
-} from "../../../posture/internal/IHumanMaterialContactSite";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+} from "../../material-contact/geometry/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import {
   prepareHumanMaterialContact,
-} from "../../../posture/internal/prepareHumanMaterialContact";
+} from "../../material-contact/site/prepareHumanMaterialContact";
 import {
   prepareHumanMaterialContactArrival,
 } from "../../../posture/internal/prepareHumanMaterialContactArrival";
 import {
   prepareHumanMaterialContactPosture,
-} from "../../../posture/internal/prepareHumanMaterialContactPosture";
+} from "../../material-contact/posture/prepareHumanMaterialContactPosture";
 import {
   prepareHumanMaterialContactStill,
-} from "../../../posture/internal/prepareHumanMaterialContactStill";
+} from "../../material-contact/site/prepareHumanMaterialContactStill";
 import {
   prepareHumanSampledTrajectory,
-} from "../../../posture/internal/prepareHumanSampledTrajectory";
+} from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStuntFallOffset } from "./stunt-fall-pose/prepareStuntFallOffset";
 import { placeStuntFallAt } from "./stunt-fall-pose/placeStuntFallAt";

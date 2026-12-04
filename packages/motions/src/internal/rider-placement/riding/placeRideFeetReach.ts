@@ -7,9 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import { type IAnkleRidePedalFootTurn } from "../../bicycle-transfers/ankleRidePedalFoot";
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";

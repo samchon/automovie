@@ -24,7 +24,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
 import { AutoMovieEnginePopulationFormation } from "../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
@@ -32,13 +32,13 @@ import { AutoMovieEngineDefaultSubjectHeight } from "./AutoMovieEngineDefaultSub
 import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
 import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "./AutoMovieEngineMinMeasuredSubjectHeight";
-import type { IGroupNodeFraming } from "./internal/IGroupNodeFraming";
-import type { IInterval } from "./internal/IInterval";
-import { actorMovementOf } from "./internal/actorMovementOf";
+import type { IGroupNodeFraming } from "../internal/shot-framing/IGroupNodeFraming";
+import type { IInterval } from "../internal/shot-framing/IInterval";
+import { actorMovementOf } from "../internal/shot-framing/actorMovementOf";
 import { modelRestExtent } from "../internal/model-rest-geometry/modelRestExtent";
 import { modelRestExtentY } from "../internal/model-rest-geometry/modelRestExtentY";
 import { skeletonRestHeight } from "../internal/model-rest-geometry/skeletonRestHeight";
-import { prepareBakedTransform } from "./internal/prepareBakedTransform";
+import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
 import { resolvedPerformShotPoint } from "./internal/resolvedPerformShotPoint";
 
 /** Measure subject boxes and rest extents and frame camera subjects. */

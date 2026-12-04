@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 
 /* A raised floor fits the toe joint at its displayed height above the sole. */
 export function crutchWalkTrajectoryFootOnFloor(

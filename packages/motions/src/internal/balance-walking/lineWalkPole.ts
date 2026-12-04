@@ -14,11 +14,11 @@ import type {
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import type { ILineWalkPoleHeld } from "./ILineWalkPoleHeld";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**

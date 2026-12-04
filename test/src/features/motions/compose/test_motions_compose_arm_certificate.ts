@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { trajectoryArmGoal } from "../../../../../packages/motions/src/compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../../../../packages/motions/src/internal/arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { captureRefusal } from "../../internal/captureRefusal";

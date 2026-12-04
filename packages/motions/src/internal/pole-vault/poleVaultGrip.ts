@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
-import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
+import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
+import { walkPoleFramePlant } from "./walkPoleFramePlant";
 import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFramePower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";

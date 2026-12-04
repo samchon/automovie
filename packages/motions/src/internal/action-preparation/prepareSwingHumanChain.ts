@@ -10,7 +10,7 @@ import type {
   IAutoMovieSecondaryChain,
 } from "@automovie/interface";
 
-import { prepareClampPreparedJoint } from "../../perform/internal/prepareClampPreparedJoint";
+import { prepareClampPreparedJoint } from "../prepared-track-sampling/prepareClampPreparedJoint";
 
 /*
  * A chain's joints that display its swing on the driver: each bone's world

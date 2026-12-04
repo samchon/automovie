@@ -11,8 +11,8 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { sceneResponseLook } from "./sceneResponseLook";
-import { sceneResponseStill } from "./sceneResponseStill";
+import { sceneResponseLook } from "../../internal/scene/sceneResponseLook";
+import { sceneResponseStill } from "../../internal/scene/sceneResponseStill";
 
 /*
  * Small directed screen groups: who yields at a restricted passage, and how a

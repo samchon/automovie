@@ -9,7 +9,7 @@ import { prepareHumanBendChain } from "./prepareHumanBendChain";
 import { prepareHumanBendSide } from "../bend-strain/prepareHumanBendSide";
 import { prepareHumanBendSweep } from "./prepareHumanBendSweep";
 import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
-import { STAND_ELBOW } from "../../compose/locomotion/STAND_ELBOW";
+import { STAND_ELBOW } from "../jump/STAND_ELBOW";
 import type { IHumanBendArmPreset } from "./IHumanBendArmPreset";
 
 /**

@@ -18,23 +18,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
+import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
 import { prepareMotionClockWave } from "../phase-clock/prepareMotionClockWave";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { courtStroke } from "./courtStroke";
 import { racketClock } from "./racketClock";
 import { racketStance } from "./racketStance";

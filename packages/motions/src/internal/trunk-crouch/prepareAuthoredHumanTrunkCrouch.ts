@@ -13,13 +13,13 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import type { IHumanTrunkPoseKneeAngles } from "../trunk-pose/IHumanTrunkPoseKneeAngles";
 import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
 import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
-import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { prepareHumanTrunkPoseCrouch } from "../trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseKneeLegs } from "../trunk-pose/prepareHumanTrunkPoseKneeLegs";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanTrunkLedInfluence } from "../trunk-authoring/prepareHumanTrunkLedInfluence";
 import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";

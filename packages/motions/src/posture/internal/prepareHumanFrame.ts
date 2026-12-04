@@ -3,9 +3,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFramePrepared } from "./IHumanFramePrepared";
-import { prepareHumanFrameRelative } from "./prepareHumanFrameRelative";
-import { prepareHumanFrameWorld } from "./prepareHumanFrameWorld";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { prepareHumanFrameRelative } from "../../internal/reference-frames/prepareHumanFrameRelative";
+import { prepareHumanFrameWorld } from "../../internal/reference-frames/prepareHumanFrameWorld";
 
 /*
  * Snapshot a fixed floor frame for repeated conversions. Later mutations of

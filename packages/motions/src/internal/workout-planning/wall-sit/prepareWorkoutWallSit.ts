@@ -20,16 +20,16 @@ import type {
 
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactFace } from "../../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../../posture/internal/IHumanMaterialContactSite";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanMaterialContact } from "../../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactPosture } from "../../../posture/internal/prepareHumanMaterialContactPosture";
-import { prepareHumanMaterialContactWorld } from "../../../posture/internal/prepareHumanMaterialContactWorld";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanMaterialContact } from "../../material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactPosture } from "../../material-contact/posture/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactWorld } from "../../material-contact/geometry/prepareHumanMaterialContactWorld";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareReadHumanFoot } from "../../../posture/internal/prepareReadHumanFoot";
+import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readWorkoutWallSitReaction } from "./readWorkoutWallSitReaction";
 import { WORKOUT_WALL_SIT_TORSO_BONES } from "./WORKOUT_WALL_SIT_TORSO_BONES";

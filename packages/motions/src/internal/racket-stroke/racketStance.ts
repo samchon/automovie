@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareRacketStanceTransfer } from "./prepareRacketStanceTransfer";
 import type { RacketStanceWindow } from "./RacketStanceWindow";
 import type { IRacketStanceTransfer } from "./IRacketStanceTransfer";

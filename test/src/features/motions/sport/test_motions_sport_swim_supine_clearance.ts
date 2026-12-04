@@ -11,7 +11,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { FamilyCaseKit } from "../../../../../packages/motions/src/executable/cases/FamilyCaseKit";
-import { humanFrameForward } from "../../../../../packages/motions/src/posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../../../../packages/motions/src/internal/floor-support/crawl/humanFrameForward";
 import { prepareSurfaceSwim } from "../../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 
 const ACTOR = "a";

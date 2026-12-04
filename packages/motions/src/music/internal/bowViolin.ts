@@ -29,17 +29,17 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmMoveMove } from "../../internal/arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanArmTargetPoint } from "../../internal/arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
-import { prepareHumanElbowPath } from "../../compose/internal/prepareHumanElbowPath";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanElbowPath } from "../../internal/posture-curves/prepareHumanElbowPath";
+import { prepareHumanHeldPoint } from "../../internal/held-prop/prepareHumanHeldPoint";
+import { prepareHumanTimingAimed } from "../../internal/authored-motion-timing/prepareHumanTimingAimed";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
@@ -47,12 +47,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanHandSurface } from "../../internal/hand-kinematics/prepareHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { BowViolinData } from "./BowViolinData";
-import { bowViolinGrip } from "./bowViolinGrip";
-import { bowViolinHairAxis } from "./bowViolinHairAxis";
+import { bowViolinGrip } from "../../internal/music/bowViolinGrip";
+import { bowViolinHairAxis } from "../../internal/music/bowViolinHairAxis";
 import { bowViolinStroke } from "./bowViolinStroke";
 
 // Konczak, Vander Velden and Jaeger (2009, DOI 10.3200/JMBR.41.3.243-252)

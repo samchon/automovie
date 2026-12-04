@@ -45,7 +45,7 @@ import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHuman
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { humanChannelClaims } from "../../internal/action-channels/humanChannelClaims";
 import { humanChannelCovers } from "../../internal/action-channels/humanChannelCovers";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
 import { findHumanContactLimb } from "../../internal/action-preparation/findHumanContactLimb";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
@@ -53,29 +53,29 @@ import { prepareHumanPart } from "../../internal/action-preparation/prepareHuman
 import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { humanLimbChain } from "../../posture/internal/humanLimbChain";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareBlendHumanJoint } from "../../posture/internal/prepareBlendHumanJoint";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_POSTURE_LIMBS } from "../../internal/body-kinematics/HUMAN_POSTURE_LIMBS";
+import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
+import { prepareBlendHumanJoint } from "../../internal/joint-interpolation/prepareBlendHumanJoint";
+import { prepareHumanLimbReference } from "../../internal/mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
-import { humanCarriedGoal } from "./humanCarriedGoal";
-import { humanMotionDrives } from "./humanMotionDrives";
-import { prepareBearPreparedToes } from "./prepareBearPreparedToes";
-import { prepareBearingFootPlants } from "./prepareBearingFootPlants";
+import type { IPreparedPostureClosed } from "../../internal/prepared-track-sampling/IPreparedPostureClosed";
+import { humanCarriedGoal } from "../../internal/assisted-transitions/humanCarriedGoal";
+import { humanMotionDrives } from "../../internal/held-stroke/humanMotionDrives";
+import { prepareBearPreparedToes } from "../../internal/stair-contact/prepareBearPreparedToes";
+import { prepareBearingFootPlants } from "../../internal/group-contact/prepareBearingFootPlants";
 import { prepareHumanCarry } from "./prepareHumanCarry";
-import { prepareHumanLaunchBeneath } from "./prepareHumanLaunchBeneath";
+import { prepareHumanLaunchBeneath } from "../../internal/prop-flight/prepareHumanLaunchBeneath";
 import { prepareLayPreparedPosture } from "./prepareLayPreparedPosture";
-import { preparePlantPreparedPosture } from "./preparePlantPreparedPosture";
-import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
-import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";
-import { prepareWritePreparedJoint } from "./prepareWritePreparedJoint";
-import { readsOwnFrame } from "./readsOwnFrame";
+import { preparePlantPreparedPosture } from "../../internal/prepared-track-sampling/preparePlantPreparedPosture";
+import { preparePosedHumanFrame } from "../../internal/frame-composition/preparePosedHumanFrame";
+import { prepareReadsPreparedTrack } from "../../internal/prepared-track-sampling/prepareReadsPreparedTrack";
+import { prepareWritePreparedJoint } from "../../internal/prepared-track-sampling/prepareWritePreparedJoint";
+import { readsOwnFrame } from "../../internal/human-performance-reading/readsOwnFrame";
 
 /*
  * A placed action as its film span shows it. Its own tracks and the person's

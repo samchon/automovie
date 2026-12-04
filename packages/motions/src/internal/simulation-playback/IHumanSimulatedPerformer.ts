@@ -2,7 +2,7 @@ import type {
   IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
-import { prepareReadHumanSimulatedPose } from "../../perform/internal/prepareReadHumanSimulatedPose";
+import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
 
 /** The baked profile and frame readers for one simulated performer. */
 export interface IHumanSimulatedPerformer {

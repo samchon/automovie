@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { appendGraphCycles } from "../../../../../packages/engine/src/validation/internal/appendGraphCycles";
+import { appendGraphCycles } from "../../../../../packages/engine/src/internal/validation-shared/appendGraphCycles";
 
 /**
  * `appendGraphCycles` reports every link that closes a cycle, at the node the

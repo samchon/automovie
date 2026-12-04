@@ -13,8 +13,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareBlendHumanJointBetween } from "../../internal/joint-interpolation/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 

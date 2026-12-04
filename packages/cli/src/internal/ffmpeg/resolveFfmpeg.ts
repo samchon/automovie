@@ -1,4 +1,4 @@
-import type { IAutoMovieFfmpegSources } from "../../ffmpeg/IAutoMovieFfmpegSources";
+import type { IAutoMovieFfmpegSources } from "./IAutoMovieFfmpegSources";
 import type { AutoMovieFfmpegStaticPath } from "./AutoMovieFfmpegStaticPath";
 
 /*

@@ -7,7 +7,7 @@ import type {
 
 import type { IStretchHoldClockCompressed } from "./IStretchHoldClockCompressed";
 import { stretchHoldClockCompress } from "./stretchHoldClockCompress";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { stretchHoldInputs } from "./stretchHoldInputs";
 
 /**

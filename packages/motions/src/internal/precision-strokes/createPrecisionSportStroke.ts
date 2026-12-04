@@ -24,13 +24,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanBall } from "../../ballStrike/internal/HumanBall";
-import type { IMotionIntervalPrepared } from "../../compose/internal/IMotionIntervalPrepared";
+import type { IMotionIntervalPrepared } from "../phase-clock/IMotionIntervalPrepared";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { planStrikingBlade } from "../striking-blade/planStrikingBlade";

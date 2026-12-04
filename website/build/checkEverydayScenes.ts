@@ -14,7 +14,7 @@ import {
 import { strict as assert } from "node:assert";
 import { Group, type Object3D, PointLight } from "three";
 
-import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import type { IPlaygroundTimeline } from "../src/playground/structures/IPlaygroundTimeline";
 import { SCENES } from "../src/scenes/SCENES";

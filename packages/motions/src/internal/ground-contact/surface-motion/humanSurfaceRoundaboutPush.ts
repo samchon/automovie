@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
-import { HumanRoundaboutPush } from "../../../carrier/internal/HumanRoundaboutPush";
+import { HumanRoundaboutPush } from "../../carrier-rotation/HumanRoundaboutPush";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

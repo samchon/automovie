@@ -19,14 +19,14 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
+import { HUMAN_TOUCH_FORM_FORMS } from "../touch-placement/HUMAN_TOUCH_FORM_FORMS";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTouchEffectorGoal";
 import { prepareHumanTouchFormTangent } from "../touch-placement/prepareHumanTouchFormTangent";
 import { prepareLayHumanTouchPath } from "../touch-placement/prepareLayHumanTouchPath";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { listResolvedBones } from "../prop-interception/listResolvedBones";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import type { LayHumanTouch } from "./LayHumanTouch";
 import type { IHumanTouchLaid } from "./IHumanTouchLaid";

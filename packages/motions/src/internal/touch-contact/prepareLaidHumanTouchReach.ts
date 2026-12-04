@@ -10,8 +10,8 @@ import type {
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationReaching } from "../../compose/internal/prepareHumanArmObservationReaching";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationReaching } from "../arm-observation/prepareHumanArmObservationReaching";
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 

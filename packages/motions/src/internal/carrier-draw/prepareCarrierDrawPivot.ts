@@ -18,8 +18,8 @@ import {
 import type { ICarrierDrawPivot } from "./ICarrierDrawPivot";
 import type { ICarrierDrawPull } from "./ICarrierDrawPull";
 import type { ICarrierDrawRoots } from "./ICarrierDrawRoots";
-import { HUMAN_OPERATE_REACH } from "../../compose/internal/HUMAN_OPERATE_REACH";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { HUMAN_OPERATE_REACH } from "../object-affordances/operation/HUMAN_OPERATE_REACH";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

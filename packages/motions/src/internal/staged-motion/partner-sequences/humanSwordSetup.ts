@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanSword,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";

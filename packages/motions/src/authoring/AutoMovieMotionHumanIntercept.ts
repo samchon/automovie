@@ -40,19 +40,19 @@ import {
   readHumanNumericDefault as defaulted,
 } from "../internal/reach-placement/readHumanNumericDefault";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
-import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import { prepareHumanInterceptCapture } from "./internal/prepareHumanInterceptCapture";
-import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
-import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
-import { prepareHumanPairedIntercept } from "./internal/prepareHumanPairedIntercept";
+import type { IHumanLimbBeneath } from "../internal/reach-placement/IHumanLimbBeneath";
+import type { IHumanLimbBeneathGoal } from "../internal/reach-placement/IHumanLimbBeneathGoal";
+import { prepareHumanInterceptCapture } from "../internal/capture/prepareHumanInterceptCapture";
+import { prepareHumanLimbBeneath } from "../internal/reach-placement/prepareHumanLimbBeneath";
+import { prepareHumanNaturalBend } from "../internal/body-kinematics/prepareHumanNaturalBend";
+import { prepareHumanPairedIntercept } from "../internal/action-preparation/prepareHumanPairedIntercept";
 
 /**
  * Meets a moving object with a hand, and absorbs its momentum after the

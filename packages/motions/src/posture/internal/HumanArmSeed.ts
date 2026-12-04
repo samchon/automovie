@@ -2,8 +2,8 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
-import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_DIMENSIONS } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmConnect } from "./HumanArmConnect";
 import type {
   IHumanArmMotionBoundWaypoint,
@@ -33,7 +33,7 @@ import { prepareHumanArmSeedHold } from "./prepareHumanArmSeedHold";
 import { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
 import { prepareReadHumanArmSeedPathAt } from "./prepareReadHumanArmSeedPathAt";
 import { readHumanArmSeedSpace } from "./readHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "./splitHumanArmCoordinates";
+import { splitHumanArmCoordinates } from "../../internal/arm-trajectory/kinematics/splitHumanArmCoordinates";
 
 /*
  * Hold poses solved by inverse kinematics, plus the initial path connecting

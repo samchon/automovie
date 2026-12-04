@@ -31,7 +31,7 @@ import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHum
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
 
 /**

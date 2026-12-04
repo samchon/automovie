@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   walkPoleFramePlant,
-} from "../../../../../packages/motions/src/compose/locomotion/walkPoleFramePlant";
+} from "../../../../../packages/motions/src/internal/pole-vault/walkPoleFramePlant";
 import { nclose } from "../../internal/nclose";
 
 /**

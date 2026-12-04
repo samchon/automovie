@@ -13,11 +13,11 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import type { TrajectoryLimbSwivelsReader } from "../../compose/internal/TrajectoryLimbSwivelsReader";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { trajectoryLimbSwivelsSwivels } from "../../compose/internal/trajectoryLimbSwivelsSwivels";
+import type { TrajectoryLimbSwivelsReader } from "../limb-swivel/TrajectoryLimbSwivelsReader";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 import type { IHumanFitted } from "./IHumanFitted";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
 import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";

@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IStandFootprints } from "./IStandFootprints";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
+import { prepareStandKeys } from "./prepareStandKeys";
 
 /*
  * The stand a climb starts from, read at both ends: its first instant is the

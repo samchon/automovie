@@ -8,8 +8,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLimb";
+import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
+import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 
 /*

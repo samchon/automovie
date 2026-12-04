@@ -21,20 +21,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { humanLimbChain } from "../../posture/internal/humanLimbChain";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
 import {
   prepareHumanColliderDistanceBody,
 } from "../../internal/collider-distance/prepareHumanColliderDistanceBody";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import type { IHumanSweptWeapon } from "../../internal/human-hit-resolution/IHumanSweptWeapon";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { haltHumanMotion } from "./haltHumanMotion";
-import { humanMotionChannels } from "./humanMotionChannels";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
-import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
+import { haltHumanMotion } from "../../internal/human-hit-resolution/haltHumanMotion";
+import { humanMotionChannels } from "../../internal/action-channels/humanMotionChannels";
+import { prepareReadHumanFrame } from "../../internal/frame-composition/prepareReadHumanFrame";
+import { prepareSweepHumanWeapon } from "../../internal/human-hit-resolution/prepareSweepHumanWeapon";
 
 /*
  * Where each striking limb first meets another body, and its arrest there as

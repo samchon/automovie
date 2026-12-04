@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { prepareStrikingRollHand } from "../../internal/striking-held/prepareStrikingRollHand";
 import { readStrikingHeldTool } from "../../internal/striking-held/readStrikingHeldTool";
 

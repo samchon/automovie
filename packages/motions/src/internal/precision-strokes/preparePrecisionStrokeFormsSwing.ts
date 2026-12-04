@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareStrikingHeldHand } from "../striking-held/prepareStrikingHeldHand";
 import { prepareHoldPrecisionSwing } from "./prepareHoldPrecisionSwing";
 import type { IPrecisionStrokeFormsSwing } from "./IPrecisionStrokeFormsSwing";

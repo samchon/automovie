@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 
 interface ICrownDuckNeed {
   at: number;

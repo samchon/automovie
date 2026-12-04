@@ -9,7 +9,7 @@ import type { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMot
 import {
   findHumanProp,
 } from "../action-placement";
-import { prepareHumanPropFracture } from "../../perform/internal/prepareHumanPropFracture";
+import { prepareHumanPropFracture } from "./prepareHumanPropFracture";
 
 /**
  * Stage a model's replacement at a recorded hit on its placed prop.

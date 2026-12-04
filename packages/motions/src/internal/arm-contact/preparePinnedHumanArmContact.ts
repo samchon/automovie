@@ -8,8 +8,8 @@ import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajecto
 import { HumanArmTrajectoryPairs } from "../../posture/internal/HumanArmTrajectoryPairs";
 import {
   prepareHumanContactFreedomHeld,
-} from "../../posture/internal/prepareHumanContactFreedomHeld";
-import { prepareResolveHumanArmChain } from "../../posture/internal/prepareResolveHumanArmChain";
+} from "../contact-freedom/prepareHumanContactFreedomHeld";
+import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 
 /*
  * Whether an arm at a frame holds the hand's frame its site asks: no site,

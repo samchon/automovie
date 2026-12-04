@@ -13,8 +13,8 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
-import { prepareHingedArmSpan } from "./internal/prepareHingedArmSpan";
-import { softenTwoBoneDistance } from "./internal/softenTwoBoneDistance";
+import { prepareHingedArmSpan } from "../internal/hinged-arm-fit/prepareHingedArmSpan";
+import { softenTwoBoneDistance } from "../internal/kinematics/softenTwoBoneDistance";
 
 /**
  * The geometry of a two-bone chain whose mid joint bends only about its own

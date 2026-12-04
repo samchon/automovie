@@ -8,9 +8,9 @@ import type {
 } from "../../../balance-reading/prepareHumanBalanceCentre";
 import {
   prepareHumanTrunkPosePivot,
-} from "../../../../compose/internal/prepareHumanTrunkPosePivot";
-import { HUMAN_POSTURE_KNEE } from "../../../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../../../posture/internal/prepareLowerHumanPosture";
+} from "../../../trunk-pose/prepareHumanTrunkPosePivot";
+import { HUMAN_POSTURE_KNEE } from "../../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareLowerHumanPosture } from "../../../body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingLegGoals";
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { STAGGER_REFERENCE_ANGLE } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";

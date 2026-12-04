@@ -9,14 +9,14 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
-import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 
 /**
  * Prepare the requested correction for a grounded touch. The stance is already

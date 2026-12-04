@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
-import { SIEGE_BANDS } from "../../weapons/constants/SIEGE_BANDS";
+import { SIEGE_BANDS } from "../siege-geometry/SIEGE_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeSiegeEngine publishes. Its builders read them here, so

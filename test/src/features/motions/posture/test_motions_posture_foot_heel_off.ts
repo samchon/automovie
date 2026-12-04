@@ -10,10 +10,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootHeelOff";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import { prepareHumanFootHeelOff } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootHeelOff";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/internal/dance-choreography/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

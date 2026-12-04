@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFitPairsPair } from "../../posture/internal/IHumanFitPairsPair";
+import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
 
 /*
  * The merit's inputs.

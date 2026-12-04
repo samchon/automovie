@@ -39,19 +39,19 @@ import {
   readHumanPerformanceInstant,
 } from "../../internal/performance-layers/readHumanPerformanceInstant";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
-import { HumanPerformancePlaceAction } from "./HumanPerformancePlaceAction";
+import { HumanPerformancePlaceAction } from "../../internal/human-performance-reading/HumanPerformancePlaceAction";
 import { prepareHumanPlaceCue } from "../../internal/performance-cues/prepareHumanPlaceCue";
-import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
+import { HumanPerformancePlacePerformer } from "../../internal/human-performance-reading/HumanPerformancePlacePerformer";
 import {
   countPlacedHumanActionOccurrences,
 } from "../../internal/action-placement";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
-import { prepareHumanCarrier } from "./prepareHumanCarrier";
-import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
-import { readHumanAheadCut } from "./readHumanAheadCut";
+import { prepareHumanAheadDemands } from "../../internal/action-placement/prepareHumanAheadDemands";
+import { prepareHumanCarrier } from "../../internal/reference-frames/prepareHumanCarrier";
+import { preparePosedHumanFrame } from "../../internal/frame-composition/preparePosedHumanFrame";
+import { readHumanAheadCut } from "../../internal/action-placement/readHumanAheadCut";
 
 /*
  * What one placed intent prepares from: its performer's entry state and the

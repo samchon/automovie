@@ -6,7 +6,7 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { WALK_ROOT_REFERENCE_HIP } from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
+import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight

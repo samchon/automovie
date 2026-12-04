@@ -3,7 +3,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedomHeld } from "../../posture/internal/prepareHumanContactFreedomHeld";
+import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 
 /** Admit limb-frame bounds before binding a rotation reader. */

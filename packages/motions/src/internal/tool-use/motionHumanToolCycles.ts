@@ -24,31 +24,31 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../hand-kinematics/prepareHumanHandAlignment";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import { prepareHumanToolWork } from "./prepareHumanToolWork";

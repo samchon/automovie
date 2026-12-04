@@ -22,10 +22,10 @@ import type {
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
-import { planSupport } from "../../../compose/locomotion/planSupport";
-import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
+import { planSupport } from "../../support-contacts/planSupport";
+import { prepareStandPosture } from "../../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /**

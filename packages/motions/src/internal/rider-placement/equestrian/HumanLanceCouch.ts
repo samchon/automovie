@@ -22,8 +22,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "../../../compose/internal/prepareResolveHumanTrunk";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

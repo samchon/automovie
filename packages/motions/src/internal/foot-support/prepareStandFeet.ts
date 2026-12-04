@@ -10,13 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanFootRotation } from "./HumanFootRotation";
+import { humanFootHeading } from "./humanFootHeading";
+import { humanFootPitch } from "./humanFootPitch";
+import { humanFootRoll } from "./humanFootRoll";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import type { IHumanStandFoot } from "./IHumanStandFoot";

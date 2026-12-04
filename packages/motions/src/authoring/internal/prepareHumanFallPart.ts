@@ -20,7 +20,7 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { requireHumanKeyCurve } from "../../internal/prepared-tracks/requireHumanKeyCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import type { prepareHumanFall } from "./prepareHumanFall";
 
 /** Place the fall and its airborne shape keys on the action clock. */

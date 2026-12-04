@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTrunkPoseWrist } from "../../trunk-pose/IHumanTrunkPoseWrist";
-import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
-import { humanArmPhraseStroke } from "../../../compose/internal/humanArmPhraseStroke";
-import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTrunkPoseMoving } from "../../trunk-pose/humanTrunkPoseMoving";
 import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";

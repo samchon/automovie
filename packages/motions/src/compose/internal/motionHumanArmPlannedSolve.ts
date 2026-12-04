@@ -7,20 +7,20 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
+import { mirrorHumanArmRefusal } from "../../internal/bone-symmetry/mirrorHumanArmRefusal";
 import { prepareCertifyHumanArmTracks } from "../../posture/internal/prepareCertifyHumanArmTracks";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
-import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
-import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
-import type { IHumanArmPlannedSolveScope } from "./IHumanArmPlannedSolveScope";
-import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
-import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
+import type { IHumanArmPlannedReadEntry } from "../../internal/arm-pose-planning/IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedRefusal } from "../../internal/arm-pose-planning/IHumanArmPlannedRefusal";
+import type { IHumanArmPlannedSolveScope } from "../../internal/arm-pose-planning/IHumanArmPlannedSolveScope";
+import { motionHumanArmRetimed } from "../../internal/arm-motion-phrases/motionHumanArmRetimed";
+import { prepareHumanArmPlayed } from "../../internal/arm-contact-playback/prepareHumanArmPlayed";
 
 /*
  * The solve of an arms' plan (`humanArmPlannedPlanned`): the

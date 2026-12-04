@@ -18,14 +18,14 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanHeldPoint } from "../../held-prop/prepareHumanHeldPoint";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { prepareStrikingBladeShoulder } from "../../striking-blade/prepareStrikingBladeShoulder";
 import { prepareStrikingHeldHandOffset } from "../../striking-held/prepareStrikingHeldHandOffset";

@@ -16,10 +16,10 @@ import type {
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { exerciseKeyStood } from "../../internal/exercise-keys/exerciseKeyStood";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { AquaticPosture } from "./AquaticPosture";
 
 /*

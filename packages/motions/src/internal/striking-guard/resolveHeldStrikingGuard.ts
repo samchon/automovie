@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingLegGoals } from "../striking-legs/prepareStrikingLegGoals";
 import { placeStrikingStanceFeet } from "./placeStrikingStanceFeet";
 import { prepareStrikingStanceGuard } from "./prepareStrikingStanceGuard";

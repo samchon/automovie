@@ -8,11 +8,11 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareReadHumanArmBeneath,
-} from "../../authoring/internal/prepareReadHumanArmBeneath";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+} from "./prepareReadHumanArmBeneath";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";

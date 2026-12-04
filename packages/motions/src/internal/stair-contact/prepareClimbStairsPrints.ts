@@ -9,11 +9,11 @@ import type {
 
 import type {
   IHumanFramePrepared,
-} from "../../posture/internal/IHumanFramePrepared";
+} from "./IHumanFramePrepared";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanLegPlacement } from "../../compose/internal/prepareHumanLegPlacement";
+} from "../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanLegPlacement } from "../leg-placement/prepareHumanLegPlacement";
 import type { IClimbStairsPrintsPrint } from "./IClimbStairsPrintsPrint";
 import type { IClimbStairsPrintsPrints } from "./IClimbStairsPrintsPrints";
 import { prepareClimbStairsPrintsHeelOnTread } from "./prepareClimbStairsPrintsHeelOnTread";

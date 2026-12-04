@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanGroundClearance } from "../../law/internal/prepareHumanGroundClearance";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { prepareHumanGroundClearance } from "../law/prepareHumanGroundClearance";
+import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import type { IHumanAuditBearing } from "./IHumanAuditBearing";
 import { prepareHumanAuditWindowHold } from "./prepareHumanAuditWindowHold";

@@ -1,9 +1,9 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmShapeNormal } from "../../arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";

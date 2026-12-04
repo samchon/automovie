@@ -9,8 +9,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelFootKey } from "./IKneelFootKey";
 

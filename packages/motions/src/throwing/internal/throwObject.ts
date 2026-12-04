@@ -31,20 +31,20 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
 import { motionClockSequence } from "../../internal/phase-clock/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../internal/arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareHumanArmTargetPoint } from "../../internal/arm-targeting/prepareHumanArmTargetPoint";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../../internal/reference-frames/humanFrameTurn";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { throwObjectAim } from "../throwObject/throwObjectAim";
 import { throwObjectBalance } from "../throwObject/throwObjectBalance";
@@ -53,7 +53,7 @@ import { throwObjectLever } from "../throwObject/throwObjectLever";
 import { throwObjectRelease } from "../throwObject/throwObjectRelease";
 import { throwObjectSwing } from "../throwObject/throwObjectSwing";
 import { precisionThrow } from "./precisionThrow";
-import { prepareThrowObjectCurve } from "./prepareThrowObjectCurve";
+import { prepareThrowObjectCurve } from "../../internal/throwing/prepareThrowObjectCurve";
 import { throwObjectLaunch } from "./throwObjectLaunch";
 
 /*

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
 
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 
 /*
  * The tree climb's beat, limb groups and the holds and stances its route is

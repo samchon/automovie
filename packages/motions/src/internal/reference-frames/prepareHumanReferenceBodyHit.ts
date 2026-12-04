@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { frameHumanSurface } from "./frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
 import { squareHumanFrameVector } from "../../authoring/internal/squareHumanFrameVector";
 

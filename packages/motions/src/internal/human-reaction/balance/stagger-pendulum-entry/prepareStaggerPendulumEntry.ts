@@ -8,8 +8,8 @@ import type {
 import {
   prepareHumanBalanceCentre,
 } from "../../../balance-reading/prepareHumanBalanceCentre";
-import { prepareHumanFootSole } from "../../../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFootSole } from "../../../foot-support/prepareHumanFootSole";
+import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { readStaggerPendulumFrequency } from "../stagger-bounds/readStaggerPendulumFrequency";
 import { prepareStaggerBend } from "../stagger-knots/prepareStaggerBend";

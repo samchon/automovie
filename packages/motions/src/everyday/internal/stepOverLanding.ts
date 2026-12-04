@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 
 /*

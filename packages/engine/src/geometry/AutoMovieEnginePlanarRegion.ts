@@ -13,7 +13,7 @@ import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
 import { positive } from "./internal/positive";
-import { triangulateRegion } from "./planar-region/internal/triangulateRegion";
+import { triangulateRegion } from "../internal/planar-region/triangulateRegion";
 
 /*
  * The top and bottom caps: outward normal sign and the Z side it sits on.

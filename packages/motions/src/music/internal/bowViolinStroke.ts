@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
 
 /*
  * Prepare a bow stroke's schedule on its clock: the hair on the sounding point

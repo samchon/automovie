@@ -40,7 +40,7 @@
     "node": ">=22.23.2"
   },
   "imports": {
-    "#production-check-entry": "./src/production/internal/importProductionCheckEntry.mts"
+    "#production-check-entry": "./src/internal/production-check/importProductionCheckEntry.mts"
   },
   "publishConfig": {
     "access": "public",
@@ -50,7 +50,7 @@
       "automovie": "lib/bin.js"
     },
     "imports": {
-      "#production-check-entry": "./lib/production/internal/importProductionCheckEntry.mjs"
+      "#production-check-entry": "./lib/internal/production-check/importProductionCheckEntry.mjs"
     },
     "exports": {
       ".": {

@@ -10,7 +10,7 @@ import type {
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN } from "../../weapons/constants/FIELD_GUN";
+import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
 
 /**
  * Builds `FIELD_GUN`, the 6-pdr field gun, on the producer's builder: the tube

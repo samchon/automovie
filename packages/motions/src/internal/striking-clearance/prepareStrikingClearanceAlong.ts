@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanWeaponGirthArmRadii } from "../../compose/internal/humanWeaponGirthArmRadii";
-import { prepareHumanWeaponGirth } from "../../compose/internal/prepareHumanWeaponGirth";
-import { prepareHumanWeaponPosed } from "../../compose/internal/prepareHumanWeaponPosed";
+import { humanWeaponGirthArmRadii } from "../weapon-contact/humanWeaponGirthArmRadii";
+import { prepareHumanWeaponGirth } from "../weapon-contact/prepareHumanWeaponGirth";
+import { prepareHumanWeaponPosed } from "../weapon-trajectory/prepareHumanWeaponPosed";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import type { IStrikingClearanceProps } from "./IStrikingClearanceProps";
 import type { IStrikingClearanceSample } from "./IStrikingClearanceSample";

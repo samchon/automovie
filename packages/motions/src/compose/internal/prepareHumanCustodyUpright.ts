@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HUMAN_CUSTODY_UP } from "./HUMAN_CUSTODY_UP";
+import { HUMAN_CUSTODY_UP } from "../../internal/prop-custody/HUMAN_CUSTODY_UP";
 
 /*
  * The arm goal that keeps a held prop upright: the least turn of the hand

@@ -14,13 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
-import { WALK_FACING_BACKWARD } from "../../compose/locomotion/WALK_FACING_BACKWARD";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
+import { WALK_FACING_BACKWARD } from "../../internal/locomotion/WALK_FACING_BACKWARD";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
 import { runGait } from "../../internal/gait-admission/runGait";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkWalking } from "../../internal/locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_GAIT_SNEAK } from "../../internal/locomotion/HumanGait";
 import { prepareHumanGaitSneaking } from "../../internal/locomotion/prepareHumanGaitSneaking";

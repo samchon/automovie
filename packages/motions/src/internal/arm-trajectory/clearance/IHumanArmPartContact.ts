@@ -1,5 +1,5 @@
 import type { IHumanArmPartOwner as IArmPart } from "./IHumanArmPartOwner";
-import { prepareHumanPartContacts } from "../../../posture/internal/prepareHumanPartContacts";
+import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 
 export interface IHumanArmPartContact extends IArmPart {
   fixedFirst: boolean;

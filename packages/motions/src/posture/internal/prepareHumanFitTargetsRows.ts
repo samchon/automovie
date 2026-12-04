@@ -20,7 +20,7 @@ import { prepareHumanFitTargetsError } from "./prepareHumanFitTargetsError";
 import { prepareHumanFitTargetsFrame } from "./prepareHumanFitTargetsFrame";
 import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
 import { prepareHumanFitTargetsTurn } from "./prepareHumanFitTargetsTurn";
-import { prepareHumanJacobianTwist } from "./prepareHumanJacobianTwist";
+import { prepareHumanJacobianTwist } from "../../internal/arm-trajectory/kinematics/prepareHumanJacobianTwist";
 
 /*
  * The point, point-bound, rotation and normal rows.

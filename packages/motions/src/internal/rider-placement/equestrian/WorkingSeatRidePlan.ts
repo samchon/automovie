@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { prepareAssembleHumanPosture } from "../../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanPosture } from "../../../posture/internal/prepareFitHumanPosture";
+import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "../../body-kinematics/prepareFitHumanPosture";
 import type { IFixedSeatWorkingPosturesFeedback } from "./fixedSeatWorkingPostures";
 import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
 import type { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingPostures";

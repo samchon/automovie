@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanTouchArmReferenceBoundedReference } from "./prepareHumanTouchArmReferenceBoundedReference";
 

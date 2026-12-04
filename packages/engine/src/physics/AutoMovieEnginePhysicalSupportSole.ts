@@ -12,7 +12,7 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePh
 import {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
  * A planted limb as the capture-point planner reads it, for a body of any

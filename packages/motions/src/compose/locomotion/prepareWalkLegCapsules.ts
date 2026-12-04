@@ -13,14 +13,14 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import type { IWalkLegCapsulesCapsule } from "./IWalkLegCapsulesCapsule";
-import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
-import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
-import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
-import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
-import { WALK_LEG_CAPSULES_DEGENERATE } from "./WALK_LEG_CAPSULES_DEGENERATE";
-import { WALK_LEG_CAPSULES_POWER_STEPS } from "./WALK_LEG_CAPSULES_POWER_STEPS";
-import { WALK_LEG_CAPSULES_SEED } from "./WALK_LEG_CAPSULES_SEED";
+import type { IWalkLegCapsulesCapsule } from "../../internal/locomotion/IWalkLegCapsulesCapsule";
+import type { IWalkLegCapsulesPair } from "../../internal/locomotion/IWalkLegCapsulesPair";
+import type { IWalkLegCapsulesPrepared } from "../../internal/locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkLegCapsulesReadable } from "../../internal/locomotion/IWalkLegCapsulesReadable";
+import type { IWalkLegCapsulesSegment } from "../../internal/locomotion/IWalkLegCapsulesSegment";
+import { WALK_LEG_CAPSULES_DEGENERATE } from "../../internal/locomotion/WALK_LEG_CAPSULES_DEGENERATE";
+import { WALK_LEG_CAPSULES_POWER_STEPS } from "../../internal/locomotion/WALK_LEG_CAPSULES_POWER_STEPS";
+import { WALK_LEG_CAPSULES_SEED } from "../../internal/locomotion/WALK_LEG_CAPSULES_SEED";
 
 /*
  * A leg's bones in thigh, shank, foot, toes order, a thigh's or a shank's with

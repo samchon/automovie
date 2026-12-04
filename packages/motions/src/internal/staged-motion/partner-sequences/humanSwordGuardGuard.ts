@@ -8,11 +8,11 @@ import type {
   IAutoMovieMotionHumanSwordGuard,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "./motionClockPhrase";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { planTracedStrikingBlade } from "../../striking-blade/planTracedStrikingBlade";
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";

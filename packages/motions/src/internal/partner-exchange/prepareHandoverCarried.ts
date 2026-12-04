@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * Bind the shoulder of a fixed carry posture before trying forearm pitches.

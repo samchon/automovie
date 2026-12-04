@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
-import { HUMAN_POSTURE_KNEE } from "../../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_POSTURE_KNEE } from "../../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingLegGoals } from "../../striking-legs/prepareStrikingLegGoals";
 import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import {

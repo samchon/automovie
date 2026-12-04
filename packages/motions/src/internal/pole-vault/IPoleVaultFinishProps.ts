@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { AutoMovieEngineMotionPlantedSpring } from "@automovie/engine";
 import type { IPoleVaultBend } from "./IPoleVaultBend";

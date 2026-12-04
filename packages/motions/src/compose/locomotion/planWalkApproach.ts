@@ -11,27 +11,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanGap } from "../../authoring/internal/humanGap";
-import { prepareHumanStandoff } from "../../authoring/internal/prepareHumanStandoff";
+import { humanGap } from "../../internal/approach-placement/humanGap";
+import { prepareHumanStandoff } from "../../internal/approach-placement/prepareHumanStandoff";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanTrunkRegion } from "../internal/prepareHumanTrunkRegion";
-import { WALK_APPROACH_CLEARANCE } from "./WALK_APPROACH_CLEARANCE";
-import { WALK_APPROACH_HORIZON } from "./WALK_APPROACH_HORIZON";
-import { WALK_APPROACH_LAG } from "./WALK_APPROACH_LAG";
-import { WALK_APPROACH_REST_MOVE } from "./WALK_APPROACH_REST_MOVE";
-import { WALK_APPROACH_REST_STEP } from "./WALK_APPROACH_REST_STEP";
-import { WALK_APPROACH_REST_TURN } from "./WALK_APPROACH_REST_TURN";
-import { WALK_ARM_SWING_RANGE } from "./WALK_ARM_SWING_RANGE";
-import { WALK_ELBOWS_RANGE } from "./WALK_ELBOWS_RANGE";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
+import { WALK_APPROACH_CLEARANCE } from "../../internal/locomotion/WALK_APPROACH_CLEARANCE";
+import { WALK_APPROACH_HORIZON } from "../../internal/locomotion/WALK_APPROACH_HORIZON";
+import { WALK_APPROACH_LAG } from "../../internal/locomotion/WALK_APPROACH_LAG";
+import { WALK_APPROACH_REST_MOVE } from "../../internal/locomotion/WALK_APPROACH_REST_MOVE";
+import { WALK_APPROACH_REST_STEP } from "../../internal/locomotion/WALK_APPROACH_REST_STEP";
+import { WALK_APPROACH_REST_TURN } from "../../internal/locomotion/WALK_APPROACH_REST_TURN";
+import { WALK_ARM_SWING_RANGE } from "../../internal/locomotion/WALK_ARM_SWING_RANGE";
+import { WALK_ELBOWS_RANGE } from "../../internal/locomotion/WALK_ELBOWS_RANGE";
 import { WALK_STRIDE_RANGE } from "../../internal/gait-admission/WALK_STRIDE_RANGE";
-import { planWalk } from "./planWalk";
-import { prepareApproachAbeam } from "./prepareApproachAbeam";
-import { prepareWalkClearBetween } from "./prepareWalkClearBetween";
-import { prepareWalkStation } from "./prepareWalkStation";
-import { walkApproachChest } from "./walkApproachChest";
-import { walkDelayed } from "./walkDelayed";
+import { planWalk } from "../../internal/gait-admission/planWalk";
+import { prepareApproachAbeam } from "../../internal/locomotion/prepareApproachAbeam";
+import { prepareWalkClearBetween } from "../../internal/locomotion/prepareWalkClearBetween";
+import { prepareWalkStation } from "../../internal/locomotion/prepareWalkStation";
+import { walkApproachChest } from "../../internal/locomotion/walkApproachChest";
+import { walkDelayed } from "../../internal/locomotion/walkDelayed";
 
 /*
  * Plan an approach: the stop point from the gap, waypoints round the people

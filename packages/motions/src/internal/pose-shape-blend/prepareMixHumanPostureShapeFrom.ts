@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_DIGITS } from "../../posture/internal/HUMAN_POSTURE_DIGITS";
+import { HUMAN_POSTURE_DIGITS } from "../hand-kinematics/HUMAN_POSTURE_DIGITS";
 
 /** Blend a settled posture to a live target, retaining exact endpoints. */
 export function prepareMixHumanPostureShapeFrom(

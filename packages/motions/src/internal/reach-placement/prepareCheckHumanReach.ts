@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 
 /** Prepare a goal-independent limb reach check in world metres. */
 export function prepareCheckHumanReach(

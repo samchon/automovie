@@ -5,8 +5,8 @@ import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
 import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
-import { STREET_FIXTURE_BANDS } from "./constants/STREET_FIXTURE_BANDS";
-import { STREET_FIXTURE_MODELS } from "./constants/STREET_FIXTURE_MODELS";
+import { STREET_FIXTURE_BANDS } from "../internal/street-fixtures/STREET_FIXTURE_BANDS";
+import { STREET_FIXTURE_MODELS } from "../internal/street-fixtures/STREET_FIXTURE_MODELS";
 import { streetFixture } from "../internal/mounted-fixtures/FixtureDraw";
 
 import { createStreetFixtureArchetype } from "../internal/seeded-parameters/createStreetFixtureArchetype";

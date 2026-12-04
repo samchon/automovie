@@ -26,20 +26,20 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_FLIGHT,
-} from "../../perform/internal/HUMAN_PERFORMANCE_PROP_FLIGHT";
-import type { HumanPropLaunchRead } from "../../perform/internal/HumanPropLaunchRead";
+} from "../prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import type { HumanPropLaunchRead } from "../prop-flight/HumanPropLaunchRead";
 import type {
   IHumanPerformancePropFlightReader,
-} from "../../perform/internal/IHumanPerformancePropFlightReader";
+} from "../prop-flight/IHumanPerformancePropFlightReader";
 import type {
   IHumanPropFlightOwnership,
-} from "../../perform/internal/IHumanPropFlightOwnership";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+} from "../prop-flight/IHumanPropFlightOwnership";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HUMAN_INTERCEPT_ZERO as ZERO } from "./HUMAN_INTERCEPT_ZERO";
 import { readHumanNumericDefault as defaulted } from "./readHumanNumericDefault";
 

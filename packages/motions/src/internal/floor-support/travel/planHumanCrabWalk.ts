@@ -19,8 +19,8 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
-import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
 import { HUMAN_CRAB_WALK_SKIN } from "./HUMAN_CRAB_WALK_SKIN";

@@ -15,7 +15,7 @@ import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import { catchObject } from "./catchObject";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { stageCatchHands } from "./stageCatchHands";

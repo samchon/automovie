@@ -13,7 +13,7 @@ import {
 } from "../../../../../test/src/features/internal/throwsError";
 import { vclose } from "../../../../../test/src/features/internal/vclose";
 import { HumanContactWindow } from "./HumanContactWindow";
-import { personContactSupport } from "./personContactSupport";
+import { personContactSupport } from "../../internal/law/personContactSupport";
 
 test(
   "sustains admitted contacts and refuses paths without enough frames",

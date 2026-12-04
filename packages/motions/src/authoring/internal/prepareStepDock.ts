@@ -29,19 +29,19 @@ import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHuma
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
+import { HUMAN_FOOT_SOCKETS } from "../../internal/foot-support/HUMAN_FOOT_SOCKETS";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
+import { prepareHumanFootPivotPlacement } from "../../internal/foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { AutoMovieMotionHumanBase } from "../AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../AutoMovieMotionHumanPhases";
-import { checkSupportTransferDock } from "./checkSupportTransferDock";
+import { checkSupportTransferDock } from "../../internal/foot-support/checkSupportTransferDock";
 
 /**
  * Prepare two short steps while the named support rectangles are docked.

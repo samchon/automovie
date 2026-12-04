@@ -18,13 +18,13 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanContactSeconds } from "../../../compose/internal/humanContactSeconds";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
+import { motionClockPhrase } from "./motionClockPhrase";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { prepareMotionIntervalProgress } from "../../../compose/internal/prepareMotionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";

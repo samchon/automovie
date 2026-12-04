@@ -26,32 +26,32 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
-import type { TrajectoryHumanLegsSeeded } from "../../../compose/internal/TrajectoryHumanLegsSeeded";
-import { humanArmPlannedTogether } from "../../../compose/internal/humanArmPlannedTogether";
+import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
-import { trajectoryHumanLegs } from "../../../compose/internal/trajectoryHumanLegs";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
+import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
-import { WALK_LIFT } from "../../../compose/locomotion/WALK_LIFT";
-import { prepareStandRoot } from "../../../compose/locomotion/prepareStandRoot";
+import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
+import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
-import { prepareSeatedPalms } from "../../../everyday/internal/prepareSeatedPalms";
+import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "../../../everyday/internal/seated";
 import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_SWING_PHASES } from "../../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareBlendHumanJointBetween } from "../../../posture/internal/prepareBlendHumanJointBetween";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { prepareCarryHumanArmSwing } from "../../arm-trajectory/swing/prepareCarryHumanArmSwing";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanArmCarriage } from "../../../posture/internal/prepareHumanArmCarriage";
-import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanHangingGoals } from "../../../posture/internal/prepareHumanHangingGoals";
-import { prepareOmitHumanLimbs } from "../../../posture/internal/prepareOmitHumanLimbs";
+import { prepareHipJoints } from "../equestrian/prepareHipJoints";
+import { prepareHumanArmCarriage } from "../../arm-trajectory/swing/prepareHumanArmCarriage";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHumanHangingGoals } from "../../body-kinematics/prepareHumanHangingGoals";
+import { prepareOmitHumanLimbs } from "../../limb-chain-placement/prepareOmitHumanLimbs";
 import {
   HUMAN_MOUNT_BESIDE,
   HUMAN_MOUNT_AHEAD,

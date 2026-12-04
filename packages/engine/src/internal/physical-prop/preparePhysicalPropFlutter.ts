@@ -15,7 +15,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import { refuseKernel } from "../../motion/internal/refuseKernel";
 import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
-import { AIR_DENSITY } from "../../physics/internal/AIR_DENSITY";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 

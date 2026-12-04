@@ -3,7 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import type { IHumanGoalKey } from "./IHumanGoalKey";
 
 /*

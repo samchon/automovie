@@ -31,24 +31,24 @@ import { LINE_WALK_ON } from "./LINE_WALK_ON";
 import type { ILineWalkFootprintsPace } from "./ILineWalkFootprintsPace";
 import { lineWalkFootprintsPace } from "./lineWalkFootprintsPace";
 import { lineWalkFootprintsSagged } from "./lineWalkFootprintsSagged";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { LINE_WALK_TURN } from "./LINE_WALK_TURN";
 import { LINE_WALK_PERIOD } from "./LINE_WALK_PERIOD";
 import type { ILineWalkFall } from "./ILineWalkFall";
 import { LINE_WALK_SWING } from "./LINE_WALK_SWING";
-import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
-import { prepareHumanFootRelaxLoad } from "../../compose/internal/prepareHumanFootRelaxLoad";
-import { prepareHumanFootRelax } from "../../compose/internal/prepareHumanFootRelax";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanToesOnFloorRow } from "../../compose/internal/prepareHumanToesOnFloorRow";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
+import { prepareHumanFootRelaxLoad } from "../foot-support/prepareHumanFootRelaxLoad";
+import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanToesOnFloorRow } from "../foot-support/prepareHumanToesOnFloorRow";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { LINE_WALK_SWAY } from "./LINE_WALK_SWAY";
 import { LINE_WALK_CROUCH } from "./LINE_WALK_CROUCH";
 import { lineWalkPole } from "./lineWalkPole";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { motionClock } from "../phase-clock/motionClock";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan a line walk.

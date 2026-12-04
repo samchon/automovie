@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
-import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../posture/internal/HUMAN_FREEDOM_CHOICE_EXACT";
+import { HUMAN_FREEDOM_CHOICE_EXACT } from "../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 
 /**

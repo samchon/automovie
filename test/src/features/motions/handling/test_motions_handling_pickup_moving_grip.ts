@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { pickUpMoving } from "../../../../../packages/motions/src/handling/internal/pickUpMoving";
+import { pickUpMoving } from "../../../../../packages/motions/src/internal/pickup/pickUpMoving";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import { motionActionContext } from "../../internal/motionActionContext";

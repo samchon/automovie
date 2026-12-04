@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prepareHumanTrunkPosePelvisLimit";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { prepareSeatedLumbarTransfer } from "./prepareSeatedLumbarTransfer";
 import { seated } from "./seated";
 

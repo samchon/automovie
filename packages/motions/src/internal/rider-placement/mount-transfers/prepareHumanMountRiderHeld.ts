@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
 import { prepareHumanMountRiderWrist } from "./prepareHumanMountRiderWrist";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";

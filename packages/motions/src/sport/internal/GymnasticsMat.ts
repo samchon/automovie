@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 
 import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanSampledTrajectory } from "../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { GymnasticsFlight } from "./GymnasticsFlight";
-import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
+import type { IPreparedGymnasticsFrame } from "../../internal/gymnastics-support/IPreparedGymnasticsFrame";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 
 /*

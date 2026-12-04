@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 
 /** Collect a prop's placed action and authored writers in start order. */
 export function collectHumanObjectWriters(

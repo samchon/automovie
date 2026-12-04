@@ -11,7 +11,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { prepareAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmBase } from "../../../../../packages/motions/src/posture/internal/IHumanArmBase";
+import type { IHumanArmBase } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmBase";
 import { motionHumanBody } from "../motionHumanBody";
 import { armPlannerAuthored } from "./armPlannerAuthored";
 import { armPlannerPlayback } from "./armPlannerPlayback";

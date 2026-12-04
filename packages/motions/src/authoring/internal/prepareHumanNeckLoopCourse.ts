@@ -39,9 +39,9 @@ import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBone
 import { requireOtherPerformer } from "../../internal/partner-contact/requireOtherPerformer";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
-import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
-import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
-import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "../../internal/apparel/overhead/HUMAN_NECK_LOOP_IDENTITY";
+import type { IHumanNeckLoopCourse as ILoopCourse } from "../../internal/apparel/overhead/IHumanNeckLoopCourse";
+import { prepareHumanOverHeadClearance } from "../../internal/apparel/overhead/prepareHumanOverHeadClearance";
 import type { ReadOverheadHandGapTarget } from "../../internal/apparel/overhead/ReadOverheadHandGapTarget";
 
 /**

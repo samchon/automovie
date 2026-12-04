@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanGripCandidatesClosed } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesClosed";
-import type { IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/compose/internal/IHumanGripCandidatesFamily";
-import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/compose/internal/prepareHumanGripCandidatesOf";
+import type { IHumanGripCandidatesClosed } from "../../../../../packages/motions/src/internal/grasp/IHumanGripCandidatesClosed";
+import type { IHumanGripCandidatesFamily } from "../../../../../packages/motions/src/internal/grasp/IHumanGripCandidatesFamily";
+import { prepareHumanGripCandidatesOf } from "../../../../../packages/motions/src/internal/grasp/prepareHumanGripCandidatesOf";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 

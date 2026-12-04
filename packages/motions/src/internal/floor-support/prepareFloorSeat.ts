@@ -28,7 +28,7 @@ import {
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*

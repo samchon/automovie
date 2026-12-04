@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
 import type { IWalkStepsPelvisScope } from "./IWalkStepsPelvisScope";
-import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
-import { prepareWalkRoot } from "../../compose/locomotion/prepareWalkRoot";
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
+import { prepareWalkRoot } from "../locomotion/prepareWalkRoot";
 import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
 import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
 import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";

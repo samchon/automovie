@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanLimbGoalWorld } from "../../posture/internal/prepareHumanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "../../internal/limb-chain-placement/prepareHumanLimbGoalWorld";
 
 /*
  * Convert an arm goal to its physical contact site on the actual pose.

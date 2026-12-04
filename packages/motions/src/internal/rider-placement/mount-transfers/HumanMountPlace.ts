@@ -14,10 +14,10 @@ import type {
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { humanMountSpan, HUMAN_MOUNT_HANG } from "./HumanMount";
 import { prepareHumanMountPushKnee } from "./HumanMountPush";
 import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanSword,
 } from "@automovie/interface";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "./motionClockPhrase";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";

@@ -11,11 +11,11 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import type { IHumanFrame } from "../../../perform/internal/IHumanFrame";
+import type { IHumanFrame } from "../IHumanFrame";
 import {
   prepareReadHumanBones,
   prepareReadHumanFrame,
-} from "../../../perform/internal/prepareReadHumanFrame";
+} from "../../frame-composition/prepareReadHumanFrame";
 import type { ContactEvent } from "./ContactEvent";
 import type { DisplayedContact } from "./DisplayedContact";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";

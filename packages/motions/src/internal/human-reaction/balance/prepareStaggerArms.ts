@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { humanTimingSeconds } from "./humanTimingSeconds";
 import {
   prepareHumanArmAnglesAngles,
-} from "../../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmJointCarry } from "../../../compose/internal/prepareHumanArmJointCarry";
+} from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointCarry } from "../../arm-trajectory/prepareHumanArmJointCarry";
 import { STAGGER_ARM_ABDUCTION } from "./stagger-bounds/STAGGER_ARM_ABDUCTION";
 import { STAGGER_ARM_ONSET } from "./stagger-bounds/STAGGER_ARM_ONSET";
 import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";

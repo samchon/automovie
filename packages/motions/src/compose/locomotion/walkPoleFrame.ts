@@ -16,11 +16,11 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { motionHumanHeld } from "../internal/motionHumanHeld";
-import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
-import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
-import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
-import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
-import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
+import { prepareResolveHumanTrunk } from "../../internal/trunk-pose/prepareResolveHumanTrunk";
+import type { IWalkPoleFrameArm as IArm } from "../../internal/locomotion/IWalkPoleFrameArm";
+import type { IWalkPoleFrameHand } from "../../internal/pole-vault/IWalkPoleFrameHand";
+import type { IWalkPoleFramePole } from "../../internal/pole-vault/IWalkPoleFramePole";
+import { walkPoleFrameArm as arm } from "../../internal/locomotion/walkPoleFrameArm";
 
 /*
  * The prop the entry holds in one hand or both, with an end.

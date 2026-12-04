@@ -11,7 +11,7 @@ import type {
   IAutoMovieMotionHumanSwordParry,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "./motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";

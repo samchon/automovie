@@ -15,14 +15,14 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { HUMAN_TARGET_DEFAULTS } from "../../internal/reference-frames/HUMAN_TARGET_DEFAULTS";
+import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
-import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
+import { prepareHumanTargetFallback } from "../../internal/reference-frames/prepareHumanTargetFallback";
 import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";

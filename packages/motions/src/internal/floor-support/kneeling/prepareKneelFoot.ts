@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { isKneelFootStill } from "./isKneelFootStill";
-import { prepareHumanFootPivot } from "../../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanLegArc } from "../../../compose/internal/prepareHumanLegArc";
+} from "../../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 /*

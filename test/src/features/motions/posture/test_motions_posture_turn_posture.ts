@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   turnHumanPosture,
-} from "../../../../../packages/motions/src/posture/internal/turnHumanPosture";
+} from "../../../../../packages/motions/src/internal/body-kinematics/turnHumanPosture";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
 

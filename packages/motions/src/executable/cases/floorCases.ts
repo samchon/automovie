@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { crawl } from "../../floor/internal/crawl";
-import { lieDown } from "../../floor/internal/lieDown";
+import { lieDown } from "../../internal/floor/lieDown";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";

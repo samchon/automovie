@@ -17,7 +17,7 @@ import type {
 
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
+import { prepareFitHumanPlants } from "../../internal/foot-support/prepareFitHumanPlants";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { CrossingClearanceData } from "./CrossingClearanceData";

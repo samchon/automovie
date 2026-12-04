@@ -14,13 +14,13 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareHumanBodyFitFit,
 } from "./prepareHumanBodyFitFit";
 import {
   prepareHumanFootOffset,
-} from "../../posture/internal/prepareHumanFootOffset";
+} from "../jump/prepareHumanFootOffset";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";

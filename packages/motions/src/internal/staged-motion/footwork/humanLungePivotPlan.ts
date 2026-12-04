@@ -1,4 +1,4 @@
-import { WALK_REACH_TWIST } from "../../../compose/locomotion/WALK_REACH_TWIST";
+import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanLungePivotSchedule } from "./IHumanLungePivotSchedule";
 import type { IHumanLungePivotStep } from "./IHumanLungePivotStep";

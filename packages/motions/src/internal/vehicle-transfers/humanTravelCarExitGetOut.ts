@@ -21,15 +21,15 @@ import type {
 
 import { addHumanSpineFlexion } from "../rider-placement/mount-transfers/addHumanSpineFlexion";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { type IHumanMountFoot, humanMountHeld } from "../rider-placement/mount-transfers/HumanMount";
 import { admitCarExitSill } from "./admitCarExitSill";

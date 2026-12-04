@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareGroundImprintGrid } from "./internal/prepareGroundImprintGrid";
+import { prepareGroundImprintGrid } from "../internal/ground-imprint/prepareGroundImprintGrid";
 
 /** Prepare persistent footprints, wheel-track sections and other presses. */
 export namespace AutoMovieEngineGroundImprint {

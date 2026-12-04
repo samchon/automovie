@@ -19,13 +19,13 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
-import { prepareHumanArmObservationReachingGoal } from "../../compose/internal/prepareHumanArmObservationReachingGoal";
-import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
+import { prepareHumanArmObservationReachingGoal } from "../../internal/arm-observation/prepareHumanArmObservationReachingGoal";
+import { prepareHumanArmPlayedWritten } from "../../internal/arm-contact-playback/prepareHumanArmPlayedWritten";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanArmTargetSidedTarget } from "../../compose/internal/prepareHumanArmTargetSidedTarget";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
-import { prepareAimHumanHand } from "../../posture/internal/prepareAimHumanHand";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { humanHandEmblem } from "../../internal/hand-kinematics/humanHandEmblem";
+import { prepareAimHumanHand } from "../../internal/hand-kinematics/prepareAimHumanHand";
 
 /*
  * A gesture's hands: each moving hand's request on the stroke's goal and its

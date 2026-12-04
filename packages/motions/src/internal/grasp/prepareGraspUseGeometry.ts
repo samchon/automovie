@@ -18,7 +18,7 @@ import {
 } from "@automovie/engine";
 import type { IGraspUseRequest } from "./IGraspUseRequest";
 import type { IPreparedGraspUseGeometry } from "./IPreparedGraspUseGeometry";
-import { graspUseRegion } from "../../handling/internal/graspUseRegion";
+import { graspUseRegion } from "./graspUseRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

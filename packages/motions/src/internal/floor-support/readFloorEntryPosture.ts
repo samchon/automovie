@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import {
   humanPostureHeadingAngles,
-} from "../../posture/internal/humanPostureHeadingAngles";
+} from "../body-kinematics/humanPostureHeadingAngles";
 
 /*
  * The posture the entry displays, written by its joint angles alone: its

@@ -24,8 +24,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { GROUP_DANCE_CONGA_STEP } from "./GROUP_DANCE_CONGA_STEP";
 import { GROUP_DANCE_CONGA_KICK } from "./GROUP_DANCE_CONGA_KICK";
 import { GROUP_DANCE_CONGA_TRAVEL } from "./GROUP_DANCE_CONGA_TRAVEL";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
 import { GROUP_DANCE_CONGA_ON } from "./GROUP_DANCE_CONGA_ON";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

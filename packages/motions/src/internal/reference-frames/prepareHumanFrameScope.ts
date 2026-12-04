@@ -23,7 +23,7 @@ import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore
 import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
 import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
 import * as humanFrameScope from "./humanFrameScope";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";

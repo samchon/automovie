@@ -18,15 +18,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "../../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../collider-audit/prepareMotionHumanAuditDepths";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { WALK_FOOT_CLEARANCE } from "../../walk-foot-contacts/WALK_FOOT_CLEARANCE";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanSequentialConvexConstraint } from "../../sequential-convex/IHumanSequentialConvexConstraint";
 import { createHumanSequentialConvexProblem } from "../../sequential-convex/createHumanSequentialConvexProblem";
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../../arm-trajectory/kinematics/prepareHumanArmHermite";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanLimbReference } from "./prepareHumanLimbReference";
 import { prepareHumanSequentialConvexMinimise } from "../../sequential-convex/prepareHumanSequentialConvexMinimise";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";

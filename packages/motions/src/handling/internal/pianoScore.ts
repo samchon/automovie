@@ -28,12 +28,12 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanTypingPassage as typeText } from "../../compose/internal/HumanTypingPassage";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
 import { PianoScoreData } from "./PianoScoreData";
-import { pianoScoreEvents } from "./pianoScoreEvents";
+import { pianoScoreEvents } from "../../internal/piano-playing/pianoScoreEvents";
 import { pianoScoreHand } from "./pianoScoreHand";
 import { prepareFitPianoScoreContact } from "./prepareFitPianoScoreContact";
 import { preparePianoScoreHand } from "./preparePianoScoreHand";

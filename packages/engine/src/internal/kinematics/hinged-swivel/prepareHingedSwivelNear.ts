@@ -3,7 +3,7 @@ import type { IAutoMovieSwivelNear } from "@automovie/interface";
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
 import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { prepareRefineHingedSwivel } from "../../../kinematics/internal/prepareRefineHingedSwivel";
+import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
 
 /**
  * The swivel of a hinged chain continued from the seed of a nearby fit

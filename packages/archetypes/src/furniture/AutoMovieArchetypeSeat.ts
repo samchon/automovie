@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { SEAT_BANDS } from "./constants/SEAT_BANDS";
+import { SEAT_BANDS } from "../internal/seat-geometry/SEAT_BANDS";
 import {
   createSeat,
   KINDS as CREATE_SEAT_KINDS,

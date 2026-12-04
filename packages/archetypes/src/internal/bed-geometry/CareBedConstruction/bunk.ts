@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
-import { BED_BANDS } from "../../../furniture/constants/BED_BANDS";
+import { BED_BANDS } from "../BED_BANDS";
 
 import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";

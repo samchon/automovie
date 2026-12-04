@@ -25,8 +25,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareBaseEntryGrip } from "../../authoring/internal/prepareBaseEntryGrip";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+import { prepareBaseEntryGrip } from "../../internal/grasp/prepareBaseEntryGrip";
+import { standQuietKey } from "../../internal/locomotion/standQuietKey";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";

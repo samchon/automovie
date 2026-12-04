@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type {
   IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+} from "./IHumanPosturePreparationPlaced";
 
 /*
  * The readers of postures with a flight's rotation.

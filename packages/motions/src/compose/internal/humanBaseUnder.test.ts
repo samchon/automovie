@@ -11,8 +11,8 @@ import {
 } from "../../../../../test/src/features/internal/prepared/preparedMotion";
 import {
   prepareReadHumanSupports,
-} from "../../perform/internal/prepareReadHumanSupports";
-import { humanBaseUnder } from "./humanBaseUnder";
+} from "../../internal/human-contact-windows/prepareReadHumanSupports";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
 
 test(
   "binds the support active at the entry cut across out-of-order reads",

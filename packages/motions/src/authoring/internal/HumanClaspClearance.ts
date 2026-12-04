@@ -14,10 +14,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CLOSING } from "../../compose/internal/HUMAN_GRIP_CLOSING";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { HUMAN_GRIP_CLOSING } from "../../internal/grasp/HUMAN_GRIP_CLOSING";
+import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChain";
+import { listResolvedBones } from "../../internal/prop-interception/listResolvedBones";
 import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 
 /*

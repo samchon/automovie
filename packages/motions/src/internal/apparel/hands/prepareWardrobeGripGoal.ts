@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetFromWrist } from "../../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 
 /*
  * Prepare the merge of a grip's exact wrist and prepared bend into a posture.

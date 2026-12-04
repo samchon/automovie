@@ -58,7 +58,7 @@ import { AutoMovieEngineSoftMaxColliders } from "./AutoMovieEngineSoftMaxCollide
 import { AutoMovieEngineSoftMaxIterations } from "./AutoMovieEngineSoftMaxIterations";
 import { AutoMovieEngineSoftMaxParticles } from "./AutoMovieEngineSoftMaxParticles";
 import { AutoMovieEngineSoftMaxSteps } from "./AutoMovieEngineSoftMaxSteps";
-import { prepareIndexedClothSelfContact } from "./internal/prepareIndexedClothSelfContact";
+import { prepareIndexedClothSelfContact } from "../internal/soft-body-contact/prepareIndexedClothSelfContact";
 import type { ISoftBodySkinProjection } from "../internal/soft-body-skin/ISoftBodySkinProjection";
 import type { ISoftBodySkinTargets } from "../internal/soft-body-skin/ISoftBodySkinTargets";
 import { prepareProjectSoftBodySkin } from "../internal/soft-body-skin/prepareProjectSoftBodySkin";
@@ -68,19 +68,19 @@ import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSof
 import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
 import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
 import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
-import { prepareProjectSoftBodyTethers } from "./internal/prepareProjectSoftBodyTethers";
-import { prepareSoftBodyAerodynamics } from "./internal/prepareSoftBodyAerodynamics";
-import { prepareSoftBodyDihedralAngle } from "./internal/prepareSoftBodyDihedralAngle";
-import { prepareSoftBodyDihedralGradient } from "./internal/prepareSoftBodyDihedralGradient";
-import { prepareSoftBodyPressure } from "./internal/prepareSoftBodyPressure";
-import { prepareSoftBodySkinOffsets } from "./internal/prepareSoftBodySkinOffsets";
-import { prepareSoftClothSelfContact } from "./internal/prepareSoftClothSelfContact";
-import { prepareSolveSoftBodyDihedralSweep } from "./internal/prepareSolveSoftBodyDihedralSweep";
+import { prepareProjectSoftBodyTethers } from "../internal/soft-body-tethers/prepareProjectSoftBodyTethers";
+import { prepareSoftBodyAerodynamics } from "../internal/soft-body-aerodynamics/prepareSoftBodyAerodynamics";
+import { prepareSoftBodyDihedralAngle } from "../internal/soft-body-bending/prepareSoftBodyDihedralAngle";
+import { prepareSoftBodyDihedralGradient } from "../internal/soft-body-bending/prepareSoftBodyDihedralGradient";
+import { prepareSoftBodyPressure } from "../internal/soft-body-volume/prepareSoftBodyPressure";
+import { prepareSoftBodySkinOffsets } from "../internal/soft-body-skin/prepareSoftBodySkinOffsets";
+import { prepareSoftClothSelfContact } from "../internal/soft-body-contact/prepareSoftClothSelfContact";
+import { prepareSolveSoftBodyDihedralSweep } from "../internal/soft-body-bending/prepareSolveSoftBodyDihedralSweep";
 import { prepareSoftBodyClosedVolume } from "../internal/soft-body-volume/prepareSoftBodyClosedVolume";
-import { softBodyDihedralBends } from "./internal/softBodyDihedralBends";
-import { validateSoftAnchors } from "./internal/validateSoftAnchors";
-import { validateSoftBounded } from "./internal/validateSoftBounded";
-import { validateSoftSkin } from "./internal/validateSoftSkin";
+import { softBodyDihedralBends } from "../internal/soft-body-bending/softBodyDihedralBends";
+import { validateSoftAnchors } from "../internal/soft-body-skin/validateSoftAnchors";
+import { validateSoftBounded } from "../internal/soft-body-skin/validateSoftBounded";
+import { validateSoftSkin } from "../internal/soft-body-skin/validateSoftSkin";
 
 /*
  * The loads of a solve with no multipliers to read them from.

@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type { IHumanArmTrajectorySiteErrorReading } from "./IHumanArmTrajectorySiteErrorReading";
 
 /*

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 
 /*
  * Prepare the car exit's ankle path. The ankle lifts inside, crosses above the

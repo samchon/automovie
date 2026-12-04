@@ -46,7 +46,7 @@ import type {
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
+import { HUMAN_ARM_PLANNED_PEAK } from "../internal/arm-pose-planning/HUMAN_ARM_PLANNED_PEAK";
 import type {
   HumanReachTrajectoryRead,
 } from "../internal/reach-placement/HumanReachTrajectoryRead";
@@ -63,7 +63,7 @@ import type { IHumanTraceTimed } from "../internal/trace-timing/IHumanTraceTimed
 import { prepareCheckHumanReach } from "../internal/reach-placement/prepareCheckHumanReach";
 import {
   prepareHumanArmAnglesAngles,
-} from "../compose/internal/prepareHumanArmAnglesAngles";
+} from "../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanBendTrunk } from "../internal/bend-search/prepareHumanBendTrunk";
 import { prepareHumanReachLegShift } from "../internal/reach-placement/prepareHumanReachLegShift";
 import {
@@ -73,7 +73,7 @@ import { prepareHumanTraceContacts } from "../internal/trace-placement/prepareHu
 import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTraceTimed";
 import {
   prepareHumanTrunkReachLower,
-} from "../compose/internal/prepareHumanTrunkReachLower";
+} from "../internal/trunk-pose/prepareHumanTrunkReachLower";
 import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../internal/prepared-tracks/IHumanLimbTrackKeys";
 import { polynomialThroughReads } from "../internal/prepared-tracks/polynomialThroughReads";
@@ -152,13 +152,13 @@ import {
   readHumanReachMiddleBone as middleBone,
 } from "../internal/reach-placement/readHumanReachMiddleBone";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { humanOutgoingTrackSecond } from "../internal/prepared-track-sampling/humanOutgoingTrackSecond";
+import { HumanHandShape } from "../internal/hand-kinematics/presets/HumanHandShape";
 import {
   prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanFixedWrist } from "../posture/internal/prepareFitHumanFixedWrist";
-import { prepareHumanFrameLocal } from "../posture/internal/prepareHumanFrameLocal";
+} from "../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanFixedWrist } from "../internal/hand-kinematics/prepareFitHumanFixedWrist";
+import { prepareHumanFrameLocal } from "../internal/reference-frames/prepareHumanFrameLocal";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "./AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
@@ -167,28 +167,28 @@ import { AutoMovieMotionHumanLimits } from "./AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanStep } from "./AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanTrunk } from "./AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import type { HumanOverHeadInput } from "./internal/HumanOverHeadInput";
-import type { HumanThreadInput } from "./internal/HumanThreadInput";
-import type { IHumanLimbBeneath } from "./internal/IHumanLimbBeneath";
-import type { IHumanLimbBeneathGoal } from "./internal/IHumanLimbBeneathGoal";
-import type { IHumanOverHeadMeasure } from "./internal/IHumanOverHeadMeasure";
-import type { IHumanThreadMeasure } from "./internal/IHumanThreadMeasure";
-import { measureHumanReachOverHead } from "./internal/measureHumanReachOverHead";
-import { measureHumanReachThread } from "./internal/measureHumanReachThread";
-import { measureHumanThreadOpening } from "./internal/measureHumanThreadOpening";
-import { prepareFixedHumanReachLower } from "./internal/prepareFixedHumanReachLower";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import type { HumanOverHeadInput } from "../internal/apparel/overhead/HumanOverHeadInput";
+import type { HumanThreadInput } from "../internal/apparel/overhead/HumanThreadInput";
+import type { IHumanLimbBeneath } from "../internal/reach-placement/IHumanLimbBeneath";
+import type { IHumanLimbBeneathGoal } from "../internal/reach-placement/IHumanLimbBeneathGoal";
+import type { IHumanOverHeadMeasure } from "../internal/apparel/overhead/IHumanOverHeadMeasure";
+import type { IHumanThreadMeasure } from "../internal/apparel/overhead/IHumanThreadMeasure";
+import { measureHumanReachOverHead } from "../internal/apparel/overhead/measureHumanReachOverHead";
+import { measureHumanReachThread } from "../internal/apparel/overhead/measureHumanReachThread";
+import { measureHumanThreadOpening } from "../internal/apparel/overhead/measureHumanThreadOpening";
+import { prepareFixedHumanReachLower } from "../internal/reach-placement/prepareFixedHumanReachLower";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { prepareHumanKeptReach } from "./internal/prepareHumanKeptReach";
-import { prepareHumanLimbBeneath } from "./internal/prepareHumanLimbBeneath";
-import { prepareHumanNaturalBend } from "./internal/prepareHumanNaturalBend";
+import { prepareHumanKeptReach } from "../internal/reach-placement/prepareHumanKeptReach";
+import { prepareHumanLimbBeneath } from "../internal/reach-placement/prepareHumanLimbBeneath";
+import { prepareHumanNaturalBend } from "../internal/body-kinematics/prepareHumanNaturalBend";
 import { prepareHumanOpenPalmReturn } from "./internal/prepareHumanOpenPalmReturn";
 import { prepareHumanReachFace } from "./internal/prepareHumanReachFace";
 import { prepareHumanReachMeet } from "./internal/prepareHumanReachMeet";
-import { prepareHumanReachOverHead } from "./internal/prepareHumanReachOverHead";
-import { prepareHumanReachThread } from "./internal/prepareHumanReachThread";
+import { prepareHumanReachOverHead } from "../internal/apparel/overhead/prepareHumanReachOverHead";
+import { prepareHumanReachThread } from "../internal/action-preparation/prepareHumanReachThread";
 import { prepareHumanReachWrap } from "./internal/prepareHumanReachWrap";
-import { prepareHumanStrikeCorrection } from "./internal/prepareHumanStrikeCorrection";
+import { prepareHumanStrikeCorrection } from "../internal/striking-target/prepareHumanStrikeCorrection";
 import { prepareLiveHumanFrame } from "./internal/prepareLiveHumanFrame";
 
 /**

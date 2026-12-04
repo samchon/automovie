@@ -16,13 +16,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { BEND_LOWER_REACH } from "../../internal/arm-placement/BEND_LOWER_REACH";
 import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../internal/bend-lowering/prepareBendLowerStance";
 import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { prepareBendLowerSolve } from "../../everyday/internal/prepareBendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";

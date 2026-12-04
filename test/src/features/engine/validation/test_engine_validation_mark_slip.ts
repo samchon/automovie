@@ -1,7 +1,7 @@
 import type { IAutoMovieMark, IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { markSlip } from "../../../../../packages/engine/src/validation/internal/markSlip";
+import { markSlip } from "../../../../../packages/engine/src/internal/validation-shared/markSlip";
 
 /**
  * `markSlip` draws each planted contact as a segment from its plant to where it

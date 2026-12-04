@@ -19,11 +19,11 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { segmentBoxBound } from "../physics/internal/segmentBoxBound";
+import { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
-import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
 import type { DigitColliderGap } from "../internal/kinematics/digit-fit/DigitColliderGap";
 import { prepareCurlColliderGap } from "../internal/kinematics/digit-fit/prepareCurlColliderGap";
 

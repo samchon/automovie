@@ -14,7 +14,7 @@ import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseB
 import { prepareHumanColliderMinima } from "../../internal/collider-placement/bounds/prepareHumanColliderMinima";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
+import type { IPreparedGymnasticsFrame } from "../../internal/gymnastics-support/IPreparedGymnasticsFrame";
 
 /*
  * Bind one unchanged body's mass/collider demand for changing joint-only flight

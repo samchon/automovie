@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { prepareHumanPosturePreparationBones } from "../../posture/internal/prepareHumanPosturePreparationBones";
-import { prepareHumanPosturePreparationRigid } from "../../posture/internal/prepareHumanPosturePreparationRigid";
+import type { IHumanPosturePreparationPrepared } from "../../internal/posture-curves/IHumanPosturePreparationPrepared";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { humanPosturePreparationPrepare } from "../../internal/body-kinematics/humanPosturePreparationPrepare";
+import { prepareHumanPosturePreparationBones } from "../../internal/body-kinematics/prepareHumanPosturePreparationBones";
+import { prepareHumanPosturePreparationRigid } from "../../internal/body-kinematics/prepareHumanPosturePreparationRigid";
 import { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
 
 /*

@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../target-grid/preparePlaceHumanTargetGrid";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { prepareSolveHumanHandDirection } from "../../posture/internal/prepareSolveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../hand-kinematics/prepareSolveHumanHandDirection";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
 import { gestureSignal } from "../../everyday/internal/gestureSignal";

@@ -13,9 +13,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
+import type { FitClearArmPoseVerdict } from "../arm-pose-planning/FitClearArmPoseVerdict";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

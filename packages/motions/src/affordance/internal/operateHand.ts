@@ -24,9 +24,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareCheckHumanReach } from "../../internal/reach-placement/prepareCheckHumanReach";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandMovingTarget,
 } from "../../posture/internal/prepareHumanHandMovingTarget";

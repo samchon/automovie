@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
@@ -20,26 +20,26 @@ import {
   prepareHumanArmTrajectoryTiming,
 } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
 import type { IHumanArmTrajectoryContextProblem } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
-import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_ARM_PLANNED_LEAST } from "./HUMAN_ARM_PLANNED_LEAST";
-import { HUMAN_ARM_PLANNED_SPACING } from "./HUMAN_ARM_PLANNED_SPACING";
-import type { IHumanArmPlannedChoice } from "./IHumanArmPlannedChoice";
-import type { IHumanArmPlannedDecision } from "./IHumanArmPlannedDecision";
+import { HUMAN_ARM_PLANNED_LEAST } from "../../internal/arm-pose-planning/HUMAN_ARM_PLANNED_LEAST";
+import { HUMAN_ARM_PLANNED_SPACING } from "../../internal/arm-pose-planning/HUMAN_ARM_PLANNED_SPACING";
+import type { IHumanArmPlannedChoice } from "../../internal/arm-pose-planning/IHumanArmPlannedChoice";
+import type { IHumanArmPlannedDecision } from "../../internal/arm-pose-planning/IHumanArmPlannedDecision";
 import type { IHumanArmPlannedProblemReaders } from "./IHumanArmPlannedProblemReaders";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
-import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
-import type { IHumanArmPlannedRefusal } from "./IHumanArmPlannedRefusal";
-import { humanArmPlannedChoicePreferred } from "./humanArmPlannedChoicePreferred";
-import { motionHumanArmPlannedChoice } from "./motionHumanArmPlannedChoice";
+import type { IHumanArmPlannedReadsArm } from "../../internal/arm-pose-planning/IHumanArmPlannedReadsArm";
+import type { IHumanArmPlannedRefusal } from "../../internal/arm-pose-planning/IHumanArmPlannedRefusal";
+import { humanArmPlannedChoicePreferred } from "../../internal/arm-pose-planning/humanArmPlannedChoicePreferred";
+import { motionHumanArmPlannedChoice } from "../../internal/arm-pose-planning/motionHumanArmPlannedChoice";
 import { motionHumanArmPlannedProblem } from "./motionHumanArmPlannedProblem";
 import { motionHumanArmPlannedReads } from "./motionHumanArmPlannedReads";
 import { motionHumanArmPlannedSolve } from "./motionHumanArmPlannedSolve";
-import { placeHumanArmFamily } from "./placeHumanArmFamily";
+import { placeHumanArmFamily } from "../../internal/arm-targeting/placeHumanArmFamily";
 import { prepareHumanArmTrajectoryTrajectory } from "./prepareHumanArmTrajectoryTrajectory";
 
 /*

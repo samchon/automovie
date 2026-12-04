@@ -1,7 +1,7 @@
 import type { IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
+import { readSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import { approachBuiltRouteFloorPoint } from "./approachBuiltRouteFloorPoint";

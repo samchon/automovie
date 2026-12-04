@@ -8,16 +8,16 @@ import { test } from "node:test";
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import type {
   ITrajectoryLimbSwivelKnotsSwivelKnot,
-} from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
+} from "../../internal/limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type {
   TrajectoryLimbSwivelKnotsRates,
-} from "./TrajectoryLimbSwivelKnotsRates";
+} from "../../internal/limb-swivel/TrajectoryLimbSwivelKnotsRates";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
-} from "./prepareTrajectoryLimbSwivelKnotsBetween";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
-} from "./prepareTrajectoryLimbSwivelKnotsRates";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsRates";
 
 test(
   "unwraps the short swivel turn and keeps direction across feasible branches",

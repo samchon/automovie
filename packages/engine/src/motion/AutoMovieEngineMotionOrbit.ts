@@ -16,7 +16,7 @@ import { prepareReadOrbitalElements } from "../internal/orbit/prepareReadOrbital
 import { holdOrbitalFrame as hold } from "../internal/orbit/holdOrbitalFrame";
 import { copyOrbitalFrame as copyFrame } from "../internal/orbit/copyOrbitalFrame";
 import { DEG2RAD as DEGREE } from "../internal/rotation/quaternion/DEG2RAD";
-import { prepareOrbitAscent } from "./internal/prepareOrbitAscent";
+import { prepareOrbitAscent } from "../internal/flight-motion/prepareOrbitAscent";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /**

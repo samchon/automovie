@@ -9,9 +9,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
 /*

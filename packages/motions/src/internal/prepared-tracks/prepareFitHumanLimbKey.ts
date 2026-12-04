@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanFixedWrist } from "../../posture/internal/prepareFitHumanFixedWrist";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";

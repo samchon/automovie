@@ -12,7 +12,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";
-import { prepareHumanArmTargetFromWrist } from "../internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../internal/arm-placement/prepareHumanArmTargetFromWrist";
 
 /*
  * A hand's goal on a bar it grips from in front, such as a ladder's rung or

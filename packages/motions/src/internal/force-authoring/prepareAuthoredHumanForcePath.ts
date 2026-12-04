@@ -1,6 +1,6 @@
 import type { IHumanForceExchangeThrow } from "../force-exchange/IHumanForceExchangeThrow";
 import type { IAutoMovieMotionHumanTurnHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
 /**
  * Where the thrown body is at a second of the action.

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionManner, IAutoMovieMotionClock } from "@automovie/interface";
 
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { STRETCH_ENTER } from "./STRETCH_ENTER";
 import { motionClock } from "../phase-clock/motionClock";
 

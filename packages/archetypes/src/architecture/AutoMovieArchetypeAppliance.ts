@@ -4,7 +4,7 @@ import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
 import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
+import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
 import { appliance } from "../internal/mounted-fixtures/FixtureDraw";
 
 import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";

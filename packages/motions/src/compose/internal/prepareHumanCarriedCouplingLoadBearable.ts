@@ -6,9 +6,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanLoad } from "../../perform/internal/HumanLoad";
-import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
-import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
-import { prepareHumanCarriedCouplingLoadStanding } from "./prepareHumanCarriedCouplingLoadStanding";
+import type { HumanCarriedCouplingLoadBones } from "../../internal/assisted-transitions/load/HumanCarriedCouplingLoadBones";
+import type { IHumanCarriedCouplingLoadStanding } from "../../internal/assisted-transitions/load/IHumanCarriedCouplingLoadStanding";
+import { prepareHumanCarriedCouplingLoadStanding } from "../../internal/assisted-transitions/load/prepareHumanCarriedCouplingLoadStanding";
 
 /*
  * The weight a coupled carry puts on its bearers: the bearing contacts' shares

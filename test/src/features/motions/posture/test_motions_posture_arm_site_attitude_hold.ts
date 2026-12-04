@@ -17,7 +17,7 @@ import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motio
 import {
   preparePinnedHumanArmContact,
 } from "../../../../../packages/motions/src/internal/arm-contact/preparePinnedHumanArmContact";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

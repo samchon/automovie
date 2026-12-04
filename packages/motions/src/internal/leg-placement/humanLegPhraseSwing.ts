@@ -10,11 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { humanLegPhraseBearing } from "./humanLegPhraseBearing";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanLegPhraseBetween } from "./prepareHumanLegPhraseBetween";
-import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
+import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
 
 /*
  * A swing: the foot is drawn to a chamber by `ready`, extends from

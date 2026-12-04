@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { humanFrameForward } from "../../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../../floor-support/crawl/humanFrameForward";
 import { ENVIRONMENT_RECOVERY_SLIDE } from "./ENVIRONMENT_RECOVERY_SLIDE";
 import { ENVIRONMENT_SLIP_SHARE } from "./ENVIRONMENT_SLIP_SHARE";
 import type { IEnvironmentRecoveryCue } from "./IEnvironmentRecoveryCue";

@@ -16,7 +16,7 @@ import {
 import {
   AutoMovieEngineViolationCollector,
 } from "../../validation/AutoMovieEngineViolationCollector";
-import { collectDeclaredIds } from "../../validation/internal/collectDeclaredIds";
+import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { portRecords } from "./portRecords";
 import { appendServiceNetworkSystems } from "./appendServiceNetworkSystems";
 import { appendServiceNetworkNodes } from "./appendServiceNetworkNodes";

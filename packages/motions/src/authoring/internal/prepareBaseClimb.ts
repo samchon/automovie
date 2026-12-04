@@ -15,10 +15,10 @@ import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IBaseClimbCourse as IClimbPlan } from "./IBaseClimbCourse";
-import { prepareBaseClimbCourse as prepareCourse } from "./prepareBaseClimbCourse";
-import { readBaseClimbArrivals as arrivals } from "./readBaseClimbArrivals";
-import { retimeBasePhasePlan } from "./retimeBasePhasePlan";
+import type { IBaseClimbCourse as IClimbPlan } from "../../internal/climbing/IBaseClimbCourse";
+import { prepareBaseClimbCourse as prepareCourse } from "../../internal/action-preparation/prepareBaseClimbCourse";
+import { readBaseClimbArrivals as arrivals } from "../../internal/climbing/readBaseClimbArrivals";
+import { retimeBasePhasePlan } from "../../internal/phase-clock/retimeBasePhasePlan";
 
 /** Place the shared climb course on its authored window. */
 export function prepareBaseClimb<Instant extends string>(

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmSeedStarts } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedStarts";
+import { prepareHumanArmSeedStarts } from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmSeedStarts";
 
 /**
  * `HumanArmSeedStarts`, the seeds a hold instant's inverse kinematics tries in

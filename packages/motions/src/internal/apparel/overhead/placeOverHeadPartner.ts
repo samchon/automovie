@@ -7,7 +7,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanPartnerClearOnto } from "../../../compose/internal/prepareHumanPartnerClearOnto";
+import { prepareHumanPartnerClearOnto } from "../../partner-contact/prepareHumanPartnerClearOnto";
 import { prepareTouchPartnerRest } from "../../partner-contact/prepareTouchPartnerRest";
 
 /*

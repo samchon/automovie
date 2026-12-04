@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionTarget,
 } from "@automovie/interface";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
+import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
+import { prepareResolveHumanTarget } from "./prepareResolveHumanTarget";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Resolve an authored target into a frame interpreted at the performer's entry. */

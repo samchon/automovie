@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanShapeBlend } from "../../../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanShapeBlend } from "../../../pose-shape-blend/prepareHumanShapeBlend";
 import type { IStuntFallLiveBlend } from "./IStuntFallLiveBlend";
 
 /**

@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import type { IHumanAuditModelFrame } from "../../posture/internal/IHumanAuditModelFrame";
-import { prepareHumanAuditModelFrame } from "../../posture/internal/prepareHumanAuditModelFrame";
+import type { IHumanAuditModelFrame } from "../collider-audit/IHumanAuditModelFrame";
+import { prepareHumanAuditModelFrame } from "../collider-audit/prepareHumanAuditModelFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 

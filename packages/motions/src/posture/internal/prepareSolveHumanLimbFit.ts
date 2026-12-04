@@ -11,22 +11,22 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import { HumanLimbFitFrame } from "./HumanLimbFitFrame";
-import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import type { IHumanLimbView } from "./IHumanLimbView";
-import type { ISolveHumanLimbFitProps } from "./ISolveHumanLimbFitProps";
-import { frameHumanLimbGoal } from "./frameHumanLimbGoal";
-import { frameHumanLimbPoint } from "./frameHumanLimbPoint";
-import { frameHumanLimbPose } from "./frameHumanLimbPose";
+import { HumanLimbFitFrame } from "../../internal/limb-chain-placement/HumanLimbFitFrame";
+import { HumanLimbVanishedRefusal } from "../../internal/limb-chain-placement/HumanLimbVanishedRefusal";
+import type { IHumanLimbView } from "../../internal/limb-chain-placement/IHumanLimbView";
+import type { ISolveHumanLimbFitProps } from "../../internal/limb-chain-placement/ISolveHumanLimbFitProps";
+import { frameHumanLimbGoal } from "../../internal/limb-chain-placement/frameHumanLimbGoal";
+import { frameHumanLimbPoint } from "../../internal/limb-chain-placement/frameHumanLimbPoint";
+import { frameHumanLimbPose } from "../../internal/limb-chain-placement/frameHumanLimbPose";
 import { mirrorHumanJoint } from "./mirrorHumanJoint";
-import { mirrorHumanLimb } from "./mirrorHumanLimb";
+import { mirrorHumanLimb } from "../../internal/bone-symmetry/mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
-import { mirrorHumanSide } from "./mirrorHumanSide";
-import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareHumanLimbView } from "./prepareHumanLimbView";
-import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
-import { prepareSolveHumanLimbChain } from "./prepareSolveHumanLimbChain";
+import { mirrorHumanSide } from "../../internal/bone-symmetry/mirrorHumanSide";
+import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import { prepareHumanLimbView } from "../../internal/limb-chain-placement/prepareHumanLimbView";
+import { prepareMergeHumanLimbView } from "../../internal/limb-chain-placement/prepareMergeHumanLimbView";
+import { prepareSolveHumanLimbChain } from "../../internal/limb-chain-placement/prepareSolveHumanLimbChain";
 
 /*
  * Solve one limb fit directly, every time, with no memory of earlier fits.

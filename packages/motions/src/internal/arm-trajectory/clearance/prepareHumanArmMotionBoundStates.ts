@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmViolation } from "../solver/IHumanArmViolation";
 import { createHumanArmExcess } from "../solver/createHumanArmExcess";
 import { prepareHumanArmCoordinateExcess } from "../solver/prepareHumanArmCoordinateExcess";
-import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import type { IHumanArmMotionBoundWaypoint } from "./IHumanArmMotionBoundWaypoint";
 import type { IHumanArmMotionBoundState } from "./IHumanArmMotionBoundState";
 import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";

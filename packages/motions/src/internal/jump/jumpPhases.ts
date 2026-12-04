@@ -23,17 +23,17 @@ import type {
 } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import {
   prepareHumanSampledTrajectory,
-} from "../../posture/internal/prepareHumanSampledTrajectory";
+} from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import {
   prepareLowerHumanPosture,
-} from "../../posture/internal/prepareLowerHumanPosture";
+} from "../body-kinematics/prepareLowerHumanPosture";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
-} from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+} from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { motionManner } from "../../compose/internal/motionManner";
 import {
   prepareRangeSteppingFootPitch,
-} from "../../compose/locomotion/prepareRangeSteppingFootPitch";
+} from "../locomotion/prepareRangeSteppingFootPitch";
 import { type IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";

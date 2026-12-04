@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
 import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";

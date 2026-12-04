@@ -19,8 +19,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { preparePosedHumanFrame } from "../../perform/internal/preparePosedHumanFrame";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
@@ -32,10 +32,10 @@ import {
 } from "../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
-import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
-import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajectoryGrid";
+import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
+import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
 import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmObservationSite } from "../../compose/internal/prepareHumanArmObservationSite";
 
 /**

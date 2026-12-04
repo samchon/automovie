@@ -21,19 +21,19 @@ import type {
 
 import type {
   ISupportTrajectoryTrajectory,
-} from "../../../compose/locomotion/ISupportTrajectoryTrajectory";
-import { planSupport } from "../../../compose/locomotion/planSupport";
+} from "../../support-contacts/ISupportTrajectoryTrajectory";
+import { planSupport } from "../../support-contacts/planSupport";
 import {
   prepareSupportContactOnFloors,
 } from "../../support-contacts/prepareSupportContactOnFloors";
 import {
   prepareSupportContactPoints,
 } from "../../support-contacts/prepareSupportContactPoints";
-import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 import { crawl } from "../../../floor/internal/crawl";
 import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
 import { carryCrutchHands } from "./carryCrutchHands";
 import { type ICrutchHeldLegStairs } from "./crutchHeldLeg";

@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
 import { JUMP_CARRY } from "./JUMP_CARRY";
 import { JUMP_PIVOTING } from "./JUMP_PIVOTING";
 import { prepareJumpPathLerp } from "./prepareJumpPathLerp";

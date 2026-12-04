@@ -34,7 +34,7 @@ import type { IWorkoutSpan } from "./contact-timing/IWorkoutSpan";
 import type { IPlannedWorkoutSpans } from "./contact-timing/IPlannedWorkoutSpans";
 import { prepareWorkoutWallSit } from "./wall-sit/prepareWorkoutWallSit";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareStandKeys } from "../../compose/locomotion/prepareStandKeys";
+import { prepareStandKeys } from "../foot-support/prepareStandKeys";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { prepareWorkoutEmptyBar } from "../workout-programming/apparatus/prepareWorkoutEmptyBar";
 import { readWorkoutSupportPoint } from "./prop-support/readWorkoutSupportPoint";
@@ -48,8 +48,8 @@ import { prepareFloorEntryDescent } from "../floor-support/prepareFloorEntryDesc
 import { prepareWorkoutLoad } from "./loaded-props/prepareWorkoutLoad";
 import { prepareWorkoutLaidHands } from "./contact-timing/prepareWorkoutLaidHands";
 import { hangRings } from "../suspension-exercise/hangRings";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan an exercise.

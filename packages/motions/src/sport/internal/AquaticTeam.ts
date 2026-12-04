@@ -20,10 +20,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { AquaticPosture } from "./AquaticPosture";
 import { AquaticTeamBase } from "./AquaticTeamBase";
 import { aquaticArtisticSchedule } from "./aquaticArtisticSchedule";

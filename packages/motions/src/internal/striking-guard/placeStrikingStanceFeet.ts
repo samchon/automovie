@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanStrikingStance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { STRIKING_GUARD_STANCE } from "./STRIKING_GUARD_STANCE";
 import { STRIKING_STANCE } from "../striking-actions/STRIKING_STANCE";
 import { measureStrikingStanceLength } from "./measureStrikingStanceLength";

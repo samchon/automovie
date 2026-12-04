@@ -21,11 +21,11 @@ import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieM
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HumanHand } from "./HumanHand";
-import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
-import { prepareHumanJointRom } from "./prepareHumanJointRom";
+import { prepareAssembleHumanPosture } from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
+import { prepareHumanJointRom } from "../../internal/body-kinematics/prepareHumanJointRom";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /**

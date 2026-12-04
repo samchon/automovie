@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
-import { CAR_BANDS } from "../../../vehicles/constants/CAR_BANDS";
-import { CAR_MODELS } from "../../../vehicles/constants/CAR_MODELS";
+import { CAR_BANDS } from "../CAR_BANDS";
+import { CAR_MODELS } from "../CAR_MODELS";
 import * as CarBody from "../CarBody";
 import * as CarCabin from "../CarCabin";
 import { build } from "../CarRear";

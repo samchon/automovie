@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type {
   IHumanArmTrajectoryKnotRates,
 } from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
@@ -11,7 +11,7 @@ import {
   prepareBoundedHumanArmKnotRates,
 } from "../../internal/arm-trajectory/timing/prepareBoundedHumanArmKnotRates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 

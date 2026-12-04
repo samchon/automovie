@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanObjectFrame } from "./prepareHumanObjectFrame";
 
 /** Prepare the seat's world frame and its declared foot and hand supports. */

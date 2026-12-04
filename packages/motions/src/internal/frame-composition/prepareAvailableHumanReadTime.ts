@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePlaceDemandedHumanPerformer } from "../../perform/internal/preparePlaceDemandedHumanPerformer";
+import { preparePlaceDemandedHumanPerformer } from "../human-performance-reading/preparePlaceDemandedHumanPerformer";
 
 /** Bind the film second a performer can be read at during placement. */
 export function prepareAvailableHumanReadTime(

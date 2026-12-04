@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanCustody } from "../../../../../packages/motions/src/perform/internal/IHumanCustody";
+import type { IHumanCustody } from "../../../../../packages/motions/src/internal/prop-custody/IHumanCustody";
 import {
   prepareSelectHumanCustody,
-} from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanCustody";
+} from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectHumanCustody";
 
 /**
  * A prepared prop custody reader selects carriers at grip boundaries and

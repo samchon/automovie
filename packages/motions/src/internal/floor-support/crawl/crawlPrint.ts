@@ -2,7 +2,7 @@ import type { IPreparedCrawlPrint } from "./IPreparedCrawlPrint";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import {
   prepareHumanFramePoint,
-} from "../../../posture/internal/prepareHumanFramePoint";
+} from "../../reference-frames/prepareHumanFramePoint";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /*

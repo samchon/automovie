@@ -1,4 +1,4 @@
-import type { IEndpointDomain } from "./IEndpointDomain";
+import type { IEndpointDomain } from "../../internal/affordance-admission/IEndpointDomain";
 
 /*
  * Refuse values outside the legal domain's forward image, recover its exact

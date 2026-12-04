@@ -19,16 +19,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
   prepareHumanColliderPlacement,
 } from "../../collider-placement/prepareHumanColliderPlacement";
 import {
   prepareHumanFootPivot,
-} from "../../../posture/internal/prepareHumanFootPivot";
+} from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootPoint,
-} from "../../../posture/internal/prepareHumanFootPoint";
+} from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {

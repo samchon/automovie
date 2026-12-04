@@ -13,12 +13,12 @@ import type {
   IAutoMovieSwivelNear,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { HUMAN_ARM_PLANNED_STEP } from "../../../compose/internal/HUMAN_ARM_PLANNED_STEP";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
+import { HUMAN_ARM_PLANNED_STEP } from "../../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareWrittenHumanSeeds } from "../../../posture/internal/prepareWrittenHumanSeeds";
+import { prepareWrittenHumanSeeds } from "../../body-kinematics/prepareWrittenHumanSeeds";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { Fitted } from "./Fitted";

@@ -10,8 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
-import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
+import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "../../internal/prop-flight/HUMAN_PERFORMANCE_PROP_FLIGHT";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../../internal/material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import {
   prepareHumanObjectState,
@@ -21,21 +21,21 @@ import {
 } from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
-import type { IHumanPerformancePropFlightReader } from "./IHumanPerformancePropFlightReader";
+import type { IHumanPerformancePropFlightReader } from "../../internal/prop-flight/IHumanPerformancePropFlightReader";
 import type {
   IHumanPerformancePropMaterialReader,
-} from "./IHumanPerformancePropMaterialReader";
-import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";
+} from "../../internal/material-contact/site/IHumanPerformancePropMaterialReader";
+import type { IHumanPerformancePropSnapshot } from "../../internal/material-contact/site/IHumanPerformancePropSnapshot";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
 import {
   prepareHumanPerformancePropSnapshot,
-} from "./prepareHumanPerformancePropSnapshot";
-import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
-import { prepareHumanPropSites } from "./prepareHumanPropSites";
-import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
-import { refuseHumanMissing } from "./refuseHumanMissing";
+} from "../../internal/performance-state/prepareHumanPerformancePropSnapshot";
+import { prepareHumanPerformanceRest } from "../../internal/human-performance-reading/prepareHumanPerformanceRest";
+import { prepareHumanPropSites } from "../../internal/prop-contact/prepareHumanPropSites";
+import { preparePlaceDemandedHumanPerformer } from "../../internal/human-performance-reading/preparePlaceDemandedHumanPerformer";
+import { refuseHumanMissing } from "../../internal/human-performance-reading/refuseHumanMissing";
 
 /*
  * The reader of a prop a placed action's context gives

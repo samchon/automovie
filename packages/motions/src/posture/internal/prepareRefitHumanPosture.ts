@@ -13,14 +13,14 @@ import type {
 
 import { HumanLimbPair } from "./HumanLimbPair";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
-import { humanLimbChain } from "./humanLimbChain";
-import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
+import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
+import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import { prepareApplyHumanLimbFit } from "../../internal/limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareFitHumanLimbContact } from "./prepareFitHumanLimbContact";
 import { prepareHumanLimbAt } from "./prepareHumanLimbAt";
-import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
-import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
-import { prepareOrderHumanLimbs } from "./prepareOrderHumanLimbs";
+import { prepareHumanLimbFit } from "../../internal/limb-chain-placement/prepareHumanLimbFit";
+import { prepareHumanLimbGoalWorld } from "../../internal/limb-chain-placement/prepareHumanLimbGoalWorld";
+import { prepareOrderHumanLimbs } from "../../internal/limb-chain-placement/prepareOrderHumanLimbs";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*

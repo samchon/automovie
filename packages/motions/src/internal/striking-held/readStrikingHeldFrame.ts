@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 

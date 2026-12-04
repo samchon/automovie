@@ -10,7 +10,7 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
+import { prepareWalkingCorridor } from "../internal/navigation-mesh/prepareWalkingCorridor";
 
 /** Prepare routes for one upright body on a horizontal navigation mesh. */
 export namespace AutoMovieEngineNavigationMesh {

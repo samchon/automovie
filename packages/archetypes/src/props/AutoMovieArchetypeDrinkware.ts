@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { DRINKWARE_BANDS } from "./constants/DRINKWARE_BANDS";
+import { DRINKWARE_BANDS } from "../internal/tableware-geometry/DRINKWARE_BANDS";
 import { DrinkwareRecipe } from "../internal/tableware-geometry/DrinkwareRecipe";
 
 import {

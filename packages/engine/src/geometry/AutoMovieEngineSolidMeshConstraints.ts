@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
-import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { isOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
 
 /**
  * Partition existing indexed chart constraints without inventing or welding a

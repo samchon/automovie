@@ -19,11 +19,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../internal/trunk-pose/prepareResolveHumanTrunk";
 import { seated } from "../everyday/internal/seated";
 import { sitPlace } from "../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeadingAngles } from "../internal/body-kinematics/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanGrip } from "./AutoMovieMotionHumanGrip";
 import { prepareScullStation } from "./internal/prepareScullStation";
 

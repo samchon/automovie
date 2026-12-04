@@ -9,7 +9,7 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
-import { wipe as wipeSurface } from "../../tasks/internal/wipe";
+import { wipe as wipeSurface } from "../../internal/tasks/wipe";
 
 /*
  * Household activity templates over the shipped seat, operate, typing,

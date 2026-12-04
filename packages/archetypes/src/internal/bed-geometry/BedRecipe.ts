@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
-import { BED_BANDS } from "../../furniture/constants/BED_BANDS";
+import { BED_BANDS } from "./BED_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeBed publishes. Its builders read them here, so

@@ -20,18 +20,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { HUMAN_CHANNEL_ORDER } from "../../internal/action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import { prepareHumanFlightIncoming } from "./prepareHumanFlightIncoming";
+import { turnHumanPosture } from "../../internal/body-kinematics/turnHumanPosture";
+import { prepareHumanFlightIncoming } from "../../internal/airborne-motion/prepareHumanFlightIncoming";
 
 export namespace prepareHumanFlightDiveLineup {
   /** Bind direct airborne shape keys to the measured hands-first entry path. */

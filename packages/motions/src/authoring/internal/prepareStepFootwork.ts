@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
@@ -29,12 +29,12 @@ import { prepareHumanPart } from "../../internal/action-preparation/prepareHuman
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAdmitHumanLimbReach,
-} from "../../posture/internal/prepareAdmitHumanLimbReach";
+} from "../../internal/limb-chain-placement/prepareAdmitHumanLimbReach";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 
 export namespace prepareStepFootwork {

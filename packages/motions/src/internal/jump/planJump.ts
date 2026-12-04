@@ -16,20 +16,20 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
 import {
   prepareHumanFootOffset,
-} from "../../posture/internal/prepareHumanFootOffset";
+} from "./prepareHumanFootOffset";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../posture/internal/prepareHumanFootPivotPlacement";
+} from "../foot-support/prepareHumanFootPivotPlacement";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+} from "../dance-choreography/prepareHumanFootPoint";
 import {
   prepareHumanFramePoint,
-} from "../../posture/internal/prepareHumanFramePoint";
+} from "../reference-frames/prepareHumanFramePoint";
 import { type IJumpCaptureCapture } from "./IJumpCaptureCapture";
 import { type IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 import type { IJumpStateState } from "./IJumpStateState";

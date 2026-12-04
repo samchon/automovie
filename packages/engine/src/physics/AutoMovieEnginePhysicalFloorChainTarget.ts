@@ -3,7 +3,7 @@ import type {
   IAutoMovieSolvePhysicalFloorChainTarget,
 } from "@automovie/interface";
 
-import { preparePhysicalFloorChainFit } from "./internal/preparePhysicalFloorChainFit";
+import { preparePhysicalFloorChainFit } from "../internal/physical-balance/preparePhysicalFloorChainFit";
 
 /** Physical floor-chain target fitting. */
 export namespace AutoMovieEnginePhysicalFloorChainTarget {

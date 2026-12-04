@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStancePrimitivesScope } from "./IHumanTouchStancePrimitivesScope";
 

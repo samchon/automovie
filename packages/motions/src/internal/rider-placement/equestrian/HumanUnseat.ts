@@ -19,12 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmReachAttitude } from "../../../compose/internal/prepareHumanArmReachAttitude";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmReachAttitude } from "../../arm-joint-range/prepareHumanArmReachAttitude";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type {
   IKnockdownFloorFold,

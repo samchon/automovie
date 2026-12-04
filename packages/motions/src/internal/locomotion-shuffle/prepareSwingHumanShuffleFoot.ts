@@ -12,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSwing } from "../../compose/internal/prepareHumanFootSwing";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
 import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "./IHumanShuffle";

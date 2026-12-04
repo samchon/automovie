@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { STAND_DROP } from "../../internal/locomotion/STAND_DROP";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
@@ -29,10 +29,10 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareReadPreparedRotation } from "../../internal/prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
+import { humanFrameTurn } from "../../internal/reference-frames/humanFrameTurn";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import {
   REACTION_FOOT_FADE,
 } from "../../internal/human-reaction/wire-flight/reaction-feet/REACTION_FOOT_FADE";

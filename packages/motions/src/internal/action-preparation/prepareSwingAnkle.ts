@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import {
   prepareHumanFootLowest,
-} from "../../posture/internal/prepareHumanFootLowest";
+} from "../foot-support/prepareHumanFootLowest";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
-import { WALK_REACH_FADE } from "../../compose/locomotion/WALK_REACH_FADE";
-import { prepareWalkLegAnkleRange } from "../../compose/locomotion/prepareWalkLegAnkleRange";
+} from "../dance-choreography/prepareHumanFootPoint";
+import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import { prepareShuffleBone } from "../locomotion-shuffle/prepareShuffleBone";
 import type { IHumanShuffleSpan } from "../locomotion-shuffle/IHumanShuffleSpan";
 

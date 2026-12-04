@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
-import type { IHumanFrame } from "../../perform/internal/IHumanFrame";
+import type { IHumanFrame } from "./IHumanFrame";
 import { findHumanPerson } from "../action-placement";
-import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 
 /**

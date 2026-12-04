@@ -15,7 +15,7 @@ import {
 import { findHumanProp } from "../action-placement";
 import {
   placeHumanSoftBoundaryAnchor as place,
-} from "../../perform/internal/placeHumanSoftBoundaryAnchor";
+} from "./placeHumanSoftBoundaryAnchor";
 
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
 export function prepareHumanSoftBoundarySeed(

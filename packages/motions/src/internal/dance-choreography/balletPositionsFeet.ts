@@ -8,9 +8,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import { BALLET_POSITIONS_HEEL } from "./BALLET_POSITIONS_HEEL";
 import { BALLET_POSITIONS_SECOND } from "./BALLET_POSITIONS_SECOND";
 import { BALLET_POSITIONS_FOURTH } from "./BALLET_POSITIONS_FOURTH";

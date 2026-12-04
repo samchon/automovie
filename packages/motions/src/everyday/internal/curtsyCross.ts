@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 
 /*
  * Where a curtsy crosses its rear foot and carries its pelvis, in the entry's

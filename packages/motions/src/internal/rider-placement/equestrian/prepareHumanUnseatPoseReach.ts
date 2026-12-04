@@ -9,7 +9,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanUnseatPoseHang } from "./prepareHumanUnseatPoseHang";
 import { lay } from "./lay";
 

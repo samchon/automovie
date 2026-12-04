@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /*
  * The posture an action holds where nothing of its own is read: the carrier's

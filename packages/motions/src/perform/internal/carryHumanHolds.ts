@@ -19,12 +19,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { prepareHumanLimbReference } from "../../internal/mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { composeHumanSegment } from "./composeHumanSegment";
-import { humanMotionDrives } from "./humanMotionDrives";
-import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
+import { humanMotionDrives } from "../../internal/held-stroke/humanMotionDrives";
+import { preparePosedHumanFrame } from "../../internal/frame-composition/preparePosedHumanFrame";
 
 /*
  * The holds a person's actions left, each with its holding arm in the moving

@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "./constants/ADA_RANGES";
+import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
 import { AutoMovieArchetypeSwitchData } from "../internal/mounted-fixtures/AutoMovieArchetypeSwitchData";
 
 import { createSwitchArchetype } from "../internal/mounted-fixtures/createSwitchArchetype";

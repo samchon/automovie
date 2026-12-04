@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareResolveHumanTarget,
-} from "../../../../compose/internal/prepareResolveHumanTarget";
+} from "../../../reference-frames/prepareResolveHumanTarget";
 import { prepareStrikingRegion } from "../../../striking-body/prepareStrikingRegion";
 import { prepareStrikingRegionPlacement } from "../../../striking-body/prepareStrikingRegionPlacement";
 import { readStrikingRegionFrame } from "../../../striking-body/readStrikingRegionFrame";

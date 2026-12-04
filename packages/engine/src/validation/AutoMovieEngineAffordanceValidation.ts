@@ -8,12 +8,12 @@ import {
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
-import { DIMENSIONS } from "./internal/DIMENSIONS";
-import { REVERSIBLE } from "./internal/REVERSIBLE";
+import { DIMENSIONS } from "../internal/affordance-admission/DIMENSIONS";
+import { REVERSIBLE } from "../internal/affordance-admission/REVERSIBLE";
 import { prepareEndpoint } from "./internal/prepareEndpoint";
-import { prepareInterpolateAffordanceTravel } from "./internal/prepareInterpolateAffordanceTravel";
-import { usableSpan } from "./internal/usableSpan";
-import { validateOutline } from "./internal/validateOutline";
+import { prepareInterpolateAffordanceTravel } from "../internal/affordance-admission/prepareInterpolateAffordanceTravel";
+import { usableSpan } from "../internal/affordance-admission/usableSpan";
+import { validateOutline } from "../internal/affordance-admission/validateOutline";
 
 /** Validate affordances and measure their coupled travel. */
 export namespace AutoMovieEngineAffordanceValidation {

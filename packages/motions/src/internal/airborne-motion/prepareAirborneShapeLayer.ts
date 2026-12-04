@@ -14,8 +14,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { AirborneShapeBlend } from "./AirborneShapeBlend";

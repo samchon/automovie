@@ -20,8 +20,8 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import {
   prepareStuntFallBlend,
 } from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";

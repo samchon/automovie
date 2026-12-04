@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBed } from "../../../furniture/AutoMovieArchetypeBed";
-import { MATTRESS_SIZES } from "../../../furniture/constants/MATTRESS_SIZES";
+import { MATTRESS_SIZES } from "../MATTRESS_SIZES";
 import { BedRecipe } from "../BedRecipe";
 
 import type { IDrawn } from "./IDrawn";

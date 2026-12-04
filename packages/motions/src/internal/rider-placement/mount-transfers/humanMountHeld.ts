@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
 
 /*

@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStageNodeClaim,
-} from "../../../../../packages/engine/src/film/staging/internal/prepareStageNodeClaim";
+} from "../../../../../packages/engine/src/internal/scene-staging/prepareStageNodeClaim";
 
 /**
  * Staged node ids share one namespace within a staging operation.

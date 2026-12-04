@@ -35,10 +35,10 @@ import { TAP_DANCE_CROUCH } from "./TAP_DANCE_CROUCH";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { prepareTapDanceFlightsHop } from "./prepareTapDanceFlightsHop";
 import { danceFootworkCompose } from "./danceFootworkCompose";
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { TAP_DANCE_PITCH } from "./TAP_DANCE_PITCH";
 
 /**

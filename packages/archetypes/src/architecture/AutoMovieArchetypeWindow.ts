@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import "./constants/ADA_RANGES";
+import "../internal/building-access/ADA_RANGES";
 import { AutoMovieArchetypeWindowData } from "../internal/building-openings/AutoMovieArchetypeWindowData";
 
 import {

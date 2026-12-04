@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedomMirrored } from "../../posture/internal/prepareHumanContactFreedomMirrored";
+import { prepareHumanContactFreedomMirrored } from "./prepareHumanContactFreedomMirrored";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 
 /** Bind the reflection once and admit each supplied freedom at its read. */

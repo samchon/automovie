@@ -16,12 +16,12 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { standEntry } from "../../compose/locomotion/standEntry";
+import { standEntry } from "../locomotion/standEntry";
 import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
 import { exerciseKeyPosed } from "../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareGymnasticsRollingWheel } from "./prepareGymnasticsRollingWheel";
 import { prepareGymnasticsWheelAngleTime } from "./prepareGymnasticsWheelAngleTime";

@@ -1,8 +1,8 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { admitNoiseCoordinate } from "./internal/admitNoiseCoordinate";
-import { admitNoiseOctaves } from "./internal/admitNoiseOctaves";
-import { fadeGradientNoise } from "./internal/fadeGradientNoise";
+import { admitNoiseCoordinate } from "../internal/gradient-noise/admitNoiseCoordinate";
+import { admitNoiseOctaves } from "../internal/gradient-noise/admitNoiseOctaves";
+import { fadeGradientNoise } from "../internal/gradient-noise/fadeGradientNoise";
 
 /**
  * The Engine's deterministic counter streams, seed derivation and seeded noise.

@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineCompositionPose } from "@automovie/engine";
 import type { IHandoverGoal } from "./IHandoverGoal";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
 import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";

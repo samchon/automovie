@@ -1,6 +1,6 @@
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
 
 /**

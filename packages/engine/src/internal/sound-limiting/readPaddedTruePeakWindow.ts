@@ -1,4 +1,4 @@
-import { truePeakBetween } from "../../sound/internal/truePeakBetween";
+import { truePeakBetween } from "./truePeakBetween";
 import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
 
 /** Measure a stereo interpolation window, zero-padding either end of the PCM. */

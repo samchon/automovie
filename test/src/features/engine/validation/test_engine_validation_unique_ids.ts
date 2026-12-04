@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   validateUniqueIds,
-} from "../../../../../packages/engine/src/validation/internal/validateUniqueIds";
+} from "../../../../../packages/engine/src/internal/production-validation/validateUniqueIds";
 
 /**
  * `validateUniqueIds` reports a repeated record id at the later record's id path.

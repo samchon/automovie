@@ -17,15 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanArmPhraseStroke } from "../../compose/internal/humanArmPhraseStroke";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanArmPhraseStroke } from "../arm-motion-phrases/humanArmPhraseStroke";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
+import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareHumanHandPlacedTarget,
 } from "../../posture/internal/prepareHumanHandPlacedTarget";

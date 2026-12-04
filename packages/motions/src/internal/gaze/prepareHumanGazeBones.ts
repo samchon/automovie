@@ -8,7 +8,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
 /**
  * Read actual gaze frames through the body's demand of the mode's names: the

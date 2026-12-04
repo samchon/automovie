@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
+import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareReadHumanGoalLimb } from "./prepareReadHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 
 export namespace prepareScullStation {
   /** Staging estimate for the forward lean at the catch, in degrees. */

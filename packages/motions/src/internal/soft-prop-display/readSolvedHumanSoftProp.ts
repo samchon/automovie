@@ -5,7 +5,7 @@ import type {
 import { findHumanProp } from "../action-placement";
 import {
   refuseRigidHumanPerformanceProp as refuseRigid,
-} from "../../perform/internal/refuseRigidHumanPerformanceProp";
+} from "../human-performance-reading/refuseRigidHumanPerformanceProp";
 
 /** Read the previously prepared soft result or tell the author why the prop cannot supply it. */
 export function readSolvedHumanSoftProp(

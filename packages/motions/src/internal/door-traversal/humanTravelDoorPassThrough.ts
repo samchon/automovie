@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
-import { planWalk } from "../../compose/locomotion/planWalk";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
+import { planWalk } from "../gait-admission/planWalk";
+import { walkCuts } from "../locomotion/walkCuts";
+import { walkWalking } from "../locomotion/walkWalking";
 import { type IHumanTravelDoorWayWay } from "./humanTravelDoorWay";
 import { planReducedOpening } from "./planReducedOpening";
 import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";

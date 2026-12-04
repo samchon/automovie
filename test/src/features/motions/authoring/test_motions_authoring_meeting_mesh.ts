@@ -22,7 +22,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { syntheticHumanPlan } from "../../internal/synthetic/syntheticHumanPlan";

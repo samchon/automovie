@@ -9,8 +9,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import {
   AutoMovieMotionHumanAuthoring,
 } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { walkCuts } from "../locomotion/walkCuts";
+import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
 
 /** Prepare the route and contacts to the authored approach gap. */
 export function prepareHumanApproachAction(

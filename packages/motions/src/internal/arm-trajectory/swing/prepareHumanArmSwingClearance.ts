@@ -33,9 +33,9 @@ import type { IPrepareHumanArmRoomRead } from "../solver/IPrepareHumanArmRoomRea
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
 } from "./IPreparedHumanArmSwingClearance";
-import { humanArmSwingAbduction as abduction } from "../../../posture/internal/humanArmSwingAbduction";
+import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
-import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
 import { prepareHumanArmRoom } from "../solver/prepareHumanArmRoom";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

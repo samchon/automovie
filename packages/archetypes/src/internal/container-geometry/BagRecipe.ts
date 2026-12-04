@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
-import { BAG_BANDS } from "../../props/constants/BAG_BANDS";
+import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeBag publishes. Its builders read them here, so

@@ -1,16 +1,16 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IHumanMersenneTwisterDrawn,
-} from "../../../posture/internal/IHumanMersenneTwisterDrawn";
+} from "./IHumanMersenneTwisterDrawn";
 import type {
   IHumanMersenneTwisterState,
-} from "../../../posture/internal/IHumanMersenneTwisterState";
+} from "./IHumanMersenneTwisterState";
 import {
   prepareHumanMersenneTwisterUniformInt,
-} from "../../../posture/internal/prepareHumanMersenneTwisterUniformInt";
+} from "./prepareHumanMersenneTwisterUniformInt";
 import {
   prepareHumanMersenneTwisterUniformReal,
-} from "../../../posture/internal/prepareHumanMersenneTwisterUniformReal";
+} from "./prepareHumanMersenneTwisterUniformReal";
 import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace";
 
 /*

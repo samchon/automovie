@@ -35,27 +35,27 @@ import { AutoMovieEngineTypography } from "../typography/AutoMovieEngineTypograp
 import { AutoMovieEngineMotionValidation } from "./AutoMovieEngineMotionValidation";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { ALLOWED_PARENTS } from "./internal/ALLOWED_PARENTS";
-import type { IAuthoredScriptNode } from "./internal/IAuthoredScriptNode";
-import type { IBeatBoundary } from "./internal/IBeatBoundary";
-import { appendFlamesArtifact } from "./internal/appendFlamesArtifact";
-import { appendLightMotionsArtifact } from "./internal/appendLightMotionsArtifact";
-import { appendPolygonBodyCuesArtifact } from "./internal/appendPolygonBodyCuesArtifact";
-import { appendPracticalSurfacesArtifact } from "./internal/appendPracticalSurfacesArtifact";
-import { appendShotMetadataArtifact } from "./internal/appendShotMetadataArtifact";
-import { appendSurfaceGraphicsArtifact } from "./internal/appendSurfaceGraphicsArtifact";
-import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
-import { dimension } from "./internal/dimension";
-import { intervalRange } from "./internal/intervalRange";
-import { positiveSpacing } from "./internal/positiveSpacing";
-import { pushViolation } from "./internal/pushViolation";
-import { readContinuityTolerances } from "./internal/readContinuityTolerances";
-import { representableAxis } from "./internal/representableAxis";
-import { stagedLightKinds } from "./internal/stagedLightKinds";
-import { toValidation } from "./internal/toValidation";
-import { validateRefinementCycles } from "./internal/validateRefinementCycles";
-import { validateSurface } from "./internal/validateSurface";
-import { validateUniqueIds } from "./internal/validateUniqueIds";
+import { ALLOWED_PARENTS } from "../internal/production-validation/ALLOWED_PARENTS";
+import type { IAuthoredScriptNode } from "../internal/production-validation/IAuthoredScriptNode";
+import type { IBeatBoundary } from "../internal/production-validation/IBeatBoundary";
+import { appendFlamesArtifact } from "../internal/shot-artifacts/appendFlamesArtifact";
+import { appendLightMotionsArtifact } from "../internal/shot-artifacts/appendLightMotionsArtifact";
+import { appendPolygonBodyCuesArtifact } from "../internal/shot-artifacts/appendPolygonBodyCuesArtifact";
+import { appendPracticalSurfacesArtifact } from "../internal/shot-artifacts/appendPracticalSurfacesArtifact";
+import { appendShotMetadataArtifact } from "../internal/shot-artifacts/appendShotMetadataArtifact";
+import { appendSurfaceGraphicsArtifact } from "../internal/shot-artifacts/appendSurfaceGraphicsArtifact";
+import { compareContinuityBoundary } from "../internal/motion-validation/compareContinuityBoundary";
+import { dimension } from "../internal/production-validation/dimension";
+import { intervalRange } from "../internal/production-validation/intervalRange";
+import { positiveSpacing } from "../internal/production-validation/positiveSpacing";
+import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { readContinuityTolerances } from "../internal/motion-validation/readContinuityTolerances";
+import { representableAxis } from "../internal/production-validation/representableAxis";
+import { stagedLightKinds } from "../internal/shot-artifacts/stagedLightKinds";
+import { toValidation } from "../internal/validation-shared/toValidation";
+import { validateRefinementCycles } from "../internal/production-validation/validateRefinementCycles";
+import { validateSurface } from "../internal/production-validation/validateSurface";
+import { validateUniqueIds } from "../internal/production-validation/validateUniqueIds";
 
 /** Validate scripts, shots, spaces, environments and camera inspection. */
 export namespace AutoMovieEngineProductionValidation {

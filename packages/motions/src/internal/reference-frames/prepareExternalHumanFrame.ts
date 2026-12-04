@@ -5,9 +5,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
+import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 
 /**

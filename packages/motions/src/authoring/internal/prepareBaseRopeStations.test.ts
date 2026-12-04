@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
+import { prepareBaseRopeStations } from "../../internal/jump-rope/prepareBaseRopeStations";
 
 test(
   "lays out rope stations using the planted support and authored step",

@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
+import { prepareResolveHumanTrunk } from "../../internal/trunk-pose/prepareResolveHumanTrunk";
 
 /*
  * The curl of a spooning body onto its partner's back: the lumbar spine flexes

@@ -22,7 +22,7 @@ import type {
 
 import { GET_UP_POSES } from "../floor-support/recovery/GET_UP_POSES";
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
-import { planSupport } from "../../compose/locomotion/planSupport";
+import { planSupport } from "../support-contacts/planSupport";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {

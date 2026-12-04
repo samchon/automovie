@@ -5,7 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
-import { FIELD_GUN } from "./constants/FIELD_GUN";
+import { FIELD_GUN } from "../internal/firearm-geometry/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";

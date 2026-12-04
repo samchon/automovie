@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
-import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
+import { prepareMotionClock } from "./prepareMotionClock";
 
 /*
  * Prepare the kneel's phase-start lookup while retaining the same eased

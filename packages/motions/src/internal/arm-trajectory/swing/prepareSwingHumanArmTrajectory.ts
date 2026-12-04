@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
-import { humanArmSwingAbduction as abduction } from "../../../posture/internal/humanArmSwingAbduction";
+import { humanArmSwingAbduction as abduction } from "../humanArmSwingAbduction";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
-import { prepareHumanArmSwing } from "../../../posture/internal/prepareHumanArmSwing";
-import { prepareHumanSampledTrajectory } from "../../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareHumanArmSwing } from "./prepareHumanArmSwing";
+import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 
 /*
  * Sample the expensive search over a fixed ground phase. Playback uses the

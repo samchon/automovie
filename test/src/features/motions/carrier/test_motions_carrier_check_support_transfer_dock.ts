@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { checkSupportTransferDock } from "../../../../../packages/motions/src/authoring/internal/checkSupportTransferDock";
+import { checkSupportTransferDock } from "../../../../../packages/motions/src/internal/foot-support/checkSupportTransferDock";
 
 /**
  * Check docking geometry through a one-second support transfer.

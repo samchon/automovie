@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_COORDINATE_RATES } from "../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import {
@@ -34,7 +34,7 @@ import {
   prepareHumanArmKnotSpan,
 } from "../../internal/arm-trajectory/timing/prepareHumanArmKnotSpan";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
+import { prepareHumanArmSiteStepFeasible } from "../../internal/arm-trajectory/kinematics/prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryQuadratic";
 import { prepareHumanArmTrajectoryRateProjection } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryRateProjection";
@@ -42,7 +42,7 @@ import { prepareHumanArmTrajectorySmooth } from "../../internal/arm-trajectory/s
 import { prepareHumanArmTrajectoryStep } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryStep";
 import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
 import { prepareHumanSequentialConvexMinimise } from "../../internal/sequential-convex/prepareHumanSequentialConvexMinimise";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../internal/arm-placement/preparePlaceHumanArm";
 
 /*
  * TrajOpt's solve of an arms' waypoints (Schulman et al. 2014, "Motion planning

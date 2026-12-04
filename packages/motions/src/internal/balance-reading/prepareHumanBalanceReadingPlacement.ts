@@ -10,7 +10,7 @@ import type {
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 

@@ -21,11 +21,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareStrikingFistRotation } from "../../internal/striking-body/prepareStrikingFistRotation";
 

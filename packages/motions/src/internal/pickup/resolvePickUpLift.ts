@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { refuseHumanOccupiedHand } from "../../law/internal/refuseHumanOccupiedHand";
+import { refuseHumanOccupiedHand } from "../law/refuseHumanOccupiedHand";
 import type { IPickUpLift } from "./IPickUpLift";
 
 /** Admit the lift for the hand taking the grip, before choosing a grasp. */

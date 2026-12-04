@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../internal/collider-audit/prepareMotionHumanAuditDepths";
 
 /*
  * Measure one pair of seated-body segments beyond their built-in overlap. Use

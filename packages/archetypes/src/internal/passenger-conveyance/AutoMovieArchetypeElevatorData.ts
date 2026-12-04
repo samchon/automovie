@@ -1,4 +1,4 @@
-import { ADA_RANGES } from "../../architecture/constants/ADA_RANGES";
+import { ADA_RANGES } from "../building-access/ADA_RANGES";
 
 /*
  * The accessible car read.

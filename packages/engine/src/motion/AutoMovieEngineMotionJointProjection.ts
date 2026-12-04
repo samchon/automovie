@@ -17,15 +17,15 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { type IPreparedBilinearAngleBoxCandidates, prepareBilinearAngleBoxCandidates } from "../internal/rotation/bilinearAngleBoxCandidates";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
-import type { IJointProjectionClamp } from "./internal/IJointProjectionClamp";
-import type { IJointProjectionEvaluation } from "./internal/IJointProjectionEvaluation";
-import type { IJointProjectionScorer } from "./internal/IJointProjectionScorer";
-import { prepareCardinalWristChord } from "./internal/prepareCardinalWristChord";
+import type { IJointProjectionClamp } from "../internal/joint-projection/IJointProjectionClamp";
+import type { IJointProjectionEvaluation } from "../internal/joint-projection/IJointProjectionEvaluation";
+import type { IJointProjectionScorer } from "../internal/joint-projection/IJointProjectionScorer";
+import { prepareCardinalWristChord } from "../internal/distal-twist/prepareCardinalWristChord";
 import { prepareClampKeepsJointReading } from "./internal/prepareClampKeepsJointReading";
-import { prepareJointProjectionClamp } from "./internal/prepareJointProjectionClamp";
+import { prepareJointProjectionClamp } from "../internal/joint-projection/prepareJointProjectionClamp";
 import { prepareJointProjectionScores } from "./internal/prepareJointProjectionScores";
 import { prepareJointRotationCoefficientDots } from "./internal/prepareJointRotationCoefficientDots";
-import { preparePairJointProjection } from "./internal/preparePairJointProjection";
+import { preparePairJointProjection } from "../internal/joint-projection/preparePairJointProjection";
 import { prepareSolveJointByCoordinateSweep } from "./internal/prepareSolveJointByCoordinateSweep";
 
 /** Same-query access to the selected joint's already completed composition. */

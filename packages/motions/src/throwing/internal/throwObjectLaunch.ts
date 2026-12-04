@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareBallisticElevation } from "../../compose/internal/prepareBallisticElevation";
+import { prepareBallisticElevation } from "../../internal/prop-flight/prepareBallisticElevation";
 
 /*
  * A thrown object's launch and the drag-free path it flies afterwards. Written

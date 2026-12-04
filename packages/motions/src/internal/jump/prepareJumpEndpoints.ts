@@ -5,13 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import {
   prepareHumanFootOffset,
-} from "../../posture/internal/prepareHumanFootOffset";
+} from "./prepareHumanFootOffset";
 import {
   prepareLowerHumanPosture,
-} from "../../posture/internal/prepareLowerHumanPosture";
+} from "../body-kinematics/prepareLowerHumanPosture";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
 import { type IJumpStateState } from "./IJumpStateState";
 import { JUMP_JOINTS_LANDING } from "./JUMP_JOINTS_LANDING";

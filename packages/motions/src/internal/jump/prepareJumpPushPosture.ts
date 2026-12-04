@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareJumpJoints } from "./prepareJumpJoints";
 import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushProps } from "./IJumpPushProps";

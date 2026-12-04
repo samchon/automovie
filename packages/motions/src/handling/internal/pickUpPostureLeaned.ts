@@ -20,10 +20,10 @@ import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareH
 import { seated } from "../../everyday/internal/seated";
 import { seatedHands } from "../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { pickUpPosture } from "./pickUpPosture";
-import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../../internal/prop-handling/preparePickUpPostureShoulder";
 
 /*
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines

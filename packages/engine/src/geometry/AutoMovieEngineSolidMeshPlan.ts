@@ -10,8 +10,8 @@ import type {
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSolidMeshIncidence } from "./AutoMovieEngineSolidMeshIncidence";
-import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
-import { regionSolidMesh } from "./construction/internal/regionSolidMesh";
+import { isOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
+import { regionSolidMesh } from "../internal/solid-construction/regionSolidMesh";
 
 /**
  * A finite visibility triangulation of an indexed native-chart partition.

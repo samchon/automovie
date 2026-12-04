@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanPropReader,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanPreparedMaterialContactSite } from "../../posture/internal/IHumanPreparedMaterialContactSite";
-import { prepareHumanMaterialContact } from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 
 /** Read a prop's surface in its current frame with a caller-owned outline. */
 export function prepareHumanReferenceFace(

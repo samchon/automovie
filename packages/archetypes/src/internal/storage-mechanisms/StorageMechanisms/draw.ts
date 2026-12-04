@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStorage } from "../../../furniture/AutoMovieArchetypeStorage";
-import { STORAGE_MODELS } from "../../../furniture/constants/STORAGE_MODELS";
+import { STORAGE_MODELS } from "../STORAGE_MODELS";
 import { StorageRecipe } from "../StorageRecipe";
 
 import type { IDrawn } from "./IDrawn";

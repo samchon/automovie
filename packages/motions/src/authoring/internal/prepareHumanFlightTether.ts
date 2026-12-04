@@ -17,7 +17,7 @@ import type {
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 export namespace prepareHumanFlightTether {
   /** Prepare the theatrical cord's vertical root trajectory on the named clock. */

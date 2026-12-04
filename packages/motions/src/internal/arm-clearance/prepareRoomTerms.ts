@@ -8,7 +8,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { RoomTerms } from "./RoomTerms";

@@ -15,18 +15,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { walkClear } from "../../compose/locomotion/walkClear";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { walkClear } from "../../internal/locomotion/walkClear";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareReadPreparedRotation } from "../../internal/prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
-import type { IFollowSource } from "./IFollowSource";
-import type { IFollowWindow } from "./IFollowWindow";
-import type { IPreparedStepFollow } from "./IPreparedStepFollow";
+import type { IFollowSource } from "../../internal/secondary-follow/IFollowSource";
+import type { IFollowWindow } from "../../internal/secondary-follow/IFollowWindow";
+import type { IPreparedStepFollow } from "../../internal/secondary-follow/IPreparedStepFollow";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /** Certify source tracks without depending on how the source was selected. */

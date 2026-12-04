@@ -32,14 +32,14 @@ import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceSt
 import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
 import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
-import { placeHumanDrivenProps } from "../../perform/internal/placeHumanDrivenProps";
-import { prepareFindEnteredHumanSegment } from "../../perform/internal/prepareFindEnteredHumanSegment";
+import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
+import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
 import { prepareHumanContext } from "../../perform/internal/prepareHumanContext";
 import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
-import { prepareHumanTransition } from "../../perform/internal/prepareHumanTransition";
+import { prepareHumanTransition } from "./prepareHumanTransition";
 import { preparePaceHumanMotion } from "../../perform/internal/preparePaceHumanMotion";
 import { prepareReadHumanEntry } from "../../perform/internal/prepareReadHumanEntry";
-import { readHumanPlaying } from "../../perform/internal/readHumanPlaying";
+import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
 
 /*

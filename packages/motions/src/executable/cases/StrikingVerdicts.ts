@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import {
   prepareAuthoredLimbPoint,
 } from "../../perform/internal/prepareAuthoredLimbPoint";

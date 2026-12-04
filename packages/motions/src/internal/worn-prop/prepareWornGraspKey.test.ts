@@ -12,7 +12,7 @@ import type {
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareWornGraspKey } from "./prepareWornGraspKey";

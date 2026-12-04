@@ -10,7 +10,7 @@ import type {
   AutoMovieMotionHumanChannel,
 } from "@automovie/interface";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
 
 /** Hold the entry and remove joint or contact ownership for released limbs. */

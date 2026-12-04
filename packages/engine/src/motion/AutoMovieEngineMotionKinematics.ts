@@ -36,31 +36,31 @@ import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieE
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
 import { AutoMovieEngineSwivelArcs } from "../kinematics/AutoMovieEngineSwivelArcs";
 import { prepareHingedSwivelRank } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelRank";
-import { prepareDistalEndSwivelAdmitted } from "../kinematics/internal/prepareDistalEndSwivelAdmitted";
-import { prepareReadsSwingTwistFrame } from "../kinematics/internal/prepareReadsSwingTwistFrame";
+import { prepareDistalEndSwivelAdmitted } from "../internal/joint-rom/prepareDistalEndSwivelAdmitted";
+import { prepareReadsSwingTwistFrame } from "../internal/joint-rom/prepareReadsSwingTwistFrame";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalTwist";
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import type { IAutoMovieEngineChainContinuationObserver } from "./IAutoMovieEngineChainContinuationObserver";
-import { basisOf } from "./internal/basisOf";
-import { bindChainFitOptions } from "./internal/bindChainFitOptions";
+import { basisOf } from "../internal/motion-frame/basisOf";
+import { bindChainFitOptions } from "../internal/motion-chain/bindChainFitOptions";
 import { continueHingedOrientation } from "./internal/continueHingedOrientation";
 import { fitHingedClosedRoots } from "./internal/fitHingedClosedRoots";
 import { hingedChainSide } from "./internal/hingedChainSide";
 import { prepareChainFit } from "./internal/prepareChainFit";
-import { prepareChainFitSource } from "./internal/prepareChainFitSource";
-import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareDistalTwistRange } from "./internal/prepareDistalTwistRange";
+import { prepareChainFitSource } from "../internal/motion-chain/prepareChainFitSource";
+import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainFitWorkspace";
+import { prepareDistalTwistRange } from "../internal/distal-twist/prepareDistalTwistRange";
 import { prepareHingedChainSource } from "./internal/prepareHingedChainSource";
-import { prepareHingedReferenceInterval } from "./internal/prepareHingedReferenceInterval";
-import { prepareHingedRotationStart } from "./internal/prepareHingedRotationStart";
-import { prepareHingedTwistStart } from "./internal/prepareHingedTwistStart";
-import { preparePosedHingeSwing } from "./internal/preparePosedHingeSwing";
+import { prepareHingedReferenceInterval } from "../internal/hinged-arm-fit/prepareHingedReferenceInterval";
+import { prepareHingedRotationStart } from "../internal/hinged-arm-fit/prepareHingedRotationStart";
+import { prepareHingedTwistStart } from "../internal/hinged-arm-fit/prepareHingedTwistStart";
+import { preparePosedHingeSwing } from "../internal/hinged-arm-fit/preparePosedHingeSwing";
 import { prepareSolveChainContinuation } from "./internal/prepareSolveChainContinuation";
 import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
-import { readHingeRange } from "./internal/readHingeRange";
+import { readHingeRange } from "../internal/hinged-arm-fit/readHingeRange";
 
 /** Public articulated-chain fitting operations for Auto Movie Engine Motion. */
 export namespace AutoMovieEngineMotionKinematics {

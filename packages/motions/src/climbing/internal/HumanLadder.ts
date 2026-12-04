@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 
 /*

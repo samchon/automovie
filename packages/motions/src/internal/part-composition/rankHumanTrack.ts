@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
 /** Lay the root and base posture first, then the trunk and head, then the limbs. */
 export function rankHumanTrack(

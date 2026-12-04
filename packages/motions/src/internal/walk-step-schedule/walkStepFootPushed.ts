@@ -8,12 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import type { IWalkStepFootReach } from "./IWalkStepFootReach";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { WALK_FOOT_STIFF_PUSH } from "../walk-foot-contacts/WALK_FOOT_STIFF_PUSH";
-import { WALK_REACH_TWIST } from "../../compose/locomotion/WALK_REACH_TWIST";
+import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
 
 /**

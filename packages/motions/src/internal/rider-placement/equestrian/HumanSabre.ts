@@ -23,13 +23,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import { prepareHumanLimbReference } from "../../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HumanResponse } from "../../../skill/internal/HumanResponse";

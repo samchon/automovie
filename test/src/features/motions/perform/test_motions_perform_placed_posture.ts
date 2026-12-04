@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   prepareReadHumanFrame,
-} from "../../../../../packages/motions/src/perform/internal/prepareReadHumanFrame";
+} from "../../../../../packages/motions/src/internal/frame-composition/prepareReadHumanFrame";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";

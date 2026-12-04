@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { BICYCLE_FLOOR_TOLERANCE } from "./humanBikeTransferLine";
 
 /*

@@ -7,8 +7,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_LIMBS } from "../../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { humanLimbChain } from "../../../posture/internal/humanLimbChain";
+import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
+import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*

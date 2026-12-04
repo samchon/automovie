@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/compose/internal/HUMAN_TOES_ON_FLOOR_TOUCH";
-import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/compose/internal/prepareHumanToesOnFloorBend";
-import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../../../../../packages/motions/src/internal/touch-placement/HUMAN_TOES_ON_FLOOR_TOUCH";
+import { prepareHumanToesOnFloorBend } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanToesOnFloorBend";
+import { prepareHumanFootPivotPlacement } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/internal/dance-choreography/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

@@ -14,18 +14,18 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
-import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { prepareUnloadedFoot } from "../../internal/foot-support/prepareUnloadedFoot";
+import { STAND_DROP } from "../../internal/locomotion/STAND_DROP";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
-import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandRoot } from "../../internal/locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { prepareWalkFootSwing } from "../../internal/walk-foot-contacts/prepareWalkFootSwing";
-import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkLongestStep } from "../../internal/locomotion/walkLongestStep";
+import { walkWalking } from "../../internal/locomotion/walkWalking";
 import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { seated } from "./seated";
 import { sitPlace } from "./sitPlace";
 

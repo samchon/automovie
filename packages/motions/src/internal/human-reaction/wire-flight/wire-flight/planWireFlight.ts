@@ -21,19 +21,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HumanSupportFrame } from "../../../../carrier/internal/HumanSupportFrame";
-import { composeMotionHumanAction } from "../../../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../../../compose/internal/humanBaseStill";
-import { humanJointsAdd } from "../../../../compose/internal/humanJointsAdd";
+import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
+import { humanJointsAdd } from "../../../action-channels/humanJointsAdd";
 import { humanTrunkPoseTilt } from "../../../trunk-pose/humanTrunkPoseTilt";
 import { motionClock } from "../../../phase-clock/motionClock";
-import { placeHumanRoot } from "../../../../compose/internal/placeHumanRoot";
-import { STAND_DROP } from "../../../../compose/locomotion/STAND_DROP";
+import { placeHumanRoot } from "../../../body-placement/placeHumanRoot";
+import { STAND_DROP } from "../../../locomotion/STAND_DROP";
 import { STAND_TOE_OUT } from "../../../foot-support/STAND_TOE_OUT";
-import { prepareStandRoot } from "../../../../compose/locomotion/prepareStandRoot";
+import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../../../../posture/internal/HumanFootRotation";
-import { prepareHumanFrameLocal } from "../../../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
+import { HumanFootRotation } from "../../../foot-support/HumanFootRotation";
+import { prepareHumanFrameLocal } from "../../../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
 import { REACTION_FOOT_FADE } from "../reaction-feet/REACTION_FOOT_FADE";
 import { prepareReactionHeldFeet } from "../reaction-feet/prepareReactionHeldFeet";
 import { prepareReactionLandingFeet } from "../reaction-feet/prepareReactionLandingFeet";

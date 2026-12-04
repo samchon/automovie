@@ -6,8 +6,8 @@ import type {
 import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { wardrobeFoot } from "../../internal/footwear/wardrobeFoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanThreadInput } from "./HumanThreadInput";
-import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
+import type { HumanThreadInput } from "../../internal/apparel/overhead/HumanThreadInput";
+import type { IHumanThreadMeasure } from "../../internal/apparel/overhead/IHumanThreadMeasure";
 import { readHumanReachFootwear as footwear } from "./readHumanReachFootwear";
 
 /**

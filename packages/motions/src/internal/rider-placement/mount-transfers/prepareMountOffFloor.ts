@@ -19,11 +19,11 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { prepareBlendHumanJointBetween } from "../../../posture/internal/prepareBlendHumanJointBetween";
+import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";

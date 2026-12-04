@@ -24,12 +24,12 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineDefaultKeypointBones } from "./AutoMovieEngineDefaultKeypointBones";
-import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
-import type { INdcPoint } from "./internal/INdcPoint";
-import { WHOLE_DELIVERY_CROP } from "./internal/WHOLE_DELIVERY_CROP";
-import { localSegmentMeetsPerspectiveFrustum } from "./internal/localSegmentMeetsPerspectiveFrustum";
-import { prepareCameraLocal } from "./internal/prepareCameraLocal";
-import { projectFrustumBox } from "./internal/projectFrustumBox";
+import { DEFAULT_ASPECT } from "../internal/film-shared/DEFAULT_ASPECT";
+import type { INdcPoint } from "../internal/camera-projection/INdcPoint";
+import { WHOLE_DELIVERY_CROP } from "../internal/camera-projection/WHOLE_DELIVERY_CROP";
+import { localSegmentMeetsPerspectiveFrustum } from "../internal/camera-projection/localSegmentMeetsPerspectiveFrustum";
+import { prepareCameraLocal } from "../internal/camera-projection/prepareCameraLocal";
+import { projectFrustumBox } from "../internal/camera-projection/projectFrustumBox";
 
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {

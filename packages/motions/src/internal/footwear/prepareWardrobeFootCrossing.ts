@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

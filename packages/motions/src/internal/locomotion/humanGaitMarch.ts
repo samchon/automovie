@@ -10,7 +10,7 @@ import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
 import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
 import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
 import { walkStationRests } from "../../compose/locomotion/walkStationRests";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkWalking } from "./walkWalking";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 import { HumanGaitRegulated } from "./HumanGaitRegulated";

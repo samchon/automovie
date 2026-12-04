@@ -10,8 +10,8 @@ import type {
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
 import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
 import { prepareHandshakeOfferPoint } from "./prepareHandshakeOfferPoint";

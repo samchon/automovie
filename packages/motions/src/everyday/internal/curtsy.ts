@@ -22,25 +22,25 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanLegPlant } from "../../compose/internal/humanLegPlant";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
+import { humanLegPlant } from "../../internal/leg-placement/humanLegPlant";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { placeHumanLeg } from "../../internal/limb-chain-placement/placeHumanLeg";
+import { placeHumanRoot } from "../../internal/body-placement/placeHumanRoot";
+import { prepareHumanLegArc } from "../../internal/limb-chain-placement/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
-import { travelHumanRoot } from "../../compose/internal/travelHumanRoot";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
+import { travelHumanRoot } from "../../internal/pose-warp/travelHumanRoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_FOOT_SOCKETS } from "../../internal/foot-support/HUMAN_FOOT_SOCKETS";
+import { HumanFootOutline } from "../../internal/foot-support/HumanFootOutline";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { CurtsyData } from "./CurtsyData";

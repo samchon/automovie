@@ -30,7 +30,7 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../../../../packages/motions/src/internal/action-channels/motionHumanChannel";
 import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { handOverLaw } from "../../../../../packages/motions/src/internal/partner-exchange/handOverLaw";

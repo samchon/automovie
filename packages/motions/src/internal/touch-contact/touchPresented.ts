@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTouchEffectorGoal";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTouchPresentation } from "./IHumanTouchPresentation";

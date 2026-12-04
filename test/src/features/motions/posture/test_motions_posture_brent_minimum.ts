@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/internal/body-fit/IMinimizeHumanBrentMinimum";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/internal/body-fit/prepareMinimizeHumanBrent";
 import { nclose } from "../../internal/nclose";
 
 /**

@@ -16,10 +16,10 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareBaseRopeStations } from "../../authoring/internal/prepareBaseRopeStations";
+import { prepareBaseRopeStations } from "../../internal/jump-rope/prepareBaseRopeStations";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { ropeHolds } from "./ropeHolds";

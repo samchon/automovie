@@ -29,18 +29,18 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanTrunkReachLower } from "../../compose/internal/prepareHumanTrunkReachLower";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanTrunkReachLower } from "../trunk-pose/prepareHumanTrunkReachLower";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_HIPS } from "../body-kinematics/HUMAN_BONES_HIPS";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { listResolvedBones } from "../prop-interception/listResolvedBones";
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";
@@ -50,7 +50,7 @@ import {
   BIKE_GUIDE_SAMPLE_RATE,
   BIKE_GUIDE_APPROACH_SECONDS,
 } from "./HumanBikeGuideData";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import {
   BIKE_GUIDE_SWING_SECONDS,
   type IHumanBikeGuidePath,

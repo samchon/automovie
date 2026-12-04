@@ -17,13 +17,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { prepareHumanFrameWorld } from "../../posture/internal/prepareHumanFrameWorld";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareBlendHumanJointBetween } from "../../internal/joint-interpolation/prepareBlendHumanJointBetween";
+import { prepareHumanFrameWorld } from "../../internal/reference-frames/prepareHumanFrameWorld";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 

@@ -22,7 +22,7 @@ import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
 import { AutoMovieEngineBoneIndex } from "./AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "./AutoMovieEngineKinematics";
 import { prepareHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/prepareHumanoidNeutralBounds";
-import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with

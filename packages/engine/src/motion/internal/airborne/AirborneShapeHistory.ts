@@ -9,10 +9,10 @@ import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBon
 import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import type { AutoMovieEngineKinematicsTypes } from "../../../kinematics/AutoMovieEngineKinematicsTypes";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AirborneShapeInertia } from "./AirborneShapeInertia";
+import { AirborneShapeInertia } from "../../../internal/airborne-motion/AirborneShapeInertia";
 import { AirborneShapeReduction } from "./AirborneShapeReduction";
-import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
-import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
+import type { IAirborneNativeHistory } from "../../../internal/airborne-motion/IAirborneNativeHistory";
+import type { IAirborneOwnedInstant } from "../../../internal/airborne-motion/IAirborneOwnedInstant";
 
 /*
  * What a rated history's producer returns.

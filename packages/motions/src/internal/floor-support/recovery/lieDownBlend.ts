@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 
 /*
  * Each key-to-key joint blend of the route (`prepareHumanShapeBlend`), from

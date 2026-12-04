@@ -10,14 +10,14 @@ import {
   AutoMovieMotionHumanSignature,
 } from "../../audit/AutoMovieMotionHumanSignature";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+} from "../dance-choreography/prepareHumanFootPoint";
 import {
   prepareHumanFootSockets,
-} from "../../posture/internal/prepareHumanFootSockets";
+} from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
 import { type IJumpStateState } from "./IJumpStateState";

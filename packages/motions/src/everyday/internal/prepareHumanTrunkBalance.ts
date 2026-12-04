@@ -18,10 +18,10 @@ import type {
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { humanFootBones } from "../../internal/foot-support/humanFootBones";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
-import { prepareReadHumanJacobian } from "../../posture/internal/prepareReadHumanJacobian";
+import { prepareReadHumanFoot } from "../../internal/foot-support/prepareReadHumanFoot";
+import { prepareReadHumanJacobian } from "../../internal/arm-trajectory/kinematics/prepareReadHumanJacobian";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 
 /*

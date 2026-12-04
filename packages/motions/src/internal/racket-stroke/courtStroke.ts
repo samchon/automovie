@@ -18,21 +18,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { motionClock } from "../phase-clock/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";

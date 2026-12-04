@@ -12,9 +12,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
-import { pushViolation } from "./internal/pushViolation";
-import { validateExpression } from "./internal/validateExpression";
+import { HEX_COLOR_PATTERN } from "../internal/validation-diagnostics/HEX_COLOR_PATTERN";
+import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { validateExpression } from "../internal/validation-shared/validateExpression";
 import { validatePose } from "../internal/pose-admission/validatePose";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */

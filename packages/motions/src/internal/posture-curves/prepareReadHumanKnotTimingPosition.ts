@@ -1,6 +1,6 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { prepareAlongHumanKnotTiming } from "./prepareAlongHumanKnotTiming";
-import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentPosition } from "./quintic/prepareHumanQuinticSegmentPosition";
 
 /*

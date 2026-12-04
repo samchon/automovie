@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_EXCESS_CROSSING } from "../../internal/arm-trajectory/solver/HUMAN_ARM_EXCESS_CROSSING";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmPart } from "./HumanArmPart";
+import type { HumanArmPart } from "../../internal/arm-trajectory/kinematics/HumanArmPart";
 import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import {
   type IPlacedHumanArmColliders,
@@ -31,7 +31,7 @@ import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearan
 import type { IHumanArmTrajectoryClustersCluster } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
 import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
 import { emptyHumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/emptyHumanArmTrajectoryBox";
-import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryBoxGap } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryProbeBox";
 import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
 import { includeHumanArmTrajectoryBall } from "../../internal/arm-trajectory/clearance/includeHumanArmTrajectoryBall";
@@ -40,9 +40,9 @@ import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/no
 import { prepareHumanArmShapeBoxDistance } from "../../internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanArmTrajectoryClusters } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryClusters";
 import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
-import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
-import { prepareReachesHumanArmCluster } from "./prepareReachesHumanArmCluster";
+import { prepareHumanLinkCertificateCertify } from "../../internal/limb-chain-placement/prepareHumanLinkCertificateCertify";
+import { prepareHumanShapeFramingSphere } from "../../internal/pose-clearance/prepareHumanShapeFramingSphere";
+import { prepareReachesHumanArmCluster } from "../../internal/arm-trajectory/kinematics/prepareReachesHumanArmCluster";
 import { readHumanArmExcessBucket } from "../../internal/arm-trajectory/solver/readHumanArmExcessBucket";
 
 /*

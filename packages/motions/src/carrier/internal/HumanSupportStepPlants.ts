@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
 import { HumanSupportStepData } from "./HumanSupportStepData";
 
 /*

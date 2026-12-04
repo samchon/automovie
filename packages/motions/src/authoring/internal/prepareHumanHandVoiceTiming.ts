@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
 import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../../internal/prepared-track-sampling/prepareReadPreparedScalar";
 
 export namespace prepareHumanHandVoiceTiming {
   /** A note's mechanical occupancy and audible event in passage seconds. */

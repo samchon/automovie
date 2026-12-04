@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /*
  * The postures of the routes, after `lieDown`'s floor postures (provisional

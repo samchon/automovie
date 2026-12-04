@@ -14,8 +14,8 @@ import { prepareBaseKneelPalm } from "../../../authoring/internal/prepareBaseKne
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { planKneel } from "./planKneel";
-import type { IBasePhaseKey } from "../../../authoring/internal/IBasePhaseKey";
-import { prepareBasePhasePlan } from "../../../authoring/internal/prepareBasePhasePlan";
+import type { IBasePhaseKey } from "../../phase-clock/IBasePhaseKey";
+import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 import { HALF_KNEEL_DESCENT_TRACK } from "./HALF_KNEEL_DESCENT_TRACK";
 
 /** Place the descent or a supported half-kneel rise on the authored clock. */

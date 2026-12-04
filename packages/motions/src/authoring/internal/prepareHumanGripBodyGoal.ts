@@ -18,17 +18,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
+import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../internal/grasp/HUMAN_GRIP_CANDIDATES_TURNS";
 import { humanReachTrajectoryOwn } from "../../internal/reach-placement/humanReachTrajectoryOwn";
 import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /**
  * Fit the palm to a body site at closure. A body site's tangent frame labels

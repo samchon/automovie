@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { refuseHumanOccupiedHand } from "../../law/internal/refuseHumanOccupiedHand";
-import { humanMotionDrives } from "./humanMotionDrives";
+import { refuseHumanOccupiedHand } from "../../internal/law/refuseHumanOccupiedHand";
+import { humanMotionDrives } from "../../internal/held-stroke/humanMotionDrives";
 
 /*
  * The holds a person's placed actions take, hand over and leave.

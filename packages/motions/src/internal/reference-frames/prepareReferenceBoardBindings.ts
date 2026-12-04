@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { prepareHumanBoardSites } from "./prepareHumanBoardSites";
 

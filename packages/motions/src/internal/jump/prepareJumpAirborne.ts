@@ -13,19 +13,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { humanFootRoll } from "../foot-support/humanFootRoll";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import {
   prepareHumanFrameLerp,
-} from "../../posture/internal/prepareHumanFrameLerp";
+} from "../reference-frames/prepareHumanFrameLerp";
 import {
   prepareHumanFramePoint,
-} from "../../posture/internal/prepareHumanFramePoint";
-import { prepareWalkLegAnkleRange } from "../../compose/locomotion/prepareWalkLegAnkleRange";
+} from "../reference-frames/prepareHumanFramePoint";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IJumpStateLeg } from "./IJumpStateLeg";
 import type { IJumpStateState } from "./IJumpStateState";

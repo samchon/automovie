@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadHumanSupports } from "../../../../../packages/motions/src/perform/internal/prepareReadHumanSupports";
+import { prepareReadHumanSupports } from "../../../../../packages/motions/src/internal/human-contact-windows/prepareReadHumanSupports";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";

@@ -8,7 +8,7 @@ import {
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /*
  * The pelvis's floor place the body goes down over: the hips joint of the

@@ -20,8 +20,8 @@ import {
   prepareHumanPerformanceBones,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
-import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanFlight";
-import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
+import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectHumanFlight";
+import { stageCatch } from "../../../../../packages/motions/src/internal/prop-interception/stageCatch";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { vclose } from "../../internal/vclose";
 

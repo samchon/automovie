@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanTetherCatenary } from "../../../../../packages/motions/src/perform/internal/humanTetherCatenary";
-import { humanTetherReach } from "../../../../../packages/motions/src/perform/internal/humanTetherReach";
+import { humanTetherCatenary } from "../../../../../packages/motions/src/internal/tethered-props/humanTetherCatenary";
+import { humanTetherReach } from "../../../../../packages/motions/src/internal/tethered-props/humanTetherReach";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

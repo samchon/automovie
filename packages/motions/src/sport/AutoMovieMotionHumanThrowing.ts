@@ -25,10 +25,10 @@ import {
 } from "../authoring";
 import { AutoMovieMotionHumanRefusal } from "../law";
 import { AutoMovieMotionHumanCourt } from "./AutoMovieMotionHumanCourt";
-import type { IStrideSportBallThrow } from "./internal/IStrideSportBallThrow";
-import type { IStyledSportBallThrow } from "./internal/IStyledSportBallThrow";
-import { prepareStrideSportBallThrow } from "./internal/prepareStrideSportBallThrow";
-import { prepareStyledSportBallThrow } from "./internal/prepareStyledSportBallThrow";
+import type { IStrideSportBallThrow } from "../internal/ball-delivery/IStrideSportBallThrow";
+import type { IStyledSportBallThrow } from "../internal/ball-delivery/IStyledSportBallThrow";
+import { prepareStrideSportBallThrow } from "../internal/ball-delivery/prepareStrideSportBallThrow";
+import { prepareStyledSportBallThrow } from "../internal/ball-delivery/prepareStyledSportBallThrow";
 
 /** Standing can take over the delivery once the ball leaves. */
 const THROW_CUTS: IAutoMovieMotionHumanPreparedCuts =

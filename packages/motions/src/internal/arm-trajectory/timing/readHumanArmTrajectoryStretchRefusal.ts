@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";

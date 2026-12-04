@@ -19,15 +19,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
-import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
+import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
+import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";

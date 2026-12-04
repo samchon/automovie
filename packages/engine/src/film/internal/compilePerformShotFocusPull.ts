@@ -16,7 +16,7 @@ import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/Auto
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineShot } from "../AutoMovieEngineShot";
-import { animatedBaseAt } from "./animatedBaseAt";
+import { animatedBaseAt } from "../../internal/shot-framing/animatedBaseAt";
 import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
 
 /*

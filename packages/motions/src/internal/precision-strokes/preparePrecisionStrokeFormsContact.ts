@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { FitClearArmPoseVerdict } from "../../compose/internal/FitClearArmPoseVerdict";
-import { prepareFitClearArmPose } from "../../compose/internal/prepareFitClearArmPose";
+import type { FitClearArmPoseVerdict } from "../arm-pose-planning/FitClearArmPoseVerdict";
+import { prepareFitClearArmPose } from "../body-kinematics/prepareFitClearArmPose";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";

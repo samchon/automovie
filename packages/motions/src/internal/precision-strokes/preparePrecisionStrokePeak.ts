@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import type { TrajectoryArmGoalLimb } from "../arm-targeting/TrajectoryArmGoalLimb";
 import { type PrecisionStrokePoint, preparePrecisionStrokeSpeed } from "./precisionStrokePeak";
 
 /*

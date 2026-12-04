@@ -16,13 +16,13 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanPropFrame } from "../../../../../packages/motions/src/perform/internal/prepareHumanPropFrame";
+import { prepareHumanPropFrame } from "../../../../../packages/motions/src/internal/object-grips/prepareHumanPropFrame";
 import {
   prepareSelectFixedHumanCustody,
-} from "../../../../../packages/motions/src/perform/internal/prepareSelectFixedHumanCustody";
+} from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectFixedHumanCustody";
 import {
   prepareSelectHumanCustody,
-} from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanCustody";
+} from "../../../../../packages/motions/src/internal/prop-custody/prepareSelectHumanCustody";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { nclose } from "../../internal/nclose";

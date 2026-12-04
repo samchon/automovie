@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStance";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { motionManner } from "../../compose/internal/motionManner";
-import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";
+import { HUMAN_ARM_FRAME_STEP } from "../arm-trajectory/kinematics/HUMAN_ARM_FRAME_STEP";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTouchCrossedSupportAttempt } from "./IHumanTouchCrossedSupportAttempt";

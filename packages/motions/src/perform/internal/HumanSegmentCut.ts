@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadHumanTime } from "./prepareReadHumanTime";
+import { prepareReadHumanTime } from "../../internal/frame-composition/prepareReadHumanTime";
 
 /*
  * Whether one placed action may be cut into the next: the interrupt row that

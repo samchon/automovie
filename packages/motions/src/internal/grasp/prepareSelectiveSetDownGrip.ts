@@ -31,24 +31,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import type { IHumanGripPressed } from "../../compose/internal/IHumanGripPressed";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { searchHumanArmPlannedAxis } from "../../compose/internal/searchHumanArmPlannedAxis";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_DIGIT_COUPLING } from "../../posture/internal/HUMAN_DIGIT_COUPLING";
+import { HUMAN_GRIP_PAD } from "./HUMAN_GRIP_PAD";
+import type { IHumanGripPressed } from "./IHumanGripPressed";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
+import { prepareHumanGripChain } from "./prepareHumanGripChain";
+import { searchHumanArmPlannedAxis } from "../arm-pose-planning/searchHumanArmPlannedAxis";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_DIGIT_COUPLING } from "../hand-kinematics/HUMAN_DIGIT_COUPLING";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
+} from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareFitHumanDigits } from "../body-kinematics/prepareFitHumanDigits";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
+import { prepareSolveHumanPinch } from "../collider-placement/prepareSolveHumanPinch";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import {
   bisectGripExterior,

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { SWORD_BANDS } from "./constants/SWORD_BANDS";
+import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
 import { SwordRecipe } from "../internal/stage-prop-geometry/SwordRecipe";
 import * as createSwordShapes from "../internal/stage-prop-geometry/createSwordShapes";
 

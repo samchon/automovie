@@ -1,4 +1,4 @@
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
 

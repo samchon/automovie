@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanJoints } from "@automovie/interface";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
 import type { IEmbraceFromBehindSolution } from "./IEmbraceFromBehindSolution";
 import type { EmbraceFromBehindNeckBone } from "./EmbraceFromBehindNeckBone";
 

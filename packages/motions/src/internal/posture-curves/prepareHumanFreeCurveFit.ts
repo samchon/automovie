@@ -24,9 +24,9 @@ import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
 import type { IHumanFreeCurveFitObserved } from "./IHumanFreeCurveFitObserved";
 import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
-import { humanPosturePreparationPrepare } from "../../posture/internal/humanPosturePreparationPrepare";
-import { humanPostureRawEligible } from "../../posture/internal/humanPostureRawEligible";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../body-kinematics/humanPosturePreparationPrepare";
+import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 

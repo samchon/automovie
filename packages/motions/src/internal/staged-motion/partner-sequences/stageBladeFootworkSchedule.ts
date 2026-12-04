@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { motionClock } from "../../phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IStageBladeFootworkScheduleSchedule } from "./IStageBladeFootworkScheduleSchedule";
 import type { IStageBladeFootworkScheduleProfile } from "./IStageBladeFootworkScheduleProfile";
 import type { Window } from "./Window";

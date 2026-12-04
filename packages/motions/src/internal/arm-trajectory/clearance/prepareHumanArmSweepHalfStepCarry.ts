@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareRelativeHumanArmShape } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import type { IHumanRelativePlace } from "../../../posture/internal/IHumanRelativePlace";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 
 /**
  * A point at waypoint `there` carried into a shape's frame at `here`, and the

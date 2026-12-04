@@ -9,7 +9,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanForceExchangeSustained } from "../../compose/internal/humanForceExchangeSustained";
+import { humanForceExchangeSustained } from "../force-exchange/humanForceExchangeSustained";
 import { normalizeHumanHorizontalPull } from "./normalizeHumanHorizontalPull";
 
 /**

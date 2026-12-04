@@ -22,22 +22,22 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IHumanChainPlaced } from "../../compose/internal/IHumanChainPlaced";
-import type { IHumanChainPrepared } from "../../compose/internal/IHumanChainPrepared";
-import { humanChainBetween } from "../../compose/internal/humanChainBetween";
-import { prepareHumanChain } from "../../compose/internal/prepareHumanChain";
-import { prepareHumanChainPlace } from "../../compose/internal/prepareHumanChainPlace";
-import { prepareHumanChainWrite } from "../../compose/internal/prepareHumanChainWrite";
+import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
+import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
+import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanAimTrack } from "../prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
-import { humanInfluenceKeys } from "../../authoring/internal/humanInfluenceKeys";
+import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";

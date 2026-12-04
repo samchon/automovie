@@ -23,7 +23,7 @@ import {
 import {
   prepareHumanArmTrajectoryEffector,
 } from "./prepareHumanArmTrajectoryEffector";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 
 /*
  * One transport of a laid trajectory between two waypoints already laid

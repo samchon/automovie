@@ -24,7 +24,7 @@ import { AutoMovieEnginePlantResidualEpsilon } from "../AutoMovieEnginePlantResi
 import type { IAutoMovieEngineChainContinuationObserver } from "../IAutoMovieEngineChainContinuationObserver";
 import type { prepareChainFit } from "./prepareChainFit";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
-import { readHingeRange } from "./readHingeRange";
+import { readHingeRange } from "../../internal/hinged-arm-fit/readHingeRange";
 
 /*
  * One admitted root's oriented pose, with its distance from the seed.

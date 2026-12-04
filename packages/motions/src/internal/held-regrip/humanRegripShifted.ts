@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { humanRegripSite } from "./humanRegripSite";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 

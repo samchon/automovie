@@ -18,9 +18,9 @@ import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
-import type { IHumanFrame } from "./IHumanFrame";
-import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
+import type { IHumanFrame } from "../../internal/human-performance-reading/IHumanFrame";
+import { preparePlaceDemandedHumanPerformer } from "../../internal/human-performance-reading/preparePlaceDemandedHumanPerformer";
+import { prepareReadHumanFrame } from "../../internal/frame-composition/prepareReadHumanFrame";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one

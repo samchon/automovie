@@ -1,6 +1,6 @@
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
@@ -9,7 +9,7 @@ import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRate
 import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryEvaluate } from "../solver/prepareHumanArmTrajectoryEvaluate";
 import { splitHumanArmWaypoints } from "../solver/splitHumanArmWaypoints";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";

@@ -19,7 +19,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactForm } from "./ISupportContactForm";
 import type { SupportContactForm } from "./SupportContactForm";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*

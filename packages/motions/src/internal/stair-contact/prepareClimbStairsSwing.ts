@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import type { IHumanFramePrepared } from "./IHumanFramePrepared";
 import type { IHumanClearancePath } from "../pose-clearance/IHumanClearancePath";
 import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
 

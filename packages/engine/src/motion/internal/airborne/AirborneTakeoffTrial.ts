@@ -11,8 +11,8 @@ import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotio
 import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
 
 import { prepareMotionTrajectoryPartition } from "../../../internal/motion-trajectory/partition/prepareMotionTrajectoryPartition";
-import { isNativeAirborneHistory } from "./isNativeAirborneHistory";
-import { prepareAirborneTakeoffJacobian } from "./prepareAirborneTakeoffJacobian";
+import { isNativeAirborneHistory } from "../../../internal/airborne-motion/isNativeAirborneHistory";
+import { prepareAirborneTakeoffJacobian } from "../../../internal/airborne-motion/prepareAirborneTakeoffJacobian";
 
 /*
  * Physical shooting points and their call-local evaluator.

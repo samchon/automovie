@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
+import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../../internal/head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
+import type { IHumanBehindHeadRay } from "../../internal/head-placement/IHumanBehindHeadRay";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
 /*

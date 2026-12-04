@@ -20,8 +20,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
-import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
+import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
+import { humanFreedomChoiceTurns } from "../contact-freedom/humanFreedomChoiceTurns";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWearableSite } from "./prepareWearableSite";

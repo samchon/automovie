@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanCollidersPlaced } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanCollidersPlaced";
-import { prepareSolveHumanPinch } from "../../../../../packages/motions/src/posture/internal/prepareSolveHumanPinch";
+import { prepareSolveHumanPinch } from "../../../../../packages/motions/src/internal/collider-placement/prepareSolveHumanPinch";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

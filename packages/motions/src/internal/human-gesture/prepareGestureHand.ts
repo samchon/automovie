@@ -6,8 +6,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareGestureStrokeUpright } from "./prepareGestureStrokeUpright";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";

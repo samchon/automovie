@@ -30,16 +30,16 @@ import type {
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
-import { prepareHumanBaseAfter } from "../../law/internal/prepareHumanBaseAfter";
+import { prepareHumanBaseAfter } from "../../internal/law/prepareHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
-import { humanRig } from "../../posture/internal/humanRig";
+import { humanRig } from "../../internal/body-kinematics/humanRig";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import { prepareContinueHumanFrame } from "./prepareContinueHumanFrame";
-import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
-import { prepareReadHumanEntryPosture } from "./prepareReadHumanEntryPosture";
-import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
+import { preparePosedHumanFrame } from "../../internal/frame-composition/preparePosedHumanFrame";
+import { prepareReadHumanEntryPosture } from "../../internal/part-composition/prepareReadHumanEntryPosture";
+import { prepareReadHumanSupports } from "../../internal/human-contact-windows/prepareReadHumanSupports";
 
 /*
  * The state an action enters from at a film second: the pose its performer

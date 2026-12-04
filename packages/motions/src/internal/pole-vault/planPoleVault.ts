@@ -22,14 +22,14 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import type { IWalkPoleFramePlant } from "../../compose/locomotion/IWalkPoleFramePlant";
-import type { IWalkPoleFramePole } from "../../compose/locomotion/IWalkPoleFramePole";
-import { preparePlaceWalkPoleFrame } from "../../compose/locomotion/preparePlaceWalkPoleFrame";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
+import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
+import { preparePlaceWalkPoleFrame } from "../locomotion/preparePlaceWalkPoleFrame";
 import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
-import { walkPoleFrameNeutral } from "../../compose/locomotion/walkPoleFrameNeutral";
-import { walkPoleFramePlant } from "../../compose/locomotion/walkPoleFramePlant";
-import { walkPoleFrameWrite } from "../../compose/locomotion/walkPoleFrameWrite";
+import { walkPoleFrameNeutral } from "../locomotion/walkPoleFrameNeutral";
+import { walkPoleFramePlant } from "./walkPoleFramePlant";
+import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";

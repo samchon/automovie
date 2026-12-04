@@ -12,7 +12,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /** Evaluate one surface point on the prepared trunk posture. */

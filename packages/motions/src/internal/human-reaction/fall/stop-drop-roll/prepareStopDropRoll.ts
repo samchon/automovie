@@ -22,10 +22,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
-import { prepareLayPreparedJoint } from "../../../../perform/internal/prepareLayPreparedJoint";
+import { prepareLayPreparedJoint } from "../../../prepared-track-sampling/prepareLayPreparedJoint";
 import {
   prepareReadsPreparedTrack,
-} from "../../../../perform/internal/prepareReadsPreparedTrack";
+} from "../../../prepared-track-sampling/prepareReadsPreparedTrack";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { collapse } from "../collapse";
 import { stopDropRollTimeline } from "../stopDropRollTimeline";

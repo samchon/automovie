@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingAdvance,
 } from "@automovie/interface";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { readStrikingAdvanceTravel } from "./readStrikingAdvanceTravel";
 import { readStrikingAdvancePlants } from "./readStrikingAdvancePlants";
 import { prepareStrikingAdvanceStance } from "./prepareStrikingAdvanceStance";

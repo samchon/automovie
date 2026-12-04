@@ -5,7 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSeat } from "../../../furniture/AutoMovieArchetypeSeat";
-import { SEAT_BANDS } from "../../../furniture/constants/SEAT_BANDS";
+import { SEAT_BANDS } from "../SEAT_BANDS";
 
 import { UNITS } from "./UNITS";
 

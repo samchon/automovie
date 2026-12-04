@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /** Prepare the hips' world position from the rest offset rotated by the posture's heading. */
 export function prepareTrackApproachHips(

@@ -6,11 +6,11 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
+import { HUMAN_ARM_DIMENSIONS } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
 import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanAngleRange } from "../../internal/arm-trajectory/solver/IHumanAngleRange";
-import type { IHumanArmBase } from "./IHumanArmBase";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
 import type {
   IHumanArmTrajectoryAllowancesReaders,
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
@@ -20,10 +20,10 @@ import type {
 import type {
   IHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "../../internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
-import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
+import { prepareHumanArmSetup } from "../../internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";

@@ -27,41 +27,41 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../internal/arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../../internal/arm-pose-planning/humanArmPlannedTogether";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanTrunkPoseSway } from "../../internal/trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../../internal/staged-motion/partner-sequences/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { placeHumanLeg } from "../../internal/limb-chain-placement/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanLegArc } from "../../internal/limb-chain-placement/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../../internal/martial-forms/prepareHumanPlacedJoint";
 import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
 import {
   prepareRangeSteppingFoot,
-} from "../../compose/locomotion/prepareRangeSteppingFoot";
+} from "../../internal/locomotion/prepareRangeSteppingFoot";
 import {
   prepareRangeSteppingFootPitch,
-} from "../../compose/locomotion/prepareRangeSteppingFootPitch";
+} from "../../internal/locomotion/prepareRangeSteppingFootPitch";
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootPitch } from "../../internal/foot-support/humanFootPitch";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
+import { prepareHumanSampledTrajectory } from "../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
 import { MartialArtStancePhrase } from "./MartialArtStancePhrase";
-import { prepareChokuZukiPath } from "./prepareChokuZukiPath";
+import { prepareChokuZukiPath } from "../../internal/martial-forms/prepareChokuZukiPath";
 
 /*
  * Martial-art forms other than kickboxing: the karate horse stance

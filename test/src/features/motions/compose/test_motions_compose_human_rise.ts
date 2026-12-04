@@ -13,10 +13,10 @@ import type {
 import { AutoMovieMotionHumanFoot } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanRiseFoot } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseFoot";
-import { prepareHumanRiseLegs } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseLegs";
-import { prepareHumanRiseLift } from "../../../../../packages/motions/src/compose/internal/prepareHumanRiseLift";
-import { prepareHumanFootPoint } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootPoint";
+import { prepareHumanRiseFoot } from "../../../../../packages/motions/src/internal/floor-support/recovery/prepareHumanRiseFoot";
+import { prepareHumanRiseLegs } from "../../../../../packages/motions/src/internal/floor-support/recovery/prepareHumanRiseLegs";
+import { prepareHumanRiseLift } from "../../../../../packages/motions/src/internal/floor-support/recovery/prepareHumanRiseLift";
+import { prepareHumanFootPoint } from "../../../../../packages/motions/src/internal/dance-choreography/prepareHumanFootPoint";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareHumanBaseAfter } from "./prepareHumanBaseAfter";
+import { prepareHumanBaseAfter } from "../../internal/law/prepareHumanBaseAfter";
 
 test("chooses the currently supported base at a cut", () => {
   const grounded: IAutoMovieMotionHumanEntryState.ISupport = {

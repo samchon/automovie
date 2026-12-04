@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
 /*

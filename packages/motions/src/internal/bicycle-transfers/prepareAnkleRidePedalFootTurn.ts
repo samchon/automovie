@@ -9,7 +9,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
 
 /*

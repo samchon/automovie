@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanGrasp } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHeldSupportStation } from "./IHeldSupportStation";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
+import { HUMAN_GRASP_TURNS } from "./HUMAN_GRASP_TURNS";
 import { GRASP_USE_TILTS } from "../grasp/GRASP_USE_TILTS";
 
 /*

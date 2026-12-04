@@ -29,17 +29,17 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_TIMING_PAUSES } from "../../internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { motionClockPhrase } from "../../internal/staged-motion/partner-sequences/motionClockPhrase";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmTargetFromWrist } from "../../internal/arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanTimingAimed } from "../../internal/authored-motion-timing/prepareHumanTimingAimed";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { prepareHumanHandSurface } from "../../internal/hand-kinematics/prepareHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { operateInsert } from "./operateInsert";
 import type { operateInsertRoute } from "./operateInsertRoute";

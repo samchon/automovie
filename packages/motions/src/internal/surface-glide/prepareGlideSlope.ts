@@ -12,10 +12,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
-import { prepareHumanMaterialContact } from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
+import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
 import type { IGlideSlope } from "./IGlideSlope";
 import type { IGlideSlopeEdge } from "./IGlideSlopeEdge";
 

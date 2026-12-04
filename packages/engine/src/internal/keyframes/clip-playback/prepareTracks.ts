@@ -12,7 +12,7 @@ import { prepareNormalizeClipTime } from "../normalizeClipTime";
 import {
   AutoMovieEngineMotionValidation,
 } from "../../../validation/AutoMovieEngineMotionValidation";
-import { clipDurationFault } from "../../../validation/internal/clipDurationFault";
+import { clipDurationFault } from "../../motion-validation/clipDurationFault";
 import { AutoMovieEngineResolve } from "../../../resolve/AutoMovieEngineResolve";
 import { prepareLerpChannelValues } from "../../animation-channels/lerpChannelValues";
 import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";

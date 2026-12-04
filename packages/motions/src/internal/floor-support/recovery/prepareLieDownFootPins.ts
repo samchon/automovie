@@ -15,9 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootPitch } from "../../../posture/internal/humanFootPitch";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
+import { humanFootPitch } from "../../foot-support/humanFootPitch";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { lieDownBearingLowest } from "./lieDownBearingLowest";
 
 /*

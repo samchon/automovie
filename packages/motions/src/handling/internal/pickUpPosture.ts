@@ -19,9 +19,9 @@ import { prepareBendLowerStance } from "../../internal/bend-lowering/prepareBend
 import { bend } from "../../everyday/internal/bend";
 import { prepareBendLowerFold } from "../../everyday/internal/prepareBendLowerFold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import { pickUpPostureLeaned } from "./pickUpPostureLeaned";
-import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../../internal/prop-handling/preparePickUpPostureShoulder";
 
 /*
  * The body a pick up reaches from, and the reach it reads.

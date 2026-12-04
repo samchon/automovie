@@ -1,4 +1,4 @@
-import { BOAT_MODELS } from "../../../vehicles/constants/BOAT_MODELS";
+import { BOAT_MODELS } from "../BOAT_MODELS";
 
 import type { IBladeResult } from "./IBladeResult";
 import { INBOARD } from "./INBOARD";

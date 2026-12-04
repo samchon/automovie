@@ -28,7 +28,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_STEP";
+import { HUMAN_GRIP_CANDIDATES_STEP } from "../../internal/grasp/HUMAN_GRIP_CANDIDATES_STEP";
 import type { IHumanTraceLimits } from "../../internal/trace-placement/IHumanTraceLimits";
 import { humanTraceLimits } from "../../internal/trace-placement/humanTraceLimits";
 import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
@@ -37,22 +37,22 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
 import {
   prepareWritePreparedJoint,
-} from "../../perform/internal/prepareWritePreparedJoint";
+} from "../../internal/prepared-track-sampling/prepareWritePreparedJoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
-import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanHandSurface } from "../../internal/hand-kinematics/prepareHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { AutoMovieMotionHumanTrace } from "../AutoMovieMotionHumanTrace";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /** Bind the screen, finger posture and a wrist turn that displays contact. */
 export function prepareHumanTraceSwipe(

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
-import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
+import type { IHumanFrameReader } from "./IHumanFrameReader";
 
 export interface IPreparedHumanFrameReader extends IHumanFrameReader {
   at: (t: number, input?: HumanPostureAt) => IAutoMovieRigidTransform;

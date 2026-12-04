@@ -14,9 +14,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanAuditFloors } from "./prepareHumanAuditFloors";
 import { prepareHumanAuditFootFloor } from "./prepareHumanAuditFootFloor";
 import { prepareHumanAuditWindowHold } from "./prepareHumanAuditWindowHold";

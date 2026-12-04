@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
-import { humanRangeShareOf } from "../../compose/internal/humanRangeShareOf";
+import { humanRangeShareOf } from "../seeded-variation/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 

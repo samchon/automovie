@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/interface";
-import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*

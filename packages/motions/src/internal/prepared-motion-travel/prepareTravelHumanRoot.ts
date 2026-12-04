@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanTravel } from "./IHumanTravel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";

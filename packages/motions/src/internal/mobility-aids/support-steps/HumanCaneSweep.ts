@@ -25,17 +25,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import type { TrajectoryArmGoalLimb } from "../../../compose/internal/TrajectoryArmGoalLimb";
-import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
-import { humanHeldGrip } from "../../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../../compose/internal/humanHeldHold";
+import type { TrajectoryArmGoalLimb } from "../../arm-targeting/TrajectoryArmGoalLimb";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { HUMAN_CANE_SWEEP_DATA_BEYOND, HUMAN_CANE_SWEEP_DATA_AHEAD } from "./HumanCaneSweepData";
 import {
   humanCaneSweepTouches,

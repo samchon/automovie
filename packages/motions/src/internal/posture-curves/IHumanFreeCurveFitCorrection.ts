@@ -1,5 +1,5 @@
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*
  * Only a validated correction carries a current preparation and numerical

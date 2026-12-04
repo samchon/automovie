@@ -12,7 +12,7 @@ import { HumanHand } from "../../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
 } from "../../../posture/internal/prepareHumanHandTargetFrame";
-import { prepareHumanArmTargetFromWrist } from "../../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanBendTrunk } from "../../bend-search/prepareHumanBendTrunk";
 
 /*

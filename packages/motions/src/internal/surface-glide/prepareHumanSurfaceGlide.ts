@@ -18,8 +18,8 @@ import type {
 import type { IGlideSlope } from "./IGlideSlope";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareGlideSlope } from "./prepareGlideSlope";
 import type { ISurfaceGlideClock } from "./ISurfaceGlideClock";
 import { prepareSurfaceGlideClock } from "./prepareSurfaceGlideClock";

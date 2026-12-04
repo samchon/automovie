@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughReads";
 import { prepareHumanKeyReader } from "../prepared-tracks/prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
@@ -33,14 +33,14 @@ import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../walk-foot-contacts/WALK_F
 import { WALK_FOOT_RISING_PITCH as RISING } from "../walk-foot-contacts/WALK_FOOT_RISING_PITCH";
 import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "../walk-foot-contacts/WALK_FOOT_STRIKING_PITCH";
 import { WALK_NATIVE_SWING_LIFT } from "../walk-foot-contacts/WALK_NATIVE_SWING_LIFT";
-import { WALK_REACH_FADE } from "../../compose/locomotion/WALK_REACH_FADE";
+import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { flatWalkFootKey as flat } from "../walk-foot-contacts/flatWalkFootKey";
 import { prepareTurnedWalkFootRotation as prepareTurned } from "../walk-foot-contacts/prepareTurnedWalkFootRotation";
 import { prepareWalkFootSwing } from "../walk-foot-contacts/prepareWalkFootSwing";
 import { prepareWalkFootTakeoff } from "../walk-foot-contacts/prepareWalkFootTakeoff";
-import { prepareWalkLegAnkleRange } from "../../compose/locomotion/prepareWalkLegAnkleRange";
-import { prepareWalkReachSwingPrepareFlexion } from "../../compose/locomotion/prepareWalkReachSwingPrepareFlexion";
-import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
+import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
+import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
+import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
 
 /**
  * Prepare native walk foot tracks on the planned footfalls.

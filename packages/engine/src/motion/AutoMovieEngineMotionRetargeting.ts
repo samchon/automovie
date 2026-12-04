@@ -40,8 +40,8 @@ import { AutoMovieEngineHumanoidLegChains } from "./AutoMovieEngineHumanoidLegCh
 import { AutoMovieEngineMotionPlanting } from "./AutoMovieEngineMotionPlanting";
 import type { IAutoMovieEngineMotionRetargetChains } from "./IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
-import { prepareRetargetChains } from "./internal/prepareRetargetChains";
+import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainFitWorkspace";
+import { prepareRetargetChains } from "../internal/motion-retargeting/prepareRetargetChains";
 import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 
 /** Public operations for Auto Movie Engine Motion Retargeting. */

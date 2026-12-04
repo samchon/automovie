@@ -18,8 +18,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";

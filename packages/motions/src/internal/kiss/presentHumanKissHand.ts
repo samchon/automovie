@@ -9,13 +9,13 @@ import type {
   IAutoMovieMotionHumanTarget,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidLaid } from "../touch-placement/prepareHumanTouchLaidLaid";
 import { prepareMotionMeetingPlace } from "../meeting-timing/prepareMotionMeetingPlace";
-import { touchPrimitive } from "../../compose/internal/touchPrimitive";
+import { touchPrimitive } from "../touch-placement/touchPrimitive";
 import { handKissSide } from "./handKissSide";
 
 /**

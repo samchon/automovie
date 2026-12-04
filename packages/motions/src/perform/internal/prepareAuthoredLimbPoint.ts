@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { composeHumanSegment } from "./composeHumanSegment";
-import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
+import { prepareReadPreparedLimbFrame } from "../../internal/prepared-track-sampling/prepareReadPreparedLimbFrame";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
 
 /*
  * A placed action's own world-space limb point before fitting, for a reader

@@ -22,7 +22,7 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
 
 /** The demands {@link physicalRootDemand} computes. */

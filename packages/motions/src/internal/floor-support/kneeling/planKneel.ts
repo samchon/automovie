@@ -42,7 +42,7 @@ import { kneelHands } from "./kneelHands";
 import { kneelContacts } from "./kneelContacts";
 import {
   composeMotionHumanAction,
-} from "../../../compose/internal/composeMotionHumanAction";
+} from "../../phase-clock/composeMotionHumanAction";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
 
 /** The balance recommendation for the kneeling plan. */

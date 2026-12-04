@@ -21,15 +21,15 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { prepareClampPreparedJoint } from "../../perform/internal/prepareClampPreparedJoint";
-import { preparePreparedLimbGeometry } from "../../perform/internal/preparePreparedLimbGeometry";
-import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLimb";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
+import { prepareClampPreparedJoint } from "../prepared-track-sampling/prepareClampPreparedJoint";
+import { preparePreparedLimbGeometry } from "../prepared-track-sampling/preparePreparedLimbGeometry";
+import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
 import { polynomialThroughReads } from "./polynomialThroughReads";

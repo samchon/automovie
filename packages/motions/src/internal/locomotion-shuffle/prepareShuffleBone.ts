@@ -11,13 +11,13 @@ import type {
 
 import {
   preparePlacePreparedBone,
-} from "../../perform/internal/preparePlacePreparedBone";
+} from "../prepared-track-sampling/preparePlacePreparedBone";
 import {
   prepareReadPreparedRotation,
-} from "../../perform/internal/prepareReadPreparedRotation";
+} from "../prepared-track-sampling/prepareReadPreparedRotation";
 import {
   prepareReadPreparedVector,
-} from "../../perform/internal/prepareReadPreparedVector";
+} from "../prepared-track-sampling/prepareReadPreparedVector";
 
 /** A prepared body bone carried rigidly with the shuffle's root. */
 export function prepareShuffleBone(

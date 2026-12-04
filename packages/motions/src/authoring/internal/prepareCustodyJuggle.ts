@@ -25,20 +25,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
+import { humanCustodyGrip } from "../../internal/prop-custody/humanCustodyGrip";
 import type { IHumanBeneathLimbKey } from "../../internal/prepared-tracks/IHumanBeneathLimbKey";
 import { prepareHumanBeneathLimbTrack } from "../../internal/prepared-tracks/prepareHumanBeneathLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
-import { measureCustodyJuggle } from "./measureCustodyJuggle";
-import { portableHumanPropSphere } from "./portableHumanPropSphere";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { measureCustodyJuggle } from "../../internal/prop-custody/measureCustodyJuggle";
+import { portableHumanPropSphere } from "../../internal/prop-contact/portableHumanPropSphere";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(

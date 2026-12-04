@@ -11,8 +11,8 @@ import type {
   IAutoMovieSeededChainFit,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareHumanGuard } from "../../compose/internal/prepareHumanGuard";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHumanGuard } from "../body-kinematics/prepareHumanGuard";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { IHumanGuardKey } from "./IHumanGuardKey";
@@ -21,7 +21,7 @@ import {
   prepareHumanStopScalarCurve,
 } from "../prepared-tracks/prepareHumanStopScalarCurve";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 

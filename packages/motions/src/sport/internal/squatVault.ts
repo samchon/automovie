@@ -24,17 +24,17 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { planSupport } from "../../compose/locomotion/planSupport";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { planSupport } from "../../internal/support-contacts/planSupport";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import {
   prepareSupportKeyBlended,
-} from "../../compose/locomotion/prepareSupportKeyBlended";
-import { standQuietKey } from "../../compose/locomotion/standQuietKey";
+} from "../../internal/locomotion/prepareSupportKeyBlended";
+import { standQuietKey } from "../../internal/locomotion/standQuietKey";
 import { readWorkoutPropSupport } from "../../internal/workout-planning/prop-support/readWorkoutPropSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 
 /*
  * A squat vault over a box: the hands set on the near edge of the box's top,

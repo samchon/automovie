@@ -35,14 +35,14 @@ import { prepareTypeTextPresses } from "../../internal/device-touch/prepareTypeT
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_SHOULDERS } from "../../internal/body-kinematics/HUMAN_BONES_SHOULDERS";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
-import { humanArmTrajectoryGrid } from "./humanArmTrajectoryGrid";
-import { prepareHumanArmChainContinued } from "./prepareHumanArmChainContinued";
+import { humanArmTrajectoryGrid } from "../../internal/arm-trajectory/humanArmTrajectoryGrid";
+import { prepareHumanArmChainContinued } from "../../internal/arm-trajectory/prepareHumanArmChainContinued";
 import { prepareHumanArmTargetSurfaceGoal } from "./prepareHumanArmTargetSurfaceGoal";
 import { typeTextTiming } from "./typeTextTiming";
 

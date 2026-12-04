@@ -29,23 +29,23 @@ import {
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
 import { AutoMovieEngineStage } from "./AutoMovieEngineStage";
-import type { ICameraOutcome } from "./internal/ICameraOutcome";
-import type { INamedInstant } from "./internal/INamedInstant";
-import type { IPriorActors } from "./internal/IPriorActors";
-import type { IStateOutcome } from "./internal/IStateOutcome";
-import { blockBeat } from "./internal/blockBeat";
-import { compactFormationPasses } from "./internal/compactFormationPasses";
-import { createShotContractSubjectReader } from "./internal/createShotContractSubjectReader";
-import { errorText } from "./internal/errorText";
-import { fromViolations } from "./internal/fromViolations";
-import { heroesMaterialized } from "./internal/heroesMaterialized";
-import { prepareEvaluateShotPredicate } from "./internal/prepareEvaluateShotPredicate";
+import type { ICameraOutcome } from "../internal/shot-contract/ICameraOutcome";
+import type { INamedInstant } from "../internal/shot-contract/INamedInstant";
+import type { IPriorActors } from "../internal/shot-contract/IPriorActors";
+import type { IStateOutcome } from "../internal/shot-contract/IStateOutcome";
+import { blockBeat } from "../internal/shot-contract/blockBeat";
+import { compactFormationPasses } from "../internal/shot-contract/compactFormationPasses";
+import { createShotContractSubjectReader } from "../internal/shot-contract/createShotContractSubjectReader";
+import { errorText } from "../internal/shot-contract/errorText";
+import { fromViolations } from "../internal/shot-contract/fromViolations";
+import { heroesMaterialized } from "../internal/shot-contract/heroesMaterialized";
+import { prepareEvaluateShotPredicate } from "../internal/shot-contract/prepareEvaluateShotPredicate";
 import { realizeShotCameraOutcome } from "./internal/realizeShotCameraOutcome";
-import { resumeOpeningSnapshot } from "./internal/resumeOpeningSnapshot";
-import { resumePoses } from "./internal/resumePoses";
-import { resumeStage } from "./internal/resumeStage";
-import { validateShotPhysicsAdvice } from "./internal/validateShotPhysicsAdvice";
-import { validateShotProgramContract } from "./internal/validateShotProgramContract";
+import { resumeOpeningSnapshot } from "../internal/shot-contract/resumeOpeningSnapshot";
+import { resumePoses } from "../internal/shot-contract/resumePoses";
+import { resumeStage } from "../internal/shot-contract/resumeStage";
+import { validateShotPhysicsAdvice } from "../internal/shot-contract/validateShotPhysicsAdvice";
+import { validateShotProgramContract } from "../internal/shot-contract/validateShotProgramContract";
 
 /** Compile a defined shot and realize its contract. */
 export namespace AutoMovieEngineShotContract {

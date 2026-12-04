@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
 import { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
@@ -69,7 +69,7 @@ import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
@@ -77,10 +77,10 @@ import { prepareHumanArmTrajectoryContext } from "../../../posture/internal/prep
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
 import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
-import { readHumanArmFrameGrid } from "../../../posture/internal/readHumanArmFrameGrid";
+import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 
 /*

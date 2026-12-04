@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 
 /**
  * Carry the entered prop and finger closure into the next action. A bare hand

@@ -19,14 +19,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 import {
   prepareHumanHandTargetFrame,
 } from "../../posture/internal/prepareHumanHandTargetFrame";

@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
+import { prepareOmitHumanLimbs } from "../../internal/limb-chain-placement/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
@@ -29,8 +29,8 @@ import {
 import {
   prepareHumanPerformancePosture,
 } from "../../internal/human-performance-reading/prepareHumanPerformancePosture";
-import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
-import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
+import { poseInitialHoldingArm } from "../../internal/human-contact-windows/poseInitialHoldingArm";
+import { prepareInitialHoldingArm } from "../../internal/body-kinematics/prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
 
 /*

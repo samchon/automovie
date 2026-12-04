@@ -22,7 +22,7 @@ import { parametrizeHumanPath } from "../../path-timing/parametrizeHumanPath";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/prepareHumanMinimumJerkSplineDerivatives";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import { timeHumanPath } from "../../path-timing/timeHumanPath";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";

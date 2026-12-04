@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /*
  * The stance's feet about its middle on the floor: each on its hip's track,

@@ -12,10 +12,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareHumanPerformanceSite,
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceSite";
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceSite";
 import {
   prepareHumanPropSites,
-} from "../../../../../packages/motions/src/perform/internal/prepareHumanPropSites";
+} from "../../../../../packages/motions/src/internal/prop-contact/prepareHumanPropSites";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";

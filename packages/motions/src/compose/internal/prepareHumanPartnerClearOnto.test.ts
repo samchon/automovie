@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareHumanPartnerClearOnto } from "./prepareHumanPartnerClearOnto";
+import { prepareHumanPartnerClearOnto } from "../../internal/partner-contact/prepareHumanPartnerClearOnto";
 
 test(
   "appends partner obstacles and leaves a posture with no owned goal unchanged",

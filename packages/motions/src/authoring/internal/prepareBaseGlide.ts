@@ -33,13 +33,13 @@ import { SURFACE_GLIDE_BRAKE } from "../../internal/surface-glide/SURFACE_GLIDE_
 import { SURFACE_GLIDE_ACQUIRE } from "../../internal/surface-glide/SURFACE_GLIDE_ACQUIRE";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -7,7 +7,7 @@ import { prepareHumanObjectState } from "../object-articulation/prepareHumanObje
 import {
   findHumanProp,
 } from "../action-placement";
-import { refuseHumanMissing } from "../../perform/internal/refuseHumanMissing";
+import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 
 /** Bind articulated state after locating the subject's placed prop. */
 export function prepareHumanPlaybackPropState(

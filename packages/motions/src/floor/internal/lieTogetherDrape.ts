@@ -15,16 +15,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { ITrajectoryArmGoalContext } from "../../compose/internal/ITrajectoryArmGoalContext";
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
+import type { ITrajectoryArmGoalContext } from "../../internal/arm-targeting/ITrajectoryArmGoalContext";
+import type { TrajectoryArmGoalLimb } from "../../internal/arm-targeting/TrajectoryArmGoalLimb";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { humanAuditModelSegments } from "../../internal/collider-audit/humanAuditModelSegments";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";

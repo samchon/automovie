@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import { humanVariationStrike } from "../../internal/seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";

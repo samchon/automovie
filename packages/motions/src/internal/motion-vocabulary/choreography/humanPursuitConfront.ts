@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { HUMAN_GAIT_CONFRONT } from "../../../compose/locomotion/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_CONFRONT } from "../../locomotion/HUMAN_GAIT_CONFRONT";
 import { approach } from "../../../everyday/internal/approach";
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 

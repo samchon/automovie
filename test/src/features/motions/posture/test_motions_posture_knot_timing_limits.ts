@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnotTimingTimed";
-import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
+import { floorHumanKnotTiming } from "../../../../../packages/motions/src/internal/floor-support/floorHumanKnotTiming";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/internal/posture-curves/parametrizeHumanKnots";
 import { prepareReadHumanKnotTimingPosition } from "../../../../../packages/motions/src/internal/posture-curves/prepareReadHumanKnotTimingPosition";
 import { prepareReadHumanKnotTimingState } from "../../../../../packages/motions/src/internal/posture-curves/prepareReadHumanKnotTimingState";

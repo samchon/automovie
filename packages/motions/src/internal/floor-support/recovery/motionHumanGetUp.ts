@@ -22,13 +22,13 @@ import {
 import { HUMAN_BONES_TOES } from "../../body-kinematics/HUMAN_BONES_TOES";
 import {
   humanPostureHeading,
-} from "../../../posture/internal/humanPostureHeading";
+} from "../../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../body-kinematics/prepareResolveHumanPosture";
-import { planSupport } from "../../../compose/locomotion/planSupport";
-import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
+import { planSupport } from "../../support-contacts/planSupport";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";

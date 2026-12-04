@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanFrameLocal,
-} from "../../../posture/internal/prepareHumanFrameLocal";
+} from "../../reference-frames/prepareHumanFrameLocal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 

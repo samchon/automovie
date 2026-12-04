@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "./prepareHipJoints";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { humanMountSpan } from "../mount-transfers/HumanMount";
 import type { IHumanMountedSeatsContext } from "./HumanMountedSeats";
 import type { IHumanMountedStirrupsProfile } from "./IHumanMountedStirrupsProfile";

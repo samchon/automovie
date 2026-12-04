@@ -25,7 +25,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { prepareHangHands } from "../../compose/locomotion/prepareHangHands";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
@@ -35,8 +35,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareBaseEntryGrip } from "../../internal/grasp/prepareBaseEntryGrip";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /**

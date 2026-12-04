@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
+import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
 
 /** Reopen closed leg goals from the displayed footing of a lowering stance. */
 export function prepareBendLowerStance(

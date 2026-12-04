@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
+import { prepareHumanGripAperture } from "../grasp/prepareHumanGripAperture";
+import { prepareHumanGripBones } from "./prepareHumanGripBones";
+import { prepareHumanGripChain } from "../grasp/prepareHumanGripChain";
 import { pickUpDigitProjection } from "./pickUpDigitProjection";
 
 /*

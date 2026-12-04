@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /*
  * The side of each grip's axis the fingers close over, chosen once where a

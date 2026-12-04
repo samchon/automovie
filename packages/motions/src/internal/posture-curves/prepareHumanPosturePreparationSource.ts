@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
-import type { IHumanPosturePreparationSource } from "../../posture/internal/IHumanPosturePreparationSource";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import type { IHumanPosturePreparationSource } from "../body-kinematics/IHumanPosturePreparationSource";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

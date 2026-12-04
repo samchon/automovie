@@ -9,21 +9,21 @@ import type {
 
 import { prepareFingeredHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import type { IHumanArmPlannedAtResult } from "./IHumanArmPlannedAtResult";
+import type { IHumanArmPlannedAtResult } from "../../internal/arm-pose-planning/IHumanArmPlannedAtResult";
 import type { IHumanArmPlannedInstant } from "./IHumanArmPlannedInstant";
-import type { IHumanArmPlannedReadEntry } from "./IHumanArmPlannedReadEntry";
+import type { IHumanArmPlannedReadEntry } from "../../internal/arm-pose-planning/IHumanArmPlannedReadEntry";
 import type { IHumanArmPlannedReads } from "./IHumanArmPlannedReads";
-import type { IHumanArmPlannedReadsArm } from "./IHumanArmPlannedReadsArm";
-import type { IHumanArmPlannedReadsScope } from "./IHumanArmPlannedReadsScope";
-import type { IMotionHumanArmBaseArm } from "./IMotionHumanArmBaseArm";
+import type { IHumanArmPlannedReadsArm } from "../../internal/arm-pose-planning/IHumanArmPlannedReadsArm";
+import type { IHumanArmPlannedReadsScope } from "../../internal/arm-pose-planning/IHumanArmPlannedReadsScope";
+import type { IMotionHumanArmBaseArm } from "../../internal/arm-motion-phrases/IMotionHumanArmBaseArm";
 import { motionHumanArmBase } from "./motionHumanArmBase";
-import { prepareAimHumanArms } from "./prepareAimHumanArms";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationLongest } from "./prepareHumanArmObservationLongest";
-import { prepareHumanArmPlayed } from "./prepareHumanArmPlayed";
-import { prepareHumanArmPlayedGrasp } from "./prepareHumanArmPlayedGrasp";
+import { prepareAimHumanArms } from "../../internal/arm-targeting/prepareAimHumanArms";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationLongest } from "../../internal/arm-observation/prepareHumanArmObservationLongest";
+import { prepareHumanArmPlayed } from "../../internal/arm-contact-playback/prepareHumanArmPlayed";
+import { prepareHumanArmPlayedGrasp } from "../../internal/arm-contact-playback/prepareHumanArmPlayedGrasp";
 
 /*
  * The readings of an arms' plan (`AutoMovieMotionHumanArmPlanned.planned`),

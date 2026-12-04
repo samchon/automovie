@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
-import { WALK_LIFT } from "../../../compose/locomotion/WALK_LIFT";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
+import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import {
   HUMAN_MOUNT_SWING_REACH,
   type IHumanMountFoot,

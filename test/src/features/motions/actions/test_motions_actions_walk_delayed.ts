@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { walkDelayed } from "../../../../../packages/motions/src/compose/locomotion/walkDelayed";
+import { walkDelayed } from "../../../../../packages/motions/src/internal/locomotion/walkDelayed";
 import { nclose } from "../../internal/nclose";
 
 /**

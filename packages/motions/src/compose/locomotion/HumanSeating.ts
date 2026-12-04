@@ -28,17 +28,17 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { prepareSeatedMaterial } from "../../everyday/internal/prepareSeatedMaterial";
-import { prepareSeatedPalms } from "../../everyday/internal/prepareSeatedPalms";
+import { prepareSeatedPalms } from "../../internal/rider-placement/mount-transfers/prepareSeatedPalms";
 import { prepareSitBalance } from "../../everyday/internal/prepareSitBalance";
 import { prepareSitHandSpans } from "../../everyday/internal/prepareSitHandSpans";
-import { prepareSitHands } from "../../everyday/internal/prepareSitHands";
+import { prepareSitHands } from "../../internal/seated-placement/prepareSitHands";
 import { prepareSitLowering } from "../../everyday/internal/prepareSitLowering";
 import { prepareSitWorkingFeet } from "../../everyday/internal/prepareSitWorkingFeet";
 import { seated } from "../../everyday/internal/seated";
@@ -50,11 +50,11 @@ import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { planMountOn } from "../../internal/rider-placement/mount-transfers/HumanMountOn";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { HUMAN_FOOT_BEARING } from "../../internal/foot-support/HUMAN_FOOT_BEARING";
+import { prepareHumanArmSwing } from "../../internal/arm-trajectory/swing/prepareHumanArmSwing";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
+import { humanArmPlannedTogether } from "../../internal/arm-pose-planning/humanArmPlannedTogether";
 import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { StationarySeatAdmission } from "./StationarySeatAdmission";
 

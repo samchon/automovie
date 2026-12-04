@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanRelativePlace } from "../../posture/internal/IHumanRelativePlace";
+import type { IHumanRelativePlace } from "../arm-trajectory/clearance/IHumanRelativePlace";
 
 /*
  * A point carried from one placement of a shape into another's world frame,

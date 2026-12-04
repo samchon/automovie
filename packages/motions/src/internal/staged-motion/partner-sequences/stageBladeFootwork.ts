@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IMotionIntervalPrepared } from "../../../compose/internal/IMotionIntervalPrepared";
-import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanPostureRawTranslated } from "../../../posture/internal/prepareHumanPostureRawTranslated";
-import { prepareLowerHumanPosture } from "../../../posture/internal/prepareLowerHumanPosture";
+import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
+import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import { prepareHumanPostureRawTranslated } from "../../body-kinematics/prepareHumanPostureRawTranslated";
+import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingLegGoal } from "../../striking-legs/prepareStrikingLegGoal";
 import { readStrikingLegBend } from "../../striking-legs/readStrikingLegBend";
 import {

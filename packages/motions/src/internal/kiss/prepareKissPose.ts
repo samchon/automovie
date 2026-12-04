@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanRise,
   IAutoMovieMotionHumanKiss,
 } from "@automovie/interface";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { prepareKissBody } from "./prepareKissBody";
 
 /**

@@ -16,7 +16,7 @@ import type {
 
 import { planJump } from "../jump/planJump";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";
 import { readTrackRunUp } from "../track-approach/readTrackRunUp";
 

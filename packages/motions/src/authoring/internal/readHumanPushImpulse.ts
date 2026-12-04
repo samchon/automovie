@@ -19,9 +19,9 @@ import type {
 import { HumanForce } from "../../perform/internal/HumanForce";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 /** Integrate the admitted pushes once while preparing a reaction. */
 export function readHumanPushImpulse(

@@ -7,12 +7,12 @@ import type {
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { readNormalizedQuaternionScalars } from "../../internal/rotation/readNormalizedQuaternionScalars";
-import type { IJointProjectionClamp } from "./IJointProjectionClamp";
-import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
-import type { IJointProjectionScorer } from "./IJointProjectionScorer";
+import type { IJointProjectionClamp } from "../../internal/joint-projection/IJointProjectionClamp";
+import type { IJointProjectionEvaluation } from "../../internal/joint-projection/IJointProjectionEvaluation";
+import type { IJointProjectionScorer } from "../../internal/joint-projection/IJointProjectionScorer";
 import { prepareAdmitJointProjectionCandidate } from "./prepareAdmitJointProjectionCandidate";
 import { prepareClinicalAxis } from "./prepareClinicalAxis";
-import { sameJointPose } from "./sameJointPose";
+import { sameJointPose } from "../../internal/joint-projection/sameJointPose";
 
 /*
  * Rank the analytic box projector's admitted candidates under the

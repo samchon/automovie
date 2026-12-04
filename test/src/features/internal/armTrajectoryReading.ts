@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmTrajectoryModel } from "../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmSetup } from "../../../../packages/motions/src/posture/internal/prepareHumanArmSetup";
+import { prepareHumanArmSetup } from "../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 
 /** Straight, axis-aligned arms and spherical colliders with dyadic lengths. */
 export namespace armTrajectoryReading {

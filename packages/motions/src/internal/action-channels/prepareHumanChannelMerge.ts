@@ -15,7 +15,7 @@ import type {
 import { HUMAN_CHANNEL_TURN } from "./HUMAN_CHANNEL_TURN";
 import { humanChannelClaims } from "./humanChannelClaims";
 import { humanChannelDigit } from "./humanChannelDigit";
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "./motionHumanChannel";
 
 /*
  * Prepare the immutable claim decisions of repeated posture merges. Actual

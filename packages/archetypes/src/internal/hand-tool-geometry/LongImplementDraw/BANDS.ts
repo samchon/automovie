@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
-import { FIELD_IMPLEMENTS } from "../../../props/constants/FIELD_IMPLEMENTS";
+import { FIELD_IMPLEMENTS } from "../FIELD_IMPLEMENTS";
 import { BANDS as FOREST_AXE_BANDS } from "../ForestAxe";
 import { LongImplementDrawData } from "../LongImplementDrawData";
 import { BANDS as THROWERS_BANDS } from "../../handheld-accessories/Throwers";

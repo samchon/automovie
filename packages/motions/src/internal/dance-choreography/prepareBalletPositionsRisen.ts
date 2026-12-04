@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import { BALLET_POSITIONS_RELEVE } from "./BALLET_POSITIONS_RELEVE";
 
 /**

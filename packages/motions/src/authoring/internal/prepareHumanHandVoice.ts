@@ -40,21 +40,21 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../../internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { prepareFitHumanDigits } from "../../internal/body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
+import { readHumanDigitBones } from "../../internal/hand-kinematics/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHand } from "../AutoMovieMotionHumanHand";
 import { measureHumanHandVoice } from "./measureHumanHandVoice";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareHumanHandVoiceTiming } from "./prepareHumanHandVoiceTiming";
 import { prepareHumanVoiceStrum } from "./prepareHumanVoiceStrum";
 import { prepareInstrumentDigitFits } from "./prepareInstrumentDigitFits";
-import { prepareInstrumentStringContact } from "./prepareInstrumentStringContact";
+import { prepareInstrumentStringContact } from "../../internal/instrument-performance/prepareInstrumentStringContact";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(

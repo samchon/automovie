@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   appendFlamesArtifact,
-} from "../../../../../packages/engine/src/validation/internal/appendFlamesArtifact";
+} from "../../../../../packages/engine/src/internal/shot-artifacts/appendFlamesArtifact";
 
 /**
  * A flame resolves its own emitter, physical size and emission contract.

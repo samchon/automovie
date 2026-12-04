@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
-import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
+import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 
 /** Refine a bare hand's own-body point contact with its wrist free to turn. */
 export function prepareFitHumanLimbKeyContact(

@@ -11,14 +11,14 @@ import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import type { IHumanArmJointTrajectoryInput } from "../../../../../packages/motions/src/compose/internal/IHumanArmJointTrajectoryInput";
+import type { IHumanArmJointTrajectoryInput } from "../../../../../packages/motions/src/internal/arm-joint-tracks/IHumanArmJointTrajectoryInput";
 import {
   prepareHumanArmJointCarry,
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointCarry";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmJointCarry";
 import {
   prepareHumanArmJointTrajectory,
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectory";
-import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmJointTrajectoryCarrier";
+} from "../../../../../packages/motions/src/internal/arm-joint-tracks/prepareHumanArmJointTrajectory";
+import { prepareHumanArmJointTrajectoryCarrier } from "../../../../../packages/motions/src/internal/arm-joint-tracks/prepareHumanArmJointTrajectoryCarrier";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

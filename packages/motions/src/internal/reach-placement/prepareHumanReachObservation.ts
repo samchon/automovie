@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
 
 /** Bind the observed prop's entry geometry for the nominal reach. */
 export function prepareHumanReachObservation(

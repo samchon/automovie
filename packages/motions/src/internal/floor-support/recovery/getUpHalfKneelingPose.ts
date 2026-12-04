@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanLieDown,
 } from "@automovie/interface";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /*
  * The half-kneeling key with the given leading foot; the other knee bears.

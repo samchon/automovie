@@ -12,14 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import type { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
 import type { IWritingSteadyTool } from "./IWritingSteadyTool";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { requireHeldStrokeReach } from "../held-stroke/requireHeldStrokeReach";
 import { prepareWritingSteadyAim } from "./prepareWritingSteadyAim";
 

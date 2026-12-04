@@ -8,12 +8,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { BEND_LOWER_REACH } from "../../internal/arm-placement/BEND_LOWER_REACH";
 import { prepareAttemptHumanTouchStance } from "../../internal/touch-placement/prepareAttemptHumanTouchStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpPosture } from "./pickUpPosture";
-import { preparePickUpPostureShoulder } from "./preparePickUpPostureShoulder";
+import { preparePickUpPostureShoulder } from "../../internal/prop-handling/preparePickUpPostureShoulder";
 
 /*
  * The body a hand works from when its wrist must reach a set of stops, chosen

@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   unsupportedMaterialExtensions,
-} from "../../../../../packages/engine/src/validation/internal/unsupportedMaterialExtensions";
+} from "../../../../../packages/engine/src/internal/validation-shared/unsupportedMaterialExtensions";
 
 /**
  * An imported glTF material extension is claimed as parity only where

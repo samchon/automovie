@@ -10,15 +10,15 @@ import type {
   IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../internal/body-kinematics/humanPostureHeadingAngles";
 import {
   prepareAssembleSelectedHumanPosture,
-} from "../../posture/internal/prepareAssembleSelectedHumanPosture";
-import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
-import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
-import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
+} from "../../internal/body-kinematics/prepareAssembleSelectedHumanPosture";
+import type { IPreparedPostureLaid } from "../../internal/prepared-track-sampling/IPreparedPostureLaid";
+import { prepareMixPreparedJoint } from "../../internal/prepared-track-sampling/prepareMixPreparedJoint";
+import { prepareReadPreparedWeight } from "../../internal/prepared-track-sampling/prepareReadPreparedWeight";
 
 /*
  * Write a motion's root and joints on the posture read, each joint clamped and

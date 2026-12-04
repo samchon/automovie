@@ -17,8 +17,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHumanFloorRestHeight } from "../../internal/floor-support/prepareHumanFloorRestHeight";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 

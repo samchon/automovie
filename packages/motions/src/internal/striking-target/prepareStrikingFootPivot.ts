@@ -6,8 +6,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
 /** Prepare a foot pivot around its placed ball, keeping the ball fixed. */
 export function prepareStrikingFootPivot(

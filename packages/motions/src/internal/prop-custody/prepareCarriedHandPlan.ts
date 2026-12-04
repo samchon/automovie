@@ -16,8 +16,8 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

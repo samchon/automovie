@@ -24,7 +24,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { JUMP_ABSORB } from "../../internal/jump/JUMP_ABSORB";
 import { JUMP_RISE } from "../../internal/jump/JUMP_RISE";
-import { standEntry } from "../../compose/locomotion/standEntry";
+import { standEntry } from "../../internal/locomotion/standEntry";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { exerciseKeyMirror } from "../../internal/exercise-keys/exerciseKeyMirror";
 import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
@@ -39,7 +39,7 @@ import { prepareGymnasticsRollingWheel } from "../../internal/gymnastics-wheel/p
 import { readGymnasticsWheelContacts } from "../../internal/gymnastics-wheel/readGymnasticsWheelContacts";
 import { readGymnasticsWheelLaidHeight } from "../../internal/gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { handspringKeys } from "./handspringKeys";
-import { handspringLanding } from "./handspringLanding";
+import { handspringLanding } from "../../internal/gymnastics/handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
 import { salto } from "./salto";
 

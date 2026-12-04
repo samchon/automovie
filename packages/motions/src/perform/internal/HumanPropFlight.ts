@@ -27,17 +27,17 @@ import {
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
-import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
+import type { HumanPropLaunchRead } from "../../internal/prop-flight/HumanPropLaunchRead";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 import { HumanPropSweep } from "./HumanPropSweep";
-import type { IHumanPropFlightOwnership } from "./IHumanPropFlightOwnership";
-import { collectHumanGrips } from "./collectHumanGrips";
+import type { IHumanPropFlightOwnership } from "../../internal/prop-flight/IHumanPropFlightOwnership";
+import { collectHumanGrips } from "../../internal/prop-custody/collectHumanGrips";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
-import { placeHumanRebound } from "./placeHumanRebound";
-import { prepareLaunchPropProjectile } from "./prepareLaunchPropProjectile";
-import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
+import { placeHumanRebound } from "../../internal/human-performance-reading/placeHumanRebound";
+import { prepareLaunchPropProjectile } from "../../internal/prop-flight/prepareLaunchPropProjectile";
+import { prepareSelectHumanFlight } from "../../internal/prop-custody/prepareSelectHumanFlight";
 
 /*
  * Props that fly: every launch an action publishes

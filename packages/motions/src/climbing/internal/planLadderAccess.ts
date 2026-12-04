@@ -27,19 +27,19 @@ import type { ISupportContactPlaced } from "../../internal/support-contacts/ISup
 import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
 import type {
   ISupportTrajectoryStaged,
-} from "../../compose/locomotion/ISupportTrajectoryStaged";
-import { planSupport } from "../../compose/locomotion/planSupport";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+} from "../../internal/locomotion/ISupportTrajectoryStaged";
+import { planSupport } from "../../internal/support-contacts/planSupport";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import {
   supportContactPlacements,
 } from "../../internal/support-contacts/supportContactPlacements";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { HumanLadder } from "./HumanLadder";
-import type { ILadderAccessGrip } from "./ILadderAccessGrip";
+import type { ILadderAccessGrip } from "../../internal/climbing/ILadderAccessGrip";
 import { ladderAccessRails } from "./ladderAccessRails";
 import { ladderAccessSurface } from "./ladderAccessSurface";
 import { planLadderAccessBounds } from "./planLadderAccessBounds";

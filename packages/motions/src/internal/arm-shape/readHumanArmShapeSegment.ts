@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import { HUMAN_ARM_SURFACE_PROBE } from "../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import type { HumanArmPart } from "../../posture/internal/HumanArmPart";
+import type { HumanArmPart } from "../arm-trajectory/kinematics/HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*

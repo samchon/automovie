@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
+import { prepareHumanDrinkingArmRead } from "./drinking/prepareHumanDrinkingArmRead";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
 /*

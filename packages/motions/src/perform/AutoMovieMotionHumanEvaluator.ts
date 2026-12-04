@@ -11,19 +11,19 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
-import type { IPreparedPostureClosed } from "./internal/IPreparedPostureClosed";
-import type { IPreparedPostureLaid } from "./internal/IPreparedPostureLaid";
+import { motionHumanChannel } from "../internal/action-channels/motionHumanChannel";
+import type { IPreparedPostureClosed } from "../internal/prepared-track-sampling/IPreparedPostureClosed";
+import type { IPreparedPostureLaid } from "../internal/prepared-track-sampling/IPreparedPostureLaid";
 import { prepareClosePreparedPosture } from "./internal/prepareClosePreparedPosture";
-import { prepareLayPreparedAim } from "./internal/prepareLayPreparedAim";
-import { prepareLayPreparedCompression } from "./internal/prepareLayPreparedCompression";
-import { prepareLayPreparedLevel } from "./internal/prepareLayPreparedLevel";
-import { prepareLayPreparedLimb } from "./internal/prepareLayPreparedLimb";
+import { prepareLayPreparedAim } from "../internal/prepared-track-sampling/prepareLayPreparedAim";
+import { prepareLayPreparedCompression } from "../internal/prepared-track-sampling/prepareLayPreparedCompression";
+import { prepareLayPreparedLevel } from "../internal/prepared-track-sampling/prepareLayPreparedLevel";
+import { prepareLayPreparedLimb } from "../internal/prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareLayPreparedPosture } from "./internal/prepareLayPreparedPosture";
-import { prepareLayPreparedRoot } from "./internal/prepareLayPreparedRoot";
-import { preparePlantPreparedPosture } from "./internal/preparePlantPreparedPosture";
-import { prepareReadsPreparedTrack } from "./internal/prepareReadsPreparedTrack";
-import { prepareWritePreparedJoint } from "./internal/prepareWritePreparedJoint";
+import { prepareLayPreparedRoot } from "../internal/prepared-track-sampling/prepareLayPreparedRoot";
+import { preparePlantPreparedPosture } from "../internal/prepared-track-sampling/preparePlantPreparedPosture";
+import { prepareReadsPreparedTrack } from "../internal/prepared-track-sampling/prepareReadsPreparedTrack";
+import { prepareWritePreparedJoint } from "../internal/prepared-track-sampling/prepareWritePreparedJoint";
 
 /**
  * Reads prepared motions. It is the one place a motion is evaluated, so no

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
+import { motionHumanArmRetimed } from "../../internal/arm-motion-phrases/motionHumanArmRetimed";
 
 test("keeps knot shares when retiming and refuses a collapsed span", () => {
   const ROUNDING: number = 1e-12;

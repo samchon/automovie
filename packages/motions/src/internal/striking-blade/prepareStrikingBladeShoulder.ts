@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareStrikingAdvanceStance } from "../striking-travel/prepareStrikingAdvanceStance";
 import { readStrikingAdvanceTravel } from "../striking-travel/readStrikingAdvanceTravel";
 

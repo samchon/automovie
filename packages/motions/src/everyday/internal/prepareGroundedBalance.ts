@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { prepareHumanTrunkBalance } from "./prepareHumanTrunkBalance";
 
 /*

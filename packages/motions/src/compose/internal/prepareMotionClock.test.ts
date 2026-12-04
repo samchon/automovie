@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import type { IMotionIntervalPrepared } from "./IMotionIntervalPrepared";
+import type { IMotionIntervalPrepared } from "../../internal/phase-clock/IMotionIntervalPrepared";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { prepareMotionClock } from "./prepareMotionClock";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
 
 test("binds interval progress to the named instants? seconds", () => {
   const ROUNDING: number = 1e-12;

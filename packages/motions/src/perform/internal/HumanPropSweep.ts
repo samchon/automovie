@@ -41,9 +41,9 @@ import {
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
-import { collectHumanGrips } from "./collectHumanGrips";
-import { prepareHumanDisplaySpeed } from "./prepareHumanDisplaySpeed";
-import { prepareHumanProjectileWindow } from "./prepareHumanProjectileWindow";
+import { collectHumanGrips } from "../../internal/prop-custody/collectHumanGrips";
+import { prepareHumanDisplaySpeed } from "../../internal/human-performance-reading/display/prepareHumanDisplaySpeed";
+import { prepareHumanProjectileWindow } from "../../internal/prop-flight/prepareHumanProjectileWindow";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film

@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   HumanPerformanceSoftBudget,
-} from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoftBudget";
+} from "../../../../../packages/motions/src/internal/human-performance-reading/HumanPerformanceSoftBudget";
 import { softPanel } from "../../internal/softPanel";
 
 /**

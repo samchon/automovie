@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmPart } from "./HumanArmPart";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import type { HumanArmPart } from "../../internal/arm-trajectory/kinematics/HumanArmPart";
 import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import type { IHumanArmBase } from "./IHumanArmBase";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
 import type { IHumanArmSurfaceLiftReading } from "../../internal/arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../../internal/arm-trajectory/kinematics/humanArmSwingRadius";
 import type { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";

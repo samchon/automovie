@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
-import { WALK_STATION_SPACING } from "./WALK_STATION_SPACING";
+import { WALK_STATION_SPACING } from "../../internal/locomotion/WALK_STATION_SPACING";
 import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
 import { walkStationRests } from "./walkStationRests";
 

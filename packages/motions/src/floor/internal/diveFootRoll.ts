@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { dive } from "./dive";
 
 /*

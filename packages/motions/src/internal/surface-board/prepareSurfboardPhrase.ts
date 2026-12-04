@@ -32,7 +32,7 @@ import { SURFBOARD_PRONE_PITCH } from "./SURFBOARD_PRONE_PITCH";
 import { plantSurfaceBoardContact } from "./plantSurfaceBoardContact";
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareSurfboardPosture } from "./prepareSurfboardPosture";
 

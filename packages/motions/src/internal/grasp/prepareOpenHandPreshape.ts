@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPreshape,
 } from "@automovie/interface";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanGripAperture } from "./prepareHumanGripAperture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 
 /*

@@ -5,10 +5,10 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../body-kinematics/prepareAssembleHumanPosture";
 
 /*
  * The trunk an arm chain stands on: the posture's root and heading, and the

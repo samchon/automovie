@@ -25,19 +25,19 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { humanAuditModelSegments } from "../../internal/collider-audit/humanAuditModelSegments";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import {
   preparePlaceHumanHandSurface,
-} from "../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
 import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";

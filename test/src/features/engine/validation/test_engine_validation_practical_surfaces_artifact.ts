@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   appendPracticalSurfacesArtifact,
-} from "../../../../../packages/engine/src/validation/internal/appendPracticalSurfacesArtifact";
+} from "../../../../../packages/engine/src/internal/shot-artifacts/appendPracticalSurfacesArtifact";
 
 /**
  * An authored material cue must resolve to one model part on one placement.

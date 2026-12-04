@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
 } from "@automovie/interface";
-import { humanArmPlannedTogether } from "../../../compose/internal/humanArmPlannedTogether";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { prepareSitHandMeet } from "../../../everyday/internal/prepareSitHandMeet";
 import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { sitHandMeet } from "../../../everyday/internal/sitHandMeet";

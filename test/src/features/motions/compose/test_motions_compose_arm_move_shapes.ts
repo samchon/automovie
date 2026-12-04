@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanArmMoveMove } from "../../../../../packages/motions/src/compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmMoveMove } from "../../../../../packages/motions/src/internal/arm-motion-phrases/prepareHumanArmMoveMove";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

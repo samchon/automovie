@@ -26,9 +26,9 @@ import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { HUMAN_FOOT_SOCKETS } from "../../internal/foot-support/HUMAN_FOOT_SOCKETS";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 
 /** Carry an already flat-footed stance along the Engine's slip. */
 export function prepareStepSlip<Instant extends string>(

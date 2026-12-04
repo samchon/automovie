@@ -11,12 +11,12 @@ import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPath
 import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
 import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
-import { floorHumanKnotTiming } from "../../posture/internal/floorHumanKnotTiming";
-import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
+import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
 import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
 import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
-import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
+import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 import { timeHumanPath } from "../path-timing/timeHumanPath";
 

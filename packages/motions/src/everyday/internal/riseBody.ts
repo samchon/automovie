@@ -15,22 +15,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
+import type { TrajectoryHumanLegsSeeded } from "../../internal/rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
 import {
   prepareHumanArmChainContinued,
-} from "../../compose/internal/prepareHumanArmChainContinued";
+} from "../../internal/arm-trajectory/prepareHumanArmChainContinued";
 import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prepareHumanTrunkPosePelvisLimit";
-import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import { trajectoryHumanLegs } from "../../internal/limb-swivel/trajectoryHumanLegs";
 import type { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { easeHumanArms } from "./easeHumanArms";
-import type { prepareRiseFeet } from "./prepareRiseFeet";
+import type { prepareRiseFeet } from "../../internal/floor-support/recovery/prepareRiseFeet";
 import { prepareRisePalmRoll } from "./prepareRisePalmRoll";
 import { prepareRiseRested } from "./prepareRiseRested";
-import { prepareSeatedPalms } from "./prepareSeatedPalms";
+import { prepareSeatedPalms } from "../../internal/rider-placement/mount-transfers/prepareSeatedPalms";
 import type { prepareSeatedRoot } from "./prepareSeatedRoot";
 import { seated } from "./seated";
 import { seatedHands } from "./seatedHands";

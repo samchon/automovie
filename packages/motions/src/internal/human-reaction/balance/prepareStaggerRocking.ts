@@ -12,9 +12,9 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkPosePivot } from "../../../compose/internal/prepareHumanTrunkPosePivot";
-import { walkReachWeight } from "../../../compose/locomotion/walkReachWeight";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
+import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
+import { walkReachWeight } from "../../locomotion/walkReachWeight";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import type { StaggerFeet } from "./StaggerFeet";
 import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";

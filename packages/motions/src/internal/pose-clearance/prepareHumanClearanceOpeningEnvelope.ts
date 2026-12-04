@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import type { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareFitHumanPlants } from "../../posture/internal/prepareFitHumanPlants";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

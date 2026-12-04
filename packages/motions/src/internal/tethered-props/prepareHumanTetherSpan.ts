@@ -6,11 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { findHumanProp } from "../action-placement";
-import { humanTetherCatenary } from "../../perform/internal/humanTetherCatenary";
+import { humanTetherCatenary } from "./humanTetherCatenary";
 import {
   readDeclaredHumanTetherProp as declared,
-} from "../../perform/internal/readDeclaredHumanTetherProp";
-import { refuseHumanTether as refuse } from "../../perform/internal/refuseHumanTether";
+} from "./readDeclaredHumanTetherProp";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
 import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";

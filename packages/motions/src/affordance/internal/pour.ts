@@ -21,12 +21,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { pourLipTrajectory } from "./pourLipTrajectory";
+import { pourLipTrajectory } from "../../internal/action-preparation/pourLipTrajectory";
 
 /*
  * A stationary-base pour: the held source is brought with its lip above a

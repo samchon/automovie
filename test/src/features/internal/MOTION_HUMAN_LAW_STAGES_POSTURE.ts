@@ -27,7 +27,7 @@ import {
   AutoMovieMotionHumanTerrain,
 } from "@automovie/motions";
 
-import { rest } from "../../../../packages/motions/src/everyday/internal/rest";
+import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
 import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
 import { seated } from "../../../../packages/motions/src/everyday/internal/seated";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";

@@ -44,8 +44,8 @@ import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose"
 import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { STAND_SECONDS } from "../compose/locomotion/STAND_SECONDS";
-import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
+import { STAND_SECONDS } from "../internal/locomotion/STAND_SECONDS";
+import { STAND_SETTLE } from "../internal/locomotion/STAND_SETTLE";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { gesture as gesturing } from "../internal/human-gesture/gesture";
 import { sit as sitting } from "./internal/sit";

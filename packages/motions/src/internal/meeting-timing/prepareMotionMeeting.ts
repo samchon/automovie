@@ -12,10 +12,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import type { IAgreeMotionJointTimingRole } from "../authored-motion-timing/IAgreeMotionJointTimingRole";
 import { agreeMotionJointTiming } from "../authored-motion-timing/agreeMotionJointTiming";
-import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
+import { prepareHumanTargetFallback } from "../reference-frames/prepareHumanTargetFallback";
 
 /*
  * The meeting of a mutual action.

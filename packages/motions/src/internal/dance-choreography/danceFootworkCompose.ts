@@ -9,8 +9,8 @@ import type {
 
 import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
 import { prepareDanceFootworkFeet } from "./prepareDanceFootworkFeet";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 import { danceFootworkCarry } from "./danceFootworkCarry";
 

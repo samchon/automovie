@@ -18,21 +18,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactFace } from "../../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactInterval } from "../../../posture/internal/IHumanMaterialContactInterval";
-import type { IHumanMaterialContactSite } from "../../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactInterval } from "../../material-contact/timing/IHumanMaterialContactInterval";
+import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import { prepareCarryHumanPosture } from "../../../posture/internal/prepareCarryHumanPosture";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import {
   prepareHumanMaterialContact,
-} from "../../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactBody } from "../../../posture/internal/prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactFloorBones } from "../../../posture/internal/prepareHumanMaterialContactFloorBones";
-import { prepareHumanMaterialContactIntervals } from "../../../posture/internal/prepareHumanMaterialContactIntervals";
-import { prepareHumanMaterialContactWorld } from "../../../posture/internal/prepareHumanMaterialContactWorld";
-import { prepareHumanSampledTrajectory } from "../../../posture/internal/prepareHumanSampledTrajectory";
+} from "../../material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactBody } from "../../material-contact/geometry/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactFloorBones } from "../../material-contact/geometry/prepareHumanMaterialContactFloorBones";
+import { prepareHumanMaterialContactIntervals } from "../../material-contact/timing/prepareHumanMaterialContactIntervals";
+import { prepareHumanMaterialContactWorld } from "../../material-contact/geometry/prepareHumanMaterialContactWorld";
+import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 

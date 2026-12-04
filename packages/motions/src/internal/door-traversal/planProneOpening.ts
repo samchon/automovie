@@ -23,9 +23,9 @@ import {
 } from "../../internal/floor-support/readFloorEntryPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

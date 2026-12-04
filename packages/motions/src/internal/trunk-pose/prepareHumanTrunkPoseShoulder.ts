@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
+import { prepareAuthoredHumanTrunkPose } from "./prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*

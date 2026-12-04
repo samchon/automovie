@@ -19,8 +19,8 @@ import type {
   IAutoMovieMotionHumanTouchSite,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { isHumanTargetTrunk } from "../../compose/internal/isHumanTargetTrunk";
-import { prepareTouchRegionFrame } from "../../compose/internal/prepareTouchRegionFrame";
+import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
+import { prepareTouchRegionFrame } from "../touch-placement/prepareTouchRegionFrame";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

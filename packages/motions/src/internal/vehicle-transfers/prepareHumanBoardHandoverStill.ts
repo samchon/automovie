@@ -16,11 +16,11 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import {
   prepareHumanArmPlannedStands,
-} from "../../compose/internal/prepareHumanArmPlannedStands";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+} from "../arm-pose-planning/prepareHumanArmPlannedStands";
+import { humanAuditModelSegments } from "../collider-audit/humanAuditModelSegments";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

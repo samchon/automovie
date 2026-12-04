@@ -12,7 +12,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { createBareStrikingTool } from "../striking-held/createBareStrikingTool";

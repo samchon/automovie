@@ -14,9 +14,9 @@ import {
 import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameScope";
 import {
   humanPostureHeadingAngles,
-} from "../../posture/internal/humanPostureHeadingAngles";
+} from "../body-kinematics/humanPostureHeadingAngles";
 import { seated } from "../../everyday/internal/seated";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /** Read the root frame for the authored posture at an occupied site. */
 export function prepareHumanSlotFrame(

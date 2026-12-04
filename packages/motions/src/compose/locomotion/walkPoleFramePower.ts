@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareResolveHumanTrunk } from "../internal/prepareResolveHumanTrunk";
-import type { IWalkPoleFrameArm as IArm } from "./IWalkPoleFrameArm";
-import { walkPoleFrameArm as arm } from "./walkPoleFrameArm";
+import { prepareResolveHumanTrunk } from "../../internal/trunk-pose/prepareResolveHumanTrunk";
+import type { IWalkPoleFrameArm as IArm } from "../../internal/locomotion/IWalkPoleFrameArm";
+import { walkPoleFrameArm as arm } from "../../internal/locomotion/walkPoleFrameArm";
 
 /*
  * A body's power-grip angle before it holds anything: the angle between the

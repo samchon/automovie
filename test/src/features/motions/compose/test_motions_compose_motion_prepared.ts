@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import type { IMotionPreparedValue } from "../../../../../packages/motions/src/internal/phase-clock/IMotionPreparedValue";
-import { motionPrepared } from "../../../../../packages/motions/src/compose/internal/motionPrepared";
+import { motionPrepared } from "../../../../../packages/motions/src/internal/phase-clock/motionPrepared";
 import { throwsError } from "../../internal/throwsError";
 
 /**

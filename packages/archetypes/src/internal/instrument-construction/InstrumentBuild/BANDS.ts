@@ -1,4 +1,4 @@
-import { INSTRUMENT_BANDS } from "../../../music/constants/INSTRUMENT_BANDS";
+import { INSTRUMENT_BANDS } from "../INSTRUMENT_BANDS";
 
 /**
  * The recorded bands for each instrument.

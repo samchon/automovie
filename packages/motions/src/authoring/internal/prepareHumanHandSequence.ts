@@ -32,14 +32,14 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { HUMAN_DIGIT_NAMES } from "../../posture/internal/HUMAN_DIGIT_NAMES";
+import { HUMAN_DIGIT_NAMES } from "../../internal/hand-kinematics/HUMAN_DIGIT_NAMES";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
+import { prepareFitHumanDigits } from "../../internal/body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
+import { readHumanDigitBones } from "../../internal/hand-kinematics/readHumanDigitBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
-import { certifyHumanHandSequence } from "./certifyHumanHandSequence";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { certifyHumanHandSequence } from "../../internal/pose-clearance/certifyHumanHandSequence";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /** Fit digit goals at their own key postures (Handrix §5.2.1) and publish joint curves. */

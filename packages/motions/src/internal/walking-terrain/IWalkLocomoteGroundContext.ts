@@ -8,7 +8,7 @@ import type {
 import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
 import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
-import { walkSwing } from "../../compose/locomotion/walkSwing";
+import { walkSwing } from "../walk-foot-contacts/walkSwing";
 
 /*
  * A stepping gait's pelvis settled against its stances: every swing's flight

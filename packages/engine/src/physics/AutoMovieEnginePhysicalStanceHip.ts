@@ -14,7 +14,7 @@ import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance
 import { AutoMovieEnginePhysicalRotationVector } from "./AutoMovieEnginePhysicalRotationVector";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
  * The stance's hip strategy (`AutoMovieEnginePhysicalStanceBalance`): the

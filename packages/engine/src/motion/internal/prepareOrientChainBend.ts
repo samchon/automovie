@@ -7,7 +7,7 @@ import type {
 
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import type { prepareChainFit } from "./prepareChainFit";
-import { prepareSeedChainTwist } from "./prepareSeedChainTwist";
+import { prepareSeedChainTwist } from "../../internal/motion-chain/prepareSeedChainTwist";
 
 /*
  * A reader that finishes a bend-plane fit: orient its effector and give its seed the mid

@@ -7,9 +7,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareLiftedStrikingLegGoals } from "../striking-legs/prepareLiftedStrikingLegGoals";
 import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
 

@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
-import { collectHumanGrips } from "../../perform/internal/collectHumanGrips";
+import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import {
   uniqueHumanPerformanceSoftHands as hands,
-} from "../../perform/internal/uniqueHumanPerformanceSoftHands";
+} from "../human-performance-reading/uniqueHumanPerformanceSoftHands";
 import { prepareHumanSoftGripLoad } from "./prepareHumanSoftGripLoad";
 import { readHumanSoftHeldAnchors } from "./readHumanSoftHeldAnchors";
 

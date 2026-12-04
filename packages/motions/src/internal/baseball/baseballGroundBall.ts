@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
 import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { prepareHumanTrunkPoseFooting } from "../trunk-pose/prepareHumanTrunkPoseFooting";
 import { prepareHumanTrunkPosePlanted } from "../trunk-pose/prepareHumanTrunkPosePlanted";

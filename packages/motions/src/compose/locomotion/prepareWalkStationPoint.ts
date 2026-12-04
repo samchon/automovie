@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanFormation } from "../../ensemble/internal/HumanFormation";
-import type { IWalkStationWalkStationPointDress } from "./IWalkStationWalkStationPointDress";
-import { WALK_STATION_DRESS_FREQUENCY } from "./WALK_STATION_DRESS_FREQUENCY";
+import type { IWalkStationWalkStationPointDress } from "../../internal/locomotion/IWalkStationWalkStationPointDress";
+import { WALK_STATION_DRESS_FREQUENCY } from "../../internal/locomotion/WALK_STATION_DRESS_FREQUENCY";
 import { walkStationRests } from "./walkStationRests";
 
 /*

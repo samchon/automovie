@@ -1,7 +1,7 @@
 import { AutoMovieEnginePlanarRegion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
 
-import { measureHumanThreadOpening } from "../../authoring/internal/measureHumanThreadOpening";
+import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 

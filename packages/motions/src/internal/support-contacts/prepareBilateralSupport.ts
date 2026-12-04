@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 

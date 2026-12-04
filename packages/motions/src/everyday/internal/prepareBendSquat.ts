@@ -22,17 +22,17 @@ import { BEND_LOWER_ANKLE } from "../../internal/bend-lowering/BEND_LOWER_ANKLE"
 import { BEND_LOWER_HEEL } from "../../internal/bend-lowering/BEND_LOWER_HEEL";
 import { BEND_LOWER_KNEE } from "../../internal/bend-lowering/BEND_LOWER_KNEE";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "../../internal/body-kinematics/prepareFitHumanPosture";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { braceOnThigh } from "./braceOnThigh";

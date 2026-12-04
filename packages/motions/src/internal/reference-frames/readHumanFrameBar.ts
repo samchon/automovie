@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { squareHumanFrameVector } from "../../authoring/internal/squareHumanFrameVector";
 

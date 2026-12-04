@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
+import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
 import { HumanMountedFrame, type IHumanMountedFrameReader } from "./HumanMountedFrame";
 import { humanRomanStanceSpan } from "./humanRomanStance";
 import { prepareHumanRomanStance } from "./prepareHumanRomanStance";

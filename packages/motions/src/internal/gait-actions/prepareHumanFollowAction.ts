@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { prepareHumanApproachAction } from "./prepareHumanApproachAction";
-import { HUMAN_GAIT_FOLLOW } from "../../compose/locomotion/HUMAN_GAIT_FOLLOW";
+import { HUMAN_GAIT_FOLLOW } from "../locomotion/HUMAN_GAIT_FOLLOW";
 import { withHumanGaitPreset } from "./withHumanGaitPreset";
 
 /** Approach from behind while matching the moving target's pace. */

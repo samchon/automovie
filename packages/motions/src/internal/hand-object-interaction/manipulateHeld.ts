@@ -29,13 +29,13 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
-import { readHumanDigitBones } from "../../posture/internal/readHumanDigitBones";
+import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
+import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
 /*

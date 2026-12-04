@@ -1,4 +1,4 @@
-import { WALK_REACH_TWIST } from "../../../compose/locomotion/WALK_REACH_TWIST";
+import { WALK_REACH_TWIST } from "../../locomotion/WALK_REACH_TWIST";
 
 /*
  * A handler's feet turning on the spot to follow a moving bearing: pivot steps,

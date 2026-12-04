@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
-import { HANDGUN_BANDS } from "../../weapons/constants/HANDGUN_BANDS";
-import { HANDGUN_MODELS } from "../../weapons/constants/HANDGUN_MODELS";
+import { HANDGUN_BANDS } from "../firearm-geometry/HANDGUN_BANDS";
+import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";
 
 /*
  * The recipe values AutoMovieArchetypeHandgun publishes. Its builders read them here, so

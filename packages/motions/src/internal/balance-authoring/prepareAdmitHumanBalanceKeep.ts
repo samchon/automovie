@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { HUMAN_BALANCE_RANGE } from "../../compose/internal/HUMAN_BALANCE_RANGE";
+import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePlacedHumanBalanceCentre } from "./preparePlacedHumanBalanceCentre";
 

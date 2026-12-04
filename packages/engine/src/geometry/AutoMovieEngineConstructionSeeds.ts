@@ -13,7 +13,7 @@ import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionV
 import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidFoot } from "./AutoMovieEngineSolidFoot";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { readConstructionSeed } from "./internal/readConstructionSeed";
+import { readConstructionSeed } from "../internal/solid-construction/readConstructionSeed";
 
 /**
  * A join's seed record as the trace's seed

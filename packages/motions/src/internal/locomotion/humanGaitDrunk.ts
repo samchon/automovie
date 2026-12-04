@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanGait,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { WALK_YIELDS } from "./WALK_YIELDS";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkCuts } from "./walkCuts";
+import { walkWalking } from "./walkWalking";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
 import { HUMAN_GAIT_DRUNK } from "./HUMAN_GAIT_DRUNK";
 

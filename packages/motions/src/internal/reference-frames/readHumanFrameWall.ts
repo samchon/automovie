@@ -16,15 +16,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
+import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import type {
   IHumanPreparedMaterialContactSite,
-} from "../../posture/internal/IHumanPreparedMaterialContactSite";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+} from "../material-contact/site/IHumanPreparedMaterialContactSite";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import {
   prepareHumanMaterialContact,
-} from "../../posture/internal/prepareHumanMaterialContact";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+} from "../material-contact/site/prepareHumanMaterialContact";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 

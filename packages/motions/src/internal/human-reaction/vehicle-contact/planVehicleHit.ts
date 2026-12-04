@@ -22,9 +22,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
-import { createHumanPostureRotation } from "../../../posture/internal/createHumanPostureRotation";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
+import { createHumanPostureRotation } from "../../body-kinematics/createHumanPostureRotation";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareStuntFallOffset } from "../fall/stunt-fall-pose/prepareStuntFallOffset";

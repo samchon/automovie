@@ -13,14 +13,14 @@ import {
 } from "../../law/AutoMovieMotionHumanRefusal";
 import type {
   IHumanFootOffsetBody,
-} from "../../posture/internal/IHumanFootOffsetBody";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+} from "../foot-support/IHumanFootOffsetBody";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
+} from "../dance-choreography/prepareHumanFootPoint";
 import {
   prepareHumanFrameLocal,
-} from "../../posture/internal/prepareHumanFrameLocal";
+} from "../reference-frames/prepareHumanFrameLocal";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { humanTimingSeconds } from "./humanTimingSeconds";
 import type { StaggerPendulum } from "./StaggerPendulum";
 import { projectStaggerVectorToFloor } from "./stagger-pendulum/projectStaggerVectorToFloor";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionClock } from "../phase-clock/motionClock";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { SPRINT_START_CROUCH_SECONDS } from "./SPRINT_START_CROUCH_SECONDS";
 

@@ -20,7 +20,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { rest } from "../../../../../packages/motions/src/everyday/internal/rest";
+import { rest } from "../../../../../packages/motions/src/internal/rest-placement/rest";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

@@ -19,9 +19,9 @@ import type {
 
 import { planJump } from "../../internal/jump/planJump";
 import { stepOver } from "../../everyday/internal/stepOver";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { humanFrameTurn } from "../../internal/reference-frames/humanFrameTurn";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { crossingSurface } from "./crossingSurface";
 import { prepareCrossingClearance } from "./prepareCrossingClearance";

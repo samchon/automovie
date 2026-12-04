@@ -2,10 +2,10 @@ import { AutoMovieEngineAir, AutoMovieEngineGravity, AutoMovieEngineQuaternion, 
 import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareJumpLanding } from "./prepareJumpLanding";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { ISeatedLeap } from "./ISeatedLeap";
 import type { ISeatedLeapCarry } from "./ISeatedLeapCarry";
 

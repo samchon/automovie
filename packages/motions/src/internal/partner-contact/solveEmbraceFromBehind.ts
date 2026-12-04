@@ -16,7 +16,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import { createHumanSequentialConvexProblem } from "../sequential-convex/createHumanSequentialConvexProblem";
 import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";

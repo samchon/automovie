@@ -1,10 +1,10 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
-import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandRoot } from "../locomotion/prepareStandRoot";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 
 /*

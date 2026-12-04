@@ -7,7 +7,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import { prepareHumanArmTrajectoryDetour } from "../clearance/prepareHumanArmTrajectoryDetour";
 import { HUMAN_ARM_DETOUR_REGION } from "../clearance/HUMAN_ARM_DETOUR_REGION";
@@ -20,14 +20,14 @@ import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTraje
 import type {
   IHumanArmTrajectoryLayTransport,
 } from "../kinematics/IHumanArmTrajectoryLayTransport";
-import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryLay } from "../kinematics/prepareHumanArmTrajectoryLay";
 import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import {
   prepareReadHumanArmTravelStep,
-} from "../../../posture/internal/prepareReadHumanArmTravelStep";
+} from "../prepareReadHumanArmTravelStep";
 import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
 import type { IHumanArmTrajectoryHeldWaypoints } from "./IHumanArmTrajectoryHeldWaypoints";
 import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";

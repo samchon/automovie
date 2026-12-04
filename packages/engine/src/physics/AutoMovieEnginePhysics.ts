@@ -133,13 +133,13 @@ import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import {
   type IAutoMovieEnginePhysicalBinding,
 } from "./IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactPoseReference } from "./internal/IPhysicalContactPoseReference";
-import type { IPhysicalContactTargetSeed } from "./internal/IPhysicalContactTargetSeed";
+import type { IPhysicalContactPoseReference } from "../internal/physical-contact-targets/IPhysicalContactPoseReference";
+import type { IPhysicalContactTargetSeed } from "../internal/physical-contact-targets/IPhysicalContactTargetSeed";
 import { physicalBoxEdges } from "../internal/physical-shape/pair/physicalBoxEdges";
-import { contactReceiptFault } from "./internal/contactReceiptFault";
-import { hasPhysicalHandoff } from "./internal/hasPhysicalHandoff";
-import { isPhysicalActuatorChain } from "./internal/isPhysicalActuatorChain";
-import { physicalSegmentIndex } from "./internal/physicalSegmentIndex";
+import { contactReceiptFault } from "../internal/physical-simulation/contactReceiptFault";
+import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalHandoff";
+import { isPhysicalActuatorChain } from "../internal/physical-contact-targets/isPhysicalActuatorChain";
+import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 import { preparePhysicalShapeBounds as bindShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
 import { preparePhysicalShapeBoundsFromFrame as bindShapeBoundsFromFrame } from "../internal/physical-bounds/preparePhysicalShapeBoundsFromFrame";
 import { preparePhysicalShapeBoundsLowest as bindShapeBoundsLowest } from "../internal/physical-bounds/preparePhysicalShapeBoundsLowest";
@@ -160,14 +160,14 @@ import type { IPhysicalShapePenetration } from "../internal/physical-shape/penet
 import { preparePhysicalShapeNearestQuery } from "../internal/physical-shape/query/preparePhysicalShapeNearestQuery";
 import { preparePhysicalShapeDistanceRead } from "../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 import { prepareFiniteFaceDistance as bindFiniteFaceDistance } from "../internal/physical-shape/query/prepareFiniteFaceDistance";
-import { physicalSupportIdentity as supportIdentity } from "./internal/physicalSupportIdentity";
-import { prepareFitPhysicalCoupledTargetGroup } from "./internal/prepareFitPhysicalCoupledTargetGroup";
-import { prepareInitialPhysicalContactTargets } from "./internal/prepareInitialPhysicalContactTargets";
-import { preparePhysicalContactBindingAdmission } from "./internal/preparePhysicalContactBindingAdmission";
-import { preparePhysicalContactBindingRows } from "./internal/preparePhysicalContactBindingRows";
-import { preparePhysicalContactTargetBones } from "./internal/preparePhysicalContactTargetBones";
+import { physicalSupportIdentity as supportIdentity } from "../internal/physical-balance/physicalSupportIdentity";
+import { prepareFitPhysicalCoupledTargetGroup } from "../internal/physical-contact-tracking/prepareFitPhysicalCoupledTargetGroup";
+import { prepareInitialPhysicalContactTargets } from "../internal/physical-contact-targets/prepareInitialPhysicalContactTargets";
+import { preparePhysicalContactBindingAdmission } from "../internal/physical-contact-targets/preparePhysicalContactBindingAdmission";
+import { preparePhysicalContactBindingRows } from "../internal/physical-contact-targets/preparePhysicalContactBindingRows";
+import { preparePhysicalContactTargetBones } from "../internal/physical-contact-targets/preparePhysicalContactTargetBones";
 import { preparePhysicalContactTargetRows } from "./internal/preparePhysicalContactTargetRows";
-import { preparePhysicalFloorChainFit } from "./internal/preparePhysicalFloorChainFit";
+import { preparePhysicalFloorChainFit } from "../internal/physical-balance/preparePhysicalFloorChainFit";
 import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryMinimumY } from "../internal/physical-geometry/preparePhysicalGeometryMinimumY";
 import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
@@ -175,17 +175,17 @@ import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSuppo
 import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
 import { placePhysicalShapeSupportFrame } from "../internal/physical-shape/support/placePhysicalShapeSupportFrame";
 import { preparePlaceShapeSupport } from "../internal/physical-shape/support/preparePlaceShapeSupport";
-import type { prepareReadPhysicalScene } from "./internal/prepareReadPhysicalScene";
+import type { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
 import { prepareReadShapeSupport } from "../internal/physical-shape/support/prepareReadShapeSupport";
-import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalChainTarget";
-import { prepareSolvePhysicalTargetForest } from "./internal/prepareSolvePhysicalTargetForest";
+import { prepareSeedPhysicalChainTarget } from "../internal/physical-simulation/prepareSeedPhysicalChainTarget";
+import { prepareSolvePhysicalTargetForest } from "../internal/physical-contact-tracking/prepareSolvePhysicalTargetForest";
 import type { IPhysicalContactTrackingBody } from "../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
 import type { prepareTrackPhysicalCoupledTargets } from "../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
-import { segmentBoxBound } from "./internal/segmentBoxBound";
+import { segmentBoxBound } from "../internal/physical-geometry/segmentBoxBound";
 import { prepareSolveHullSegment } from "../internal/convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../internal/convex-hull/physical-hull/readPhysicalShapeHull";
-import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
-import { tagPhysicalPointReference } from "./internal/tagPhysicalPointReference";
+import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
+import { tagPhysicalPointReference } from "../internal/physical-point-bounds/tagPhysicalPointReference";
 
 /** Neutral contact, mass and support geometry operations. */
 export namespace AutoMovieEnginePhysics {

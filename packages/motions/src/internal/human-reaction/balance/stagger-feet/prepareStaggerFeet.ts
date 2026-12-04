@@ -7,15 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
-import type { IWalkReachGround } from "../../../../compose/locomotion/IWalkReachGround";
+import type { IWalkReachGround } from "../../../walking-terrain/IWalkReachGround";
 import { prepareWalkFootSwing } from "../../../walk-foot-contacts/prepareWalkFootSwing";
-import { prepareWalkReachGround } from "../../../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachGround } from "../../../walking-terrain/prepareWalkReachGround";
 import {
   prepareWalkReachHeldTilt,
-} from "../../../../compose/locomotion/prepareWalkReachHeldTilt";
-import { prepareWalkReachPelvis } from "../../../../compose/locomotion/prepareWalkReachPelvis";
-import { walkReachPrepareSwing } from "../../../../compose/locomotion/walkReachPrepareSwing";
-import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
+} from "../../../locomotion/prepareWalkReachHeldTilt";
+import { prepareWalkReachPelvis } from "../../../walking-terrain/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../../locomotion/walkReachPrepareSwing";
+import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import type { IStaggerDorsalFoot } from "../IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "../IStaggerDorsalPlant";

@@ -18,9 +18,9 @@ import {
 } from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { HumanFootOutline } from "../../posture/internal/HumanFootOutline";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { HumanFootOutline } from "../foot-support/HumanFootOutline";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { HumanHand } from "../../posture/internal/HumanHand";
 
 /**

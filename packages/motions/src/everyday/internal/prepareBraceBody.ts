@@ -8,20 +8,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
-import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../internal/arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../../internal/balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import { prepareHumanHandFingers } from "../../internal/hand-kinematics/prepareHumanHandFingers";
+import { prepareHumanPostureCorrection } from "../../internal/walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import {
   prepareRangeSteppingFoot,
-} from "../../compose/locomotion/prepareRangeSteppingFoot";
+} from "../../internal/locomotion/prepareRangeSteppingFoot";
 import {
   prepareRangeSteppingFootPitch,
-} from "../../compose/locomotion/prepareRangeSteppingFootPitch";
-import { walkLegDorsal } from "../../compose/locomotion/walkLegDorsal";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+} from "../../internal/locomotion/prepareRangeSteppingFootPitch";
+import { walkLegDorsal } from "../../internal/locomotion/walkLegDorsal";
+import { prepareHumanSampledTrajectory } from "../../internal/posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import type { braceBody } from "./braceBody";
 
 /*

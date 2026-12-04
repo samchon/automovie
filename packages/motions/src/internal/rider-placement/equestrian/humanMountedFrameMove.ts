@@ -4,9 +4,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareCarryHumanPosture } from "../../../posture/internal/prepareCarryHumanPosture";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 
 /*
  * A posture re-expressed from one frame to another: its world points and

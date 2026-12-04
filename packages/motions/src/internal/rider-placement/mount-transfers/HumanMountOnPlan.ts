@@ -23,22 +23,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../../../compose/internal/TrajectoryHumanLegsSeeded";
+import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import { motionManner } from "../../../compose/internal/motionManner";
-import { prepareHumanTrunkPosePelvisPitch } from "../../../compose/internal/prepareHumanTrunkPosePelvisPitch";
-import { trajectoryHumanLegs } from "../../../compose/internal/trajectoryHumanLegs";
+import { prepareHumanTrunkPosePelvisPitch } from "../../trunk-posture/prepareHumanTrunkPosePelvisPitch";
+import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
-import { prepareSeatedPalms } from "../../../everyday/internal/prepareSeatedPalms";
+import { prepareSeatedPalms } from "./prepareSeatedPalms";
 import { seated } from "../../../everyday/internal/seated";
 import { sitCarried } from "../../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
-import { prepareHumanFrameLocal } from "../../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareHipJoints } from "../equestrian/prepareHipJoints";
+import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import {
   HUMAN_MOUNT_HOP,

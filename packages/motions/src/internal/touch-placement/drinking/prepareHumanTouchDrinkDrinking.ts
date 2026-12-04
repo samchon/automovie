@@ -17,7 +17,7 @@ import type {
 
 import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
 import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
-import type { IHumanDrinkingPool } from "../../../compose/internal/IHumanDrinkingPool";
+import type { IHumanDrinkingPool } from "./IHumanDrinkingPool";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
 import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";

@@ -8,7 +8,7 @@ import type {
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import type { IPreparedGymnasticsFrame } from "../../sport/internal/IPreparedGymnasticsFrame";
+import type { IPreparedGymnasticsFrame } from "../gymnastics-support/IPreparedGymnasticsFrame";
 import type { prepareGymnasticsFrame } from "../../sport/internal/prepareGymnasticsFrame";
 
 /** Prepare the arched and piked body on its ballistic centre trajectory. */

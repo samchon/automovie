@@ -20,22 +20,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
-import { WALK_LEG_PLANTAR } from "../../compose/locomotion/WALK_LEG_PLANTAR";
+import { WALK_LEG_ANKLE } from "../../internal/locomotion/WALK_LEG_ANKLE";
+import { WALK_LEG_PLANTAR } from "../../internal/locomotion/WALK_LEG_PLANTAR";
 import {
   prepareWalkLegAnkleRange,
-} from "../../compose/locomotion/prepareWalkLegAnkleRange";
-import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
+} from "../../internal/locomotion/prepareWalkLegAnkleRange";
+import { prepareWalkLegLean } from "../../internal/locomotion/prepareWalkLegLean";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootHeadingPitch } from "../../posture/internal/humanFootHeadingPitch";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { humanFootHeadingPitch } from "../../internal/foot-support/humanFootHeadingPitch";
+import { humanFootPitch } from "../../internal/foot-support/humanFootPitch";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootRotation } from "../../internal/foot-support/prepareHumanFootRotation";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { stepOverPath } from "./stepOverPath";
 

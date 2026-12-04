@@ -17,24 +17,24 @@ import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
 import type {
   IWalkLegCapsulesCapsule,
-} from "../../../compose/locomotion/IWalkLegCapsulesCapsule";
+} from "../../locomotion/IWalkLegCapsulesCapsule";
 import type {
   IWalkLegCapsulesPrepared,
-} from "../../../compose/locomotion/IWalkLegCapsulesPrepared";
-import type { IWalkReachGround } from "../../../compose/locomotion/IWalkReachGround";
-import { WALK_REACH_EXTENSION } from "../../../compose/locomotion/WALK_REACH_EXTENSION";
+} from "../../locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
+import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
 import { prepareWalkLegCapsules } from "../../../compose/locomotion/prepareWalkLegCapsules";
 import {
   prepareWalkLegClearanceExcess,
-} from "../../../compose/locomotion/prepareWalkLegClearanceExcess";
-import { prepareWalkLegTrailing } from "../../../compose/locomotion/prepareWalkLegTrailing";
-import { prepareWalkReachGround } from "../../../compose/locomotion/prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "../../../compose/locomotion/prepareWalkReachPelvis";
-import { walkReachPrepareSwing } from "../../../compose/locomotion/walkReachPrepareSwing";
-import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareFitHumanLegSwivel } from "../../../posture/internal/prepareFitHumanLegSwivel";
-import { preparePlaceHumanLeg } from "../../../posture/internal/preparePlaceHumanLeg";
+} from "../../locomotion/prepareWalkLegClearanceExcess";
+import { prepareWalkLegTrailing } from "../../locomotion/prepareWalkLegTrailing";
+import { prepareWalkReachGround } from "../../walking-terrain/prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "../../walking-terrain/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../locomotion/walkReachPrepareSwing";
+import { humanFootHeading } from "../../foot-support/humanFootHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareFitHumanLegSwivel } from "../../limb-swivel/prepareFitHumanLegSwivel";
+import { preparePlaceHumanLeg } from "../../limb-chain-placement/preparePlaceHumanLeg";
 import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";

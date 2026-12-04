@@ -99,8 +99,8 @@ import { AutoMovieEngineProductionValidation } from "../validation/AutoMovieEngi
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { appendGraphCycles } from "../validation/internal/appendGraphCycles";
-import { collectDeclaredIds } from "../validation/internal/collectDeclaredIds";
+import { appendGraphCycles } from "../internal/validation-shared/appendGraphCycles";
+import { collectDeclaredIds } from "../internal/validation-shared/collectDeclaredIds";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
 import { AutoMovieEngineBuiltEnvironmentWorkflow } from "./AutoMovieEngineBuiltEnvironmentWorkflow";
 import { AutoMovieEngineFullTurnEpsilon } from "./AutoMovieEngineFullTurnEpsilon";

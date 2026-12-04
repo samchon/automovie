@@ -14,13 +14,13 @@ import type {
 
 import type {
   IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+} from "./IHumanPosturePreparationPlaced";
 import {
   createHumanPostureRotation,
-} from "../../posture/internal/createHumanPostureRotation";
+} from "../body-kinematics/createHumanPostureRotation";
 import {
   prepareHumanPosturePreparationTurned,
-} from "../../posture/internal/prepareHumanPosturePreparationTurned";
+} from "../body-kinematics/prepareHumanPosturePreparationTurned";
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
 import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
 

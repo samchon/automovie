@@ -15,7 +15,7 @@ import type {
 
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
+import type { IHumanGraspFrame } from "../../internal/grasp/IHumanGraspFrame";
 import { prepareHumanGraspHand } from "./prepareHumanGraspHand";
 
 /*

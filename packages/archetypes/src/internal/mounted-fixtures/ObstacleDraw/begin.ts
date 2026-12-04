@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuild
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMaterial } from "../../../core/AutoMovieArchetypeMaterial";
 import type { AutoMovieArchetypeObstacle } from "../../../architecture/AutoMovieArchetypeObstacle";
-import { OBSTACLE_BANDS } from "../../../architecture/constants/OBSTACLE_BANDS";
-import { TIE_SIZES } from "../../../architecture/constants/TIE_SIZES";
+import { OBSTACLE_BANDS } from "../../outdoor-structures/OBSTACLE_BANDS";
+import { TIE_SIZES } from "../../track-construction/TIE_SIZES";
 import { obstacle } from "../FixtureDraw";
 
 import type { IObstacle } from "./IObstacle";

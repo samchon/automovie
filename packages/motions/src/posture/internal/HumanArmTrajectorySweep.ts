@@ -34,7 +34,7 @@ import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory
 import type { IHumanArmTrajectoryLinksStep } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksStep";
 import { castHumanArmLink } from "../../internal/arm-trajectory/solver/castHumanArmLink";
 import { emptyHumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/emptyHumanArmTrajectoryBox";
-import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryBoxGap } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
 import { includeHumanArmTrajectoryBall } from "../../internal/arm-trajectory/clearance/includeHumanArmTrajectoryBall";
 import { prepareHumanArmLinkShapes } from "../../internal/arm-trajectory/clearance/prepareHumanArmLinkShapes";
@@ -44,7 +44,7 @@ import {
 } from "../../internal/arm-trajectory/clearance/prepareHumanArmTrajectoryBoxCandidates";
 import { prepareHumanArmTrajectoryDeepestStep } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryDeepestStep";
 import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
-import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
+import { prepareHumanLinkCertificateCertify } from "../../internal/limb-chain-placement/prepareHumanLinkCertificateCertify";
 
 /*
  * The arm's collider probes swept between two read waypoints of its trajectory

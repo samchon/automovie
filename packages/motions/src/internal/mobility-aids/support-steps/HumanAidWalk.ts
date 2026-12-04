@@ -18,9 +18,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { planSupport } from "../../../compose/locomotion/planSupport";
+import { planSupport } from "../../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../../support-contacts/prepareSupportContactOnFloors";
-import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/HumanMountRider";
 import {

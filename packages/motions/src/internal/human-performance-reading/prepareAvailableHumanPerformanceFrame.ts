@@ -5,8 +5,8 @@ import type {
 import {
   prepareAvailableHumanReadTime,
 } from "../frame-composition/prepareAvailableHumanReadTime";
-import type { IHumanFrame } from "../../perform/internal/IHumanFrame";
-import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
+import type { IHumanFrame } from "./IHumanFrame";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 

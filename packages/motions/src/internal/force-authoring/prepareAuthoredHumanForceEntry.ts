@@ -11,7 +11,7 @@ import { prepareHumanForceExchangeEntry } from "../force-exchange/prepareHumanFo
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * A throw's entry (tsukuri): the thrower's body moves so its fulcrum region

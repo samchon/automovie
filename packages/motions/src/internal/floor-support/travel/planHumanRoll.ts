@@ -16,10 +16,10 @@ import {
 import { HUMAN_BONES_FEET } from "../../body-kinematics/HUMAN_BONES_FEET";
 import {
   prepareHumanFramePoint,
-} from "../../../posture/internal/prepareHumanFramePoint";
+} from "../../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanShapeBlend,
-} from "../../../posture/internal/prepareHumanShapeBlend";
+} from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,

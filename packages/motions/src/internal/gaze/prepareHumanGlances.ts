@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { planGlances } from "../../authoring/internal/planGlances";
+import { planGlances } from "./planGlances";
 
 /** Check each turn's start when planning its gaze layers. */
 export function prepareHumanGlances(

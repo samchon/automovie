@@ -8,15 +8,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
-import { prepareHumanArmJointCarry } from "../../compose/internal/prepareHumanArmJointCarry";
+import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { gestureHands } from "../../everyday/internal/gestureHands";
 import { gestureJoints } from "../../everyday/internal/gestureJoints";
 import { prepareGestureCurl } from "./prepareGestureCurl";
-import { prepareHandGoals } from "../../everyday/internal/prepareHandGoals";
+import { prepareHandGoals } from "../arm-targeting/prepareHandGoals";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
 

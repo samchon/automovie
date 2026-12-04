@@ -1,5 +1,5 @@
 import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
-import { humanArmTrajectoryBoxGap } from "../../../posture/internal/humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
 import {
   isHumanArmTrajectoryBoxSeparated as separated,
 } from "./isHumanArmTrajectoryBoxSeparated";

@@ -12,10 +12,10 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareHumanPerformanceProp,
 } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceProp";
-import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/perform/internal/prepareHumanPerformanceRest";
-import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/posture/internal/IHumanMaterialContactSite";
-import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/posture/internal/prepareHumanMaterialContactStill";
+import { prepareHumanPerformanceRest } from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceRest";
+import type { IHumanMaterialContactFace } from "../../../../../packages/motions/src/internal/material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../../../../packages/motions/src/internal/material-contact/geometry/IHumanMaterialContactSite";
+import { prepareHumanMaterialContactStill } from "../../../../../packages/motions/src/internal/material-contact/site/prepareHumanMaterialContactStill";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
 /**

@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanHandFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import type { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
 import { motionHumanBody } from "../internal/motionHumanBody";
 import { nclose } from "../internal/nclose";
 import { vclose } from "../internal/vclose";

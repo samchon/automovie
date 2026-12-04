@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
-import { humanCustodyDemands } from "../../compose/internal/humanCustodyDemands";
+import { humanCustodyDemands } from "../prop-custody/humanCustodyDemands";
 import { admitPutDown } from "./admitPutDown";
 
 /*

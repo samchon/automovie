@@ -2,12 +2,12 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { isHumanArmMirrorLeftFirst } from "../solver/isHumanArmMirrorLeftFirst";
-import { mirrorHumanArmRefusal } from "../../../posture/internal/mirrorHumanArmRefusal";
+import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
 import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../posture/internal/prepareHumanArmTrajectoryContext";
-import { readHumanArmFrameGrid } from "../../../posture/internal/readHumanArmFrameGrid";
+import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
 import type { IReadHumanArmTrajectoryStretch } from "./IReadHumanArmTrajectoryStretch";
 import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";

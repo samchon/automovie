@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePose,
 } from "@automovie/interface";
-import { prepareHumanJointRom } from "../../posture/internal/prepareHumanJointRom";
+import { prepareHumanJointRom } from "../body-kinematics/prepareHumanJointRom";
 import { prepareSolveHumanArmClearing } from "../../internal/arm-clearance/prepareSolveHumanArmClearing";
 import type { IArmBones } from "./IArmBones";
 import { armBones } from "./armBones";

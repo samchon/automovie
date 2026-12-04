@@ -11,13 +11,13 @@ import type {
 import { HumanHand } from "./HumanHand";
 import type {
   IHumanHandTargetPosture as IPosture,
-} from "./IHumanHandTargetPosture";
-import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
-import { prepareHumanHandSurface } from "./prepareHumanHandSurface";
+} from "../../internal/hand-kinematics/IHumanHandTargetPosture";
+import { prepareHumanHandAlignment } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanHandSurface } from "../../internal/hand-kinematics/prepareHumanHandSurface";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
-} from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareOrientedHumanHandTarget";
+import { preparePlaceHumanHandSurface } from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 
 /*
  * Prepare only the existing hand orientation and lazy wrist placement. Body

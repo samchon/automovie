@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionHumanWallRun,
 } from "@automovie/interface";
-import { wallRunHumanWallRun } from "../../../terrain/internal/wallRunHumanWallRun";
+import { wallRunHumanWallRun } from "../../terrain/wallRunHumanWallRun";
 
 /*
  * Using a wall's face as a brief foot support: a wall step, or a run up the

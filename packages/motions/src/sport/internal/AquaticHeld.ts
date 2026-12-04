@@ -20,17 +20,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../compose/internal/ITrajectoryLimbSwivelKnotsSwivelKnot";
-import type { TrajectoryLimbSwivelKnotsRates } from "../../compose/internal/TrajectoryLimbSwivelKnotsRates";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../internal/arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "../../internal/limb-swivel/ITrajectoryLimbSwivelKnotsSwivelKnot";
+import type { TrajectoryLimbSwivelKnotsRates } from "../../internal/limb-swivel/TrajectoryLimbSwivelKnotsRates";
 import {
   prepareTrajectoryLimbSwivelKnotsBetween,
-} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsBetween";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsBetween";
 import {
   prepareTrajectoryLimbSwivelKnotsRates as trajectoryLimbSwivelKnotsRates,
-} from "../../compose/internal/prepareTrajectoryLimbSwivelKnotsRates";
+} from "../../internal/limb-swivel/prepareTrajectoryLimbSwivelKnotsRates";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 

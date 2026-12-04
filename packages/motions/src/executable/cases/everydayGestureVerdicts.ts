@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { everydayGestureSwings } from "./internal/everydayGestureSwings";

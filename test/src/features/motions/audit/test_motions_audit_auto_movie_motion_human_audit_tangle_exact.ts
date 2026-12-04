@@ -9,7 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/audit/internal/prepareMotionHumanAuditDepths";
+import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/internal/collider-audit/prepareMotionHumanAuditDepths";
 import { nclose } from "../../internal/nclose";
 
 /**

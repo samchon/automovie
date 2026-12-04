@@ -14,9 +14,9 @@ import { AutoMovieMotionHumanReach } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanBend } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBend";
-import { composeMotionHumanAction } from "../../../../../packages/motions/src/compose/internal/composeMotionHumanAction";
+import { composeMotionHumanAction } from "../../../../../packages/motions/src/internal/phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../../../../packages/motions/src/compose/internal/humanArmCarryCarried";
-import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../../../../packages/motions/src/internal/hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -12,7 +12,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
+import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";
 import { readHumanAuditContactWindows } from "./readHumanAuditContactWindows";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";

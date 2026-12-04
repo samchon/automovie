@@ -1,7 +1,7 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
 import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
-import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
+import type { IAirborneNativeHistory } from "../../../internal/airborne-motion/IAirborneNativeHistory";
 
 /*
  * Borrow a fixed-shape history's physical operator only over its

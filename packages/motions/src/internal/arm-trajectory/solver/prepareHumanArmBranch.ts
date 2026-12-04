@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { prepareReadHumanArmJointRotation } from "../../../posture/internal/prepareReadHumanArmJointRotation";
+import { prepareReadHumanArmJointRotation } from "../kinematics/prepareReadHumanArmJointRotation";
 
 /*
  * A shoulder's clinical triple on the reading nearest another triple.

@@ -29,23 +29,23 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../internal/material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
+import type { IHumanMaterialContactFace } from "../../internal/material-contact/geometry/IHumanMaterialContactFace";
+import { prepareFitHumanLimb } from "../../internal/arm-pose-planning/prepareFitHumanLimb";
+import { prepareHumanArmOvershoot } from "../../internal/arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { prepareHumanJointRom } from "../../posture/internal/prepareHumanJointRom";
+import { prepareHumanJointRom } from "../../internal/body-kinematics/prepareHumanJointRom";
 import {
   prepareHumanMaterialContact,
-} from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
-import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
+} from "../../internal/material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactBody } from "../../internal/material-contact/geometry/prepareHumanMaterialContactBody";
+import { prepareHumanMaterialContactPoint } from "../../internal/material-contact/geometry/prepareHumanMaterialContactPoint";
+import { prepareHumanMaterialContactWorld } from "../../internal/material-contact/geometry/prepareHumanMaterialContactWorld";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../internal/body-kinematics/prepareReadHumanLimbSeed";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */

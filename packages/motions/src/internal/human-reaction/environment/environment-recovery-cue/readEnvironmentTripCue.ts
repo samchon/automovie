@@ -1,4 +1,4 @@
-import { humanFrameForward } from "../../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../../floor-support/crawl/humanFrameForward";
 import { ENVIRONMENT_RECOVERY_CONTACT } from "./ENVIRONMENT_RECOVERY_CONTACT";
 import { ENVIRONMENT_RECOVERY_SWING } from "./ENVIRONMENT_RECOVERY_SWING";
 import { ENVIRONMENT_TRIP_SHARE } from "./ENVIRONMENT_TRIP_SHARE";

@@ -18,10 +18,10 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { wardrobeCollar } from "./wardrobeCollar";

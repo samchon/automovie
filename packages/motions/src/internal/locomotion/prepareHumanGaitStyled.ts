@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { WALK_YIELDS } from "../../compose/locomotion/WALK_YIELDS";
+import { WALK_YIELDS } from "./WALK_YIELDS";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { walkCuts } from "../../compose/locomotion/walkCuts";
+import { walkCuts } from "./walkCuts";
 
 /*
  * A walk in a gait of its own, under a name: the walk's cuts and yields,

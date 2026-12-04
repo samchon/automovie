@@ -1,8 +1,8 @@
 import type { IAutoMovieActorWorldFrame } from "@automovie/interface";
 
 import { assert, test } from "../../../../../../test/src/support/unit";
-import { prepareCameraLocal } from "../../../film/internal/prepareCameraLocal";
-import { prepareActorPointInModelSpace } from "../../../perform/internal/prepareActorPointInModelSpace";
+import { prepareCameraLocal } from "../../camera-projection/prepareCameraLocal";
+import { prepareActorPointInModelSpace } from "../../actor-synthesis/prepareActorPointInModelSpace";
 import { prepareLocalPoint } from "./prepareLocalPoint";
 
 for (const [name, prepare] of [

@@ -25,20 +25,20 @@ import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineFramingAimFraction } from "./AutoMovieEngineFramingAimFraction";
 import { AutoMovieEngineFramingHeightFraction } from "./AutoMovieEngineFramingHeightFraction";
 import { AutoMovieEngineProduction } from "./AutoMovieEngineProduction";
-import { BACK } from "./internal/BACK";
-import { FALLBACK_FRAME_RATE } from "./internal/FALLBACK_FRAME_RATE";
-import type { ICameraKey } from "./internal/ICameraKey";
-import type { IFramedSpan } from "./internal/IFramedSpan";
-import { ORBIT_DEGREES } from "./internal/ORBIT_DEGREES";
-import { PUSH_IN_FROM } from "./internal/PUSH_IN_FROM";
-import { PUSH_IN_TO } from "./internal/PUSH_IN_TO";
-import { SAME_INSTANT } from "./internal/SAME_INSTANT";
-import { STEP_SECONDS } from "./internal/STEP_SECONDS";
-import { TRUCK_DISTANCE } from "./internal/TRUCK_DISTANCE";
+import { BACK } from "../internal/camera-moves/BACK";
+import { FALLBACK_FRAME_RATE } from "../internal/camera-moves/FALLBACK_FRAME_RATE";
+import type { ICameraKey } from "../internal/camera-moves/ICameraKey";
+import type { IFramedSpan } from "../internal/camera-moves/IFramedSpan";
+import { ORBIT_DEGREES } from "../internal/camera-moves/ORBIT_DEGREES";
+import { PUSH_IN_FROM } from "../internal/camera-moves/PUSH_IN_FROM";
+import { PUSH_IN_TO } from "../internal/camera-moves/PUSH_IN_TO";
+import { SAME_INSTANT } from "../internal/camera-moves/SAME_INSTANT";
+import { STEP_SECONDS } from "../internal/camera-moves/STEP_SECONDS";
+import { TRUCK_DISTANCE } from "../internal/camera-moves/TRUCK_DISTANCE";
 import { UP } from "./internal/UP";
-import { WHIP_SECONDS } from "./internal/WHIP_SECONDS";
-import { frameKeyTimes } from "./internal/frameKeyTimes";
-import { samePose } from "./internal/samePose";
+import { WHIP_SECONDS } from "../internal/camera-moves/WHIP_SECONDS";
+import { frameKeyTimes } from "../internal/camera-moves/frameKeyTimes";
+import { samePose } from "../internal/camera-moves/samePose";
 
 /** Compile camera moves and coverage and resolve a camera and its lens over time. */
 export namespace AutoMovieEngineCamera {

@@ -7,10 +7,10 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareHumanPlacedCarryFrom } from "../../compose/internal/prepareHumanPlacedCarryFrom";
-import { prepareHumanPlacedCarried } from "../../compose/internal/prepareHumanPlacedCarried";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { prepareHumanPlacedCarryFrom } from "../assisted-transitions/prepareHumanPlacedCarryFrom";
+import { prepareHumanPlacedCarried } from "../assisted-transitions/prepareHumanPlacedCarried";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanPlacedGrid } from "./prepareHumanPlacedGrid";
 
 /**
  * Prepare the two overhead places carried along the chest in a side stretch.

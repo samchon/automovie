@@ -20,9 +20,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareWardrobeArm } from "../../internal/apparel/hands/prepareWardrobeArm";
@@ -31,10 +31,10 @@ import { prepareWardrobeHandPath } from "../../internal/apparel/hands/prepareWar
 import { prepareVerifyWardrobeGrip } from "../../internal/apparel/hands/prepareVerifyWardrobeGrip";
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
-import { HUMAN_HAND_OWN_BONES } from "../../posture/internal/HUMAN_HAND_OWN_BONES";
+import { HUMAN_HAND_OWN_BONES } from "../../internal/hand-kinematics/HUMAN_HAND_OWN_BONES";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
-import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
+import { measureHumanThreadOpening } from "../../internal/apparel/overhead/measureHumanThreadOpening";
+import { prepareHumanThreadRoll } from "../../internal/apparel/hands/prepareHumanThreadRoll";
 
 /** Fit the free arm through an independently solved, held material rim. */
 export function prepareHumanMaterialThread<Instant extends string>(

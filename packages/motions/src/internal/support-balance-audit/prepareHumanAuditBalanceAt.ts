@@ -7,8 +7,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
+import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareHumanAuditBalanceContacts } from "./prepareHumanAuditBalanceContacts";
 import type { IHumanAuditBalanceContact } from "./IHumanAuditBalanceContact";
 

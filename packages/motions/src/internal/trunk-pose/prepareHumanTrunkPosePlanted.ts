@@ -7,7 +7,7 @@ import type {
 
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../pool-transitions/prepareLiveHumanLegGoal";
 
 /*
  * A posture with legs planted on given feet: each named leg a planted goal on

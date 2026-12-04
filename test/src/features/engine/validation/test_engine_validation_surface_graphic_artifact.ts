@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   appendSurfaceGraphicArtifact,
-} from "../../../../../packages/engine/src/validation/internal/appendSurfaceGraphicArtifact";
+} from "../../../../../packages/engine/src/internal/shot-artifacts/appendSurfaceGraphicArtifact";
 
 /**
  * A single graphic admits its luminance, layer layout, fonts and camera feed.

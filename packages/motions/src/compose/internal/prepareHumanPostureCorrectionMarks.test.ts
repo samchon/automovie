@@ -4,7 +4,7 @@ import { describe, test } from "node:test";
 
 import {
   prepareHumanPostureCorrectionMarks,
-} from "./prepareHumanPostureCorrectionMarks";
+} from "../../internal/walking-terrain/posture-correction/prepareHumanPostureCorrectionMarks";
 
 describe("prepareHumanPostureCorrectionMarks", () => {
   test("keeps contact boundaries and supplied in-window marks", () => {

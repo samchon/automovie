@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFrameTurn } from "./humanFrameTurn";
 import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
 import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
 import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";

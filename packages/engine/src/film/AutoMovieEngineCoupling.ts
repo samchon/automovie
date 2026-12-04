@@ -22,12 +22,12 @@ import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSa
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineBeat } from "./AutoMovieEngineBeat";
 import type { AutoMovieEngineFilmTypes } from "./AutoMovieEngineFilmTypes";
-import type { ICoupleContext } from "./internal/ICoupleContext";
-import { IDENTITY_OFFSET } from "./internal/IDENTITY_OFFSET";
-import type { ParentPath } from "./internal/ParentPath";
-import { bakeAttachFollows } from "./internal/bakeAttachFollows";
-import { bakeMountFollow } from "./internal/bakeMountFollow";
-import { childrenOf } from "./internal/childrenOf";
+import type { ICoupleContext } from "../internal/shot-coupling/ICoupleContext";
+import { IDENTITY_OFFSET } from "../internal/shot-coupling/IDENTITY_OFFSET";
+import type { ParentPath } from "../internal/shot-coupling/ParentPath";
+import { bakeAttachFollows } from "../internal/shot-coupling/bakeAttachFollows";
+import { bakeMountFollow } from "../internal/shot-coupling/bakeMountFollow";
+import { childrenOf } from "../internal/shot-coupling/childrenOf";
 
 /** Attach and couple objects to their parents over a shot. */
 export namespace AutoMovieEngineCoupling {

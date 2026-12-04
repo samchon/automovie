@@ -6,15 +6,15 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import { readHumanArmShapeSegment, prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
-import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
-import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 
 /*
  * The pair readers of an arms' trajectory context

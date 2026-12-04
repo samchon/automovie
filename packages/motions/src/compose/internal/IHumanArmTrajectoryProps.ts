@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import type { IHumanArmTrajectoryArm } from "./IHumanArmTrajectoryArm";
-import type { IHumanArmTrajectoryAt } from "./IHumanArmTrajectoryAt";
+import type { IHumanArmTrajectoryArm } from "../../internal/arm-trajectory/IHumanArmTrajectoryArm";
+import type { IHumanArmTrajectoryAt } from "../../internal/arm-trajectory/IHumanArmTrajectoryAt";
 
 /*
  * An arm group's action laid without trajectory optimisation: kept when it

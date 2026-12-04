@@ -7,18 +7,18 @@ import type {
 
 import type {
   IHumanFootHeadingPitch,
-} from "../../posture/internal/IHumanFootHeadingPitch";
+} from "../foot-support/IHumanFootHeadingPitch";
 import {
   humanFootHeadingPitch,
-} from "../../posture/internal/humanFootHeadingPitch";
+} from "../foot-support/humanFootHeadingPitch";
 import {
   prepareHumanFootPivot,
-} from "../../posture/internal/prepareHumanFootPivot";
+} from "../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootPoint,
-} from "../../posture/internal/prepareHumanFootPoint";
-import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
-import { prepareWalkLegHeelRise } from "../../compose/locomotion/prepareWalkLegHeelRise";
+} from "../dance-choreography/prepareHumanFootPoint";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
 import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
 import type { IClimbStairsRockerRocked } from "./IClimbStairsRockerRocked";

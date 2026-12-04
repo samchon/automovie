@@ -20,20 +20,20 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { HumanHandAxis } from "../../posture/internal/HumanHandAxis";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../hand-kinematics/prepareHumanHandAlignment";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../pool-transitions/prepareLiveHumanLegGoal";
 import type { ILongToolStroke } from "./ILongToolStroke";
 import type { ILongToolStrokePose } from "./ILongToolStrokePose";
 import { prepareLongToolStroke } from "./prepareLongToolStroke";

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";

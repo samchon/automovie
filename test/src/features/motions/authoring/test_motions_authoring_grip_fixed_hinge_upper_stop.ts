@@ -9,7 +9,7 @@ import type {
 import { AutoMovieMotionHumanGrip } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { prepareReadPreparedScalar } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../../../../../packages/motions/src/internal/prepared-track-sampling/prepareReadPreparedScalar";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

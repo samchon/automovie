@@ -2,10 +2,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IPrepareSupportLiftTrajectoryTrajectory,
-} from "../../../../../packages/motions/src/compose/locomotion/IPrepareSupportLiftTrajectoryTrajectory";
+} from "../../../../../packages/motions/src/internal/locomotion/IPrepareSupportLiftTrajectoryTrajectory";
 import {
   prepareSupportLiftTrajectory,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportLiftTrajectory";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareSupportLiftTrajectory";
 import { HUMAN_SUPPORT_SCRAMBLE } from "../../../../../packages/motions/src/internal/ground-contact/support-transitions/HUMAN_SUPPORT_SCRAMBLE";
 import { nclose } from "../../internal/nclose";
 

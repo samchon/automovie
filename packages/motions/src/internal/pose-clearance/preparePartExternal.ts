@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
 import type { IAgainst } from "./IAgainst";
 import type { IExternalSubject } from "./IExternalSubject";
 import type { IHumanClearanceFramedReader } from "./IHumanClearanceFramedReader";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { placeHumanRoot } from "../body-placement/placeHumanRoot";
 import { prepareAuthoredHumanBalanceMeasure } from "./prepareAuthoredHumanBalanceMeasure";
 
 /**

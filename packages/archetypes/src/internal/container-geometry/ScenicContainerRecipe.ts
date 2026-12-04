@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { SCENIC_CONTAINER_BANDS } from "../../props/constants/SCENIC_CONTAINER_BANDS";
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import type { Dimension, Kind } from "./createScenicContainer";
 
 /*

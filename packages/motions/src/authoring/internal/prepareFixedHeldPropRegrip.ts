@@ -17,18 +17,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanCustodyGrip } from "../../internal/prop-custody/humanCustodyGrip";
+import { humanHeldHold } from "../../internal/held-prop/humanHeldHold";
 import { humanRegripShifted } from "../../internal/held-regrip/humanRegripShifted";
 import { humanRegripSite } from "../../internal/held-regrip/humanRegripSite";
-import { humanRegripStill } from "../../compose/internal/humanRegripStill";
-import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
+import { humanRegripStill } from "../../internal/held-regrip/humanRegripStill";
+import { prepareMotionIntervalProgress } from "../../internal/phase-clock/prepareMotionIntervalProgress";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareCustodyAxialTurn } from "./prepareCustodyAxialTurn";
+import { prepareCustodyAxialTurn } from "../../internal/prepared-tracks/prepareCustodyAxialTurn";
 import { prepareCustodyRollOffset } from "./prepareCustodyRollOffset";
 
 /**

@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { HumanInteractionMeshLaplacianRow } from "../../../../../packages/motions/src/posture/internal/HumanInteractionMeshLaplacianRow";
-import { humanInteractionMeshLaplacianRows } from "../../../../../packages/motions/src/posture/internal/humanInteractionMeshLaplacianRows";
+import type { HumanInteractionMeshLaplacianRow } from "../../../../../packages/motions/src/internal/interaction-mesh/HumanInteractionMeshLaplacianRow";
+import { humanInteractionMeshLaplacianRows } from "../../../../../packages/motions/src/internal/interaction-mesh/humanInteractionMeshLaplacianRows";
 import { nclose } from "../../internal/nclose";
 
 /**

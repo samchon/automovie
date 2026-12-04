@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../../posture/internal/prepareHipJoints";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "./prepareHipJoints";
 import { prepareHeelMountedFoot } from "./prepareHeelMountedFoot";
 
 /*

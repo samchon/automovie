@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../../../../compose/internal/humanTimingSeconds";
-import { prepareHumanFootPoint } from "../../../../posture/internal/prepareHumanFootPoint";
+import { humanTimingSeconds } from "../humanTimingSeconds";
+import { prepareHumanFootPoint } from "../../../dance-choreography/prepareHumanFootPoint";
 import type { StaggerPendulum } from "../StaggerPendulum";
 import { projectStaggerVectorToFloor } from "../stagger-pendulum/projectStaggerVectorToFloor";
 import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";

@@ -119,10 +119,10 @@ import { AutoMovieEngineViewParameter } from "./AutoMovieEngineViewParameter";
 import { AutoMovieConstructionSplitHost } from "./construction/AutoMovieConstructionSplitHost";
 import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
 import type { Loop } from "./construction/internal/Loop";
-import { isOnSolidChartSegment } from "./construction/internal/isOnSolidChartSegment";
+import { isOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
 import { originalViewJet } from "./construction/internal/originalViewJet";
-import { prepareSplitForkSkin } from "./construction/internal/prepareSplitForkSkin";
-import { realizeConstruction } from "./construction/internal/realizeConstruction";
+import { prepareSplitForkSkin } from "../internal/solid-construction/prepareSplitForkSkin";
+import { realizeConstruction } from "../internal/solid-construction/realizeConstruction";
 import { roundSplitBandForks } from "./construction/internal/roundSplitBandForks";
 
 /*

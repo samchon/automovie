@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
+import { BEND_LOWER_REACH } from "../../internal/arm-placement/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "../../internal/bend-lowering/BendLowerWristAt";
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../internal/trunk-pose/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendLowerLower";
 import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

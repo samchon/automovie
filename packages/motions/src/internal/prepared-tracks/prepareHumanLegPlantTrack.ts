@@ -6,16 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { humanOutgoingTrackSecond } from "../../perform/internal/humanOutgoingTrackSecond";
-import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
-import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
-import { prepareReadPreparedLimb } from "../../perform/internal/prepareReadPreparedLimb";
-import { prepareReadPreparedLimbFrame } from "../../perform/internal/prepareReadPreparedLimbFrame";
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import type { IPreparedLimbGoal } from "../prepared-track-sampling/IPreparedLimbGoal";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
+import { prepareClosePreparedLimb } from "../prepared-track-sampling/prepareClosePreparedLimb";
+import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
+import { prepareReadPreparedLimb } from "../prepared-track-sampling/prepareReadPreparedLimb";
+import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
 import { refineHumanLimbSocketContact } from "../../posture/internal/refineHumanLimbSocketContact";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 
 /* Re-aim a native leg at its actual sole pivot, then bake the ankle curve. */
 export function prepareHumanLegPlantTrack(

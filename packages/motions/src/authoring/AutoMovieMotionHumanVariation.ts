@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanVariationProfiled,
 } from "@automovie/interface";
 
-import { prepareHumanVariationProfile } from "./internal/prepareHumanVariationProfile";
+import { prepareHumanVariationProfile } from "../internal/seeded-variation/prepareHumanVariationProfile";
 import { HUMAN_VARIATION_MECHANISMS } from "../internal/seeded-variation/HUMAN_VARIATION_MECHANISMS";
 import { HUMAN_VARIATION_POINT } from "../internal/seeded-variation/HUMAN_VARIATION_POINT";
 import { HUMAN_VARIATION_FREE } from "../internal/seeded-variation/HUMAN_VARIATION_FREE";

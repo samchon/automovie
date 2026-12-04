@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
+import { invertConstructionRailPhase } from "../internal/solid-construction/invertConstructionRailPhase";
 
 /**
  * A port's band with exact seams (`IAutoMovieConstructionPort`): at every

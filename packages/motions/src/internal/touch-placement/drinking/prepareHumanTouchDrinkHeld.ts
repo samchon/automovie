@@ -21,7 +21,7 @@ import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
 import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
 import { prepareHumanDrinkingArmNearer } from "./prepareHumanDrinkingArmNearer";
-import { prepareHumanDrinkingArmRead } from "../../../compose/internal/prepareHumanDrinkingArmRead";
+import { prepareHumanDrinkingArmRead } from "./prepareHumanDrinkingArmRead";
 import { prepareHumanDrinkingLeanLeast } from "./prepareHumanDrinkingLeanLeast";
 import { prepareHumanTouchLaidRest } from "../prepareHumanTouchLaidRest";
 import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";

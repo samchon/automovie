@@ -15,7 +15,7 @@ import type {
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandAlignment,
-} from "../../posture/internal/prepareHumanHandAlignment";
+} from "../hand-kinematics/prepareHumanHandAlignment";
 import type { WornItemBendReader } from "./WornItemBendReader";
 import { wornItemPoint } from "./wornItemPoint";
 

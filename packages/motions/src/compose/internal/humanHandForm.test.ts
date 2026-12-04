@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { humanHandForm } from "./humanHandForm";
+import { humanHandForm } from "../../internal/hand-kinematics/humanHandForm";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 
 test(

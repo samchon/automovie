@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
-import { AIR_DENSITY } from "../../physics/internal/AIR_DENSITY";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import { projectileDragSearchStart } from "./projectileDragSearchStart";

@@ -17,11 +17,11 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { prepareWrittenHumanSeeds } from "../../posture/internal/prepareWrittenHumanSeeds";
-import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
+import { prepareWrittenHumanSeeds } from "../../internal/body-kinematics/prepareWrittenHumanSeeds";
+import { prepareSeatedFlatHand } from "../../internal/seated-placement/prepareSeatedFlatHand";
 import { seatedHandsThighs } from "./seatedHandsThighs";
 
 /*

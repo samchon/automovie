@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import type { prepareHumanArmTrajectoryEffector } from "../kinematics/prepareHumanArmTrajectoryEffector";
 
 /*

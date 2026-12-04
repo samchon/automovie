@@ -29,17 +29,17 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanSeededKnots } from "../posture-curves/prepareHumanSeededKnots";
 import { admitHumanWarpMask } from "./admitHumanWarpMask";
 import { admitHumanWarpWindow } from "./admitHumanWarpWindow";

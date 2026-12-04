@@ -8,9 +8,9 @@ import {
   type IAutoMovieStorySyncOutcome,
 } from "@automovie/interface";
 
-import type { IStorySyncEntry } from "./internal/IStorySyncEntry";
-import { lastScriptNode } from "./internal/lastScriptNode";
-import { pinned } from "./internal/pinned";
+import type { IStorySyncEntry } from "../internal/story-sync/IStorySyncEntry";
+import { lastScriptNode } from "../internal/story-sync/lastScriptNode";
+import { pinned } from "../internal/story-sync/pinned";
 
 /** Read story time, beats and script ancestry. */
 export namespace AutoMovieEngineStory {

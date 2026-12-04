@@ -25,7 +25,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import { seated } from "../../packages/motions/src/everyday/internal/seated";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";

@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";

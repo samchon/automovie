@@ -1,6 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanEntryState } from "@automovie/interface";
-import { STAND_ELBOW } from "../../compose/locomotion/STAND_ELBOW";
+import { STAND_ELBOW } from "./STAND_ELBOW";
 import { JUMP_JOINTS_SHOULDER_PER_ELBOW } from "./JUMP_JOINTS_SHOULDER_PER_ELBOW";
 import { JUMP_JOINTS_TAKEOFF } from "./JUMP_JOINTS_TAKEOFF";
 import type { IJumpPushPhase } from "./IJumpPushPhase";

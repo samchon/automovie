@@ -15,8 +15,8 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
 import type {
   ISupportTrajectoryStaged,
-} from "../../compose/locomotion/ISupportTrajectoryStaged";
-import { planSupport } from "../../compose/locomotion/planSupport";
+} from "../../internal/locomotion/ISupportTrajectoryStaged";
+import { planSupport } from "../../internal/support-contacts/planSupport";
 import {
   supportContactPlacements,
 } from "../../internal/support-contacts/supportContactPlacements";

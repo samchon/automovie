@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import { solveHumanBehindHeadTurn } from "../../authoring/internal/solveHumanBehindHeadTurn";
-import { solveHumanCarryAbduction } from "../../authoring/internal/solveHumanCarryAbduction";
+import { solveHumanCarryAbduction } from "../body-kinematics/solveHumanCarryAbduction";
 
 /**
  * The solves a frame target's places need, each solved once, in the target's

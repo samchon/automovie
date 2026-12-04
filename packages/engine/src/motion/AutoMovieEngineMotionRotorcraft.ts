@@ -13,7 +13,7 @@ import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareRotorcraftAutorotation } from "./internal/prepareRotorcraftAutorotation";
-import { prepareRotorcraftVariableArc } from "./internal/prepareRotorcraftVariableArc";
+import { prepareRotorcraftVariableArc } from "../internal/rotorcraft-motion/prepareRotorcraftVariableArc";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /** Rotorcraft body frames and blade angles by local seconds. */

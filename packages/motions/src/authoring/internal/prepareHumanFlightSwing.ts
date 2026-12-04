@@ -14,15 +14,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { ropeSwingTrajectory } from "../../rope/internal/ropeSwingTrajectory";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 
 export namespace prepareHumanFlightSwing {
   /**

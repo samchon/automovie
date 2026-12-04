@@ -12,7 +12,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import {
   prepareHumanArmMotionDisplacement,
@@ -42,9 +42,9 @@ import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { readHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/readHumanArmSeedSpace";
-import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/posture/internal/splitHumanArmCoordinates";
+import { splitHumanArmCoordinates } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/splitHumanArmCoordinates";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

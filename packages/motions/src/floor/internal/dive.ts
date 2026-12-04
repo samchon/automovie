@@ -26,8 +26,8 @@ import {
 import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
 import { HUMAN_BONES_HIPS } from "../../internal/body-kinematics/HUMAN_BONES_HIPS";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";

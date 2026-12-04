@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { indexResolvedBones } from "../../../kinematics/internal/indexResolvedBones";
+import { indexResolvedBones } from "../indexResolvedBones";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";

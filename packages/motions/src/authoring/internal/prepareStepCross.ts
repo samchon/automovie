@@ -14,18 +14,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanLegArc } from "../../internal/limb-chain-placement/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
 import { prepareMotionIntervalLinear } from "../../internal/phase-clock/prepareMotionIntervalLinear";
 import { curtsyCross } from "../../everyday/internal/curtsyCross";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /**

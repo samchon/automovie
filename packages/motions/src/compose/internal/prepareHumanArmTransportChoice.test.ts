@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import {
   prepareHumanArmTransportChoice,
-} from "./prepareHumanArmTransportChoice";
+} from "../../internal/arm-trajectory/prepareHumanArmTransportChoice";
 
 test(
   "retains an admitted span prefix while trying alternate wrist candidates",

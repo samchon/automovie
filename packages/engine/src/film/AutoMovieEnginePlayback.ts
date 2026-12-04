@@ -11,9 +11,9 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineEditorial } from "./AutoMovieEngineEditorial";
-import type { IAuthoredShot } from "./internal/IAuthoredShot";
-import { playbackSampleAt } from "./internal/playbackSampleAt";
-import { resumesShot } from "./internal/resumesShot";
+import type { IAuthoredShot } from "../internal/film-shared/IAuthoredShot";
+import { playbackSampleAt } from "../internal/film-shared/playbackSampleAt";
+import { resumesShot } from "../internal/shot-playback/resumesShot";
 
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
 export namespace AutoMovieEnginePlayback {

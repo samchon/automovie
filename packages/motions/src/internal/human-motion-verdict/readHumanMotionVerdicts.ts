@@ -22,9 +22,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../../law/internal/personContactSupport";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { personContactSupport } from "../law/personContactSupport";
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { runHumanMotionAudit } from "./runHumanMotionAudit";
 import { HUMAN_AUDIT_PLANT_SPEED } from "../floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
 import { measureHumanAuditFootContact } from "../floor-contact-audit/measureHumanAuditFootContact";

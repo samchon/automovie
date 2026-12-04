@@ -20,11 +20,11 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+} from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { ANGLE, COSINE, LENGTH, SINE } from "./SpacecraftGlideData";
 import { type IGlideClock, type IGlideTrajectory, spacecraftGlideClock } from "./spacecraftGlideClock";
 

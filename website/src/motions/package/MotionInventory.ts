@@ -21,7 +21,7 @@ import {
 } from "@automovie/motions";
 
 import { pour } from "../../../../packages/motions/src/affordance/internal/pour";
-import { carry } from "../../../../packages/motions/src/carrying/internal/carry";
+import { carry } from "../../../../packages/motions/src/internal/carrying/carry";
 import { climbLadder } from "../../../../packages/motions/src/climbing/internal/climbLadder";
 import { bindPartner } from "../../../../packages/motions/src/internal/apparel/bindPartner";
 import { coatPartner } from "../../../../packages/motions/src/internal/apparel/coatPartner";
@@ -31,14 +31,14 @@ import { presentHand } from "../../../../packages/motions/src/internal/apparel/p
 import { slipRing } from "../../../../packages/motions/src/internal/apparel/slipRing";
 import { tipHat } from "../../../../packages/motions/src/internal/apparel/tipHat";
 import { wardrobe } from "../../../../packages/motions/src/internal/wardrobe/wardrobe";
-import { rest } from "../../../../packages/motions/src/everyday/internal/rest";
+import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
 import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
 import { AutoMovieMotionHumanFloor } from "../../../../packages/motions/src/floor/AutoMovieMotionHumanFloor";
 import { crawl } from "../../../../packages/motions/src/floor/internal/crawl";
-import { getUp } from "../../../../packages/motions/src/floor/internal/getUp";
-import { lieDown } from "../../../../packages/motions/src/floor/internal/lieDown";
-import { logRoll } from "../../../../packages/motions/src/floor/internal/logRoll";
-import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
+import { getUp } from "../../../../packages/motions/src/internal/floor/getUp";
+import { lieDown } from "../../../../packages/motions/src/internal/floor/lieDown";
+import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
+import { turnOver } from "../../../../packages/motions/src/internal/floor/turnOver";
 import { carryHang } from "../../../../packages/motions/src/internal/prop-custody/carryHang";
 import { regrasp } from "../../../../packages/motions/src/internal/prop-custody/regrasp";
 import { hug } from "../../../../packages/motions/src/internal/coupled-choreography/hug";
@@ -115,8 +115,8 @@ import { prepareSprintStart } from "../../../../packages/motions/src/internal/sp
 import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 import { kick } from "../../../../packages/motions/src/internal/striking-actions/kick";
-import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
-import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
+import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
+import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
 
 /** Package-defined templates available to the website's serialized action IDs. */

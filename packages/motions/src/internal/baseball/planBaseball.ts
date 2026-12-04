@@ -19,24 +19,24 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanHandShape } from "../../compose/internal/humanHandShape";
+import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { humanHandShape } from "../hand-kinematics/humanHandShape";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { motionManner } from "../../compose/internal/motionManner";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
 import { exerciseDrop } from "../workout-planning/exerciseDrop";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareBaseballClock } from "./prepareBaseballClock";
 import { baseballGroundBall } from "./baseballGroundBall";
 

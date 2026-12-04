@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanPlacedArm } from "../../../compose/internal/humanPlacedArm";
-import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedWrist } from "../../../compose/internal/prepareHumanPlacedWrist";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import { prepareExerciseKeyPinned } from "../../exercise-keys/prepareExerciseKeyPinned";

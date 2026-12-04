@@ -16,12 +16,12 @@ import type {
 import { AutoMovieMotionHumanClearance } from "../../authoring/AutoMovieMotionHumanClearance";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../gait-admission/planHumanGait";
-import { planWalk } from "../../compose/locomotion/planWalk";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { planWalk } from "../gait-admission/planWalk";
+import { walkWalking } from "../locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { planProneOpening } from "./planProneOpening";
 

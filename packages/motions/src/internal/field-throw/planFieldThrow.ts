@@ -28,18 +28,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";

@@ -11,7 +11,7 @@ import type {
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import {
   prepareFitHumanPlants,
-} from "../../posture/internal/prepareFitHumanPlants";
+} from "../foot-support/prepareFitHumanPlants";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,

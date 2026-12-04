@@ -11,10 +11,10 @@ import type {
 
 import {
   prepareAlignHumanHandSurface,
-} from "../../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import {
   preparePlaceHumanHandSurface,
-} from "../../../posture/internal/preparePlaceHumanHandSurface";
+} from "../../hand-placement/preparePlaceHumanHandSurface";
 import type { IPreparedRideReinPalm } from "./IPreparedRideReinPalm";
 
 /*

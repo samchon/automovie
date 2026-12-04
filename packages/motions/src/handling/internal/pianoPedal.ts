@@ -21,18 +21,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { HUMAN_FOOT_BEARING } from "../../internal/foot-support/HUMAN_FOOT_BEARING";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootPivotPlacement } from "../../internal/foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { PianoPedalData } from "./PianoPedalData";
 import { pianoPedalStroke } from "./pianoPedalStroke";
-import { readPianoPedal } from "./readPianoPedal";
+import { readPianoPedal } from "../../internal/piano-pedal/readPianoPedal";
 
 /*
  * Stage the right forefoot on an upright piano's damper pedal, depress and

@@ -8,12 +8,12 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "./humanFrameForward";
 import {
   prepareHumanFramePoint,
-} from "../../../posture/internal/prepareHumanFramePoint";
-import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+} from "../../reference-frames/prepareHumanFramePoint";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 import { prepareKneelTuckedFoot } from "../kneeling/prepareKneelTuckedFoot";
 import { AutoMovieEngineVector3 } from "@automovie/engine";

@@ -28,13 +28,13 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
-import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanArmWristShell } from "../../arm-shape/HumanArmWristShell";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
-import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
+import { prepareHumanArmSetup } from "../../arm-trajectory/kinematics/prepareHumanArmSetup";
+import { prepareHumanLimbReference } from "./prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import {

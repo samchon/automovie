@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IMinimizeHumanBrentMinimum } from "../../posture/internal/IMinimizeHumanBrentMinimum";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
+import type { IMinimizeHumanBrentMinimum } from "../body-fit/IMinimizeHumanBrentMinimum";
+import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";

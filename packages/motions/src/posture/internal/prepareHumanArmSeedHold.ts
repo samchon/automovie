@@ -5,26 +5,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "../../internal/arm-trajectory/HUMAN_ARM_SEED_RESTARTS_RESTARTS";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../../internal/arm-contact/HumanArmContactConfigurations";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmWristShell } from "../../internal/arm-shape/HumanArmWristShell";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
 import { prepareHumanArmSeedContinuation } from "./prepareHumanArmSeedContinuation";
 import type { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
 import { prepareHumanArmSeedRestarts } from "./prepareHumanArmSeedRestarts";
-import { prepareHumanArmSeedStarts } from "./prepareHumanArmSeedStarts";
+import { prepareHumanArmSeedStarts } from "../../internal/arm-trajectory/prepareHumanArmSeedStarts";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
-import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";
+import { preparePlaceHumanArm } from "../../internal/arm-placement/preparePlaceHumanArm";
+import { prepareResolveHumanArmChain } from "../../internal/arm-placement/prepareResolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "../../internal/arm-trajectory/prepareSolveHumanArmDifferentialStep";
 
 /*
  * The arms' configuration at one waypoint of the hold with every hand on its

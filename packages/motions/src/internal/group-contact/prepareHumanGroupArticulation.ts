@@ -19,7 +19,7 @@ import type {
 
 import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 import { prepareHumanGroupCurveRate } from "./prepareHumanGroupCurveRate";
-import { prepareReadPreparedComponent } from "../../perform/internal/prepareReadPreparedComponent";
+import { prepareReadPreparedComponent } from "../prepared-track-sampling/prepareReadPreparedComponent";
 
 /**
  * Bound posed material travel from an unweighted world-axis turn and direct

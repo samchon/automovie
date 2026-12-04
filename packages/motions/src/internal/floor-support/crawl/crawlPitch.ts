@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
-import type { IHumanPosturePreparationPrepared } from "../../../posture/internal/IHumanPosturePreparationPrepared";
-import { humanPosturePreparationPrepare } from "../../../posture/internal/humanPosturePreparationPrepare";
-import { prepareHumanPosturePreparationRigid } from "../../../posture/internal/prepareHumanPosturePreparationRigid";
+import type { IHumanPosturePreparationPrepared } from "../../posture-curves/IHumanPosturePreparationPrepared";
+import { humanPosturePreparationPrepare } from "../../body-kinematics/humanPosturePreparationPrepare";
+import { prepareHumanPosturePreparationRigid } from "../../body-kinematics/prepareHumanPosturePreparationRigid";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";

@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanSurfaceSnowGlide,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
-import { normalizeSnowGlide } from "../../../carrier/snow/internal/normalizeSnowGlide";
-import { planSnowGlide } from "../../../carrier/snow/internal/planSnowGlide";
+import { normalizeSnowGlide } from "../../snow/normalizeSnowGlide";
+import { planSnowGlide } from "../../surface-glide/planSnowGlide";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

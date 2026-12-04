@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
-import { airborneInstantFactor } from "./airborneInstantFactor";
+import { airborneInstantFactor } from "../../../internal/airborne-motion/airborneInstantFactor";
 
 /*
  * Physical context added to the trajectory owner's numeric failure.

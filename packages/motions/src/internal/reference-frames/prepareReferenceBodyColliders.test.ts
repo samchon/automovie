@@ -13,7 +13,7 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { syntheticHumanPlan } from "../../../../../test/src/features/internal/synthetic/syntheticHumanPlan";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareReferenceBodyColliders } from "./prepareReferenceBodyColliders";
 

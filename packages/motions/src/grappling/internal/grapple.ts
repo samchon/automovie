@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { planSupport } from "../../compose/locomotion/planSupport";
+import { planSupport } from "../../internal/support-contacts/planSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { grappleArms } from "./grappleArms";
 import { grappleFront } from "./grappleFront";

@@ -26,7 +26,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
 import { HUMAN_KEY_FINEST } from "../../internal/action-preparation/HUMAN_KEY_FINEST";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
@@ -37,17 +37,17 @@ import {
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareReadPreparedVector } from "../../internal/prepared-track-sampling/prepareReadPreparedVector";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
-import { prepareHumanMeetingLink } from "./prepareHumanMeetingLink";
-import { prepareNativeStepFollow } from "./prepareNativeStepFollow";
-import { prepareStepFollowWindow } from "./prepareStepFollowWindow";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
+import { prepareHumanMeetingLink } from "../../internal/meeting-contacts/prepareHumanMeetingLink";
+import { prepareNativeStepFollow } from "../../internal/secondary-follow/prepareNativeStepFollow";
+import { prepareStepFollowWindow } from "../../internal/secondary-follow/prepareStepFollowWindow";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */

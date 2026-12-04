@@ -5,7 +5,7 @@ import type { IHumanKnotTimingLimit } from "../../../../../packages/motions/src/
 import type { IHumanKnotTimingTimed } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnotTimingTimed";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentState";
-import { floorHumanKnotTiming } from "../../../../../packages/motions/src/posture/internal/floorHumanKnotTiming";
+import { floorHumanKnotTiming } from "../../../../../packages/motions/src/internal/floor-support/floorHumanKnotTiming";
 import { parametrizeHumanKnots } from "../../../../../packages/motions/src/internal/posture-curves/parametrizeHumanKnots";
 import { prepareHumanKnotTimingExcess } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanKnotTimingExcess";
 import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/prepareHumanQuinticSegmentState";

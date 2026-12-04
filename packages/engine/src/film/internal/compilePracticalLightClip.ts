@@ -10,9 +10,9 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
-import { EMITTER_FORWARD } from "./EMITTER_FORWARD";
-import { SPOT_FORWARD } from "./SPOT_FORWARD";
-import { practicalTrack } from "./practicalTrack";
+import { EMITTER_FORWARD } from "../../internal/shot-practicals/EMITTER_FORWARD";
+import { SPOT_FORWARD } from "../../internal/shot-practicals/SPOT_FORWARD";
+import { practicalTrack } from "../../internal/shot-practicals/practicalTrack";
 import type { preparePracticalPropMotion } from "./preparePracticalPropMotion";
 
 /** Bake one emitter against the prop's admitted world motion. */

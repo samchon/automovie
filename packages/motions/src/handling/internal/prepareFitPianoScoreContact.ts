@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareFitHumanDigits } from "../../posture/internal/prepareFitHumanDigits";
+import { prepareFitHumanDigits } from "../../internal/body-kinematics/prepareFitHumanDigits";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import type { resolvePianoScoreVoicing } from "./resolvePianoScoreVoicing";
 

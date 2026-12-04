@@ -10,12 +10,12 @@ import type {
 } from "@automovie/interface";
 import type { ICrawlChain } from "./ICrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "./humanFrameForward";
 import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
-import { prepareHumanFootPivot } from "../../../posture/internal/prepareHumanFootPivot";
+import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootOffset,
-} from "../../../posture/internal/prepareHumanFootOffset";
+} from "../../jump/prepareHumanFootOffset";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { prepareCrawlTrunkPosture } from "./prepareCrawlTrunkPosture";
 import {

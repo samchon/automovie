@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { listResolvedBones } from "../../internal/prop-interception/listResolvedBones";
 import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 

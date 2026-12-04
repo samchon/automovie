@@ -15,23 +15,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
-import { prepareHumanHandFingers } from "../../compose/internal/prepareHumanHandFingers";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanElbowPlace } from "../../internal/body-kinematics/prepareHumanElbowPlace";
+import { prepareHumanHandFingers } from "../../internal/hand-kinematics/prepareHumanHandFingers";
+import { prepareHumanLegArc } from "../../internal/limb-chain-placement/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+} from "../../internal/pool-transitions/prepareLiveHumanLegGoal";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
+import type { IHumanMaterialContactFace } from "../../internal/material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../internal/material-contact/geometry/IHumanMaterialContactSite";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanFootSole } from "../../internal/foot-support/prepareHumanFootSole";
 import { AquaticEdge } from "./AquaticEdge";
 import { AquaticPosture } from "./AquaticPosture";
 

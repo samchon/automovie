@@ -5,7 +5,7 @@ import type {
 
 import { measureWardrobeFoot } from "../../internal/footwear/measureWardrobeFoot";
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
-import type { HumanThreadInput } from "./HumanThreadInput";
+import type { HumanThreadInput } from "../../internal/apparel/overhead/HumanThreadInput";
 
 /** Admit the opening and handle names and bind the working limbs. */
 function footwear(

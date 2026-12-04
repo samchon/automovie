@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
-import { DRINKWARE_BANDS } from "../../props/constants/DRINKWARE_BANDS";
+import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeDrinkware publishes. Its builders read them here, so

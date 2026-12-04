@@ -3,7 +3,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 import type { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
-import { LIGHT_BANDS } from "../../props/constants/LIGHT_BANDS";
+import { LIGHT_BANDS } from "./LIGHT_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeLight publishes. Its builders read them here, so

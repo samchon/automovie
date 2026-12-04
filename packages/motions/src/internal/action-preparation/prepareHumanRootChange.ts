@@ -6,7 +6,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 

@@ -8,12 +8,12 @@ import type {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import {
   prepareHumanFootOffset,
-} from "../../../posture/internal/prepareHumanFootOffset";
+} from "../../jump/prepareHumanFootOffset";
 import {
   prepareHumanFootPivotPlacement,
-} from "../../../posture/internal/prepareHumanFootPivotPlacement";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
-import { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
+} from "../../foot-support/prepareHumanFootPivotPlacement";
+import { humanFrameForward } from "../crawl/humanFrameForward";
+import { prepareHumanFootAt } from "../crawl/prepareHumanFootAt";
 
 /*
  * A foot tucked behind a knee that rests on the floor: on its toes straight

@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IJumpPushPassingScope } from "./IJumpPushPassingScope";
 import type { JumpPushPassingPassing } from "./JumpPushPassingPassing";
 

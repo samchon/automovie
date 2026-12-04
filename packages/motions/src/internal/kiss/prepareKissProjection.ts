@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanLean,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * Aim the hip-to-mouth vector at the horizontal projection of the skin. A roll

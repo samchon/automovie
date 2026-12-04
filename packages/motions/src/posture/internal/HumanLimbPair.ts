@@ -21,29 +21,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
 import { preparePosedHumanArmClearance, prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
-import type { IHumanArmBase } from "./IHumanArmBase";
+import { HumanLimbVanishedRefusal } from "../../internal/limb-chain-placement/HumanLimbVanishedRefusal";
+import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHumanArmBase";
 import type { IHumanArmTrajectoryContextProblem } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
-import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
-import { compareHumanLimbPair } from "./compareHumanLimbPair";
+import { clearHumanLimbGoal } from "../../internal/limb-chain-placement/clearHumanLimbGoal";
+import { compareHumanLimbPair } from "../../internal/limb-chain-placement/compareHumanLimbPair";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
-import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareApplyHumanLimbFit } from "./prepareApplyHumanLimbFit";
+import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import { prepareApplyHumanLimbFit } from "../../internal/limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareCompareHumanLimbPair } from "./prepareCompareHumanLimbPair";
-import { prepareDecodeHumanArm } from "./prepareDecodeHumanArm";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
+import { prepareDecodeHumanArm } from "../../internal/arm-placement/prepareDecodeHumanArm";
+import { prepareEncodeHumanArm } from "../../internal/arm-placement/prepareEncodeHumanArm";
+import { prepareHumanArmOvershoot } from "../../internal/arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanLimbGoalWorld } from "./prepareHumanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "../../internal/limb-chain-placement/prepareHumanLimbGoalWorld";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../internal/body-kinematics/prepareReadHumanLimbSeed";
 
 /*
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms

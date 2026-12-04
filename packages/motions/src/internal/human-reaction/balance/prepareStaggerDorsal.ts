@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkLegDorsal } from "../../../compose/locomotion/walkLegDorsal";
-import { prepareHumanFootSole } from "../../../posture/internal/prepareHumanFootSole";
+import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import type { Distance } from "./Distance";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";

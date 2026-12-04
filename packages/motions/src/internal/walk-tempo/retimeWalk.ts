@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import type { IWalkStationPlan } from "../../compose/locomotion/IWalkStationPlan";
+import type { IWalkStationPlan } from "./IWalkStationPlan";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
 import type { IWalkTempoPlan } from "./IWalkTempoPlan";
-import type { WalkStationHorizontalPoint } from "../../compose/locomotion/WalkStationHorizontalPoint";
+import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
 import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
 
 /*

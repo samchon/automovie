@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { humanHandShape } from "./humanHandShape";
+import { humanHandShape } from "../../internal/hand-kinematics/humanHandShape";
 
 test(
   "interpolates from the posture?s held finger and clamps the hand writer?s weight",

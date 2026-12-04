@@ -18,8 +18,8 @@ import { AutoMovieEngineSolidJoinClamp } from "./AutoMovieEngineSolidJoinClamp";
 import { AutoMovieEngineSolidRail } from "./AutoMovieEngineSolidRail";
 import { AutoMovieEngineSolidRibbon } from "./AutoMovieEngineSolidRibbon";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { solidJoinCrossing } from "./construction/internal/solidJoinCrossing";
-import { solidJoinNormalCheck } from "./construction/internal/solidJoinNormalCheck";
+import { solidJoinCrossing } from "../internal/solid-construction/solidJoinCrossing";
+import { solidJoinNormalCheck } from "../internal/solid-construction/solidJoinNormalCheck";
 
 /**
  * Compose merge or diff from an intersection, kept-side rails and analytic

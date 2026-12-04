@@ -16,8 +16,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../AutoMovieMotionHumanRefusal";
 import { HumanPhysicsActionSecond } from "./HumanPhysicsActionSecond";
 import { HumanPhysicsAdmitWindow } from "./HumanPhysicsAdmitWindow";
-import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
-import { HumanPhysicsMissing } from "./HumanPhysicsMissing";
+import { HumanPhysicsInvalid } from "../../internal/law/HumanPhysicsInvalid";
+import { HumanPhysicsMissing } from "../../internal/law/HumanPhysicsMissing";
 
 /*
  * The one reader of the balance option (`IAutoMovieMotionHumanBalance`): the

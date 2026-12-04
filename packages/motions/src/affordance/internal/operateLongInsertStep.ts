@@ -12,9 +12,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { planWalk } from "../../compose/locomotion/planWalk";
+import { planWalk } from "../../internal/gait-admission/planWalk";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 
 /*
  * One step of a long insertion's stance along the bore's line: the walk law's

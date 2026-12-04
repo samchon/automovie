@@ -43,13 +43,13 @@ import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHuma
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
+import { prepareSolveHumanPinch } from "../../internal/collider-placement/prepareSolveHumanPinch";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanReach } from "../AutoMovieMotionHumanReach";
-import { prepareHumanBeneath } from "./prepareHumanBeneath";
+import { prepareHumanBeneath } from "../../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFastenGeometry } from "./prepareHumanFastenGeometry";
 import { prepareHumanHandTurningButton } from "./prepareHumanHandTurningButton";
 

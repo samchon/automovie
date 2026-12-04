@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPropFlight } from "../../perform/internal/HumanPropFlight";
-import { prepareReadHumanGrips } from "../../perform/internal/prepareReadHumanGrips";
+import { prepareReadHumanGrips } from "../../internal/human-contact-windows/prepareReadHumanGrips";
 
 /*
  * Read one ball's play from a placed performance and test it against the gates

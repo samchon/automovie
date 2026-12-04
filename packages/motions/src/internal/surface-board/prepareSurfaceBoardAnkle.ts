@@ -6,7 +6,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 
 /**
  * A planted or unplanted sole goal whose target lies in world metres.

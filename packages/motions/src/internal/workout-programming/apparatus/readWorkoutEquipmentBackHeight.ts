@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
 import { WORKOUT_EQUIPMENT_BACK_BONES } from "./WORKOUT_EQUIPMENT_BACK_BONES";
 import { prepareWorkoutEquipmentFlatBack } from "./prepareWorkoutEquipmentFlatBack";

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IPrepareHumanPostureTrajectoryKnot } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanPostureTrajectoryKnot";
-import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureTrajectory";
+import type { IPrepareHumanPostureTrajectoryKnot } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanPostureTrajectoryKnot";
+import { prepareHumanPostureTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanPostureTrajectory";
 import { nclose } from "../../internal/nclose";
 
 /** Rounding of one quintic per coordinate, degrees. */

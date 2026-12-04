@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
+import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { WALK_FOOT_STANCE_HEEL_SHARE } from "./WALK_FOOT_STANCE_HEEL_SHARE";
 import { WALK_FOOT_STANCE_LEAVE } from "./WALK_FOOT_STANCE_LEAVE";
 import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";

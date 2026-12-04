@@ -22,11 +22,11 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { listResolvedBones } from "../../posture/internal/listResolvedBones";
+import { listResolvedBones } from "../../internal/prop-interception/listResolvedBones";
 import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
 import { prepareHandReach } from "./prepareHandReach";
-import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
-import type { prepareSeatedPalms } from "./prepareSeatedPalms";
+import { prepareSeatedFlatHand } from "../../internal/seated-placement/prepareSeatedFlatHand";
+import type { prepareSeatedPalms } from "../../internal/rider-placement/mount-transfers/prepareSeatedPalms";
 import { prepareThighSkin } from "./prepareThighSkin";
 
 /*

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmTrajectory } from "@automovie/interface";
 
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
+import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 
 /*
  * A trajectory's arms at a context's waypoints as coordinates, its first and

@@ -12,12 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanClearancePath } from "../../internal/pose-clearance/prepareHumanClearancePath";
-import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPivot } from "../../posture/internal/prepareHumanFootPivot";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { HUMAN_FOOT_SOCKETS } from "../../internal/foot-support/HUMAN_FOOT_SOCKETS";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootPivot } from "../../internal/foot-support/prepareHumanFootPivot";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../internal/foot-support/prepareHumanFootRotation";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";
 import type { stepOverPath } from "./stepOverPath";

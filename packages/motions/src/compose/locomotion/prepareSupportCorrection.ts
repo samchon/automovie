@@ -24,13 +24,13 @@ import type {
 
 import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
+import { HUMAN_FIT_VARIABLES_BODY } from "../../internal/body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { humanFootBones } from "../../posture/internal/humanFootBones";
+import { humanFootBones } from "../../internal/foot-support/humanFootBones";
 import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
 import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
-import { prepareHumanSupportPatch } from "../../posture/internal/prepareHumanSupportPatch";
-import { prepareHumanSupportPatchPoint } from "../../posture/internal/prepareHumanSupportPatchPoint";
+import { prepareHumanSupportPatch } from "../../internal/support-balance-audit/prepareHumanSupportPatch";
+import { prepareHumanSupportPatchPoint } from "../../internal/seeded-variation/prepareHumanSupportPatchPoint";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 

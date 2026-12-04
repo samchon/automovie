@@ -54,16 +54,16 @@ import type {
 
 import { operate as operateLaw } from "../affordance/internal/operate";
 import { operateDrive } from "../affordance/internal/operateDrive";
-import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
-import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
-import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
-import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
-import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
+import { HUMAN_CHANNEL_ORDER } from "../internal/action-channels/HUMAN_CHANNEL_ORDER";
+import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../internal/grasp/HUMAN_GRIP_CANDIDATES_CONTACT";
+import { HUMAN_GRIP_CLOSING } from "../internal/grasp/HUMAN_GRIP_CLOSING";
+import type { IHumanGripOnHeld } from "../internal/grasp/IHumanGripOnHeld";
+import { humanCustodyFrame } from "../internal/prop-custody/humanCustodyFrame";
 import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
-import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
-import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
-import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
+import { prepareHumanCustodyPlaced } from "../internal/prop-custody/prepareHumanCustodyPlaced";
+import { prepareHumanGripBones } from "../internal/pickup/prepareHumanGripBones";
+import { prepareHumanGripClearance } from "../internal/body-kinematics/prepareHumanGripClearance";
+import { prepareHumanGripOnAt } from "../internal/grasp/prepareHumanGripOnAt";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
@@ -86,17 +86,17 @@ import {
 import { preparePickUp as preparePickupMotion } from "../internal/pickup/preparePickUp";
 import { preparePickUpDigitTrajectory } from "../internal/pickup/preparePickUpDigitTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
-import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../perform/internal/prepareReadPreparedVector";
+import { humanOutgoingTrackSecond } from "../internal/prepared-track-sampling/humanOutgoingTrackSecond";
+import { prepareReadPreparedRotation } from "../internal/prepared-track-sampling/prepareReadPreparedRotation";
+import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { HumanHandShape } from "../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../internal/hand-kinematics/presets/HumanHandShape";
 import {
   prepareAlignHumanHandSurface,
-} from "../posture/internal/prepareAlignHumanHandSurface";
-import { prepareAssembleHumanPosture } from "../posture/internal/prepareAssembleHumanPosture";
-import { prepareHumanHandAlignment } from "../posture/internal/prepareHumanHandAlignment";
-import { prepareHumanShapeBlend } from "../posture/internal/prepareHumanShapeBlend";
+} from "../internal/hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareAssembleHumanPosture } from "../internal/body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanHandAlignment } from "../internal/hand-kinematics/prepareHumanHandAlignment";
+import { prepareHumanShapeBlend } from "../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
@@ -104,15 +104,15 @@ import { AutoMovieMotionHumanHand } from "./AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSlot } from "./AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { alongGrip } from "./internal/alongGrip";
-import { atGripPoint } from "./internal/atGripPoint";
-import { gripSlide } from "./internal/gripSlide";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { alongGrip } from "../internal/grasp/alongGrip";
+import { atGripPoint } from "../internal/grasp/atGripPoint";
+import { gripSlide } from "../internal/grasp/gripSlide";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanGripBodyGoal } from "./internal/prepareHumanGripBodyGoal";
-import { prepareHumanGripFixedHingeDriveProfile } from "./internal/prepareHumanGripFixedHingeDriveProfile";
-import { readGripArrival } from "./internal/readGripArrival";
-import { refuseMovingGrip } from "./internal/refuseMovingGrip";
-import { setGripArrival } from "./internal/setGripArrival";
+import { prepareHumanGripFixedHingeDriveProfile } from "../internal/prepared-tracks/prepareHumanGripFixedHingeDriveProfile";
+import { readGripArrival } from "../internal/prop-custody/readGripArrival";
+import { refuseMovingGrip } from "../internal/grasp/refuseMovingGrip";
+import { setGripArrival } from "../internal/prepared-track-sampling/setGripArrival";
 
 const prepareHandBackTurn: (degrees: number) => IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

@@ -1,6 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { HUMAN_TRUNK_POSE_CHEST } from "../../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 import type { IHumanMountedPresentationRange } from "./IHumanMountedPresentationRange";
 
 /*

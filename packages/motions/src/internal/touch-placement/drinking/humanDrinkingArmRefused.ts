@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_DRINKING_ARM_ABDUCTION } from "../../../compose/internal/HUMAN_DRINKING_ARM_ABDUCTION";
-import { HUMAN_DRINKING_ARM_FLEXION } from "../../../compose/internal/HUMAN_DRINKING_ARM_FLEXION";
+import { HUMAN_DRINKING_ARM_ABDUCTION } from "./HUMAN_DRINKING_ARM_ABDUCTION";
+import { HUMAN_DRINKING_ARM_FLEXION } from "./HUMAN_DRINKING_ARM_FLEXION";
 import { HUMAN_TOUCH_ARM_REFERENCE_MARGIN } from "../HUMAN_TOUCH_ARM_REFERENCE_MARGIN";
 
 /*

@@ -18,7 +18,7 @@ import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { ICE_GLIDE_UP } from "./ICE_GLIDE_UP";
 import { shiftIceGlideGoal } from "./shiftIceGlideGoal";

@@ -25,18 +25,18 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
-import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
+import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeconds";
+import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { motionClock } from "../../phase-clock/motionClock";
-import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
 import { prepareHumanArmTargetOrigin } from "../../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../../../compose/internal/prepareHumanArmTargetPoint";
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { prepareHumanArmTargetPoint } from "../../arm-targeting/prepareHumanArmTargetPoint";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";

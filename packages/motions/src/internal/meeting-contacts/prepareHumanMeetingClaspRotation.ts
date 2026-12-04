@@ -10,7 +10,7 @@ import {
 } from "@automovie/engine";
 import {
   humanMeetingClaspForward,
-} from "../../authoring/internal/humanMeetingClaspForward";
+} from "./humanMeetingClaspForward";
 
 /** Place the clasp's fingers along local positive Z. */
 export function prepareHumanMeetingClaspRotation(

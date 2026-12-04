@@ -1,14 +1,14 @@
 import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanKnot } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnot";
-import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
+import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/internal/body-fit/IMinimizeHumanBrentMinimum";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { parametrizeHumanPath } from "../../../../../packages/motions/src/internal/path-timing/parametrizeHumanPath";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanKnotTrajectory";
-import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
-import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
+import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/internal/body-fit/prepareMinimizeHumanBrent";
 
 /** The instants read, in ascending order. */
 const ASCENDING: readonly number[] = Array.from(

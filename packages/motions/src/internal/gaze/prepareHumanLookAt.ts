@@ -15,16 +15,16 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { humanInfluenceKeys } from "../../authoring/internal/humanInfluenceKeys";
+import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import { prepareHumanGazeRequest as gaze } from "./prepareHumanGazeRequest";
 import { prepareHumanGazeShift as prepareShift } from "./prepareHumanGazeShift";

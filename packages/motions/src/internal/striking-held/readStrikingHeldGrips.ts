@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanStrikingHeld,
 } from "@automovie/interface";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 
 /**
  * Keep an entered prop in its grip through the action. A bare hand has no grip

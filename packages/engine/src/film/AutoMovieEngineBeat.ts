@@ -16,12 +16,12 @@ import {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import type { IAuthoredMotion } from "./internal/IAuthoredMotion";
-import type { IBeatSnapshotContext } from "./internal/IBeatSnapshotContext";
-import type { IPerformanceEntry } from "./internal/IPerformanceEntry";
-import { actorAt } from "./internal/actorAt";
-import { prepareBakedTransform } from "./internal/prepareBakedTransform";
-import { translatedNodes } from "./internal/translatedNodes";
+import type { IAuthoredMotion } from "../internal/beat-snapshot/IAuthoredMotion";
+import type { IBeatSnapshotContext } from "../internal/beat-snapshot/IBeatSnapshotContext";
+import type { IPerformanceEntry } from "../internal/beat-snapshot/IPerformanceEntry";
+import { actorAt } from "../internal/beat-snapshot/actorAt";
+import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
+import { translatedNodes } from "../internal/beat-snapshot/translatedNodes";
 
 /** Resolve a beat's opening, end and snapshot states. */
 export namespace AutoMovieEngineBeat {

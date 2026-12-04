@@ -41,8 +41,8 @@ import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarg
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineSha256DigestPattern } from "../validation/AutoMovieEngineSha256DigestPattern";
 import { AutoMovieEngineSubjectDescriber } from "./AutoMovieEngineSubjectDescriber";
-import { subjectMaterials } from "./internal/subjectMaterials";
-import { subjectPlacedBounds } from "./internal/subjectPlacedBounds";
+import { subjectMaterials } from "../internal/subject-geometry/subjectMaterials";
+import { subjectPlacedBounds } from "../internal/subject-geometry/subjectPlacedBounds";
 
 /** Address, describe, compare and compose subjects in compiled shots. */
 export namespace AutoMovieEngineSubjects {

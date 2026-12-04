@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineConstructionPortField } from "./AutoMovieEngineConstructionPortField";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { invertConstructionRailPhase } from "./construction/internal/invertConstructionRailPhase";
+import { invertConstructionRailPhase } from "../internal/solid-construction/invertConstructionRailPhase";
 
 /**
  * A split band whose end edge is its child's rail curve at every clock, not

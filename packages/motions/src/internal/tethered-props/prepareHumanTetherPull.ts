@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { findHumanProp } from "../action-placement";
-import { humanTetherReach } from "../../perform/internal/humanTetherReach";
-import { prepareReadHumanGrips } from "../../perform/internal/prepareReadHumanGrips";
-import { refuseHumanTether as refuse } from "../../perform/internal/refuseHumanTether";
+import { humanTetherReach } from "./humanTetherReach";
+import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
 import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";

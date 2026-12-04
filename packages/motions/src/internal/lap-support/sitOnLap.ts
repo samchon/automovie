@@ -27,11 +27,11 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../../law/internal/personContactSupport";
-import type { IHumanMaterialContactPair } from "../../posture/internal/IHumanMaterialContactPair";
+import { personContactSupport } from "../law/personContactSupport";
+import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
+import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
+import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";

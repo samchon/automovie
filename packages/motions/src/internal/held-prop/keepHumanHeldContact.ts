@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
 } from "@automovie/interface";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanHeldGrip } from "./humanHeldGrip";
+import { humanHeldHold } from "./humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 
 /*

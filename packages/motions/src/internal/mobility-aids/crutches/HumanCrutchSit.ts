@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { type ICrutchSitKitKit, type ICrutchSitKitOrder } from "./crutchSitKit";
 import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
 import { prepareCrutchSitKit } from "./prepareCrutchSitKit";

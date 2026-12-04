@@ -38,21 +38,21 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
-import { prepareReadHumanStance } from "../../../../../packages/motions/src/authoring/internal/prepareReadHumanStance";
-import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/compose/internal/prepareCarriedHoldGeometry";
-import { prepareHumanCarriedCouplingPoseBones } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseBones";
-import { prepareHumanCarriedCouplingPoseStance } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStance";
-import { prepareHumanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedCouplingPoseStood";
-import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/compose/internal/prepareHumanCarriedGrip";
+import { prepareReadHumanStance } from "../../../../../packages/motions/src/internal/foot-support/prepareReadHumanStance";
+import { prepareCarriedHoldGeometry } from "../../../../../packages/motions/src/internal/assisted-transitions/prepareCarriedHoldGeometry";
+import { prepareHumanCarriedCouplingPoseBones } from "../../../../../packages/motions/src/internal/assisted-transitions/placement/prepareHumanCarriedCouplingPoseBones";
+import { prepareHumanCarriedCouplingPoseStance } from "../../../../../packages/motions/src/internal/assisted-transitions/placement/prepareHumanCarriedCouplingPoseStance";
+import { prepareHumanCarriedCouplingPoseStood } from "../../../../../packages/motions/src/internal/assisted-transitions/placement/prepareHumanCarriedCouplingPoseStood";
+import { prepareHumanCarriedGrip } from "../../../../../packages/motions/src/internal/body-kinematics/prepareHumanCarriedGrip";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedWeight";
-import { humanFrameHeading } from "../../../../../packages/motions/src/posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../../../../packages/motions/src/posture/internal/humanFrameTurn";
-import { humanPostureHeading } from "../../../../../packages/motions/src/posture/internal/humanPostureHeading";
+import { prepareReadPreparedWeight } from "../../../../../packages/motions/src/internal/prepared-track-sampling/prepareReadPreparedWeight";
+import { humanFrameHeading } from "../../../../../packages/motions/src/internal/reference-frames/humanFrameHeading";
+import { humanFrameTurn } from "../../../../../packages/motions/src/internal/reference-frames/humanFrameTurn";
+import { humanPostureHeading } from "../../../../../packages/motions/src/internal/body-kinematics/humanPostureHeading";
 import {
   prepareHumanHandGoal,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanHandGoal";
-import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbGoalWorld";
+import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbGoalWorld";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";
 import { motionHumanBody } from "../../internal/motionHumanBody";

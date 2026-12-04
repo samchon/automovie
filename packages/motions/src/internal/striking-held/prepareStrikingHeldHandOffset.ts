@@ -4,7 +4,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";
 

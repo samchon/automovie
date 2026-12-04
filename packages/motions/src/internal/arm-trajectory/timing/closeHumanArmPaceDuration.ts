@@ -1,4 +1,4 @@
-import { HUMAN_ARM_FRAME_STEP } from "../../../posture/internal/HUMAN_ARM_FRAME_STEP";
+import { HUMAN_ARM_FRAME_STEP } from "../kinematics/HUMAN_ARM_FRAME_STEP";
 
 /*
  * Close a retimed span on the next admission-frame duration. The new phase

@@ -8,7 +8,7 @@ import type {
 import {
   prepareFloorEntryBlend,
 } from "../../internal/floor-support/prepareFloorEntryBlend";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../../internal/floor-support/prepareHumanFloorRestHeight";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*

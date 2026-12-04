@@ -1,5 +1,5 @@
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { humanFrameHeading } from "./humanFrameHeading";
+import { humanFrameHeading } from "../../internal/reference-frames/humanFrameHeading";
 
 describe("world frame heading", () => {
   it("keeps the sign of a quarter turn about the world vertical", () => {

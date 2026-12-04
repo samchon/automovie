@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_POSTURE_LIMBS } from "../../../posture/internal/HUMAN_POSTURE_LIMBS";
+import { HUMAN_POSTURE_LIMBS } from "../../body-kinematics/HUMAN_POSTURE_LIMBS";
 import {
   prepareHumanMountedPathsWithout,
   prepareHumanMountedPathsSwing,

@@ -11,7 +11,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
+import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
 
 /*
  * Being carried by another person: on the back, in the arms or over a shoulder.

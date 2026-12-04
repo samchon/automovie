@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { prepareHumanPostureCorrection } from "./prepareHumanPostureCorrection";
+import { prepareHumanPostureCorrection } from "../../internal/walking-terrain/posture-correction/prepareHumanPostureCorrection";
 
 describe("prepareHumanPostureCorrection", () => {
   test("adds the fitted delta to each independently sampled posture", () => {

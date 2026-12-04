@@ -11,8 +11,8 @@ import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import {
   prepareHumanContactFreedomHeld,
-} from "./prepareHumanContactFreedomHeld";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+} from "../../internal/contact-freedom/prepareHumanContactFreedomHeld";
+import { preparePlaceHumanArm } from "../../internal/arm-placement/preparePlaceHumanArm";
 
 /*
  * A hold instant's inverse kinematics by continuation, for a solution whose

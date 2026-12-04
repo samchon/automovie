@@ -20,12 +20,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelSegments";
+import { humanAuditModelSegments } from "../collider-audit/humanAuditModelSegments";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
-import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
+import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
 import {
   HUMAN_BOARD_DATA_SETTLE,

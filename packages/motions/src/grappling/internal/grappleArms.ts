@@ -23,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanHandForm } from "../../compose/internal/humanHandForm";
+import { humanHandForm } from "../../internal/hand-kinematics/humanHandForm";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { prepareResolveHumanTrunk } from "../../internal/trunk-pose/prepareResolveHumanTrunk";
+import { trajectoryArmGoal } from "../../internal/arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import {

@@ -14,7 +14,7 @@ import type {
 
 import {
   prepareReadPreparedLimbFrame,
-} from "../../perform/internal/prepareReadPreparedLimbFrame";
+} from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";

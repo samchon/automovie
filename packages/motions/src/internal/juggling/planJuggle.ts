@@ -28,14 +28,14 @@ import { prepareHumanBall } from "../../ballStrike/internal/prepareHumanBall";
 import { jugglePoint } from "./jugglePoint";
 import { JUGGLE_INSIDE } from "./JUGGLE_INSIDE";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanElbowPlace } from "../../compose/internal/prepareHumanElbowPlace";
+import { prepareHumanElbowPlace } from "../body-kinematics/prepareHumanElbowPlace";
 import { JUGGLE_SCOOP } from "./JUGGLE_SCOOP";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 
 /**

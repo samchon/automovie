@@ -15,7 +15,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { wipe } from "../../../../../packages/motions/src/tasks/internal/wipe";
+import { wipe } from "../../../../../packages/motions/src/internal/tasks/wipe";
 import { assertTakeClean } from "../../internal/assertTakeClean";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
+import { clearHumanLimbGoal } from "../../internal/limb-chain-placement/clearHumanLimbGoal";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanArmObservationMoved } from "./IHumanArmObservationMoved";
-import { prepareHumanArmObservationAim } from "./prepareHumanArmObservationAim";
-import { prepareHumanArmObservationLimbs } from "./prepareHumanArmObservationLimbs";
+import { prepareHumanArmObservationAim } from "../../internal/arm-observation/prepareHumanArmObservationAim";
+import { prepareHumanArmObservationLimbs } from "../../internal/arm-observation/prepareHumanArmObservationLimbs";
 import { prepareHumanArmObservationSite } from "./prepareHumanArmObservationSite";
 
 /*

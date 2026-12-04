@@ -41,20 +41,20 @@ import { namedPlace } from "../../internal/human-gesture/namedPlace";
 import { prepareChinLiftTrack } from "../../internal/human-expression/prepareChinLiftTrack";
 import { prepareGestureTransport } from "../../internal/human-gesture/prepareGestureTransport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
-import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
+import { humanHandEmblem } from "../../internal/hand-kinematics/humanHandEmblem";
+import { prepareHumanHandDigit } from "../../internal/hand-kinematics/prepareHumanHandDigit";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
 import { prepareStand } from "../locomotion/prepareStand";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { humanBaseUnder } from "./humanBaseUnder";
-import { humanTimingSeconds } from "./humanTimingSeconds";
-import { humanTimingTransport } from "./humanTimingTransport";
-import { motionHumanChannel } from "./motionHumanChannel";
+import { humanBaseUnder } from "../../internal/partner-contact/humanBaseUnder";
+import { humanTimingSeconds } from "../../internal/human-reaction/balance/humanTimingSeconds";
+import { humanTimingTransport } from "../../internal/partner-contact/humanTimingTransport";
+import { motionHumanChannel } from "../../internal/action-channels/motionHumanChannel";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { motionManner } from "./motionManner";
-import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanVariationDuration } from "../../internal/seeded-variation/prepareHumanVariationDuration";
-import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
+import { preparePlaceHumanTargetGrid } from "../../internal/target-grid/preparePlaceHumanTargetGrid";
 import { prepareVaryHumanVariationPlace } from "../../internal/seeded-variation/prepareVaryHumanVariationPlace";
 
 /*

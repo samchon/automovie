@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { prepareHumanApproachAction } from "./prepareHumanApproachAction";
-import { HUMAN_GAIT_CONFRONT } from "../../compose/locomotion/HUMAN_GAIT_CONFRONT";
+import { HUMAN_GAIT_CONFRONT } from "../locomotion/HUMAN_GAIT_CONFRONT";
 import { withHumanGaitPreset } from "./withHumanGaitPreset";
 
 /** Approach from the front and stop at the declared face-to-face gap. */

@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { planGroupGlances } from "./internal/planGroupGlances";
+import { planGroupGlances } from "../internal/gaze/planGroupGlances";
 import { prepareHumanOrientingResponse } from "../internal/gaze/prepareHumanOrientingResponse";
 import { prepareMeasureHumanGaze } from "../internal/gaze/prepareMeasureHumanGaze";
 import { prepareHumanLookAt } from "../internal/gaze/prepareHumanLookAt";

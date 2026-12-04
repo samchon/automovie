@@ -8,7 +8,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
+import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
 /*
  * Prepare fixed raw trunk-bone demand for changing authored postures.

@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import { BOW_BANDS } from "../../weapons/constants/BOW_BANDS";
+import { BOW_BANDS } from "../archery-geometry/BOW_BANDS";
 import { AutoMovieArchetypeBowData } from "./AutoMovieArchetypeBowData";
 
 /*

@@ -33,9 +33,9 @@ import {
 import {
   walkStepFootRockers,
 } from "../../../../../packages/motions/src/internal/walk-step-schedule/walkStepFootRockers";
-import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
-import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";
+import { HumanFootRotation } from "../../../../../packages/motions/src/internal/foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/internal/foot-support/IHumanFootOffsetBody";
+import { humanFootHeadingPitch } from "../../../../../packages/motions/src/internal/foot-support/humanFootHeadingPitch";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
 import { nclose } from "../../internal/nclose";
 

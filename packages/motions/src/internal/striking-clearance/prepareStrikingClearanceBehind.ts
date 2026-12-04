@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { measureStrikingStanceLength } from "../striking-guard/measureStrikingStanceLength";
 
 /** Prepare the rear clearance from the stage obstacles. */

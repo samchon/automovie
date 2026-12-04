@@ -30,8 +30,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
-import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
+import { motionHumanBearingCouple } from "../internal/assisted-transitions/motionHumanBearingCouple";
+import { prepareResolveHumanTrunk } from "../internal/trunk-pose/prepareResolveHumanTrunk";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
@@ -42,8 +42,8 @@ import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import * as humanFrameScope from "../internal/reference-frames/humanFrameScope";
-import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { humanInfluenceKeys } from "../internal/motion-influence/humanInfluenceKeys";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
 
 /**
  * Supports that bear the body: a body part on a surface, a body borne on other

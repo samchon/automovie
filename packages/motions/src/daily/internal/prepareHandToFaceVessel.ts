@@ -11,9 +11,9 @@ import type {
 
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "../../internal/touch-placement/HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "../../internal/touch-placement/HUMAN_TOUCH_UPRIGHT_STEP";
-import type { IHumanDrinkingPool } from "../../compose/internal/IHumanDrinkingPool";
+import type { IHumanDrinkingPool } from "../../internal/touch-placement/drinking/IHumanDrinkingPool";
 import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
-import { prepareHumanDrinkingPool } from "../../compose/internal/prepareHumanDrinkingPool";
+import { prepareHumanDrinkingPool } from "../../internal/touch-placement/drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "../../internal/touch-placement/drinking/prepareHumanTouchDrinkDrinking";
 import type { handToFaceVessel } from "./handToFaceVessel";
 

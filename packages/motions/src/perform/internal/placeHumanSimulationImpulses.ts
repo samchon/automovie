@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanSimulationMember } from "./IHumanSimulationMember";
+import type { IHumanSimulationMember } from "../../internal/simulation-playback/IHumanSimulationMember";
 
 /*
  * A performance's impulses on a simulated window's performers, as the solver's

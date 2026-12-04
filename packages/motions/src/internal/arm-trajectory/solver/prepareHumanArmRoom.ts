@@ -16,7 +16,7 @@ import {
 } from "../../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
-import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
+import { prepareHumanArmOvershoot } from "../kinematics/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

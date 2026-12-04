@@ -12,15 +12,15 @@ import type {
 import { HumanHand } from "./HumanHand";
 import type {
   IHumanHandTargetPosture as IPosture,
-} from "./IHumanHandTargetPosture";
+} from "../../internal/hand-kinematics/IHumanHandTargetPosture";
 import {
   prepareAssembleHumanHandTarget,
-} from "./prepareAssembleHumanHandTarget";
-import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
+} from "../../internal/hand-kinematics/prepareAssembleHumanHandTarget";
+import { prepareHumanHandAlignment } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import {
   prepareOrientedHumanHandTarget as prepareOriented,
-} from "./prepareOrientedHumanHandTarget";
-import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+} from "../../internal/hand-kinematics/prepareOrientedHumanHandTarget";
+import { preparePlaceHumanHandSurface } from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 
 /*
  * Build the original surface-on-place hand target with one orientation and one

@@ -13,8 +13,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { contactWindowSocket } from "../law/contactWindowSocket";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
 
 /** Read the declared or lowest sole point, with heel preferred on ties. */

@@ -1,6 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { DOOR_BANDS } from "./constants/DOOR_BANDS";
+import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
 import * as createDoorMeasures from "../internal/building-openings/createDoorMeasures";
 
 import {

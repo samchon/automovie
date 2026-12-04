@@ -20,19 +20,19 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEvaluation,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
-import { prepareResolveHumanTarget } from "../../compose/internal/prepareResolveHumanTarget";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { humanBaseUnder } from "./humanBaseUnder";
+import { humanTimingTransport } from "./humanTimingTransport";
+import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
+import { prepareResolveHumanTarget } from "../reference-frames/prepareResolveHumanTarget";
 import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
 import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_LEG_TOUCH_KNEE } from "./HUMAN_LEG_TOUCH_KNEE";

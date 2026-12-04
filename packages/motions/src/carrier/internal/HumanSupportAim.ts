@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
+import { HUMAN_TRUNK_POSE_CHEST } from "../../internal/trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 import { instance } from "../../ensemble/internal/instance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 

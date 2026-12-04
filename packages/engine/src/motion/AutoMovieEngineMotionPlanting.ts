@@ -46,7 +46,7 @@ import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinemati
 import { AutoMovieEngineKinematicsChains } from "../kinematics/AutoMovieEngineKinematicsChains";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../kinematics/AutoMovieEngineSwingTwistRange";
-import { prepareHingedArmSpan } from "../kinematics/internal/prepareHingedArmSpan";
+import { prepareHingedArmSpan } from "../internal/hinged-arm-fit/prepareHingedArmSpan";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -56,12 +56,12 @@ import { AutoMovieEngineMotionDistalTwist } from "./AutoMovieEngineMotionDistalT
 import { AutoMovieEngineMotionJointProjection } from "./AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "./AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
-import { STATIC_SUPPORT_HEIGHT_EPSILON } from "./constants/STATIC_SUPPORT_HEIGHT_EPSILON";
-import { prepareBoneMap } from "./internal/prepareBoneMap";
-import { prepareChainFitWorkspace } from "./internal/prepareChainFitWorkspace";
+import { STATIC_SUPPORT_HEIGHT_EPSILON } from "../internal/motion-stance/STATIC_SUPPORT_HEIGHT_EPSILON";
+import { prepareBoneMap } from "../internal/motion-retargeting/prepareBoneMap";
+import { prepareChainFitWorkspace } from "../internal/motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "./internal/prepareSolveChainFit";
 import { resolveChainEffectorBaseRotation } from "./internal/resolveChainEffectorBaseRotation";
-import { sampleStanceTimes } from "./internal/sampleStanceTimes";
+import { sampleStanceTimes } from "../internal/motion-stance/sampleStanceTimes";
 
 /** Public operations for detecting and correcting planted-foot contacts. */
 export namespace AutoMovieEngineMotionPlanting {

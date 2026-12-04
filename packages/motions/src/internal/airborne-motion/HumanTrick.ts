@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
+import { prepareMixHumanPosture } from "../rider-placement/equestrian/prepareMixHumanPosture";
 import {
   HumanMountedFrame,
   type IHumanMountedFrameReader,

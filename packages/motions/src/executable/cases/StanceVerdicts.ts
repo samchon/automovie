@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_AUDIT_BALANCE_STEP } from "../../internal/support-balance-audit/HUMAN_AUDIT_BALANCE_STEP";
-import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
+import { prepareReadHumanFoot } from "../../internal/foot-support/prepareReadHumanFoot";
 
 /*
  * Measures of a held stance on displayed poses, shared by the step 4 capture

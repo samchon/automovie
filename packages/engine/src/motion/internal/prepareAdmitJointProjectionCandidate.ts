@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import type { IJointProjectionClamp } from "./IJointProjectionClamp";
+import type { IJointProjectionClamp } from "../../internal/joint-projection/IJointProjectionClamp";
 import type { prepareClinicalAxis } from "./prepareClinicalAxis";
 
 /*

@@ -17,21 +17,21 @@ import type {
 } from "@automovie/interface";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
-} from "../../../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { composeMotionHumanAction } from "../../../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../../../compose/internal/humanBaseStill";
-import { humanTimingSeconds } from "../../../../compose/internal/humanTimingSeconds";
+} from "../../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
+import { humanTimingSeconds } from "../humanTimingSeconds";
 import { motionClock } from "../../../phase-clock/motionClock";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type {
   IPrepareHumanKnotTrajectoryTrajectory,
 } from "../../../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanAdaptiveKnots } from "../../../posture-curves/prepareHumanAdaptiveKnots";
 import {
   prepareHumanLimbReference,
-} from "../../../../posture/internal/prepareHumanLimbReference";
+} from "../../../mobility-aids/crutches/prepareHumanLimbReference";
 import {
   prepareResolveHumanPosture,
 } from "../../../body-kinematics/prepareResolveHumanPosture";

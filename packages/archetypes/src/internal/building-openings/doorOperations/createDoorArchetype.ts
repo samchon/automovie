@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
-import { DOOR_SIZES } from "../../../architecture/constants/DOOR_SIZES";
+import { DOOR_SIZES } from "../DOOR_SIZES";
 import { AutoMovieArchetypeDoor } from "../../../architecture/AutoMovieArchetypeDoor";
 
 /** Creates a framed door with a moving leaf and matching hand contacts. */

@@ -20,9 +20,9 @@ import {
 import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
 import type { IPutDownWrist } from "./IPutDownWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
-import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
+import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
+import { preparePutDownTarget } from "./preparePutDownTarget";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";

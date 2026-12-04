@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
-import { TABLE_BANDS } from "../../furniture/constants/TABLE_BANDS";
+import { TABLE_BANDS } from "./TABLE_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeTable publishes. Its builders read them here, so

@@ -14,7 +14,7 @@ import { AutoMovieEngineConstructionPortCurve } from "./AutoMovieEngineConstruct
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
 import { AutoMovieEngineConstructionWidths } from "./AutoMovieEngineConstructionWidths";
 import { AutoMovieEngineSolidSharedCurve } from "./AutoMovieEngineSolidSharedCurve";
-import { readConstructionSeed } from "./internal/readConstructionSeed";
+import { readConstructionSeed } from "../internal/solid-construction/readConstructionSeed";
 
 /**
  * A mixed join's record as the kernel's join input: the declared loop of

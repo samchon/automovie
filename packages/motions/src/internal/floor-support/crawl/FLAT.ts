@@ -2,7 +2,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /*
  * Side-only flat clinical shapes are immutable inputs to both palm writers.

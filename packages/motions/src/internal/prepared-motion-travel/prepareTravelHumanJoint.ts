@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 
 /*

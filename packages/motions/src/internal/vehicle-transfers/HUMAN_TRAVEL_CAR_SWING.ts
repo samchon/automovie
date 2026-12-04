@@ -1,4 +1,4 @@
-import { SUPPORT_SECONDS } from "../../compose/locomotion/SUPPORT_SECONDS";
+import { SUPPORT_SECONDS } from "../locomotion/SUPPORT_SECONDS";
 
 /*
  * Seconds the trailing leg takes in over the sill once the pelvis is seated,

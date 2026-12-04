@@ -21,20 +21,20 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { planHumanHang } from "../../compose/internal/planHumanHang";
+import { planHumanHang } from "../../internal/suspension-exercise/planHumanHang";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { ropeHolds } from "../../rope/internal/ropeHolds";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanEntry } from "../AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
-import { prepareBaseEntryGrip } from "./prepareBaseEntryGrip";
-import { prepareBaseRopeStations } from "./prepareBaseRopeStations";
-import { readBaseRopeTranslation } from "./readBaseRopeTranslation";
+import { prepareBaseEntryGrip } from "../../internal/grasp/prepareBaseEntryGrip";
+import { prepareBaseRopeStations } from "../../internal/jump-rope/prepareBaseRopeStations";
+import { readBaseRopeTranslation } from "../../internal/jump-rope/readBaseRopeTranslation";
 import { readHumanFrameProp } from "../../internal/reference-frames/readHumanFrameProp";
 
 /** Fit a signed station change in the vertical line's opening frame. */

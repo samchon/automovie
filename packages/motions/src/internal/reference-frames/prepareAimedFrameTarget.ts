@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { frameHumanSurface } from "./frameHumanSurface";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import {
   squareHumanFrameVector,

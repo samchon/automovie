@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /*
  * The standing-to-floor law's authored posture keys, in clinical degrees.

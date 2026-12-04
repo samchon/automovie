@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
-import { certifyHumanHandSequence } from "./certifyHumanHandSequence";
+import { certifyHumanHandSequence } from "../../internal/pose-clearance/certifyHumanHandSequence";
 
 export namespace prepareInstrumentDigitFits {
   export interface IInstrumentDigit {

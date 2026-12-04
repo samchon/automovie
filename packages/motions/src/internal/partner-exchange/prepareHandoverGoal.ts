@@ -9,8 +9,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IHandoverGoal } from "./IHandoverGoal";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { prepareHumanGraspSpan } from "../../compose/internal/prepareHumanGraspSpan";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
+import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
 

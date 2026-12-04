@@ -9,7 +9,7 @@ import {
   AutoMovieEngineBoneIndex,
 } from "@automovie/engine";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * The entry's hips' world point.

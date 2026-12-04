@@ -3,7 +3,7 @@ import { lieDownBearingLowest } from "./lieDownBearingLowest";
 import type { IAutoMovieResolvedBones, AutoMovieHumanSide } from "@automovie/interface";
 import {
   prepareHumanFootSockets,
-} from "../../../posture/internal/prepareHumanFootSockets";
+} from "../../foot-support/prepareHumanFootSockets";
 
 /*
  * The sole socket each foot bears on at the first phase's end: the lowest of

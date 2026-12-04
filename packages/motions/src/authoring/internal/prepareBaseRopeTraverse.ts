@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStationaryHangOpening } from "../../compose/internal/IStationaryHangOpening";
-import { planHumanHang } from "../../compose/internal/planHumanHang";
+import type { IStationaryHangOpening } from "../../internal/container-opening/IStationaryHangOpening";
+import { planHumanHang } from "../../internal/suspension-exercise/planHumanHang";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
 import { prepareMonkeyTraverseEntry } from "../../rope/internal/prepareMonkeyTraverseEntry";
 import { ropeHolds } from "../../rope/internal/ropeHolds";
 import { ropeLine } from "../../rope/internal/ropeLine";

@@ -48,12 +48,12 @@ import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal"
 import { HumanHand } from "../posture/internal/HumanHand";
 import {
   prepareAssembleHumanPosture,
-} from "../posture/internal/prepareAssembleHumanPosture";
+} from "../internal/body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../internal/reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "./internal/prepareHumanFrame";
-import { prepareHumanHandTraceTrack } from "./internal/prepareHumanHandTraceTrack";
-import { prepareHumanToolTrace } from "./internal/prepareHumanToolTrace";
+import { prepareHumanHandTraceTrack } from "../internal/trace-placement/prepareHumanHandTraceTrack";
+import { prepareHumanToolTrace } from "../internal/trace-placement/prepareHumanToolTrace";
 import { prepareHumanTraceSwipe } from "./internal/prepareHumanTraceSwipe";
 
 /**

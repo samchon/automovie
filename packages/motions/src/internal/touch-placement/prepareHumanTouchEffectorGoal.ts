@@ -13,7 +13,7 @@ import type {
 
 import {
   prepareAlignHumanHandSurface,
-} from "../../posture/internal/prepareAlignHumanHandSurface";
+} from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
 
 /*

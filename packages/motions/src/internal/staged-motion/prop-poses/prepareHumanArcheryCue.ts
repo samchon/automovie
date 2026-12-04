@@ -16,8 +16,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
-import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { motionClock } from "../../phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 

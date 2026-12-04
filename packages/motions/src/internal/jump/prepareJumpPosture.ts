@@ -11,10 +11,10 @@ import type {
 
 import type {
   IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+} from "./IHumanPosturePreparationPlaced";
 import {
   humanPosturePreparationArticulated,
-} from "../../posture/internal/humanPosturePreparationArticulated";
+} from "../body-kinematics/humanPosturePreparationArticulated";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import {
   type IJumpAirborneTurningReaders,

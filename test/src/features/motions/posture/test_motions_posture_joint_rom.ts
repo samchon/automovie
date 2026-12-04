@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanJointRom } from "../../../../../packages/motions/src/posture/internal/prepareHumanJointRom";
+import { prepareHumanJointRom } from "../../../../../packages/motions/src/internal/body-kinematics/prepareHumanJointRom";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

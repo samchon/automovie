@@ -13,7 +13,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanAuditHeldSole } from "../../../../../packages/motions/src/internal/floor-contact-audit/IHumanAuditHeldSole";
 import { prepareHumanAuditHeldSole } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditHeldSole";
-import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 import {
   prepareBlendHumanJointBetween,
-} from "../../../posture/internal/prepareBlendHumanJointBetween";
+} from "../../joint-interpolation/prepareBlendHumanJointBetween";
 import {
   prepareHumanShapeBlend,
-} from "../../../posture/internal/prepareHumanShapeBlend";
+} from "../../pose-shape-blend/prepareHumanShapeBlend";
 
 /*
  * Prepare a posture with both arms written by their joints, carried in joint

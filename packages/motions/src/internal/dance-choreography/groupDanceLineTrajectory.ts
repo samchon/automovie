@@ -16,10 +16,10 @@ import { GROUP_DANCE_LINE_STEP } from "./GROUP_DANCE_LINE_STEP";
 import { GROUP_DANCE_LINE_CROSS } from "./GROUP_DANCE_LINE_CROSS";
 import { GROUP_DANCE_LINE_LIFT } from "./GROUP_DANCE_LINE_LIFT";
 import { GROUP_DANCE_LINE_TRAVEL } from "./GROUP_DANCE_LINE_TRAVEL";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
 import { GROUP_DANCE_LINE_PIVOT } from "./GROUP_DANCE_LINE_PIVOT";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 

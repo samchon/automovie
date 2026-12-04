@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFrameFixedPoint } from "../../posture/internal/prepareHumanFrameFixedPoint";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFrameFixedPoint } from "../jump/prepareHumanFrameFixedPoint";
 import { STAND_TOE_OUT } from "./STAND_TOE_OUT";
 
 /*

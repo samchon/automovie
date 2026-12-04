@@ -13,8 +13,8 @@ import {
 } from "@automovie/engine";
 import {
   prepareHumanFootSockets,
-} from "../../../posture/internal/prepareHumanFootSockets";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+} from "../../foot-support/prepareHumanFootSockets";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 
 /*
  * The pelvis's place that keeps a standing entry's bearing sockets where they

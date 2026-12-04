@@ -23,14 +23,14 @@ import { motionManner } from "../../../compose/internal/motionManner";
 import type { IFloorEntryStart } from "../IFloorEntryStart";
 import { prepareFloorEntryReference } from "../prepareFloorEntryReference";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
-import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "./humanFrameForward";
 import type { ICrawlChain } from "./ICrawlChain";
 import { prepareCrawlChain } from "./prepareCrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
 import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
+import { standQuietKey } from "../../locomotion/standQuietKey";
 
 /*
  * Plan an inchworm.

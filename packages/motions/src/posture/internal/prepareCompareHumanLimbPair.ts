@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanArmMirror } from "./HumanArmMirror";
-import type { HumanLimbJointOrder as JointOrder } from "./HumanLimbJointOrder";
-import { compareHumanLimbPair } from "./compareHumanLimbPair";
-import { humanLimbOrderKey as key } from "./humanLimbOrderKey";
-import { sortHumanLimbJoints as sorted } from "./sortHumanLimbJoints";
+import type { HumanLimbJointOrder as JointOrder } from "../../internal/limb-chain-placement/HumanLimbJointOrder";
+import { compareHumanLimbPair } from "../../internal/limb-chain-placement/compareHumanLimbPair";
+import { humanLimbOrderKey as key } from "../../internal/limb-chain-placement/humanLimbOrderKey";
+import { sortHumanLimbJoints as sorted } from "../../internal/limb-chain-placement/sortHumanLimbJoints";
 
 /* Prepare the joint order of a binding's own rig records and their image. */
 export function prepareCompareHumanLimbPair(

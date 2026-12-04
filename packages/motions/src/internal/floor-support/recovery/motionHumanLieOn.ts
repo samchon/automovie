@@ -23,29 +23,29 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactFace } from "../../../posture/internal/IHumanMaterialContactFace";
-import type { IHumanMaterialContactSite } from "../../../posture/internal/IHumanMaterialContactSite";
+import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
 import type {
   IHumanMaterialContactSnapshot,
-} from "../../../posture/internal/IHumanMaterialContactSnapshot";
+} from "../../material-contact/site/IHumanMaterialContactSnapshot";
 import type {
   IHumanPreparedMaterialContactSite,
-} from "../../../posture/internal/IHumanPreparedMaterialContactSite";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareCarryHumanPosture } from "../../../posture/internal/prepareCarryHumanPosture";
+} from "../../material-contact/site/IHumanPreparedMaterialContactSite";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { prepareCarryHumanPosture } from "../../body-kinematics/prepareCarryHumanPosture";
 import {
   prepareHumanMaterialContact,
-} from "../../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactPosture } from "../../../posture/internal/prepareHumanMaterialContactPosture";
-import { prepareHumanMaterialContactStill } from "../../../posture/internal/prepareHumanMaterialContactStill";
-import { prepareHumanSampledTrajectory } from "../../../posture/internal/prepareHumanSampledTrajectory";
-import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
+} from "../../material-contact/site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContactPosture } from "../../material-contact/posture/prepareHumanMaterialContactPosture";
+import { prepareHumanMaterialContactStill } from "../../material-contact/site/prepareHumanMaterialContactStill";
+import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import {
   readHumanMaterialContactSnapshot,
-} from "../../../posture/internal/readHumanMaterialContactSnapshot";
+} from "../../material-contact/site/readHumanMaterialContactSnapshot";
 import { prepareMotionIntervalLinear } from "../../phase-clock/prepareMotionIntervalLinear";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";

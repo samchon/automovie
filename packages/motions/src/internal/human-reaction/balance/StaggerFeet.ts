@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
-import type { IWalkReachGround } from "../../../compose/locomotion/IWalkReachGround";
+import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { staggerLean } from "./staggerLean";

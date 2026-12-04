@@ -9,18 +9,18 @@ import type {
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { prepareHumanArmSweepHalfStepCarry } from "./prepareHumanArmSweepHalfStepCarry";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
-import type { IHumanRelativePlace } from "../../../posture/internal/IHumanRelativePlace";
+import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
-import type { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
+import type { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
-import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 
 /*
  * Find an interior hand-material violation on a free transport beside the

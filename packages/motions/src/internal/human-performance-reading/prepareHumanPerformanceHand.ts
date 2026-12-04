@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { bindHumanGripFrame } from "../object-grips/bindHumanGripFrame";
 import { findHumanPerson } from "../action-placement";
-import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
 

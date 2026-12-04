@@ -17,12 +17,12 @@ import type {
 import type { HumanWorldFrameKey } from "../../internal/hand-frame/HumanWorldFrameKey";
 import { humanHandFrameBones } from "../../internal/hand-frame/humanHandFrameBones";
 import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
-import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
+import { prepareHumanHandAlignment } from "../../internal/hand-kinematics/prepareHumanHandAlignment";
 import { prepareHumanHandFramePoint } from "../../internal/hand-frame/prepareHumanHandFramePoint";
-import { prepareHumanHandTip } from "./prepareHumanHandTip";
-import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
+import { prepareHumanHandTip } from "../../internal/collider-placement/prepareHumanHandTip";
+import { preparePlaceHumanHandSurface } from "../../internal/hand-placement/preparePlaceHumanHandSurface";
 import { prepareReadHumanHandFrame } from "../../internal/hand-frame/prepareReadHumanHandFrame";
-import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
+import { prepareSolveHumanHandDirection } from "../../internal/hand-kinematics/prepareSolveHumanHandDirection";
 
 /*
  * A hand brought to a target: which wrist point and hand rotation put a chosen

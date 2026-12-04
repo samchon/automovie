@@ -29,7 +29,7 @@ import { BALLET_JETE_APEX } from "./BALLET_JETE_APEX";
 import { BALLET_JETE_ABSORB } from "./BALLET_JETE_ABSORB";
 import { BALLET_JETE_TRAVEL } from "./BALLET_JETE_TRAVEL";
 import { BALLET_JETE_OPEN } from "./BALLET_JETE_OPEN";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { BALLET_JETE_POINT } from "./BALLET_JETE_POINT";
 import { BALLET_POSITIONS_FOURTH } from "./BALLET_POSITIONS_FOURTH";
 import { prepareBalletPositionsRisen } from "./prepareBalletPositionsRisen";

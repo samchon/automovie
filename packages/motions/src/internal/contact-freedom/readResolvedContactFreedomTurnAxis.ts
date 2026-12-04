@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionContactFreedom } from "@automovie/interface";
 
-import { humanContactFreedomAxis } from "../../posture/internal/humanContactFreedomAxis";
+import { humanContactFreedomAxis } from "./humanContactFreedomAxis";
 import { requireResolvedContactFreedom } from "./requireResolvedContactFreedom";
 
 /** Read the free turn after its axis has been placed in the limb. */

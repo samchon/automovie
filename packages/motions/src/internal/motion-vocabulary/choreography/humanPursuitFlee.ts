@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPursuit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { RUN_INTERRUPTS } from "../../../compose/locomotion/RUN_INTERRUPTS";
-import { RUN_NAME } from "../../../compose/locomotion/RUN_NAME";
-import { RUN_YIELDS } from "../../../compose/locomotion/RUN_YIELDS";
-import { planRun } from "../../../compose/locomotion/planRun";
+import { RUN_INTERRUPTS } from "../../locomotion/RUN_INTERRUPTS";
+import { RUN_NAME } from "../../locomotion/RUN_NAME";
+import { RUN_YIELDS } from "../../locomotion/RUN_YIELDS";
+import { planRun } from "../../gait-admission/planRun";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PURSUIT_FLIGHT } from "./HUMAN_PURSUIT_FLIGHT";
 

@@ -19,7 +19,7 @@ import { HUMAN_BONES_FEET } from "../../../body-kinematics/HUMAN_BONES_FEET";
 import type { IHumanPoseBones } from "../../../body-kinematics/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,
-} from "../../../../posture/internal/prepareAssembleHumanPosture";
+} from "../../../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import type { ILeg } from "./ILeg";
 import { LEGS } from "./LEGS";

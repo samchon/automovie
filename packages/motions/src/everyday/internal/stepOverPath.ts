@@ -12,14 +12,14 @@ import type {
 import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import {
   WALK_ROOT_REFERENCE_HIP,
-} from "../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
+} from "../../internal/locomotion/WALK_ROOT_REFERENCE_HIP";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootRotation } from "../../posture/internal/prepareHumanFootRotation";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
+import type { IHumanFramePrepared } from "../../internal/stair-contact/IHumanFramePrepared";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootPoint } from "../../internal/dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootRotation } from "../../internal/foot-support/prepareHumanFootRotation";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import type { HumanObstacle } from "./HumanObstacle";
 import { stepOver } from "./stepOver";

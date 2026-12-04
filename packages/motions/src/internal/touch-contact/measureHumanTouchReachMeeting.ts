@@ -5,7 +5,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanTouchReach } from "./placeHumanTouchReach";
 

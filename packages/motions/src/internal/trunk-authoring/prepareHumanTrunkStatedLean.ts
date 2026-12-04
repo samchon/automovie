@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
-import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./influenceKeyTimes";
+import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";

@@ -14,8 +14,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
-import { prepareReadHumanFoot } from "../../../posture/internal/prepareReadHumanFoot";
+import { prepareHumanFootSockets } from "../../../internal/foot-support/prepareHumanFootSockets";
+import { prepareReadHumanFoot } from "../../../internal/foot-support/prepareReadHumanFoot";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
 import { FootSlip } from "../FootSlip";
 

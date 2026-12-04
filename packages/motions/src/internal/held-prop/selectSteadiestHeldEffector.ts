@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanDrinkingArmRead } from "../../compose/internal/prepareHumanDrinkingArmRead";
+import { prepareHumanDrinkingArmRead } from "../touch-placement/drinking/prepareHumanDrinkingArmRead";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanTouchLaidBend } from "../touch-placement/prepareHumanTouchLaidBend";
 import { prepareHumanTouchUpright } from "../touch-placement/prepareHumanTouchUpright";

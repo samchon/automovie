@@ -16,20 +16,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanArmPlannedTogether } from "../../internal/arm-pose-planning/humanArmPlannedTogether";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanLegArc } from "../../internal/limb-chain-placement/prepareHumanLegArc";
+import { prepareHumanPlacedJoint } from "../../internal/martial-forms/prepareHumanPlacedJoint";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
+import { HUMAN_POSTURE_KNEE } from "../../internal/body-kinematics/HUMAN_POSTURE_KNEE";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
+import { humanFootPitch } from "../../internal/foot-support/humanFootPitch";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import { prepareStrikingLegGoal } from "../../internal/striking-legs/prepareStrikingLegGoal";
 import { readStrikingLegBend } from "../../internal/striking-legs/readStrikingLegBend";
 import { oppositeHumanSide } from "../../internal/body-kinematics/oppositeHumanSide";

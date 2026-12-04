@@ -6,7 +6,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   admitShotEditorialMarkers,
-} from "../../../../../packages/engine/src/validation/internal/admitShotEditorialMarkers";
+} from "../../../../../packages/engine/src/internal/validation-shared/admitShotEditorialMarkers";
 
 /**
  * Editorial marker admission owns the source clock and the copied authoring

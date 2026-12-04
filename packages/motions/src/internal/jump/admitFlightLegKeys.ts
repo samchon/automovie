@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
-import { prepareAdmitHumanLimbReach } from "../../posture/internal/prepareAdmitHumanLimbReach";
-import { prepareAssembleHumanPosture } from "../../posture/internal/prepareAssembleHumanPosture";
+import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 
 /** Admit the fixed support geometry at the root path's phase boundaries. */
 export function admitFlightLegKeys(

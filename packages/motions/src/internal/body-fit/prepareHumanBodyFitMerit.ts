@@ -11,25 +11,25 @@ import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
 import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import type { IHumanFitPairsGap } from "../../posture/internal/IHumanFitPairsGap";
-import type { IHumanFitPairsPair } from "../../posture/internal/IHumanFitPairsPair";
-import type { IHumanFloorReadingReading } from "../../posture/internal/IHumanFloorReadingReading";
-import { humanFitGoalsBounds } from "../../posture/internal/humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "../../posture/internal/humanFitGoalsDirections";
-import { humanFitVariablesWeight } from "../../posture/internal/humanFitVariablesWeight";
+import type { IHumanFitPairsGap } from "./pairs/IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
+import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import { humanFitGoalsBounds } from "./goals/humanFitGoalsBounds";
+import { humanFitGoalsDirections } from "./goals/humanFitGoalsDirections";
+import { humanFitVariablesWeight } from "./variables/humanFitVariablesWeight";
 import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
-import { prepareHumanFitBalance } from "../../posture/internal/prepareHumanFitBalance";
-import { prepareHumanFitGoalsRead } from "../../posture/internal/prepareHumanFitGoalsRead";
-import { prepareHumanFitPairGap } from "../../posture/internal/prepareHumanFitPairGap";
+import { prepareHumanFitBalance } from "./balance/prepareHumanFitBalance";
+import { prepareHumanFitGoalsRead } from "./goals/prepareHumanFitGoalsRead";
+import { prepareHumanFitPairGap } from "./pairs/prepareHumanFitPairGap";
 import { prepareHumanFitTargetsMisses } from "../../posture/internal/prepareHumanFitTargetsMisses";
-import { prepareHumanFitVariablesWritten } from "../../posture/internal/prepareHumanFitVariablesWritten";
-import { prepareHumanFloorReading } from "../../posture/internal/prepareHumanFloorReading";
+import { prepareHumanFitVariablesWritten } from "./variables/prepareHumanFitVariablesWritten";
+import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorReading";
 
 /*
  * The merit of a fit.

@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   clearHumanLimbGoal,
-} from "../../../../../packages/motions/src/posture/internal/clearHumanLimbGoal";
+} from "../../../../../packages/motions/src/internal/limb-chain-placement/clearHumanLimbGoal";
 import { nclose } from "../../internal/nclose";
 
 /**

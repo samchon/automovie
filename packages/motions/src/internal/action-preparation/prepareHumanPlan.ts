@@ -9,7 +9,7 @@ import type {
   IAutoMovieMotionPropHold,
 } from "@automovie/interface";
 
-import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
+import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "./IHumanPlan";
 import type { IHumanPlanOver } from "./IHumanPlanOver";
 import { prepareHumanPart } from "./prepareHumanPart";

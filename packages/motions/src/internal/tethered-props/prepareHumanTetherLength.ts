@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanTether } from "@automovie/interface";
-import { refuseHumanTether as refuse } from "../../perform/internal/refuseHumanTether";
+import { refuseHumanTether as refuse } from "./refuseHumanTether";
 
 /** Bind the available line length as a function of its driver's travel. */
 export function prepareHumanTetherLength({ id, length }: IAutoMovieMotionHumanTether): (paid: number) => number {

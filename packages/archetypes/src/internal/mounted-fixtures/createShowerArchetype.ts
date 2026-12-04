@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
 
-import { SANITARY_BANDS } from "../../architecture/constants/SANITARY_BANDS";
+import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
 
 import { installed, sanitary } from "./FixtureDraw";
 

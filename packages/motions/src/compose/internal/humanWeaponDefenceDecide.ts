@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
+import { humanWeaponDefenceClassify } from "../../internal/weapon-defence/humanWeaponDefenceClassify";
 
 /*
  * Decide a defence: drawn from the defender's skill, or forced into a band.

@@ -14,10 +14,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   prepareStandPosture,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import {
   prepareSupportKeyHeels,
-} from "../../../../../packages/motions/src/compose/locomotion/prepareSupportKeyHeels";
+} from "../../../../../packages/motions/src/internal/body-kinematics/prepareSupportKeyHeels";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { nclose } from "../../internal/nclose";

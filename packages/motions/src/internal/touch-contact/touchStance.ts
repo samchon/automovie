@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import { chooseHumanTouchStance } from "../touch-placement/chooseHumanTouchStance";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
+import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { prepareHumanTouchStanceReaches } from "../touch-placement/prepareHumanTouchStanceReaches";
 import { solveHumanTouchStance } from "../touch-placement/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";

@@ -27,19 +27,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
+import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../internal/trunk-pose/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { prepareHumanTrunkPoseCrouch } from "../internal/trunk-pose/prepareHumanTrunkPoseCrouch";
 import { prepareHumanTrunkPoseCrouched } from "../internal/trunk-pose/prepareHumanTrunkPoseCrouched";
-import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
+import { prepareResolveHumanTrunk } from "../internal/trunk-pose/prepareResolveHumanTrunk";
 import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanColliderPlacementPlaced } from "../internal/collider-placement/IHumanColliderPlacementPlaced";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
 import { prepareHumanCollidersPlaced } from "../internal/collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";

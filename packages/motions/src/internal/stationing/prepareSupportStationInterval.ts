@@ -14,15 +14,15 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
-import type { ISupportInterval } from "../../compose/locomotion/ISupportInterval";
+import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_SAMPLED_GAP } from "../posture-curves/sampling/HUMAN_SAMPLED_GAP";
 import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
-import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
+import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 

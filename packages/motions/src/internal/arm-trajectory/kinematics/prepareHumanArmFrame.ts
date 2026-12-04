@@ -19,17 +19,17 @@ import type {
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
-import { prepareHumanGripChain } from "../../../compose/internal/prepareHumanGripChain";
+import { prepareHumanGripChain } from "../../grasp/prepareHumanGripChain";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
 import { HumanColliderCorners } from "../../collider-placement/bounds/HumanColliderCorners";
-import type { IHumanArmBase } from "../../../posture/internal/IHumanArmBase";
-import type { IHumanBall } from "../../../posture/internal/IHumanBall";
+import type { IHumanArmBase } from "./IHumanArmBase";
+import type { IHumanBall } from "../../ball-play/IHumanBall";
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
-import { prepareHumanShapeFramingSphere } from "../../../posture/internal/prepareHumanShapeFramingSphere";
+import { prepareHumanShapeFramingSphere } from "../../pose-clearance/prepareHumanShapeFramingSphere";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 
 /*

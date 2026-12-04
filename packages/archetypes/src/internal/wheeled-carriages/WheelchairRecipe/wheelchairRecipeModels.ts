@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeWheelchair } from "../../../vehicles/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_SHEET } from "../../../vehicles/constants/WHEELCHAIR_SHEET";
+import { WHEELCHAIR_SHEET } from "../../mobility-aid-geometry/WHEELCHAIR_SHEET";
 
 function models(
   kind: AutoMovieArchetypeWheelchair.Kind,

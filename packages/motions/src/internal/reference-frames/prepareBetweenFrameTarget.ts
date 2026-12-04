@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import { humanFrameHeading } from "./humanFrameHeading";
+import { humanFrameTurn } from "./humanFrameTurn";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";

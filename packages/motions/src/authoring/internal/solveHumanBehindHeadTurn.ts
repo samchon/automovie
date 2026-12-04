@@ -15,15 +15,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
+import { prepareHumanTrunkRegion } from "../../internal/trunk-pose/prepareHumanTrunkRegion";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
+import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../../internal/head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
+import type { IHumanBehindHeadRay } from "../../internal/head-placement/IHumanBehindHeadRay";
 import { prepareFingersHumanBehindHead } from "./prepareFingersHumanBehindHead";
 import { prepareRayHumanBehindHead } from "./prepareRayHumanBehindHead";
 

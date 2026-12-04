@@ -13,7 +13,7 @@ import type {
 
 import {
   prepareHumanFootPoint,
-} from "../../../posture/internal/prepareHumanFootPoint";
+} from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import type { KneelFootPivot } from "./KneelFootPivot";

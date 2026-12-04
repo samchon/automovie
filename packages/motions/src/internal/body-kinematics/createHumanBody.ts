@@ -20,15 +20,15 @@ import {
   AutoMovieMotionHumanAuditTangleModel,
 } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { STAND_RELAXED } from "../../compose/locomotion/STAND_RELAXED";
-import { standRelaxedSolve } from "../../compose/locomotion/standRelaxedSolve";
-import { standUprightAlign } from "../../compose/locomotion/standUprightAlign";
+import { STAND_RELAXED } from "../locomotion/STAND_RELAXED";
+import { standRelaxedSolve } from "./standRelaxedSolve";
+import { standUprightAlign } from "./standUprightAlign";
 import { prepareBendFloorThumb } from "../../everyday/internal/prepareBendFloorThumb";
 import {
   humanColliderPlacementSided,
 } from "../collider-placement/humanColliderPlacementSided";
-import { humanLimbReads } from "../../posture/internal/humanLimbReads";
-import { humanSettledJoints } from "../../posture/internal/humanSettledJoints";
+import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
+import { humanSettledJoints } from "./humanSettledJoints";
 import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 
 /** Prepare the body's rig and solve the properties the motion laws share. */

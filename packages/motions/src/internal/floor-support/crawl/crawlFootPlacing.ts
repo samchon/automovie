@@ -1,6 +1,6 @@
 import type { IPreparedCrawlFootPlacement } from "./IPreparedCrawlFootPlacement";
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootAt } from "./prepareHumanFootAt";
 
 /*
  * Each tucked foot's placement reader at its toe joint (`HumanFoot.prepareAt`

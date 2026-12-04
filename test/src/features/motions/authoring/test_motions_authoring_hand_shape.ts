@@ -16,7 +16,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanHandShape } from "../../../../../packages/motions/src/posture/internal/HumanHandShape";
+import { HumanHandShape } from "../../../../../packages/motions/src/internal/hand-kinematics/presets/HumanHandShape";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

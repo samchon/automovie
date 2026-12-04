@@ -13,7 +13,7 @@ import { prepareBendLowerLower } from "../../internal/bend-lowering/prepareBendL
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import type { bendLowerSolve } from "./bendLowerSolve";
 import { prepareBendLowerPitch } from "./prepareBendLowerPitch";
 

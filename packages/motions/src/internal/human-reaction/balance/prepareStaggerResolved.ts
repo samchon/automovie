@@ -6,9 +6,9 @@ import type {
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import {
   prepareAssembleHumanPosture,
-} from "../../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanPosture } from "../../../posture/internal/prepareFitHumanPosture";
-import { prepareHumanArmSwing } from "../../../posture/internal/prepareHumanArmSwing";
+} from "../../body-kinematics/prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "../../body-kinematics/prepareFitHumanPosture";
+import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
 import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
 import type { IStaggerResolvedReader } from "./stagger-resolved/IStaggerResolvedReader";

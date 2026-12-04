@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type {
   IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+} from "./IHumanPosturePreparationPlaced";
 
 /*
  * Native jump flight shape reader.

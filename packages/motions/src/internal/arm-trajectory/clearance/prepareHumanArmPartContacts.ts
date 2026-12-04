@@ -6,7 +6,7 @@ import type {
 import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import type { IHumanArmPartContact } from "./IHumanArmPartContact";
 import type { IHumanArmPartOwner as IArmPart } from "./IHumanArmPartOwner";
-import { prepareHumanPartContacts } from "../../../posture/internal/prepareHumanPartContacts";
+import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 
 /** Bind the arm's own-body solid constraints to the body's fixed geometry. */
 export function prepareHumanArmPartContacts(

@@ -20,7 +20,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IPutDownRoute } from "./IPutDownRoute";
-import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
+import { preparePutDownTarget } from "./preparePutDownTarget";
 import { preparePutDownPlan } from "./preparePutDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { PUT_DOWN_FAMILY } from "./PUT_DOWN_FAMILY";

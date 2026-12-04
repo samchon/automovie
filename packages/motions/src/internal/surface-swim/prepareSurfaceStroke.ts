@@ -8,7 +8,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SwimStroke } from "../../sport/internal/SwimStroke";
 import { planSwimSurfacePaddle } from "../../sport/internal/planSwimSurfacePaddle";
-import { prepareSurfaceSwimTransfer } from "../../sport/internal/prepareSurfaceSwimTransfer";
+import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
 import { motionManner } from "../../compose/internal/motionManner";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";

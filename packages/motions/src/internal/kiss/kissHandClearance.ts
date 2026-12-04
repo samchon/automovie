@@ -10,8 +10,8 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotionHumanAuditDepths";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 
 /**

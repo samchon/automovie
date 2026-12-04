@@ -14,15 +14,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRIP_PAD } from "../../compose/internal/HUMAN_GRIP_PAD";
-import { humanGripCandidatesTilts } from "../../compose/internal/humanGripCandidatesTilts";
+import { HUMAN_GRIP_PAD } from "../../internal/grasp/HUMAN_GRIP_PAD";
+import { humanGripCandidatesTilts } from "../../internal/grasp/humanGripCandidatesTilts";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
 import {
   prepareHumanGraspPlacements,
-} from "../../compose/internal/prepareHumanGraspPlacements";
-import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
-import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+} from "../../internal/grasp/prepareHumanGraspPlacements";
+import { prepareHumanGraspReachAround } from "../../internal/grasp/prepareHumanGraspReachAround";
+import { prepareHumanGraspSearch } from "../../internal/body-kinematics/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
 import { GRASP_USE_TILTS } from "../../internal/grasp/GRASP_USE_TILTS";

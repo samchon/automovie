@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
-import { prepareHumanLeanInto } from "../../compose/internal/prepareHumanLeanInto";
+import { prepareHumanLeanInto } from "../balance-reading/prepareHumanLeanInto";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";
 import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTouchStancePrimitives";

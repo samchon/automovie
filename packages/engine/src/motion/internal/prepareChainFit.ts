@@ -16,8 +16,8 @@ import { AutoMovieEngineKinematicsChains } from "../../kinematics/AutoMovieEngin
 import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../AutoMovieEngineMotionPlanting";
-import { prepareBoneMap } from "./prepareBoneMap";
-import { prepareChainFitRig } from "./prepareChainFitRig";
+import { prepareBoneMap } from "../../internal/motion-retargeting/prepareBoneMap";
+import { prepareChainFitRig } from "../../internal/motion-chain/prepareChainFitRig";
 import { prepareOrientChainEffector } from "./prepareOrientChainEffector";
 
 /*

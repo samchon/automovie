@@ -24,26 +24,26 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
-import { humanJointsPulse } from "../../compose/internal/humanJointsPulse";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
+import { humanJointsPulse } from "../../internal/authored-joint-motion/humanJointsPulse";
 import { humanLegPhraseSwing } from "../../internal/leg-placement/humanLegPhraseSwing";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../../internal/staged-motion/partner-sequences/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
-import { planStand } from "../../compose/locomotion/planStand";
-import { standEntry } from "../../compose/locomotion/standEntry";
+import { prepareMotionClock } from "../../internal/floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClockThrough } from "../../internal/authored-motion-timing/prepareMotionClockThrough";
+import { planStand } from "../../internal/locomotion/planStand";
+import { standEntry } from "../../internal/locomotion/standEntry";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import type { IHumanFootOffsetBody } from "../../posture/internal/IHumanFootOffsetBody";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
+import type { IHumanFootOffsetBody } from "../../internal/foot-support/IHumanFootOffsetBody";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { humanFootPitch } from "../../internal/foot-support/humanFootPitch";
+import { humanFrameTurn } from "../../internal/reference-frames/humanFrameTurn";
+import { prepareHipJoints } from "../../internal/rider-placement/equestrian/prepareHipJoints";
+import { prepareHumanFootPivotPlacement } from "../../internal/foot-support/prepareHumanFootPivotPlacement";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
 import { HumanBall } from "./HumanBall";
 
 /*

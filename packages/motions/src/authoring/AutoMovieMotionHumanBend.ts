@@ -24,20 +24,20 @@ import type {
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
-import { prepareStandPosture } from "../compose/locomotion/prepareStandPosture";
+import { prepareResolveHumanTrunk } from "../internal/trunk-pose/prepareResolveHumanTrunk";
+import { prepareStandPosture } from "../internal/locomotion/prepareStandPosture";
 import { HumanHand } from "../posture/internal/HumanHand";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
 import {
   prepareAlignHumanHandSurface,
-} from "../posture/internal/prepareAlignHumanHandSurface";
+} from "../internal/hand-kinematics/prepareAlignHumanHandSurface";
 import {
   prepareHumanColliderPlacement,
 } from "../internal/collider-placement/prepareHumanColliderPlacement";
-import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../internal/reference-frames/prepareHumanFramePoint";
 import {
   preparePlaceHumanHandSurface,
-} from "../posture/internal/preparePlaceHumanHandSurface";
+} from "../internal/hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
 import type { IHumanBendFixed as IFixed } from "../internal/bend-search/IHumanBendFixed";

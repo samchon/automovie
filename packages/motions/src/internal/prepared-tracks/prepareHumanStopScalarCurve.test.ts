@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
+import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";
 
 test("keeps a descending stop span inside its exact authored values under shuffled reads", () => {

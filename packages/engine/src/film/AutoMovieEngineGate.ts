@@ -28,13 +28,13 @@ import { AutoMovieEnginePositionalTargetShape } from "../perform/AutoMovieEngine
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
-import { pushViolation } from "../validation/internal/pushViolation";
-import { validateHonorableChannel } from "../validation/internal/validateHonorableChannel";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
+import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { validateHonorableChannel } from "../internal/motion-validation/validateHonorableChannel";
 import { AutoMovieEngineProp } from "./AutoMovieEngineProp";
 import { AutoMovieEngineShot } from "./AutoMovieEngineShot";
-import { authoredRotationCriticalTimes } from "./internal/authoredRotationCriticalTimes";
-import { refuseUnbendableArm } from "./internal/refuseUnbendableArm";
+import { authoredRotationCriticalTimes } from "../internal/performance-gates/authoredRotationCriticalTimes";
+import { refuseUnbendableArm } from "../internal/performance-gates/refuseUnbendableArm";
 
 /** Gate authored object motions and stage actions before a shot compiles. */
 export namespace AutoMovieEngineGate {

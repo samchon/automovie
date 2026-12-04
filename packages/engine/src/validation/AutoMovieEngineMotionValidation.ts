@@ -25,16 +25,16 @@ import {
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
-import { FORMATION_SLOT_EXCEPTION_LIMIT } from "./internal/FORMATION_SLOT_EXCEPTION_LIMIT";
-import { channelValueWidth } from "./internal/channelValueWidth";
-import { checkAngularSpeed } from "./internal/checkAngularSpeed";
-import { compareContinuityBoundary } from "./internal/compareContinuityBoundary";
-import { engineDiagnostic } from "./internal/engineDiagnostic";
-import { pushViolation } from "./internal/pushViolation";
-import { readContinuityTolerances } from "./internal/readContinuityTolerances";
-import { validateExpression } from "./internal/validateExpression";
-import { validateHonorableChannel } from "./internal/validateHonorableChannel";
-import { validateKeyframeBezier } from "./internal/validateKeyframeBezier";
+import { FORMATION_SLOT_EXCEPTION_LIMIT } from "../internal/motion-validation/FORMATION_SLOT_EXCEPTION_LIMIT";
+import { channelValueWidth } from "../internal/motion-validation/channelValueWidth";
+import { checkAngularSpeed } from "../internal/motion-validation/checkAngularSpeed";
+import { compareContinuityBoundary } from "../internal/motion-validation/compareContinuityBoundary";
+import { engineDiagnostic } from "../internal/motion-validation/engineDiagnostic";
+import { pushViolation } from "../internal/validation-shared/pushViolation";
+import { readContinuityTolerances } from "../internal/motion-validation/readContinuityTolerances";
+import { validateExpression } from "../internal/validation-shared/validateExpression";
+import { validateHonorableChannel } from "../internal/motion-validation/validateHonorableChannel";
+import { validateKeyframeBezier } from "../internal/motion-validation/validateKeyframeBezier";
 import { prepareValidatePose } from "../internal/pose-admission/prepareValidatePose";
 
 /** Validate motions, clips, continuity and formation slot motions. */

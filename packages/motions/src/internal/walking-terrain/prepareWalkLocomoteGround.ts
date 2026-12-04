@@ -8,26 +8,26 @@ import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
 import type { IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
 import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";
-import type { IWalkLocomoteSwingPlaces } from "../../compose/locomotion/IWalkLocomoteSwingPlaces";
-import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLocomoteSwingsSwing";
-import { type IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
-import { type IWalkReachPelvis } from "../../compose/locomotion/IWalkReachPelvis";
-import type { IWalkReachStance } from "../../compose/locomotion/IWalkReachStance";
+import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkReachGround } from "./IWalkReachGround";
+import { type IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
+import type { IWalkReachStance } from "../locomotion/IWalkReachStance";
 import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
-import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
-import { WALK_REACH_CLAIM } from "../../compose/locomotion/WALK_REACH_CLAIM";
-import { WALK_TICK } from "../../compose/locomotion/WALK_TICK";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { WALK_REACH_CLAIM } from "../locomotion/WALK_REACH_CLAIM";
+import { WALK_TICK } from "../locomotion/WALK_TICK";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
 import { planWalkDescent } from "./planWalkDescent";
-import { prepareRunStanceAirborne } from "../../compose/locomotion/prepareRunStanceAirborne";
+import { prepareRunStanceAirborne } from "../locomotion/prepareRunStanceAirborne";
 import { prepareWalkDescentClaim } from "./prepareWalkDescentClaim";
 import { prepareWalkLocomoteLowering } from "./prepareWalkLocomoteLowering";
 import { prepareWalkLocomoteLoweringPlaced } from "./prepareWalkLocomoteLoweringPlaced";
-import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
-import { walkReachWeight } from "../../compose/locomotion/walkReachWeight";
+import { prepareWalkReachGround } from "./prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
+import { walkReachWeight } from "../locomotion/walkReachWeight";
 
 /*
  * Prepare the settling of a walk's pelvis. In toe-off order each swing's

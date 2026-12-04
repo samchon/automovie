@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
-import { LONG_GUN_BANDS } from "../../weapons/constants/LONG_GUN_BANDS";
-import { LONG_GUN_MODELS } from "../../weapons/constants/LONG_GUN_MODELS";
+import { LONG_GUN_BANDS } from "../firearm-geometry/LONG_GUN_BANDS";
+import { LONG_GUN_MODELS } from "../firearm-geometry/LONG_GUN_MODELS";
 
 /*
  * The recipe values AutoMovieArchetypeLongGun publishes. Its builders read them here, so

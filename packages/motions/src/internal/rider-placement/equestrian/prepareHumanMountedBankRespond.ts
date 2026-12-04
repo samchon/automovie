@@ -7,8 +7,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { prepareRespondHumanMounted } from "./prepareRespondHumanMounted";
 import type { IHumanMountedBankPhase } from "./IHumanMountedBankPhase";
 import { prepareHumanMountedBankBlend } from "./prepareHumanMountedBankBlend";

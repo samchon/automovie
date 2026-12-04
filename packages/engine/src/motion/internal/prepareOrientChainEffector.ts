@@ -22,7 +22,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionChainTwist } from "../AutoMovieEngineMotionChainTwist";
 import { AutoMovieEngineMotionJointProjection } from "../AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
-import { prepareBoneMap } from "./prepareBoneMap";
+import { prepareBoneMap } from "../../internal/motion-retargeting/prepareBoneMap";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 import { resolveChainEffectorBaseRotation } from "./resolveChainEffectorBaseRotation";
 

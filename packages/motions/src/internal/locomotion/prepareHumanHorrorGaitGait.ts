@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
-import { walkWalking } from "../../compose/locomotion/walkWalking";
+import { walkWalking } from "./walkWalking";
 import type { IHumanHorrorGaitFactors } from "./IHumanHorrorGaitFactors";
 
 /*

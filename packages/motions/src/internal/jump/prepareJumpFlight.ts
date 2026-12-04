@@ -7,10 +7,10 @@ import type {
 
 import type {
   IHumanPosturePreparationPlaced,
-} from "../../posture/internal/IHumanPosturePreparationPlaced";
+} from "./IHumanPosturePreparationPlaced";
 import type {
   IHumanPosturePreparationPrepared,
-} from "../../posture/internal/IHumanPosturePreparationPrepared";
+} from "../posture-curves/IHumanPosturePreparationPrepared";
 import type {
   IPrepareHumanFreeCurveReader,
 } from "../posture-curves/IPrepareHumanFreeCurveReader";
@@ -19,7 +19,7 @@ import {
 } from "../posture-curves/prepareHumanFreeCurve";
 import {
   prepareHumanPosturePreparationPlaced,
-} from "../../posture/internal/prepareHumanPosturePreparationPlaced";
+} from "../body-kinematics/prepareHumanPosturePreparationPlaced";
 import { type IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 import { prepareJumpAirborne } from "./prepareJumpAirborne";

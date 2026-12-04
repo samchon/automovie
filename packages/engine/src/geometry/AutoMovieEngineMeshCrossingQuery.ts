@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMeshCrossingGeometry } from "./mesh-crossing/internal/AutoMovieMeshCrossingGeometry";
-import type { IAutoMovieMeshCrossingSnapshot } from "./mesh-crossing/internal/IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "./mesh-crossing/internal/IAutoMovieMeshCrossingTriangle";
+import type { IAutoMovieMeshCrossingSnapshot } from "../internal/mesh-crossing/IAutoMovieMeshCrossingSnapshot";
+import type { IAutoMovieMeshCrossingTriangle } from "../internal/mesh-crossing/IAutoMovieMeshCrossingTriangle";
 import { measureMeshCrossings } from "./mesh-crossing/internal/measureMeshCrossings";
 
 /**

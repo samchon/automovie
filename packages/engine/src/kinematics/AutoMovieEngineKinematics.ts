@@ -95,7 +95,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { actorContextWorldFrame } from "../perform/internal/actorContextWorldFrame";
+import { actorContextWorldFrame } from "../internal/actor-synthesis/actorContextWorldFrame";
 import { AutoMovieEngineGravity } from "../physics/AutoMovieEngineGravity";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
@@ -127,9 +127,9 @@ import { AutoMovieEngineSwivelArcs } from "./AutoMovieEngineSwivelArcs";
 import { AutoMovieEngineSwivelJointReadings } from "./AutoMovieEngineSwivelJointReadings";
 import { measureHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/measureHumanoidNeutralBounds";
 import { prepareHumanoidNeutralBounds } from "../internal/kinematics/rest-geometry/prepareHumanoidNeutralBounds";
-import type { IHingedArmBranch } from "./internal/IHingedArmBranch";
-import type { IHingedArmScored } from "./internal/IHingedArmScored";
-import type { IHingedArmSweep } from "./internal/IHingedArmSweep";
+import type { IHingedArmBranch } from "../internal/hinged-arm-fit/IHingedArmBranch";
+import type { IHingedArmScored } from "../internal/hinged-arm-fit/IHingedArmScored";
+import type { IHingedArmSweep } from "../internal/hinged-arm-fit/IHingedArmSweep";
 import { prepareDescendDigitTasks } from "../internal/kinematics/digit-fit/prepareDescendDigitTasks";
 import type { IDigitTaskDescentReading } from "../internal/kinematics/digit-fit/IDigitTaskDescentReading";
 import type { IDigitTaskDescentResult } from "../internal/kinematics/digit-fit/IDigitTaskDescentResult";
@@ -149,17 +149,17 @@ import type { IHingedSwivelSweptBranch } from "../internal/kinematics/hinged-swi
 import type { IHingedSwivelSweepResult } from "../internal/kinematics/hinged-swivel/IHingedSwivelSweepResult";
 import { prepareHingedSwivelSweep } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelSweep";
 import { firstHingedSwivelSweptCandidate } from "../internal/kinematics/hinged-swivel/firstHingedSwivelSweptCandidate";
-import { indexResolvedBones } from "./internal/indexResolvedBones";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
 import { normalizeClinicalJointAxes } from "../internal/kinematics/joint-axes/normalizeClinicalJointAxes";
 import { validateClinicalJointAxesBasis } from "../internal/kinematics/joint-axes/validateClinicalJointAxesBasis";
-import { prepareBoxRefusedArcs } from "./internal/prepareBoxRefusedArcs";
+import { prepareBoxRefusedArcs } from "../internal/joint-rom/prepareBoxRefusedArcs";
 import type { IHingedSwivelNearProps } from "../internal/kinematics/hinged-swivel/IHingedSwivelNearProps";
 import { prepareHingedSwivelNear } from "../internal/kinematics/hinged-swivel/prepareHingedSwivelNear";
-import { prepareRefineHingedSwivel } from "./internal/prepareRefineHingedSwivel";
-import { prepareResolvePoseBone } from "./internal/prepareResolvePoseBone";
-import { prepareSphericalBoxMiss } from "./internal/prepareSphericalBoxMiss";
-import { prepareSwingTwistExcludedSwivels } from "./internal/prepareSwingTwistExcludedSwivels";
-import { prepareSwingTwistRefusedArcs } from "./internal/prepareSwingTwistRefusedArcs";
+import { prepareRefineHingedSwivel } from "../internal/hinged-arm-fit/prepareRefineHingedSwivel";
+import { prepareResolvePoseBone } from "../internal/kinematics/prepareResolvePoseBone";
+import { prepareSphericalBoxMiss } from "../internal/joint-rom/prepareSphericalBoxMiss";
+import { prepareSwingTwistExcludedSwivels } from "../internal/joint-rom/prepareSwingTwistExcludedSwivels";
+import { prepareSwingTwistRefusedArcs } from "../internal/joint-rom/prepareSwingTwistRefusedArcs";
 
 /** Pure forward-kinematics and authored-gaze operations for AutoMovie poses. */
 export namespace AutoMovieEngineKinematics {

@@ -12,7 +12,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../kinematics/AutoMovieEngineBoneIndex";
-import { indexResolvedBones } from "../kinematics/internal/indexResolvedBones";
+import { indexResolvedBones } from "../internal/kinematics/indexResolvedBones";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineResolve } from "../resolve/AutoMovieEngineResolve";
 

@@ -13,8 +13,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
 import { readHumanFrameProp } from "./readHumanFrameProp";

@@ -28,7 +28,7 @@ import type {
 } from "../../../../../packages/motions/src/internal/walk-footprints/IWalkHeadingSeparated";
 import type {
   IWalkStationPlan,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStationPlan";
+} from "../../../../../packages/motions/src/internal/walk-tempo/IWalkStationPlan";
 import type {
   IWalkTempoClock,
 } from "../../../../../packages/motions/src/internal/walk-tempo/IWalkTempoClock";
@@ -60,7 +60,7 @@ import {
 import {
   walkTempoStrikes,
 } from "../../../../../packages/motions/src/internal/walk-tempo/walkTempoStrikes";
-import { prepareReadPreparedVector } from "../../../../../packages/motions/src/perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../../../../../packages/motions/src/internal/prepared-track-sampling/prepareReadPreparedVector";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

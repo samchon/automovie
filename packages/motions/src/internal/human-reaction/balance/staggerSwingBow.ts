@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFootSole } from "../../../posture/internal/prepareHumanFootSole";
-import { prepareMinimizeHumanBrent } from "../../../posture/internal/prepareMinimizeHumanBrent";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+import { prepareMinimizeHumanBrent } from "../../body-fit/prepareMinimizeHumanBrent";
 import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
 import { chooseStaggerSwingBow } from "./stagger-swing-bow/chooseStaggerSwingBow";
 import { prepareStaggerSwingBowNeed } from "./stagger-swing-bow/prepareStaggerSwingBowNeed";

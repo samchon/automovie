@@ -17,15 +17,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import { crossingClearance } from "../../terrain/internal/crossingClearance";
 import { prepareCrossingClearance } from "../../terrain/internal/prepareCrossingClearance";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";

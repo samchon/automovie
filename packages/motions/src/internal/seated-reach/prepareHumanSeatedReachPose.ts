@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSeatedReach,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 
 /**
  * A posture leaned forward by a ratio of each joint's room: the whole body

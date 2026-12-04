@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../chain/AutoMovieMotionHumanChainCore";
-import { sceneCanine } from "./internal/sceneCanine";
+import { sceneCanine } from "../internal/scene/sceneCanine";
 import { sceneHousehold } from "./internal/sceneHousehold";
-import { sceneLookBack } from "./internal/sceneLookBack";
+import { sceneLookBack } from "../internal/scene/sceneLookBack";
 import { sceneSocial } from "./internal/sceneSocial";
 
 /** Stock scene recipes that append an authored beat to a performer's chain. */

@@ -1,4 +1,4 @@
-import type { IHumanPosturePreparationPrepared } from "../../posture/internal/IHumanPosturePreparationPrepared";
+import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 
 /*
  * Fit the authored goals at a normalized phase, with an optional same-read FK

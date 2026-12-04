@@ -7,7 +7,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import * as humanFrameScope from "../../../../../packages/motions/src/internal/reference-frames/humanFrameScope";
-import { prepareHumanCarrier } from "../../../../../packages/motions/src/perform/internal/prepareHumanCarrier";
+import { prepareHumanCarrier } from "../../../../../packages/motions/src/internal/reference-frames/prepareHumanCarrier";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { qclose } from "../../internal/qclose";

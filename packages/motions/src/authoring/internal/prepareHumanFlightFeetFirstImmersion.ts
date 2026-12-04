@@ -14,7 +14,7 @@ import type {
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFlightDiveLineup } from "./prepareHumanFlightDiveLineup";
-import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";
+import { prepareHumanFlightFeetFirstWaterEntry } from "../../internal/airborne-motion/prepareHumanFlightFeetFirstWaterEntry";
 import { prepareHumanFlightWaterImmersion } from "./prepareHumanFlightWaterImmersion";
 
 /** Bind both display stages to the same measured foot crossing and placed line-up. */

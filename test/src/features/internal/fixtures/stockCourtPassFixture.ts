@@ -18,7 +18,7 @@ import {
   AutoMovieMotionHumanCourt as Court,
 } from "@automovie/motions";
 
-import { motionHumanChannel } from "../../../../../packages/motions/src/compose/internal/motionHumanChannel";
+import { motionHumanChannel } from "../../../../../packages/motions/src/internal/action-channels/motionHumanChannel";
 import { humanFixtureBody } from "./humanFixtureBody";
 import { stockCourtBall } from "./stockCourtBall";
 

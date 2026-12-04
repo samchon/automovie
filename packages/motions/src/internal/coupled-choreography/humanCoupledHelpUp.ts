@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { supportAssistStep } from "../../compose/locomotion/supportAssistStep";
+import { supportAssistStep } from "../locomotion/supportAssistStep";
 
 /*
  * Help someone up from the floor: both perform `support`. The helper, from

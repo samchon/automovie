@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import type { ISprintSetFitProps } from "./ISprintSetFitProps";
 

@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
 
-import { prepareHumanFootSwingTiming } from "../../compose/internal/prepareHumanFootSwingTiming";
+import { prepareHumanFootSwingTiming } from "../../internal/foot-support/prepareHumanFootSwingTiming";
 import { prepareMotionIntervalLinear } from "../../internal/phase-clock/prepareMotionIntervalLinear";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { HUMAN_FOOT_BEARING } from "../../internal/foot-support/HUMAN_FOOT_BEARING";
+import { humanFrameForward } from "../../internal/floor-support/crawl/humanFrameForward";
 import { prepareStrikingAdvanceStance } from "../../internal/striking-travel/prepareStrikingAdvanceStance";
 import { prepareStepFootwork } from "./prepareStepFootwork";
 

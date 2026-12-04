@@ -23,20 +23,20 @@ import { prepareDanceBeats } from "./prepareDanceBeats";
 import { motionClock } from "../phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareWaltzBox } from "./prepareWaltzBox";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { DANCE_BOUNCE } from "./DANCE_BOUNCE";
 import { prepareDanceGrooveEnvelope } from "./prepareDanceGrooveEnvelope";
 import { prepareDanceBeatProgress } from "./prepareDanceBeatProgress";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareDanceSteps } from "./prepareDanceSteps";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import type { IDanceAsynchronyWarp } from "./IDanceAsynchronyWarp";
 import { danceAsynchrony } from "./danceAsynchrony";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan a bounce, sway, step-touch or box step on an authored beat grid.

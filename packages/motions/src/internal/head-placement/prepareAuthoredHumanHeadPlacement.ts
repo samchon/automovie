@@ -19,11 +19,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanChainPrepared } from "../../compose/internal/IHumanChainPrepared";
-import { prepareHumanChain } from "../../compose/internal/prepareHumanChain";
-import { humanChainBetween } from "../../compose/internal/humanChainBetween";
+import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
+import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
+import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareTrunkHeadClearance } from "../../authoring/internal/prepareTrunkHeadClearance";
+import { prepareTrunkHeadClearance } from "./prepareTrunkHeadClearance";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import {
   AutoMovieEngineFilmTolerance,
@@ -36,18 +36,18 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { prepareHumanTrunkPoseHingeNearest } from "../trunk-pose/prepareHumanTrunkPoseHingeNearest";
 import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
-import { prepareHumanChainPlace } from "../../compose/internal/prepareHumanChainPlace";
-import type { IHumanChainPlaced } from "../../compose/internal/IHumanChainPlaced";
-import { prepareReadHumanStance } from "../../authoring/internal/prepareReadHumanStance";
-import { prepareTrunkHeadRecourse } from "../../authoring/internal/prepareTrunkHeadRecourse";
-import { prepareHumanChainWrite } from "../../compose/internal/prepareHumanChainWrite";
-import { prepareAuthoredHumanTrunkPose } from "../../posture/internal/prepareAuthoredHumanTrunkPose";
-import { prepareTrunkHeadHangingArms } from "../../authoring/internal/prepareTrunkHeadHangingArms";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
+import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
+import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
+import { prepareReadHumanStance } from "../foot-support/prepareReadHumanStance";
+import { prepareTrunkHeadRecourse } from "./prepareTrunkHeadRecourse";
+import { prepareHumanChainWrite } from "../limb-chain-placement/prepareHumanChainWrite";
+import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
+import { prepareTrunkHeadHangingArms } from "./prepareTrunkHeadHangingArms";
+import type { IInfluenceKeyTime } from "../trunk-authoring/IInfluenceKeyTime";
+import { influenceKeyTimes } from "../trunk-authoring/influenceKeyTimes";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanChange } from "../prepared-tracks/prepareHumanChange";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";

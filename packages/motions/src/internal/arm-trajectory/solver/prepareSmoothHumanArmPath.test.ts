@@ -1,5 +1,5 @@
 import { assert, test } from "../../../../../../test/src/support/unit";
-import { humanMersenneTwisterCreate } from "../../../posture/internal/humanMersenneTwisterCreate";
+import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
 import type { IHumanArmPathSmoothingSpace } from "./IHumanArmPathSmoothingSpace";
 import { prepareHumanArmPathCallLimit } from "./prepareHumanArmPathCallLimit";
 import { prepareSmoothHumanArmPath } from "./prepareSmoothHumanArmPath";

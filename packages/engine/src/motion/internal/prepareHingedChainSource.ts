@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { prepareChainFit } from "./prepareChainFit";
-import { readHingeRange } from "./readHingeRange";
+import { readHingeRange } from "../../internal/hinged-arm-fit/readHingeRange";
 
 /*
  * Prepare the part of a hinged request its target does not change, once for

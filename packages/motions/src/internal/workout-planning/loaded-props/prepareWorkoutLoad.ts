@@ -20,16 +20,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
-import { humanHeldGrip } from "../../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../../compose/internal/humanHeldHold";
+import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../../held-prop/humanHeldHold";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
-import { prepareHumanArmTargetFromWrist } from "../../../compose/internal/prepareHumanArmTargetFromWrist";
+import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
-import { prepareAlignHumanHandSurface } from "../../../posture/internal/prepareAlignHumanHandSurface";
-import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
+import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";

@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineMotionKinematics } from "../AutoMovieEngineMotionKinematics";
-import { prepareBoneMap } from "./prepareBoneMap";
+import { prepareBoneMap } from "../../internal/motion-retargeting/prepareBoneMap";
 import type { prepareChainFit } from "./prepareChainFit";
 import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 

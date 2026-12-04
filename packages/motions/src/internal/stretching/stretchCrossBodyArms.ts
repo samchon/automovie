@@ -11,8 +11,8 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/eng
 
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { prepareHumanHandSurface } from "../../posture/internal/prepareHumanHandSurface";
-import { prepareAlignHumanHandSurface } from "../../posture/internal/prepareAlignHumanHandSurface";
+import { prepareHumanHandSurface } from "../hand-kinematics/prepareHumanHandSurface";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
 

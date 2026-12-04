@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanClearanceOwn,
 } from "@automovie/interface";
 
-import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "../reference-frames/prepareFirstHumanBinding";
 import {
   type IHumanClearanceObstacleReader,
 } from "./IHumanClearanceObstacleReader";

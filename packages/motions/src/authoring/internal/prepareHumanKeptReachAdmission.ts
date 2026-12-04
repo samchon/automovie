@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleMargin } from "../../audit/internal/AutoMovieMotionHumanAuditTangleMargin";
-import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajectoryGrid";
+import { humanArmTrajectoryGrid } from "../../internal/arm-trajectory/humanArmTrajectoryGrid";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
+} from "../../internal/body-kinematics/prepareAssembleHumanPosture";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 

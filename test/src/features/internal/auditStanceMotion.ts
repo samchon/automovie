@@ -10,7 +10,7 @@ import type {
 
 import {
   prepareStandPosture,
-} from "../../../../packages/motions/src/compose/locomotion/prepareStandPosture";
+} from "../../../../packages/motions/src/internal/locomotion/prepareStandPosture";
 import { preparePoseBones } from "../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 

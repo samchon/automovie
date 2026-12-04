@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { violation } from "../../../../../packages/engine/src/validation/internal/violation";
+import { violation } from "../../../../../packages/engine/src/internal/validation-diagnostics/violation";
 
 /**
  * `AutoMovieEngineViolationCollector` is the sink every validator pushes into:

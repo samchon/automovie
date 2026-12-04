@@ -18,8 +18,8 @@ import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { BUTTERFLY_V50_SPEED } from "../../sport/internal/BUTTERFLY_V50_SPEED";
-import { butterflyPeriod } from "../../sport/internal/butterflyPeriod";
+import { BUTTERFLY_V50_SPEED } from "./butterfly/BUTTERFLY_V50_SPEED";
+import { butterflyPeriod } from "./butterfly/butterflyPeriod";
 
 /**
  * Bind authored waypoints to the native straight crawl or butterfly stroke.

@@ -15,11 +15,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
+import { prepareUnloadedFoot } from "../foot-support/prepareUnloadedFoot";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { AquaticCrew } from "../../sport/internal/AquaticCrew";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";

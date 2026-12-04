@@ -10,8 +10,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
+import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
+import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";

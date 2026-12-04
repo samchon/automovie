@@ -18,7 +18,7 @@ import type {
 
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import {
   type IHumanEquestrianRhythmJump,
   type IHumanEquestrianRhythmResponse,

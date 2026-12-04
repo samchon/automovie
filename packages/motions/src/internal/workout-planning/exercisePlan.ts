@@ -21,22 +21,22 @@ import { motionClockSequence } from "../phase-clock/motionClockSequence";
 import { motionClockRepeat } from "../phase-clock/motionClockRepeat";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { motionClock } from "../phase-clock/motionClock";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { exerciseBottom } from "./exerciseBottom";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { EXERCISE_PITCH } from "./EXERCISE_PITCH";
-import { humanBasePlants } from "../../compose/internal/humanBasePlants";
+import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { planExerciseLunge } from "./planExerciseLunge";
 import { prepareHumanLegPhraseBetween } from "../leg-placement/prepareHumanLegPhraseBetween";
-import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
-import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
+import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
+import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseStill } from "../../compose/internal/humanBaseStill";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 
 /**
  * Plan an exercise.

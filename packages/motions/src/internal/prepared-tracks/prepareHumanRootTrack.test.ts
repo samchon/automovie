@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanRootTrackKeys } from "./IHumanRootTrackKeys";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 

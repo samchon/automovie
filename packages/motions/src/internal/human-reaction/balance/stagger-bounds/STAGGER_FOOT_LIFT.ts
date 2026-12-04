@@ -1,4 +1,4 @@
-import { walkWalking } from "../../../../compose/locomotion/walkWalking";
+import { walkWalking } from "../../../locomotion/walkWalking";
 
 /**
  * A swing's lift at mid-swing, hip heights: a walking foot's

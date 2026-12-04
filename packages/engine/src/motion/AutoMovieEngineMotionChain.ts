@@ -19,10 +19,10 @@ import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionC
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareAnchoredPeristalticWave } from "./internal/prepareAnchoredPeristalticWave";
+import { prepareAnchoredPeristalticWave } from "../internal/chain-wave/prepareAnchoredPeristalticWave";
 import { prepareChainAlong } from "./internal/prepareChainAlong";
-import { prepareChainCrack } from "./internal/prepareChainCrack";
-import { preparePeristalticWave } from "./internal/preparePeristalticWave";
+import { prepareChainCrack } from "../internal/chain-wave/prepareChainCrack";
+import { preparePeristalticWave } from "../internal/chain-wave/preparePeristalticWave";
 import { refuseKernel } from "./internal/refuseKernel";
 
 /**

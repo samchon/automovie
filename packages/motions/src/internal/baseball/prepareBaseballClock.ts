@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 
 /** Prepare the baseball entry, attack, hold and return clock. */

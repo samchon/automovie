@@ -12,12 +12,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFrameHeading } from "../posture/internal/humanFrameHeading";
-import { humanFrameTurn } from "../posture/internal/humanFrameTurn";
+import { humanFrameHeading } from "../internal/reference-frames/humanFrameHeading";
+import { humanFrameTurn } from "../internal/reference-frames/humanFrameTurn";
 import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareHumanHandContactVerification } from "./internal/prepareHumanHandContactVerification";
+import { prepareHumanHandContactVerification } from "../internal/gesture-vocabulary/phrases/prepareHumanHandContactVerification";
 import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
-import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
+import { readHumanAffordanceSpan } from "../internal/object-affordances/readHumanAffordanceSpan";
 import { readHumanFrameBar } from "../internal/reference-frames/readHumanFrameBar";
 import { readHumanFrameBeyond } from "../internal/reference-frames/readHumanFrameBeyond";
 import { readHumanFrameDoorway } from "../internal/reference-frames/readHumanFrameDoorway";

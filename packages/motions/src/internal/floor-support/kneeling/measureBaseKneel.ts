@@ -5,7 +5,7 @@ import type {
 import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
 import {
   WALK_ROOT_REFERENCE_HIP,
-} from "../../../compose/locomotion/WALK_ROOT_REFERENCE_HIP";
+} from "../../locomotion/WALK_ROOT_REFERENCE_HIP";
 import { motionManner } from "../../../compose/internal/motionManner";
 
 /** Measure the descent in seconds and the knee landings as shares of it. */

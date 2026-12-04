@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { PROJECTILE_BANDS } from "../../weapons/constants/PROJECTILE_BANDS";
+import { PROJECTILE_BANDS } from "../projectile-geometry/PROJECTILE_BANDS";
 
 /*
  * The recipe values AutoMovieArchetypeProjectile publishes. Its builders read them here, so

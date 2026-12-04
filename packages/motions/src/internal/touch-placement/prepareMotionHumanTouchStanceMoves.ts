@@ -12,18 +12,18 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_SHOULDERS } from "../body-kinematics/HUMAN_BONES_SHOULDERS";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
 import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
-import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
-import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
+import { prepareHumanRiseFoot } from "../floor-support/recovery/prepareHumanRiseFoot";
+import { prepareHumanRiseLift } from "../floor-support/recovery/prepareHumanRiseLift";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+} from "../pool-transitions/prepareLiveHumanLegGoal";
 
 /*
  * The posture moves of a touch stance

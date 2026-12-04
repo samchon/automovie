@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
+import { SANITARY_BANDS } from "../internal/plumbing-fixtures/SANITARY_BANDS";
 import { sanitary } from "../internal/mounted-fixtures/FixtureDraw";
 import {
   LIFT as SANITARY_CONSTRUCTION_LIFT,

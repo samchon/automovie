@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmAnglesAngles } from "../../internal/arm-placement/prepareHumanArmAnglesAngles";
 import type { braceBody } from "./braceBody";
 import { gestureHands } from "./gestureHands";
 import { prepareBraceHandTargets } from "./prepareBraceHandTargets";

@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanFootSockets } from "../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
 import { nclose, vclose } from "../internal/predicates";
 import { bankedParkRide } from "./bankedParkRide";
 import { bridgeCampus } from "./bridgeCampus";

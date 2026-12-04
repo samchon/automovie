@@ -9,7 +9,7 @@ import type {
 } from "../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import {
   humanMinimumJerkSplineCyclic,
-} from "../../posture/internal/humanMinimumJerkSplineCyclic";
+} from "../posture-curves/humanMinimumJerkSplineCyclic";
 import {
   prepareHumanMinimumJerkSplineQuintic,
 } from "../posture-curves/prepareHumanMinimumJerkSplineQuintic";

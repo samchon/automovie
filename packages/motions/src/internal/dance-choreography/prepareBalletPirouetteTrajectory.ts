@@ -28,19 +28,19 @@ import { BALLET_PIROUETTE_RISE } from "./BALLET_PIROUETTE_RISE";
 import { prepareBalletPositionsRisen } from "./prepareBalletPositionsRisen";
 import { balletPositionsHips } from "./balletPositionsHips";
 import { balletPositionsDrop } from "./balletPositionsDrop";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
+import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { BALLET_PIROUETTE_POINT } from "./BALLET_PIROUETTE_POINT";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { BALLET_PIROUETTE_TOUCH } from "./BALLET_PIROUETTE_TOUCH";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { BALLET_PIROUETTE_TURNOUT } from "./BALLET_PIROUETTE_TURNOUT";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 
 /**

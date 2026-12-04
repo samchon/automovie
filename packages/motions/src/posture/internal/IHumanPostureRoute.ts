@@ -3,7 +3,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
+import type { HumanLimbFitPolicy } from "../../internal/limb-chain-placement/HumanLimbFitPolicy";
 import type { HumanLimbPair } from "./HumanLimbPair";
 
 /*

@@ -7,14 +7,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import {
   prepareResolveHumanTarget,
-} from "../../compose/internal/prepareResolveHumanTarget";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+} from "./prepareResolveHumanTarget";
+import { frameHumanSurface } from "./frameHumanSurface";
 import {
   prepareFirstHumanBinding,
-} from "../../authoring/internal/prepareFirstHumanBinding";
+} from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import {
   squareHumanFrameVector,

@@ -21,7 +21,7 @@ import { motionHumanGripChoice } from "../../../../../packages/motions/src/inter
 import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
 import {
   prepareHumanGraspTarget,
-} from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspTarget";
+} from "../../../../../packages/motions/src/internal/grasp/prepareHumanGraspTarget";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

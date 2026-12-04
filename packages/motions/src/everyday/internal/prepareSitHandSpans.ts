@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/TrajectoryHumanLegsSeeded";
-import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
+import type { TrajectoryHumanLegsSeeded } from "../../internal/rider-placement/mount-transfers/TrajectoryHumanLegsSeeded";
+import { trajectoryHumanLegs } from "../../internal/limb-swivel/trajectoryHumanLegs";
 import { prepareSitHandMeet } from "./prepareSitHandMeet";
 import { sitHandSpans } from "./sitHandSpans";
 

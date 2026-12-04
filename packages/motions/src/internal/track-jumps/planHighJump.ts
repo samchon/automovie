@@ -19,7 +19,7 @@ import type {
 
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
+import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";
 import { readTrackRunUp } from "../track-approach/readTrackRunUp";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";

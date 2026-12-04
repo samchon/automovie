@@ -3,7 +3,7 @@ import type { IAutoMovieMotionProp } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import { FIELD_GUN } from "../../weapons/constants/FIELD_GUN";
+import { FIELD_GUN } from "../firearm-geometry/FIELD_GUN";
 
 /**
  * A field gun's recoil after a shot as a prop track a prop law plays

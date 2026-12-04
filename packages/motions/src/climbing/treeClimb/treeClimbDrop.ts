@@ -20,11 +20,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareStandPosture } from "../../internal/locomotion/prepareStandPosture";
+import { HumanFootRotation } from "../../internal/foot-support/HumanFootRotation";
+import { humanFootHeading } from "../../internal/foot-support/humanFootHeading";
+import { prepareHumanFootOffset } from "../../internal/jump/prepareHumanFootOffset";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 
 /*

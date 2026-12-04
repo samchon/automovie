@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import {
   prepareTrajectoryArmGoalBaseEnded,
-} from "./prepareTrajectoryArmGoalBaseEnded";
+} from "../../internal/arm-targeting/prepareTrajectoryArmGoalBaseEnded";
 
 test("selects the owned arm chain from the trajectory?s final posture", () => {
   const POSTURE: IAutoMovieMotionHumanPosture = {

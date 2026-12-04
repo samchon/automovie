@@ -12,9 +12,9 @@ import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEng
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactTargetSeed } from "../../physics/internal/IPhysicalContactTargetSeed";
-import { prepareFitPhysicalCoupledTargetGroup } from "../../physics/internal/prepareFitPhysicalCoupledTargetGroup";
-import { preparePhysicalContactBindingAdmission } from "../../physics/internal/preparePhysicalContactBindingAdmission";
+import type { IPhysicalContactTargetSeed } from "../physical-contact-targets/IPhysicalContactTargetSeed";
+import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
+import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
 
 /**

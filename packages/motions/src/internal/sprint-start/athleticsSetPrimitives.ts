@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type { ISprintStartPrimitives } from "./ISprintStartPrimitives";
 
 /** Prepare the trunk and limb writes for the set and first drive. */

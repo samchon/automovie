@@ -13,7 +13,7 @@ import { AutoMovieEnginePhysicalGeometry } from "./AutoMovieEnginePhysicalGeomet
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import { preparePhysicalGeometryContact } from "../internal/physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryShape } from "../internal/physical-geometry/preparePhysicalGeometryShape";
-import { tagPhysicalMotionAnchor } from "./internal/tagPhysicalMotionAnchor";
+import { tagPhysicalMotionAnchor } from "../internal/physical-motion-measurement/tagPhysicalMotionAnchor";
 
 /**
  * Reusable finite-sample motion audit over the exact consumer state. Callers

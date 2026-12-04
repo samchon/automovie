@@ -12,8 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
-import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHumanFloorRestHeight } from "../../floor-support/prepareHumanFloorRestHeight";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";

@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import {
   humanPostureHeadingAngles,
-} from "../../../posture/internal/humanPostureHeadingAngles";
+} from "../../body-kinematics/humanPostureHeadingAngles";
 
 /** Set the lying body's heading and long-axis turn, in degrees. */
 export function writeLyingOrientation(

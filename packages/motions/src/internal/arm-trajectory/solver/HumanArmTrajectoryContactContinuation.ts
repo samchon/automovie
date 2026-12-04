@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../../arm-contact/HumanArmContactConfigurations";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
@@ -19,15 +19,15 @@ import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory"
 import { readmitHumanArmTrajectory } from "./readmitHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import { prepareDecodeHumanArm } from "../../../posture/internal/prepareDecodeHumanArm";
+import { prepareDecodeHumanArm } from "../../arm-placement/prepareDecodeHumanArm";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { preparePinnedHumanArmContact } from "../../arm-contact/preparePinnedHumanArmContact";
-import { prepareReadHumanArmTravelStep } from "../../../posture/internal/prepareReadHumanArmTravelStep";
-import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
-import { prepareSolveHumanArmDifferentialStep } from "../../../posture/internal/prepareSolveHumanArmDifferentialStep";
+import { prepareReadHumanArmTravelStep } from "../prepareReadHumanArmTravelStep";
+import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
+import { prepareSolveHumanArmDifferentialStep } from "../prepareSolveHumanArmDifferentialStep";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 
 /*

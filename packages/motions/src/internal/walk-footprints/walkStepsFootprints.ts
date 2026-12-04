@@ -7,12 +7,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareHumanFootAt } from "../../posture/internal/prepareHumanFootAt";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { humanFootHeading } from "../foot-support/humanFootHeading";
+import { humanFootPitch } from "../foot-support/humanFootPitch";
+import { prepareHumanFootAt } from "../floor-support/crawl/prepareHumanFootAt";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 import { type IWalkStepFootStep } from "../walk-step-schedule/IWalkStepFootStep";
 import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
@@ -22,7 +22,7 @@ import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight"
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { WALK_FOOT_STANCE_WALKING_SWING } from "../walk-foot-contacts/WALK_FOOT_STANCE_WALKING_SWING";
 import { WALK_HEADING_ROLL } from "./WALK_HEADING_ROLL";
-import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
+import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
 import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
 import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";

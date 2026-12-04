@@ -43,9 +43,9 @@ import { handshakeLaw } from "../../../../packages/motions/src/internal/partner-
 import { handshakeStance } from "../../../../packages/motions/src/internal/partner-exchange/handshakeStance";
 import { readHandshakeGap } from "../../../../packages/motions/src/internal/partner-exchange/readHandshakeGap";
 import { receiveLaw } from "../../../../packages/motions/src/internal/partner-exchange/receiveLaw";
-import { prepareHumanFootOffset } from "../../../../packages/motions/src/posture/internal/prepareHumanFootOffset";
-import { useTool } from "../../../../packages/motions/src/tasks/internal/useTool";
-import { wipe } from "../../../../packages/motions/src/tasks/internal/wipe";
+import { prepareHumanFootOffset } from "../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
+import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
+import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
 import { release } from "../../../../packages/motions/src/throwing/internal/release";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 

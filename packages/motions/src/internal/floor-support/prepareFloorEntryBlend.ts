@@ -4,24 +4,24 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import {
   AutoMovieEngineMath,
   AutoMovieEngineVector3,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import type {
   IPrepareHumanFloorRestRest,
-} from "../../posture/internal/IPrepareHumanFloorRestRest";
-import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";
+} from "./IPrepareHumanFloorRestRest";
+import { prepareHumanFloorRest } from "../body-kinematics/prepareHumanFloorRest";
 import {
   prepareHumanSampledTrajectory,
-} from "../../posture/internal/prepareHumanSampledTrajectory";
+} from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
-} from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+} from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareFloorArmSampleCount } from "./prepareFloorArmSampleCount";
 
 /*

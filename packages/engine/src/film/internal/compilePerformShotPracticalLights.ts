@@ -12,7 +12,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { appendLightMotionsArtifact } from "../../validation/internal/appendLightMotionsArtifact";
+import { appendLightMotionsArtifact } from "../../internal/shot-artifacts/appendLightMotionsArtifact";
 import { AutoMovieEngineFlame } from "../AutoMovieEngineFlame";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
 import { preparePracticalPropMotion } from "./preparePracticalPropMotion";

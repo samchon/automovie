@@ -26,9 +26,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../../law/internal/personContactSupport";
-import { prepareHumanGroundFrame } from "../../law/internal/prepareHumanGroundFrame";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { personContactSupport } from "../../internal/law/personContactSupport";
+import { prepareHumanGroundFrame } from "../../internal/floor-contact-audit/prepareHumanGroundFrame";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
 
 /*
  * The one reader of the frame a body's base rests on: the ground, a prop it

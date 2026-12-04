@@ -15,7 +15,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAlignHumanHandSurface,
-} from "../../../posture/internal/prepareAlignHumanHandSurface";
+} from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { IOverheadPathProps } from "./IOverheadPathProps";
 import type { IOverheadHandGap } from "./IOverheadHandGap";

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionClock } from "@automovie/interface";
-import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
+import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { PRECISION_STROKE_FORMS_TEMPO } from "./PRECISION_STROKE_FORMS_TEMPO";
 
 /*

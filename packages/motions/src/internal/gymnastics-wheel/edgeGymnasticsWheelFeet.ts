@@ -12,10 +12,10 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { humanFootRoll } from "../../posture/internal/humanFootRoll";
+import { humanFootRoll } from "../foot-support/humanFootRoll";
 import { prepareHumanColliderMinima } from "../collider-placement/bounds/prepareHumanColliderMinima";
-import { prepareHumanFootEdge } from "../../posture/internal/prepareHumanFootEdge";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootEdge } from "../foot-support/prepareHumanFootEdge";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 

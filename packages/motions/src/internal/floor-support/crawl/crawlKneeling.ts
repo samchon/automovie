@@ -10,9 +10,9 @@ import type {
 import { prepareCrawlHipsOverKnees } from "./prepareCrawlHipsOverKnees";
 import {
   prepareHumanFramePoint,
-} from "../../../posture/internal/prepareHumanFramePoint";
+} from "../../reference-frames/prepareHumanFramePoint";
 import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
-import { prepareHumanFootAt } from "../../../posture/internal/prepareHumanFootAt";
+import { prepareHumanFootAt } from "./prepareHumanFootAt";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 /*

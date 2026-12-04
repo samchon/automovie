@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
+import { prepareMixHumanPosture } from "./prepareMixHumanPosture";
 import { prepareHumanMountRiderHold } from "../mount-transfers/HumanMountRider";
 import {
   prepareHumanMountedAidsRein,

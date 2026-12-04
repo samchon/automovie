@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import type { PrepareHumanAdaptiveKnotsTolerance } from "../../internal/posture-curves/PrepareHumanAdaptiveKnotsTolerance";
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
@@ -34,18 +34,18 @@ import {
   readHumanPerformancePerson,
 } from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropFlight } from "./HumanPropFlight";
-import { beginHumanTether } from "./beginHumanTether";
-import { collectHumanGrips } from "./collectHumanGrips";
+import { beginHumanTether } from "../../internal/tethered-props/beginHumanTether";
+import { collectHumanGrips } from "../../internal/prop-custody/collectHumanGrips";
 import {
   findHumanAnchor,
 } from "../../internal/action-placement";
-import { prepareHumanBearingDisplay } from "./prepareHumanBearingDisplay";
-import { prepareHumanPropFrame } from "./prepareHumanPropFrame";
-import { prepareSelectFixedHumanCustody } from "./prepareSelectFixedHumanCustody";
-import { prepareSelectHumanFlight } from "./prepareSelectHumanFlight";
+import { prepareHumanBearingDisplay } from "../../internal/human-performance-reading/prepareHumanBearingDisplay";
+import { prepareHumanPropFrame } from "../../internal/object-grips/prepareHumanPropFrame";
+import { prepareSelectFixedHumanCustody } from "../../internal/prop-custody/prepareSelectFixedHumanCustody";
+import { prepareSelectHumanFlight } from "../../internal/prop-custody/prepareSelectHumanFlight";
 import { settleHumanSegments } from "./settleHumanSegments";
-import { solveHumanHoldArrival } from "./solveHumanHoldArrival";
-import { solveHumanPerformanceSoft } from "./solveHumanPerformanceSoft";
+import { solveHumanHoldArrival } from "../../internal/human-contact-windows/solveHumanHoldArrival";
+import { solveHumanPerformanceSoft } from "../../internal/soft-prop-boundary/solveHumanPerformanceSoft";
 
 /*
  * Prepare a resolved performance, each stage once: each prop's articulation

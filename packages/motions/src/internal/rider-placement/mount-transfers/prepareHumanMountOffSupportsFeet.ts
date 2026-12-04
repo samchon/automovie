@@ -9,10 +9,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
-import { contactWindowSocket } from "../../../law/internal/contactWindowSocket";
-import { prepareHumanFootOffset } from "../../../posture/internal/prepareHumanFootOffset";
+import { contactWindowSocket } from "../../law/contactWindowSocket";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareReadHumanLimbSeed } from "../../../posture/internal/prepareReadHumanLimbSeed";
+import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHumanLimbSeed";
 import type { IHumanMountOffSupportsContactFoot } from "./IHumanMountOffSupportsContactFoot";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import { prepareHumanMountOffSupportsMaterial } from "./prepareHumanMountOffSupportsMaterial";

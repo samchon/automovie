@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { humanStrokeArm } from "./humanStrokeArm";
 import { humanStrokeSide } from "./humanStrokeSide";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";

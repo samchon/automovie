@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 import { SURFACE_BOARD_HANDLE_AXIS } from "./SURFACE_BOARD_HANDLE_AXIS";
 import { SURFACE_BOARD_GRIP_SECONDS } from "./SURFACE_BOARD_GRIP_SECONDS";
-import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import type { ITrajectoryArmGoalArm } from "../arm-targeting/ITrajectoryArmGoalArm";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountRiderHold } from "../rider-placement/mount-transfers/HumanMountRider";

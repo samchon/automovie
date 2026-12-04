@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanJoints,
 } from "@automovie/interface";
 
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
+import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 

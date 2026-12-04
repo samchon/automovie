@@ -16,12 +16,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import { AquaticProp } from "../../sport/internal/AquaticProp";

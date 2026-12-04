@@ -22,11 +22,11 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { humanPostureHeading } from "../../internal/body-kinematics/humanPostureHeading";
+import { prepareHumanShapeBlend } from "../../internal/pose-shape-blend/prepareHumanShapeBlend";
 import { HumanSwingLeapData } from "./HumanSwingLeapData";
 import { prepareShankTilt } from "./prepareShankTilt";
-import { prepareUnloadedFoot } from "./prepareUnloadedFoot";
+import { prepareUnloadedFoot } from "../../internal/foot-support/prepareUnloadedFoot";
 
 /*
  * Leap off a moving swing seat: the pelvis leaves with the velocity of the

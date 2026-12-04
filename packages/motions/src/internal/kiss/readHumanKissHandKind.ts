@@ -15,11 +15,11 @@ import type {
   IAutoMovieMotionHumanRise,
 } from "@automovie/interface";
 import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
-import type { IHumanTrunkSurface } from "../../compose/internal/IHumanTrunkSurface";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
+import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
+import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
+import { prepareHumanTouchEffectorPoint } from "../touch-placement/prepareHumanTouchEffectorPoint";
 import { prepareHumanTouchLaidRest } from "../touch-placement/prepareHumanTouchLaidRest";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareKissBody } from "./prepareKissBody";
 import { prepareKissPitch } from "./prepareKissPitch";

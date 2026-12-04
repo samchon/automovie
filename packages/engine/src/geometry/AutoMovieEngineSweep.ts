@@ -72,11 +72,11 @@ import { AutoMovieEngineMonotone } from "./AutoMovieEngineMonotone";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEngineSpline } from "./AutoMovieEngineSpline";
 import { AutoMovieEngineSweepRotation } from "./AutoMovieEngineSweepRotation";
-import { canonicalRegion } from "./planar-region/internal/canonicalRegion";
-import { trianglesOf } from "./planar-region/internal/trianglesOf";
-import { checkBindingNames } from "./sweep/internal/checkBindingNames";
-import { createBoneMotion } from "./sweep/internal/createBoneMotion";
-import { readSurfaceFaceCoordinates } from "./sweep/internal/readSurfaceFaceCoordinates";
+import { canonicalRegion } from "../internal/planar-region/canonicalRegion";
+import { trianglesOf } from "../internal/planar-region/trianglesOf";
+import { checkBindingNames } from "../internal/mesh-sweep/checkBindingNames";
+import { createBoneMotion } from "../internal/mesh-sweep/createBoneMotion";
+import { readSurfaceFaceCoordinates } from "../internal/mesh-sweep/readSurfaceFaceCoordinates";
 
 /*
  * Curve samples per segment when bracketing a polar angle.

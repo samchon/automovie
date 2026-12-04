@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 
 /**
  * Test the available vertical leg travel above the two original ankle plants.

@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { closeHumanArmPaceDuration } from "../arm-trajectory/timing/closeHumanArmPaceDuration";
-import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
+import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 
 /*
  * Square the speed to bracket its largest sampled value with nine reads and

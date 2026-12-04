@@ -8,7 +8,7 @@ import { test } from "node:test";
 import {
   throwsError,
 } from "../../../../../test/src/features/internal/throwsError";
-import { humanJointsAdd } from "./humanJointsAdd";
+import { humanJointsAdd } from "../../internal/action-channels/humanJointsAdd";
 
 test(
   "adds each clinical angle to its channel and leaves the reused entry intact",

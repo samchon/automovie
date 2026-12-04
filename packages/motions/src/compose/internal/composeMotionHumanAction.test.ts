@@ -18,8 +18,8 @@ import {
 import {
   throwsError,
 } from "../../../../../test/src/features/internal/throwsError";
-import { composeMotionHumanAction } from "./composeMotionHumanAction";
-import { humanBaseStill } from "./humanBaseStill";
+import { composeMotionHumanAction } from "../../internal/phase-clock/composeMotionHumanAction";
+import { humanBaseStill } from "../../internal/stance-preparation/humanBaseStill";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 
 describe("composeMotionHumanAction", () => {

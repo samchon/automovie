@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { JUGGLE_HANDS } from "./JUGGLE_HANDS";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
 /**
  * A hand's point in the juggler's frame, moved in or out by a share of the

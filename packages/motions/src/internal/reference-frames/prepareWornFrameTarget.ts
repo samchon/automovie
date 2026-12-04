@@ -12,7 +12,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareFirstHumanBinding,
-} from "../../authoring/internal/prepareFirstHumanBinding";
+} from "./prepareFirstHumanBinding";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityReader } from "./IEntityReader";
 import { NOWHERE } from "./NOWHERE";

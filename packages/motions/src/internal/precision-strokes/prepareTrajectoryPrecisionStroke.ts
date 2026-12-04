@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { TrajectoryArmGoalLimb } from "../../compose/internal/TrajectoryArmGoalLimb";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import type { TrajectoryArmGoalLimb } from "../arm-targeting/TrajectoryArmGoalLimb";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePrecisionStrokePeak } from "./preparePrecisionStrokePeak";
 import { TRAJECTORY_PRECISION_STROKE_GRASP } from "./trajectoryPrecisionStroke";
 

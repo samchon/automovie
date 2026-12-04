@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanStrikingRoll,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
+import { humanFreedomChoiceChosen } from "../contact-freedom/humanFreedomChoiceChosen";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 
 /**

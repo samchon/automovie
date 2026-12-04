@@ -8,7 +8,7 @@ import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegment
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import type { IPrepareHumanKnotTrajectoryTiming } from "./IPrepareHumanKnotTrajectoryTiming";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
-import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
 import { parametrizeHumanKnots } from "./parametrizeHumanKnots";
 import { prepareHumanQuinticSegmentPosition } from "./quintic/prepareHumanQuinticSegmentPosition";

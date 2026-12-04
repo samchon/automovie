@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { prepareHumanHandFingers } from "./prepareHumanHandFingers";
+import { prepareHumanHandFingers } from "../../internal/hand-kinematics/prepareHumanHandFingers";
 
 test(
   "interpolates the held or relaxed fingers and applies curl only to fingers",

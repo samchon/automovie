@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { HUMAN_MOUNT_RIDER_PALM } from "./HUMAN_MOUNT_RIDER_PALM";

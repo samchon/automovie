@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { prepareHumanSignatureBones } from "./prepareHumanSignatureBones";
 import { HUMAN_SIGNATURE_CONTACT } from "./HUMAN_SIGNATURE_CONTACT";
 import { HUMAN_SIGNATURE_SLIDE } from "./HUMAN_SIGNATURE_SLIDE";

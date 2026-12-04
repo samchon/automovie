@@ -31,9 +31,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefenceDecide";
-import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
-import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
-import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
+import { humanWeaponGirthArmRadii } from "../internal/weapon-contact/humanWeaponGirthArmRadii";
+import { humanWeaponGirthLegRadii } from "../internal/weapon-contact/humanWeaponGirthLegRadii";
+import { humanWeaponSegments } from "../internal/weapon-contact/humanWeaponSegments";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../internal/action-preparation/planHumanAction";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";

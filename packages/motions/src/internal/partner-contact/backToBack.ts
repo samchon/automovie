@@ -21,14 +21,14 @@ import type {
   IAutoMovieMotionHumanJoints,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
-import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
-import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
+import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import { humanBaseUnder } from "./humanBaseUnder";
+import { humanTimingTransport } from "./humanTimingTransport";
+import { prepareHumanHeadShare } from "./prepareHumanHeadShare";
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
+import { prepareHumanMaterialContactPair } from "../material-contact/geometry/prepareHumanMaterialContactPair";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { backToBackTogether } from "./backToBackTogether";
 import { prepareBackToBackLoad } from "./prepareBackToBackLoad";

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeWheelchair } from "../../../vehicles/AutoMovieArchetypeWheelchair";
-import { WHEELCHAIR_SHEET } from "../../../vehicles/constants/WHEELCHAIR_SHEET";
+import { WHEELCHAIR_SHEET } from "../../mobility-aid-geometry/WHEELCHAIR_SHEET";
 
 /**
  * The ranges one model's row states inside it: the footrest's reach, and the

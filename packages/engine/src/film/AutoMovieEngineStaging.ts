@@ -23,7 +23,7 @@ import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "../validation/AutoMovieEngineValidation";
-import { describeInvalidValue } from "../validation/internal/describeInvalidValue";
+import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {

@@ -12,11 +12,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IHumanStandFeet } from "../../internal/foot-support/IHumanStandFeet";
 import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
-import { STAND_SWAY } from "./STAND_SWAY";
-import { prepareStandClearArms } from "./prepareStandClearArms";
+import { STAND_SWAY } from "../../internal/locomotion/STAND_SWAY";
+import { prepareStandClearArms } from "../../internal/body-kinematics/prepareStandClearArms";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandFeetOffset } from "../../internal/foot-support/prepareStandFeetOffset";
-import { prepareStandRoot } from "./prepareStandRoot";
+import { prepareStandRoot } from "../../internal/locomotion/prepareStandRoot";
 import { prepareWriteStandFeet } from "../../internal/foot-support/prepareWriteStandFeet";
 
 /*

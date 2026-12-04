@@ -27,50 +27,50 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
+import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import {
   prepareHumanTargetFallback,
-} from "../../compose/internal/prepareHumanTargetFallback";
+} from "./prepareHumanTargetFallback";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanCollidersCast,
 } from "../collider-distance/prepareHumanCollidersCast";
-import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
+import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import {
   HUMAN_BEHIND_HEAD_OUTSIDE,
-} from "../../authoring/internal/HUMAN_BEHIND_HEAD_OUTSIDE";
+} from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
 import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
 import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
 import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
 import type {
   IHumanBehindHeadRay,
-} from "../../authoring/internal/IHumanBehindHeadRay";
+} from "../head-placement/IHumanBehindHeadRay";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
-import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { frameHumanSurface } from "./frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
 import {
   prepareFingersHumanBehindHead,
 } from "../../authoring/internal/prepareFingersHumanBehindHead";
 import {
   prepareFirstHumanBinding,
-} from "../../authoring/internal/prepareFirstHumanBinding";
+} from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import {
   prepareHumanPresentedFrame,
-} from "../../authoring/internal/prepareHumanPresentedFrame";
+} from "./prepareHumanPresentedFrame";
 import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
 import {
   prepareRayHumanBehindHead,
 } from "../../authoring/internal/prepareRayHumanBehindHead";
 import {
   solveHumanCarryAbduction,
-} from "../../authoring/internal/solveHumanCarryAbduction";
+} from "../body-kinematics/solveHumanCarryAbduction";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import {
   squareHumanFrameVector,

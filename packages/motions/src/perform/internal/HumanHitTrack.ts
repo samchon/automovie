@@ -16,11 +16,11 @@ import {
   prepareHumanPerformanceBones,
 } from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
-import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import type { IHumanSweptWeapon } from "../../internal/human-hit-resolution/IHumanSweptWeapon";
 import {
   findHumanPerson,
 } from "../../internal/action-placement";
-import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
+import { prepareSweepHumanWeapon } from "../../internal/human-hit-resolution/prepareSweepHumanWeapon";
 
 /*
  * A struck subject's hits as a track of named instants, so an action is synced

@@ -24,13 +24,13 @@ import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanAr
 import { prepareHumanBalanceAlong } from "../../internal/balance-reading/prepareHumanBalanceAlong";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
-import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
+import { STAND_DROP } from "../../internal/locomotion/STAND_DROP";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
+import { HUMAN_POSTURE_KNEE } from "../../internal/body-kinematics/HUMAN_POSTURE_KNEE";
+import { prepareHumanFramePoint } from "../../internal/reference-frames/prepareHumanFramePoint";
+import { prepareLowerHumanPosture } from "../../internal/body-kinematics/prepareLowerHumanPosture";
 import type { braceBody } from "./braceBody";
 import { prepareBraceArms } from "./prepareBraceArms";
 import { prepareBraceBody } from "./prepareBraceBody";

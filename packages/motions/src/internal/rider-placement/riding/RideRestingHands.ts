@@ -14,7 +14,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IRideRestingHandsRests } from "./IRideRestingHandsRests";
 import type { IRideRestingHandsRest } from "./IRideRestingHandsRest";

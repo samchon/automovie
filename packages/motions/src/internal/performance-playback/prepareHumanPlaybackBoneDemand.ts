@@ -11,7 +11,7 @@ import {
   prepareHumanPerformancePoseOf,
 } from "../human-performance-reading/prepareHumanPerformancePoseOf";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
-import { prepareReadHumanBones } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareReadHumanBones } from "../frame-composition/prepareReadHumanFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 

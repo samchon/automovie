@@ -1,6 +1,6 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 
 /*
  * The finger angles of a grasp at a share of its transport: from the entry

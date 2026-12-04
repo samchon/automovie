@@ -8,7 +8,7 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionInfluence,
 } from "@automovie/interface";
-import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import type { IHumanTrunkPoseSpinal } from "../trunk-pose/IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseTwistRoom } from "../trunk-pose/prepareHumanTrunkPoseTwistRoom";
@@ -16,8 +16,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
 import { AutoMovieEngineMotionStack } from "@automovie/engine";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
-import { influenceKeyTimes } from "../../authoring/internal/influenceKeyTimes";
-import type { IInfluenceKeyTime } from "../../authoring/internal/IInfluenceKeyTime";
+import { influenceKeyTimes } from "./influenceKeyTimes";
+import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanJointChange } from "../prepared-tracks/prepareHumanJointChange";
 import type { IAuthoredHumanTrunkDirection } from "./IAuthoredHumanTrunkDirection";

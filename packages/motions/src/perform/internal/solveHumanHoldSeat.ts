@@ -10,13 +10,13 @@ import type {
 import { AutoMovieMotionHumanObject } from "../AutoMovieMotionHumanObject";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPropFlight } from "./HumanPropFlight";
-import type { IHumanHoldSeat } from "./IHumanHoldSeat";
-import { displaceHumanHold } from "./displaceHumanHold";
+import type { IHumanHoldSeat } from "../../internal/assisted-transitions/IHumanHoldSeat";
+import { displaceHumanHold } from "../../internal/human-contact-windows/displaceHumanHold";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
-import { prepareHumanHoldCarrier } from "./prepareHumanHoldCarrier";
-import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
+import { prepareHumanHoldCarrier } from "../../internal/assisted-transitions/prepareHumanHoldCarrier";
+import { prepareSelectHumanCustody } from "../../internal/prop-custody/prepareSelectHumanCustody";
 
 /*
  * The offset a span keeps its prop at from its carrier.

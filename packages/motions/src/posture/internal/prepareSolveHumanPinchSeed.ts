@@ -24,17 +24,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { HUMAN_DIGIT_COUPLING } from "./HUMAN_DIGIT_COUPLING";
-import { HUMAN_PINCH_CONTACT } from "./HUMAN_PINCH_CONTACT";
-import { HumanHandShape } from "./HumanHandShape";
-import type { IHumanPinchSeed } from "./IHumanPinchSeed";
+import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
+import { prepareHumanGripChain } from "../../internal/grasp/prepareHumanGripChain";
+import { HUMAN_DIGIT_COUPLING } from "../../internal/hand-kinematics/HUMAN_DIGIT_COUPLING";
+import { HUMAN_PINCH_CONTACT } from "../../internal/hand-kinematics/HUMAN_PINCH_CONTACT";
+import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
+import type { IHumanPinchSeed } from "../../internal/hand-kinematics/IHumanPinchSeed";
 import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { humanHandEmblem } from "./humanHandEmblem";
+import { humanHandEmblem } from "../../internal/hand-kinematics/humanHandEmblem";
 import { prepareHumanPinchJacobian } from "./prepareHumanPinchJacobian";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
+import { preparePoseHumanJoints } from "../../internal/body-kinematics/preparePoseHumanJoints";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an

@@ -20,15 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
-import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { humanHeldGrip } from "../held-prop/humanHeldGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
-import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
-import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
+import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
+import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
+import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../posture/internal/HumanHandShape";
-import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingAdvanceBase } from "../striking-travel/prepareStrikingAdvanceBase";
