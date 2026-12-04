@@ -20,7 +20,11 @@
     "../config/src/**/*.test.ts",
     "../config/src/**/*.test.tsx",
     "../packages/*/src/**/*.test.ts",
-    "../packages/*/src/**/*.test.tsx"
+    "../packages/*/src/**/*.test.tsx",
+    "../packages/*/test/integration/**/*.ts",
+    "../packages/*/test/integration/**/*.tsx",
+    "../integration/**/*.ts",
+    "../integration/**/*.tsx"
   ],
   "exclude": [
     "src/executable"

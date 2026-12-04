@@ -114,28 +114,23 @@ if (values.shard !== undefined) {
 
 const scenarios = new Map<string, string>();
 if (coverage?.scenarios != null) {
-  const [{ parseScenarioSelection }, { selectScenarioNames }] = await Promise.all([
+  const [{ parseScenarioSelection }, { selectScenarioNames }, { discoverScenarioInventory }, { isScenarioCoverageComponent }] = await Promise.all([
     import("#scenario-selection/parseScenarioSelection"),
     import("#scenario-selection/selectScenarioNames"),
+    import("./src/discoverScenarioInventory.ts"),
+    import("./src/isScenarioCoverageComponent.ts"),
   ]);
-  const legacy = new Map(
-    fs.globSync("test/src/features/**/test_*.ts", { cwd: root }).map((file) => [
-      path.basename(file, ".ts"),
-      path.resolve(root, file),
-    ]),
-  );
   const request = parseScenarioSelection(coverage.scenarios);
+  const scenarioInventory = await discoverScenarioInventory(root, request);
   const packages = new Set(
     fs
       .globSync("packages/*/evidence.config.ts", { cwd: root })
       .map((file) => path.basename(path.dirname(file))),
   );
-  for (const name of selectScenarioNames(request, [...legacy.keys()], (id) => {
-    const parts = path.relative(root, legacy.get(id)!).split(path.sep);
-    const owner = parts[3]!;
-    return parts.length === 6 && packages.has(owner) && id.startsWith(`test_${owner}_`);
-  }))
-    scenarios.set(name, legacy.get(name)!);
+  for (const name of selectScenarioNames(request, [...scenarioInventory.keys()], (id) =>
+    isScenarioCoverageComponent(scenarioInventory.get(id)!, packages),
+  ))
+    scenarios.set(name, path.resolve(root, scenarioInventory.get(name)!.file));
 }
 
 if (files.length === 0 && scenarios.size === 0) {

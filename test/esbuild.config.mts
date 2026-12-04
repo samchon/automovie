@@ -13,10 +13,13 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { getHeapStatistics } from "node:v8";
 
+import type { IScenarioEntry } from "./src/IScenarioEntry.ts";
+import { discoverScenarioInventory } from "./src/discoverScenarioInventory.ts";
+import { isScenarioCoverageComponent } from "./src/isScenarioCoverageComponent.ts";
 import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
 
 /**
- * Builds the test program and runs it: `src/index.ts` and the test files the
+ * Builds the test program and runs it: the common runner and the test files the
  * arguments select as entry points of one esbuild bundle, then the built
  * program in this process, so `node esbuild.config.mts <arguments>` runs the
  * same tests as `ttsx src/index.ts <arguments>`, with two differences of the
@@ -64,6 +67,7 @@ import { workspaceSourcePlugins } from "./src/workspaceSourcePlugins.mts";
  * a test pass. Neither option changes generated names or source bytes.
  */
 const root: string = import.meta.dirname;
+const repository: string = path.dirname(root);
 const runs: string = path.join(root, "bin");
 const output: string = path.join(runs, String(process.pid));
 
@@ -143,7 +147,7 @@ function sha256(file: string): string {
 function preserveArtifacts(
   directory: string,
   built: BuildResult,
-  selectedNames: readonly string[],
+  selected: readonly IScenarioEntry[],
   buildOnly: boolean,
 ): void {
   if (built.metafile === undefined)
@@ -212,7 +216,11 @@ function preserveArtifacts(
         },
         workingDirectory: root,
         originalOutputDirectory: output,
-        selected: selectedNames,
+        selected: selected.map((entry) => entry.id),
+        scenarios: selected.map((entry) => ({
+          ...entry,
+          compiled: `${outputName(entry)}.mjs`,
+        })),
         inputHashScope: "post-build file snapshots",
         inputs,
         outputs,
@@ -248,13 +256,20 @@ process.on("exit", (): void =>
   fs.rmSync(output, { recursive: true, force: true }),
 );
 
-const tests: Map<string, string> = new Map(
-  fs
-    .globSync("src/features/**/test_*.ts", { cwd: root })
-    .map((file: string): [string, string] => [path.parse(file).name, file]),
-);
+/** Keep legacy bundle paths and give package and integration tests separate paths. */
+function outputName(entry: IScenarioEntry): string {
+  const relative: string = entry.kind === "legacy"
+    ? path.relative(path.join("test", "src"), entry.file)
+    : entry.file;
+  return path.join(path.dirname(relative), entry.id);
+}
+
 const selection: ReturnType<typeof parseScenarioSelection> =
   parseScenarioSelection(process.argv.slice(2));
+const tests: Map<string, IScenarioEntry> = await discoverScenarioInventory(
+  repository,
+  selection,
+);
 const coveragePackages: ReadonlySet<string> | undefined =
   process.env.AUTOMOVIE_TEST_COVERAGE_SCOPE === "package-components" &&
   selection.include.length === 0
@@ -271,16 +286,8 @@ const selected: Set<string> = selectScenarioNames(
   [...tests.keys()],
   coveragePackages === undefined
     ? undefined
-    : (name: string): boolean => {
-        const segments: string[] = path
-          .relative("src/features", tests.get(name)!)
-          .split(path.sep);
-        return (
-          segments.length === 3 &&
-          coveragePackages.has(segments[0]!) &&
-          name.startsWith(`test_${segments[0]}_`)
-        );
-      },
+    : (name: string): boolean =>
+        isScenarioCoverageComponent(tests.get(name)!, coveragePackages),
 );
 
 // A selected test file another change deletes before esbuild reads it builds
@@ -292,8 +299,14 @@ const vanished: Set<string> = new Set();
   const built: BuildResult = await build({
     absWorkingDir: root,
     entryPoints: [
-      "src/index.ts",
-      ...[...selected].map((name: string): string => tests.get(name)!),
+      { in: "src/runScenarioEntries.ts", out: "index" },
+      ...[...selected].map((name: string) => {
+        const entry: IScenarioEntry = tests.get(name)!;
+        return {
+          in: path.join(repository, entry.file),
+          out: outputName(entry),
+        };
+      }),
     ],
     outdir: output,
     outbase: "src",
@@ -329,7 +342,7 @@ const vanished: Set<string> = new Set();
   if (selected.size === 0)
     throw new Error("Every selected test file was deleted before the build.");
   if (artifact !== undefined)
-    preserveArtifacts(artifact, built, [...selected], buildOnly);
+    preserveArtifacts(artifact, built, [...selected].map((name) => tests.get(name)!), buildOnly);
 }
 if (buildOnly)
   console.log(
@@ -341,12 +354,20 @@ if (buildOnly)
     }),
   );
 else {
-  // The built program selects again among the files built; given the
-  // original terms, an exclude term whose files were never built would match
-  // nothing there and be refused, so it is handed the selection by name.
+  // Pass the exact prepared selection together with its emitted paths.
   process.argv = [
     ...process.argv.slice(0, 2),
     ...[...selected].flatMap((name: string): string[] => ["--include", name]),
   ];
-  await import(pathToFileURL(path.join(output, "index.mjs")).href);
+  const runner: typeof import("./src/runScenarioEntries.ts") = await import(
+    pathToFileURL(path.join(output, "index.mjs")).href
+  );
+  const entries: IScenarioEntry[] = [...selected].map((name) => {
+    const entry: IScenarioEntry = tests.get(name)!;
+    return { ...entry, file: `${outputName(entry)}.mjs` };
+  });
+  process.exit(await runner.runScenarioEntries(
+    entries,
+    (entry) => import(pathToFileURL(path.join(output, entry.file)).href),
+  ));
 }
