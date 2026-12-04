@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGeometry,
-  AutoMovieEnginePhysicalHullFaces,
   AutoMovieEnginePhysics,
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineRigidTransform,
@@ -21,7 +20,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePropBox,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -34,6 +32,13 @@ import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPrepare
 import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
+import {
+  type ISockFaceProbe,
+  type ISockObservedSolid,
+  type SockFaceClearance,
+  prepareSockFaceClearance,
+  sockFaceBoundsGap,
+} from "./prepareSockFaceClearance";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 const site: number = AutoMovieEngineFilmTolerance.SITE;
@@ -313,6 +318,7 @@ function prepareProbes(
       );
       return {
         part, bone: posedBone, id: shape.id, geometry,
+        placeSolid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
         read(posture: IAutoMovieMotionHumanPosture): IPlacedSolid {
           const pose: IAutoMovieRigidTransform =
             AutoMovieEngineRigidTransform.prepareCompose(relative(frame(posture)))(local);
@@ -387,29 +393,17 @@ function verifyPassage(
       const endpoints: IAutoMovieVector3[] = triangle.flatMap((index): IAutoMovieVector3[] =>
         [previous.points[index]!, sample.points[index]!]);
       const sweep: IAutoMoviePropBox = enclose(endpoints);
-      let cloth: IPlacedFace | undefined;
+      let clearance: SockFaceClearance | undefined;
       for (const [index, box] of occupied.entries()) {
-        const gap: number = Math.max(
-          sweep.min.x - box.max.x,
-          box.min.x - sweep.max.x,
-          sweep.min.y - box.max.y,
-          box.min.y - sweep.max.y,
-          sweep.min.z - box.max.z,
-          box.min.z - sweep.max.z,
-        );
-        if (gap >= AutoMovieEngineFilmTolerance.REFINEMENT) continue;
-        cloth ??= prepareSweptFace(endpoints);
+        if (sockFaceBoundsGap(sweep, box) >= AutoMovieEngineFilmTolerance.REFINEMENT)
+          continue;
+        const read: SockFaceClearance = (clearance ??=
+          prepareSockFaceClearance(endpoints, sweep));
         const probe: ISockProbe = probes[index]!;
         for (const observation of observations) {
           const limb: IPlacedSolid = observation.solids[index]!;
-          const distance: number = AutoMovieEnginePhysics.readShapePairContact(
-            probe.geometry,
-            cloth.geometry,
-            limb.pose,
-            cloth.pose,
-            [limb.bounds, cloth.bounds],
-          ).distance;
-          if (distance < -AutoMovieEngineFilmTolerance.RIGID)
+          const distance: number | undefined = read(probe, limb);
+          if (distance !== undefined && distance < -AutoMovieEngineFilmTolerance.RIGID)
             refuse("opening", distance, `sock face ${face} leaves insufficient clearance for ${probe.bone}/${probe.id} at film second ${offset + sample.time}`);
         }
       }
@@ -441,43 +435,6 @@ function verifyPassage(
     previous = sample;
     prior = next;
   }
-}
-
-/** Bound every linearly swept triangle in a thin convex solid for contact. */
-function prepareSweptFace(endpoints: readonly IAutoMovieVector3[]): IPlacedFace {
-  const centre: IAutoMovieVector3 = vector.mean(endpoints);
-  const thickness: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
-  const axes: readonly IAutoMovieVector3[] = [
-    { x: thickness, y: 0, z: 0 },
-    { x: 0, y: thickness, z: 0 },
-    { x: 0, y: 0, z: thickness },
-  ];
-  const points: IAutoMovieVector3[] = endpoints.flatMap(
-    (endpoint): IAutoMovieVector3[] => {
-      const point: IAutoMovieVector3 = vector.subtract(endpoint, centre);
-      return axes.flatMap((axis): IAutoMovieVector3[] => [
-        vector.add(point, axis),
-        vector.subtract(point, axis),
-      ]);
-    },
-  );
-  const hull: IAutoMoviePhysicalHullFaces.IHull = AutoMovieEnginePhysicalHullFaces.build(
-    points,
-  );
-  // Only the surface vertices are part of the admitted collider.
-  const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact({
-    id: "sock-face",
-    material: "cloth",
-    kind: "hull",
-    transform: identity,
-    points: hull.vertices,
-    hull: { ...hull, buried: 0 },
-  });
-  const pose: IAutoMovieRigidTransform = {
-    position: centre,
-    rotation: identity.rotation,
-  };
-  return { geometry, pose, bounds: geometry.bounds(pose) };
 }
 
 /** Bound the endpoint triangles or observed solid boxes in the passage frame. */
@@ -530,24 +487,15 @@ interface ISockTarget {
   point: IAutoMovieVector3;
 }
 
-interface ISockProbe {
+interface ISockProbe extends ISockFaceProbe {
   part: "shin" | "foot" | "toe";
   bone: AutoMovieHumanoidBone;
   id: string;
-  geometry: ShapeContact;
   read(posture: IAutoMovieMotionHumanPosture): IPlacedSolid;
 }
 
-interface IPlacedSolid {
-  pose: IAutoMovieRigidTransform;
-  bounds: IAutoMoviePropBox;
+interface IPlacedSolid extends ISockObservedSolid {
   interior: IAutoMovieVector3;
-}
-
-interface IPlacedFace {
-  pose: IAutoMovieRigidTransform;
-  bounds: IAutoMoviePropBox;
-  geometry: ShapeContact;
 }
 
 interface ISockObservation {
