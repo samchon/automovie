@@ -250,7 +250,9 @@ export namespace AutoMovieMotionHumanGrip {
   export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    return preparePickupMotion(context, width, on);
+    return preparePickupMotion(context, width, (entry, props) =>
+      planGrip(entry, props, context.params.use === undefined),
+    );
   }
 
   /**
@@ -482,6 +484,15 @@ export namespace AutoMovieMotionHumanGrip {
   export function on<Instant extends string>(
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+  ): IAutoMovieMotionHumanPreparedPart {
+    return planGrip(context, props, false);
+  }
+
+  /* Static pickup owns a verified material receipt before taking custody. */
+  function planGrip<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanGrip.IOn<Instant>,
+    verifyAcquisition: boolean,
   ): IAutoMovieMotionHumanPreparedPart {
     const duration: number = props.phases.end;
     const start: number =
@@ -740,8 +751,8 @@ export namespace AutoMovieMotionHumanGrip {
     const arm = (
       stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[],
       under: IAutoMovieMotionHumanActionContext = context,
-    ): IAutoMovieMotionHumanPreparedPart =>
-      AutoMovieMotionHumanReach.arm(under, {
+    ): ReturnType<typeof AutoMovieMotionHumanReach.prepareArm> =>
+      AutoMovieMotionHumanReach.prepareArm(under, {
         phases: props.phases,
         side: props.side,
         stages,
@@ -751,8 +762,15 @@ export namespace AutoMovieMotionHumanGrip {
         ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
         ...(props.beneath === undefined ? {} : { beneath: props.beneath }),
       });
-    let fitted = arm(stages);
+    const approach = arm(stages);
+    const joined = ({
+      base,
+      part,
+    }: typeof approach): IAutoMovieMotionHumanPreparedPart =>
+      joinHumanParts([...base, part]);
+    let fitted = joined(approach);
     if (
+      verifyAcquisition &&
       attached &&
       velocity === undefined &&
       grasp.goal.freedom?.type === "fixed" &&
@@ -785,7 +803,7 @@ export namespace AutoMovieMotionHumanGrip {
         let placed: IGrasp | undefined;
         for (const pinch of pinches) {
           try {
-            const trial = arm(bind(pinch));
+            const trial = joined(arm(bind(pinch)));
             placed = prepareAcquisition(context, props, pinch, closed)(trial);
             if (placed === undefined) continue;
             fitted = trial;
@@ -799,7 +817,7 @@ export namespace AutoMovieMotionHumanGrip {
           }
         }
         if (placed === undefined) {
-          fitted = arm(bind(grasp));
+          fitted = joined(arm(bind(grasp)));
           placed = candidate(fitted) ?? refuseAcquisition(props.target.site);
         }
         grasp = placed;
@@ -815,23 +833,18 @@ export namespace AutoMovieMotionHumanGrip {
               Math.PI > AutoMovieEngineRomTolerance)
         ) {
           // Keep the body that admitted the receipt while binding the carry.
-          const bearing = prepareHumanPart({
-            tracks: fitted.tracks.filter(
-              (track) => track.type !== "limb" || track.limb !== `${props.side}Arm`,
-            ),
-            inputs: fitted.inputs,
-            defaults: fitted.defaults,
-          });
           const acquired: IGrasp = {
             ...grasp,
             goal: { ...grasp.goal, margin: { type: "share", share: 1 } },
           };
+          const carried = arm(
+            bind(acquired),
+            AutoMovieMotionHumanAuthoring.over(context, approach.base),
+          );
           fitted = joinHumanParts([
-            bearing,
-            arm(
-              bind(acquired),
-              AutoMovieMotionHumanAuthoring.over(context, [bearing]),
-            ),
+            ...approach.base,
+            ...carried.base,
+            carried.part,
           ]);
           grasp = candidate(fitted) ?? refuseAcquisition(props.target.site);
         }

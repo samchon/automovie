@@ -982,6 +982,18 @@ export namespace AutoMovieMotionHumanReach {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanReach.IArm<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
+    const { base, part } = prepareArm(context, props);
+    return joinHumanParts([...base, part]);
+  }
+
+  /** Bind the body recourse and the arm separately for an acquiring caller. */
+  export function prepareArm<Instant extends string>(
+    context: IAutoMovieMotionHumanActionContext,
+    props: IAutoMovieMotionHumanReach.IArm<Instant>,
+  ): {
+    base: readonly IAutoMovieMotionHumanPreparedPart[];
+    part: IAutoMovieMotionHumanPreparedPart;
+  } {
     const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
     const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
     const limb: IAutoMovieMotionHumanReach.Limb =
@@ -1105,9 +1117,9 @@ export namespace AutoMovieMotionHumanReach {
             },
           ),
         };
-    return joinHumanParts([
-      ...recruits,
-      prepareHumanPart({
+    return {
+      base: recruits,
+      part: prepareHumanPart({
         tracks: shapedPlan ? [keyed.track] : [keyed.track, ...fingers],
         inputs: keyed.inputs,
         events: trajectory.events ?? [],
@@ -1115,7 +1127,7 @@ export namespace AutoMovieMotionHumanReach {
         defaults: uses,
         variations,
       }),
-    ]);
+    };
   }
 
   /**
@@ -2545,9 +2557,7 @@ function recourse(
   let lowerFixed: ReturnType<typeof prepareFixedHumanReachLower> | undefined;
   const rising: (gap: IGap) => number | null = prepareRising(context);
   const turning: (gap: IGap) => number | null = prepareTurning(context);
-  // A rung that reads the defaults' ladder for the first time reports it.
   function climbed(so: IClimb): IClimb {
-    if (!so.climbed && valued !== undefined) uses.push(valued.use);
     return { ...so, climbed: true };
   }
   // The trunk has one owner per act, so each rung recruits it once: as deep
@@ -2908,6 +2918,10 @@ function recourse(
         leans: climb.leans,
       }),
     );
+  // The prepared body owns the ladder it used, including when a caller rebinds the arm.
+  const first = parts[0];
+  if (climb.climbed && valued !== undefined && first !== undefined)
+    parts[0] = { ...first, defaults: [...first.defaults, valued.use] };
   return parts;
 }
 

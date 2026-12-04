@@ -18,6 +18,7 @@ import type {
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanPosture,
+  AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
@@ -26,6 +27,7 @@ import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/au
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
+import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
@@ -46,6 +48,7 @@ import { preparedMotion } from "../../internal/prepared/preparedMotion";
  *    within 1 mm, far inside the 1 cm ball the plain goal may use.
  * 3. A fixed touch at the very last key reaches from the outgoing translated
  *    trunk, using the palm's world frame at the authored end.
+ * 4. A fixed touch cannot replace the continuous entry pose at its own start.
  */
 export async function test_motions_authoring_reach_touch(): Promise<void> {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -150,6 +153,31 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     contact.normal,
     contact.forward,
   );
+  const terminalStage: IAutoMovieMotionHumanReachGoalStage = {
+    type: "goal",
+    start: "end",
+    touch: true,
+    fixedWrist: true,
+    goal: {
+      effector: { type: "hand", side: "right", surface: "palm" },
+      target: { type: "world", transform: { position: terminal, rotation } },
+      freedom: { type: "fixed" },
+      margin: { type: "share", share: 1 },
+    },
+  };
+  const coincident = captureRefusal(AutoMovieMotionHumanRefusal, () =>
+    AutoMovieMotionHumanReach.arm(context, {
+      phases,
+      side: "right",
+      start: "start",
+      recourse: [],
+      stages: [{ ...terminalStage, start: "start" }],
+    }),
+  );
+  TestValidator.predicate(
+    "fixed contact cannot overwrite the wrist at the trajectory's start",
+    coincident?.kind === "parameter" && coincident.axis === "stages",
+  );
   const fixed = AutoMovieMotionHumanReach.arm(
     AutoMovieMotionHumanAuthoring.over(context, [outbound]),
     {
@@ -157,20 +185,7 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
       side: "right",
       start: "start",
       recourse: [],
-      stages: [
-        {
-          type: "goal",
-          start: "end",
-          touch: true,
-          fixedWrist: true,
-          goal: {
-            effector: { type: "hand", side: "right", surface: "palm" },
-            target: { type: "world", transform: { position: terminal, rotation } },
-            freedom: { type: "fixed" },
-            margin: { type: "share", share: 1 },
-          },
-        },
-      ],
+      stages: [terminalStage],
     },
   );
   const terminalPlan = AutoMovieMotionHumanAuthoring.prepare(context, {
