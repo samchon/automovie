@@ -87,9 +87,7 @@ interface IHumanHandFrameRead {
   read(bones: Bones): IAutoMovieMotionHumanHand.IFrame;
 }
 
-/*
- * A direction of the hand's frame under its turn.
- */
+/** Rotate a fixed hand-frame direction at each pose. */
 function prepareTurn(
   v: IAutoMovieVector3,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {

@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanHand,
 } from "@automovie/interface";
 
-/*
- * Preserve the original body-owned digital surface key and its actual bone.
- */
+/** Read the body's declared geometry for a hand region. */
 function region(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,

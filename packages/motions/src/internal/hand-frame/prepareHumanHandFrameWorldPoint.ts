@@ -7,9 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * Preserve cold point arithmetic.
- */
+/** Bind a hand-local point for repeated world-space reads. */
 function prepareWorldPoint(
   point: IAutoMovieVector3,
 ): (

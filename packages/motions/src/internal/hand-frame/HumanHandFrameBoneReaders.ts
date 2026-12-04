@@ -2,9 +2,7 @@ import type {
   HumanHandFrameWorldBone as WorldBone,
 } from "./HumanHandFrameWorldBone";
 
-/*
- * Current rigid world frames read by both complete and point-only hand queries.
- */
+/** World hand and digit frames at their canonical bone slots. */
 type Bones = readonly (WorldBone | undefined)[];
 
 export type { Bones as HumanHandFrameBoneReaders };

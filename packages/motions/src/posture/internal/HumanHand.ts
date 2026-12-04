@@ -14,14 +14,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanWorldFrameKey } from "./HumanWorldFrameKey";
-import { humanHandFrameBones } from "./humanHandFrameBones";
+import type { HumanWorldFrameKey } from "../../internal/hand-frame/HumanWorldFrameKey";
+import { humanHandFrameBones } from "../../internal/hand-frame/humanHandFrameBones";
 import { prepareHumanCollidersReading } from "../../internal/collider-distance/prepareHumanCollidersReading";
 import { prepareHumanHandAlignment } from "./prepareHumanHandAlignment";
-import { prepareHumanHandFramePoint } from "./prepareHumanHandFramePoint";
+import { prepareHumanHandFramePoint } from "../../internal/hand-frame/prepareHumanHandFramePoint";
 import { prepareHumanHandTip } from "./prepareHumanHandTip";
 import { preparePlaceHumanHandSurface } from "./preparePlaceHumanHandSurface";
-import { prepareReadHumanHandFrame } from "./prepareReadHumanHandFrame";
+import { prepareReadHumanHandFrame } from "../../internal/hand-frame/prepareReadHumanHandFrame";
 import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
 
 /*

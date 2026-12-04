@@ -33,9 +33,7 @@ export function prepareHumanHandFramePoint(
   };
 }
 
-/*
- * A surface's offset on the hand, or its refusal, which the reads throw.
- */
+/** Capture a surface offset and defer a geometry error until the read. */
 function holdOffset(
   offset: () => IAutoMovieMotionHumanHand.IFrame,
 ): { local: IAutoMovieMotionHumanHand.IFrame } | { refused: unknown } {
