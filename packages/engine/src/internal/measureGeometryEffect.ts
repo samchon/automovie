@@ -13,7 +13,7 @@ import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
 /*

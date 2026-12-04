@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { readBasisQuaternion } from "../math/internal/readBasisQuaternion";
+import { readBasisQuaternion } from "../internal/rotation/readBasisQuaternion";
 
 /**
  * Section planes of a chain: where each harmonic section lies in the world.

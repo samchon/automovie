@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, toMotionKeyFraction, subtractMotionKeyFractions, roundMotionKeyFraction, scaleMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
 /** Prepare one clock for all channels and snapshot the key seconds. */
@@ -45,23 +45,23 @@ export function prepareMotionKeyClock(
       };
   }
   const end: number = times.length - 1;
-  const exact: F.IMotionKeyFraction[] = used && end > 0
-    ? times.map(F.from)
+  const exact: IMotionKeyFraction[] = used && end > 0
+    ? times.map(toMotionKeyFraction)
     : [];
-  const spans: F.IMotionKeyFraction[] = exact
+  const spans: IMotionKeyFraction[] = exact
     .slice(1)
     .map(
-      (second: F.IMotionKeyFraction, i: number): F.IMotionKeyFraction => F.subtract(second, exact[i]!),
+      (second: IMotionKeyFraction, i: number): IMotionKeyFraction => subtractMotionKeyFractions(second, exact[i]!),
     );
   const shares: ((t: number) => number)[] = spans.map(
-    (span: F.IMotionKeyFraction, index: number): ((t: number) => number) => {
+    (span: IMotionKeyFraction, index: number): ((t: number) => number) => {
       const start: number = times[index]!;
       // The binary64 subtraction rounds the same exact difference. The
       // widened span still comes from the rational where subtraction may overflow.
       const step: number = times[index + 1]! - start;
       if (step > 2 ** 1022) {
         const scale: number = 1 / 8;
-        const reciprocal: number = 1 / F.round(F.scale(span, 1n, 8n));
+        const reciprocal: number = 1 / roundMotionKeyFraction(scaleMotionKeyFraction(span, 1n, 8n));
         const origin: number = start * scale;
         return (t: number): number => (t * scale - origin) * reciprocal;
       }
@@ -125,7 +125,7 @@ export type IMotionKeyLocation =
 
 export interface IMotionKeyClock {
   readonly times: readonly number[];
-  readonly spans: readonly F.IMotionKeyFraction[];
+  readonly spans: readonly IMotionKeyFraction[];
   locate(t: number): IMotionKeyLocation;
 }
 

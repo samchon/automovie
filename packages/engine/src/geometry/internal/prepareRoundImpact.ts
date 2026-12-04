@@ -13,8 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { MotionKeyFraction as Exact } from "../../math/internal/MotionKeyFraction";
-import { solveUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
+import { addMotionKeyFractions, multiplyMotionKeyFractions, scaleMotionKeyFraction, compareMotionKeyFractions, divideMotionKeyFractions, MOTION_KEY_ONE, roundMotionKeyFraction, sqrtMotionKeyFraction, type IMotionKeyFraction, toMotionKeyFraction, MOTION_KEY_ZERO, makeMotionKeyFraction, subtractMotionKeyFractions, minMotionKeyFraction, maxMotionKeyFraction } from "../../internal/exact-polynomials/motionKeyFraction";
+import { encloseUnitPolynomialRoots, binary64TimeGrid } from "../../internal/exact-polynomials/solveUnitPolynomialRoots";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../AutoMovieEngineMotionBound";
 import { prepareMotionTravel } from "./prepareMotionTravel";
@@ -38,9 +38,9 @@ function bindRoundShapes(
   first: IRoundShape,
   second: IRoundShape,
 ): AutoMovieEngineMotionBound.IImpactBinding {
-  const radius: Scalar = Exact.add(first.radius, second.radius);
-  const radiusSquare: Scalar = Exact.multiply(radius, radius);
-  const inwardRadius: Scalar = Exact.scale(second.radius, -1n);
+  const radius: Scalar = addMotionKeyFractions(first.radius, second.radius);
+  const radiusSquare: Scalar = multiplyMotionKeyFractions(radius, radius);
+  const inwardRadius: Scalar = scaleMotionKeyFraction(second.radius, -1n);
   const spheres: boolean = first.tip === undefined && second.tip === undefined;
 
   return {
@@ -118,7 +118,7 @@ function bindRoundShapes(
           b,
           delta,
           square,
-          sign: Exact.compare(square, radiusSquare),
+          sign: compareMotionKeyFractions(square, radiusSquare),
         };
       }
 
@@ -139,7 +139,7 @@ function bindRoundShapes(
           // Project before rounding so both surfaces share one contact point.
           const direction: Vector = scaleVector(
             state.delta,
-            Exact.divide(Exact.one, radius),
+            divideMotionKeyFractions(MOTION_KEY_ONE, radius),
           );
           const point: IAutoMovieVector3 = support(
             state.a,
@@ -152,7 +152,7 @@ function bindRoundShapes(
                 witness: {
                   pointA: point,
                   pointB: { ...point },
-                  normal: asVector(direction.map((x) => Exact.round(x))),
+                  normal: asVector(direction.map((x) => roundMotionKeyFraction(x))),
                 },
               }
             : sample;
@@ -161,9 +161,9 @@ function bindRoundShapes(
           state.delta.map(
             (component: Scalar): number =>
               (component.numerator < 0n ? -1 : 1) *
-              Exact.sqrt(
-                Exact.divide(
-                  Exact.multiply(component, component),
+              sqrtMotionKeyFraction(
+                divideMotionKeyFractions(
+                  multiplyMotionKeyFractions(component, component),
                   state.square,
                 ),
                 0,
@@ -333,7 +333,7 @@ function bindRoundShapes(
     },
   };
 }
-type Scalar = Exact.IMotionKeyFraction;
+type Scalar = IMotionKeyFraction;
 type Vector = readonly [Scalar, Scalar, Scalar];
 type Cubic = readonly [Vector, Vector, Vector, Vector];
 type Path = IAutoMovieResolveContactEvents.IContinuousPath;
@@ -417,7 +417,7 @@ function prepareRoundShape(
     return refuse("radius", shape.radius, "Supply a finite positive radius.");
   if (!finiteVector(shape.transform.position))
     return refuse("transform.position", 0, "Supply a finite local centre.");
-  const radius: Scalar = Exact.from(shape.radius);
+  const radius: Scalar = toMotionKeyFraction(shape.radius);
   if (shape.kind === "sphere" || shape.halfLength === 0)
     return {
       success: true,
@@ -431,9 +431,9 @@ function prepareRoundShape(
     );
 
   const halfAxis: Vector = [
-    Exact.zero,
-    Exact.from(shape.halfLength),
-    Exact.zero,
+    MOTION_KEY_ZERO,
+    toMotionKeyFraction(shape.halfLength),
+    MOTION_KEY_ZERO,
   ];
   const tip: Vector | undefined = center(shape.transform, halfAxis);
   if (tip === undefined)
@@ -443,7 +443,7 @@ function prepareRoundShape(
       "Supply a finite nonzero capsule rotation.",
     );
   const offset: Vector = difference(
-    scaleVector(vector(shape.transform.position), Exact.make(2n)),
+    scaleVector(vector(shape.transform.position), makeMotionKeyFraction(2n)),
     tip,
   );
   return { success: true, value: { offset, tip, radius } };
@@ -475,7 +475,7 @@ function prepareTranslatedAxis(
     const start: Vector | undefined = at(t);
     return start === undefined
       ? undefined
-      : { start, end: addScaled(start, direction, Exact.one) };
+      : { start, end: addScaled(start, direction, MOTION_KEY_ONE) };
   };
 }
 
@@ -541,11 +541,11 @@ function prepareCenter(
   const moving: boolean = velocity.some(
     (v: Scalar): boolean => v.numerator !== 0n,
   );
-  const epoch: Scalar = Exact.from(start);
+  const epoch: Scalar = toMotionKeyFraction(start);
   const initial: Vector = origin;
   function at(t: number): Vector {
     if (!moving || t === start) return initial;
-    return addScaled(initial, velocity, Exact.subtract(Exact.from(t), epoch));
+    return addScaled(initial, velocity, subtractMotionKeyFractions(toMotionKeyFraction(t), epoch));
   }
   const readAxis: AxisReader | undefined = prepareTranslatedAxis(
     shape,
@@ -564,7 +564,7 @@ function prepareCenter(
   };
 }
 
-const ZERO_VECTOR: Vector = [Exact.zero, Exact.zero, Exact.zero];
+const ZERO_VECTOR: Vector = [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO];
 
 /** Binds the exact power form of the glTF cubic Hermite translation. */
 function prepareHermiteCenter(
@@ -626,8 +626,8 @@ function prepareHermiteCenter(
     previous = endState;
     const p: Vector = vector(asVector(startState));
     const q: Vector = vector(asVector(endState));
-    const epoch: Scalar = Exact.from(start);
-    const duration: Scalar = Exact.subtract(Exact.from(end), epoch);
+    const epoch: Scalar = toMotionKeyFraction(start);
+    const duration: Scalar = subtractMotionKeyFractions(toMotionKeyFraction(end), epoch);
     const v: Vector = scaleVector(vector(asVector(first)), duration);
     const w: Vector = scaleVector(vector(asVector(last)), duration);
     const displacement: Vector = difference(q, p);
@@ -637,13 +637,13 @@ function prepareHermiteCenter(
       epoch,
       duration,
       coefficients: [
-        addScaled(p, rotated, Exact.one),
+        addScaled(p, rotated, MOTION_KEY_ONE),
         v,
         difference(
-          scaleVector(displacement, Exact.make(3n)),
-          addScaled(w, v, Exact.make(2n)),
+          scaleVector(displacement, makeMotionKeyFraction(3n)),
+          addScaled(w, v, makeMotionKeyFraction(2n)),
         ),
-        addScaled(addScaled(v, w, Exact.one), displacement, Exact.make(-2n)),
+        addScaled(addScaled(v, w, MOTION_KEY_ONE), displacement, makeMotionKeyFraction(-2n)),
       ],
     });
   }
@@ -653,7 +653,7 @@ function prepareHermiteCenter(
       firstEndingAfter(cells, t),
     );
     const cell: IHermiteCell = cells[index]!;
-    return evaluateCubic(cell.coefficients, cellFraction(cell, Exact.from(t)));
+    return evaluateCubic(cell.coefficients, cellFraction(cell, toMotionKeyFraction(t)));
   }
   const readAxis: AxisReader | undefined = prepareTranslatedAxis(
     shape,
@@ -673,7 +673,7 @@ function prepareHermiteCenter(
 }
 
 function cellFraction(cell: IHermiteCell, time: Scalar): Scalar {
-  return Exact.divide(Exact.subtract(time, cell.epoch), cell.duration);
+  return divideMotionKeyFractions(subtractMotionKeyFractions(time, cell.epoch), cell.duration);
 }
 
 function evaluateCubic([a, b, c, d]: Cubic, u: Scalar): Vector {
@@ -682,9 +682,9 @@ function evaluateCubic([a, b, c, d]: Cubic, u: Scalar): Vector {
 
 function scaleVector(v: Vector, s: Scalar): Vector {
   return [
-    Exact.multiply(v[0], s),
-    Exact.multiply(v[1], s),
-    Exact.multiply(v[2], s),
+    multiplyMotionKeyFractions(v[0], s),
+    multiplyMotionKeyFractions(v[1], s),
+    multiplyMotionKeyFractions(v[2], s),
   ];
 }
 
@@ -719,24 +719,24 @@ function restrictCenter(
       ZERO_VECTOR,
     ];
   const source: IHermiteCell = cell!;
-  if (source.start === start && Exact.compare(source.duration, duration) === 0)
+  if (source.start === start && compareMotionKeyFractions(source.duration, duration) === 0)
     return source.coefficients;
   // Substitute u = shift + scale * v in the prepared power form.
   const u: Scalar = cellFraction(source, epoch);
-  const s: Scalar = Exact.divide(duration, source.duration);
-  const s2: Scalar = Exact.multiply(s, s);
+  const s: Scalar = divideMotionKeyFractions(duration, source.duration);
+  const s2: Scalar = multiplyMotionKeyFractions(s, s);
   const [, b, c, d]: Cubic = source.coefficients;
-  const shiftedC: Vector = addScaled(c, d, Exact.scale(u, 3n));
+  const shiftedC: Vector = addScaled(c, d, scaleMotionKeyFraction(u, 3n));
   const shiftedB: Vector = addScaled(
     b,
-    addScaled(scaleVector(c, Exact.make(2n)), d, Exact.scale(u, 3n)),
+    addScaled(scaleVector(c, makeMotionKeyFraction(2n)), d, scaleMotionKeyFraction(u, 3n)),
     u,
   );
   return [
     evaluateCubic(source.coefficients, u),
     scaleVector(shiftedB, s),
     scaleVector(shiftedC, s2),
-    scaleVector(d, Exact.multiply(s2, s)),
+    scaleVector(d, multiplyMotionKeyFractions(s2, s)),
   ];
 }
 
@@ -765,24 +765,24 @@ function preparePolynomialEntries(
   }
   for (let from: number = start; from < end; ) {
     const to: number = Math.min(left[i]?.end ?? end, right[j]?.end ?? end, end);
-    const epoch: Scalar = Exact.from(from);
-    const duration: Scalar = Exact.subtract(Exact.from(to), epoch);
+    const epoch: Scalar = toMotionKeyFraction(from);
+    const duration: Scalar = subtractMotionKeyFractions(toMotionKeyFraction(to), epoch);
     const p: Cubic = restrictCenter(a, left[i], from, epoch, duration);
     const q: Cubic = restrictCenter(b, right[j], from, epoch, duration);
     const delta: readonly Vector[] = q.map((v: Vector, k: number): Vector =>
       difference(v, p[k]!),
     );
-    const squaredGap: Scalar[] = new Array<Scalar>(7).fill(Exact.zero);
-    squaredGap[0] = Exact.scale(radiusSquare, -1n);
+    const squaredGap: Scalar[] = new Array<Scalar>(7).fill(MOTION_KEY_ZERO);
+    squaredGap[0] = scaleMotionKeyFraction(radiusSquare, -1n);
     for (const [m, v] of delta.entries())
       for (let n: number = m; n < delta.length; ++n) {
         const term: Scalar = dot(v, delta[n]!);
-        squaredGap[m + n] = Exact.add(
+        squaredGap[m + n] = addMotionKeyFractions(
           squaredGap[m + n]!,
-          m === n ? term : Exact.scale(term, 2n),
+          m === n ? term : scaleMotionKeyFraction(term, 2n),
         );
       }
-    const roots = solveUnitPolynomialRoots.encloseUnitPolynomialRoots(
+    const roots = encloseUnitPolynomialRoots(
       squaredGap,
       from,
       to,
@@ -847,18 +847,18 @@ function center(
   if (!finiteVector(pose.position) || !finiteVector(q) || !Number.isFinite(q.w))
     return undefined;
   const u: Vector = vector(q);
-  const w: Scalar = Exact.from(q.w);
+  const w: Scalar = toMotionKeyFraction(q.w);
   const uu: Scalar = dot(u, u);
-  const ww: Scalar = Exact.multiply(w, w);
-  const norm: Scalar = Exact.add(uu, ww);
+  const ww: Scalar = multiplyMotionKeyFractions(w, w);
+  const norm: Scalar = addMotionKeyFractions(uu, ww);
   if (norm.numerator === 0n) return undefined;
   if (offset.every((p: Scalar): boolean => p.numerator === 0n))
     return vector(pose.position);
   // Expand q * (0,p) * conjugate(q) / dot(q,q) to keep the represented
   // orientation and authored local offset exact through center construction.
-  const radial: Scalar = Exact.divide(Exact.subtract(ww, uu), norm);
-  const parallel: Scalar = Exact.divide(Exact.scale(dot(u, offset), 2n), norm);
-  const perpendicular: Scalar = Exact.divide(Exact.scale(w, 2n), norm);
+  const radial: Scalar = divideMotionKeyFractions(subtractMotionKeyFractions(ww, uu), norm);
+  const parallel: Scalar = divideMotionKeyFractions(scaleMotionKeyFraction(dot(u, offset), 2n), norm);
+  const perpendicular: Scalar = divideMotionKeyFractions(scaleMotionKeyFraction(w, 2n), norm);
   return addScaled(
     addScaled(addScaled(vector(pose.position), offset, radial), u, parallel),
     cross(u, offset),
@@ -867,7 +867,7 @@ function center(
 }
 
 function vector(p: IAutoMovieVector3): Vector {
-  return [Exact.from(p.x), Exact.from(p.y), Exact.from(p.z)];
+  return [toMotionKeyFraction(p.x), toMotionKeyFraction(p.y), toMotionKeyFraction(p.z)];
 }
 
 function asVector(v: readonly number[]): IAutoMovieVector3 {
@@ -880,32 +880,32 @@ function finiteVector(p: IAutoMovieVector3): boolean {
 
 function difference(a: Vector, b: Vector): Vector {
   return [
-    Exact.subtract(a[0], b[0]),
-    Exact.subtract(a[1], b[1]),
-    Exact.subtract(a[2], b[2]),
+    subtractMotionKeyFractions(a[0], b[0]),
+    subtractMotionKeyFractions(a[1], b[1]),
+    subtractMotionKeyFractions(a[2], b[2]),
   ];
 }
 
 function addScaled(a: Vector, b: Vector, s: Scalar): Vector {
   return [
-    Exact.add(a[0], Exact.multiply(b[0], s)),
-    Exact.add(a[1], Exact.multiply(b[1], s)),
-    Exact.add(a[2], Exact.multiply(b[2], s)),
+    addMotionKeyFractions(a[0], multiplyMotionKeyFractions(b[0], s)),
+    addMotionKeyFractions(a[1], multiplyMotionKeyFractions(b[1], s)),
+    addMotionKeyFractions(a[2], multiplyMotionKeyFractions(b[2], s)),
   ];
 }
 
 function dot(a: Vector, b: Vector): Scalar {
-  return Exact.add(
-    Exact.add(Exact.multiply(a[0], b[0]), Exact.multiply(a[1], b[1])),
-    Exact.multiply(a[2], b[2]),
+  return addMotionKeyFractions(
+    addMotionKeyFractions(multiplyMotionKeyFractions(a[0], b[0]), multiplyMotionKeyFractions(a[1], b[1])),
+    multiplyMotionKeyFractions(a[2], b[2]),
   );
 }
 
 function cross(a: Vector, b: Vector): Vector {
   return [
-    Exact.subtract(Exact.multiply(a[1], b[2]), Exact.multiply(a[2], b[1])),
-    Exact.subtract(Exact.multiply(a[2], b[0]), Exact.multiply(a[0], b[2])),
-    Exact.subtract(Exact.multiply(a[0], b[1]), Exact.multiply(a[1], b[0])),
+    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[1], b[2]), multiplyMotionKeyFractions(a[2], b[1])),
+    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[2], b[0]), multiplyMotionKeyFractions(a[0], b[2])),
+    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[0], b[1]), multiplyMotionKeyFractions(a[1], b[0])),
   ];
 }
 
@@ -925,41 +925,41 @@ function closestAxisPoints(a: IAxis, b: IAxis): readonly [Vector, Vector] {
       a.start,
       sizeB.numerator === 0n
         ? b.start
-        : addScaled(b.start, right, unit(Exact.divide(fromB, sizeB))),
+        : addScaled(b.start, right, unit(divideMotionKeyFractions(fromB, sizeB))),
     ];
   const fromA: Scalar = dot(left, between);
-  const oppositeA: Scalar = Exact.scale(fromA, -1n);
+  const oppositeA: Scalar = scaleMotionKeyFraction(fromA, -1n);
   if (sizeB.numerator === 0n)
     return [
-      addScaled(a.start, left, unit(Exact.divide(oppositeA, sizeA))),
+      addScaled(a.start, left, unit(divideMotionKeyFractions(oppositeA, sizeA))),
       b.start,
     ];
 
   const coupling: Scalar = dot(left, right);
-  const determinant: Scalar = Exact.subtract(
-    Exact.multiply(sizeA, sizeB),
-    Exact.multiply(coupling, coupling),
+  const determinant: Scalar = subtractMotionKeyFractions(
+    multiplyMotionKeyFractions(sizeA, sizeB),
+    multiplyMotionKeyFractions(coupling, coupling),
   );
   let u: Scalar =
     determinant.numerator === 0n
-      ? Exact.zero
+      ? MOTION_KEY_ZERO
       : unit(
-          Exact.divide(
-            Exact.subtract(
-              Exact.multiply(coupling, fromB),
-              Exact.multiply(fromA, sizeB),
+          divideMotionKeyFractions(
+            subtractMotionKeyFractions(
+              multiplyMotionKeyFractions(coupling, fromB),
+              multiplyMotionKeyFractions(fromA, sizeB),
             ),
             determinant,
           ),
         );
-  let v: Scalar = Exact.divide(
-    Exact.add(Exact.multiply(coupling, u), fromB),
+  let v: Scalar = divideMotionKeyFractions(
+    addMotionKeyFractions(multiplyMotionKeyFractions(coupling, u), fromB),
     sizeB,
   );
   if (v.numerator < 0n || v.numerator > v.denominator) {
     v = unit(v);
     u = unit(
-      Exact.divide(Exact.subtract(Exact.multiply(coupling, v), fromA), sizeA),
+      divideMotionKeyFractions(subtractMotionKeyFractions(multiplyMotionKeyFractions(coupling, v), fromA), sizeA),
     );
   }
   return [addScaled(a.start, left, u), addScaled(b.start, right, v)];
@@ -967,7 +967,7 @@ function closestAxisPoints(a: IAxis, b: IAxis): readonly [Vector, Vector] {
 
 /** Clamp a line parameter to the closed segment. */
 function unit(value: Scalar): Scalar {
-  return Exact.minimum(Exact.one, Exact.maximum(Exact.zero, value));
+  return minMotionKeyFraction(MOTION_KEY_ONE, maxMotionKeyFraction(MOTION_KEY_ZERO, value));
 }
 
 function support(
@@ -977,7 +977,7 @@ function support(
 ): IAutoMovieVector3 {
   return asVector(
     addScaled(center, normal, radius).map((p: Scalar): number =>
-      Exact.round(p),
+      roundMotionKeyFraction(p),
     ),
   );
 }
@@ -989,32 +989,32 @@ function gap(
   radiusSquare: Scalar,
 ): readonly [number, number] {
   if (state.sign === 0) return [0, 0];
-  const normLower: number = Exact.sqrt(state.square, -1);
-  const normUpper: number = Exact.sqrt(state.square, 1);
-  const lo: number = Exact.round(
-    Exact.subtract(Exact.from(normLower), radius),
+  const normLower: number = sqrtMotionKeyFraction(state.square, -1);
+  const normUpper: number = sqrtMotionKeyFraction(state.square, 1);
+  const lo: number = roundMotionKeyFraction(
+    subtractMotionKeyFractions(toMotionKeyFraction(normLower), radius),
     -1,
   );
   const hi: number =
     normUpper === Infinity
       ? Infinity
-      : Exact.round(Exact.subtract(Exact.from(normUpper), radius), 1);
+      : roundMotionKeyFraction(subtractMotionKeyFractions(toMotionKeyFraction(normUpper), radius), 1);
   if (lo > 0 || hi < 0 || normUpper === Infinity) return [lo, hi];
 
   // Rationalize the difference when the rounded norm conceals its sign.
-  const numerator: Scalar = Exact.subtract(state.square, radiusSquare);
-  const denominatorLower: Scalar = Exact.add(Exact.from(normLower), radius);
-  const denominatorUpper: Scalar = Exact.add(Exact.from(normUpper), radius);
+  const numerator: Scalar = subtractMotionKeyFractions(state.square, radiusSquare);
+  const denominatorLower: Scalar = addMotionKeyFractions(toMotionKeyFraction(normLower), radius);
+  const denominatorUpper: Scalar = addMotionKeyFractions(toMotionKeyFraction(normUpper), radius);
   return [
-    Exact.round(
-      Exact.divide(
+    roundMotionKeyFraction(
+      divideMotionKeyFractions(
         numerator,
         state.sign > 0 ? denominatorUpper : denominatorLower,
       ),
       -1,
     ),
-    Exact.round(
-      Exact.divide(
+    roundMotionKeyFraction(
+      divideMotionKeyFractions(
         numerator,
         state.sign > 0 ? denominatorLower : denominatorUpper,
       ),
@@ -1043,48 +1043,48 @@ function prepareAffineEntry(
   const delta: Vector = difference(b.at(start)!, a.at(start)!);
   const velocity: Vector = difference(b.velocity, a.velocity);
   const aa: Scalar = dot(velocity, velocity);
-  const bb: Scalar = Exact.scale(dot(delta, velocity), 2n);
-  const cc: Scalar = Exact.subtract(dot(delta, delta), radiusSquare);
+  const bb: Scalar = scaleMotionKeyFraction(dot(delta, velocity), 2n);
+  const cc: Scalar = subtractMotionKeyFractions(dot(delta, delta), radiusSquare);
   if (aa.numerator === 0n || bb.numerator >= 0n || cc.numerator <= 0n)
     return undefined;
-  const bbSquare: Scalar = Exact.multiply(bb, bb);
-  const discriminant: Scalar = Exact.subtract(
+  const bbSquare: Scalar = multiplyMotionKeyFractions(bb, bb);
+  const discriminant: Scalar = subtractMotionKeyFractions(
     bbSquare,
-    Exact.scale(Exact.multiply(aa, cc), 4n),
+    scaleMotionKeyFraction(multiplyMotionKeyFractions(aa, cc), 4n),
   );
   if (discriminant.numerator < 0n) return undefined;
-  const epoch: Scalar = Exact.from(start);
-  const vertex: Scalar = Exact.divide(bb, Exact.scale(aa, -2n));
+  const epoch: Scalar = toMotionKeyFraction(start);
+  const vertex: Scalar = divideMotionKeyFractions(bb, scaleMotionKeyFraction(aa, -2n));
   if (discriminant.numerator === 0n) {
-    const root: Scalar = Exact.add(epoch, vertex);
-    const order: number = Exact.compare(root, Exact.from(end));
+    const root: Scalar = addMotionKeyFractions(epoch, vertex);
+    const order: number = compareMotionKeyFractions(root, toMotionKeyFraction(end));
     if (order > 0) return undefined;
     return {
-      bracket: { start: Exact.round(root, -1), end: Exact.round(root, 1) },
+      bracket: { start: roundMotionKeyFraction(root, -1), end: roundMotionKeyFraction(root, 1) },
       contact: order === 0 ? "touch" : "tangent",
-      compare: (t: number): number => Exact.compare(Exact.from(t), root),
+      compare: (t: number): number => compareMotionKeyFractions(toMotionKeyFraction(t), root),
     };
   }
   function compare(t: number): number {
-    const u: Scalar = Exact.subtract(Exact.from(t), epoch);
-    if (Exact.compare(u, vertex) >= 0) return 1;
-    const value: Scalar = Exact.add(
+    const u: Scalar = subtractMotionKeyFractions(toMotionKeyFraction(t), epoch);
+    if (compareMotionKeyFractions(u, vertex) >= 0) return 1;
+    const value: Scalar = addMotionKeyFractions(
       cc,
-      Exact.multiply(u, Exact.add(bb, Exact.multiply(aa, u))),
+      multiplyMotionKeyFractions(u, addMotionKeyFractions(bb, multiplyMotionKeyFractions(aa, u))),
     );
     return value.numerator > 0n ? -1 : value.numerator < 0n ? 1 : 0;
   }
   const order: number = compare(end);
   if (order < 0) return undefined;
   // Jolt's stable quadratic root c/q, expressed with a bounded radical.
-  const radical: Scalar = Exact.divide(discriminant, bbSquare);
-  const base: Scalar = Exact.divide(Exact.scale(cc, -2n), bb);
+  const radical: Scalar = divideMotionKeyFractions(discriminant, bbSquare);
+  const base: Scalar = divideMotionKeyFractions(scaleMotionKeyFraction(cc, -2n), bb);
   function bound(direction: -1 | 1): number {
-    const sqrt: Scalar = Exact.from(
-      Exact.sqrt(radical, direction === -1 ? 1 : -1),
+    const sqrt: Scalar = toMotionKeyFraction(
+      sqrtMotionKeyFraction(radical, direction === -1 ? 1 : -1),
     );
-    return Exact.round(
-      Exact.add(epoch, Exact.divide(base, Exact.add(Exact.one, sqrt))),
+    return roundMotionKeyFraction(
+      addMotionKeyFractions(epoch, divideMotionKeyFractions(base, addMotionKeyFractions(MOTION_KEY_ONE, sqrt))),
       direction,
     );
   }
@@ -1104,7 +1104,7 @@ function encloseRoot(
 ): IAutoMovieMotionInterval {
   if (compare(start) === 0) return { start, end: start };
   if (compare(end) === 0) return { start: end, end };
-  const grid = solveUnitPolynomialRoots.binary64TimeGrid();
+  const grid = binary64TimeGrid();
   let low: bigint = grid.index(start);
   let high: bigint = grid.index(end);
   while (high - low > 1n) {
@@ -1133,7 +1133,7 @@ function preparePairTravel(
   if (a.type === "affine" && b.type === "affine") {
     const velocity: Vector = difference(b.velocity, a.velocity);
     const travel = prepareMotionTravel([
-      { start, end, speed: Exact.sqrt(dot(velocity, velocity), 1) },
+      { start, end, speed: sqrtMotionKeyFraction(dot(velocity, velocity), 1) },
     ]);
     return travel.success ? travel.value : undefined;
   }
@@ -1150,7 +1150,7 @@ function preparePairTravel(
         }),
       );
     return [
-      { start, end, speed: Exact.sqrt(dot(path.velocity, path.velocity), 1) },
+      { start, end, speed: sqrtMotionKeyFraction(dot(path.velocity, path.velocity), 1) },
     ];
   }
   const left: readonly IAutoMovieMotionLinearSpeedBound[] = spans(a);
@@ -1166,8 +1166,8 @@ function preparePairTravel(
     const y: IAutoMovieMotionLinearSpeedBound = right[j]!;
     if (x.speed === Infinity || y.speed === Infinity) return undefined;
     const to: number = Math.min(x.end, y.end, end);
-    const speed: number = Exact.round(
-      Exact.add(Exact.from(x.speed), Exact.from(y.speed)),
+    const speed: number = roundMotionKeyFraction(
+      addMotionKeyFractions(toMotionKeyFraction(x.speed), toMotionKeyFraction(y.speed)),
       1,
     );
     bounds.push({ start: from, end: to, speed });
@@ -1182,19 +1182,19 @@ function cellSpeed(cell: IHermiteCell): number {
   // The velocity control vectors are B, B + C, and B + 2C + 3D on
   // the unit cell. The fixed pose orientation makes this a material bound.
   const [, first, quadratic, cubic]: Cubic = cell.coefficients;
-  const middle: Vector = addScaled(first, quadratic, Exact.one);
+  const middle: Vector = addScaled(first, quadratic, MOTION_KEY_ONE);
   const last: Vector = addScaled(
-    addScaled(middle, quadratic, Exact.one),
+    addScaled(middle, quadratic, MOTION_KEY_ONE),
     cubic,
-    Exact.make(3n),
+    makeMotionKeyFraction(3n),
   );
-  return Exact.sqrt(
-    Exact.divide(
-      Exact.maximum(
+  return sqrtMotionKeyFraction(
+    divideMotionKeyFractions(
+      maxMotionKeyFraction(
         dot(first, first),
-        Exact.maximum(dot(middle, middle), dot(last, last)),
+        maxMotionKeyFraction(dot(middle, middle), dot(last, last)),
       ),
-      Exact.multiply(cell.duration, cell.duration),
+      multiplyMotionKeyFractions(cell.duration, cell.duration),
     ),
     1,
   );
@@ -1282,7 +1282,7 @@ function encloseContact(
   if (!window.success) return unresolved(interval, "coverage");
   const bound: AutoMovieEngineMotionBound.IWindow = window.value;
   if (bound.speed === 0) return { success: true, type: "clear" };
-  const width: Scalar = Exact.from(maximumBracket);
+  const width: Scalar = toMotionKeyFraction(maximumBracket);
   let evaluations: number = 1;
   let atomic: number = Infinity;
   let witness: IContactProbe | undefined;
@@ -1350,9 +1350,9 @@ function encloseContact(
       left > 0 &&
       right > 0 &&
       limit !== Infinity &&
-      Exact.compare(
-        Exact.add(Exact.from(left), Exact.from(right)),
-        Exact.from(limit),
+      compareMotionKeyFractions(
+        addMotionKeyFractions(toMotionKeyFraction(left), toMotionKeyFraction(right)),
+        toMotionKeyFraction(limit),
       ) > 0
     )
       return true;
@@ -1368,11 +1368,11 @@ function encloseContact(
   function enclosed(pending: number): Result | undefined {
     if (witness === undefined) return undefined;
     const first: number = Math.min(atomic, pending, witness.time);
-    const span: Scalar = Exact.subtract(
-      Exact.from(witness.time),
-      Exact.from(first),
+    const span: Scalar = subtractMotionKeyFractions(
+      toMotionKeyFraction(witness.time),
+      toMotionKeyFraction(first),
     );
-    return Exact.compare(span, width) <= 0
+    return compareMotionKeyFractions(span, width) <= 0
       ? hit(
           witness.time,
           witness.state,

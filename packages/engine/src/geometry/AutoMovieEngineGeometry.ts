@@ -109,7 +109,7 @@ import { partitionMeshOrdinals } from "../internal/spatial-search/partitionMeshO
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { solveClosestSegmentParameters } from "../math/internal/solveClosestSegmentParameters";
+import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSegmentPoints } from "../internal/segment-geometry/solveClosestSegmentParameters";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
@@ -3108,7 +3108,7 @@ export namespace AutoMovieEngineGeometry {
 
     // 3. Each triangle's edges within reach.
     const segments = edges.map(({ a, b }) => ({
-      segment: solveClosestSegmentParameters.prepareClosestSegment(a, b),
+      segment: prepareClosestSegment(a, b),
       end: b,
     }));
     const triangles: number[][] = corners.map(
@@ -8606,12 +8606,12 @@ function integrate(
  */
 function prepareSegmentTriangleDistance(
   triangle: IAutoMovieVector3[],
-): (segment: solveClosestSegmentParameters.IPreparedClosestSegment, end: IAutoMovieVector3) => number {
+): (segment: IPreparedClosestSegment, end: IAutoMovieVector3) => number {
   const [p, q, r]: [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3] =
     triangle as [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-  const edgePQ = solveClosestSegmentParameters.prepareClosestSegment(p, q);
-  const edgeQR = solveClosestSegmentParameters.prepareClosestSegment(q, r);
-  const edgeRP = solveClosestSegmentParameters.prepareClosestSegment(r, p);
+  const edgePQ = prepareClosestSegment(p, q);
+  const edgeQR = prepareClosestSegment(q, r);
+  const edgeRP = prepareClosestSegment(r, p);
   const pq: IAutoMovieVector3 = edgePQ.span;
   const qr: IAutoMovieVector3 = edgeQR.span;
   const rp: IAutoMovieVector3 = edgeRP.span;
@@ -8655,7 +8655,7 @@ function prepareSegmentTriangleDistance(
     }
     return Math.min(distancePQ(x), distanceQR(x), distanceRP(x));
   }
-  return (segment: solveClosestSegmentParameters.IPreparedClosestSegment, b: IAutoMovieVector3): number => {
+  return (segment: IPreparedClosestSegment, b: IAutoMovieVector3): number => {
     const a: IAutoMovieVector3 = segment.start;
     const da: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineVector3.subtract(a, p),
@@ -8676,9 +8676,9 @@ function prepareSegmentTriangleDistance(
     return Math.min(
       pointDistance(a),
       pointDistance(b),
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgePQ).distance,
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeQR).distance,
-      solveClosestSegmentParameters.closestPreparedSegmentPoints(segment, edgeRP).distance,
+      closestPreparedSegmentPoints(segment, edgePQ).distance,
+      closestPreparedSegmentPoints(segment, edgeQR).distance,
+      closestPreparedSegmentPoints(segment, edgeRP).distance,
     );
   };
 }

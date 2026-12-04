@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareSortedPlanarHull } from "../../math/internal/prepareSortedPlanarHull";
+import { prepareSortedPlanarHull } from "../../internal/convex-hull/prepareSortedPlanarHull";
 
 /*
  * The indices of the member points on a hull face's boundary, counter clockwise

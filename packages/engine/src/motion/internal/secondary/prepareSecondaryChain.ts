@@ -8,7 +8,7 @@ import type {
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { shortestArcBetween } from "../../../math/internal/shortestArcBetween";
+import { shortestArcBetween } from "../../../internal/rotation/shortestArcBetween";
 import { dampedOscillator } from "./dampedOscillator";
 import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
 

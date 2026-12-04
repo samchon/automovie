@@ -1,7 +1,7 @@
 import type { IAutoMovieSweepRotation } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../math/AutoMovieEngineQuaternionNlerpDotThreshold";
-import { readBasisQuaternion } from "../math/internal/readBasisQuaternion";
+import { readBasisQuaternion } from "../internal/rotation/readBasisQuaternion";
 
 /**
  * Quaternion operations on caller-owned arrays, `[x, y, z, w]` at an offset,

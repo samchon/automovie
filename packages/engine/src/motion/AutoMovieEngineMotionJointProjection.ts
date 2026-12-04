@@ -14,7 +14,7 @@ import type {
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineKinematicsJointRotation } from "../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { bilinearAngleBoxCandidates } from "../math/internal/bilinearAngleBoxCandidates";
+import { type IPreparedBilinearAngleBoxCandidates, prepareBilinearAngleBoxCandidates } from "../internal/rotation/bilinearAngleBoxCandidates";
 import type { IAutoMovieEngineMotionJointProjectionPairReader } from "./IAutoMovieEngineMotionJointProjectionPairReader";
 import type { IAutoMovieEngineMotionWristChord } from "./IAutoMovieEngineMotionWristChord";
 import type { IJointProjectionClamp } from "./internal/IJointProjectionClamp";
@@ -145,9 +145,9 @@ export namespace AutoMovieEngineMotionJointProjection {
             order,
           })
         : null;
-    const candidateBox: bilinearAngleBoxCandidates.IPrepared | null =
+    const candidateBox: IPreparedBilinearAngleBoxCandidates | null =
       box && mobile.length > 0
-        ? bilinearAngleBoxCandidates.prepare([
+        ? prepareBilinearAngleBoxCandidates([
             ranges[0]!,
             ranges[1] ?? { min: 0, max: 0 },
           ])

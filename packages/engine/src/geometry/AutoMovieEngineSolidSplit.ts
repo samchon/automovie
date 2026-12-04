@@ -10,12 +10,12 @@ import type {
 import { AutoMovieEngineMeshWeldGrid } from "../constants/AutoMovieEngineMeshWeldGrid";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { MotionKeyFraction as Exact } from "../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, toMotionKeyFraction, addMotionKeyFractions, multiplyMotionKeyFractions, subtractMotionKeyFractions, divideMotionKeyFractions, roundMotionKeyFraction, MOTION_KEY_ZERO } from "../internal/exact-polynomials/motionKeyFraction";
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarRegion } from "./AutoMovieEnginePlanarRegion";
 
-type Scalar = Exact.IMotionKeyFraction;
+type Scalar = IMotionKeyFraction;
 
 interface IVertex {
   point: IAutoMovieVector3;
@@ -222,20 +222,20 @@ function prepareDistance(
   plane: AutoMovieEngineSolidSplit.IPlane,
 ): (point: IAutoMovieVector3) => Scalar {
   const { origin, normal } = plane;
-  const nx: Scalar = Exact.from(normal.x);
-  const ny: Scalar = Exact.from(normal.y);
-  const nz: Scalar = Exact.from(normal.z);
+  const nx: Scalar = toMotionKeyFraction(normal.x);
+  const ny: Scalar = toMotionKeyFraction(normal.y);
+  const nz: Scalar = toMotionKeyFraction(normal.z);
   const offset: Scalar = dot(origin);
   function dot(point: IAutoMovieVector3): Scalar {
-    return Exact.add(
-      Exact.add(
-        Exact.multiply(nx, Exact.from(point.x)),
-        Exact.multiply(ny, Exact.from(point.y)),
+    return addMotionKeyFractions(
+      addMotionKeyFractions(
+        multiplyMotionKeyFractions(nx, toMotionKeyFraction(point.x)),
+        multiplyMotionKeyFractions(ny, toMotionKeyFraction(point.y)),
       ),
-      Exact.multiply(nz, Exact.from(point.z)),
+      multiplyMotionKeyFractions(nz, toMotionKeyFraction(point.z)),
     );
   }
-  return (point: IAutoMovieVector3): Scalar => Exact.subtract(
+  return (point: IAutoMovieVector3): Scalar => subtractMotionKeyFractions(
     dot(point),
     offset,
   );
@@ -243,17 +243,17 @@ function prepareDistance(
 
 /** Share an exact intersection position and preserve each render edge's data. */
 function intersect(a: IVertex, b: IVertex): IVertex {
-  const fraction: Scalar = Exact.divide(
+  const fraction: Scalar = divideMotionKeyFractions(
     a.distance,
-    Exact.subtract(a.distance, b.distance),
+    subtractMotionKeyFractions(a.distance, b.distance),
   );
-  const share: number = Exact.round(fraction);
+  const share: number = roundMotionKeyFraction(fraction);
   function position(a: number, b: number): number {
-    const from: Scalar = Exact.from(a);
-    return Exact.round(
-      Exact.add(
+    const from: Scalar = toMotionKeyFraction(a);
+    return roundMotionKeyFraction(
+      addMotionKeyFractions(
         from,
-        Exact.multiply(fraction, Exact.subtract(Exact.from(b), from)),
+        multiplyMotionKeyFractions(fraction, subtractMotionKeyFractions(toMotionKeyFraction(b), from)),
       ),
     );
   }
@@ -276,7 +276,7 @@ function intersect(a: IVertex, b: IVertex): IVertex {
         : { x: blend(a.uv.x, b.uv!.x), y: blend(a.uv.y, b.uv!.y) },
     ...(a.color === undefined ? {} : { color: vector(a.color, b.color!) }),
     ...(a.relief === undefined ? {} : { relief: blend(a.relief, b.relief!) }),
-    distance: Exact.zero,
+    distance: MOTION_KEY_ZERO,
   };
 }
 
@@ -370,7 +370,7 @@ function writeCaps(
         uv: negative.mesh.uvs === null ? null : plan.points[ordinal]!,
         ...(white === undefined ? {} : { color: white }),
         ...(relief === undefined ? {} : { relief }),
-        distance: Exact.zero,
+        distance: MOTION_KEY_ZERO,
       }),
     );
     const back: IVertex[] = front.map(

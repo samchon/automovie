@@ -1,8 +1,13 @@
+import { QuadraticFactor } from "./QuadraticFactor";
+import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
+import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
-
-import { overflowsBinary64 } from "../../math/internal/overflowsBinary64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { addCompensatedProduct } from "./addCompensatedProduct";
-import type { IQuadraticData, IQuadraticEdge } from "./equilibrateQuadraticCoefficients";
+import type {
+  IQuadraticData,
+  IQuadraticEdge,
+} from "./equilibrateQuadraticCoefficients";
 import { orderKktPattern } from "./orderKktPattern";
 
 /**
@@ -438,26 +443,11 @@ interface IQuadraticSolveWorkspace {
   second: Float64Array;
 }
 
-/** Produce the solution in the original coordinate order. */
-export type QuadraticFactorSolve = (rhs: Float64Array) => Float64Array | undefined;
-
-/** One interior solve's rebuilt factor and two Newton destinations. */
-export interface IQuadraticIterationFactor {
-  refactor(h: Float64Array): boolean;
-  solveConstant: QuadraticFactorSolve;
-  solve: QuadraticFactorSolve;
-}
-
-/** Bind numeric coefficients with snapshot and solve-local factor paths. */
-export class QuadraticFactor implements IAutoMovieCreateQuadraticFactor.IResult {
-  public constructor(
-    public nonzeros: number,
-    public update: IAutoMovieCreateQuadraticFactor.IResult["update"],
-    public readonly prepareIteration: () => IQuadraticIterationFactor,
-  ) {}
-}
-
 interface ICreateQuadraticFactorEntryItem {
   row: number;
   value: number;
 }
+
+export type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
+export type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
+export { QuadraticFactor } from "./QuadraticFactor";

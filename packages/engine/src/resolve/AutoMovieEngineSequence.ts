@@ -10,7 +10,7 @@ import {
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { normalizeClipTime } from "../math/internal/normalizeClipTime";
+import { prepareNormalizeClipTime } from "../internal/keyframes/normalizeClipTime";
 import { AutoMovieEngineMotionValidation } from "../validation/AutoMovieEngineMotionValidation";
 import { clipDurationFault } from "../validation/internal/clipDurationFault";
 import { AutoMovieEngineResolve } from "./AutoMovieEngineResolve";
@@ -180,7 +180,7 @@ export namespace AutoMovieEngineSequence {
     return {
       keys,
       tracks,
-      normalize: normalizeClipTime.prepareNormalizeClipTime(
+      normalize: prepareNormalizeClipTime(
         clip.duration,
         clip.loop,
       ),

@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { readRotatedVector } from "../../../math/internal/readRotatedVector";
+import { recoverVectorRotation } from "../../rotation/readRotatedVector";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";
@@ -110,7 +110,7 @@ export function prepareComposePoseFrames(
       let ry: number = vy + pw * ty + (pz * tx - px * tz);
       let rz: number = vz + pw * tz + (px * ty - py * tx);
       if (!(Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) < Infinity)) {
-        const recovered: IAutoMovieVector3 | null = readRotatedVector.recoverRotation(
+        const recovered: IAutoMovieVector3 | null = recoverVectorRotation(
           { x: px, y: py, z: pz, w: pw },
           { x: vx, y: vy, z: vz },
         );

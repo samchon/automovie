@@ -37,7 +37,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
+import { readRotationVectorExponential } from "../internal/rotation/readRotationVectorExponential";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { SeededSmoothNoiseInternal } from "./internal/SeededSmoothNoiseInternal";

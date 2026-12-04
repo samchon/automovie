@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { readNormalizedQuaternion } from "../../math/internal/readNormalizedQuaternion";
+import { readNormalizedQuaternion } from "../../internal/rotation/readNormalizedQuaternion";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import { prepareClampKeepsJointReading } from "./prepareClampKeepsJointReading";

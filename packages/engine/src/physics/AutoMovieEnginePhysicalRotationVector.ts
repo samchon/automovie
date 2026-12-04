@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { readRotationVectorExponential } from "../math/internal/readRotationVectorExponential";
+import { readRotationVectorExponential } from "../internal/rotation/readRotationVectorExponential";
 
 /**
  * SO(3) exponential coordinates and their left-Jacobian inverse retain the

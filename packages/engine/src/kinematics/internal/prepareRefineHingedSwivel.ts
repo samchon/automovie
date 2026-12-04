@@ -1,4 +1,4 @@
-import { orderedMinimum } from "../../math/internal/orderedMinimum";
+import { orderedMinimum } from "../../internal/numeric-search/orderedMinimum";
 import { AutoMovieEngineHingedArmSwivel } from "../AutoMovieEngineHingedArmSwivel";
 import { hingedSwivelAhead } from "./hingedSwivelAhead";
 import type { hingedSwivelBounded } from "./hingedSwivelBounded";

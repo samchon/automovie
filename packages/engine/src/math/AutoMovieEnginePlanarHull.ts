@@ -1,4 +1,8 @@
-import { prepareSortedPlanarHull } from "./internal/prepareSortedPlanarHull";
+import {
+  prepareVertices as prepareVerticesPlanarHull,
+  preparePerimeter as preparePerimeterPlanarHull,
+  prepareBoundaryLength as prepareBoundaryLengthPlanarHull,
+} from "../internal/convex-hull/planarHull";
 
 /** Deterministic convex envelopes over two coordinate fields of point data. */
 export namespace AutoMovieEnginePlanarHull {
@@ -24,18 +28,7 @@ export namespace AutoMovieEnginePlanarHull {
   ): <Point extends Readonly<Record<X | Y, number>>>(
     points: readonly Point[],
   ) => Point[] {
-    const walk: <Point extends Readonly<Record<X | Y, number>>>(
-      sorted: readonly Point[],
-    ) => Point[] = prepareSortedPlanarHull(x, y);
-    return <Point extends Readonly<Record<X | Y, number>>>(
-      points: readonly Point[],
-    ): Point[] => {
-      if (points.length < 2) return [...points];
-      const sorted: Point[] = [...points].sort(
-        (a: Point, b: Point): number => a[x] - b[x] || a[y] - b[y],
-      );
-      return walk(sorted);
-    };
+    return prepareVerticesPlanarHull<X, Y>(x, y);
   }
 
   /**
@@ -51,14 +44,7 @@ export namespace AutoMovieEnginePlanarHull {
     X extends string | number,
     Y extends string | number,
   >(x: X, y: Y): (points: readonly Readonly<Record<X | Y, number>>[]) => number {
-    const vertices: <Point extends Readonly<Record<X | Y, number>>>(
-      points: readonly Point[],
-    ) => Point[] = prepareVertices(x, y);
-    const length: (
-      points: readonly Readonly<Record<X | Y, number>>[],
-    ) => number = prepareBoundaryLength(x, y);
-    return (points: readonly Readonly<Record<X | Y, number>>[]): number =>
-      length(vertices(points));
+    return preparePerimeterPlanarHull<X, Y>(x, y);
   }
 
   /**
@@ -75,16 +61,6 @@ export namespace AutoMovieEnginePlanarHull {
     X extends string | number,
     Y extends string | number,
   >(x: X, y: Y): (points: readonly Readonly<Record<X | Y, number>>[]) => number {
-    return (points: readonly Readonly<Record<X | Y, number>>[]): number => {
-      if (points.length < 2) return 0;
-      let sum: number = 0;
-      for (let index: number = 0; index < points.length; ++index) {
-        const a: Readonly<Record<X | Y, number>> = points[index]!;
-        const b: Readonly<Record<X | Y, number>> =
-          points[(index + 1) % points.length]!;
-        sum += Math.hypot(b[x] - a[x], b[y] - a[y]);
-      }
-      return sum;
-    };
+    return prepareBoundaryLengthPlanarHull<X, Y>(x, y);
   }
 }

@@ -1,4 +1,4 @@
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+import { overflowsBinary64 } from "../../../internal/binary64/overflowsBinary64";
 
 /*
  * Resolve one segment's local [cubic, quadratic, derivative, value] powers.

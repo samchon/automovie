@@ -5,8 +5,8 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import {
-  solveClosestSegmentParameters,
-} from "../../math/internal/solveClosestSegmentParameters";
+  type IPreparedClosestSegment, prepareClosestSegment, closestPreparedSegmentPoints,
+} from "../segment-geometry/solveClosestSegmentParameters";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
 
 /**
@@ -75,23 +75,23 @@ export function boundConvexSeparation(
   const bPairs: [number, number][] = vertexPairs(b.length);
   // A supplied spend callback may change what is read next. In that case
   // read both spans after charging each pair, as the unprepared query did.
-  const resident: solveClosestSegmentParameters.IPreparedClosestSegment[] | undefined =
+  const resident: IPreparedClosestSegment[] | undefined =
     spend === undefined && sufficient === Infinity && aPairs.length > 1
       ? bPairs.map(([r, s]) =>
-          solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
+          prepareClosestSegment(b[r]!, b[s]!),
         )
       : undefined;
   for (const [p, q] of aPairs) {
-    const first: solveClosestSegmentParameters.IPreparedClosestSegment | undefined =
+    const first: IPreparedClosestSegment | undefined =
       spend === undefined && bPairs.length > 1
-        ? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!)
+        ? prepareClosestSegment(a[p]!, a[q]!)
         : undefined;
     for (let j: number = 0; j < bPairs.length; ++j) {
       const [r, s] = bPairs[j]!;
       spend?.();
-      const hit: IAutoMovieClosestSegmentPoints = solveClosestSegmentParameters.closestPreparedSegmentPoints(
-        first ?? solveClosestSegmentParameters.prepareClosestSegment(a[p]!, a[q]!),
-        resident?.[j] ?? solveClosestSegmentParameters.prepareClosestSegment(b[r]!, b[s]!),
+      const hit: IAutoMovieClosestSegmentPoints = closestPreparedSegmentPoints(
+        first ?? prepareClosestSegment(a[p]!, a[q]!),
+        resident?.[j] ?? prepareClosestSegment(b[r]!, b[s]!),
       );
       if (offer(AutoMovieEngineVector3.subtract(hit.pointA, hit.pointB)))
         return best;

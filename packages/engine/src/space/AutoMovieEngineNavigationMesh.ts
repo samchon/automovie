@@ -7,7 +7,7 @@ import type {
 import { builtRouteHeap } from "../architecture/internal/builtRouteHeap";
 import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { prepareWalkingCorridor } from "./internal/prepareWalkingCorridor";
 

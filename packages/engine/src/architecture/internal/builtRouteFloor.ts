@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { closestSegmentDistanceSquared } from "../../math/internal/closestSegmentDistanceSquared";
+import { closestSegmentDistanceSquared } from "../../internal/segment-geometry/closestSegmentDistanceSquared";
 import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 

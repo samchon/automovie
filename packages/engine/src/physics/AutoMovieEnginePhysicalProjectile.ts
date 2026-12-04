@@ -23,7 +23,7 @@ import { AutoMovieEngineCompositionContact } from "../composition/AutoMovieEngin
 import { AutoMovieEngineMotionBound } from "../geometry/AutoMovieEngineMotionBound";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { MotionKeyFraction as Fraction } from "../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, toMotionKeyFraction, addMotionKeyFractions, scaleMotionKeyFraction, multiplyMotionKeyFractions, subtractMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, roundMotionKeyFraction, maxMotionKeyFraction, absMotionKeyFraction, sqrtMotionKeyFraction } from "../internal/exact-polynomials/motionKeyFraction";
 import type { AutoMovieEngineMotionBallistic } from "../motion/AutoMovieEngineMotionBallistic";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineAir } from "./AutoMovieEngineAir";
@@ -140,9 +140,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     if (start === end && !includeEnd) return { success: true, value: null };
 
-    const begin: Fraction.IMotionKeyFraction = Fraction.from(start);
-    const close: Fraction.IMotionKeyFraction = Fraction.from(end);
-    const radius: Fraction.IMotionKeyFraction = Fraction.from(flight.radius);
+    const begin: IMotionKeyFraction = toMotionKeyFraction(start);
+    const close: IMotionKeyFraction = toMotionKeyFraction(end);
+    const radius: IMotionKeyFraction = toMotionKeyFraction(flight.radius);
     const trajectory: IPlaneTrajectory = {
       origin: planeVector(flight.origin),
       velocity: planeVector(flight.velocity),
@@ -167,9 +167,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       const initial: bigint = valueAt(gap, begin).numerator;
       let crossing: IPlaneCrossing | undefined;
       if (slot === departing && initial <= 0n) {
-        const slope: Fraction.IMotionKeyFraction = Fraction.add(
+        const slope: IMotionKeyFraction = addMotionKeyFractions(
           gap.linear,
-          Fraction.scale(Fraction.multiply(gap.quadratic, begin), 2n),
+          scaleMotionKeyFraction(multiplyMotionKeyFractions(gap.quadratic, begin), 2n),
         );
         if (
           initial < 0n ||
@@ -184,8 +184,8 @@ export namespace AutoMovieEnginePhysicalProjectile {
           );
         if (gap.quadratic.numerator < 0n)
           crossing = rationalPlaneRoot(
-            Fraction.subtract(
-              Fraction.divide(Fraction.scale(gap.linear, -1n), gap.quadratic),
+            subtractMotionKeyFractions(
+              divideMotionKeyFractions(scaleMotionKeyFraction(gap.linear, -1n), gap.quadratic),
               begin,
             ),
             "entry",
@@ -240,9 +240,9 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     }
     const time: number = first.bracket.end;
-    const gap: Fraction.IMotionKeyFraction = valueAt(
+    const gap: IMotionKeyFraction = valueAt(
       first.gap,
-      Fraction.from(time),
+      toMotionKeyFraction(time),
     );
     if (gap.numerator > 0n || (time === end && !includeEnd))
       return refusePlaneContact(
@@ -253,17 +253,17 @@ export namespace AutoMovieEnginePhysicalProjectile {
       );
     const before: AutoMovieEngineMotionBallistic.IFlightLegState =
       flight.at(time);
-    const height: Fraction.IMotionKeyFraction = first.gap.height(
+    const height: IMotionKeyFraction = first.gap.height(
       before.position,
     );
-    if (Fraction.compare(height, radius) > 0)
+    if (compareMotionKeyFractions(height, radius) > 0)
       return refusePlaneContact(
         "resolution",
         `colliders[${first.slot}]`,
         time,
         "Use geometry whose sampled state preserves contact at the witness second.",
       );
-    const distance: number = Fraction.round(height);
+    const distance: number = roundMotionKeyFraction(height);
     return {
       success: true,
       value: {
@@ -1338,17 +1338,17 @@ function finiteProjectileVector(vector: IAutoMovieVector3): boolean {
 
 /** Signed distance polynomial to the plane, offset by the sphere radius. */
 interface IPlaneGap {
-  readonly quadratic: Fraction.IMotionKeyFraction;
-  readonly linear: Fraction.IMotionKeyFraction;
-  readonly constant: Fraction.IMotionKeyFraction;
-  height(point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction;
+  readonly quadratic: IMotionKeyFraction;
+  readonly linear: IMotionKeyFraction;
+  readonly constant: IMotionKeyFraction;
+  height(point: Readonly<IAutoMovieVector3>): IMotionKeyFraction;
 }
 
 /** Exact coordinates of a point or a vector for a plane projection. */
 interface IPlaneVector {
-  readonly x: Fraction.IMotionKeyFraction;
-  readonly y: Fraction.IMotionKeyFraction;
-  readonly z: Fraction.IMotionKeyFraction;
+  readonly x: IMotionKeyFraction;
+  readonly y: IMotionKeyFraction;
+  readonly z: IMotionKeyFraction;
 }
 
 interface IPlaneTrajectory {
@@ -1382,44 +1382,44 @@ function refusePlaneContact(
 function planeGap(
   flight: IPlaneTrajectory,
   plane: IAutoMovieProjectileFirstContact.IPlane,
-  radius: Fraction.IMotionKeyFraction,
+  radius: IMotionKeyFraction,
 ): IPlaneGap {
   const { x, y, z }: IPlaneVector = planeVector(plane.normal);
-  function project(v: IPlaneVector): Fraction.IMotionKeyFraction {
-    return Fraction.add(
-      Fraction.add(Fraction.multiply(x, v.x), Fraction.multiply(y, v.y)),
-      Fraction.multiply(z, v.z),
+  function project(v: IPlaneVector): IMotionKeyFraction {
+    return addMotionKeyFractions(
+      addMotionKeyFractions(multiplyMotionKeyFractions(x, v.x), multiplyMotionKeyFractions(y, v.y)),
+      multiplyMotionKeyFractions(z, v.z),
     );
   }
   // Jolt 7f019b73, CastSphereVsTriangles.cpp, tests signed height against
   // radius and intersects the linear cast. Gravity adds the quadratic term.
-  const surface: Fraction.IMotionKeyFraction = project(
+  const surface: IMotionKeyFraction = project(
     planeVector(plane.point),
   );
   return {
-    quadratic: Fraction.scale(project(flight.gravity), 1n, 2n),
+    quadratic: scaleMotionKeyFraction(project(flight.gravity), 1n, 2n),
     linear: project(flight.velocity),
-    constant: Fraction.subtract(
-      Fraction.subtract(project(flight.origin), surface),
+    constant: subtractMotionKeyFractions(
+      subtractMotionKeyFractions(project(flight.origin), surface),
       radius,
     ),
-    height: (point: Readonly<IAutoMovieVector3>): Fraction.IMotionKeyFraction =>
-      Fraction.subtract(project(planeVector(point)), surface),
+    height: (point: Readonly<IAutoMovieVector3>): IMotionKeyFraction =>
+      subtractMotionKeyFractions(project(planeVector(point)), surface),
   };
 }
 
 function planeVector(v: Readonly<IAutoMovieVector3>): IPlaneVector {
   return {
-    x: Fraction.from(v.x),
-    y: Fraction.from(v.y),
-    z: Fraction.from(v.z),
+    x: toMotionKeyFraction(v.x),
+    y: toMotionKeyFraction(v.y),
+    z: toMotionKeyFraction(v.z),
   };
 }
 
-function valueAt(gap: IPlaneGap, time: Fraction.IMotionKeyFraction): Fraction.IMotionKeyFraction {
-  return Fraction.add(
-    Fraction.multiply(
-      Fraction.add(Fraction.multiply(gap.quadratic, time), gap.linear),
+function valueAt(gap: IPlaneGap, time: IMotionKeyFraction): IMotionKeyFraction {
+  return addMotionKeyFractions(
+    multiplyMotionKeyFractions(
+      addMotionKeyFractions(multiplyMotionKeyFractions(gap.quadratic, time), gap.linear),
       time,
     ),
     gap.constant,
@@ -1428,38 +1428,38 @@ function valueAt(gap: IPlaneGap, time: Fraction.IMotionKeyFraction): Fraction.IM
 
 function samePlaneGap(a: IPlaneGap, b: IPlaneGap): boolean {
   return (
-    Fraction.compare(a.quadratic, b.quadratic) === 0 &&
-    Fraction.compare(a.linear, b.linear) === 0 &&
-    Fraction.compare(a.constant, b.constant) === 0
+    compareMotionKeyFractions(a.quadratic, b.quadratic) === 0 &&
+    compareMotionKeyFractions(a.linear, b.linear) === 0 &&
+    compareMotionKeyFractions(a.constant, b.constant) === 0
   );
 }
 
 /** A rational root can be rounded directly in both directions. */
 function rationalPlaneRoot(
-  root: Fraction.IMotionKeyFraction,
+  root: IMotionKeyFraction,
   type: "entry" | "tangent",
-  begin: Fraction.IMotionKeyFraction,
-  close: Fraction.IMotionKeyFraction,
+  begin: IMotionKeyFraction,
+  close: IMotionKeyFraction,
   includeEnd: boolean,
 ): IPlaneCrossing | undefined {
-  const right: number = Fraction.compare(root, close);
+  const right: number = compareMotionKeyFractions(root, close);
   if (
-    Fraction.compare(root, begin) <= 0 ||
+    compareMotionKeyFractions(root, begin) <= 0 ||
     right > 0 ||
     (right === 0 && !includeEnd)
   )
     return undefined;
   return {
     type,
-    bracket: { start: Fraction.round(root, -1), end: Fraction.round(root, 1) },
+    bracket: { start: roundMotionKeyFraction(root, -1), end: roundMotionKeyFraction(root, 1) },
   };
 }
 
 /** Select the descending root or an isolated tangent from positive clearance. */
 function enteringPlaneRoot(
   gap: IPlaneGap,
-  begin: Fraction.IMotionKeyFraction,
-  close: Fraction.IMotionKeyFraction,
+  begin: IMotionKeyFraction,
+  close: IMotionKeyFraction,
   start: number,
   end: number,
   includeEnd: boolean,
@@ -1469,20 +1469,20 @@ function enteringPlaneRoot(
     return b.numerator >= 0n
       ? undefined
       : rationalPlaneRoot(
-          Fraction.divide(Fraction.scale(c, -1n), b),
+          divideMotionKeyFractions(scaleMotionKeyFraction(c, -1n), b),
           "entry",
           begin,
           close,
           includeEnd,
         );
-  const discriminant: Fraction.IMotionKeyFraction = Fraction.subtract(
-    Fraction.multiply(b, b),
-    Fraction.scale(Fraction.multiply(a, c), 4n),
+  const discriminant: IMotionKeyFraction = subtractMotionKeyFractions(
+    multiplyMotionKeyFractions(b, b),
+    scaleMotionKeyFraction(multiplyMotionKeyFractions(a, c), 4n),
   );
   if (discriminant.numerator < 0n) return undefined;
   if (discriminant.numerator === 0n)
     return rationalPlaneRoot(
-      Fraction.divide(Fraction.scale(b, -1n), Fraction.scale(a, 2n)),
+      divideMotionKeyFractions(scaleMotionKeyFraction(b, -1n), scaleMotionKeyFraction(a, 2n)),
       "tangent",
       begin,
       close,
@@ -1492,16 +1492,16 @@ function enteringPlaneRoot(
   // The descending root obeys 2at + b = -sqrt(discriminant). Comparing
   // on the negative branch by squared magnitude keeps window tests exact.
   const sign: number = a.numerator > 0n ? 1 : -1;
-  const twice: Fraction.IMotionKeyFraction = Fraction.scale(a, 2n);
-  function compare(time: Fraction.IMotionKeyFraction): number {
-    const reduced: Fraction.IMotionKeyFraction = Fraction.add(
-      Fraction.multiply(twice, time),
+  const twice: IMotionKeyFraction = scaleMotionKeyFraction(a, 2n);
+  function compare(time: IMotionKeyFraction): number {
+    const reduced: IMotionKeyFraction = addMotionKeyFractions(
+      multiplyMotionKeyFractions(twice, time),
       b,
     );
     return reduced.numerator >= 0n
       ? sign
       : sign *
-          Fraction.compare(discriminant, Fraction.multiply(reduced, reduced));
+          compareMotionKeyFractions(discriminant, multiplyMotionKeyFractions(reduced, reduced));
   }
   if (compare(begin) >= 0) return undefined;
   const closing: number = compare(close);
@@ -1510,20 +1510,20 @@ function enteringPlaneRoot(
 
   // Press et al., Numerical Recipes §5.6, chooses q without subtracting
   // near-equal terms. Use the estimate only to seed the exact comparison.
-  const scale: Fraction.IMotionKeyFraction = Fraction.maximum(
-    Fraction.absolute(a),
-    Fraction.maximum(Fraction.absolute(b), Fraction.absolute(c)),
+  const scale: IMotionKeyFraction = maxMotionKeyFraction(
+    absMotionKeyFraction(a),
+    maxMotionKeyFraction(absMotionKeyFraction(b), absMotionKeyFraction(c)),
   );
-  const linear: number = Fraction.round(Fraction.divide(b, scale));
-  const radical: number = Fraction.sqrt(
-    Fraction.divide(discriminant, Fraction.multiply(scale, scale)),
+  const linear: number = roundMotionKeyFraction(divideMotionKeyFractions(b, scale));
+  const radical: number = sqrtMotionKeyFraction(
+    divideMotionKeyFractions(discriminant, multiplyMotionKeyFractions(scale, scale)),
     0,
   );
   const q: number = -(linear + (b.numerator >= 0n ? radical : -radical)) / 2;
   const estimate: number =
     b.numerator >= 0n
-      ? q / Fraction.round(Fraction.divide(a, scale))
-      : Fraction.round(Fraction.divide(c, scale)) / q;
+      ? q / roundMotionKeyFraction(divideMotionKeyFractions(a, scale))
+      : roundMotionKeyFraction(divideMotionKeyFractions(c, scale)) / q;
   const bracket: IAutoMovieMotionInterval = bracketPlaneRoot(
     compare,
     estimate,
@@ -1535,7 +1535,7 @@ function enteringPlaneRoot(
 
 /** Enclose a root between adjacent nonnegative binary64 seconds. */
 function bracketPlaneRoot(
-  compare: (t: Fraction.IMotionKeyFraction) => number,
+  compare: (t: IMotionKeyFraction) => number,
   estimate: number,
   start: number,
   end: number,
@@ -1552,12 +1552,12 @@ function bracketPlaneRoot(
   let low: bigint = bits(start);
   let high: bigint = bits(end);
   if (start < estimate && estimate < end) {
-    const order: number = compare(Fraction.from(estimate));
+    const order: number = compare(toMotionKeyFraction(estimate));
     if (order === 0) return { start: estimate, end: estimate };
     const candidate: bigint = bits(estimate);
     const neighboring: bigint = candidate + (order < 0 ? 1n : -1n);
     const neighbor: number = seconds(neighboring);
-    const other: number = compare(Fraction.from(neighbor));
+    const other: number = compare(toMotionKeyFraction(neighbor));
     if (other === 0) return { start: neighbor, end: neighbor };
     if (order !== other)
       return order < 0
@@ -1569,7 +1569,7 @@ function bracketPlaneRoot(
   while (high - low > 1n) {
     const middle: bigint = (low + high) >> 1n;
     const time: number = seconds(middle);
-    const order: number = compare(Fraction.from(time));
+    const order: number = compare(toMotionKeyFraction(time));
     if (order === 0) return { start: time, end: time };
     if (order < 0) low = middle;
     else high = middle;

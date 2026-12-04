@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { readRotatedVector } from "../../math/internal/readRotatedVector";
+import { readRotatedVector } from "../../internal/rotation/readRotatedVector";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
 import { PhysicalShapeGjkImplementationData } from "./PhysicalShapeGjkImplementationData";
 

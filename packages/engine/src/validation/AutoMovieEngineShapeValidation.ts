@@ -17,7 +17,7 @@ import {
 
 import { AutoMovieEngineKinematics } from "../kinematics";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { closestSegmentDistanceSquared } from "../math/internal/closestSegmentDistanceSquared";
+import { closestSegmentDistanceSquared } from "../internal/segment-geometry/closestSegmentDistanceSquared";
 import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";

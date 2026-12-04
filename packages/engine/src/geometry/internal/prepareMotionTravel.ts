@@ -5,15 +5,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { MotionKeyFraction } from "../../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, MOTION_KEY_ZERO, toMotionKeyFraction, addMotionKeyFractions, multiplyMotionKeyFractions, subtractMotionKeyFractions, roundMotionKeyFraction, compareMotionKeyFractions, divideMotionKeyFractions } from "../../internal/exact-polynomials/motionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../AutoMovieEngineMotionBound";
 
 interface ISpan {
-  readonly start: MotionKeyFraction.IMotionKeyFraction;
-  readonly speed: MotionKeyFraction.IMotionKeyFraction;
-  readonly prefix: MotionKeyFraction.IMotionKeyFraction;
-  readonly endPrefix: MotionKeyFraction.IMotionKeyFraction;
+  readonly start: IMotionKeyFraction;
+  readonly speed: IMotionKeyFraction;
+  readonly prefix: IMotionKeyFraction;
+  readonly endPrefix: IMotionKeyFraction;
 }
 
 /** Prepares the exact integral of contiguous material speed bounds. */
@@ -25,22 +25,22 @@ export function prepareMotionTravel(
   const admitted = prepareMotionTravel.admitMotionSpeedSpans(bounds);
   if (!admitted.success) return admitted;
   const { start, end }: IAutoMovieMotionInterval = admitted.value;
-  let prefix: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.zero;
+  let prefix: IMotionKeyFraction = MOTION_KEY_ZERO;
   const spans: ISpan[] = [];
   const ends: number[] = [];
   const speeds: number[] = [];
   for (const bound of bounds) {
-    const spanStart: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+    const spanStart: IMotionKeyFraction = toMotionKeyFraction(
       bound.start,
     );
-    const speed: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.from(
+    const speed: IMotionKeyFraction = toMotionKeyFraction(
       bound.speed,
     );
-    const endPrefix: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.add(
+    const endPrefix: IMotionKeyFraction = addMotionKeyFractions(
       prefix,
-      MotionKeyFraction.multiply(
+      multiplyMotionKeyFractions(
         speed,
-        MotionKeyFraction.subtract(MotionKeyFraction.from(bound.end), spanStart),
+        subtractMotionKeyFractions(toMotionKeyFraction(bound.end), spanStart),
       ),
     );
     spans.push({ start: spanStart, speed, prefix, endPrefix });
@@ -59,14 +59,14 @@ export function prepareMotionTravel(
       (i: number): number => ends[i]!,
     );
 
-  function integral(t: number): MotionKeyFraction.IMotionKeyFraction {
+  function integral(t: number): IMotionKeyFraction {
     if (t === end) return prefix;
     const span: ISpan = spans[after(t)]!;
-    return MotionKeyFraction.add(
+    return addMotionKeyFractions(
       span.prefix,
-      MotionKeyFraction.multiply(
+      multiplyMotionKeyFractions(
         span.speed,
-        MotionKeyFraction.subtract(MotionKeyFraction.from(t), span.start),
+        subtractMotionKeyFractions(toMotionKeyFraction(t), span.start),
       ),
     );
   }
@@ -81,8 +81,8 @@ export function prepareMotionTravel(
     if (to < from || to > end) return refuse("interval.end", to);
     const first: number = Math.min(after(from), spans.length - 1);
     const last: number = from === to ? first : firstEnd(to);
-    const origin: MotionKeyFraction.IMotionKeyFraction = integral(from);
-    const limit: MotionKeyFraction.IMotionKeyFraction = from === to
+    const origin: IMotionKeyFraction = integral(from);
+    const limit: IMotionKeyFraction = from === to
       ? origin
       : integral(to);
     let speed: number = 0;
@@ -92,8 +92,8 @@ export function prepareMotionTravel(
     function travel(a: number, b: number): number | undefined {
       if (a < from || b < a || b > to) return undefined;
       if (a === b) return 0;
-      return MotionKeyFraction.round(
-        MotionKeyFraction.subtract(
+      return roundMotionKeyFraction(
+        subtractMotionKeyFractions(
           b === to ? limit : integral(b),
           a === from ? origin : integral(a),
         ),
@@ -107,25 +107,25 @@ export function prepareMotionTravel(
       if (t < from || t > to) return undefined;
       if (gap <= 0) return t;
       if (gap === Infinity) return Infinity;
-      const target: MotionKeyFraction.IMotionKeyFraction = MotionKeyFraction.add(
+      const target: IMotionKeyFraction = addMotionKeyFractions(
         t === from ? origin : integral(t),
-        MotionKeyFraction.from(gap),
+        toMotionKeyFraction(gap),
       );
-      if (MotionKeyFraction.compare(target, limit) > 0) return Infinity;
+      if (compareMotionKeyFractions(target, limit) > 0) return Infinity;
       let low: number = after(t);
       let high: number = last;
       while (low < high) {
         const middle: number = low + Math.floor((high - low) / 2);
-        if (MotionKeyFraction.compare(spans[middle]!.endPrefix, target) < 0)
+        if (compareMotionKeyFractions(spans[middle]!.endPrefix, target) < 0)
           low = middle + 1;
         else high = middle;
       }
       const span: ISpan = spans[low]!;
-      const candidate: number = MotionKeyFraction.round(
-        MotionKeyFraction.add(
+      const candidate: number = roundMotionKeyFraction(
+        addMotionKeyFractions(
           span.start,
-          MotionKeyFraction.divide(
-            MotionKeyFraction.subtract(target, span.prefix),
+          divideMotionKeyFractions(
+            subtractMotionKeyFractions(target, span.prefix),
             span.speed,
           ),
         ),

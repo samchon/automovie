@@ -74,7 +74,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { finiteBinary64Grid } from "../math/internal/finiteBinary64Grid";
+import { finiteBinary64Grid } from "../internal/binary64/finiteBinary64Grid";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineConstructionContinuation } from "./AutoMovieEngineConstructionContinuation";
 import { AutoMovieEngineConstructionPortBand } from "./AutoMovieEngineConstructionPortBand";

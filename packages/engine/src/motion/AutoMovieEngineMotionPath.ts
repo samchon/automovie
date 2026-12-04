@@ -10,8 +10,8 @@ import { AutoMovieEngineKeyframeSearch } from "../math/AutoMovieEngineKeyframeSe
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { pointSegmentParameter } from "../math/internal/pointSegmentParameter";
-import { prepareShortestArcTurn } from "../math/internal/prepareShortestArcTurn";
+import { preparePointSegmentExceeds } from "../internal/segment-geometry/pointSegmentParameter";
+import { prepareShortestArcTurn } from "../internal/rotation/prepareShortestArcTurn";
 import { AutoMovieEngineEnvelope } from "./AutoMovieEngineEnvelope";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { bakeMotionPath } from "./internal/bakeMotionPath";
@@ -635,7 +635,7 @@ function prepareRefine(
   const refine = (from: IStop, to: IStop): IStop[] => {
     const middle: IStop = stopAt((from.distance + to.distance) / 2);
     const offChord: (point: IAutoMovieVector3) => boolean =
-      pointSegmentParameter.preparePointSegmentExceeds(
+      preparePointSegmentExceeds(
         from.point,
         to.point,
         AutoMovieEngineFilmTolerance.REFINEMENT,

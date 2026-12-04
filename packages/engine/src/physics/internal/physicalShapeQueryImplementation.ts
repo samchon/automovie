@@ -10,7 +10,7 @@ import type {
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { solveClosestSegmentParameters } from "../../math/internal/solveClosestSegmentParameters";
+import { solveClosestSegmentParameters, type IPreparedClosestSegment, prepareClosestSegment } from "../../internal/segment-geometry/solveClosestSegmentParameters";
 import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
 import { physicalHullFlat } from "./physicalHullFlat";
 import { physicalShapeFrame } from "./physicalShapeFrame";
@@ -410,7 +410,7 @@ function prepareBoxMinimum(
         })),
       ),
     );
-  const edges: solveClosestSegmentParameters.IPreparedClosestSegment[] = [];
+  const edges: IPreparedClosestSegment[] = [];
   for (const axis of BOX_AXES) {
     const [u, v] = BOX_AXES.filter((other) => other !== axis);
     for (const side of [-1, 1])
@@ -422,7 +422,7 @@ function prepareBoxMinimum(
           [v!]: height * half[v!],
         };
         edges.push(
-          solveClosestSegmentParameters.prepareClosestSegment(start, {
+          prepareClosestSegment(start, {
             ...start,
             [axis]: half[axis],
           }),
@@ -442,7 +442,7 @@ function prepareBoxMinimum(
     if (interior !== null)
       return distance(along(interior)) < gap ? interior : parameter;
 
-    const segment: solveClosestSegmentParameters.IPreparedClosestSegment = solveClosestSegmentParameters.prepareClosestSegment(
+    const segment: IPreparedClosestSegment = prepareClosestSegment(
       a,
       b,
     );

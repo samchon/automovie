@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
-import { readNormalizedQuaternionScalars } from "../../math/internal/readNormalizedQuaternionScalars";
+import { readNormalizedQuaternionScalars } from "../../internal/rotation/readNormalizedQuaternionScalars";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
 import type { IJointProjectionScorer } from "./IJointProjectionScorer";

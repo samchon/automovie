@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
-import { solveUnitPolynomialRoots } from "../../math/internal/solveUnitPolynomialRoots";
+import { type IMotionKeyFraction, toMotionKeyFraction, sqrtMotionKeyFraction, scaleMotionKeyFraction, divideMotionKeyFractions, subtractMotionKeyFractions, MOTION_KEY_ZERO, addMotionKeyFractions, compareMotionKeyFractions, multiplyMotionKeyFractions, maxMotionKeyFraction, absMotionKeyFraction, roundMotionKeyFraction, MOTION_KEY_ONE } from "../exact-polynomials/motionKeyFraction";
+import { solveUnitPolynomialRoots, type IUnitPolynomialRootInterval } from "../exact-polynomials/solveUnitPolynomialRoots";
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../motion/AutoMovieEngineMotionKeyCurve";
 import type { IAutoMovieEngineMotionKeyChannelScalar as Scalar } from "../../motion/IAutoMovieEngineMotionKeyChannelScalar";
 import type { IAutoMovieEngineMotionKeyChannelVector as Vector } from "../../motion/IAutoMovieEngineMotionKeyChannelVector";
@@ -183,14 +183,14 @@ interface ILiveLane {
 }
 
 interface ILane extends ILaneInput, ILiveLane {
-  readonly positions: readonly F.IMotionKeyFraction[];
-  readonly slopes: readonly F.IMotionKeyFraction[];
+  readonly positions: readonly IMotionKeyFraction[];
+  readonly slopes: readonly IMotionKeyFraction[];
 }
 
 interface IRate {
-  readonly a: F.IMotionKeyFraction;
-  readonly b: F.IMotionKeyFraction;
-  readonly c: F.IMotionKeyFraction;
+  readonly a: IMotionKeyFraction;
+  readonly b: IMotionKeyFraction;
+  readonly c: IMotionKeyFraction;
 }
 
 interface ILiveLaneSpan {
@@ -199,8 +199,8 @@ interface ILiveLaneSpan {
 }
 
 interface ILaneSpan extends ILiveLaneSpan {
-  readonly position: readonly F.IMotionKeyFraction[];
-  readonly rates: readonly F.IMotionKeyFraction[];
+  readonly position: readonly IMotionKeyFraction[];
+  readonly rates: readonly IMotionKeyFraction[];
 }
 
 interface ISpan {
@@ -243,8 +243,8 @@ function compile(
     prepareLane(input, clock.spans),
   );
   const admitted: boolean[][] = lanes.map((lane: ILane): boolean[] =>
-    lane.slopes.map((slope: F.IMotionKeyFraction, i: number): boolean =>
-      monotone(slope, F.from(lane.outgoing[i]!), F.from(lane.incoming[i + 1]!)),
+    lane.slopes.map((slope: IMotionKeyFraction, i: number): boolean =>
+      monotone(slope, toMotionKeyFraction(lane.outgoing[i]!), toMotionKeyFraction(lane.incoming[i + 1]!)),
     ),
   );
   for (let key: number = 0; key < n; ++key)
@@ -301,10 +301,10 @@ function compile(
     );
     const bounds = prepareMotionKeyBounds(
       compiled.map(
-        (lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.position,
+        (lane: ILaneSpan): readonly IMotionKeyFraction[] => lane.position,
       ),
       compiled.map(
-        (lane: ILaneSpan): readonly F.IMotionKeyFraction[] => lane.rates,
+        (lane: ILaneSpan): readonly IMotionKeyFraction[] => lane.rates,
       ),
     );
     if (bounds === undefined)
@@ -312,11 +312,11 @@ function compile(
     let peak: number | undefined;
     if (estimatePeak)
       peak = stop
-        ? F.sqrt(
+        ? sqrtMotionKeyFraction(
             normSquared(
               compiled.map(
-                (lane: ILaneSpan): F.IMotionKeyFraction =>
-                  F.scale(lane.rates[2]!, 3n, 8n),
+                (lane: ILaneSpan): IMotionKeyFraction =>
+                  scaleMotionKeyFraction(lane.rates[2]!, 3n, 8n),
               ),
             ),
             0,
@@ -355,18 +355,18 @@ function field(
   return `${paths.interpolation(key)}.${field}${axis === undefined ? "" : "." + axis}`;
 }
 
-function prepareLane(input: ILaneInput, spans: readonly F.IMotionKeyFraction[]): ILane {
-  const positions: F.IMotionKeyFraction[] = input.values.map(F.from);
-  const slopes: F.IMotionKeyFraction[] = spans.map(
-    (h: F.IMotionKeyFraction, i: number): F.IMotionKeyFraction =>
-      F.divide(F.subtract(positions[i + 1]!, positions[i]!), h),
+function prepareLane(input: ILaneInput, spans: readonly IMotionKeyFraction[]): ILane {
+  const positions: IMotionKeyFraction[] = input.values.map(toMotionKeyFraction);
+  const slopes: IMotionKeyFraction[] = spans.map(
+    (h: IMotionKeyFraction, i: number): IMotionKeyFraction =>
+      divideMotionKeyFractions(subtractMotionKeyFractions(positions[i + 1]!, positions[i]!), h),
   );
   const n: number = input.values.length;
-  const first: F.IMotionKeyFraction = slopes[0] ?? F.zero;
-  const last: F.IMotionKeyFraction = slopes.at(-1) ?? F.zero;
-  const before: F.IMotionKeyFraction = extrapolate(first, slopes[1] ?? first);
-  const after: F.IMotionKeyFraction = extrapolate(last, slopes.at(-2) ?? last);
-  const extended: readonly F.IMotionKeyFraction[] = [
+  const first: IMotionKeyFraction = slopes[0] ?? MOTION_KEY_ZERO;
+  const last: IMotionKeyFraction = slopes.at(-1) ?? MOTION_KEY_ZERO;
+  const before: IMotionKeyFraction = extrapolate(first, slopes[1] ?? first);
+  const after: IMotionKeyFraction = extrapolate(last, slopes.at(-2) ?? last);
+  const extended: readonly IMotionKeyFraction[] = [
     extrapolate(before, first),
     before,
     ...slopes,
@@ -407,24 +407,24 @@ function prepareLane(input: ILaneInput, spans: readonly F.IMotionKeyFraction[]):
       incoming[next] = 0;
       outgoing[next] = 0;
     }
-    const a: F.IMotionKeyFraction = square(F.from(outgoing[k]!));
-    const b: F.IMotionKeyFraction = square(F.from(incoming[next]!));
-    const radius: F.IMotionKeyFraction = F.scale(square(slope), 9n);
-    const sum: F.IMotionKeyFraction = F.add(a, b);
-    if (F.compare(sum, radius) <= 0) continue;
-    const limitedA: F.IMotionKeyFraction = free1
-      ? F.divide(F.multiply(a, radius), sum)
-      : F.maximum(F.zero, F.subtract(radius, b));
-    const limitedB: F.IMotionKeyFraction = free0
-      ? F.divide(F.multiply(b, radius), sum)
-      : F.maximum(F.zero, F.subtract(radius, a));
+    const a: IMotionKeyFraction = square(toMotionKeyFraction(outgoing[k]!));
+    const b: IMotionKeyFraction = square(toMotionKeyFraction(incoming[next]!));
+    const radius: IMotionKeyFraction = scaleMotionKeyFraction(square(slope), 9n);
+    const sum: IMotionKeyFraction = addMotionKeyFractions(a, b);
+    if (compareMotionKeyFractions(sum, radius) <= 0) continue;
+    const limitedA: IMotionKeyFraction = free1
+      ? divideMotionKeyFractions(multiplyMotionKeyFractions(a, radius), sum)
+      : maxMotionKeyFraction(MOTION_KEY_ZERO, subtractMotionKeyFractions(radius, b));
+    const limitedB: IMotionKeyFraction = free0
+      ? divideMotionKeyFractions(multiplyMotionKeyFractions(b, radius), sum)
+      : maxMotionKeyFraction(MOTION_KEY_ZERO, subtractMotionKeyFractions(radius, a));
     if (free0) {
-      const tangent: number = sign * F.sqrt(limitedA, -1);
+      const tangent: number = sign * sqrtMotionKeyFraction(limitedA, -1);
       incoming[k] = tangent;
       outgoing[k] = tangent;
     }
     if (free1) {
-      const tangent: number = sign * F.sqrt(limitedB, -1);
+      const tangent: number = sign * sqrtMotionKeyFraction(limitedB, -1);
       incoming[next] = tangent;
       outgoing[next] = tangent;
     }
@@ -433,50 +433,50 @@ function prepareLane(input: ILaneInput, spans: readonly F.IMotionKeyFraction[]):
 }
 
 /* Godot 7c97c297793ce4711679491d34693a5719a79ebe, animation.cpp:2519–2531. */
-function fit(a: F.IMotionKeyFraction, b: F.IMotionKeyFraction, c: F.IMotionKeyFraction, d: F.IMotionKeyFraction): number {
-  function weight(next: F.IMotionKeyFraction, prev: F.IMotionKeyFraction): F.IMotionKeyFraction {
-    return F.add(
-      F.absolute(F.subtract(next, prev)),
-      F.scale(F.absolute(F.add(next, prev)), 1n, 2n),
+function fit(a: IMotionKeyFraction, b: IMotionKeyFraction, c: IMotionKeyFraction, d: IMotionKeyFraction): number {
+  function weight(next: IMotionKeyFraction, prev: IMotionKeyFraction): IMotionKeyFraction {
+    return addMotionKeyFractions(
+      absMotionKeyFraction(subtractMotionKeyFractions(next, prev)),
+      scaleMotionKeyFraction(absMotionKeyFraction(addMotionKeyFractions(next, prev)), 1n, 2n),
     );
   }
-  const left: F.IMotionKeyFraction = weight(d, c);
-  const right: F.IMotionKeyFraction = weight(b, a);
-  const weightSum: F.IMotionKeyFraction = F.add(left, right);
-  const fitted: F.IMotionKeyFraction =
+  const left: IMotionKeyFraction = weight(d, c);
+  const right: IMotionKeyFraction = weight(b, a);
+  const weightSum: IMotionKeyFraction = addMotionKeyFractions(left, right);
+  const fitted: IMotionKeyFraction =
     weightSum.numerator === 0n
-      ? F.scale(F.add(b, c), 1n, 2n)
-      : F.divide(F.add(F.multiply(left, b), F.multiply(right, c)), weightSum);
-  const nearest: number = F.round(fitted);
+      ? scaleMotionKeyFraction(addMotionKeyFractions(b, c), 1n, 2n)
+      : divideMotionKeyFractions(addMotionKeyFractions(multiplyMotionKeyFractions(left, b), multiplyMotionKeyFractions(right, c)), weightSum);
+  const nearest: number = roundMotionKeyFraction(fitted);
   return Number.isFinite(nearest)
     ? nearest
     : Math.sign(nearest) * Number.MAX_VALUE;
 }
 
-function extrapolate(edge: F.IMotionKeyFraction, next: F.IMotionKeyFraction): F.IMotionKeyFraction {
-  return F.subtract(F.scale(edge, 2n), next);
+function extrapolate(edge: IMotionKeyFraction, next: IMotionKeyFraction): IMotionKeyFraction {
+  return subtractMotionKeyFractions(scaleMotionKeyFraction(edge, 2n), next);
 }
 
-function coefficients(slope: F.IMotionKeyFraction, m0: F.IMotionKeyFraction, m1: F.IMotionKeyFraction): IRate {
+function coefficients(slope: IMotionKeyFraction, m0: IMotionKeyFraction, m1: IMotionKeyFraction): IRate {
   return {
-    a: F.scale(F.subtract(F.add(m0, m1), F.scale(slope, 2n)), 3n),
-    b: F.subtract(F.scale(slope, 6n), F.add(F.scale(m0, 4n), F.scale(m1, 2n))),
+    a: scaleMotionKeyFraction(subtractMotionKeyFractions(addMotionKeyFractions(m0, m1), scaleMotionKeyFraction(slope, 2n)), 3n),
+    b: subtractMotionKeyFractions(scaleMotionKeyFraction(slope, 6n), addMotionKeyFractions(scaleMotionKeyFraction(m0, 4n), scaleMotionKeyFraction(m1, 2n))),
     c: m0,
   };
 }
 
 /* Fritsch and Carlson 1980, Lemma 2, without normalized-slope rounding. */
-function monotone(slope: F.IMotionKeyFraction, m0: F.IMotionKeyFraction, m1: F.IMotionKeyFraction): boolean {
+function monotone(slope: IMotionKeyFraction, m0: IMotionKeyFraction, m1: IMotionKeyFraction): boolean {
   if (slope.numerator === 0n) return m0.numerator === 0n && m1.numerator === 0n;
   if (slope.numerator < 0n)
-    return monotone(F.absolute(slope), F.scale(m0, -1n), F.scale(m1, -1n));
+    return monotone(absMotionKeyFraction(slope), scaleMotionKeyFraction(m0, -1n), scaleMotionKeyFraction(m1, -1n));
   if (m0.numerator < 0n || m1.numerator < 0n) return false;
   const { a, b, c }: IRate = coefficients(slope, m0, m1);
   return (
     a.numerator <= 0n ||
     b.numerator >= 0n ||
-    F.add(F.scale(a, 2n), b).numerator <= 0n ||
-    F.compare(F.scale(F.multiply(a, c), 4n), square(b)) >= 0
+    addMotionKeyFractions(scaleMotionKeyFraction(a, 2n), b).numerator <= 0n ||
+    compareMotionKeyFractions(scaleMotionKeyFraction(multiplyMotionKeyFractions(a, c), 4n), square(b)) >= 0
   );
 }
 
@@ -499,32 +499,32 @@ function repair(
     ],
   ] as const) {
     if (index < 0) continue;
-    const signed: F.IMotionKeyFraction = lane.slopes[index]!;
+    const signed: IMotionKeyFraction = lane.slopes[index]!;
     const negative: boolean = signed.numerator < 0n;
-    const slope: F.IMotionKeyFraction = F.absolute(signed);
-    const held: F.IMotionKeyFraction = F.from(
+    const slope: IMotionKeyFraction = absMotionKeyFraction(signed);
+    const held: IMotionKeyFraction = toMotionKeyFraction(
       negative ? -opposite! : opposite!,
     );
-    const three: F.IMotionKeyFraction = F.scale(slope, 3n);
-    const four: F.IMotionKeyFraction = F.scale(slope, 4n);
-    if (held.numerator < 0n || F.compare(held, four) > 0) return null;
-    let from: F.IMotionKeyFraction = F.zero;
-    let to: F.IMotionKeyFraction = three;
-    if (F.compare(held, three) > 0) {
-      const center: F.IMotionKeyFraction = F.scale(
-        F.subtract(F.scale(slope, 6n), held),
+    const three: IMotionKeyFraction = scaleMotionKeyFraction(slope, 3n);
+    const four: IMotionKeyFraction = scaleMotionKeyFraction(slope, 4n);
+    if (held.numerator < 0n || compareMotionKeyFractions(held, four) > 0) return null;
+    let from: IMotionKeyFraction = MOTION_KEY_ZERO;
+    let to: IMotionKeyFraction = three;
+    if (compareMotionKeyFractions(held, three) > 0) {
+      const center: IMotionKeyFraction = scaleMotionKeyFraction(
+        subtractMotionKeyFractions(scaleMotionKeyFraction(slope, 6n), held),
         1n,
         2n,
       );
-      const radius: number = F.sqrt(
-        F.scale(F.multiply(held, F.subtract(four, held)), 3n, 4n),
+      const radius: number = sqrtMotionKeyFraction(
+        scaleMotionKeyFraction(multiplyMotionKeyFractions(held, subtractMotionKeyFractions(four, held)), 3n, 4n),
         -1,
       );
-      from = F.subtract(center, F.from(radius));
-      to = F.add(center, F.from(radius));
+      from = subtractMotionKeyFractions(center, toMotionKeyFraction(radius));
+      to = addMotionKeyFractions(center, toMotionKeyFraction(radius));
     }
-    low = Math.max(low, F.round(negative ? F.scale(to, -1n) : from, 1));
-    high = Math.min(high, F.round(negative ? F.scale(from, -1n) : to, -1));
+    low = Math.max(low, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(to, -1n) : from, 1));
+    high = Math.min(high, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(from, -1n) : to, -1));
   }
   return low <= high && Number.isFinite(low) && Number.isFinite(high)
     ? { low, high }
@@ -534,42 +534,42 @@ function repair(
 function prepareSpan(
   lane: ILane,
   i: number,
-  h: F.IMotionKeyFraction,
+  h: IMotionKeyFraction,
   stop: boolean,
 ): ILaneSpan {
-  const left: F.IMotionKeyFraction = lane.positions[i]!;
-  const right: F.IMotionKeyFraction = lane.positions[i + 1]!;
+  const left: IMotionKeyFraction = lane.positions[i]!;
+  const right: IMotionKeyFraction = lane.positions[i + 1]!;
   const from: number = lane.values[i]!;
   const to: number = lane.values[i + 1]!;
-  const slope: F.IMotionKeyFraction = lane.slopes[i]!;
+  const slope: IMotionKeyFraction = lane.slopes[i]!;
   if (stop) {
-    const peak: number = F.round(F.scale(slope, 15n, 8n));
+    const peak: number = roundMotionKeyFraction(scaleMotionKeyFraction(slope, 15n, 8n));
     return {
       position: [left, left, left, right, right, right],
-      rates: [F.zero, F.zero, F.scale(slope, 5n), F.zero, F.zero],
+      rates: [MOTION_KEY_ZERO, MOTION_KEY_ZERO, scaleMotionKeyFraction(slope, 5n), MOTION_KEY_ZERO, MOTION_KEY_ZERO],
       at: (share: number): number => lerp(from, to, share),
       speed: (scale: number): number => peak * scale,
     };
   }
   const start: number = lane.outgoing[i]!;
   const end: number = lane.incoming[i + 1]!;
-  const m0: F.IMotionKeyFraction = F.from(start);
-  const m1: F.IMotionKeyFraction = F.from(end);
-  const inner0: F.IMotionKeyFraction = F.add(
+  const m0: IMotionKeyFraction = toMotionKeyFraction(start);
+  const m1: IMotionKeyFraction = toMotionKeyFraction(end);
+  const inner0: IMotionKeyFraction = addMotionKeyFractions(
     left,
-    F.scale(F.multiply(h, m0), 1n, 3n),
+    scaleMotionKeyFraction(multiplyMotionKeyFractions(h, m0), 1n, 3n),
   );
-  const inner1: F.IMotionKeyFraction = F.subtract(
+  const inner1: IMotionKeyFraction = subtractMotionKeyFractions(
     right,
-    F.scale(F.multiply(h, m1), 1n, 3n),
+    scaleMotionKeyFraction(multiplyMotionKeyFractions(h, m1), 1n, 3n),
   );
-  const middle: F.IMotionKeyFraction = F.subtract(
-    F.scale(slope, 3n),
-    F.add(m0, m1),
+  const middle: IMotionKeyFraction = subtractMotionKeyFractions(
+    scaleMotionKeyFraction(slope, 3n),
+    addMotionKeyFractions(m0, m1),
   );
-  const b: number = F.round(inner0);
-  const c: number = F.round(inner1);
-  const m: number = F.round(middle);
+  const b: number = roundMotionKeyFraction(inner0);
+  const c: number = roundMotionKeyFraction(inner1);
+  const m: number = roundMotionKeyFraction(middle);
   return {
     position: [left, inner0, inner1, right],
     rates: [m0, middle, m1],
@@ -653,82 +653,82 @@ function bindLanes<T>(
 }
 
 function hermitePeak(rates: readonly IRate[]): number | undefined {
-  const evaluate = ({ a, b, c }: IRate, u: F.IMotionKeyFraction): F.IMotionKeyFraction =>
-    F.add(c, F.multiply(u, F.add(b, F.multiply(a, u))));
-  const endpoint: F.IMotionKeyFraction = F.maximum(
-    normSquared(rates.map(({ c }: IRate): F.IMotionKeyFraction => c)),
+  const evaluate = ({ a, b, c }: IRate, u: IMotionKeyFraction): IMotionKeyFraction =>
+    addMotionKeyFractions(c, multiplyMotionKeyFractions(u, addMotionKeyFractions(b, multiplyMotionKeyFractions(a, u))));
+  const endpoint: IMotionKeyFraction = maxMotionKeyFraction(
+    normSquared(rates.map(({ c }: IRate): IMotionKeyFraction => c)),
     normSquared(
-      rates.map((v: IRate): F.IMotionKeyFraction => evaluate(v, F.one)),
+      rates.map((v: IRate): IMotionKeyFraction => evaluate(v, MOTION_KEY_ONE)),
     ),
   );
-  const vertices: (F.IMotionKeyFraction | undefined)[] = rates.map(
-    ({ a, b }: IRate): F.IMotionKeyFraction | undefined =>
+  const vertices: (IMotionKeyFraction | undefined)[] = rates.map(
+    ({ a, b }: IRate): IMotionKeyFraction | undefined =>
       a.numerator === 0n
         ? undefined
-        : F.divide(F.scale(b, -1n), F.scale(a, 2n)),
+        : divideMotionKeyFractions(scaleMotionKeyFraction(b, -1n), scaleMotionKeyFraction(a, 2n)),
   );
   if (rates.length === 1) {
-    const vertex: F.IMotionKeyFraction | undefined = vertices[0];
-    const maximum: F.IMotionKeyFraction =
+    const vertex: IMotionKeyFraction | undefined = vertices[0];
+    const maximum: IMotionKeyFraction =
       vertex !== undefined &&
-      F.compare(vertex, F.zero) > 0 &&
-      F.compare(vertex, F.one) < 0
-        ? F.maximum(endpoint, square(evaluate(rates[0]!, vertex)))
+      compareMotionKeyFractions(vertex, MOTION_KEY_ZERO) > 0 &&
+      compareMotionKeyFractions(vertex, MOTION_KEY_ONE) < 0
+        ? maxMotionKeyFraction(endpoint, square(evaluate(rates[0]!, vertex)))
         : endpoint;
-    return F.sqrt(maximum, 0);
+    return sqrtMotionKeyFraction(maximum, 0);
   }
-  const stationarity: F.IMotionKeyFraction[] = [F.zero, F.zero, F.zero, F.zero];
+  const stationarity: IMotionKeyFraction[] = [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO];
   for (const { a, b, c } of rates) {
-    stationarity[0] = F.add(stationarity[0]!, F.multiply(b, c));
-    stationarity[1] = F.add(
+    stationarity[0] = addMotionKeyFractions(stationarity[0]!, multiplyMotionKeyFractions(b, c));
+    stationarity[1] = addMotionKeyFractions(
       stationarity[1]!,
-      F.add(square(b), F.scale(F.multiply(a, c), 2n)),
+      addMotionKeyFractions(square(b), scaleMotionKeyFraction(multiplyMotionKeyFractions(a, c), 2n)),
     );
-    stationarity[2] = F.add(stationarity[2]!, F.scale(F.multiply(a, b), 3n));
-    stationarity[3] = F.add(stationarity[3]!, F.scale(square(a), 2n));
+    stationarity[2] = addMotionKeyFractions(stationarity[2]!, scaleMotionKeyFraction(multiplyMotionKeyFractions(a, b), 3n));
+    stationarity[3] = addMotionKeyFractions(stationarity[3]!, scaleMotionKeyFraction(square(a), 2n));
   }
   return solveUnitPolynomialRoots(
     stationarity,
-    (roots: readonly solveUnitPolynomialRoots.IUnitPolynomialRootInterval[]): number | undefined => {
-      let lower: F.IMotionKeyFraction = endpoint;
-      let upper: F.IMotionKeyFraction = endpoint;
+    (roots: readonly IUnitPolynomialRootInterval[]): number | undefined => {
+      let lower: IMotionKeyFraction = endpoint;
+      let upper: IMotionKeyFraction = endpoint;
       for (const { low, high } of roots) {
         // Any real sample lower-bounds the global peak. Each axis's exact
         // quadratic extrema enclose its speed component around every root.
-        const center: F.IMotionKeyFraction = F.scale(F.add(low, high), 1n, 2n);
-        let lowerSquared: F.IMotionKeyFraction = F.zero;
-        let upperSquared: F.IMotionKeyFraction = F.zero;
+        const center: IMotionKeyFraction = scaleMotionKeyFraction(addMotionKeyFractions(low, high), 1n, 2n);
+        let lowerSquared: IMotionKeyFraction = MOTION_KEY_ZERO;
+        let upperSquared: IMotionKeyFraction = MOTION_KEY_ZERO;
         for (const [axis, rate] of rates.entries()) {
-          const vertex: F.IMotionKeyFraction | undefined = vertices[axis];
-          let max: F.IMotionKeyFraction = F.maximum(
+          const vertex: IMotionKeyFraction | undefined = vertices[axis];
+          let max: IMotionKeyFraction = maxMotionKeyFraction(
             square(evaluate(rate, low)),
             square(evaluate(rate, high)),
           );
           if (
             vertex !== undefined &&
-            F.compare(low, vertex) < 0 &&
-            F.compare(vertex, high) < 0
+            compareMotionKeyFractions(low, vertex) < 0 &&
+            compareMotionKeyFractions(vertex, high) < 0
           )
-            max = F.maximum(max, square(evaluate(rate, vertex)));
-          lowerSquared = F.add(lowerSquared, square(evaluate(rate, center)));
-          upperSquared = F.add(upperSquared, max);
+            max = maxMotionKeyFraction(max, square(evaluate(rate, vertex)));
+          lowerSquared = addMotionKeyFractions(lowerSquared, square(evaluate(rate, center)));
+          upperSquared = addMotionKeyFractions(upperSquared, max);
         }
-        lower = F.maximum(lower, lowerSquared);
-        upper = F.maximum(upper, upperSquared);
+        lower = maxMotionKeyFraction(lower, lowerSquared);
+        upper = maxMotionKeyFraction(upper, upperSquared);
       }
-      if (F.compare(lower, upper) === 0) return F.sqrt(lower, 0);
-      const L: number = F.sqrt(lower, -1);
-      const U: number = F.sqrt(upper, 1);
+      if (compareMotionKeyFractions(lower, upper) === 0) return sqrtMotionKeyFraction(lower, 0);
+      const L: number = sqrtMotionKeyFraction(lower, -1);
+      const U: number = sqrtMotionKeyFraction(upper, 1);
       if (!Number.isFinite(U)) return undefined;
-      const estimate: number = F.sqrt(lower, 0);
-      const floor: F.IMotionKeyFraction = F.from(L);
-      const rounded: F.IMotionKeyFraction = F.from(estimate);
-      const tolerance: F.IMotionKeyFraction = F.maximum(
-        F.scale(floor, 1n, 1n << 40n),
-        F.from(Number.MIN_VALUE),
+      const estimate: number = sqrtMotionKeyFraction(lower, 0);
+      const floor: IMotionKeyFraction = toMotionKeyFraction(L);
+      const rounded: IMotionKeyFraction = toMotionKeyFraction(estimate);
+      const tolerance: IMotionKeyFraction = maxMotionKeyFraction(
+        scaleMotionKeyFraction(floor, 1n, 1n << 40n),
+        toMotionKeyFraction(Number.MIN_VALUE),
       );
-      return F.compare(
-        F.maximum(F.subtract(rounded, floor), F.subtract(F.from(U), rounded)),
+      return compareMotionKeyFractions(
+        maxMotionKeyFraction(subtractMotionKeyFractions(rounded, floor), subtractMotionKeyFractions(toMotionKeyFraction(U), rounded)),
         tolerance,
       ) <= 0
         ? estimate
@@ -737,14 +737,14 @@ function hermitePeak(rates: readonly IRate[]): number | undefined {
   );
 }
 
-function square(value: F.IMotionKeyFraction): F.IMotionKeyFraction {
-  return F.multiply(value, value);
+function square(value: IMotionKeyFraction): IMotionKeyFraction {
+  return multiplyMotionKeyFractions(value, value);
 }
 
-function normSquared(values: readonly F.IMotionKeyFraction[]): F.IMotionKeyFraction {
+function normSquared(values: readonly IMotionKeyFraction[]): IMotionKeyFraction {
   return values.reduce(
-    (sum: F.IMotionKeyFraction, value: F.IMotionKeyFraction): F.IMotionKeyFraction =>
-      F.add(sum, square(value)),
-    F.zero,
+    (sum: IMotionKeyFraction, value: IMotionKeyFraction): IMotionKeyFraction =>
+      addMotionKeyFractions(sum, square(value)),
+    MOTION_KEY_ZERO,
   );
 }

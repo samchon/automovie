@@ -3,7 +3,7 @@ import {
   type IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
 
-import { clipAxisAlignedInterval } from "../../math/internal/clipAxisAlignedInterval";
+import { clipAxisAlignedInterval } from "../../internal/segment-geometry/clipAxisAlignedInterval";
 
 /*
  * Inclusive segment/box slab test. Equality is collision: a camera body that

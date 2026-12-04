@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { finiteBinary64Grid } from "../math/internal/finiteBinary64Grid";
+import { finiteBinary64Grid } from "../internal/binary64/finiteBinary64Grid";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { orbitAnomaly } from "./internal/orbitAnomaly";

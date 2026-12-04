@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineQuaternionNlerpDotThreshold } from "../../math/AutoMovieEngineQuaternionNlerpDotThreshold";
-import { MotionKeyFraction as F } from "../../math/internal/MotionKeyFraction";
+import { type IMotionKeyFraction, toMotionKeyFraction, divideMotionKeyFractions, makeMotionKeyFraction, multiplyMotionKeyFractions, roundMotionKeyFraction, scaleMotionKeyFraction, sqrtMotionKeyFraction, minMotionKeyFraction, addMotionKeyFractions, MOTION_KEY_ZERO, subtractMotionKeyFractions, MOTION_KEY_ONE } from "../exact-polynomials/motionKeyFraction";
 import type { AutoMovieEngineMotionKeyCurve as Curve } from "../../motion/AutoMovieEngineMotionKeyCurve";
 import type { IAutoMovieEngineMotionKeyChannelRotation as Rotation } from "../../motion/IAutoMovieEngineMotionKeyChannelRotation";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
@@ -180,23 +180,23 @@ function zero(): IAutoMovieVector3 {
 function prepareTwoKeyPass(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
-  h: F.IMotionKeyFraction,
+  h: IMotionKeyFraction,
   span: IRotationSpan,
 ): IRotationSpan {
-  const left: readonly F.IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(
-    F.from,
+  const left: readonly IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(
+    toMotionKeyFraction,
   );
-  const right: readonly F.IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(
-    F.from,
+  const right: readonly IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(
+    toMotionKeyFraction,
   );
-  const along: F.IMotionKeyFraction = dot(left, right);
+  const along: IMotionKeyFraction = dot(left, right);
   // The signed preblend has positive weights in the open span. Both
   // endpoint logs stay in one chart if their exact mutual dot is nonnegative.
   // Rounded hemisphere alignment alone can hide a small negative dot.
   if (along.numerator < 0n) return span;
 
-  const cross: readonly F.IMotionKeyFraction[] = parentImaginary(left, right);
-  const crossSquared: F.IMotionKeyFraction = dot(cross, cross);
+  const cross: readonly IMotionKeyFraction[] = parentImaginary(left, right);
+  const crossSquared: IMotionKeyFraction = dot(cross, cross);
   if (crossSquared.numerator === 0n)
     return { ...span, restsAtEnds: true, rate: zero, peak: 0, speedBound: 0 };
 
@@ -205,13 +205,13 @@ function prepareTwoKeyPass(
   // canceling the preblend angle for either SLERP or the normalized chord.
   // The resulting angle share is 3u²-2u³, whose derivative peaks at 3/2.
   // Im(B conj(A)) points along the turn axis in the parent frame.
-  const tangentGain: F.IMotionKeyFraction | undefined =
+  const tangentGain: IMotionKeyFraction | undefined =
     along.numerator > 0n
-      ? F.divide(F.make(3n), F.multiply(h, along))
+      ? divideMotionKeyFractions(makeMotionKeyFraction(3n), multiplyMotionKeyFractions(h, along))
       : undefined;
   // The binary64 value immediately above pi gives an exact rational cap.
-  const piBound: number = F.round(
-    F.divide(F.scale(F.from(3.1415926535897936), 3n, 2n), h),
+  const piBound: number = roundMotionKeyFraction(
+    divideMotionKeyFractions(scaleMotionKeyFraction(toMotionKeyFraction(3.1415926535897936), 3n, 2n), h),
     1,
   );
   // Bound the exact angle independently of libm: angle <= pi and
@@ -219,33 +219,33 @@ function prepareTwoKeyPass(
   const tangentBound: number =
     tangentGain === undefined
       ? piBound
-      : F.sqrt(
-          F.multiply(crossSquared, F.multiply(tangentGain, tangentGain)),
+      : sqrtMotionKeyFraction(
+          multiplyMotionKeyFractions(crossSquared, multiplyMotionKeyFractions(tangentGain, tangentGain)),
           1,
         );
   const bound: number = Math.min(piBound, tangentBound);
   const resting: IRotationSpan = { ...span, restsAtEnds: true };
   if (!Number.isFinite(bound)) return resting;
 
-  const length: number = F.sqrt(crossSquared, 0);
+  const length: number = sqrtMotionKeyFraction(crossSquared, 0);
   // The small-angle limit avoids underflow before dividing by the clock span.
   // Here c is near one, and 0 <= x - atan(x) <= x³/3 for x = s/c.
-  const gain: F.IMotionKeyFraction =
+  const gain: IMotionKeyFraction =
     length < 2 ** -27 && tangentGain !== undefined
       ? tangentGain
-      : F.divide(
-          F.scale(F.from(Math.atan2(length, F.round(along)) / length), 3n),
+      : divideMotionKeyFractions(
+          scaleMotionKeyFraction(toMotionKeyFraction(Math.atan2(length, roundMotionKeyFraction(along)) / length), 3n),
           h,
         );
-  const midpoint: number[] = cross.map((value: F.IMotionKeyFraction): number =>
-    F.round(F.multiply(value, gain)),
+  const midpoint: number[] = cross.map((value: IMotionKeyFraction): number =>
+    roundMotionKeyFraction(multiplyMotionKeyFractions(value, gain)),
   );
   if (!midpoint.every(Number.isFinite)) return resting;
-  const rounded: F.IMotionKeyFraction[] = midpoint.map(F.from);
-  const roundedSquared: F.IMotionKeyFraction = dot(rounded, rounded);
+  const rounded: IMotionKeyFraction[] = midpoint.map(toMotionKeyFraction);
+  const roundedSquared: IMotionKeyFraction = dot(rounded, rounded);
   // Also enclose the norm of the rounded rate vector. Scaling by [0, 1]
   // cannot increase any component's magnitude after binary64 rounding.
-  const speedBound: number = Math.max(bound, F.sqrt(roundedSquared, 1));
+  const speedBound: number = Math.max(bound, sqrtMotionKeyFraction(roundedSquared, 1));
   if (!Number.isFinite(speedBound)) return resting;
   const [x, y, z]: number[] = midpoint;
   return {
@@ -254,7 +254,7 @@ function prepareTwoKeyPass(
       const share: number = Math.min(1, 4 * (u * (1 - u)));
       return { x: x! * share, y: y! * share, z: z! * share };
     },
-    peak: F.sqrt(roundedSquared, 0),
+    peak: sqrtMotionKeyFraction(roundedSquared, 0),
     speedBound,
   };
 }
@@ -263,7 +263,7 @@ function prepareTwoKeyPass(
 function prepareStop(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
-  h: F.IMotionKeyFraction,
+  h: IMotionKeyFraction,
 ): IRotationSpan {
   const arc: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(a, b);
@@ -274,37 +274,37 @@ function prepareStop(
   const chord: boolean = cosine > AutoMovieEngineQuaternionNlerpDotThreshold;
   const theta: number = chord ? 0 : Math.acos(cosine);
   const sine: number = chord ? 1 : Math.sin(theta);
-  const left: readonly F.IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(
-    F.from,
+  const left: readonly IMotionKeyFraction[] = [a.x, a.y, a.z, a.w].map(
+    toMotionKeyFraction,
   );
-  const right: readonly F.IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(
-    F.from,
+  const right: readonly IMotionKeyFraction[] = [b.x, b.y, b.z, b.w].map(
+    toMotionKeyFraction,
   );
-  const aa: F.IMotionKeyFraction = dot(left, left);
-  const bb: F.IMotionKeyFraction = dot(right, right);
-  const ab: F.IMotionKeyFraction = dot(left, right);
-  const cross: readonly F.IMotionKeyFraction[] = parentImaginary(left, right);
-  const crossSquared: F.IMotionKeyFraction = dot(cross, cross);
+  const aa: IMotionKeyFraction = dot(left, left);
+  const bb: IMotionKeyFraction = dot(right, right);
+  const ab: IMotionKeyFraction = dot(left, right);
+  const cross: readonly IMotionKeyFraction[] = parentImaginary(left, right);
+  const crossSquared: IMotionKeyFraction = dot(cross, cross);
   if (crossSquared.numerator === 0n)
     return { restsAtEnds: true, at, rate: zero, peak: 0, speedBound: 0 };
 
   // Q = normalize(a f + b g). The exact normalized-weight derivative is
   // 2 Im(b conj(a)) (f g' - g f') / |a f + b g|² in parent coordinates.
   const wronskian: number = chord ? 1 : theta / sine;
-  const gain: F.IMotionKeyFraction = F.divide(
-    F.scale(F.from(wronskian), 15n, 4n),
+  const gain: IMotionKeyFraction = divideMotionKeyFractions(
+    scaleMotionKeyFraction(toMotionKeyFraction(wronskian), 15n, 4n),
     h,
   );
-  const scaled: F.IMotionKeyFraction[] = cross.map(
-    (value: F.IMotionKeyFraction): F.IMotionKeyFraction =>
-      F.multiply(value, gain),
+  const scaled: IMotionKeyFraction[] = cross.map(
+    (value: IMotionKeyFraction): IMotionKeyFraction =>
+      multiplyMotionKeyFractions(value, gain),
   );
   const [x, y, z]: number[] = scaled.map(
-    (value: F.IMotionKeyFraction): number => F.round(value),
+    (value: IMotionKeyFraction): number => roundMotionKeyFraction(value),
   );
-  const l: number = F.round(aa);
-  const r: number = F.round(bb);
-  const d: number = F.round(ab);
+  const l: number = roundMotionKeyFraction(aa);
+  const r: number = roundMotionKeyFraction(bb);
+  const d: number = roundMotionKeyFraction(ab);
   function norm(s: number): number {
     const f: number = chord ? 1 - s : Math.sin((1 - s) * theta) / sine;
     const g: number = chord ? s : Math.sin(s * theta) / sine;
@@ -313,14 +313,14 @@ function prepareStop(
 
   // Positive weights sum to at least one. Project on a + b to bound the
   // norm below, and use theta / sin(theta) <= 2 on [0, pi/2].
-  const m: F.IMotionKeyFraction = F.minimum(F.add(aa, ab), F.add(bb, ab));
-  const k: F.IMotionKeyFraction = F.add(F.add(aa, bb), F.scale(ab, 2n));
-  const multiplier: F.IMotionKeyFraction = F.divide(
-    F.scale(k, chord ? 15n : 30n, 4n),
-    F.multiply(h, F.multiply(m, m)),
+  const m: IMotionKeyFraction = minMotionKeyFraction(addMotionKeyFractions(aa, ab), addMotionKeyFractions(bb, ab));
+  const k: IMotionKeyFraction = addMotionKeyFractions(addMotionKeyFractions(aa, bb), scaleMotionKeyFraction(ab, 2n));
+  const multiplier: IMotionKeyFraction = divideMotionKeyFractions(
+    scaleMotionKeyFraction(k, chord ? 15n : 30n, 4n),
+    multiplyMotionKeyFractions(h, multiplyMotionKeyFractions(m, m)),
   );
-  const bound: number = F.sqrt(
-    F.multiply(crossSquared, F.multiply(multiplier, multiplier)),
+  const bound: number = sqrtMotionKeyFraction(
+    multiplyMotionKeyFractions(crossSquared, multiplyMotionKeyFractions(multiplier, multiplier)),
     1,
   );
   const speedBound: number | undefined = Number.isFinite(bound)
@@ -338,9 +338,9 @@ function prepareStop(
 
   // The midpoint is the analytic stop maximum for unit endpoints. This
   // numerical estimate uses the prepared branch and normalization at it.
-  const midpointNorm: F.IMotionKeyFraction = F.from(norm(0.5));
-  const peak: number = F.sqrt(
-    F.divide(dot(scaled, scaled), F.multiply(midpointNorm, midpointNorm)),
+  const midpointNorm: IMotionKeyFraction = toMotionKeyFraction(norm(0.5));
+  const peak: number = sqrtMotionKeyFraction(
+    divideMotionKeyFractions(dot(scaled, scaled), multiplyMotionKeyFractions(midpointNorm, midpointNorm)),
     0,
   );
   return {
@@ -352,27 +352,27 @@ function prepareStop(
   };
 }
 
-function dot(a: readonly F.IMotionKeyFraction[], b: readonly F.IMotionKeyFraction[]): F.IMotionKeyFraction {
+function dot(a: readonly IMotionKeyFraction[], b: readonly IMotionKeyFraction[]): IMotionKeyFraction {
   return a.reduce(
-    (sum: F.IMotionKeyFraction, value: F.IMotionKeyFraction, i: number): F.IMotionKeyFraction =>
-      F.add(sum, F.multiply(value, b[i]!)),
-    F.zero,
+    (sum: IMotionKeyFraction, value: IMotionKeyFraction, i: number): IMotionKeyFraction =>
+      addMotionKeyFractions(sum, multiplyMotionKeyFractions(value, b[i]!)),
+    MOTION_KEY_ZERO,
   );
 }
 
 function parentImaginary(
-  left: readonly F.IMotionKeyFraction[],
-  right: readonly F.IMotionKeyFraction[],
-): readonly F.IMotionKeyFraction[] {
-  function component(i: number, j: number, k: number): F.IMotionKeyFraction {
-    return F.add(
-      F.subtract(
-        F.multiply(left[3]!, right[i]!),
-        F.multiply(right[3]!, left[i]!),
+  left: readonly IMotionKeyFraction[],
+  right: readonly IMotionKeyFraction[],
+): readonly IMotionKeyFraction[] {
+  function component(i: number, j: number, k: number): IMotionKeyFraction {
+    return addMotionKeyFractions(
+      subtractMotionKeyFractions(
+        multiplyMotionKeyFractions(left[3]!, right[i]!),
+        multiplyMotionKeyFractions(right[3]!, left[i]!),
       ),
-      F.subtract(
-        F.multiply(left[j]!, right[k]!),
-        F.multiply(left[k]!, right[j]!),
+      subtractMotionKeyFractions(
+        multiplyMotionKeyFractions(left[j]!, right[k]!),
+        multiplyMotionKeyFractions(left[k]!, right[j]!),
       ),
     );
   }
@@ -388,44 +388,44 @@ function prepareSpherical(
   a: IAutoMovieQuaternion,
   b: IAutoMovieQuaternion,
   post: IAutoMovieQuaternion,
-  behind: F.IMotionKeyFraction | undefined,
-  duration: F.IMotionKeyFraction,
-  beyond: F.IMotionKeyFraction | undefined,
+  behind: IMotionKeyFraction | undefined,
+  duration: IMotionKeyFraction,
+  beyond: IMotionKeyFraction | undefined,
 ): IRotationSpan["at"] | undefined {
   const arc: (u: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareSlerp(a, b);
-  const hPre: F.IMotionKeyFraction = behind ?? F.zero;
-  const hPost: F.IMotionKeyFraction = beyond ?? F.zero;
-  const preShare: F.IMotionKeyFraction = F.divide(hPre, F.add(hPre, duration));
-  const postShare: F.IMotionKeyFraction = F.divide(
+  const hPre: IMotionKeyFraction = behind ?? MOTION_KEY_ZERO;
+  const hPost: IMotionKeyFraction = beyond ?? MOTION_KEY_ZERO;
+  const preShare: IMotionKeyFraction = divideMotionKeyFractions(hPre, addMotionKeyFractions(hPre, duration));
+  const postShare: IMotionKeyFraction = divideMotionKeyFractions(
     duration,
-    F.add(duration, hPost),
+    addMotionKeyFractions(duration, hPost),
   );
-  const left: F.IMotionKeyFraction =
-    behind === undefined ? F.zero : F.divide(duration, behind);
-  const right: F.IMotionKeyFraction =
-    beyond === undefined ? F.zero : F.divide(duration, beyond);
+  const left: IMotionKeyFraction =
+    behind === undefined ? MOTION_KEY_ZERO : divideMotionKeyFractions(duration, behind);
+  const right: IMotionKeyFraction =
+    beyond === undefined ? MOTION_KEY_ZERO : divideMotionKeyFractions(duration, beyond);
   const weights: ((u: number) => number)[] = [];
   for (let i: number = 0; i < 4; ++i) {
-    const unit: F.IMotionKeyFraction[] = [F.zero, F.zero, F.zero, F.zero];
-    unit[i] = F.one;
-    const [p, f, t, q]: F.IMotionKeyFraction[] = unit;
-    const a1: F.IMotionKeyFraction[] =
-      behind === undefined ? [p!] : affine([p!], [f!], F.one, left);
-    const a2: F.IMotionKeyFraction[] = affine([f!], [t!], F.zero, F.one);
-    const a3: F.IMotionKeyFraction[] =
+    const unit: IMotionKeyFraction[] = [MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO, MOTION_KEY_ZERO];
+    unit[i] = MOTION_KEY_ONE;
+    const [p, f, t, q]: IMotionKeyFraction[] = unit;
+    const a1: IMotionKeyFraction[] =
+      behind === undefined ? [p!] : affine([p!], [f!], MOTION_KEY_ONE, left);
+    const a2: IMotionKeyFraction[] = affine([f!], [t!], MOTION_KEY_ZERO, MOTION_KEY_ONE);
+    const a3: IMotionKeyFraction[] =
       beyond === undefined
         ? [q!]
-        : affine([t!], [q!], F.scale(right, -1n), right);
-    const b1: F.IMotionKeyFraction[] = affine(
+        : affine([t!], [q!], scaleMotionKeyFraction(right, -1n), right);
+    const b1: IMotionKeyFraction[] = affine(
       a1,
       a2,
       preShare,
-      F.subtract(F.one, preShare),
+      subtractMotionKeyFractions(MOTION_KEY_ONE, preShare),
     );
-    const b2: F.IMotionKeyFraction[] = affine(a2, a3, F.zero, postShare);
-    const coefficients: number[] = affine(b1, b2, F.zero, F.one).map(
-      (coefficient: F.IMotionKeyFraction): number => F.round(coefficient),
+    const b2: IMotionKeyFraction[] = affine(a2, a3, MOTION_KEY_ZERO, postShare);
+    const coefficients: number[] = affine(b1, b2, MOTION_KEY_ZERO, MOTION_KEY_ONE).map(
+      (coefficient: IMotionKeyFraction): number => roundMotionKeyFraction(coefficient),
     );
     if (
       coefficients.some(
@@ -464,20 +464,20 @@ function prepareSpherical(
 }
 
 function affine(
-  a: readonly F.IMotionKeyFraction[],
-  b: readonly F.IMotionKeyFraction[],
-  start: F.IMotionKeyFraction,
-  slope: F.IMotionKeyFraction,
-): F.IMotionKeyFraction[] {
+  a: readonly IMotionKeyFraction[],
+  b: readonly IMotionKeyFraction[],
+  start: IMotionKeyFraction,
+  slope: IMotionKeyFraction,
+): IMotionKeyFraction[] {
   const length: number = Math.max(a.length, b.length);
-  const values: F.IMotionKeyFraction[] = new Array<F.IMotionKeyFraction>(length + 1).fill(
-    F.zero,
+  const values: IMotionKeyFraction[] = new Array<IMotionKeyFraction>(length + 1).fill(
+    MOTION_KEY_ZERO,
   );
   for (let i: number = 0; i < length; ++i) {
-    const left: F.IMotionKeyFraction = a[i] ?? F.zero;
-    const difference: F.IMotionKeyFraction = F.subtract(b[i] ?? F.zero, left);
-    values[i] = F.add(values[i]!, F.add(left, F.multiply(start, difference)));
-    values[i + 1] = F.multiply(slope, difference);
+    const left: IMotionKeyFraction = a[i] ?? MOTION_KEY_ZERO;
+    const difference: IMotionKeyFraction = subtractMotionKeyFractions(b[i] ?? MOTION_KEY_ZERO, left);
+    values[i] = addMotionKeyFractions(values[i]!, addMotionKeyFractions(left, multiplyMotionKeyFractions(start, difference)));
+    values[i + 1] = multiplyMotionKeyFractions(slope, difference);
   }
   return values;
 }

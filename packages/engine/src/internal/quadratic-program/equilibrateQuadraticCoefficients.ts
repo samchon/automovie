@@ -1,4 +1,5 @@
-import type { IAutoMovieQuadraticConicProgram } from "@automovie/interface";
+import type { IQuadraticData } from "./IQuadraticData";
+import type { IQuadraticEdge } from "./IQuadraticEdge";
 
 /**
  * Apply the engine's bounded Ruiz rounds to owned data. The optional row
@@ -89,14 +90,5 @@ export function equilibrateQuadraticCoefficients(
   return data;
 }
 
-/** One off-diagonal entry of the symmetric Hessian. */
-export interface IQuadraticEdge {
-  row: number;
-  column: number;
-  value: number;
-}
-
-/** Conic data with optional off-diagonal Hessian entries. */
-export interface IQuadraticData extends IAutoMovieQuadraticConicProgram {
-  edges?: readonly IQuadraticEdge[];
-}
+export type { IQuadraticEdge } from "./IQuadraticEdge";
+export type { IQuadraticData } from "./IQuadraticData";

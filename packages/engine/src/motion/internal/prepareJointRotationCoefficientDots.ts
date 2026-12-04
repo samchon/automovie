@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { prepareBilinearQuaternionSwivelRoots } from "../../math/internal/prepareBilinearQuaternionSwivelRoots";
-import { prepareFiniteQuaternionDot } from "../../math/internal/prepareFiniteQuaternionDot";
+import { prepareBilinearQuaternionSwivelRoots } from "../../internal/rotation/prepareBilinearQuaternionSwivelRoots";
+import { prepareFiniteQuaternionDot } from "../../internal/rotation/prepareFiniteQuaternionDot";
 import { prepareClinicalAxis } from "./prepareClinicalAxis";
 
 /*

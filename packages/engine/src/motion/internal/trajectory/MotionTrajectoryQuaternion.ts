@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../../internal/rotation/inverseRotationVectorJacobian";
 import { AutoMovieEngineMotionSampling } from "../../AutoMovieEngineMotionSampling";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";
 import { MotionTrajectoryRotation } from "./MotionTrajectoryRotation";

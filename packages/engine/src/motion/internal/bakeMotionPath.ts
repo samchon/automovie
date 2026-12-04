@@ -8,7 +8,7 @@ import { gaussLegendre8 } from "../../geometry/internal/gaussLegendre8";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { shortestArcBetween } from "../../math/internal/shortestArcBetween";
+import { shortestArcBetween } from "../../internal/rotation/shortestArcBetween";
 import type { catmullRomSegment } from "./catmullRomSegment";
 
 /*

@@ -1,0 +1,12 @@
+import type { IMotionKeyFraction } from "./IMotionKeyFraction";
+import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
+import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+
+export function toMotionKeyFraction(value: number): IMotionKeyFraction {
+  const { significand, exponent }: IAutoMovieBinary64Dyadic =
+    AutoMovieEngineMath.decomposeFiniteBinary64(value);
+  return exponent >= 0
+    ? makeMotionKeyFraction(significand << BigInt(exponent))
+    : makeMotionKeyFraction(significand, 1n << BigInt(-exponent));
+}

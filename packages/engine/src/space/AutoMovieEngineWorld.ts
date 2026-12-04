@@ -17,7 +17,7 @@ import { AutoMovieEnginePlanarGeometry } from "../architecture/AutoMovieEnginePl
 import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngineSupportTolerance";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
 import { readSurfaceGround } from "./internal/readSurfaceGround";
 import { prepareReadGroundHeight } from "./world/internal/prepareReadGroundHeight";

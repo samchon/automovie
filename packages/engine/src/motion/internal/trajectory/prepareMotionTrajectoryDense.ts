@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { applyRotationVectorJacobian } from "../../../math/internal/applyRotationVectorJacobian";
-import { inverseRotationVectorJacobian } from "../../../math/internal/inverseRotationVectorJacobian";
+import { applyRotationVectorJacobian } from "../../../internal/rotation/applyRotationVectorJacobian";
+import { inverseRotationVectorJacobian } from "../../../internal/rotation/inverseRotationVectorJacobian";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 import { MotionTrajectoryPolynomial } from "./MotionTrajectoryPolynomial";
 import type { MotionTrajectoryRead } from "./MotionTrajectoryRead";

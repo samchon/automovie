@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { binary64SumProductsSign } from "../../math/internal/binary64SumProductsSign";
+import { binary64SumProductsSign } from "../../internal/binary64/binary64SumProductsSign";
 import { ProjectileDragFlightImplementation } from "./ProjectileDragFlightImplementation";
 
 /*

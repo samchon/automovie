@@ -1,4 +1,4 @@
-import { overflowsBinary64 } from "../../../math/internal/overflowsBinary64";
+import { overflowsBinary64 } from "../../../internal/binary64/overflowsBinary64";
 
 /*
  * Evaluate the local polynomial or one of its derivatives in finite binary64.

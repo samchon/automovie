@@ -3,7 +3,7 @@
 // (computeConvexPolygon2DArea, lineOfSightStartIndex, lineOfSightEndIndex,
 // canObserverSeeEdge, isPoint2DInsideConvexPolygon2D, signed distance and
 // orthogonal projection), and ConvexPolygon2D.scale.
-import { prepareSortedPlanarHull } from "../math/internal/prepareSortedPlanarHull";
+import { prepareSortedPlanarHull } from "../internal/convex-hull/prepareSortedPlanarHull";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import {
   AutoMovieEnginePhysicalPlanarPolygonEdges,
