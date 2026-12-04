@@ -498,9 +498,14 @@ export namespace ArchetypeRegistry {
         // Only the stable ID tables name producers, so renaming an SDK owner cannot change a saved ID.
         const owner: unknown = Reflect.get(archetypes, name);
         if (!isRecord(owner)) continue;
-        function add(id: string, member: string): void {
+        const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
+        const members: [string, string][] = Object.entries(
+          STABLE_MEMBER_IDS[name] ?? {},
+        );
+        if (stableId !== undefined) members.unshift(["create", stableId]);
+        for (const [member, id] of members) {
           const factory: unknown = Reflect.get(owner, member);
-          if (!isFactory(factory)) return;
+          if (!isFactory(factory)) continue;
           const root: IRoot = {
             id,
             expression: `archetypes.${name}.${member}`,
@@ -510,12 +515,6 @@ export namespace ArchetypeRegistry {
           ids.push(id);
           if (!byId.has(id)) byId.set(id, root);
         }
-        const stableId: string | undefined = STABLE_PRODUCER_IDS[name];
-        if (stableId !== undefined) add(stableId, "create");
-        for (const [member, memberId] of Object.entries(
-          STABLE_MEMBER_IDS[name] ?? {},
-        ))
-          add(memberId, member);
       }
       return { id, roots };
     });
