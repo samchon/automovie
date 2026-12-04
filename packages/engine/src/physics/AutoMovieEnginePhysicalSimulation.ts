@@ -46,11 +46,11 @@ import { hasPhysicalHandoff } from "../internal/physical-simulation/hasPhysicalH
 import { isPhysicalActuatorChain } from "../internal/physical-contact-targets/isPhysicalActuatorChain";
 import { physicalInputDigest } from "../internal/physical-playback/physicalInputDigest";
 import { prepareAssertPhysicalReturnPath } from "../internal/physical-outcomes/prepareAssertPhysicalReturnPath";
-import { prepareFitPhysicalWholeBodyTarget } from "./internal/prepareFitPhysicalWholeBodyTarget";
+import { prepareFitPhysicalWholeBodyTarget } from "../internal/physical-contact-tracking/prepareFitPhysicalWholeBodyTarget";
 import { preparePhysicalCoupledTargetSchedule } from "../internal/physical-contact-tracking/preparePhysicalCoupledTargetSchedule";
 import { preparePhysicalReleaseReceiptIndex } from "../internal/physical-contact-release/preparePhysicalReleaseReceiptIndex";
 import { preparePhysicalSupportReceiptIndex } from "../internal/physical-balance/preparePhysicalSupportReceiptIndex";
-import { preparePhysicalTargetSampler } from "./internal/preparePhysicalTargetSampler";
+import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
 import { prepareProjectPhysicalTargets } from "../internal/physical-simulation/prepareProjectPhysicalTargets";
 import { prepareReadPhysicalFrame } from "../internal/physical-simulation/prepareReadPhysicalFrame";
 import { prepareReadPhysicalScene } from "../internal/physical-simulation/prepareReadPhysicalScene";
@@ -64,7 +64,15 @@ import {
 } from "../internal/physical-simulation/resolvePhysicalPerformanceMode";
 import { restorePhysicalSimulationCheckpoint } from "../internal/physical-checkpoint/restorePhysicalSimulationCheckpoint";
 import { prepareSamplePhysicalOwnership } from "../internal/physical-playback/prepareSamplePhysicalOwnership";
-import { settlePhysicalBodies } from "../internal/physical-settling/settlePhysicalBodies";
+import {
+  preparePhysicalSettle,
+  preparePhysicalSettledHold,
+  preparePhysicalSettledMembership,
+  preparePhysicalSettledReach,
+  preparePhysicalWake,
+  restorePhysicalSettledBodies,
+  type IPhysicalSettlingContext,
+} from "../internal/physical-settling/settlePhysicalBodies";
 import { yieldPhysicalSimulation } from "../internal/physical-simulation/yieldPhysicalSimulation";
 
 /**
@@ -564,12 +572,12 @@ export class AutoMovieEnginePhysicalSimulation {
       | undefined = schedule && { schedule, fits: [] };
 
     // A fully kinematic film constructs no dynamics world and takes no solver steps.
-    if (
-      owned.bodies.every(
-        (body: (typeof owned.bodies)[number]): boolean =>
-          body.mode.kind === "kinematic",
-      )
-    ) {
+    const simulated: number = owned.bodies.reduce(
+      (total: number, body: IAutoMoviePhysicalSimulationInput.IBody): number =>
+        total + (body.mode.kind === "kinematic" ? 0 : 1),
+      0,
+    );
+    if (simulated === 0) {
       await computePhysicalKinematicFrames(
         owned,
         cache,
@@ -710,10 +718,13 @@ export class AutoMovieEnginePhysicalSimulation {
             bound.contactReleaseOrder.push(at);
           }
         }
+      const membership: ReturnType<typeof preparePhysicalSettledMembership> =
+        preparePhysicalSettledMembership(bound);
       if (start > 0)
-        settlePhysicalBodies.restore(
+        restorePhysicalSettledBodies(
           bound,
           resumed!,
+          membership,
         );
       await yieldPhysicalSimulation(
         start,
@@ -727,7 +738,7 @@ export class AutoMovieEnginePhysicalSimulation {
       world.allowedError = owned.contactTolerance!;
       world.contactFrequency = owned.contactFrequency!;
       const readFrame: (t: number) => IAutoMoviePhysicalFrame =
-        prepareReadPhysicalFrame(bound);
+        prepareReadPhysicalFrame(bound, bound.settled);
       if (start === 0) {
         cache.frames.push(readFrame(0));
         cache.checkpoints[0] = world.takeSnapshot();
@@ -751,18 +762,15 @@ export class AutoMovieEnginePhysicalSimulation {
       }
       const releaseIndex: ReturnType<typeof preparePhysicalReleaseReceiptIndex> =
         preparePhysicalReleaseReceiptIndex(owned.bodies, cache.contacts);
-      const settling: settlePhysicalBodies.IContext = {
+      const settling: IPhysicalSettlingContext = {
         world,
         input: owned,
         bound,
+        membership,
         contacts: cache.contacts,
         prepareReleaseSampler: releaseIndex?.prepare,
         recovery: cache.recovery,
       };
-      const simulated: number = owned.bodies.filter(
-        (body: IAutoMoviePhysicalSimulationInput.IBody): boolean =>
-          body.mode.kind !== "kinematic",
-      ).length;
       let solved: number = 0;
       const blows: IBlow[][] = [];
       for (const impulse of owned.impulses) {
@@ -804,15 +812,13 @@ export class AutoMovieEnginePhysicalSimulation {
             }),
           ),
       );
-      const wake: ReturnType<typeof settlePhysicalBodies.prepareWake> =
-        settlePhysicalBodies.prepareWake(settling);
-      const reach: () => void = settlePhysicalBodies.prepareReach(settling);
-      const settle: ReturnType<typeof settlePhysicalBodies.prepareSettle> =
-        settlePhysicalBodies.prepareSettle(settling);
-      const hold: ReturnType<typeof settlePhysicalBodies.prepareHold> =
-        settlePhysicalBodies.prepareHold(bound);
-      const settledFrame: ReturnType<typeof settlePhysicalBodies.prepareFrame> =
-        settlePhysicalBodies.prepareFrame(bound);
+      const wake: ReturnType<typeof preparePhysicalWake> =
+        preparePhysicalWake(settling);
+      const reach: () => void = preparePhysicalSettledReach(settling);
+      const settle: ReturnType<typeof preparePhysicalSettle> =
+        preparePhysicalSettle(settling);
+      const hold: ReturnType<typeof preparePhysicalSettledHold> =
+        preparePhysicalSettledHold(bound);
       const supportedBodies: Set<string> = new Set(
         owned.bodies
           .filter((body): boolean =>
@@ -919,9 +925,9 @@ export class AutoMovieEnginePhysicalSimulation {
           // substep: the tracker and the solver rest and the held poses stand.
           // A kinematic body still moves, and the tracker drives it, but the
           // step then integrates no dynamic body unless the body wakes one
-          // (`settlePhysicalBodies.prepareReach`), and only such a substep is
+          // (`preparePhysicalSettledReach`), and only such a substep is
           // solved.
-          if (bound.settled.every((held) => held !== undefined)) continue;
+          if (membership.size === owned.bodies.length) continue;
           trackStep(diagnostics, cache.recovery, cache.contacts, t);
           if (assertReturnPath === undefined && bound.handoffs.some(hasPhysicalHandoff))
             assertReturnPath = prepareAssertPhysicalReturnPath(owned, bound);
@@ -936,11 +942,7 @@ export class AutoMovieEnginePhysicalSimulation {
             }
           // Settled bodies the predicted poses reach wake before detection.
           advance(reach);
-          if (
-            bound.settled.filter((held) => held !== undefined).length <
-            simulated
-          )
-            stepped = true;
+          if (membership.size < simulated) stepped = true;
           assertReturnPath?.(tick, "after");
           for (const { rigid, inside, name } of floored) {
             const pose: IAutoMovieRigidTransform = {
@@ -993,7 +995,7 @@ export class AutoMovieEnginePhysicalSimulation {
         for (let at: number = active.length - 1; at >= 0; at--)
           if (!found.includes(active[at]!)) active.splice(at, 1);
         settle(step, time);
-        cache.frames.push(settledFrame(readFrame(time)));
+        cache.frames.push(readFrame(time));
         if (plan.snapshots[next] === step) {
           next++;
           AutoMovieEnginePhysicalSimulation.captureCheckpoint({
