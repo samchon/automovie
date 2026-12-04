@@ -3,11 +3,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-/*
- * A rig as its preparation made it: `owner` is the rig itself, `admits` and
- * `rests` its own readers, so a copy of it or a replaced reader is told apart,
- * and `admit` checks a pose's joints without composing it.
- */
+/** Retain the rig's original identity and readers for ownership checks. */
 export interface IPreparedRigReaders
   extends IAutoMovieSkeletonPoseResolution.IRig {
   readonly owner: IPreparedRigReaders;

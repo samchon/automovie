@@ -1,9 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
- * Prepare one row for the write of its articulation, four numbers a row; a bone
- * without a row (-1) writes nothing.
- */
+/** Write four quaternion components per row. A row of -1 discards the write. */
 export function prepareWriteArticulation(
   row: number,
 ): (rows: Float64Array, articulation: IAutoMovieQuaternion) => void {

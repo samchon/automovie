@@ -7,28 +7,30 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
-import { AutoMovieEngineBoneNames } from "../AutoMovieEngineBoneNames";
-import { AutoMovieEngineDefaultJointAxes } from "../AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBoneNames";
+import { AutoMovieEngineDefaultJointAxes } from "../../../kinematics/AutoMovieEngineDefaultJointAxes";
+import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { PoseResolutionSnapshot } from "./PoseResolutionSnapshot";
-import { composePoseFrames } from "./composePoseFrames";
+import { copyJointAxes } from "./copyJointAxes";
+import { copyRestFrame } from "./copyRestFrame";
+import { definedConventionBones } from "./definedConventionBones";
+import type { IPoseFrameNode } from "./IPoseFrameNode";
+import { preparePoseFrameTables } from "./preparePoseFrameTables";
 import { prepareAdmitPreparedAngles } from "./prepareAdmitPreparedAngles";
 import { prepareAdmitPreparedJoint } from "./prepareAdmitPreparedJoint";
 import { prepareJointConvention } from "./prepareJointConvention";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
 
-/*
- * Copy a skeleton's static forward-kinematics data once.
+/**
+ * Capture the skeleton and its joint conventions for repeated reads.
  *
- * The rows are in depth-first pre-order: a bone, then its whole subtree, then
- * its next sibling, so a parent precedes its children and a reading's row
- * indices keep that order. The conventions cover every bone the axes or the
- * rest frames name, reached or not.
+ * Index frames in depth-first pre-order. Capture conventions even for bones
+ * outside the reachable topology.
  */
 export function prepareSkeletonRig(
   skeleton: IAutoMovieSkeleton,
@@ -40,7 +42,7 @@ export function prepareSkeletonRig(
     | undefined,
   topology: IAutoMovieSkeletonTopology,
 ): IPreparedSkeletonRig {
-  const fallbackAxes: IAutoMovieJointAxes = PoseResolutionSnapshot.axes(
+  const fallbackAxes: IAutoMovieJointAxes = copyJointAxes(
     AutoMovieEngineDefaultJointAxes,
   );
   const fallback: IPreparedJointConvention = prepareJointConvention(
@@ -51,22 +53,22 @@ export function prepareSkeletonRig(
   const conventions: (IPreparedJointConvention | undefined)[] = [];
   const given: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
-  for (const bone of PoseResolutionSnapshot.bones(given)) {
-    const own: IAutoMovieJointAxes = PoseResolutionSnapshot.axes(given[bone]!);
+  for (const bone of definedConventionBones(given)) {
+    const own: IAutoMovieJointAxes = copyJointAxes(given[bone]!);
     const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];
     axes[bone] = own;
     conventions[AutoMovieEngineBoneIndex[bone]] = prepareJointConvention(
       own,
-      frame === undefined ? undefined : PoseResolutionSnapshot.frame(frame),
+      frame === undefined ? undefined : copyRestFrame(frame),
     );
   }
   if (restFrames !== undefined)
-    for (const bone of PoseResolutionSnapshot.bones(restFrames)) {
+    for (const bone of definedConventionBones(restFrames)) {
       if (axes[bone] !== undefined) continue;
       axes[bone] = fallbackAxes;
       conventions[AutoMovieEngineBoneIndex[bone]] = prepareJointConvention(
         fallbackAxes,
-        PoseResolutionSnapshot.frame(restFrames[bone]!),
+        copyRestFrame(restFrames[bone]!),
       );
     }
 
@@ -75,8 +77,8 @@ export function prepareSkeletonRig(
     bone: IAutoMovieBone,
     parent: number,
     row: number,
-  ): composePoseFrames.INode[] {
-    const below: composePoseFrames.INode[] = [];
+  ): IPoseFrameNode[] {
+    const below: IPoseFrameNode[] = [];
     for (const child of topology.children[
       AutoMovieEngineBoneIndex[bone.bone]
     ] ?? [])
@@ -92,12 +94,12 @@ export function prepareSkeletonRig(
       ...below,
     ];
   }
-  const nodes: composePoseFrames.INode[] = [];
+  const nodes: IPoseFrameNode[] = [];
   for (const root of topology.roots)
     nodes.push(...subtree(root, -1, nodes.length));
   const bones: Int32Array = Int32Array.from(
     nodes,
-    ({ name }: composePoseFrames.INode): number =>
+    ({ name }: IPoseFrameNode): number =>
       AutoMovieEngineBoneIndex[name],
   );
   const rows: Int32Array = new Int32Array(AutoMovieEngineBoneNames.length).fill(
@@ -109,7 +111,7 @@ export function prepareSkeletonRig(
   function jointOf(
     convention: IPreparedJointConvention,
     row: number,
-  ): IPreparedSkeletonRig.IJoint {
+  ): IPreparedRigJoint {
     return {
       row,
       check: prepareAdmitPreparedAngles(convention),
@@ -118,11 +120,11 @@ export function prepareSkeletonRig(
     };
   }
   return {
-    tables: composePoseFrames.tables(nodes),
+    tables: preparePoseFrameTables(nodes),
     rows,
     bones,
     joints: AutoMovieEngineBoneNames.map(
-      (_: AutoMovieHumanoidBone, bone: number): IPreparedSkeletonRig.IJoint =>
+      (_: AutoMovieHumanoidBone, bone: number): IPreparedRigJoint =>
         jointOf(conventions[bone] ?? fallback, rows[bone]!),
     ),
     unnamed: jointOf(fallback, -1),

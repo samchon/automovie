@@ -1,12 +1,9 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
-/*
- * The rows of the requested bones, ascending, each once; every row when no
- * names are given. A name the rig does not reach has none.
- */
+/** Select unique, reachable rows in ascending order. Omission selects all. */
 export function preparePoseBoneDemand(
   rig: IPreparedSkeletonRig,
   requested?: readonly AutoMovieHumanoidBone[],

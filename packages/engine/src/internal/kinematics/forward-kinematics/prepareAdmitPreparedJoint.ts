@@ -1,14 +1,10 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineKinematicsJointRotation } from "../AutoMovieEngineKinematicsJointRotation";
+import { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 import { prepareAdmitPreparedAngles } from "./prepareAdmitPreparedAngles";
 
-/*
- * Prepare one joint's admitted convention for the conversion of its clinical
- * coordinates. All three affine frames are checked before any rotation is
- * composed.
- */
+/** Read all three affine frames before composing the joint rotation. */
 export function prepareAdmitPreparedJoint(
   convention: IPreparedJointConvention,
 ): (

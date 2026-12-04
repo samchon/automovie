@@ -9,19 +9,16 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { preparePoseDemand } from "./preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
+import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 
-/*
- * Fix the requested bones of a rig once, for complete poses and for readings
- * the rig itself made.
- */
+/** Bind a demand that accepts full poses and readings owned by this rig. */
 export function preparePoseBones(
   rig: IPreparedSkeletonRig,
   requested: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
   return {
-    ...prepareReadPreparedPoseBones.pose(rig, demand),
+    ...prepareResolvePoseBoneDemand(rig, demand),
     read: (
       reading: IAutoMovieSkeletonPoseResolution.IReading,
     ): IAutoMovieResolvedBones => {

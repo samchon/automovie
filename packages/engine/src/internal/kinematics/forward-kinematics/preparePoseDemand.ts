@@ -4,9 +4,8 @@ import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 
-/*
- * The rows a read of the requested bones returns, and the ancestor closure it
- * composes: every row when no names are given or every row is demanded.
+/**
+ * Bind the requested rows and precompute the ancestors needed to compose them.
  */
 export function preparePoseDemand(
   rig: IPreparedSkeletonRig,

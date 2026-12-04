@@ -6,31 +6,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import type { IPreparedPoseReading } from "./IPreparedPoseReading";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { composePoseFrames } from "./composePoseFrames";
+import type { IPoseFrames } from "./IPoseFrames";
+import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 import { preparePoseBoneDemand } from "./preparePoseBoneDemand";
 
-/*
- * Prepare a rig for one composed pose as the value its producer hands to every reader of its
- * bones: reading a bone admits and composes nothing.
- */
+/** Bind readers to already composed frames from the same rig. */
 export function prepareReadPreparedPose(
   rig: IPreparedSkeletonRig,
-): (frames: composePoseFrames.IFrames) => IPreparedPoseReading {
+): (frames: IPoseFrames) => IPreparedPoseReading {
   const count: number = rig.tables.count;
   const boneOf: (
-    frames: composePoseFrames.IFrames,
+    frames: IPoseFrames,
     index: number,
-  ) => IAutoMovieResolvedBone = composePoseFrames.prepareBone(rig.tables.names);
+  ) => IAutoMovieResolvedBone = prepareReadPoseFrameBone(rig.tables.names);
   const every: readonly number[] = preparePoseBoneDemand(rig);
   function row(index: number): number {
     if (index < 0 || index >= count)
       throw new RangeError(`A reading has no bone row ${index}`);
     return index;
   }
-  return (frames: composePoseFrames.IFrames): IPreparedPoseReading => {
+  return (frames: IPoseFrames): IPreparedPoseReading => {
     const reading: IPreparedPoseReading = {
       get owner(): IPreparedPoseReading {
         return reading;

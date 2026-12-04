@@ -6,27 +6,29 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../AutoMovieEngineBoneIndex";
+import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { composePoseFrames } from "./composePoseFrames";
+import { createIdentityArticulations } from "./createIdentityArticulations";
 import { preparePoseDemand } from "./preparePoseDemand";
+import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
 
-/*
- * Fix the demanded bones, then admit each tuple table's values in their order,
- * every row complete but for the root, then read them under a root, where what
- * their admission refused is thrown: a joint outside the demand's ancestors is
- * checked and not converted.
+/**
+ * Capture tuple articulations before the query supplies the root.
+ *
+ * Checks run in authored order, including for pruned joints. The first refusal
+ * surfaces when the caller reads the captured pose.
  */
 export function preparePoseTuples(
   rig: IPreparedSkeletonRig,
   requested?: readonly AutoMovieHumanoidBone[],
 ): IAutoMovieSkeletonPoseResolution.ITupleReader {
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
-  const readers: prepareReadPreparedPoseBones.IReaders =
+  const readers: IPreparedPoseBoneReaders =
     prepareReadPreparedPoseBones(rig, demand);
-  const identities: Float64Array = composePoseFrames.identities(
+  const identities: Float64Array = createIdentityArticulations(
     rig.tables.count,
   );
 
@@ -45,7 +47,7 @@ export function preparePoseTuples(
     const rows: Float64Array = identities.slice();
     try {
       for (const { bone, flexion, abduction, twist } of staged) {
-        const joint: IPreparedSkeletonRig.IJoint =
+        const joint: IPreparedRigJoint =
           rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
         // Without names every joint is converted, an unreached one too.
         if (

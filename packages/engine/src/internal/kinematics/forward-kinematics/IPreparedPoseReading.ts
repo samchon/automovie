@@ -2,10 +2,7 @@ import type { IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 
-/*
- * A reading as its rig made it: `owner` is the reading itself, so a copy of it
- * is told apart.
- */
+/** Retain the reading's original identity for rig ownership checks. */
 export interface IPreparedPoseReading
   extends IAutoMovieSkeletonPoseResolution.IReading {
   readonly owner: IPreparedPoseReading;

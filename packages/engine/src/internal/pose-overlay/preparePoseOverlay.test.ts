@@ -13,8 +13,9 @@ import type {
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { IPreparedSkeletonRig } from "../../kinematics/internal/IPreparedSkeletonRig";
-import { prepareSkeletonRig } from "../../kinematics/internal/prepareSkeletonRig";
+import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
+import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
+import { prepareSkeletonRig } from "../kinematics/forward-kinematics/prepareSkeletonRig";
 import { preparePoseOverlay } from "./preparePoseOverlay";
 
 const SOURCE: IAutoMoviePose = { skeleton: "overlay", root: null, joints: [] };
@@ -129,9 +130,9 @@ test("checks a fully pruned edit without composing a subtree", () => {
     ++ranges;
   });
   const head: number = AutoMovieEngineBoneIndex.head;
-  const original: IPreparedSkeletonRig.IJoint = rig.joints[head]!;
-  const joints: IPreparedSkeletonRig.IJoint[] = [...rig.joints];
-  const checks: Parameters<IPreparedSkeletonRig.IJoint["check"]>[] = [];
+  const original: IPreparedRigJoint = rig.joints[head]!;
+  const joints: IPreparedRigJoint[] = [...rig.joints];
+  const checks: Parameters<IPreparedRigJoint["check"]>[] = [];
   joints[head] = {
     ...original,
     check(...angles): void {

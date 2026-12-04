@@ -9,13 +9,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import type { IPreparedPoseDemand } from "../../kinematics/internal/IPreparedPoseDemand";
-import type { IPreparedSkeletonRig } from "../../kinematics/internal/IPreparedSkeletonRig";
-import type { composePoseFrames } from "../../kinematics/internal/composePoseFrames";
-import { prepareAdmitPreparedJoints } from "../../kinematics/internal/prepareAdmitPreparedJoints";
-import { prepareComposePreparedPose } from "../../kinematics/internal/prepareComposePreparedPose";
-import { preparePoseDemand } from "../../kinematics/internal/preparePoseDemand";
-import { prepareReadPreparedPoseBones } from "../../kinematics/internal/prepareReadPreparedPoseBones";
+import type { IPreparedPoseDemand } from "../kinematics/forward-kinematics/IPreparedPoseDemand";
+import type { IPreparedRigJoint } from "../kinematics/forward-kinematics/IPreparedRigJoint";
+import type { IPreparedSkeletonRig } from "../kinematics/forward-kinematics/IPreparedSkeletonRig";
+import type { IPoseFrames } from "../kinematics/forward-kinematics/IPoseFrames";
+import { prepareAdmitPreparedJoints } from "../kinematics/forward-kinematics/prepareAdmitPreparedJoints";
+import { prepareComposePreparedPose } from "../kinematics/forward-kinematics/prepareComposePreparedPose";
+import { preparePoseDemand } from "../kinematics/forward-kinematics/preparePoseDemand";
+import type { IPoseFrameReaders } from "../kinematics/forward-kinematics/IPoseFrameReaders";
+import { prepareReadPoseFrameBones } from "../kinematics/forward-kinematics/prepareReadPoseFrameBones";
 
 /*
  * Admit the fixed source once and recompose edited subtrees under their fixed
@@ -36,7 +38,7 @@ export function preparePoseOverlay(
           rotation: { ...source.root.rotation },
         };
   const demand: IPreparedPoseDemand = preparePoseDemand(rig, requested);
-  const baseFrames: composePoseFrames.IFrames = prepareComposePreparedPose(
+  const baseFrames: IPoseFrames = prepareComposePreparedPose(
     rig,
     demand.closure,
   )(baseline, root);
@@ -49,13 +51,13 @@ export function preparePoseOverlay(
   }
 
   const articulations: Float64Array = baseline.slice();
-  const work: composePoseFrames.IFrames = {
+  const work: IPoseFrames = {
     local: baseFrames.local.slice(),
     rotation: baseFrames.rotation.slice(),
     position: baseFrames.position.slice(),
   };
-  const read: prepareReadPreparedPoseBones.IFrameReaders =
-    prepareReadPreparedPoseBones.frames(rig, demand);
+  const read: IPoseFrameReaders =
+    prepareReadPoseFrameBones(rig, demand);
   const needed: readonly boolean[] | undefined = demand.needed;
   let schedule: IEditSchedule | undefined;
   let reusable: IAutoMovieQuaternion[] | undefined;
@@ -89,7 +91,7 @@ export function preparePoseOverlay(
 
   function resolve<T>(
     edits: readonly IAutoMovieJointPose[],
-    project: (frames: composePoseFrames.IFrames) => T,
+    project: (frames: IPoseFrames) => T,
   ): T {
     const prior: IEditSchedule | undefined = schedule;
     const admitted: IAutoMovieQuaternion[] = reusable ?? [];
@@ -103,7 +105,7 @@ export function preparePoseOverlay(
         const bone: AutoMovieHumanoidBone = record.bone;
         let binding: IEditBinding | undefined = prior?.edits[index];
         if (binding === undefined || binding.bone !== bone) {
-          const joint: IPreparedSkeletonRig.IJoint =
+          const joint: IPreparedRigJoint =
             rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
           binding = {
             bone,
@@ -162,12 +164,12 @@ export function preparePoseOverlay(
 
 interface IEditBinding {
   readonly bone: AutoMovieHumanoidBone;
-  readonly joint: IPreparedSkeletonRig.IJoint;
+  readonly joint: IPreparedRigJoint;
   readonly demanded: boolean;
 }
 
 interface IEditWrite {
-  readonly joint: IPreparedSkeletonRig.IJoint;
+  readonly joint: IPreparedRigJoint;
   readonly index: number;
 }
 

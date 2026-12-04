@@ -3,12 +3,10 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../AutoMovieEngineKinematics";
+import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
 
-/*
- * Admit one bone's axes and optional affine frames.
- */
+/** Normalize the clinical axis basis once per convention. */
 export function prepareJointConvention(
   axes: IAutoMovieJointAxes,
   frame: IAutoMovieRestFrame | undefined,

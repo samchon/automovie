@@ -4,28 +4,28 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
-import { composePoseFrames } from "./composePoseFrames";
+import type { IPoseFrames } from "./IPoseFrames";
+import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 
-/*
- * Prepare a rig, every row or the given ancestor closure, for the frames of one
- * admitted pose. An absent root is the identity at the origin.
+/**
+ * Compose admitted frames with the identity at the origin as the default root.
  */
 export function prepareComposePreparedPose(
   rig: IPreparedSkeletonRig,
   closure?: readonly number[],
-  output?: composePoseFrames.IFrames,
+  output?: IPoseFrames,
 ): (
   articulations: Float64Array,
   root: IAutoMoviePose["root"],
-) => composePoseFrames.IFrames {
+) => IPoseFrames {
   const compose: (
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
     rootTranslation: IAutoMovieVector3,
-  ) => composePoseFrames.IFrames = composePoseFrames.prepareComposePoseFrames(
+  ) => IPoseFrames = prepareComposePoseFrames(
     rig.tables,
     closure,
     output,
@@ -35,7 +35,7 @@ export function prepareComposePreparedPose(
   return (
     articulations: Float64Array,
     root: IAutoMoviePose["root"],
-  ): composePoseFrames.IFrames =>
+  ): IPoseFrames =>
     compose(
       articulations,
       root?.rotation ?? rotation,
