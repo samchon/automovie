@@ -1,13 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTravelCarExit,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { HumanMount } from "./HumanMount";
+import type { IAdmitCarExitSillInput } from "./IAdmitCarExitSillInput";
+import type { IAdmitCarExitSillAnkles } from "./IAdmitCarExitSillAnkles";
 
 /*
  * Admit a rear car exit's feet through the doorway: each ankle crosses the sill
@@ -21,8 +19,8 @@ import type { HumanMount } from "./HumanMount";
  * outside, or a crossing ankle lies nearer a jamb than the clearance allows.
  */
 export function admitCarExitSill(
-  input: admitCarExitSill.IInput,
-): admitCarExitSill.IAnkles {
+  input: IAdmitCarExitSillInput,
+): IAdmitCarExitSillAnkles {
   const { starts, landing, through, gap, outward, along } = input;
   function acrossSill(side: AutoMovieHumanSide): IAutoMovieVector3 {
     const ankle: IAutoMovieVector3 = starts[side].ankle;
@@ -54,7 +52,7 @@ export function admitCarExitSill(
       reason: "both landing feet must be outside before rising",
       fix: "use a freer exterior stance",
     });
-  const sill: admitCarExitSill.IAnkles = {
+  const sill: IAdmitCarExitSillAnkles = {
     left: acrossSill("left"),
     right: acrossSill("right"),
   };
@@ -78,47 +76,6 @@ export function admitCarExitSill(
   return sill;
 }
 
-/*
- * Companion types of `admitCarExitSill`.
- */
-export namespace admitCarExitSill {
-  /*
-   * The doorway, the feet and the readers a sill admission needs.
-   */
-  export interface IInput {
-    /*
-     * Each foot as the seated turn starts.
-     */
-    starts: Record<AutoMovieHumanSide, HumanMount.IFoot>;
+export type { IAdmitCarExitSillInput } from "./IAdmitCarExitSillInput";
 
-    /*
-     * The rise's first posture, whose leg goals are the landings.
-     */
-    landing: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The rear opening.
-     */
-    through: IAutoMovieMotionHumanTravelCarExit.IParams["through"];
-
-    /*
-     * The clearance kept from each jamb, metres.
-     */
-    gap: number;
-
-    /*
-     * A point's signed distance out of the opening's plane, metres.
-     */
-    outward(point: IAutoMovieVector3): number;
-
-    /*
-     * A point's signed distance along the opening from its centre, metres.
-     */
-    along(point: IAutoMovieVector3): number;
-  }
-
-  /*
-   * Each ankle's sill crossing, world metres.
-   */
-  export type IAnkles = Record<AutoMovieHumanSide, IAutoMovieVector3>;
-}
+export type { IAdmitCarExitSillAnkles } from "./IAdmitCarExitSillAnkles";

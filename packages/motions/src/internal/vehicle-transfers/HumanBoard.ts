@@ -27,11 +27,19 @@ import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelS
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { HumanBoardAdmit } from "./HumanBoardAdmit";
-import { HumanBoardData } from "./HumanBoardData";
-import { HumanBoardHandover } from "./HumanBoardHandover";
-import { HumanBoardKey } from "./HumanBoardKey";
-import { HumanMountedFrame } from "./HumanMountedFrame";
-import { HumanUnseatPose } from "./HumanUnseatPose";
+import {
+  HUMAN_BOARD_DATA_SETTLE,
+  HUMAN_BOARD_DATA_LET_GO,
+  HUMAN_BOARD_DATA_GRASP,
+} from "./HumanBoardData";
+import {
+  type IHumanBoardHandoverHandover,
+  humanBoardHandoverPlan,
+  prepareHumanBoardHandoverWaist,
+} from "./HumanBoardHandover";
+import { HumanBoardKey, type IHumanBoardKeyKey } from "./HumanBoardKey";
+import { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
 import { prepareHumanBoardHandoverStill } from "./prepareHumanBoardHandoverStill";
 
 /*
@@ -77,7 +85,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     HumanMountedFrame.LOCAL,
   );
 
-  const { seat, behind, key }: HumanBoardKey.IKey = HumanBoardKey(
+  const { seat, behind, key }: IHumanBoardKeyKey = HumanBoardKey(
     context,
     support,
     carrier,
@@ -86,7 +94,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   );
   HumanBoardAdmit(context, carrier, from, key);
 
-  const duration: number = flight + HumanBoardData.SETTLE;
+  const duration: number = flight + HUMAN_BOARD_DATA_SETTLE;
   const hand: IAutoMovieMotionHumanBoard.IHand | undefined = params.hand;
   // A partner's bone is held on the body's surface, not at its joint inside
   // the body.
@@ -137,11 +145,11 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   // let go, never chased past the arm's length.
   const release: number =
     hand === undefined
-      ? HumanBoardData.LET_GO * flight
+      ? HUMAN_BOARD_DATA_LET_GO * flight
       : (HumanUnseatPose.reachable(
           context.body,
           hand.side,
-          HumanBoardData.LET_GO * flight,
+          HUMAN_BOARD_DATA_LET_GO * flight,
           0,
           boarding,
           (t: number) => held(context.offset + t)!,
@@ -152,10 +160,10 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   // The partner a hand holds, read here where the hand-over reads it, once.
   const holding: IAutoMovieMotionHumanPerformerReader | undefined =
     hand?.partner === undefined ? undefined : context.performer(hand.partner);
-  const handover: HumanBoardHandover.IHandover | undefined =
+  const handover: IHumanBoardHandoverHandover | undefined =
     hand?.partner === undefined
       ? undefined
-      : HumanBoardHandover.plan(
+      : humanBoardHandoverPlan(
           hand!,
           holding!,
           flight,
@@ -174,7 +182,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       ? undefined
       : Math.min(
           lets,
-          Math.max(handover.takes, Math.min(HumanBoardData.GRASP, lets)),
+          Math.max(handover.takes, Math.min(HUMAN_BOARD_DATA_GRASP, lets)),
         );
   const holdWindow: IAutoMovieMotionHumanContactWindow[] =
     hand === undefined
@@ -197,7 +205,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
                   part: `${handover.side}Hand` as const,
                   kind: "grip" as const,
                   start: takes / duration,
-                  end: (HumanBoardData.LET_GO * flight) / duration,
+                  end: (HUMAN_BOARD_DATA_LET_GO * flight) / duration,
                   support: {
                     kind: "person" as const,
                     subject: hand.partner!,
@@ -220,7 +228,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
   const waist: ((t: number) => IAutoMovieVector3) | undefined =
     handover === undefined || holding === undefined
       ? undefined
-      : HumanBoardHandover.prepareWaist(holding, handover.region);
+      : prepareHumanBoardHandoverWaist(holding, handover.region);
   const reachHand: ReturnType<typeof HumanUnseatPose.prepareReach> | undefined =
     hand === undefined ? undefined : HumanUnseatPose.prepareReach(hand.side);
   const hangHand: ReturnType<typeof HumanUnseatPose.prepareHang> | undefined =
@@ -304,7 +312,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
       // hand-over before it, the trajectory reaching it from the rest by then.
       if (handover === undefined || takes === undefined || waist === undefined)
         return reached;
-      const landing: number = HumanBoardData.LET_GO * flight;
+      const landing: number = HUMAN_BOARD_DATA_LET_GO * flight;
       reached = reachOther!(
         reached,
         waist(context.offset + Math.min(Math.max(clamped, takes), landing)),
@@ -338,7 +346,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
     });
   const span: IAutoMovieMotionHumanArmPlanned.ISpan = {
     start: 0,
-    ready: Math.max(Math.min(HumanBoardData.GRASP, lets), grasped),
+    ready: Math.max(Math.min(HUMAN_BOARD_DATA_GRASP, lets), grasped),
     relax: Math.max(lets, grasped),
     end: duration,
   };
@@ -378,7 +386,7 @@ function planHumanBoard(context: Context): IAutoMovieMotionHumanActionPlan {
                   span: {
                     start: 0,
                     ready: takes,
-                    relax: HumanBoardData.LET_GO * flight,
+                    relax: HUMAN_BOARD_DATA_LET_GO * flight,
                     end: duration,
                   },
                 },

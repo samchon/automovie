@@ -6,7 +6,7 @@ import type {
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanTabletop } from "../../../../../packages/motions/src/lexicon/internal/HumanTabletop";
+import { humanTabletopChessMove, humanTabletopDeal, humanTabletopLay } from "../../../../../packages/motions/src/internal/hand-object-interaction/HumanTabletop";
 import { compositionIntents } from "../../internal/compositionIntents";
 
 /** Each intent's capability and its parameters, in order. */
@@ -66,7 +66,7 @@ export function test_motions_lexicon_tabletop(): void {
   TestValidator.equals(
     "a quiet move",
     steps(
-      HumanTabletop.chessMove(AutoMovieMotionHumanChain.subject("a"), {
+      humanTabletopChessMove(AutoMovieMotionHumanChain.subject("a"), {
         board: "board",
         piece: "knight",
         to: "h3",
@@ -79,7 +79,7 @@ export function test_motions_lexicon_tabletop(): void {
   TestValidator.equals(
     "a capture",
     steps(
-      HumanTabletop.chessMove(AutoMovieMotionHumanChain.subject("a"), {
+      humanTabletopChessMove(AutoMovieMotionHumanChain.subject("a"), {
         board: "board",
         piece: "knight",
         to: "f3",
@@ -96,7 +96,7 @@ export function test_motions_lexicon_tabletop(): void {
     ],
   );
   TestValidator.error("onto a piece not captured", () =>
-    HumanTabletop.chessMove(AutoMovieMotionHumanChain.subject("a"), {
+    humanTabletopChessMove(AutoMovieMotionHumanChain.subject("a"), {
       board: "board",
       piece: "knight",
       to: "f3",
@@ -104,7 +104,7 @@ export function test_motions_lexicon_tabletop(): void {
     }),
   );
   TestValidator.error("a capture with nowhere aside", () =>
-    HumanTabletop.chessMove(AutoMovieMotionHumanChain.subject("a"), {
+    humanTabletopChessMove(AutoMovieMotionHumanChain.subject("a"), {
       board: "board",
       piece: "knight",
       to: "f3",
@@ -113,7 +113,7 @@ export function test_motions_lexicon_tabletop(): void {
     }),
   );
   TestValidator.error("a piece on no square", () =>
-    HumanTabletop.chessMove(AutoMovieMotionHumanChain.subject("a"), {
+    humanTabletopChessMove(AutoMovieMotionHumanChain.subject("a"), {
       board: "board",
       piece: "queen",
       to: "h3",
@@ -124,7 +124,7 @@ export function test_motions_lexicon_tabletop(): void {
   TestValidator.equals(
     "round the seats",
     steps(
-      HumanTabletop.deal(AutoMovieMotionHumanChain.subject("a"), {
+      humanTabletopDeal(AutoMovieMotionHumanChain.subject("a"), {
         cards: ["c1", "c2", "c3"],
         seats: SEATS,
       }),
@@ -135,13 +135,13 @@ export function test_motions_lexicon_tabletop(): void {
     ]),
   );
   TestValidator.error("no seat", () =>
-    HumanTabletop.deal(AutoMovieMotionHumanChain.subject("a"), {
+    humanTabletopDeal(AutoMovieMotionHumanChain.subject("a"), {
       cards: ["c1"],
       seats: [],
     }),
   );
   TestValidator.error("two cards on one place", () =>
-    HumanTabletop.lay(AutoMovieMotionHumanChain.subject("a"), {
+    humanTabletopLay(AutoMovieMotionHumanChain.subject("a"), {
       cards: ["c1", "c2"],
       places: [{ at: SEATS[0]!, rotation: { x: 0, y: 0, z: 0, w: 1 } }],
     }),

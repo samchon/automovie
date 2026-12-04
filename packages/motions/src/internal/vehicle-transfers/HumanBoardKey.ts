@@ -16,12 +16,12 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";
-import type { HumanMountedFrame } from "./HumanMountedFrame";
-import { prepareHangMountedLeg } from "./prepareHangMountedLeg";
+import type { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import { prepareHangMountedLeg } from "../../lexicon/internal/prepareHangMountedLeg";
+import type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";
 
 /*
  * A boarding's seated key in the seat's frame: upright and astride with the
@@ -42,7 +42,7 @@ export function HumanBoardKey(
   carrier: HumanMountedFrame.Reader,
   from: IAutoMovieMotionHumanPosture,
   flight: number,
-): HumanBoardKey.IKey {
+): IHumanBoardKeyKey {
   // The seated key, upright and astride with the legs hanging, in the seat's frame.
   const declared: IAutoMovieAffordance | undefined =
     support.prop.affordances?.find(
@@ -116,27 +116,4 @@ export function HumanBoardKey(
   return { seat, behind, key };
 }
 
-/*
- * The records of HumanBoardKey.
- */
-export namespace HumanBoardKey {
-  /*
-   * A boarding's seated key.
-   */
-  export interface IKey {
-    /*
-     * The seat, at the seat frame's origin, astride.
-     */
-    seat: IAutoMovieMotionHumanSeated.ISeat;
-
-    /*
-     * The pillion's set-back along the seat, seat-frame metres; zero alone.
-     */
-    behind: IAutoMovieVector3;
-
-    /*
-     * The seated key, in the seat's frame.
-     */
-    key: IAutoMovieMotionHumanPosture;
-  }
-}
+export type { IHumanBoardKeyKey } from "./IHumanBoardKeyKey";

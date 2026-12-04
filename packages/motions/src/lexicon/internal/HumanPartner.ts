@@ -13,7 +13,7 @@ import { relayPass } from "../../handling/internal/relayPass";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 import { HUMAN_GRAPPLE_JUDO_GRIP } from "../presets/HUMAN_GRAPPLE_JUDO_GRIP";
-import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
+import { HUMAN_TOUCH_PARTNER_DANCE_HOLD } from "../../internal/hand-object-interaction/touch-presets/HUMAN_TOUCH_PARTNER_DANCE_HOLD";
 import { walk } from "./walk";
 
 /*

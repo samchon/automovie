@@ -10,10 +10,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanBoardAdmitData } from "./HumanBoardAdmitData";
-import type { HumanMountedFrame } from "./HumanMountedFrame";
+import type { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import { humanBoardAdmitWay } from "./humanBoardAdmitWay";
 
 /*
  * Admit a boarding: the performer's take-off velocity against the seat (the
@@ -63,7 +62,7 @@ export function HumanBoardAdmit(
     )
       throw error;
   }
-  HumanBoardAdmit.way(slip, from, key);
+  humanBoardAdmitWay(slip, from, key);
 
   // A carrier asked to carry more than it declares is refused.
   if (context.params.load !== undefined) {
@@ -109,48 +108,4 @@ function prepareRelative(
   };
 }
 
-/*
- * The board admission's checks.
- */
-export namespace HumanBoardAdmit {
-  /*
-   * Admit a boarding's way: the take-off's speed against the seat at most 1.5
-   * m/s, and the way from the take-off to the seated key at most 2.5 m across,
-   * 1.5 m up and 3 m down (`BOUNDS`).
-   * Parameter slip: The performer's speed against the seat at the take-off, m/s.
-   * Parameter from: The take-off posture.
-   * Parameter key: The seated key posture.
-   * When any of them exceeds its bound.
-   */
-  export function way(
-    slip: number,
-    from: Pick<IAutoMovieMotionHumanPosture, "root">,
-    key: Pick<IAutoMovieMotionHumanPosture, "root">,
-  ): void {
-    const way: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      key.root,
-      from.root,
-    );
-    const checks: readonly [string, number, number][] = [
-      ["speed", slip, HumanBoardAdmitData.BOUNDS.speed],
-      ["reach", Math.hypot(way.x, way.z), HumanBoardAdmitData.BOUNDS.reach],
-      ["rise", way.y, HumanBoardAdmitData.BOUNDS.rise],
-      ["drop", -way.y, HumanBoardAdmitData.BOUNDS.drop],
-    ];
-    for (const [axis, value, most] of checks)
-      if (value > most)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "reach",
-          axis,
-          value,
-          feasible: {
-            kind: "range",
-            minimum: 0,
-            maximum: most,
-            unit: axis === "speed" ? "m/s" : "m",
-          },
-          reason: `boarding the seat asks a ${axis} of ${value.toFixed(3)}, beyond ${most}`,
-          fix: "run level with the seat and take off from within reach of it",
-        });
-  }
-}
+export { humanBoardAdmitWay } from "./humanBoardAdmitWay";

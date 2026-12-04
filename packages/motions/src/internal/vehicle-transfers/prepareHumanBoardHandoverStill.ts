@@ -24,8 +24,8 @@ import { humanAuditModelSegments } from "../../posture/internal/humanAuditModelS
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { HumanBoardHandover } from "./HumanBoardHandover";
-import { HumanUnseatPose } from "./HumanUnseatPose";
+import type { IHumanBoardHandoverHold } from "./HumanBoardHandover";
+import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
 
 /*
  * Whether a boarding holds a set of hands on a partner at a second: the holds
@@ -43,7 +43,7 @@ export function prepareHumanBoardHandoverStill(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBoard>,
   hand: IAutoMovieMotionHumanBoard.IHand,
   boarding: (t: number) => IAutoMovieMotionHumanPosture,
-): (t: number, holds: readonly HumanBoardHandover.IHold[]) => boolean {
+): (t: number, holds: readonly IHumanBoardHandoverHold[]) => boolean {
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     hand.partner!,
   );
@@ -85,7 +85,7 @@ export function prepareHumanBoardHandoverStill(
     prepareResolveHumanPosture(context.body);
   return (
     t: number,
-    holds: readonly HumanBoardHandover.IHold[],
+    holds: readonly IHumanBoardHandoverHold[],
   ): boolean => {
     // A hand the boarding's own arm fit cannot lay on its point is
     // not held there by any trajectory, so the still problem, which
@@ -97,7 +97,7 @@ export function prepareHumanBoardHandoverStill(
         holds.reduce(
           (
             posture: IAutoMovieMotionHumanPosture,
-            held: HumanBoardHandover.IHold,
+            held: IHumanBoardHandoverHold,
           ): IAutoMovieMotionHumanPosture =>
             reaches[held.side](posture, held.point, 1),
           boarding(t),
@@ -106,7 +106,7 @@ export function prepareHumanBoardHandoverStill(
     );
     if (
       holds.some(
-        (held: HumanBoardHandover.IHold): boolean =>
+        (held: IHumanBoardHandoverHold): boolean =>
           AutoMovieEngineVector3.distance(
             fitted[
               held.side === "left"
@@ -126,7 +126,7 @@ export function prepareHumanBoardHandoverStill(
         time: t,
         carries: holds.map(
           (
-            held: HumanBoardHandover.IHold,
+            held: IHumanBoardHandoverHold,
           ): IAutoMovieMotionHumanArmPlanned.IPlanned => ({
             side: held.side,
             rest: rests[held.side],
