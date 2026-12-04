@@ -3,10 +3,15 @@ import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from "three";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
-/** Read only touched indices of an admitted stock mesh at its current pose. */
+/**
+ * Read only touched indices of an admitted stock mesh.
+ *
+ * Share world points only for the same mesh at one settled placement.
+ */
 export function prepareCameraWorldVertices(
   mesh: Mesh,
   index: BufferAttribute | null,
+  shared?: () => Map<number, Vector3>,
 ): ReadWorldVertex {
   function read(vertex: number, target: Vector3): void {
     mesh.getVertexPosition(vertex, target).applyMatrix4(mesh.matrixWorld);
@@ -32,7 +37,7 @@ export function prepareCameraWorldVertices(
       : (vertex: number, target: Vector3): void => {
           skin.read(vertex, target).applyMatrix4(mesh.matrixWorld);
         };
-  const placed: Map<number, Vector3> = new Map();
+  const placed: Map<number, Vector3> = shared?.() ?? new Map();
   return (vertex: number, target: Vector3): void => {
     let point: Vector3 | undefined = placed.get(vertex);
     if (point === undefined) {

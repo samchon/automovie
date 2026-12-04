@@ -38,6 +38,7 @@ import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
  */
 export function measureCameraNearClip(
   props: AutoMovieRenderInspectionCamera.INearClipProps,
+  shareVertices?: Parameters<typeof prepareCameraWorldVertices>[2],
 ): AutoMovieRenderInspectionCamera.INearClipResult {
   const { camera, meshes, triangleBudget } = props;
   if (triangleBudget < 0)
@@ -138,7 +139,11 @@ export function measureCameraNearClip(
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
-          readVertex ??= prepareCameraWorldVertices(mesh, index);
+          readVertex ??= prepareCameraWorldVertices(
+            mesh,
+            index,
+            shareVertices,
+          );
           readVertex(vertex, corners[k]!);
         }
         let count: number = 3;

@@ -29,6 +29,7 @@ import type { CameraFrameEdgeSurface } from "./CameraFrameEdgeSurface";
  */
 export function measureCameraFrameEdgeSurface(
   props: IProps,
+  shareVertices?: Parameters<typeof prepareCameraWorldVertices>[2],
 ): CameraFrameEdgeSurface {
   const { meshes, sides, near, projection, triangleBudget }: IProps = props;
   if (triangleBudget < 0)
@@ -96,7 +97,11 @@ export function measureCameraFrameEdgeSurface(
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
-          readVertex ??= prepareCameraWorldVertices(mesh, index);
+          readVertex ??= prepareCameraWorldVertices(
+            mesh,
+            index,
+            shareVertices,
+          );
           readVertex(vertex, corners[k]!);
         }
         const count: number = clipInspectionPolygon(corners, 3, near, polygon);

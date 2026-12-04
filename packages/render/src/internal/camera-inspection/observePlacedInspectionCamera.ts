@@ -4,7 +4,7 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
-import { Mesh, Object3D } from "three";
+import { Mesh, Object3D, type Vector3 } from "three";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
@@ -188,13 +188,23 @@ export function observePlacedInspectionCamera(
         : listCameraSubjectMeshes(target, sample.camera));
     const clipBounds: IAutoMovieSubjectBox | undefined =
       targetBounds ?? prepared?.bounds;
+    // Both passes read the same placed mesh before any other observation.
+    // Custom vertex readers ignore this cache and retain their read order.
+    let placedVertices: Map<number, Vector3> | undefined;
+    const shareVertices: Parameters<typeof measureCameraNearClip>[1] =
+      grade === "crosses-side" && meshes?.length === 1
+        ? (): Map<number, Vector3> => (placedVertices ??= new Map())
+        : undefined;
     const clip: AutoMovieRenderInspectionCamera.INearClipResult =
-      measureCameraNearClip({
-        camera: sample.camera,
-        meshes,
-        ...(clipBounds === undefined ? {} : { bounds: clipBounds }),
-        triangleBudget: clipTriangles,
-      });
+      measureCameraNearClip(
+        {
+          camera: sample.camera,
+          meshes,
+          ...(clipBounds === undefined ? {} : { bounds: clipBounds }),
+          triangleBudget: clipTriangles,
+        },
+        shareVertices,
+      );
     coverage.push(
       !clip.success && clip.type === "over-budget"
         ? {
@@ -253,17 +263,20 @@ export function observePlacedInspectionCamera(
         reportFrameEdge(
           findings,
           edge,
-          measureCameraFrameEdge({
-            camera: sample.camera,
-            meshes,
-            ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
-            triangleBudget:
-              !clip.success && clip.type === "over-budget"
-                ? 0
-                : !clip.success && clip.type === "unmeasured"
-                  ? clipTriangles
-                  : clipTriangles - clip.triangles,
-          }),
+          measureCameraFrameEdge(
+            {
+              camera: sample.camera,
+              meshes,
+              ...(edgeBounds === undefined ? {} : { bounds: edgeBounds }),
+              triangleBudget:
+                !clip.success && clip.type === "over-budget"
+                  ? 0
+                  : !clip.success && clip.type === "unmeasured"
+                    ? clipTriangles
+                    : clipTriangles - clip.triangles,
+            },
+            shareVertices,
+          ),
         ),
       );
     }

@@ -30,6 +30,7 @@ import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
  */
 export function measureCameraFrameEdge(
   props: AutoMovieRenderInspectionCamera.IFrameEdgeProps,
+  shareVertices?: Parameters<typeof measureCameraFrameEdgeSurface>[1],
 ): AutoMovieRenderInspectionCamera.IFrameEdgeResult {
   const { camera, meshes, triangleBudget } = props;
   const projection: Matrix4 = new Matrix4().multiplyMatrices(
@@ -107,13 +108,10 @@ export function measureCameraFrameEdge(
             reason:
               "A drawable of the subject has vertices the CPU cannot reproduce.",
           }
-        : measureCameraFrameEdgeSurface({
-            meshes,
-            sides,
-            near,
-            projection,
-            triangleBudget,
-          }),
+        : measureCameraFrameEdgeSurface(
+            { meshes, sides, near, projection, triangleBudget },
+            shareVertices,
+          ),
   };
 }
 
