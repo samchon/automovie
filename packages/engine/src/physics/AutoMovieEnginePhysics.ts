@@ -179,7 +179,8 @@ import type { prepareReadPhysicalScene } from "./internal/prepareReadPhysicalSce
 import { prepareReadShapeSupport } from "../internal/physical-shape/support/prepareReadShapeSupport";
 import { prepareSeedPhysicalChainTarget } from "./internal/prepareSeedPhysicalChainTarget";
 import { prepareSolvePhysicalTargetForest } from "./internal/prepareSolvePhysicalTargetForest";
-import type { prepareTrackPhysicalCoupledTargets } from "./internal/prepareTrackPhysicalCoupledTargets";
+import type { IPhysicalContactTrackingBody } from "../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
+import type { prepareTrackPhysicalCoupledTargets } from "../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
 import { segmentBoxBound } from "./internal/segmentBoxBound";
 import { prepareSolveHullSegment } from "../internal/convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../internal/convex-hull/physical-hull/readPhysicalShapeHull";
@@ -10065,7 +10066,7 @@ export namespace AutoMovieEnginePhysics {
    */
   export function prepareTrackPhysicalContactTargets(
     input: IAutoMoviePhysicalSimulationInput.IInput,
-    prepared: prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody,
+    prepared: IPhysicalContactTrackingBody,
     bound: IAutoMovieEnginePhysicalBinding,
     readScene: ReturnType<typeof prepareReadPhysicalScene>,
     trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,

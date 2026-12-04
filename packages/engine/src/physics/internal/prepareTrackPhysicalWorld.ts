@@ -34,7 +34,8 @@ import { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTarget
 import type { preparePhysicalReleaseReceiptIndex } from "./preparePhysicalReleaseReceiptIndex";
 import { prepareReadPhysicalScene } from "./prepareReadPhysicalScene";
 import { prepareSamplePhysicalAuthoredTargets } from "./prepareSamplePhysicalAuthoredTargets";
-import { prepareTrackPhysicalCoupledTargets } from "./prepareTrackPhysicalCoupledTargets";
+import type { IPhysicalContactTrackingBody } from "../../internal/physical-contact-tracking/IPhysicalContactTrackingBody";
+import { prepareTrackPhysicalCoupledTargets } from "../../internal/physical-contact-tracking/prepareTrackPhysicalCoupledTargets";
 
 /*
  * Prepare the trackers of a bound world's bodies.
@@ -58,7 +59,7 @@ export function prepareTrackPhysicalWorld(
 ) => void {
   const readScene: ReturnType<typeof prepareReadPhysicalScene> =
     prepareReadPhysicalScene(bound);
-  const preparedBodies = input.bodies.map((body, index): prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody => ({
+  const preparedBodies = input.bodies.map((body, index): IPhysicalContactTrackingBody => ({
     body,
     index,
     seed: preparePhysicalContactTargetSeed(body, index, bound),
@@ -141,7 +142,7 @@ function prepareTrackPhysicalBody(
   world: AutoMovieEngineXpbdWorld,
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
-  preparedBody: prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody,
+  preparedBody: IPhysicalContactTrackingBody,
   readScene: ReturnType<typeof prepareReadPhysicalScene>,
   trackCoupled: ReturnType<typeof prepareTrackPhysicalCoupledTargets> | undefined,
   supportReceipts: SupportReceipts | undefined,

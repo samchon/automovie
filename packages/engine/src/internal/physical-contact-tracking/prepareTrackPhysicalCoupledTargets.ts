@@ -4,32 +4,28 @@ import type {
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePoses,
 } from "@automovie/interface";
-
-import { AutoMovieEnginePhysicalCoupledTargetError } from "../AutoMovieEnginePhysicalCoupledTargetError";
+import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import {
   AutoMovieEnginePhysicalTargetInterval,
-} from "../AutoMovieEnginePhysicalTargetInterval";
-import type { AutoMovieEnginePhysicalTracking } from "../AutoMovieEnginePhysicalTracking";
-import type { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
+} from "../../physics/AutoMovieEnginePhysicalTargetInterval";
+import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
 import type {
   IAutoMovieEnginePhysicalBinding,
-} from "../IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactTargetSeed } from "./IPhysicalContactTargetSeed";
-import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
-import { preparePhysicalContactBindingAdmission } from "./preparePhysicalContactBindingAdmission";
-import type { preparePhysicalContactTargetSeed } from "./preparePhysicalContactTargetSeed";
+} from "../../physics/IAutoMovieEnginePhysicalBinding";
+import type { IPhysicalContactTargetSeed } from "../../physics/internal/IPhysicalContactTargetSeed";
+import { prepareFitPhysicalCoupledTargetGroup } from "../../physics/internal/prepareFitPhysicalCoupledTargetGroup";
+import { preparePhysicalContactBindingAdmission } from "../../physics/internal/preparePhysicalContactBindingAdmission";
+import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
 
-/*
- * Prepare each admitted coupled target group once for the bound run.
- * Returns: The reader of one substep, which fits every member of the body's
- * group against the same native scene snapshot, then replaces each member's
- * interval plan together. The caller samples its own plan afterwards; later
- * members reuse theirs.
+/**
+ * Fit coupled targets against one scene snapshot per substep.
+ *
+ * Publish the interval plans after the shared fit converges.
  */
 export function prepareTrackPhysicalCoupledTargets(
   input: IAutoMoviePhysicalSimulationInput.IInput,
   bound: IAutoMovieEnginePhysicalBinding,
-  preparedBodies: readonly prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody[],
+  preparedBodies: readonly IPhysicalContactTrackingBody[],
 ): (bodyIndex: number, moment: ITrackPhysicalCoupledTargetsMoment) => void {
   const nativeRate: number = input.rate * input.substeps!;
   const floor: number = input.floor - input.contactTolerance!;
@@ -164,6 +160,7 @@ export function prepareTrackPhysicalCoupledTargets(
     fits[step][slot.position] = fit.report;
   };
 }
+
 type Body = IAutoMoviePhysicalSimulationInput.IBody;
 
 type Target = IAutoMoviePhysicalSimulationInput.ITarget;
@@ -188,18 +185,7 @@ interface ICoupledTargetSlot {
   fit: ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>;
 }
 
-export namespace prepareTrackPhysicalCoupledTargets {
-  /** One body's readers shared by its ordinary and coupled target tracking. */
-  export interface IPhysicalContactTrackingBody {
-    body: Body;
-    index: number;
-    seed: ReturnType<typeof preparePhysicalContactTargetSeed>;
-    sample: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget>;
-    supports: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalContactSupportGoals>;
-  }
-}
-
-interface ICoupledTargetStepMember extends prepareTrackPhysicalCoupledTargets.IPhysicalContactTrackingBody {
+interface ICoupledTargetStepMember extends IPhysicalContactTrackingBody {
   target: Target;
 }
 
