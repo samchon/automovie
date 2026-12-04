@@ -6,21 +6,21 @@ import type {
 
 import { HumanPerformanceEntities } from "../../perform/internal/HumanPerformanceEntities";
 import { HumanPerformanceForces } from "../../perform/internal/HumanPerformanceForces";
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { HumanPerformanceState } from "../../perform/internal/HumanPerformanceState";
 
 /** The placed performance and any windows carried into its playback. */
 interface IHumanPlaybackState {
   resolved: IAutoMovieMotionHumanPerformanceState;
-  windows: readonly HumanPerformanceSimulation.IReading[];
+  windows: readonly IHumanSimulationReading[];
 }
 
 /** Resolve entities before placing performers against their mutual forces. */
 export function prepareHumanPlaybackState(
   input: IAutoMovieMotionHumanPerformance.IInput,
-  windows: readonly HumanPerformanceSimulation.IReading[] | undefined,
+  windows: readonly IHumanSimulationReading[] | undefined,
 ): IHumanPlaybackState {
-  const baked: readonly HumanPerformanceSimulation.IReading[] =
+  const baked: readonly IHumanSimulationReading[] =
     windows === undefined ? [] : windows;
   const resolved: IAutoMovieMotionHumanPerformanceState =
     HumanPerformanceEntities.resolve(

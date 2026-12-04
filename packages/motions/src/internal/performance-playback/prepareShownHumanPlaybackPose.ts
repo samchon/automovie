@@ -2,23 +2,27 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import { findHumanSimulatedPerformer } from "../simulation-playback/findHumanSimulatedPerformer";
+import type { IHumanSimulatedPerformer } from "../simulation-playback/IHumanSimulatedPerformer";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
+import { prepareHumanSimulationCoverage } from "../simulation-playback/prepareHumanSimulationCoverage";
+import { preparePoseFromHumanSimulation } from "../simulation-playback/preparePoseFromHumanSimulation";
 
 /** Layer successive bakes in declaration order, letting later windows take over. */
 export function prepareShownHumanPlaybackPose(
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
   subject: string,
 ): IShowBakedHumanPose | undefined {
   const layers: IHumanPlaybackLayer[] = windows.flatMap(
-    (reading: HumanPerformanceSimulation.IReading): IHumanPlaybackLayer[] => {
-      const performer: HumanPerformanceSimulation.IPerformer | undefined =
-        HumanPerformanceSimulation.performer(reading, subject);
+    (reading: IHumanSimulationReading): IHumanPlaybackLayer[] => {
+      const performer: IHumanSimulatedPerformer | undefined =
+        findHumanSimulatedPerformer(reading, subject);
       return performer === undefined
         ? []
         : [
             {
-              covers: HumanPerformanceSimulation.prepareCovers(reading, performer),
-              pose: HumanPerformanceSimulation.preparePose(reading, performer),
+              covers: prepareHumanSimulationCoverage(reading, performer),
+              pose: preparePoseFromHumanSimulation(reading, performer),
             },
           ];
     },

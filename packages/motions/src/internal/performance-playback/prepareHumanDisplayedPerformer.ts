@@ -5,13 +5,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
 
 /** Bind demand readers to a declared performer; refuse an unknown subject now. */
 export function prepareHumanDisplayedPerformer(
   state: IAutoMovieMotionHumanPerformanceState,
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
   subject: string,
 ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer {
   const person: IAutoMovieMotionHumanSegment.IPerson =

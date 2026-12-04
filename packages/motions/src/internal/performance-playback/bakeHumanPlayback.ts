@@ -5,22 +5,23 @@ import type {
   IAutoMoviePerformanceMode,
 } from "@automovie/interface";
 
-import { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import { bakeHumanSimulationWindow } from "../simulation-playback/bakeHumanSimulationWindow";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 
 /** Append the new bake only after the solver completes its window. */
 export async function bakeHumanPlayback<Performance>(
   performance: IAutoMovieMotionHumanPerformance.IView,
   state: IAutoMovieMotionHumanPerformanceState,
   input: IAutoMovieMotionHumanPerformance.IInput,
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
   window: IAutoMovieMotionHumanSimulationWindow,
   mode: IAutoMoviePerformanceMode,
   create: new (
     input: IAutoMovieMotionHumanPerformance.IInput,
-    windows: readonly HumanPerformanceSimulation.IReading[],
+    windows: readonly IHumanSimulationReading[],
   ) => Performance,
 ): Promise<Performance> {
-  const reading: HumanPerformanceSimulation.IReading =
-    await HumanPerformanceSimulation.bake(performance, state, window, mode);
+  const reading: IHumanSimulationReading =
+    await bakeHumanSimulationWindow(performance, state, window, mode);
   return new create(input, [...windows, reading]);
 }

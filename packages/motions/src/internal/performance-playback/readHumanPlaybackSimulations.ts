@@ -2,14 +2,14 @@ import type {
   IAutoMovieMotionHumanSimulation,
 } from "@automovie/interface";
 
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 
 /** Return published simulation records in bake order. */
 export function readHumanPlaybackSimulations(
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
 ): readonly IAutoMovieMotionHumanSimulation[] {
   return windows.map(
-    (reading: HumanPerformanceSimulation.IReading): IAutoMovieMotionHumanSimulation =>
+    (reading: IHumanSimulationReading): IAutoMovieMotionHumanSimulation =>
       reading.record,
   );
 }

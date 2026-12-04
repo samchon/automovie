@@ -41,7 +41,7 @@ import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
 import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
-import type { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../internal/simulation-playback/IHumanSimulationReading";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
 import { HumanSegmentClock } from "./internal/HumanSegmentClock";
@@ -84,7 +84,7 @@ export class AutoMovieMotionHumanPerformance
   private readonly input: IAutoMovieMotionHumanPerformance.IInput;
 
   /** The simulated windows in bake order. */
-  private readonly windows: readonly HumanPerformanceSimulation.IReading[];
+  private readonly windows: readonly IHumanSimulationReading[];
 
   /**
    * Resolve the film schedule and prepare its playback.
@@ -108,7 +108,7 @@ export class AutoMovieMotionHumanPerformance
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    windows: readonly HumanPerformanceSimulation.IReading[] | undefined = undefined,
+    windows: readonly IHumanSimulationReading[] | undefined = undefined,
   ) {
     const prepared: ReturnType<typeof prepareHumanPlaybackState> =
       prepareHumanPlaybackState(input, windows);
@@ -146,7 +146,7 @@ export class AutoMovieMotionHumanPerformance
 
   /**
    * Bake a window of the performance through the engine's solver
-   * (`HumanPerformanceSimulation`): once, at the solver's fixed step, from this
+   * once, at the solver's fixed step, from this
    * performance's displayed bones, forces, grips and solids.
    *
    * The returned performance is this one with the window laid over it: its

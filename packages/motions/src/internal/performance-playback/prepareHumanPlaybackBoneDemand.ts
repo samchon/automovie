@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareReadHumanBones } from "../../perform/internal/prepareReadHumanFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
@@ -16,7 +16,7 @@ import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 /** Project a demand directly unless a bake needs the complete base pose. */
 export function prepareHumanPlaybackBoneDemand(
   person: IAutoMovieMotionHumanSegment.IPerson,
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
 ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"] {
   const { body, subject }: IAutoMovieMotionHumanPerformer = person.performer;
   const shown: ReturnType<typeof prepareShownHumanPlaybackPose> =

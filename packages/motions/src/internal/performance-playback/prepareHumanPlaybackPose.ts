@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
 /** Use the settled pose when the subject has no baked window. */
 export function prepareHumanPlaybackPose(
   state: IAutoMovieMotionHumanPerformanceState,
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
   subject: string,
 ): (t: number) => IAutoMoviePose {
   const shown: ReturnType<typeof prepareShownHumanPlaybackPose> =

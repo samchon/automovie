@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
-import type { HumanPerformanceSimulation } from "../../perform/internal/HumanPerformanceSimulation";
+import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
 /** Bind a display demand with the same baked overlays as individual readers. */
 export function prepareHumanPlaybackFrame(
   state: IAutoMovieMotionHumanPerformanceState,
-  windows: readonly HumanPerformanceSimulation.IReading[],
+  windows: readonly IHumanSimulationReading[],
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
 ):
