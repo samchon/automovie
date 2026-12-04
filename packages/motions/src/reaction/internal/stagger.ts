@@ -31,15 +31,15 @@ import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepare
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StaggerFeet } from "./StaggerFeet";
-import { prepareStaggerArms } from "./prepareStaggerArms";
-import { prepareStaggerResolved } from "./prepareStaggerResolved";
-import { prepareStaggerRocking } from "./prepareStaggerRocking";
+import { prepareStaggerArms } from "../../internal/human-reaction/balance/prepareStaggerArms";
+import { prepareStaggerResolved } from "../../internal/human-reaction/balance/prepareStaggerResolved";
+import { prepareStaggerRocking } from "../../internal/human-reaction/balance/prepareStaggerRocking";
 import { staggerBounds } from "./staggerBounds";
-import { staggerContacts } from "./staggerContacts";
+import { staggerContacts } from "../../internal/human-reaction/balance/staggerContacts";
 import { staggerRecover } from "./staggerRecover";
 import { staggerRecovery } from "./staggerRecovery";
 import { staggerResolved } from "./staggerResolved";
-import { staggerShift } from "./staggerShift";
+import { staggerShift } from "../../internal/human-reaction/balance/staggerShift";
 
 /*
  * A stagger: a blow pushes the centre of mass past the base of support and

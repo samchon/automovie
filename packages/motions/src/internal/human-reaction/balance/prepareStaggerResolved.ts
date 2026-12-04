@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
 import {
   prepareAssembleHumanPosture,
-} from "../../posture/internal/prepareAssembleHumanPosture";
-import { prepareFitHumanPosture } from "../../posture/internal/prepareFitHumanPosture";
-import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
+} from "../../../posture/internal/prepareAssembleHumanPosture";
+import { prepareFitHumanPosture } from "../../../posture/internal/prepareFitHumanPosture";
+import { prepareHumanArmSwing } from "../../../posture/internal/prepareHumanArmSwing";
 import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
-import type { staggerResolved } from "./staggerResolved";
+import type { staggerResolved } from "../../../reaction/internal/staggerResolved";
 
 /*
  * Prepare the poses a stagger's plan reads at its samples: the arms' carriage

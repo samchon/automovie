@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
-import type { staggerRecover } from "./staggerRecover";
+import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 export interface IStaggerDorsalSwing extends IAutoMovieMotionHumanWalkFoot.IScheduled {
   swing: NonNullable<IAutoMovieMotionHumanWalkFoot.IScheduled["swing"]>;

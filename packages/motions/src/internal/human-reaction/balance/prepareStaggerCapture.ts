@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import type { StaggerPendulum } from "./StaggerPendulum";
-import { staggerBounds } from "./staggerBounds";
-import { staggerCaptureDistance } from "./staggerCaptureDistance";
-import type { staggerRecover } from "./staggerRecover";
+import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import type { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
+import { staggerBounds } from "../../../reaction/internal/staggerBounds";
+import { staggerCaptureDistance } from "../../../reaction/internal/staggerCaptureDistance";
+import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.

@@ -6,12 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { walkLegDorsal } from "../../compose/locomotion/walkLegDorsal";
-import { prepareHumanFootSole } from "../../posture/internal/prepareHumanFootSole";
+import { walkLegDorsal } from "../../../compose/locomotion/walkLegDorsal";
+import { prepareHumanFootSole } from "../../../posture/internal/prepareHumanFootSole";
 import type { Distance } from "./Distance";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { staggerNearest } from "./staggerNearest";
+import { staggerNearest } from "../../../reaction/internal/staggerNearest";
 
 /*
  * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the

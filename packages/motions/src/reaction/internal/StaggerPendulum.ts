@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStaggerPendulumTrajectories } from "./prepareStaggerPendulumTrajectories";
-import { prepareStaggerTransfer } from "./prepareStaggerTransfer";
+import { prepareStaggerPendulumTrajectories } from "../../internal/human-reaction/balance/prepareStaggerPendulumTrajectories";
+import { prepareStaggerTransfer } from "../../internal/human-reaction/balance/prepareStaggerTransfer";
 import { staggerNearest } from "./staggerNearest";
 import type { staggerPendulumEntry } from "./staggerPendulumEntry";
 import type { staggerRecover } from "./staggerRecover";

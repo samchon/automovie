@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
 
-import { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * The feet's contact windows of a stagger: each foot is planted on the ground

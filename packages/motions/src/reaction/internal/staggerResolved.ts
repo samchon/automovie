@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
-import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
+import type { IStaggerResolvedCarriage } from "../../internal/human-reaction/balance/IStaggerResolvedCarriage";
+import type { IStaggerResolvedSeeds } from "../../internal/human-reaction/balance/IStaggerResolvedSeeds";
 
 /*
  * The reader's type.

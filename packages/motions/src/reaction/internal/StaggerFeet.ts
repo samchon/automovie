@@ -19,13 +19,13 @@ import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReac
 import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
-import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import type { IStaggerDorsalSwing } from "./IStaggerDorsalSwing";
-import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
+import type { IStaggerDorsalFoot } from "../../internal/human-reaction/balance/IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "../../internal/human-reaction/balance/IStaggerDorsalPlant";
+import type { IStaggerDorsalSwing } from "../../internal/human-reaction/balance/IStaggerDorsalSwing";
+import { prepareStaggerDorsal } from "../../internal/human-reaction/balance/prepareStaggerDorsal";
 import { staggerBounds } from "./staggerBounds";
 import { staggerKnots } from "./staggerKnots";
-import { staggerLean } from "./staggerLean";
+import { staggerLean } from "../../internal/human-reaction/balance/staggerLean";
 import { staggerRecover } from "./staggerRecover";
 import { staggerSwingBow } from "./staggerSwingBow";
 

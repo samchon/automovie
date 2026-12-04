@@ -4,8 +4,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { StaggerPendulum } from "./StaggerPendulum";
-import type { staggerRecover } from "./staggerRecover";
+import { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
+import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * Prepare the readers of the pendulum's held-pressure spans at action-local

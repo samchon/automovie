@@ -11,9 +11,9 @@ import type {
 
 import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
 import { StaggerPendulum } from "./StaggerPendulum";
-import { prepareStaggerAdmission } from "./prepareStaggerAdmission";
-import { prepareStaggerCapture } from "./prepareStaggerCapture";
-import { prepareStaggerClose } from "./prepareStaggerClose";
+import { prepareStaggerAdmission } from "../../internal/human-reaction/balance/prepareStaggerAdmission";
+import { prepareStaggerCapture } from "../../internal/human-reaction/balance/prepareStaggerCapture";
+import { prepareStaggerClose } from "../../internal/human-reaction/balance/prepareStaggerClose";
 import { staggerBounds } from "./staggerBounds";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerStep } from "./staggerStep";

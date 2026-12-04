@@ -4,11 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { StaggerPendulum } from "./StaggerPendulum";
+import { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
 import { prepareStaggerCapture } from "./prepareStaggerCapture";
-import { staggerBounds } from "./staggerBounds";
-import { staggerPendulumEntry } from "./staggerPendulumEntry";
-import { staggerRecover } from "./staggerRecover";
+import { staggerBounds } from "../../../reaction/internal/staggerBounds";
+import { staggerPendulumEntry } from "../../../reaction/internal/staggerPendulumEntry";
+import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * The fastest push along a direction a body catches in `STEPS` recovery steps,

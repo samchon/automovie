@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
-import { walkReachWeight } from "../../compose/locomotion/walkReachWeight";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
-import type { StaggerFeet } from "./StaggerFeet";
-import { staggerKnots } from "./staggerKnots";
-import { staggerRecover } from "./staggerRecover";
+import { prepareHumanTrunkPosePivot } from "../../../compose/internal/prepareHumanTrunkPosePivot";
+import { walkReachWeight } from "../../../compose/locomotion/walkReachWeight";
+import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
+import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
+import type { StaggerFeet } from "../../../reaction/internal/StaggerFeet";
+import { staggerKnots } from "../../../reaction/internal/staggerKnots";
+import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * Prepare to write the recovery's feet, knee poles and trunk on the pose that

@@ -14,34 +14,34 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../body/internal/readHumanBone";
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import { readHumanBone } from "../../../body/internal/readHumanBone";
+import type { IWalkFootEnd } from "../../../compose/locomotion/IWalkFootEnd";
 import type {
   IWalkLegCapsulesCapsule,
-} from "../../compose/locomotion/IWalkLegCapsulesCapsule";
+} from "../../../compose/locomotion/IWalkLegCapsulesCapsule";
 import type {
   IWalkLegCapsulesPrepared,
-} from "../../compose/locomotion/IWalkLegCapsulesPrepared";
-import type { IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
-import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
-import { prepareWalkLegCapsules } from "../../compose/locomotion/prepareWalkLegCapsules";
-import { prepareWalkLegClearanceExcess } from "../../compose/locomotion/prepareWalkLegClearanceExcess";
-import { prepareWalkLegTrailing } from "../../compose/locomotion/prepareWalkLegTrailing";
-import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";
-import { walkReachPrepareSwing } from "../../compose/locomotion/walkReachPrepareSwing";
-import { humanFootHeading } from "../../posture/internal/humanFootHeading";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareFitHumanLegSwivel } from "../../posture/internal/prepareFitHumanLegSwivel";
-import { preparePlaceHumanLeg } from "../../posture/internal/preparePlaceHumanLeg";
-import { StrikingTarget } from "../../striking/internal/StrikingTarget";
+} from "../../../compose/locomotion/IWalkLegCapsulesPrepared";
+import type { IWalkReachGround } from "../../../compose/locomotion/IWalkReachGround";
+import { WALK_REACH_EXTENSION } from "../../../compose/locomotion/WALK_REACH_EXTENSION";
+import { prepareWalkLegCapsules } from "../../../compose/locomotion/prepareWalkLegCapsules";
+import { prepareWalkLegClearanceExcess } from "../../../compose/locomotion/prepareWalkLegClearanceExcess";
+import { prepareWalkLegTrailing } from "../../../compose/locomotion/prepareWalkLegTrailing";
+import { prepareWalkReachGround } from "../../../compose/locomotion/prepareWalkReachGround";
+import { prepareWalkReachPelvis } from "../../../compose/locomotion/prepareWalkReachPelvis";
+import { walkReachPrepareSwing } from "../../../compose/locomotion/walkReachPrepareSwing";
+import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
+import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { prepareFitHumanLegSwivel } from "../../../posture/internal/prepareFitHumanLegSwivel";
+import { preparePlaceHumanLeg } from "../../../posture/internal/preparePlaceHumanLeg";
+import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
-import { staggerBounds } from "./staggerBounds";
-import { staggerKnots } from "./staggerKnots";
+import { staggerBounds } from "../../../reaction/internal/staggerBounds";
+import { staggerKnots } from "../../../reaction/internal/staggerKnots";
 import { staggerLean } from "./staggerLean";
-import { staggerRecover } from "./staggerRecover";
+import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * Prepare whether a stagger's legs hold its recovery at the given instants

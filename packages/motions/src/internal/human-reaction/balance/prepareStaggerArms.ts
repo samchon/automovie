@@ -8,13 +8,13 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
 import {
   prepareHumanArmJointCarry,
-} from "../../compose/internal/prepareHumanArmJointCarry";
-import { staggerBounds } from "./staggerBounds";
-import { staggerRecover } from "./staggerRecover";
+} from "../../../compose/internal/prepareHumanArmJointCarry";
+import { staggerBounds } from "../../../reaction/internal/staggerBounds";
+import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,

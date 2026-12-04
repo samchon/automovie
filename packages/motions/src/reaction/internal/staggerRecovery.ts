@@ -14,7 +14,7 @@ import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFrame
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { ReactionSource } from "./ReactionSource";
 import { staggerBounds } from "./staggerBounds";
-import { staggerLimit } from "./staggerLimit";
+import { staggerLimit } from "../../internal/human-reaction/balance/staggerLimit";
 import { staggerPendulumEntry } from "./staggerPendulumEntry";
 import { staggerRecover } from "./staggerRecover";
 

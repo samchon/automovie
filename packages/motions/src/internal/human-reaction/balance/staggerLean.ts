@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanTimingSeconds } from "../../compose/internal/humanTimingSeconds";
-import { WALK_REACH_EXTENSION } from "../../compose/locomotion/WALK_REACH_EXTENSION";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { staggerBounds } from "./staggerBounds";
+import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
+import { WALK_REACH_EXTENSION } from "../../../compose/locomotion/WALK_REACH_EXTENSION";
+import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { staggerBounds } from "../../../reaction/internal/staggerBounds";
 
 /*
  * A stagger's trunk and the root that carries it, as prepared curves of the
