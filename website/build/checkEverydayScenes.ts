@@ -1,5 +1,11 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics } from "@automovie/engine";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import type {
+  IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
@@ -42,8 +48,9 @@ const BODIES: readonly number[] = [0, 2];
  *
  * Scenarios:
  *
- * 1. The office's visible rocker reaches its native limit. Its lamp follows the
- *    same take's press cue at the endpoint and when rewinding.
+ * 1. Dee's fist rests on her chin while her palm supports the other elbow
+ *    after she rises. The office's rocker reaches its native limit and its
+ *    lamp follows the press cue at the endpoint and when rewinding.
  * 2. On both published body combinations Dee's stagger is caught and her rise ends
  *    on both feet planted on the floor.
  * 3. Eve's palm holds her hip between the rise and the wipe.
@@ -104,6 +111,7 @@ function checkFall(played: checkSceneTakes.IPlayed): void {
  * track.
  */
 function checkOffice(played: checkSceneTakes.IPlayed): void {
+  checkThinkingHold(played.performance);
   const office: IScene = played.scene;
   const composition: IPlaygroundComposition = played.composition;
   const take: ITake = played.baked;
@@ -157,6 +165,50 @@ function checkOffice(played: checkSceneTakes.IPlayed): void {
   assert.equal(bulb.intensity, light.intensity);
   seekLight(0);
   assert.equal(bulb.intensity, 0);
+}
+
+/** Dee keeps both sites in contact throughout the standing thinking hold. */
+function checkThinkingHold(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+): void {
+  const dee = performance.segments("dee");
+  const thinking = named(dee, "thinking");
+  const placed = cue(thinking, "placed");
+  assert(named(dee, "rise").end <= thinking.entryTime, "Dee rises before thinking");
+  assert(thinking.entryTime < placed && placed < thinking.end, "Dee reaches before holding");
+  assert(Math.abs(thinking.end - placed - 1.5) < 1e-9, "Dee holds for the authored 1.5 seconds");
+
+  const { sockets, regions } = thinking.context.body.surfaces;
+  const pairs = [
+    { name: "fist on chin", hand: locate(sockets.fistRight), support: locate(regions.chin) },
+    { name: "palm under elbow", hand: locate(sockets.palmLeft), support: locate(regions.elbowRight) },
+  ];
+  const bonesAt = performance.bones("dee");
+  const times = new Set([placed, thinking.end]);
+  for (let frame = Math.ceil(placed * SCENE_FPS); frame < thinking.end * SCENE_FPS; ++frame)
+    times.add(frame / SCENE_FPS);
+  const ordered = [...times].sort((a, b) => a - b);
+  const forward = ordered.map(observe);
+  for (let index = ordered.length - 1; index >= 0; --index)
+    assert.deepEqual(observe(ordered[index]!), forward[index], "thinking contacts survive reverse seek");
+  assert.deepEqual(observe(placed), forward[0], "thinking contacts replay at placement");
+
+  function observe(time: number) {
+    const bones = bonesAt(time);
+    return pairs.map(({ name, hand, support }) => {
+      const from = hand(bones);
+      const to = support(bones);
+      const gap = AutoMovieEngineVector3.distance(from, to);
+      assert(gap <= AutoMovieEngineFilmTolerance.SITE, `${name} misses by ${gap} m at ${time} s`);
+      return [from, to];
+    });
+  }
+
+  function locate(surface: IAutoMovieHumanoidSurfaces.IFrame) {
+    const place = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface);
+    const index = AutoMovieEngineBoneIndex[surface.bone];
+    return (bones: IAutoMovieResolvedBones) => place(bones[index]!);
+  }
 }
 
 /** Dee is caught by her recovery steps and stands again on both soles. */
