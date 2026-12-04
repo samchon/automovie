@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../../test/src/support/unit";
+import { AutoMovieEngineResolve } from "../../../index";
 import { profileSemanticKeys } from "./profileSemanticKeys";
 
 test("collects the first local reference in each profile field and owns its keys", () => {
@@ -69,7 +70,7 @@ test("collects the first local reference in each profile field and owns its keys
   const keys = profileSemanticKeys(profile);
   assert.deepEqual(keys, expected);
   keys.reverse();
-  assert.deepEqual(profileSemanticKeys(profile), expected);
+  assert.deepEqual(AutoMovieEngineResolve.profileSemanticKeys(profile), expected);
 });
 
 test("ignores both missing poles and poles without a node", () => {
