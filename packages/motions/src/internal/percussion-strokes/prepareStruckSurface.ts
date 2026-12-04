@@ -4,14 +4,11 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 
-/*
- * The struck surface a held stick strikes (a cymbal's `edge`, a drum's `head`):
- * the named `surface` contact of a fixed, still, unarticulated prop whose
- * contact faces straight up at the action's start, within rounding.
- * Parameter read: The struck prop's reader.
- * Parameter id: The surface's contact id.
- * Returns: A reader of the surface, or of none when the prop does not admit a
- * stroke, at the action's start, film seconds.
+/**
+ * Read the fixed, upright strike surface at a film second.
+ *
+ * The prop must be still and unarticulated. The surface normal must face
+ * upward within 1e-9 at the requested second.
  */
 export function prepareStruckSurface(
   read: IAutoMovieMotionHumanPropReader,

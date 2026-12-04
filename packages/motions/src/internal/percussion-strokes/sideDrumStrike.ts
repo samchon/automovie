@@ -6,7 +6,7 @@ import type {
 
 import { stickStrike } from "./stickStrike";
 
-/*
+/**
  * One full stroke of a held drumstick on the fixed batter head of a side drum
  * (`stickStrike`): raised, thrown down onto the head and rebounding to the
  * height it was thrown from, as the full stroke is taught (Vic Firth, Drumset

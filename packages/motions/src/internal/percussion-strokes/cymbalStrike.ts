@@ -6,7 +6,7 @@ import type {
 
 import { stickStrike } from "./stickStrike";
 
-/*
+/**
  * One full stroke of a held drumstick on the near edge of a mounted cymbal
  * (`stickStrike`): raised, thrown down onto the edge and rebounding. The RITMO
  * cymbal recordings document struck cymbals as a playing condition of their

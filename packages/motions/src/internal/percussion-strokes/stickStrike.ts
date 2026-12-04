@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -17,36 +16,19 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHeldPercussionStroke } from "./IHeldPercussionStroke";
+import { createPercussionStrokeHeight } from "./createPercussionStrokeHeight";
 import { prepareStruckSurface } from "./prepareStruckSurface";
 
-/*
- * One full stroke of a held stick on a fixed, upward-facing surface (a drum's
- * head, a cymbal's edge), as the full stroke is taught (Vic Firth, Drumset
- * Lessons 1-2): the stick's face is raised to the stroke's height above the
- * surface, thrown down onto it, and rebounds to the same height, where it was
- * thrown from; the arm then returns to rest. The face is the held effector of
- * one arm (`AutoMovieMotionHumanReach.arm`), whose trajectory runs through the
- * raised point, the surface and the raised point again as one trajectory, so the
- * face reverses at the surface without stopping before it; the stick stays in
- * the hand (`AutoMovieMotionHumanCustody.carry`) and is the act's tool, its
- * face the working point (`AutoMovieMotionHumanCustody.tool`). The raise, the
- * throw, the rebound and the return are free-space movements timed over the
- * face's travel at the performer's skill; the stroke's height scatters from
- * stroke to stroke as a struck tool's amplitude does (Bril et al. 2010), read
- * through `AutoMovieMotionHumanVariation.quantity`.
+/**
+ * Time a raised stroke, impact and rebound against a fixed upward surface.
  *
- * Events: `ready` with the face raised, `contact1` as it meets the surface,
- * `recover` as the arm starts back; `contact1` is decisive.
- *
- * Refusals: `parameter` on `stick` or the surface's axis for an empty subject;
- * `affordance` on the surface's axis for a surface that is not fixed, still
- * and facing straight up; `affordance` on `prop` when the hand does not hold
- * the stick (`AutoMovieMotionHumanCustody.carry`); `affordance` on `point` for
- * a stick without `grip` and `face` sites (`AutoMovieMotionHumanCustody.tool`).
+ * Vic Firth's Drumset Lessons 1-2 supplies the full stroke. Bril et al. (2010)
+ * supplies the direction of the skill-dependent amplitude scatter.
  */
 export function stickStrike(
   context: IAutoMovieMotionHumanActionContext,
-  props: stickStrike.IProps,
+  props: IHeldPercussionStroke,
 ): IAutoMovieMotionHumanPrepared {
   const { hand, stick, struck } = props;
   if (stick.length === 0)
@@ -175,40 +157,6 @@ export function stickStrike(
     decisive: "contact1",
   });
 }
-export namespace stickStrike {
-  /** What one stroke strikes, with what. */
-  export interface IProps {
-    /** The hand that already grips the stick. */
-    hand: AutoMovieHumanSide;
-    /** The held stick's subject, declaring `grip` and `face` sites. */
-    stick: string;
-    /** The struck prop. */
-    struck: IStruck;
-  }
 
-  /** The fixed prop a stroke strikes and its upward-facing surface. */
-  export interface IStruck {
-    /** The prop's subject. */
-    subject: string;
-    /** Its surface contact's id (`head`, `edge`). */
-    site: string;
-    /** The parameter naming the prop, for refusals (`drum`, `cymbal`). */
-    axis: string;
-  }
-}
-
-/*
- * The face's height above the surface at the top of a full stroke, metres,
- * scattered stroke to stroke as a struck tool's amplitude is.
- */
-const HEIGHT: IAutoMovieMotionHumanVariation.IRange = {
-  key: "stickStrike.height",
-  novice: 0.25,
-  elite: 0.25,
-  unit: "m",
-  source: {
-    type: "provisional",
-    missing: "a measured stick-tip height of a snare full stroke",
-  },
-  scatter: [0.12, 0.03],
-};
+const HEIGHT: ReturnType<typeof createPercussionStrokeHeight> =
+  createPercussionStrokeHeight();

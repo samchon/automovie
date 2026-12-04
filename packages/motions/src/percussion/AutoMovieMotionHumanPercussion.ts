@@ -3,15 +3,9 @@ import type {
   IAutoMovieMotionHumanCymbalStrike,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSideDrumStrike,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanInstrumentStroke,
-} from "../authoring";
+import { prepareHumanCymbalStrike } from "../internal/percussion-strokes/prepareHumanCymbalStrike";
+import { prepareHumanSideDrumStrike } from "../internal/percussion-strokes/prepareHumanSideDrumStrike";
 
 /** Single strokes on staged percussion instruments. */
 export namespace AutoMovieMotionHumanPercussion {
@@ -35,32 +29,7 @@ export namespace AutoMovieMotionHumanPercussion {
   export function cymbalStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCymbalStrike>,
   ): IAutoMovieMotionHumanPrepared {
-    const { cymbal, hand, stick }: IAutoMovieMotionHumanCymbalStrike =
-      context.params;
-    const { phases, arm }: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan =
-      AutoMovieMotionHumanInstrumentStroke.stickStroke(context, {
-        hand,
-        stick,
-        prop: cymbal,
-        site: "edge",
-        axis: "cymbal",
-        height: HEIGHT,
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        arm,
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: stick,
-          sides: [hand],
-          start: "start",
-          end: "end",
-        }),
-      ],
-      decisive: "contact1",
-    });
+    return prepareHumanCymbalStrike(context);
   }
 
   /**
@@ -83,45 +52,6 @@ export namespace AutoMovieMotionHumanPercussion {
   export function sideDrumStrike(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSideDrumStrike>,
   ): IAutoMovieMotionHumanPrepared {
-    const { drum, hand, stick }: IAutoMovieMotionHumanSideDrumStrike =
-      context.params;
-    const { phases, arm }: AutoMovieMotionHumanInstrumentStroke.IStickStrokePlan =
-      AutoMovieMotionHumanInstrumentStroke.stickStroke(context, {
-        hand,
-        stick,
-        prop: drum,
-        site: "head",
-        axis: "drum",
-        height: HEIGHT,
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        arm,
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: stick,
-          sides: [hand],
-          start: "start",
-          end: "end",
-        }),
-      ],
-      decisive: "contact1",
-    });
+    return prepareHumanSideDrumStrike(context);
   }
 }
-
-/** The provisional face height and skill-dependent amplitude scatter. */
-const HEIGHT: IAutoMovieMotionHumanVariation.IRange = {
-  key: "stickStrike.height",
-  novice: 0.25,
-  elite: 0.25,
-  unit: "m",
-  source: {
-    type: "provisional",
-    missing: "a measured stick-tip height of a snare full stroke",
-  },
-  // Bril et al. (2010) motivates the decline in scatter with tool-use skill.
-  scatter: [0.12, 0.03],
-};
