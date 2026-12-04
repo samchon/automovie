@@ -1,8 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMesh } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_triangle_indices_of as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_triangle_indices_of.test";
 
 /**
  * `triangleIndicesOf(mesh, label)` returns a mesh's triangle index run (its own
@@ -21,57 +17,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Three XYZ triples define one implicit triangle [0,1,2]. The supplied explicit buffer retains identity. Index 3 is outside a three-vertex mesh.
  */
 export function test_engine_geometry_triangle_indices_of(): void {
-  const mesh: IAutoMovieMesh = {
-    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-    indices: null,
-    normals: null,
-    uvs: null,
-    skin: null,
-  };
-
-  // 1.
-  TestValidator.equals(
-    "implicit",
-    AutoMovieEngineGeometry.triangleIndicesOf(mesh, "probe"),
-    [0, 1, 2],
-  );
-
-  // 2.
-  const indices: number[] = [2, 1, 0];
-  TestValidator.predicate(
-    "own array",
-    AutoMovieEngineGeometry.triangleIndicesOf({ ...mesh, indices }, "probe") ===
-      indices,
-  );
-
-  // 3.
-  for (const [label, bad, message] of [
-    [
-      "coordinates",
-      { ...mesh, positions: [0, 0, 0, 1] },
-      "probe needs positions in whole xyz triples",
-    ],
-    [
-      "two indices",
-      { ...mesh, indices: [0, 1] },
-      "probe needs triangle indices in threes",
-    ],
-    [
-      "index 3",
-      { ...mesh, indices: [0, 1, 3] },
-      "probe indexes a vertex the mesh does not carry",
-    ],
-    [
-      "index -1",
-      { ...mesh, indices: [0, 1, -1] },
-      "probe indexes a vertex the mesh does not carry",
-    ],
-  ] satisfies [string, IAutoMovieMesh, string][])
-    TestValidator.predicate(
-      label,
-      throwsError(
-        (): unknown => AutoMovieEngineGeometry.triangleIndicesOf(bad, "probe"),
-        message,
-      ),
-    );
+  verify();
 }

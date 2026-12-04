@@ -1,6 +1,4 @@
-import { AutoMovieEngineStationHermite } from "@automovie/engine";
-import type { IAutoMovieStationHermite } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_station_hermite as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_station_hermite.test";
 
 /**
  * `AutoMovieEngineStationHermite.weights(u, H, order, quintic)` are the Hermite
@@ -23,64 +21,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The written cubic and quintic give closed derivatives at s = 1.6. A cubic basis depends only on endpoint positions and slopes, so its curvature weights are zero.
  */
 export function test_engine_geometry_station_hermite(): void {
-  function end(
-    f: (s: number) => number[],
-    s: number,
-  ): IAutoMovieStationHermite.IEnd {
-    const [v, d, dd] = f(s);
-    return { value: [v!], slope: [d!], curvature: [dd!] };
-  }
-  function q(s: number): number[] {
-    return [
-      s ** 5 - 2 * s ** 3 + s,
-      5 * s ** 4 - 6 * s ** 2 + 1,
-      20 * s ** 3 - 12 * s,
-    ];
-  }
-  function c(s: number): number[] {
-    return [s ** 3 - s, 3 * s ** 2 - 1, 6 * s];
-  }
-
-  // 1.
-  TestValidator.equals(
-    "start",
-    AutoMovieEngineStationHermite.weights(0, 2, 0, true),
-    [1, 0, 0, 0, 0, 0],
-  );
-  TestValidator.equals(
-    "finish",
-    AutoMovieEngineStationHermite.weights(1, 2, 0, true),
-    [0, 0, 0, 0, 0, 1],
-  );
-  TestValidator.equals(
-    "slope",
-    AutoMovieEngineStationHermite.weights(0, 2, 1, false),
-    [0, 1, 0, 0, 0, 0],
-  );
-  const cubic: number[] = AutoMovieEngineStationHermite.weights(
-    0.3,
-    2,
-    0,
-    false,
-  );
-  TestValidator.equals("no curvature", [cubic[2], cubic[3]], [0, 0]);
-
-  // 2. and 3.
-  for (const [label, f, quintic] of [
-    ["quintic", q, true],
-    ["cubic", c, false],
-  ] satisfies [string, (s: number) => number[], boolean][]) {
-    const want: number[] = f(1.6);
-    for (const order of [0, 1, 2] satisfies (0 | 1 | 2)[]) {
-      const got: number = AutoMovieEngineStationHermite.combine(
-        end(f, 1),
-        end(f, 3),
-        AutoMovieEngineStationHermite.weights(0.3, 2, order, quintic),
-      )[0]!;
-      TestValidator.predicate(
-        `${label} ${order}`,
-        Math.abs(got - want[order]!) <= 1e-12,
-      );
-    }
-  }
+  verify();
 }

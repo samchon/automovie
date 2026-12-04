@@ -1,11 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieResolvedPhysicalVertices,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { createPhysicalMesh } from "../../internal/createPhysicalMesh";
+import { test_engine_geometry_physical_vertices as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_physical_vertices.test";
 
 /**
  * `resolveMeshPhysicalVertices` maps mesh vertices to physical
@@ -32,55 +25,5 @@ import { createPhysicalMesh } from "../../internal/createPhysicalMesh";
  * @evidence contracts/development/testing.md#independent-expectations Signed zero lies in one grid cell. Explicit source equality defines the authored alias, while unrelated domain/source tuples and the separate null cohort remain distinct.
  */
 export function test_engine_geometry_physical_vertices(): void {
-  const positions: number[] = [0, 0, 0, -0, 0, 0, 0, 0, 0, 1, 0, 0];
-  const legacy: IAutoMovieMesh = createPhysicalMesh(positions, [0, 1, 3]);
-  TestValidator.equals(
-    "legacy grid",
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(legacy),
-    {
-      labels: ["0,0,0", "1000000000,0,0"],
-      vertices: [0, 0, 0, 1],
-    },
-  );
-  const mesh: IAutoMovieMesh = createPhysicalMesh(
-    positions,
-    [0, 1, 3],
-    [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 7, 7],
-  );
-  mesh.physicalVertices!.sources[3]!.domain = "another-instance";
-  const first: IAutoMovieResolvedPhysicalVertices =
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
-  TestValidator.equals("alias and contact", first.vertices, [0, 0, 1, 2]);
-  first.vertices.fill(42);
-  TestValidator.equals(
-    "owned output",
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh).vertices,
-    [0, 0, 1, 2],
-  );
-  mesh.physicalVertices!.vertices = [0, null, null, null];
-  TestValidator.equals(
-    "null cohort",
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh).vertices,
-    [0, 1, 1, 2],
-  );
-  const pairs: IAutoMovieMesh = createPhysicalMesh(
-    [0, 0, 0, 0, 0, 0],
-    [],
-    [23, 3],
-  );
-  pairs.physicalVertices!.sources[0]!.domain = "instance/1";
-  pairs.physicalVertices!.sources[1]!.domain = "instance/12";
-  TestValidator.equals(
-    "pair boundaries",
-    AutoMovieEngineMath.resolveMeshPhysicalVertices(pairs).vertices,
-    [0, 1],
-  );
-  TestValidator.equals(
-    "empty",
-    AutoMovieEngineMath.resolveMeshPhysicalVertices({
-      positions: [],
-      physicalVertices: { sources: [], vertices: [] },
-    }),
-    { labels: [], vertices: [] },
-  );
+  verify();
 }

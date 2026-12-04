@@ -1,8 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieSpatialQueryEntry } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_spatial_query_candidates as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_spatial_query_candidates.test";
 
 /**
  * `collectSpatialQueryCandidates(tree, subject, cell, population)` returns the
@@ -27,69 +23,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The written intervals meet at x = 1 and share cell 2 with the next cube only in shared-cell mode. Ties use ordinal, and infinite width maps all positions to cell zero.
  */
 export function test_engine_geometry_spatial_query_candidates(): void {
-  function cube(ordinal: number, x: number): IAutoMovieSpatialQueryEntry {
-    return {
-      ordinal,
-      low: [x, 0, 0],
-      high: [x + 1, 1, 1],
-      centre: [x + 0.5, 0.5, 0.5],
-    };
-  }
-  const entries: IAutoMovieSpatialQueryEntry[] = [
-    cube(3, 0),
-    cube(0, 1.5),
-    cube(1, 2.2),
-    cube(2, 5),
-  ];
-  const tree = AutoMovieEngineGeometry.buildMeshQueryHierarchy([...entries]);
-  const subject: IAutoMovieSpatialQueryEntry = cube(-1, 1);
-  function ordinals(
-    population: "overlap" | "shared-cell",
-    cell: number,
-  ): number[] {
-    return AutoMovieEngineGeometry.collectSpatialQueryCandidates(
-      tree,
-      subject,
-      cell,
-      population,
-    ).map((e: IAutoMovieSpatialQueryEntry): number => e.ordinal);
-  }
-
-  // 1.
-  TestValidator.equals("overlap", ordinals("overlap", 1), [0, 3]);
-  TestValidator.predicate(
-    "by reference",
-    AutoMovieEngineGeometry.collectSpatialQueryCandidates(
-      tree,
-      subject,
-      1,
-      "overlap",
-    )[0] === entries[1],
-  );
-
-  // 2.
-  TestValidator.equals("shared cell", ordinals("shared-cell", 1), [0, 3, 1]);
-
-  // 3.
-  TestValidator.equals(
-    "infinite cell",
-    ordinals("shared-cell", Infinity),
-    [0, 1, 2, 3],
-  );
-
-  // 4.
-  for (const cell of [0, -1])
-    TestValidator.predicate(
-      `cell ${cell}`,
-      throwsError(
-        (): unknown =>
-          AutoMovieEngineGeometry.collectSpatialQueryCandidates(
-            tree,
-            subject,
-            cell,
-            "overlap",
-          ),
-        "positive cell width",
-      ),
-    );
+  verify();
 }

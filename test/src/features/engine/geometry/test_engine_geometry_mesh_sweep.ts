@@ -1,16 +1,4 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineSweep,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieProfilePoint,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { PROCEDURAL_TEST_SQUARE as square } from "../../internal/PROCEDURAL_TEST_SQUARE";
-import { throwsError } from "../../internal/predicates";
+import { test_engine_geometry_mesh_sweep as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_mesh_sweep.test";
 
 /**
  * `meshSweep` sweeps one constant polygon section along a path, one smooth ring
@@ -32,70 +20,5 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A 2 by 2 square on a straight 2 m path encloses a prism of volume 8. A one-point or zero-length path has no valid sweep segment.
  */
 export function test_engine_geometry_mesh_sweep(): void {
-  function sweep(
-    profile: readonly IAutoMovieProfilePoint[],
-    path: IAutoMovieVector3[],
-    normal: IAutoMovieVector3,
-  ): IAutoMovieMesh {
-    return AutoMovieEngineSweep.meshSweep({
-      sweep: {
-        spine: { points: path, normal },
-        stations: [
-          { at: 0, section: { type: "polygon", points: [...profile] } },
-        ],
-        correspondence: "parameter",
-      },
-      shading: "smooth",
-    });
-  }
-  const small: IAutoMovieProfilePoint[] = square.map(
-    (p: IAutoMovieProfilePoint): IAutoMovieProfilePoint => ({
-      x: p.x * 0.1,
-      y: p.y * 0.1,
-    }),
-  );
-  const bend: IAutoMovieVector3[] = [
-    { x: 0, y: 0, z: 0 },
-    { x: 2, y: 0, z: 0 },
-    { x: 2, y: 2, z: 0 },
-  ];
-  const up: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-  // 1.
-  const bent: IAutoMovieMesh = sweep(small, bend, up);
-  TestValidator.predicate("bent meshes", bent.indices!.length > 0);
-  const vertical: IAutoMovieMesh = sweep(
-    square,
-    [
-      { x: 0, y: 0, z: 0 },
-      { x: 0, y: 2, z: 0 },
-    ],
-    { x: 1, y: 0, z: 0 },
-  );
-  TestValidator.predicate(
-    "vertical volume",
-    Math.abs(
-      AutoMovieEngineGeometry.inspectMeshTopology(vertical).volume - 8,
-    ) <= 1e-12,
-  );
-
-  // 2.
-  TestValidator.equals("deterministic", sweep(small, bend, up), bent);
-
-  // 3.
-  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  TestValidator.predicate(
-    "one point",
-    throwsError(
-      (): unknown => sweep(square, [origin], up),
-      "sweep spine needs at least two points",
-    ),
-  );
-  TestValidator.predicate(
-    "coincident",
-    throwsError(
-      (): unknown => sweep(square, [origin, { ...origin }], up),
-      "sweep spine points 0 and 1 coincide",
-    ),
-  );
+  verify();
 }

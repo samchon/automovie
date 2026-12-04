@@ -1,11 +1,4 @@
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
+import { test_engine_geometry_split_compose_shared_seam as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_compose_shared_seam.test";
 
 /**
  * One seam of a composed split is shared by its two bands at every clock.
@@ -30,56 +23,5 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations A single shared seam traces identical points from both bands and reverses the derivative under opposite traversal. The non-composed fixture supplies a distinct independent interpolation.
  */
 export function test_engine_geometry_split_compose_shared_seam(): void {
-  const n: number = C.COLUMNS;
-  function apart(r: IAutoMovieConstructionRealization.IRealization): {
-    point: number;
-    tangent: number;
-  } {
-    const outer: IAutoMovieSolidSurface = ConstructionRead.surface(
-      r,
-      "band.f.0",
-    );
-    const inner: IAutoMovieSolidSurface = ConstructionRead.surface(
-      r,
-      "band.f.1",
-    );
-    const out = { point: 0, tangent: 0 };
-    for (let i: number = 0; i < n / 4; ++i) {
-      const share: number = (i + 0.5) / (n / 4);
-      const p: IAutoMovieSolidSurface.IJet = outer.jet(
-        0,
-        (C.TURN * (n - (n / 4) * share)) / n,
-      );
-      const q: IAutoMovieSolidSurface.IJet = inner.jet(
-        0,
-        (C.TURN * (n / 4 + (n / 4) * share)) / n,
-      );
-      out.point = Math.max(
-        out.point,
-        Math.hypot(p.p[0] - q.p[0], p.p[1] - q.p[1], p.p[2] - q.p[2]),
-      );
-      out.tangent = Math.max(
-        out.tangent,
-        Math.hypot(p.v[0] + q.v[0], p.v[1] + q.v[1], p.v[2] + q.v[2]) /
-          Math.hypot(q.v[0], q.v[1], q.v[2]),
-      );
-    }
-    return out;
-  }
-  const shared = apart(C.realize(C.split({ lean: C.LEAN })));
-  TestValidator.predicate("shared seam points", shared.point <= 1e-9);
-  TestValidator.predicate("shared seam tangents", shared.tangent <= 1e-9);
-  const authored: IAutoMovieConstructionRealization.IRealization = C.realize(
-    C.split({
-      lean: C.LEAN,
-      compose: null,
-      host: C.roomy(),
-      profile: { knots: [{ alongM: 0.012, depthM: 0.006 }], corner: 0.3 },
-    }),
-  );
-  TestValidator.equals("authored diagnostics", authored.diagnostics.length, 0);
-  TestValidator.predicate(
-    "authored seam bands disagree",
-    apart(authored).point > 1e-7,
-  );
+  verify();
 }

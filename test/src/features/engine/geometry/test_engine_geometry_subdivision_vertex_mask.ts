@@ -1,5 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_subdivision_vertex_mask as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_subdivision_vertex_mask.test";
 
 /**
  * `subdivisionVertexMask(sharpness, faceCount)` is the Catmull-Clark vertex
@@ -23,58 +22,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Valence four gives 1/2 and 1/16 smooth weights. A crease assigns 3/4 and two eighths. Averaging the specified smooth and crease masks at 0.5 gives the blended values.
  */
 export function test_engine_geometry_subdivision_vertex_mask(): void {
-  const s: number = 1 / 16;
-
-  // 1.
-  for (const [label, sharpness] of [
-    ["smooth", [0, 0, 0, 0]],
-    ["dart", [3, 0, 0, 0]],
-  ] satisfies [string, number[]][])
-    TestValidator.equals(label, AutoMovieEngineGeometry.subdivisionVertexMask(sharpness, 4), {
-      vertex: 0.5,
-      edges: [s, s, s, s],
-      faces: [s, s, s, s],
-    });
-
-  // 2.
-  TestValidator.equals(
-    "crease",
-    AutoMovieEngineGeometry.subdivisionVertexMask([2, 0, 2, 0], 4),
-    {
-      vertex: 0.75,
-      edges: [0.125, 0, 0.125, 0],
-      faces: [0, 0, 0, 0],
-    },
-  );
-  TestValidator.equals(
-    "boundary",
-    AutoMovieEngineGeometry.subdivisionVertexMask([10, 0, 10], 2),
-    {
-      vertex: 0.75,
-      edges: [0.125, 0, 0.125],
-      faces: [0, 0],
-    },
-  );
-
-  // 3.
-  TestValidator.equals(
-    "corner",
-    AutoMovieEngineGeometry.subdivisionVertexMask([10, 10, 10], 2),
-    {
-      vertex: 1,
-      edges: [0, 0, 0],
-      faces: [0, 0],
-    },
-  );
-
-  // 4.
-  TestValidator.equals(
-    "blend",
-    AutoMovieEngineGeometry.subdivisionVertexMask([0.5, 0, 0.5, 0], 4),
-    {
-      vertex: 0.625,
-      edges: [0.09375, 0.03125, 0.09375, 0.03125],
-      faces: [0.03125, 0.03125, 0.03125, 0.03125],
-    },
-  );
+  verify();
 }

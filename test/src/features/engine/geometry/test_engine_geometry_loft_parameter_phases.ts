@@ -1,5 +1,4 @@
-import { AutoMovieEngineLoftParameter } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_loft_parameter_phases as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_loft_parameter_phases.test";
 
 /**
  * `AutoMovieEngineLoftParameter.phases(rule, polygon)` gives a cyclic polygon's
@@ -21,40 +20,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations A symmetric diamond's corners occupy quarter turns. The perturbation is below the stated periodic tolerance and exercises closure from both sides.
  */
 export function test_engine_geometry_loft_parameter_phases(): void {
-  for (const rule of ["arclength", "sagittal", "polar"] satisfies ("arclength" | "sagittal" | "polar")[])
-    for (const scale of [0.001, 1, 1000])
-      for (const sign of [-1, 0, 1])
-        for (let start: number = 0; start < 4; ++start) {
-          const base: [number, number][] = [
-            [scale, (sign * scale * Number.EPSILON) / 16],
-            [0, scale],
-            [-scale, 0],
-            [0, -scale],
-          ];
-          const polygon: [number, number][] = [0, 1, 2, 3].map(
-            (i: number): [number, number] => [...base[(i + start) % 4]!],
-          );
-          const before: string = JSON.stringify(polygon);
-          const phases: number[] = AutoMovieEngineLoftParameter.phases(
-            rule,
-            polygon,
-          );
-          const label: string = `${rule}/${scale}/${sign}/${start}`;
-          TestValidator.equals(`${label} count`, phases.length, 4);
-          TestValidator.predicate(
-            `${label} quarter turns`,
-            phases.every((phase: number, i: number): boolean => {
-              const expected: number = (((i + start) % 4) * Math.PI) / 2;
-              return (
-                Math.abs(Math.atan2(Math.sin(phase - expected), Math.cos(phase - expected))) <=
-                1e-12
-              );
-            }),
-          );
-          TestValidator.equals(
-            `${label} source kept`,
-            JSON.stringify(polygon),
-            before,
-          );
-        }
+  verify();
 }

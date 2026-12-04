@@ -1,11 +1,4 @@
-import {
-  AutoMovieEngineLoftChain,
-  AutoMovieEngineSplineCurve,
-} from "@automovie/engine";
-import type { IAutoMovieLoftChain } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_loft_chain_reads as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_loft_chain_reads.test";
 
 /**
  * `AutoMovieEngineLoftChain` reads a chain of section layers along its
@@ -34,88 +27,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The given endpoint slopes make the Hermite interpolant linear. At 2.5 mm it is one quarter of the change, so the centre and section frame are known independently.
  */
 export function test_engine_geometry_loft_chain_reads(): void {
-  const a: number[] = [3, 1, -1, 1, 3, 5, 3, 1];
-  const b: number[] = [4, 2, 0, 2, 3, 5, 3, 1];
-  const slopes: number[] = a.map(
-    (v: number, i: number): number => (b[i]! - v) / 10,
-  );
-  const chain: IAutoMovieLoftChain = {
-    name: "column",
-    basis: "spline",
-    order: 4,
-    rule: "polar",
-    samples: 4,
-    layers: [
-      { y: 0, coefficients: a, slopes },
-      { y: 10, coefficients: b, slopes },
-    ],
-  };
-  function near(
-    x: readonly number[],
-    y: readonly number[],
-    e: number = 1e-12,
-  ): boolean {
-    return x.every((v: number, i: number): boolean => Math.abs(v - y[i]!) <= e);
-  }
-
-  // 1.
-  TestValidator.predicate(
-    "coefficients",
-    near(
-      AutoMovieEngineLoftChain.coefficients(chain, 2.5),
-      a.map((v: number, i: number): number => v + 0.25 * (b[i]! - v)),
-    ),
-  );
-  TestValidator.predicate(
-    "derivative",
-    near(AutoMovieEngineLoftChain.derivative(chain, 2.5), slopes),
-  );
-  TestValidator.equals(
-    "bracket",
-    [
-      AutoMovieEngineLoftChain.bracket(chain, 2.5),
-      AutoMovieEngineLoftChain.bracket(chain, 10),
-    ],
-    [
-      [0, 1],
-      [0, 1],
-    ],
-  );
-  TestValidator.predicate(
-    "outside",
-    throwsError((): unknown =>
-      AutoMovieEngineLoftChain.coefficients(chain, 11),
-    ),
-  );
-
-  // 2.
-  TestValidator.equals("frame", AutoMovieEngineLoftChain.frame(chain, 2.5), {
-    origin: [0, 2.5, 0],
-    u: [1, 0, 0],
-    v: [0, 0, 1],
-  });
-  TestValidator.predicate(
-    "axis",
-    near(AutoMovieEngineLoftChain.axis(chain, 2.5), [1.25, 2.5, 3]),
-  );
-
-  // 3.
-  TestValidator.predicate(
-    "local",
-    near(AutoMovieEngineLoftChain.local(chain, 2.5, [[4, 2.5, 3]])[0]!, [4, 3]),
-  );
-  TestValidator.predicate(
-    "ring",
-    AutoMovieEngineLoftChain.ring(chain, 2.5, [0, Math.PI]).every(
-      (p) => Math.abs(p[1] - 2.5) <= 1e-12,
-    ),
-  );
-  TestValidator.equals("lift", AutoMovieEngineLoftChain.lift(chain, 2.5), null);
-
-  // 4.
-  TestValidator.equals(
-    "section",
-    AutoMovieEngineLoftChain.section(chain, a, 0.7),
-    AutoMovieEngineSplineCurve.evaluate(a, 4, 0.7),
-  );
+  verify();
 }

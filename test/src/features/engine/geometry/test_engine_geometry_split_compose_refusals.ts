@@ -1,8 +1,4 @@
-import type { IAutoMovieConstructionRealization } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
+import { test_engine_geometry_split_compose_refusals as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_compose_refusals.test";
 
 /**
  * A composed split refuses a premise it cannot meet with one named diagnostic
@@ -28,36 +24,5 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations The separated children cannot intersect at radius 9, nonleaning parallel skins cannot enter the needed valley, and the widened host exceeds the prescribed rail's reach.
  */
 export function test_engine_geometry_split_compose_refusals(): void {
-  function refused(o: C.IOptions, word: string, why: string): void {
-    const r: IAutoMovieConstructionRealization.IRealization = C.realize(
-      C.split(o),
-    );
-    TestValidator.equals(`${why} count`, r.diagnostics.length, 1);
-    TestValidator.predicate(
-      `${why} names it`,
-      ConstructionRead.diagnostics(r).includes(word),
-    );
-    TestValidator.predicate(
-      `${why} leaves the host`,
-      r.body.faces.every(
-        (f: { chain: string }): boolean => f.chain === "trunk",
-      ),
-    );
-  }
-  refused({ lean: C.LEAN, spacing: 0.02 }, "cross 0 times", "children apart");
-  refused(
-    { lean: C.LEAN, from: 0.002 },
-    "not admitted in the end plane",
-    "children past the end plane",
-  );
-  refused(
-    { lean: 0, host: C.through(C.LEAN) },
-    "never enters",
-    "children that never part",
-  );
-  refused(
-    { lean: C.LEAN, host: C.trunk(34, 16) },
-    "from the composed outline",
-    "a host ring off the outline",
-  );
+  verify();
 }

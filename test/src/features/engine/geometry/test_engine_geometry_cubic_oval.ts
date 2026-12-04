@@ -1,8 +1,4 @@
-import { AutoMovieEngineCubicOval64 } from "@automovie/engine";
-import type { IAutoMovieCubicOval64 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose, throwsError } from "../../internal/predicates";
+import { test_engine_geometry_cubic_oval as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_cubic_oval.test";
 
 /**
  * `AutoMovieEngineCubicOval64.axesBySimpson` sizes an oval of a given girth and
@@ -21,39 +17,5 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Swapping the aspect reciprocates breadth and depth. Similarity doubles both at double perimeter. In the thin limit the breadth tends to half of the perimeter.
  */
 export function test_engine_geometry_cubic_oval(): void {
-  const extreme: IAutoMovieCubicOval64.IAxesBySimpsonResult =
-    AutoMovieEngineCubicOval64.axesBySimpson(100, Number.MAX_VALUE);
-  TestValidator.predicate("extreme depth", extreme.depthMm > 0);
-  TestValidator.predicate(
-    "extreme breadth",
-    Math.abs(extreme.breadthMm / 50 - 1) < 1e-3,
-  );
-  const wide: IAutoMovieCubicOval64.IAxesBySimpsonResult =
-    AutoMovieEngineCubicOval64.axesBySimpson(100, 4);
-  const tall: IAutoMovieCubicOval64.IAxesBySimpsonResult =
-    AutoMovieEngineCubicOval64.axesBySimpson(100, 0.25);
-  const large: IAutoMovieCubicOval64.IAxesBySimpsonResult =
-    AutoMovieEngineCubicOval64.axesBySimpson(200, 4);
-  TestValidator.predicate(
-    "reciprocal breadth",
-    nclose(wide.breadthMm, tall.depthMm, 1e-9),
-  );
-  TestValidator.predicate(
-    "reciprocal depth",
-    nclose(wide.depthMm, tall.breadthMm, 1e-9),
-  );
-  TestValidator.predicate(
-    "doubled breadth",
-    nclose(large.breadthMm, 2 * wide.breadthMm, 1e-9),
-  );
-  TestValidator.predicate(
-    "doubled depth",
-    nclose(large.depthMm, 2 * wide.depthMm, 1e-9),
-  );
-  TestValidator.predicate(
-    "underflow",
-    throwsError(() =>
-      AutoMovieEngineCubicOval64.axesBySimpson(Number.MIN_VALUE),
-    ),
-  );
+  verify();
 }

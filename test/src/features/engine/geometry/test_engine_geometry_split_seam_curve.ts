@@ -1,13 +1,4 @@
-import { AutoMovieEngineConstructionSplitSeam } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionSplitSeam,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionSplitSeam as S } from "../../internal/construction/ConstructionSplitSeam";
+import { test_engine_geometry_split_seam_curve as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_seam_curve.test";
 
 /**
  * `AutoMovieEngineConstructionSplitSeam.create` builds a curved seam on a
@@ -35,75 +26,5 @@ import { ConstructionSplitSeam as S } from "../../internal/construction/Construc
  * @evidence contracts/development/testing.md#independent-expectations The known ring gives A and B. Differentiating its radius law gives the outward station direction. The listed knots and y = 0 constrain the entire seam.
  */
 export function test_engine_geometry_split_seam_curve(): void {
-  const real: IAutoMovieConstructionRealization.IRealization = S.realize(
-    S.split(S.profile()),
-  );
-  const trunk: IAutoMovieSolidSurface = ConstructionRead.surface(real, "trunk");
-  const made: ReturnType<typeof AutoMovieEngineConstructionSplitSeam.create> =
-    AutoMovieEngineConstructionSplitSeam.create({
-      host: trunk,
-      station: 30,
-      into: 1,
-      seam: { startPhaseRad: 0, endPhaseRad: Math.PI },
-      normal: [0, 0, -1],
-      knots: S.KNOTS.map(({ alongM, depthM }) => ({
-        alongMm: alongM * 1000,
-        depthMm: depthM * 1000,
-      })),
-    });
-  if (!made.success) throw new Error(`seam refused: ${made.reason}`);
-  const seam: IAutoMovieConstructionSplitSeam.ISeam = made.value;
-  const A: S.V3 = [S.R, 0, -30];
-  const B: S.V3 = [-S.R, 0, -30];
-  TestValidator.predicate("end A", S.len(S.sub(seam.at(0).point, A)) <= 1e-9);
-  TestValidator.predicate("end B", S.len(S.sub(seam.at(1).point, B)) <= 1e-9);
-  const outA: S.V3 = S.unit(trunk.jet(30, 0).u);
-  const outB: S.V3 = S.unit(trunk.jet(30, Math.PI).u);
-  TestValidator.predicate(
-    "symmetric fork directions",
-    Math.abs(outA[1]) <= 1e-12 && Math.abs(outB[1]) <= 1e-12,
-  );
-  TestValidator.predicate(
-    "fork direction near the closed form",
-    S.off(outA, [S.SLOPE, 0, -1]) < 0.05,
-  );
-  TestValidator.predicate(
-    "tangent at A",
-    S.off(seam.at(0).tangent, outA) <= 1e-9,
-  );
-  TestValidator.predicate(
-    "tangent at B",
-    S.off(seam.at(1).tangent, S.scaled(outB, -1)) <= 1e-9,
-  );
-  const samples: S.V3[] = Array.from(
-    { length: 401 },
-    (_: unknown, i: number): S.V3 => seam.at(i / 400).point,
-  );
-  TestValidator.predicate(
-    "seam stays in its plane",
-    samples.every((p: S.V3): boolean => Math.abs(p[1]) <= 1e-9),
-  );
-  for (const { alongM: along, depthM: depth } of S.KNOTS) {
-    const knot: S.V3 = [S.R - along * 1000, 0, -30 - depth * 1000];
-    function distance(t: number): number {
-      return S.len(S.sub(seam.at(t).point, knot));
-    }
-    let best: number = 0;
-    samples.forEach((p: S.V3, i: number): void => {
-      if (S.len(S.sub(p, knot)) < S.len(S.sub(samples[best]!, knot))) best = i;
-    });
-    let lo: number = Math.max(0, (best - 1) / 400);
-    let hi: number = Math.min(1, (best + 1) / 400);
-    const g: number = (Math.sqrt(5) - 1) / 2;
-    for (let i: number = 0; i < 60; ++i) {
-      const x1: number = hi - g * (hi - lo);
-      const x2: number = lo + g * (hi - lo);
-      if (distance(x1) < distance(x2)) hi = x2;
-      else lo = x1;
-    }
-    TestValidator.predicate(
-      `knot (${along}, ${depth})`,
-      distance((lo + hi) / 2) <= 1e-6,
-    );
-  }
+  verify();
 }

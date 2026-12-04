@@ -1,12 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionView,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionChecks } from "../../internal/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
+import { test_engine_geometry_construction_view_pole as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_construction_view_pole.test";
 
 /**
  * A view part closed at both ends realizes a closed G2 dome at each pole.
@@ -30,66 +22,5 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations The ellipsoid's implicit equation and independently bounded pole and periodic spline errors constrain positions. Every directed edge of a closed surface must have its reverse.
  */
 export function test_engine_geometry_construction_view_pole(): void {
-  const frame: ConstructionShapes.IFrame = ConstructionShapes.DOWN;
-  const [a, b, c]: [number, number, number] = [0.03, 0.02, 0.05];
-  const egg: IAutoMovieConstructionView = ConstructionShapes.ellipsoid(
-    "egg",
-    frame,
-    a,
-    b,
-    c,
-  );
-  const real: IAutoMovieConstructionRealization.IRealization =
-    AutoMovieEngineConstruction.realize(
-      { name: "made", root: egg },
-      { chord: 1e-4 },
-    );
-  const positions: readonly number[] = real.mesh.positions;
-  const points: V3[] = Array.from(
-    { length: positions.length / 3 },
-    (_: unknown, v: number): V3 => [
-      positions[3 * v]!,
-      positions[3 * v + 1]!,
-      positions[3 * v + 2]!,
-    ],
-  );
-  const bound: number =
-    ConstructionChecks.poleSpline(Math.max(a, b), c, egg.stations) +
-    ConstructionChecks.polarSpline(a, b, egg.order) +
-    1e-9 * c;
-  // Directed edges of a triangle list without their reverse.
-  function open(indices: readonly number[]): number {
-    const edges: Set<string> = new Set();
-    for (let t: number = 0; t + 2 < indices.length; t += 3)
-      for (let k: number = 0; k < 3; k++)
-        edges.add(`${indices[t + k]},${indices[t + ((k + 1) % 3)]}`);
-    return [...edges].filter((e: string): boolean => {
-      const [p, q]: string[] = e.split(",");
-      return !edges.has(`${q},${p}`);
-    }).length;
-  }
-
-  // 1.
-  TestValidator.equals("diagnostics", real.diagnostics, []);
-  const off: number = ConstructionChecks.ellipsoid(points, frame, a, b, c);
-  TestValidator.predicate(`on the ellipsoid: ${off} <= ${bound}`, off <= bound);
-  TestValidator.equals("closed skin", open(real.mesh.indices), 0);
-
-  // 2.
-  const pushed: V3[] = points.map((p: V3): V3 => {
-    const l: number = Math.hypot(...p);
-    return l > 0
-      ? [p[0] * (1 + 0.001 / l), p[1] * (1 + 0.001 / l), p[2] * (1 + 0.001 / l)]
-      : p;
-  });
-  TestValidator.predicate(
-    "pushed vertices leave the bound",
-    ConstructionChecks.ellipsoid(pushed, frame, a, b, c) > bound,
-  );
-  TestValidator.predicate(
-    "a dropped triangle opens the skin",
-    open(real.mesh.indices.slice(3)) !== 0,
-  );
+  verify();
 }
-
-type V3 = [number, number, number];

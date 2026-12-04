@@ -1,12 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieSignedMeshQueryHit,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { createSignedOctahedron } from "../../internal/createSignedMeshFixture";
-import { throwsError } from "../../internal/predicates";
+import { test_engine_geometry_signed_mesh_refusals as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_signed_mesh_refusals.test";
 
 /**
  * `createSignedMeshQuery` refuses a surface it cannot measure, and a query that
@@ -29,56 +21,5 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A signed distance needs complete oriented triangles and an XYZ query. The named scale products cannot produce representable distances for those cases.
  */
 export function test_engine_geometry_signed_mesh_refusals(): void {
-  const source: IAutoMovieMesh = createSignedOctahedron();
-  const invalid: IAutoMovieMesh[] = [
-    { ...source, positions: [], indices: [] },
-    { ...source, positions: [0] },
-    { ...source, indices: [0, 1] },
-    { ...source, indices: [0, 1, 99] },
-    { ...source, indices: [0, 0, 0] },
-    {
-      ...source,
-      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
-      indices: [0, 1, 2, 0, 2, 1],
-    },
-    {
-      ...source,
-      positions: [0, 0, 0, 1, 0, 0, 1, 1e-12, 0],
-      indices: [0, 1, 2],
-    },
-    {
-      ...source,
-      positions: source.positions.map((v: number): number => v * 1e100),
-    },
-    {
-      ...source,
-      positions: source.positions.map((v: number): number => v * 1e200),
-    },
-  ];
-  invalid.forEach((mesh: IAutoMovieMesh, index: number): void => {
-    TestValidator.predicate(
-      `surface ${index}`,
-      throwsError(
-        () => AutoMovieEngineGeometry.createSignedMeshQuery(mesh),
-        ["Signed"],
-      ),
-    );
-  });
-  const sample: (point: readonly number[]) => IAutoMovieSignedMeshQueryHit =
-    AutoMovieEngineGeometry.createSignedMeshQuery(source);
-  const closed = AutoMovieEngineGeometry.createSignedMeshQuery(source, {
-    boundary: "closed",
-  });
-  TestValidator.equals(
-    "default and explicit closed",
-    sample([0, 0, 0]),
-    closed([0, 0, 0]),
-  );
-  const queries: number[][] = [[], [0, 0], [0, 0, 0, 0], [1e308, 0, 0]];
-  queries.forEach((point: number[], index: number): void => {
-    TestValidator.predicate(
-      `query ${index}`,
-      throwsError(() => sample(point), ["Signed mesh"]),
-    );
-  });
+  verify();
 }

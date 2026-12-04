@@ -1,7 +1,4 @@
-import type { IAutoMovieConstructionSplit } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitCompose as C } from "../../internal/construction/ConstructionSplitCompose";
+import { test_engine_geometry_split_compose_cut as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_compose_cut.test";
 
 /**
  * A child's declared `cut` lands its band on the skin's curve in that surface
@@ -27,35 +24,5 @@ import { ConstructionSplitCompose as C } from "../../internal/construction/Const
  * @evidence contracts/development/testing.md#independent-expectations The written frame point and normal fix a plane independently of mesh output. Every cut-edge point must lie on its plane while the corresponding station rail misses by more than 2 mm.
  */
 export function test_engine_geometry_split_compose_cut(): void {
-  const declared: IAutoMovieConstructionSplit.ICut = {
-    frame: "part",
-    planes: [{ point: [0, 0, 0.018], normal: [0.3, 0, 1] }],
-  };
-  const cut = C.realize(
-    C.split({ lean: C.LEAN, compose: null, host: C.roomy(), cut: declared }),
-  );
-  const plain = C.realize(
-    C.split({ lean: C.LEAN, compose: null, host: C.roomy() }),
-  );
-  function away(p: readonly number[]): number {
-    return (
-      Math.abs(C.dot([0.3, 0, -1], [p[0]!, p[1]!, p[2]! + 36])) /
-      Math.hypot(0.3, 1)
-    );
-  }
-  TestValidator.equals("cut diagnostics", cut.diagnostics.length, 0);
-  TestValidator.predicate(
-    "cut rail",
-    Math.max(
-      ...C.clocks().map((c: number): number => away(C.end(cut, "band.f.1", c))),
-    ) <= 1e-7,
-  );
-  TestValidator.predicate(
-    "station rail is off the cut",
-    Math.max(
-      ...C.clocks().map((c: number): number =>
-        away(C.end(plain, "band.f.1", c)),
-      ),
-    ) > 2,
-  );
+  verify();
 }

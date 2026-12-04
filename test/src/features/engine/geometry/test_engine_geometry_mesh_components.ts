@@ -1,6 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMesh } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_mesh_components as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_mesh_components.test";
 
 /**
  * `countMeshComponents` counts triangle connectivity by shared indices, not by
@@ -20,41 +18,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Connectivity follows the incident vertex indices of triangles. Unused vertices contribute no face component and coincident positions do not identify indices.
  */
 export function test_engine_geometry_mesh_components(): void {
-  function count(positions: number[], indices: number[]): number {
-    const mesh: IAutoMovieMesh = {
-      positions,
-      indices,
-      normals: null,
-      uvs: null,
-      skin: null,
-    };
-    return AutoMovieEngineGeometry.countMeshComponents(mesh);
-  }
-  TestValidator.equals(
-    "shared",
-    count([0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0], [0, 1, 2, 1, 3, 2]),
-    1,
-  );
-  TestValidator.equals(
-    "disjoint",
-    count(
-      [0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0, 0, 4, 0, 0, 3, 1, 0],
-      [0, 1, 2, 3, 4, 5],
-    ),
-    2,
-  );
-  TestValidator.equals(
-    "coincident",
-    count(
-      [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0],
-      [0, 1, 2, 3, 4, 5],
-    ),
-    2,
-  );
-  TestValidator.equals(
-    "unused vertex",
-    count([0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 9, 9], [0, 1, 2]),
-    1,
-  );
-  TestValidator.equals("empty", count([], []), 0);
+  verify();
 }

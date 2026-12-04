@@ -1,6 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieSubdivisionRing } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_subdivision_ring as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_subdivision_ring.test";
 
 /**
  * `stepSubdivisionRing(ring)` refines a quad one-ring to its centre child's
@@ -28,58 +26,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The stated Catmull-Clark averages give the diagonal, edge and centre points. The smooth valence-four limit gives centre z = 4/9, and symmetry leaves an XY tangent plane.
  */
 export function test_engine_geometry_subdivision_ring(): void {
-  function ring(sharpness: number[]): IAutoMovieSubdivisionRing {
-    return {
-      centre: [0, 0, 1],
-      edges: [1, 0, 0, 0, 1, 0, -1, 0, 0, 0, -1, 0],
-      diagonals: [1, 1, 0, -1, 1, 0, -1, -1, 0, 1, -1, 0],
-      sharpness,
-    };
-  }
-
-  // 1.
-  const child: IAutoMovieSubdivisionRing =
-    AutoMovieEngineGeometry.stepSubdivisionRing(ring([0, 0, 0, 0]));
-  TestValidator.equals(
-    "diagonal",
-    child.diagonals.slice(0, 3),
-    [0.5, 0.5, 0.25],
-  );
-  TestValidator.equals("edge", child.edges.slice(0, 3), [0.5, 0, 0.375]);
-  TestValidator.equals("centre", child.centre, [0, 0, 0.5625]);
-  TestValidator.equals(
-    "decay",
-    AutoMovieEngineGeometry.stepSubdivisionRing(ring([2, 0, 2, 0])).sharpness,
-    [1, 0, 1, 0],
-  );
-
-  // 2.
-  const creased: IAutoMovieSubdivisionRing =
-    AutoMovieEngineGeometry.stepSubdivisionRing(ring([10, 0, 10, 0]));
-  TestValidator.equals("crease edge", creased.edges.slice(0, 3), [0.5, 0, 0.5]);
-  TestValidator.equals("crease centre", creased.centre, [0, 0, 0.75]);
-
-  // 3.
-  const basis = AutoMovieEngineGeometry.subdivisionRingEigenbasis(
-    ring([0, 0, 0, 0]),
-  );
-  TestValidator.predicate(
-    "limit",
-    Math.abs(basis.limit[0]!) <= 1e-12 &&
-      Math.abs(basis.limit[1]!) <= 1e-12 &&
-      Math.abs(basis.limit[2]! - 4 / 9) <= 1e-12,
-  );
-  const [a, b] = basis.tangents;
-  const n: number[] = [
-    a![1]! * b![2]! - a![2]! * b![1]!,
-    a![2]! * b![0]! - a![0]! * b![2]!,
-    a![0]! * b![1]! - a![1]! * b![0]!,
-  ];
-  const length: number = Math.hypot(n[0]!, n[1]!, n[2]!);
-  TestValidator.predicate(
-    "tangent plane",
-    Math.abs(n[0]! / length) <= 1e-9 &&
-      Math.abs(n[1]! / length) <= 1e-9 &&
-      Math.abs(Math.abs(n[2]! / length) - 1) <= 1e-9,
-  );
+  verify();
 }

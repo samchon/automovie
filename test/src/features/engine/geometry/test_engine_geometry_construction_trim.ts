@@ -1,14 +1,4 @@
-import { AutoMovieEngineConstruction } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionRealization,
-  IAutoMovieConstructionView,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionChecks } from "../../internal/construction/ConstructionChecks";
-import { ConstructionRead } from "../../internal/construction/ConstructionRead";
-import { ConstructionShapes } from "../../internal/construction/ConstructionShapes";
+import { test_engine_geometry_construction_trim as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_construction_trim.test";
 
 /**
  * A trim realizes its opening as a loop in its face's chart whose knots are its
@@ -33,78 +23,5 @@ import { ConstructionShapes } from "../../internal/construction/ConstructionShap
  * @evidence contracts/development/testing.md#independent-expectations At the chosen knot phases the circular spline lies on its source circle and has a radial normal. The foot is radius times the phase unit vector at the landmark's own station.
  */
 export function test_engine_geometry_construction_trim(): void {
-  const r: number = 0.02;
-  const tube: IAutoMovieConstructionView = ConstructionShapes.cylinder(
-    "tube",
-    ConstructionShapes.DOWN,
-    r,
-    0.1,
-  );
-  const angles: number[] = Array.from(
-    { length: 8 },
-    (_: unknown, m: number): number => (2 * Math.PI * m) / 8,
-  );
-  const steps: number[] = [1, 1, 0, -1, -1, -1, 0, 1];
-  function at(m: number): [number, number] {
-    return [
-      0.05 + 0.01 * Math.sin(angles[m]!),
-      (steps[m]! * 2 * Math.PI) / tube.order,
-    ];
-  }
-  const landmarks: IAutoMovieVector3[] = angles.map(
-    (_: number, m: number): IAutoMovieVector3 => {
-      const [s, phi]: [number, number] = at(m);
-      return {
-        x: (r + 0.0005) * Math.cos(phi),
-        y: (r + 0.0005) * Math.sin(phi),
-        z: -s,
-      };
-    },
-  );
-  const real: IAutoMovieConstructionRealization.IWithoutSkin =
-    AutoMovieEngineConstruction.realize(
-      {
-        name: "made",
-        root: {
-          type: "trim",
-          name: "slot",
-          host: tube,
-          face: "tube",
-          landmarks,
-          guesses: angles.map((_: number, m: number) => ({
-            station: at(m)[0] + 0.001,
-            phase: at(m)[1] + 0.01,
-          })),
-        },
-      },
-      { chord: 1e-4, skin: false },
-    );
-  const foot =
-    (shift: number) =>
-    (m: number): V3 => {
-      const [s, phi]: [number, number] = at(m);
-      return [
-        1000 * r * Math.cos(phi),
-        1000 * r * Math.sin(phi),
-        1000 * (-s - shift),
-      ];
-    };
-  const limit: number = 2 * 1000 * (1e-4 / 1000);
-  function feet(shift: number): string[] {
-    return ConstructionChecks.feet(
-      ConstructionRead.trim(real, "tube"),
-      ConstructionRead.surface(real, "tube"),
-      foot(shift),
-      limit,
-    );
-  }
-
-  // 1.
-  TestValidator.equals("diagnostics", real.diagnostics, []);
-  TestValidator.equals("feet", feet(0), []);
-
-  // 2.
-  TestValidator.predicate("shifted feet miss", feet(0.001).length !== 0);
+  verify();
 }
-
-type V3 = [number, number, number];

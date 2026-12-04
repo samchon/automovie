@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineViewSection,
-  AutoMovieEngineViewSectionConic,
-} from "@automovie/engine";
-import type { IAutoMovieViewSection } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_view_section_bare_fault as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_view_section_bare_fault.test";
 
 /**
  * `AutoMovieEngineViewSectionConic.geometryFault` judges a bare section's source,
@@ -27,64 +22,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations An ellipse is convex and touches its supports, so its source has no fault; a positive girth is the perimeter's sign; the zero and Infinity girths are the documented unmeasured and unadmitted values.
  */
 export function test_engine_geometry_view_section_bare_fault(): void {
-  const box: IAutoMovieViewSection.IBox = { extents: [20, 15, 20, 15] };
-  const e: number = AutoMovieEngineViewSection.ELLIPSE;
-  const shoulders: [number, number, number, number] = [e, e, e, e];
-
-  // 1.
-  const bare: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.bare(
-    box,
-    shoulders,
-  );
-  TestValidator.equals("bare girth is unmeasured", bare.girth, 0);
-  TestValidator.equals(
-    "bare diagonals are unmeasured",
-    bare.diagonals,
-    [0, 0, 0, 0],
-  );
-  TestValidator.equals(
-    "a bare ellipse source is admitted",
-    AutoMovieEngineViewSectionConic.geometryFault(bare),
-    null,
-  );
-
-  // 2.
-  const full: IAutoMovieViewSection.ISection = AutoMovieEngineViewSection.of(
-    box,
-    shoulders,
-  );
-  TestValidator.predicate(
-    "a full section measures a positive finite girth",
-    full.girth > 0 && full.girth !== Infinity,
-  );
-  TestValidator.equals(
-    "a full ellipse section is admitted",
-    AutoMovieEngineViewSectionConic.fault(full),
-    null,
-  );
-
-  // 3.
-  TestValidator.predicate(
-    "an unadmitted measured girth is refused",
-    AutoMovieEngineViewSectionConic.fault({ ...full, girth: Infinity })?.includes(
-      "no admitted finite quadrature",
-    ) === true,
-  );
-  TestValidator.predicate(
-    "a zero measured girth is refused",
-    AutoMovieEngineViewSectionConic.fault({ ...full, girth: 0 }) !== null,
-  );
-  TestValidator.equals(
-    "the same source's geometry is admitted",
-    AutoMovieEngineViewSectionConic.geometryFault(full),
-    null,
-  );
-
-  // 4.
-  TestValidator.predicate(
-    "a broken bare source keeps its fault",
-    AutoMovieEngineViewSectionConic.geometryFault(
-      AutoMovieEngineViewSection.bare(box, [1.5, e, e, e]),
-    ) !== null,
-  );
+  verify();
 }

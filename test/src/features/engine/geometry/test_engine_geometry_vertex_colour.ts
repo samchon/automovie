@@ -1,8 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMesh } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { vertexColourMesh } from "../../internal/vertexColourFixture";
+import { test_engine_geometry_vertex_colour as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_vertex_colour.test";
 
 /**
  * Vertex colour follows vertex correspondence, not world coordinates, through
@@ -28,60 +24,5 @@ import { vertexColourMesh } from "../../internal/vertexColourFixture";
  * @evidence contracts/development/testing.md#independent-expectations A geometric mirror changes winding while leaving vertex slots fixed. Bare members beside colored ones get white, and displacement changes only geometry.
  */
 export function test_engine_geometry_vertex_colour(): void {
-  const coloured: IAutoMovieMesh = vertexColourMesh();
-  const rgb: number[] = coloured.colors!;
-  const bare: IAutoMovieMesh = { ...coloured, colors: undefined };
-
-  // 1.
-  const placed: IAutoMovieMesh = AutoMovieEngineGeometry.transformMesh(
-    coloured,
-    {
-      scale: { x: -2, y: 3, z: 1 },
-    },
-  );
-  TestValidator.equals("placement keeps RGB", placed.colors, rgb);
-  TestValidator.predicate(
-    "placement copies RGB",
-    placed.colors !== coloured.colors,
-  );
-  TestValidator.equals("mirrored winding", placed.indices, [0, 2, 1]);
-  TestValidator.equals(
-    "bare stays bare",
-    AutoMovieEngineGeometry.transformMesh(bare, {}).colors,
-    undefined,
-  );
-
-  // 2.
-  TestValidator.equals(
-    "white fill",
-    AutoMovieEngineGeometry.mergeMeshes([bare, coloured, { ...bare, indices: null }]).colors,
-    [...new Array<number>(9).fill(1), ...rgb, ...new Array<number>(9).fill(1)],
-  );
-  TestValidator.equals(
-    "both coloured",
-    AutoMovieEngineGeometry.mergeMeshes([coloured, coloured]).colors,
-    [...rgb, ...rgb],
-  );
-  TestValidator.equals(
-    "empty",
-    AutoMovieEngineGeometry.mergeMeshes([]).colors,
-    undefined,
-  );
-  TestValidator.equals(
-    "wholly bare",
-    AutoMovieEngineGeometry.mergeMeshes([bare]).colors,
-    undefined,
-  );
-
-  // 3.
-  const deformed: IAutoMovieMesh = AutoMovieEngineGeometry.createMeshDeformer([
-    {
-      center: { x: 0, y: 0, z: 0 },
-      radius: { x: 2, y: 2, z: 2 },
-      displacement: { x: 0, y: 0, z: 0.1 },
-      stretch: { x: 0, y: 0, z: 0 },
-    },
-  ])(coloured);
-  TestValidator.predicate("moved", deformed.positions[2]! > 0);
-  TestValidator.equals("deformation keeps RGB", deformed.colors, rgb);
+  verify();
 }

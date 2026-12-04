@@ -1,11 +1,4 @@
-import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
-import type {
-  IAutoMovieProfilePoint,
-  IAutoMovieRegionTriangulation,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_triangulate_region as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_triangulate_region.test";
 
 /**
  * `AutoMovieEnginePlanarRegion.triangulate({ outer, holes }, label)` lays a
@@ -28,82 +21,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The square reverses to the stated counterclockwise order without changing area 1. A straight corner cannot form a positive-area ear. An outer area 16 minus a hole's 1 leaves 15. A two-corner ring has no polygon interior and must be refused.
  */
 export function test_engine_geometry_triangulate_region(): void {
-  function ring(...xy: number[]): IAutoMovieProfilePoint[] {
-    return Array.from({ length: xy.length / 2 }, (_: unknown, i: number) => ({
-      x: xy[2 * i]!,
-      y: xy[2 * i + 1]!,
-    }));
-  }
-
-  // 1.
-  TestValidator.equals(
-    "square",
-    AutoMovieEnginePlanarRegion.triangulate(
-      { outer: ring(0, 0, 0, 1, 1, 1, 1, 0) },
-      "square",
-    ),
-    {
-      points: ring(1, 0, 1, 1, 0, 1, 0, 0),
-      sourceIndices: [3, 2, 1, 0],
-      rings: [{ start: 0, count: 4 }],
-      area: 1,
-      triangles: [3, 0, 1, 1, 2, 3],
-    },
-  );
-
-  // 2.
-  TestValidator.predicate(
-    "label",
-    throwsError(
-      (): unknown =>
-        AutoMovieEnginePlanarRegion.triangulate(
-          { outer: ring(0, 0, 1, 0) },
-          "wall",
-        ),
-      "wall outer ring needs at least three points",
-    ),
-  );
-
-  // 3.
-  function areas(
-    points: readonly IAutoMovieProfilePoint[],
-    triangles: readonly number[],
-  ): number[] {
-    return Array.from(
-      { length: triangles.length / 3 },
-      (_: unknown, t: number): number => {
-        const [a, b, c] = [
-          points[triangles[3 * t]!]!,
-          points[triangles[3 * t + 1]!]!,
-          points[triangles[3 * t + 2]!]!,
-        ];
-        return ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2;
-      },
-    );
-  }
-  const straight: IAutoMovieRegionTriangulation =
-    AutoMovieEnginePlanarRegion.triangulate({
-      outer: ring(1, 0, 2, 0, 2, 2, 0, 2, 0, 0),
-    });
-  const fan: number[] = areas(straight.points, straight.triangles);
-  TestValidator.predicate(
-    "a straight corner cuts no zero-area ear",
-    fan.length === 3 &&
-      fan.every((a: number): boolean => a > 0) &&
-      Math.abs(fan.reduce((s: number, a: number): number => s + a, 0) - 4) <=
-        1e-12,
-  );
-  const holed: IAutoMovieRegionTriangulation =
-    AutoMovieEnginePlanarRegion.triangulate({
-      outer: ring(0, 0, 4, 0, 4, 4, 0, 4),
-      holes: [ring(1, 1, 1, 2, 2, 2, 2, 1)],
-    });
-  const pieces: number[] = areas(holed.points, holed.triangles);
-  TestValidator.predicate(
-    "a holed square's triangles wind counter-clockwise and cover its area",
-    pieces.every((a: number): boolean => a > 0) &&
-      Math.abs(
-        pieces.reduce((s: number, a: number): number => s + a, 0) - 15,
-      ) <= 1e-12,
-  );
+  verify();
 }

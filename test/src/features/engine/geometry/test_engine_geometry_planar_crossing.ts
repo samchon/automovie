@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEnginePlanarGeometry,
-} from "@automovie/engine";
-import type { IAutoMoviePlanarPoint } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_planar_crossing as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_planar_crossing.test";
 
 /**
  * Planar ray crossings classify finite points across the binary64 range.
@@ -20,34 +15,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The oblique edge has antipodal endpoints, so its intersection with the query row is their exact midpoint at the origin. Only the negative X query at that row is inside. The square has a vertical edge at X = 1 and encloses no point at X = 2.
  */
 export function test_engine_geometry_planar_crossing(): void {
-  const extent: number = Number.MAX_VALUE;
-  const ring: IAutoMoviePlanarPoint[] = [
-    { x: -extent, y: -2 },
-    { x: extent, y: 2 },
-    { x: extent, y: 4 },
-    { x: -extent, y: 4 },
-  ];
-  const results: boolean[][] = [ring, [...ring].reverse()].map((boundary) => [
-    AutoMovieEngineGeometry.pointInPlanarRing({ x: -1, y: 0 }, boundary),
-    AutoMovieEngineGeometry.pointInPlanarRing({ x: 1, y: 0 }, boundary),
-  ]);
-  TestValidator.equals("parity in both orders", results, [
-    [true, false],
-    [true, false],
-  ]);
-
-  const square: IAutoMoviePlanarPoint[] = [
-    { x: 0, y: 0 },
-    { x: 1, y: 0 },
-    { x: 1, y: 1 },
-    { x: 0, y: 1 },
-  ];
-  TestValidator.predicate(
-    "architecture includes the edge",
-    AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 1, y: 0.5 }, square),
-  );
-  TestValidator.predicate(
-    "architecture excludes the outside point",
-    !AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 2, y: 0.5 }, square),
-  );
+  verify();
 }

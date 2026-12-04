@@ -1,12 +1,4 @@
-import { AutoMovieEngineConstructionSplitEdge } from "@automovie/engine";
-import type {
-  IAutoMovieConstructionBandEdge,
-  IAutoMovieResult,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/predicates";
+import { test_engine_geometry_construction_rail_phase as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_construction_rail_phase.test";
 
 /**
  * A carried split band's `clock` inverts its rail correspondence on one turn of
@@ -30,69 +22,5 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A function and its inverse compose to the identity; a periodic correspondence shifted by whole turns keeps its clock.
  */
 export function test_engine_geometry_construction_rail_phase(): void {
-  const turn: number = 2 * Math.PI;
-  const clocks: number[] = Array.from(
-    { length: 24 },
-    (_: unknown, k: number): number => ((k + 0.37) * turn) / 24,
-  );
-
-  // 1-3. A child advancing with the clock.
-  const forward: IAutoMovieConstructionBandEdge = carried([0, 1.2, 3.0, 4.4]);
-  TestValidator.predicate(
-    "clock inverts the rail's phase across the turn",
-    clocks.every((c: number): boolean =>
-      nclose(forward.clock(forward.rail(c)[1]), c, 1e-9),
-    ),
-  );
-  TestValidator.predicate(
-    "whole turns on or back keep the clock",
-    clocks.every((c: number): boolean =>
-      [1, -2].every((lap: number): boolean =>
-        nclose(forward.clock(forward.rail(c)[1] + lap * turn), c, 1e-9),
-      ),
-    ),
-  );
-  TestValidator.predicate(
-    "one turn past the first column lands on the seam",
-    nclose(forward.clock(forward.rail(0)[1] + turn), 0, 1e-9),
-  );
-
-  // 4. A child laid against the clock.
-  const backward: IAutoMovieConstructionBandEdge = carried([
-    0, -1.5, -3.1, -4.6,
-  ]);
-  TestValidator.predicate(
-    "a reversed child inverts the same way",
-    clocks.every((c: number): boolean =>
-      nclose(backward.clock(backward.rail(c)[1]), c, 1e-9),
-    ),
-  );
+  verify();
 }
-
-/* A band carried onto a child with the given column phases. */
-function carried(phases: readonly number[]): IAutoMovieConstructionBandEdge {
-  const result: IAutoMovieResult<IAutoMovieConstructionBandEdge> =
-    AutoMovieEngineConstructionSplitEdge.carried(
-      FLAT,
-      10,
-      FLAT,
-      (): [number, number, number] => [0, 0, 0],
-      phases,
-    );
-  if (result.success === false) throw new Error(result.reason);
-  return result.value;
-}
-
-/* A flat surface whose points the clock never reads. */
-const FLAT: IAutoMovieSolidSurface = {
-  name: "flat",
-  orientation: 1,
-  jet: (u: number, v: number): IAutoMovieSolidSurface.IJet => ({
-    p: [u, v, 0],
-    u: [1, 0, 0],
-    v: [0, 1, 0],
-    uu: [0, 0, 0],
-    uv: [0, 0, 0],
-    vv: [0, 0, 0],
-  }),
-};

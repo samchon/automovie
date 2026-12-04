@@ -1,5 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_subdivision_sharpness as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_subdivision_sharpness.test";
 
 /**
  * Semi-sharp creases after DeRose, Kass and Truong (1998):
@@ -17,17 +16,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The decay step subtracts one and clamps at zero, preserving the sentinel. The smooth fraction below one is its complement and becomes zero at one.
  */
 export function test_engine_geometry_subdivision_sharpness(): void {
-  // 1.
-  TestValidator.equals(
-    "decay",
-    [0, 0.5, 2.5, 10, 12].map(AutoMovieEngineGeometry.decaySubdivisionSharpness),
-    [0, 0, 1.5, 10, 10],
-  );
-
-  // 2.
-  TestValidator.equals(
-    "smoothness",
-    [0, 0.25, 1, 3, 10].map(AutoMovieEngineGeometry.subdivisionEdgeSmoothness),
-    [1, 0.75, 0, 0, 0],
-  );
+  verify();
 }

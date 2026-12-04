@@ -1,12 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieSignedMeshQueryHit,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { createSignedOctahedron } from "../../internal/createSignedMeshFixture";
-import { nclose, throwsError } from "../../internal/predicates";
+import { test_engine_geometry_signed_mesh_sheet as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_signed_mesh_sheet.test";
 
 /**
  * `createSignedMeshQuery(mesh, { boundary: "open" })` reads an
@@ -33,74 +25,5 @@ import { nclose, throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The authored rim lies in y = 0 and the apex is its non-rim extremum. The face plane gives the stated normal and projection distance.
  */
 export function test_engine_geometry_signed_mesh_sheet(): void {
-  const solid: IAutoMovieMesh = createSignedOctahedron();
-  const cap: IAutoMovieMesh = {
-    ...solid,
-    indices: solid.indices!.slice(0, 12),
-  };
-  const sheet = AutoMovieEngineGeometry.createSignedMeshQuery(cap, {
-    boundary: "open",
-  });
-
-  // 1.
-  TestValidator.predicate("under", sheet([0, 0.5, 0]).signedDistance < 0);
-  const above: IAutoMovieSignedMeshQueryHit = sheet([0, 2, 0]);
-  TestValidator.predicate(
-    "above",
-    nclose(above.signedDistance, 1) && above.feature === "vertex",
-  );
-  const rim: IAutoMovieSignedMeshQueryHit = sheet([0.55, 0.05, 0.55]);
-  TestValidator.predicate(
-    "rim edge",
-    rim.feature === "edge" &&
-      rim.boundary &&
-      nclose(rim.signedDistance, 0.15 / Math.sqrt(3)) &&
-      rim.normal.every((v: number): boolean => nclose(v, 1 / Math.sqrt(3))),
-  );
-  TestValidator.equals(
-    "rim flags",
-    [
-      sheet([1.2, -0.1, 0]).boundary,
-      above.boundary,
-      sheet([0.2, 0.5, 0.2]).boundary,
-    ],
-    [true, false, false],
-  );
-
-  // 2.
-  TestValidator.predicate(
-    "closed contract",
-    throwsError(
-      (): unknown => AutoMovieEngineGeometry.createSignedMeshQuery(cap),
-      "paired oppositely wound",
-    ),
-  );
-  const reversed: number[] = [...cap.indices!];
-  [reversed[0], reversed[1]] = [reversed[1]!, reversed[0]!];
-  for (const indices of [reversed, [...cap.indices!, ...cap.indices!.slice(0, 3)]])
-    TestValidator.predicate(
-      "open still pairs",
-      throwsError(
-        (): unknown => AutoMovieEngineGeometry.createSignedMeshQuery({ ...cap, indices }, { boundary: "open" }),
-        "singly or oppositely paired",
-      ),
-    );
-
-  // 3.
-  const closed = AutoMovieEngineGeometry.createSignedMeshQuery(solid);
-  const open = AutoMovieEngineGeometry.createSignedMeshQuery(solid, {
-    boundary: "open",
-  });
-  for (const p of [
-    [0, 0, 0],
-    [2, 0, 0],
-    [0.4, 0.4, 0.4],
-    [-0.2, 0.9, 0.1],
-  ])
-    TestValidator.equals(`${p} alike`, open(p), closed(p));
-  TestValidator.equals(
-    "no rim",
-    [closed([1.2, -0.1, 0]).boundary, open([1.2, -0.1, 0]).boundary],
-    [false, false],
-  );
+  verify();
 }

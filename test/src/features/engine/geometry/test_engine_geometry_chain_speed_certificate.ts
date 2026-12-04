@@ -1,5 +1,4 @@
-import { AutoMovieEngineMotionBound } from "@automovie/engine";
-import assert from "node:assert/strict";
+import { test_engine_geometry_chain_speed_certificate as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_chain_speed_certificate.test";
 
 /**
  * Rounds a composed material-speed certificate toward greater travel.
@@ -11,11 +10,5 @@ import assert from "node:assert/strict";
  * 3. An unmatched lever or a negative rate cannot certify speed.
  */
 export function test_engine_geometry_chain_speed_certificate(): void {
-  const speed: typeof AutoMovieEngineMotionBound.chainSpeed =
-    AutoMovieEngineMotionBound.chainSpeed;
-  assert.equal(speed(1, [0.5], [2]), 2);
-  assert.equal(speed(1, [2 ** -53], [1]), 1 + Number.EPSILON);
-  assert.equal(speed(1, [], []), 1);
-  assert.equal(speed(1, [0.5], []), undefined);
-  assert.equal(speed(1, [-0.5], [2]), undefined);
+  verify();
 }

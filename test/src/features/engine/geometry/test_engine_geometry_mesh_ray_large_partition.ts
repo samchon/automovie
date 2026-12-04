@@ -1,5 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_mesh_ray_large_partition as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_mesh_ray_large_partition.test";
 
 /**
  * Every face remains reachable across a sampled median partition.
@@ -9,25 +8,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Each ray starts one metre above the interior of exactly one horizontal triangle, whose input ordinal is known.
  */
 export function test_engine_geometry_mesh_ray_large_partition(): void {
-  const positions: number[] = [];
-  const origins: [number, number, number][] = [];
-  for (let ordinal = 0; ordinal < 607; ++ordinal) {
-    const x: number = 2 * ((ordinal * 307) % 607);
-    positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
-    origins.push([x + 0.25, 0.25, 1]);
-  }
-  const caster = AutoMovieEngineGeometry.createMeshRayCaster({
-    positions,
-    indices: null,
-    normals: null,
-    uvs: null,
-    skin: null,
-  });
-  for (const [triangle, origin] of origins.entries()) {
-    const hit = caster.nearestHit(origin, [0, 0, -1], 1, 1);
-    TestValidator.predicate(
-      `one metre above triangle ${triangle}`,
-      hit?.triangle === triangle && hit.distance === 1,
-    );
-  }
+  verify();
 }

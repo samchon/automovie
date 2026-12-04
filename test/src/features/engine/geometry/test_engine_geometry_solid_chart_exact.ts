@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineConstruction,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
-import type { AutoMovieVector2Tuple } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_solid_chart_exact as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_solid_chart_exact.test";
 
 /**
  * Exact chart predicates preserve signs across binary64 scales.
@@ -20,47 +15,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The square's centre and fourth corner are respectively inside and on the circle. The subnormal lattice determinant is 3 times the squared scale. Two equal powers of two and their inverse multiply to the repeated power on the diagonal.
  */
 export function test_engine_geometry_solid_chart_exact(): void {
-  const orient = AutoMovieEngineConstruction.orientSolidChart;
-  const incircle = AutoMovieEngineConstruction.incircleSolidChart;
-  for (const radius of [8 * Number.MIN_VALUE, 1, Number.MAX_VALUE]) {
-    const a: AutoMovieVector2Tuple = [-radius, -radius];
-    const b: AutoMovieVector2Tuple = [radius, -radius];
-    const c: AutoMovieVector2Tuple = [radius, radius];
-    TestValidator.equals(`orientation ${radius}`, orient(a, b, c), 1);
-    TestValidator.equals(`inside ${radius}`, incircle(a, b, c, [0, -0]), 1);
-    TestValidator.equals(`reversed ${radius}`, incircle(c, b, a, [0, 0]), -1);
-    TestValidator.equals(
-      `on circle ${radius}`,
-      incircle(a, b, c, [-radius, radius]),
-      0,
-    );
-  }
-
-  const s: number = Number.MIN_VALUE;
-  TestValidator.equals(
-    "subnormal orientation",
-    orient([s, s], [3 * s, 2 * s], [2 * s, 3 * s]),
-    1,
-  );
-
-  const large: number = 2 ** 600;
-  const small: number = 2 ** -600;
-  for (const [first, last] of [
-    [small, large],
-    [large, small],
-  ] as const)
-    TestValidator.predicate(
-      `exact determinant with first diagonal entry ${first}`,
-      AutoMovieEngineMath.determinantMatrix3([
-        first,
-        0,
-        0,
-        0,
-        first,
-        0,
-        0,
-        0,
-        last,
-      ]) === first,
-    );
+  verify();
 }

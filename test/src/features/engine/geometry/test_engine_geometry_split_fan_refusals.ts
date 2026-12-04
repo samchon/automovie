@@ -1,7 +1,4 @@
-import type { IAutoMovieConstructionSplit } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { ConstructionSplitFan as F } from "../../internal/construction/ConstructionSplitFan";
+import { test_engine_geometry_split_fan_refusals as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_split_fan_refusals.test";
 
 /**
  * A split with further seams refuses what it cannot realize at admission.
@@ -21,38 +18,5 @@ import { ConstructionSplitFan as F } from "../../internal/construction/Construct
  * @evidence contracts/development/testing.md#independent-expectations A farther seam must enclose the inner one. Two separators require three children. A zero reach cannot establish a positive profile span.
  */
 export function test_engine_geometry_split_fan_refusals(): void {
-  function refused(root: IAutoMovieConstructionSplit, why: string): void {
-    let admitted: boolean = true;
-    try {
-      F.realize(root);
-    } catch {
-      admitted = false;
-    }
-    TestValidator.equals(`${why} refused`, admitted, false);
-  }
-  const t: number = F.T;
-  refused(
-    F.split({
-      outer: [{ seam: { startPhaseRad: -t / 2, endPhaseRad: Math.PI - t } }],
-    }),
-    "an outer seam inside seam 0",
-  );
-  refused(
-    F.split({
-      outer: F.OUTER,
-      children: [F.child("f.0", 0.0165), F.child("f.2", -0.0165)],
-    }),
-    "two children for two seams",
-  );
-  refused(
-    F.split({
-      outer: F.OUTER,
-      profile: {
-        knots: [{ alongM: F.HALF / 1000, depthM: 0.004 }],
-        corner: 0.3,
-        reach: 0,
-      },
-    }),
-    "a reach of 0",
-  );
+  verify();
 }

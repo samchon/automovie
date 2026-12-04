@@ -1,12 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type {
-  IAutoMovieMeasureFeatureEdges,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { surfaceTriangleOf } from "../../internal/surfaceTriangleOf";
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_feature_edge_distance as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_feature_edge_distance.test";
 
 /**
  * `measureFeatureEdges` signs each sharp edge convex or concave, and
@@ -32,87 +24,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The reflex corner at (1, 1) generates the sole concave edge. The rim and outer corners supply convex edges. The declared offsets are 0.01 and 0.02, with distant classes capped at reach.
  */
 export function test_engine_geometry_feature_edge_distance(): void {
-  const profile: [number, number][] = [
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [2, 1],
-    [1, 1],
-    [1, 2],
-    [0, 2],
-    [0, 1],
-  ];
-  const positions: number[] = [];
-  const indices: number[] = [];
-  function quad(...corners: number[][]): void {
-    const base: number = positions.length / 3;
-    positions.push(...corners.flat());
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-  profile.forEach(([x0, y0]: [number, number], i: number): void => {
-    const [x1, y1]: [number, number] = profile[(i + 1) % profile.length]!;
-    quad([x0, y0, 0], [x1, y1, 0], [x1, y1, 1], [x0, y0, 1]);
-  });
-  for (const [x, y] of [
-    [0, 0],
-    [1, 0],
-    [0, 1],
-  ] satisfies [number, number][]) {
-    quad([x, y, 1], [x + 1, y, 1], [x + 1, y + 1, 1], [x, y + 1, 1]);
-    quad([x, y, 0], [x, y + 1, 0], [x + 1, y + 1, 0], [x + 1, y, 0]);
-  }
-  const measured: IAutoMovieMeasureFeatureEdges.IResult =
-    AutoMovieEngineGeometry.measureFeatureEdges({
-      positions,
-      indices,
-      reach: 0.05,
-    });
-  function at(point: IAutoMovieVector3) {
-    return AutoMovieEngineGeometry.featureEdgeDistance({
-      edges: measured,
-      triangle: surfaceTriangleOf(positions, indices, point),
-      point,
-    });
-  }
-
-  // 1.
-  const concave: IAutoMovieMeasureFeatureEdges.IEdge[] = measured.edges.filter(
-    (e: IAutoMovieMeasureFeatureEdges.IEdge): boolean => !e.convex,
-  );
-  TestValidator.equals(
-    "edge count",
-    [measured.edges.length, concave.length],
-    [22, 1],
-  );
-  TestValidator.predicate(
-    "crease at (1, 1)",
-    [concave[0]!.a, concave[0]!.b].every(
-      (p: IAutoMovieVector3): boolean => p.x === 1 && p.y === 1,
-    ),
-  );
-
-  // 2.
-  TestValidator.predicate(
-    "inner face",
-    Math.abs(at({ x: 1, y: 1.01, z: 0.5 }).concave - 0.01) <= 1e-9,
-  );
-
-  // 3.
-  const outer = at({ x: 2, y: 0.5, z: 0.98 });
-  TestValidator.predicate(
-    "outer face",
-    Math.abs(outer.convex - 0.02) <= 1e-9 && outer.concave === 0.05,
-  );
-
-  // 4.
-  TestValidator.predicate(
-    "triangle past the mesh",
-    throwsError((): unknown =>
-      AutoMovieEngineGeometry.featureEdgeDistance({
-        edges: measured,
-        triangle: indices.length,
-        point: { x: 0, y: 0, z: 0 },
-      }),
-    ),
-  );
+  verify();
 }

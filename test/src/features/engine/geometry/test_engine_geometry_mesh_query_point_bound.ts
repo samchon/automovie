@@ -1,5 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_mesh_query_point_bound as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_mesh_query_point_bound.test";
 
 /**
  * `boundMeshQueryPoint(node, point, cutoff?)` is the squared distance
@@ -19,25 +18,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations For (2,3,−1), the per-axis squared gaps are 1, 4 and 1. Their prefixes 1, 5 and 6 determine exactly when a cutoff is exceeded.
  */
 export function test_engine_geometry_mesh_query_point_bound(): void {
-  const box = { low: [0, 0, 0], high: [1, 1, 1] };
-
-  // 1.
-  TestValidator.equals(
-    "full",
-    [
-      AutoMovieEngineGeometry.boundMeshQueryPoint(box, [0.5, 0.5, 0.5]),
-      AutoMovieEngineGeometry.boundMeshQueryPoint(box, [3, 0.5, 0.5]),
-      AutoMovieEngineGeometry.boundMeshQueryPoint(box, [2, 3, -1]),
-    ],
-    [0, 4, 6],
-  );
-
-  // 2.
-  TestValidator.equals(
-    "cutoffs",
-    [0.5, 3, 6, 5.9].map((cutoff: number): number =>
-      AutoMovieEngineGeometry.boundMeshQueryPoint(box, [2, 3, -1], cutoff),
-    ),
-    [1, 5, 6, 6],
-  );
+  verify();
 }

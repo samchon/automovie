@@ -1,8 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { closestTriangleDistanceSquaredOracle } from "../../internal/closestTriangleDistanceSquaredOracle";
-import { nclose } from "../../internal/predicates";
+import { test_engine_geometry_signed_mesh_triangle as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_signed_mesh_triangle.test";
 
 /**
  * `createSignedMeshQuery` measures the distance to a triangle across
@@ -24,42 +20,5 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations For the unit offsets around vertices, two planar squares and one vertical square sum to 3. The written edge and interior projections give the remaining values.
  */
 export function test_engine_geometry_signed_mesh_triangle(): void {
-  const a: number[] = [0, 0, 0];
-  const b: number[] = [2, 0, 0];
-  const c: number[] = [0, 2, 0];
-  const query = AutoMovieEngineGeometry.createSignedMeshQuery(
-    {
-      positions: [...a, ...b, ...c],
-      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
-      uvs: null,
-      indices: [0, 1, 2],
-      skin: null,
-    },
-    { boundary: "open" },
-  );
-  const cases: [string, number[], number][] = [
-    ["A", [-1, -1, 1], 3],
-    ["B", [3, -1, 1], 3],
-    ["AB", [1, -1, 1], 2],
-    ["C", [-1, 3, 1], 3],
-    ["AC", [-1, 1, 1], 2],
-    ["BC", [2, 2, 1], 3],
-    ["face", [0.5, 0.5, 1], 1],
-    ["surface", [0.5, 0.5, 0], 0],
-  ];
-  for (const [region, point, expected] of cases) {
-    TestValidator.predicate(
-      `${region} oracle`,
-      nclose(
-        closestTriangleDistanceSquaredOracle(point, a, b, c),
-        expected,
-        1e-12,
-      ),
-    );
-    const distance: number = query(point).distance;
-    TestValidator.predicate(
-      `${region} query`,
-      nclose(distance * distance, expected, 1e-12),
-    );
-  }
+  verify();
 }

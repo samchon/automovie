@@ -1,7 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_geometry_count_at_least as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_count_at_least.test";
 
 /**
  * `countAtLeast(value, least, label)` refuses a sampling count below `least`
@@ -17,16 +14,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The inclusive rule admits 3 at equality and 8 above it. Segments = 2 must name the bound of 3.
  */
 export function test_engine_geometry_count_at_least(): void {
-  // 1.
-  AutoMovieEngineGeometry.countAtLeast(3, 3, "segments");
-  AutoMovieEngineGeometry.countAtLeast(8, 3, "segments");
-
-  // 2.
-  TestValidator.predicate(
-    "2 < 3",
-    throwsError(
-      (): void => AutoMovieEngineGeometry.countAtLeast(2, 3, "segments"),
-      "segments must be a safe integer >= 3",
-    ),
-  );
+  verify();
 }

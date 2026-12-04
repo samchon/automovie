@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineText,
-} from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_intersect_convex_polygons as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_intersect_convex_polygons.test";
 
 /**
  * `intersectConvexPolygons(subject, boundary)` clips a convex subject by a
@@ -26,98 +22,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The coordinate interval overlap [1, 2] by [1, 2] fixes the four overlap corners. Changing the subject order reverses winding. The touching fixture has no positive area.
  */
 export function test_engine_geometry_intersect_convex_polygons(): void {
-  function square(lo: number, hi: number): P[] {
-    return [
-      [lo, lo],
-      [hi, lo],
-      [hi, hi],
-      [lo, hi],
-    ];
-  }
-  function area(polygon: P[]): number {
-    return (
-      polygon.reduce((s: number, a: P, i: number): number => {
-        const b: P = polygon[(i + 1) % polygon.length]!;
-        return s + a[0] * b[1] - a[1] * b[0];
-      }, 0) / 2
-    );
-  }
-  function sorted(polygon: P[]): string[] {
-    return polygon
-      .map((p: P): string => p.join(","))
-      .sort(AutoMovieEngineText.compareCodeUnits);
-  }
-
-  // 1.
-  TestValidator.equals(
-    "ccw",
-    AutoMovieEngineGeometry.intersectConvexPolygons(square(0, 2), square(1, 3)),
-    [
-      [1, 1],
-      [2, 1],
-      [2, 2],
-      [1, 2],
-    ],
-  );
-
-  // 2.
-  TestValidator.equals(
-    "cw boundary",
-    sorted(
-      AutoMovieEngineGeometry.intersectConvexPolygons(
-        square(0, 2),
-        square(1, 3).reverse(),
-      ),
-    ),
-    ["1,1", "1,2", "2,1", "2,2"],
-  );
-  TestValidator.equals(
-    "cw subject",
-    area(
-      AutoMovieEngineGeometry.intersectConvexPolygons(
-        square(0, 2).reverse(),
-        square(1, 3),
-      ),
-    ),
-    -1,
-  );
-
-  // 3.
-  TestValidator.equals(
-    "disjoint",
-    AutoMovieEngineGeometry.intersectConvexPolygons(square(0, 1), square(5, 6)),
-    [],
-  );
-  TestValidator.equals(
-    "zero-area boundary",
-    AutoMovieEngineGeometry.intersectConvexPolygons(square(0, 1), [
-      [0, 0],
-      [1, 0],
-      [2, 0],
-    ]),
-    [],
-  );
-
-  // 4.
-  TestValidator.equals(
-    "touch",
-    AutoMovieEngineGeometry.intersectConvexPolygons(square(0, 1), square(1, 2)),
-    [[1, 1]],
-  );
-
-  // 5. An untranslated cross-product sum gives this unit boundary a negative
-  // area at 1e12, which inverted every half-plane and returned [].
-  const origin: number = 1e12;
-  TestValidator.equals(
-    "translation retains all four corners of the shared square",
-    sorted(
-      AutoMovieEngineGeometry.intersectConvexPolygons(
-        square(origin + 0.5, origin + 2),
-        square(origin, origin + 1),
-      ).map(([x, y]: P): P => [x - origin, y - origin]),
-    ),
-    ["0.5,0.5", "0.5,1", "1,0.5", "1,1"],
-  );
+  verify();
 }
-
-type P = [number, number];

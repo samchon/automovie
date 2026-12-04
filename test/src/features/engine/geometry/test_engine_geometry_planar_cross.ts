@@ -1,5 +1,4 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_geometry_planar_cross as verify } from "../../../../../packages/engine/src/geometry/test_engine_geometry_planar_cross.test";
 
 /**
  * `planarCross(origin, from, to)` is twice the signed area of the triangle
@@ -16,45 +15,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The determinant of the unit axes is 1 and swapping them negates it. The shifted orthogonal differences are 2 and 3, giving 6. Parallel differences give 0.
  */
 export function test_engine_geometry_planar_cross(): void {
-  // 1.
-  TestValidator.equals(
-    "ccw",
-    AutoMovieEngineGeometry.planarCross(
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-      { x: 0, y: 1 },
-    ),
-    1,
-  );
-  TestValidator.equals(
-    "cw",
-    AutoMovieEngineGeometry.planarCross(
-      { x: 0, y: 0 },
-      { x: 0, y: 1 },
-      { x: 1, y: 0 },
-    ),
-    -1,
-  );
-
-  // 2.
-  TestValidator.equals(
-    "shifted",
-    AutoMovieEngineGeometry.planarCross(
-      { x: 1, y: 1 },
-      { x: 3, y: 1 },
-      { x: 1, y: 4 },
-    ),
-    6,
-  );
-
-  // 3.
-  TestValidator.equals(
-    "collinear",
-    AutoMovieEngineGeometry.planarCross(
-      { x: 0, y: 0 },
-      { x: 1, y: 1 },
-      { x: 2, y: 2 },
-    ),
-    0,
-  );
+  verify();
 }
