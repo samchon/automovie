@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanGestureStroke,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { gestureStrokeTables } from "./gestureStrokeTables";
+import type { IAdmittedGesture } from "./IAdmittedGesture";
 
 /* Ordinary bow depth among the conventional 15, 30 and 45 degree bows. */
 const BOW: number = 30;
@@ -27,7 +27,7 @@ const DEEPEST_BOW: number = 60 + 2 * 11.1;
 export function gestureAdmit(
   p: IAutoMovieMotionHumanGesture.IParams,
   rhythm: (typeof gestureStrokeTables.RHYTHM)[IAutoMovieMotionHumanGestureStroke.Kind],
-): gestureAdmit.IAdmitted {
+): IAdmittedGesture {
   const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
     "count",
     p.count ?? rhythm.cycles,
@@ -70,36 +70,6 @@ export function gestureAdmit(
         : [];
   })();
   return { cycles, hold, depth, sides };
-}
-
-/*
- * The records of `gestureAdmit`.
- */
-export namespace gestureAdmit {
-  /*
-   * A gesture's admitted counts and the hands it moves.
-   */
-  export interface IAdmitted {
-    /*
-     * The strokes, a whole count.
-     */
-    cycles: number;
-
-    /*
-     * The hold at the stroke's end, seconds.
-     */
-    hold: number;
-
-    /*
-     * A bow's depth, degrees.
-     */
-    depth: number;
-
-    /*
-     * The sides the kind moves.
-     */
-    sides: AutoMovieHumanSide[];
-  }
 }
 
 /*

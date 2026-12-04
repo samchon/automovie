@@ -1,4 +1,4 @@
-import { armPhrase } from "../../everyday/internal/armPhrase";
+import { armPhrase } from "../human-gesture/armPhrase";
 
 /*
  * The upper-body acts re-expressed as rows over the arm's phrases: each row is

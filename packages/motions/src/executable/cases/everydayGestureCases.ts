@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
+import { gestureStrokeTables } from "../../internal/human-gesture/gestureStrokeTables";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";

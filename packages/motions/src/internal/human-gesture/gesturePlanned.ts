@@ -1,37 +1,24 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanArmTrajectory,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEffort,
   IAutoMovieMotionHumanEvaluation,
-  IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
-import {
-  prepareHumanArmJointCarry,
-} from "../../compose/internal/prepareHumanArmJointCarry";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import { prepareHumanArmJointCarry } from "../../compose/internal/prepareHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import type { gestureAdmit } from "./gestureAdmit";
-import { gestureHands } from "./gestureHands";
-import { gestureJoints } from "./gestureJoints";
-import { gestureStroke } from "./gestureStroke";
-import { prepareHandGoals } from "./prepareHandGoals";
+import { gestureHands } from "../../everyday/internal/gestureHands";
+import { gestureJoints } from "../../everyday/internal/gestureJoints";
+import { prepareGestureCurl } from "./prepareGestureCurl";
+import { prepareHandGoals } from "../../everyday/internal/prepareHandGoals";
+import type { IGesturePlanningScope } from "./IGesturePlanningScope";
+import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
 
 /*
  * The gesture stroke's prepared posture: the envelope that rises in the
@@ -44,8 +31,8 @@ import { prepareHandGoals } from "./prepareHandGoals";
  * Returns: The plan.
  */
 export function gesturePlanned(
-  scope: gesturePlanned.IScope,
-): gesturePlanned.IPlan {
+  scope: IGesturePlanningScope,
+): IPreparedGesturePlan {
   const {
     context,
     p,
@@ -64,7 +51,7 @@ export function gesturePlanned(
     base,
     direct,
     claimed,
-  }: gesturePlanned.IScope = scope;
+  }: IGesturePlanningScope = scope;
   const duration: number = phases.end;
   const prepare: number = phases.time("strokeStart");
   const retractAt: number = phases.time("retract");
@@ -100,8 +87,8 @@ export function gesturePlanned(
     direct.length === 0
       ? undefined
       : gestureJoints.prepareAdd(p.kind, cycles, mods.extent);
-  const curl: ReturnType<typeof gestureStroke.prepareCurl> =
-    gestureStroke.prepareCurl(p.kind, cycles);
+  const curl: ReturnType<typeof prepareGestureCurl> =
+    prepareGestureCurl(p.kind, cycles);
   const goals: ReturnType<typeof prepareHandGoals> = prepareHandGoals(
     body,
     sides,
@@ -189,7 +176,7 @@ export function gesturePlanned(
 
   const carry: ReturnType<typeof prepareHumanArmJointCarry> =
     prepareHumanArmJointCarry(body);
-  const planned: gesturePlanned.IPlan = {
+  const planned: IPreparedGesturePlan = {
     end: duration,
     phases,
     events,
@@ -255,131 +242,6 @@ export function gesturePlanned(
   return planned;
 }
 
-/*
- * What a gesture's planned posture reads.
- */
-export namespace gesturePlanned {
-  /** The gesture owns whole channels when it plays over a carrier. */
-  export interface IPlan extends IHumanPlan {
-    phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
-    channels?: readonly AutoMovieMotionHumanChannel[];
-  }
-
-  /*
-   * One moving hand: its arm at the entry and at rest, its stroke, its
-   * prepared writer and its shape.
-   */
-  export interface IMoving extends gestureHands.IMovingArm {
-    /*
-     * The hand's stroke (`gestureStroke.prepareHand`).
-     */
-    stroke: ReturnType<typeof gestureStroke.prepareHand>;
-
-    /*
-     * The hand's prepared writer (`gestureHands.prepare`).
-     */
-    hand: ReturnType<typeof gestureHands.prepare>;
-
-    /*
-     * The hand's shape.
-     */
-    shape: IAutoMovieMotionHumanHand.Shape;
-  }
-
-  /*
-   * What a gesture plan is built from.
-   */
-  export interface IScope {
-    /*
-     * The action's context.
-     */
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>;
-
-    /*
-     * The action's parameters.
-     */
-    p: IAutoMovieMotionHumanGesture.IParams;
-
-    /*
-     * The body.
-     */
-    body: IAutoMovieMotionHumanBody;
-
-    /*
-     * The Effort's modifiers.
-     */
-    mods: IAutoMovieMotionHumanEffort.IModifiers;
-
-    /*
-     * The stroke's cycles (`gestureAdmit`).
-     */
-    cycles: gestureAdmit.IAdmitted["cycles"];
-
-    /*
-     * A bow's depth, degrees (`gestureAdmit`).
-     */
-    depth: gestureAdmit.IAdmitted["depth"];
-
-    /*
-     * The moving hands (`gestureAdmit`).
-     */
-    sides: gestureAdmit.IAdmitted["sides"];
-
-    /*
-     * The body under the gesture at its start.
-     */
-    at0: IAutoMovieMotionHumanPosture;
-
-    /*
-     * Each moving hand, in the hands' order.
-     */
-    moving: readonly IMoving[];
-
-    /*
-     * A moving hand's stroke input at a second.
-     * Parameter base: The posture under the hand.
-     * Parameter t: Seconds.
-     * Parameter side: The hand.
-     * Returns: The stroke input.
-     */
-    input: (
-      base: IAutoMovieMotionHumanPosture,
-      t: number,
-      side: AutoMovieHumanSide,
-    ) => gestureStroke.IInput;
-
-    /* The shared clock for the base and the active gesture. */
-    phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>;
-
-    /*
-     * The plan's events.
-     */
-    events: IAutoMovieMotionHumanActionPlan["events"];
-
-    /* The skill ranges read while preparing the free stroke. */
-    variations: readonly IAutoMovieMotionHumanVariation.IUse[];
-
-    /*
-     * The physical window.
-     */
-    window: IAutoMovieMotionHumanBalance.Window;
-
-    /*
-     * The body under the gesture.
-     */
-    base: IAutoMovieMotionHumanActionPlan;
-
-    /*
-     * The direct bones the gesture's kind claims.
-     */
-    direct: readonly AutoMovieHumanoidBone[];
-
-    /*
-     * The channels the gesture claims from its carrier.
-     */
-    claimed: AutoMovieMotionHumanChannel[];
-  }
-}
 /*
  * The record of `IPlanPriorHand`'s site.
  */

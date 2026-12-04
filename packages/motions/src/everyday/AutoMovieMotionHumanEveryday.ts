@@ -47,7 +47,7 @@ import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrun
 import { STAND_SECONDS } from "../compose/locomotion/STAND_SECONDS";
 import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { gesture as gesturing } from "./internal/gesture";
+import { gesture as gesturing } from "../internal/human-gesture/gesture";
 import { sit as sitting } from "./internal/sit";
 
 /**

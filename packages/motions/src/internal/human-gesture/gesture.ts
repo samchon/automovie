@@ -3,11 +3,11 @@ import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
 /** Cut rules for the Everyday gesture template. */
-export namespace gesture {
-  /*
-   * Cancel table.
-   */
-  export const interrupts: IAutoMovieMotionHumanActionLaw["interrupts"] = {
+export const gesture: {
+  interrupts: IAutoMovieMotionHumanActionLaw["interrupts"];
+  overlay: boolean;
+} = {
+  interrupts: {
     stand: [
       {
         window: { start: 0, end: "strokeStart" },
@@ -36,11 +36,6 @@ export namespace gesture {
     gesture: [
       { window: { start: "retract", end: 1 }, kind: "inertialize", entry: 0 },
     ],
-  };
-
-  /*
-   * A gesture may be performed over a carrier: it claims the moving arms with
-   * their hands, and the head or the trunk when its kind moves them.
-   */
-  export const overlay: boolean = true;
-}
+  },
+  overlay: true,
+};

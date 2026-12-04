@@ -17,9 +17,11 @@ import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareSolveHumanHandDirection } from "../../posture/internal/prepareSolveHumanHandDirection";
 import { STOP_PLACE } from "./STOP_PLACE";
 import { WAVE_PLACE } from "./WAVE_PLACE";
-import { gestureSignal } from "./gestureSignal";
-import { gestureStroke } from "./gestureStroke";
-import { gestureTouch } from "./gestureTouch";
+import { gestureSignal } from "../../everyday/internal/gestureSignal";
+import type { IGestureStrokeInput } from "./IGestureStrokeInput";
+import { prepareGestureCurl } from "./prepareGestureCurl";
+import { prepareGesturePoint } from "./prepareGesturePoint";
+import { prepareGestureTouch } from "./prepareGestureTouch";
 
 /*
  * A hand's goal for an upright body, in its heading frame
@@ -40,21 +42,21 @@ export function prepareGestureStrokeUpright(
   cycles: number,
 ): (
   u: number,
-  input: gestureStroke.IInput,
+  input: IGestureStrokeInput,
 ) => IAutoMovieMotionHumanGestureStroke.IHand {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const sign: number = side === "left" ? 1 : -1;
   const L: number = m.upperArm + m.forearm;
   const oscillation: ReturnType<typeof gestureSignal.prepareOscillation> =
     gestureSignal.prepareOscillation(cycles);
-  const curl: ReturnType<typeof gestureStroke.prepareCurl> =
-    gestureStroke.prepareCurl(kind, cycles);
+  const curl: ReturnType<typeof prepareGestureCurl> =
+    prepareGestureCurl(kind, cycles);
   const turn: number = 2 * Math.PI * cycles;
-  const pointing: ReturnType<typeof gestureTouch.preparePoint> | undefined =
-    kind === "point" ? gestureTouch.preparePoint(body, side) : undefined;
-  const touching: ReturnType<typeof gestureTouch.prepareTouch> | undefined =
+  const pointing: ReturnType<typeof prepareGesturePoint> | undefined =
+    kind === "point" ? prepareGesturePoint(body, side) : undefined;
+  const touching: ReturnType<typeof prepareGestureTouch> | undefined =
     kind === "touchFace" || kind === "pushGlasses" || kind === "scratchHead"
-      ? gestureTouch.prepareTouch(kind, body, side, cycles)
+      ? prepareGestureTouch(kind, body, side, cycles)
       : undefined;
   const grid: ReturnType<typeof preparePlaceHumanTargetGrid> =
     preparePlaceHumanTargetGrid(body, side);
@@ -64,7 +66,7 @@ export function prepareGestureStrokeUpright(
     prepareSolveHumanHandDirection(side, "forward");
   return (
     u: number,
-    input: gestureStroke.IInput,
+    input: IGestureStrokeInput,
   ): IAutoMovieMotionHumanGestureStroke.IHand => {
     const frame: IAutoMovieMotionHumanFrame = {
       origin: input.base.root,

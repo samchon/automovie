@@ -8,17 +8,15 @@ import type {
  * it moves, total records over `gestureStroke.Kind`, split from the stroke so
  * each file holds one responsibility.
  */
-export namespace gestureStrokeTables {
-  /*
-   * A gesture's timing: cycles in the stroke and the time of one cycle, a named
-   * pause or a pause scaled (provisional, read from no measured source except
-   * the rates `gestureStroke` and `gestureJoints` cite; the clap's four beats a
-   * second, free applause's rate, is no scaled pause and stays explicit, and so
-   * is the bow's hold at its deepest, Kawabata et al.'s).
-   */
-  export const RHYTHM: Readonly<
-    Record<IAutoMovieMotionHumanGestureStroke.Kind, IRHYTHMEntryItem>
-  > = {
+export const gestureStrokeTables: {
+  RHYTHM: Readonly<
+  Record<IAutoMovieMotionHumanGestureStroke.Kind, IRHYTHMEntryItem>
+>;
+  HANDS: Readonly<
+  Record<IAutoMovieMotionHumanGestureStroke.Kind, HANDSEntryItem>
+>;
+} = {
+  RHYTHM: {
     wave: { cycles: 3, period: "beat" },
     raiseHand: { cycles: 1, period: { pause: "beat", scale: 1.25 } },
     cheer: { cycles: 2, period: { pause: "beat", scale: 1.25 } },
@@ -54,14 +52,8 @@ export namespace gestureStrokeTables {
     chinLift: { cycles: 1, period: "long" },
     squareShoulders: { cycles: 1, period: "long" },
     slump: { cycles: 1, period: "long" },
-  };
-
-  /*
-   * Which hands each gesture moves: `one` the chosen side, `both`, or `none`.
-   */
-  export const HANDS: Readonly<
-    Record<IAutoMovieMotionHumanGestureStroke.Kind, HANDSEntryItem>
-  > = {
+  },
+  HANDS: {
     wave: "one",
     raiseHand: "one",
     cheer: "both",
@@ -83,8 +75,8 @@ export namespace gestureStrokeTables {
     chinLift: "none",
     squareShoulders: "none",
     slump: "none",
-  };
-}
+  },
+};
 
 /*
  * The alternatives of `HANDSEntryItem`'s site.

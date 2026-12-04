@@ -24,15 +24,22 @@ import type {
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { HumanEffort } from "../../everyday/internal/HumanEffort";
-import { gestureAdmit } from "../../everyday/internal/gestureAdmit";
+import { gestureAdmit } from "../../internal/human-gesture/gestureAdmit";
+import type { IAdmittedGesture } from "../../internal/human-gesture/IAdmittedGesture";
 import { gestureHands } from "../../everyday/internal/gestureHands";
 import { gestureJoints } from "../../everyday/internal/gestureJoints";
-import { gesturePlanned } from "../../everyday/internal/gesturePlanned";
-import { gestureStroke } from "../../everyday/internal/gestureStroke";
-import { gestureStrokeTables } from "../../everyday/internal/gestureStrokeTables";
-import { namedPlace } from "../../everyday/internal/namedPlace";
-import { prepareChinLiftTrack } from "../../everyday/internal/prepareChinLiftTrack";
-import { prepareGestureTransport } from "../../everyday/internal/prepareGestureTransport";
+import { gesturePlanned } from "../../internal/human-gesture/gesturePlanned";
+import type { IGesturePlanningScope } from "../../internal/human-gesture/IGesturePlanningScope";
+import type { IMovingGestureArm } from "../../internal/human-gesture/IMovingGestureArm";
+import type { IPreparedGesturePlan } from "../../internal/human-gesture/IPreparedGesturePlan";
+import type { IGestureStrokeBend } from "../../internal/human-gesture/IGestureStrokeBend";
+import type { IGestureStrokeInput } from "../../internal/human-gesture/IGestureStrokeInput";
+import { prepareGestureBend } from "../../internal/human-gesture/prepareGestureBend";
+import { prepareGestureHand } from "../../internal/human-gesture/prepareGestureHand";
+import { gestureStrokeTables } from "../../internal/human-gesture/gestureStrokeTables";
+import { namedPlace } from "../../internal/human-gesture/namedPlace";
+import { prepareChinLiftTrack } from "../../internal/human-expression/prepareChinLiftTrack";
+import { prepareGestureTransport } from "../../internal/human-gesture/prepareGestureTransport";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
 import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
@@ -143,7 +150,7 @@ export namespace HumanGestureStroke {
     );
     const rhythm: (typeof gestureStrokeTables.RHYTHM)[IAutoMovieMotionHumanGestureStroke.Kind] =
       gestureStrokeTables.RHYTHM[p.kind];
-    const { cycles, hold, depth, sides }: gestureAdmit.IAdmitted = gestureAdmit(
+    const { cycles, hold, depth, sides }: IAdmittedGesture = gestureAdmit(
       p,
       rhythm,
     );
@@ -170,7 +177,7 @@ export namespace HumanGestureStroke {
     // offset is read from (absent: the places as named).
     function prepareInput(
       travel: IAutoMovieMotionHumanVariationPlace.ITravel | undefined,
-    ): gesturePlanned.IScope["input"] {
+    ): IGesturePlanningScope["input"] {
       // Each affected kind names one place per hand. Its seed and arrival
       // geometry are fixed before any posture is sampled, so the hand's varied
       // place is computed once, on the record of that named place, which the
@@ -201,7 +208,7 @@ export namespace HumanGestureStroke {
         base: IAutoMovieMotionHumanPosture,
         t: number,
         side: AutoMovieHumanSide,
-      ): gestureStroke.IInput => {
+      ): IGestureStrokeInput => {
         const point: IAutoMovieVector3 | undefined = target(t);
         const varied: IAutoMovieMotionHumanTarget.IDefault | undefined =
           side === "left" ? variedLeft : variedRight;
@@ -253,10 +260,10 @@ export namespace HumanGestureStroke {
         : under(probeEnd).posture(0);
     // The bend of the trunk the gesture is entered on, read once: the places
     // of the air ride it (`gestureStroke.bend`).
-    const bent: gestureStroke.IBend | undefined =
+    const bent: IGestureStrokeBend | undefined =
       sides.length === 0
         ? undefined
-        : gestureStroke.prepareBend(
+        : prepareGestureBend(
             body,
             p.kind === "stopPalm" ? body.upright.joints : undefined,
           )(at0);
@@ -265,11 +272,11 @@ export namespace HumanGestureStroke {
         ? undefined
         : prepareResolveHumanPosture(body)(at0).pose;
     // The stroke inputs before the place offsets know their arrival.
-    const named: gesturePlanned.IScope["input"] = prepareInput(undefined);
+    const named: IGesturePlanningScope["input"] = prepareInput(undefined);
     // Each moving hand, in the hands' order: its arm at the entry and at rest,
     // its stroke for the kind, the cycles and the body, its writer and shape.
-    const moving: gesturePlanned.IMoving[] = sides.map(
-      (side: AutoMovieHumanSide): gesturePlanned.IMoving => {
+    const moving: IMovingGestureArm[] = sides.map(
+      (side: AutoMovieHumanSide): IMovingGestureArm => {
         // The aimed digit's own direction in the hand's frame, read once.
         const digit: IAutoMovieVector3 | undefined =
           p.aim !== undefined && p.shape !== undefined
@@ -279,8 +286,8 @@ export namespace HumanGestureStroke {
                 p.aim.digit === "thumb" ? "Thumb" : "Index",
               )(humanHandEmblem(side, p.shape))
             : undefined;
-        const stroke: ReturnType<typeof gestureStroke.prepareHand> =
-          gestureStroke.prepareHand(p.kind, body, side, cycles);
+        const stroke: ReturnType<typeof prepareGestureHand> =
+          prepareGestureHand(p.kind, body, side, cycles);
         const first: IAutoMovieMotionHumanGestureStroke.IHand = stroke(
           0,
           named(at0, 0, side),
@@ -300,7 +307,7 @@ export namespace HumanGestureStroke {
     // The farthest a hand travels from the entry to its stroke's start.
     const measure: ReturnType<typeof prepareGestureTransport> =
       prepareGestureTransport(body, context.entry.pose, sides);
-    function span(input: gesturePlanned.IScope["input"]): number {
+    function span(input: IGesturePlanningScope["input"]): number {
       // The measure asks the stroke of a hand by its side, in the hands' order.
       return measure(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanGestureStroke.IHand =>
@@ -322,7 +329,7 @@ export namespace HumanGestureStroke {
             duration: T * humanTimingTransport(distance),
           }
         : undefined;
-    const input: gesturePlanned.IScope["input"] =
+    const input: IGesturePlanningScope["input"] =
       travel === undefined ? named : prepareInput(travel);
     const transport: number = travel === undefined ? distance : span(input);
     // The retraction keeps the named length; only the preparation varies, so
@@ -345,7 +352,7 @@ export namespace HumanGestureStroke {
         Math.max(
           0,
           ...moving.map(
-            (one: gesturePlanned.IMoving): number =>
+            (one: IMovingGestureArm): number =>
               gestureHands.prepareReaching(
                 body,
                 one.side,
@@ -453,4 +460,4 @@ export namespace HumanGestureStroke {
 }
 
 /* A bound stroke returned directly or through its existing posture planner. */
-type IBound = IAutoMovieMotionHumanGesture.IBoundStroke | gesturePlanned.IPlan;
+type IBound = IAutoMovieMotionHumanGesture.IBoundStroke | IPreparedGesturePlan;
