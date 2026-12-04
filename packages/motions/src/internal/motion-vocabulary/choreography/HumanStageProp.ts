@@ -28,7 +28,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingHeldFrame } from "../../../striking/internal/StrikingHeldFrame";
+import { readStrikingHeldEdgeDirection } from "../../striking-held/readStrikingHeldEdgeDirection";
+import { readStrikingHeldFrame } from "../../striking-held/readStrikingHeldFrame";
 import {
   humanStagePropBeat,
   type IHumanStagePropBeatBeat,
@@ -94,7 +95,7 @@ function plan(
     mark,
     clock.time("stroke"),
   );
-  const read: IAutoMovieMotionHumanStrikingHeld.ITool = StrikingHeldFrame.read(
+  const read: IAutoMovieMotionHumanStrikingHeld.ITool = readStrikingHeldFrame(
     held,
     { tip: mark },
   );
@@ -113,7 +114,7 @@ function plan(
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool = {
     ...read,
     axis: gripToMark.direction,
-    edge: StrikingHeldFrame.square(gripToMark.direction, roll),
+    edge: readStrikingHeldEdgeDirection(gripToMark.direction, roll),
     rolls: false,
   };
 

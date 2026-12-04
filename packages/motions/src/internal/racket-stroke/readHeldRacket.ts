@@ -7,7 +7,7 @@ import type {
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 
 /** Read the face point and perpendicular face and shaft axes of a held racket. */
 export function readHeldRacket(
@@ -21,7 +21,7 @@ export function readHeldRacket(
     implement,
   );
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
-    StrikingHeldFrame.read(held, {
+    readStrikingHeldFrame(held, {
       tip: "face",
       edge: "face",
       from: "grip",

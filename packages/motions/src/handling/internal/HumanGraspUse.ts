@@ -29,7 +29,7 @@ import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoi
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { readStrikingHeldFrame } from "../../internal/striking-held/readStrikingHeldFrame";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
 import { HumanGraspDemand } from "./HumanGraspDemand";
 import { HumanGraspUsePreparation } from "./HumanGraspUsePreparation";
@@ -259,7 +259,7 @@ export namespace HumanGraspUse {
       const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
       props.use.line === "along"
         ? undefined
-        : StrikingHeldFrame.read(grasp(wrist), { tip: props.use.tip });
+        : readStrikingHeldFrame(grasp(wrist), { tip: props.use.tip });
       const back: number =
       tool === undefined || site !== undefined
         ? 0

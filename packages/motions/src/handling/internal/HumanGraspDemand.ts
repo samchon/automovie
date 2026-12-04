@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { readStrikingHeldFrame } from "../../internal/striking-held/readStrikingHeldFrame";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 
 /*
@@ -80,7 +80,7 @@ export namespace HumanGraspDemand {
         tool: (
           points: IAutoMovieMotionHumanStrikingHeld.IPoints,
         ): IAutoMovieMotionHumanStrikingHeld.ITool =>
-          StrikingHeldFrame.read(grasped, points),
+          readStrikingHeldFrame(grasped, points),
         posture,
       };
     };

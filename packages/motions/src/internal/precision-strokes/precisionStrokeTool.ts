@@ -16,7 +16,7 @@ import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPo
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
 import type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";
@@ -55,7 +55,7 @@ export function precisionStrokeTool(
   const read: IAutoMovieMotionHumanStrikingHeld.ITool =
     held === undefined
       ? StrikingHeld.bare(body, side)
-      : StrikingHeldFrame.read(held, { tip: form.point });
+      : readStrikingHeldFrame(held, { tip: form.point });
   const face: IAutoMovieVector3 =
     held === undefined
       ? palm(body, side, entry)

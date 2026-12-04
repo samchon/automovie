@@ -22,7 +22,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
-import { StrikingHeldFrame } from "./StrikingHeldFrame";
+import { readStrikingHeldEdgeDirection } from "../../internal/striking-held/readStrikingHeldEdgeDirection";
+import { readStrikingHeldFrame } from "../../internal/striking-held/readStrikingHeldFrame";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
 
 /*
@@ -67,7 +68,7 @@ export namespace StrikingHeld {
   ): IAutoMovieMotionHumanStrikingHeld.ITool {
     if (prop === undefined) return bare(context.body, side);
     // The prop as the hand holds it, read by the one owner of that frame.
-    return StrikingHeldFrame.read(motionHumanHeld(context, side, prop), points);
+    return readStrikingHeldFrame(motionHumanHeld(context, side, prop), points);
   }
 
   /*
@@ -114,7 +115,7 @@ export namespace StrikingHeld {
       side,
       tip: { x: 0, y: 0, z: 0 },
       axis,
-      edge: StrikingHeldFrame.square(
+      edge: readStrikingHeldEdgeDirection(
         axis,
         AutoMovieEngineVector3.scale(grip.forward, -1),
       ),
@@ -162,7 +163,7 @@ export namespace StrikingHeld {
       const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
       const rotation: IAutoMovieQuaternion = align({
         normal: along,
-        forward: StrikingHeldFrame.square(along, edge),
+        forward: readStrikingHeldEdgeDirection(along, edge),
       });
       const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         rotation,
