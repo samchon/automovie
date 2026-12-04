@@ -84,7 +84,6 @@ export class AutoMovieArchetypeBuilder<
    * than from the drawn geometry.
    *
    * @param record The producer's record.
-   * @returns This builder.
    */
   public publish(record: IAutoMovieArchetypeRecord): this {
     this.#record = record;
@@ -98,7 +97,6 @@ export class AutoMovieArchetypeBuilder<
    * @param size Full sizes along the part's X, Y and Z, metres.
    * @param at The box's centre in the model's space, metres.
    * @param options Colour, relative density and rotation.
-   * @returns This builder.
    * @throws {Error} When the id repeats one already used, a producer's defect.
    */
   public box(
@@ -127,7 +125,6 @@ export class AutoMovieArchetypeBuilder<
    * @param options Colour and relative density; `round` gives the bar
    *   hemispherical ends beyond the two points; a rotation is ignored, because
    *   the two ends fix it.
-   * @returns This builder.
    * @throws {Error} When the id repeats one already used, a producer's defect.
    */
   public rod(
@@ -148,7 +145,6 @@ export class AutoMovieArchetypeBuilder<
    * @param radius The ball's radius, metres.
    * @param at Its centre, metres.
    * @param options Colour and relative density.
-   * @returns This builder.
    * @throws {Error} When the id repeats one already used, a producer's defect.
    */
   public ball(
@@ -170,7 +166,6 @@ export class AutoMovieArchetypeBuilder<
    * @param at Local origin in model metres; zero when absent.
    * @param options Existing colour, rigid rotation, mass weight and surface
    *   options.
-   * @returns This builder.
    * @throws {Error} For a repeated id or inadmissible convex cell.
    */
   public convex(
@@ -212,7 +207,6 @@ export class AutoMovieArchetypeBuilder<
    *   the two ends fix it.
    * @param length The line's rest length, metres, when it has one: the span
    *   reports itself slack whenever its ends are closer.
-   * @returns This builder.
    * @throws {Error} When the id repeats one already used, a producer's defect.
    * @throws {AutoMovieArchetypeRefusal} When an end names a part or affordance
    *   not yet recorded, or the two ends meet at rest.
@@ -265,7 +259,6 @@ export class AutoMovieArchetypeBuilder<
    *
    * @param affordance The contact at rest, its frame in the model's space;
    *   `extent` is null for every kind but `stack-top`.
-   * @returns This builder.
    */
   public affordance(affordance: IAutoMovieAffordance & { id: Id }): this {
     this.#affordances.push(affordance);
@@ -278,7 +271,6 @@ export class AutoMovieArchetypeBuilder<
    *
    * @param sets The fragment sets, each an id, the parts it carries away and
    *   the contacts on them that move none; declared after those contacts.
-   * @returns This builder.
    * @throws {Error} When a set's id is declared twice, a set carries no part, a
    *   set names a part not yet recorded or one a set already names (its own
    *   included), or a contact not yet declared or one a set already carries, a

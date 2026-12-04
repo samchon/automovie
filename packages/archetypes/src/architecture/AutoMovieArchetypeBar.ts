@@ -21,7 +21,6 @@ export namespace AutoMovieArchetypeBar {
    * @param seed The seed that draws a grab bar's wall when it is not given and
    *   every dimension left free inside its band; absent, the rear wall and the
    *   middle of each band.
-   * @returns The bar.
    * @throws {AutoMovieArchetypeRefusal} For a wall named for a bar that has
    *   none, or a fixed dimension outside its band.
    */

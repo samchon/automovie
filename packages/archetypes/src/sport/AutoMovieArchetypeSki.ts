@@ -26,7 +26,6 @@ export namespace AutoMovieArchetypeSki {
    * @param seed The seed that draws the length when it is not given and every
    *   dimension left free inside its band; absent, the first length and the
    *   middle of each band.
-   * @returns The ski.
    * @throws {AutoMovieArchetypeRefusal} For a length LINE does not list or a
    *   fixed dimension outside its band.
    */

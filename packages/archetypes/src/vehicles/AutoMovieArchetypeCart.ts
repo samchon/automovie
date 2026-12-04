@@ -58,7 +58,6 @@ export namespace AutoMovieArchetypeCart {
    * @param seed The seed that picks the model and its options and draws every
    *   dimension left free inside its band; absent, the first model and option,
    *   and each dimension the middle of its band.
-   * @returns The carrier.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   one the kind lacks or one the model reads, or a model or option the kind
    *   does not offer.

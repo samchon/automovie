@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeCrosstie {
    *
    * @param params The scene identifier, optional section and length choices,
    *   and free mass.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.

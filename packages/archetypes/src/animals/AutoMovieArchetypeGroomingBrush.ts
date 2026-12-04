@@ -27,7 +27,6 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * @param params Any dimension the author fixes, and the model's id.
    * @param seed The seed that draws each free dimension inside its band;
    *   absent, each takes its band's middle.
-   * @returns The brush.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

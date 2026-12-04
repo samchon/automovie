@@ -27,7 +27,6 @@ export namespace AutoMovieArchetypeSkateboard {
    * @param seed The seed that draws the deck when it is not given and every
    *   dimension left free inside its band; absent, the first deck and the
    *   middle of each band.
-   * @returns The skateboard.
    * @throws {AutoMovieArchetypeRefusal} For a deck the maker's pages do not
    *   list, or a fixed dimension outside its band.
    */

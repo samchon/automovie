@@ -17,10 +17,8 @@ export namespace AutoMovieArchetypeRaceRail {
    * `+Z` on the `-X` side. `start` is the rail at the home straight's start,
    * facing the running direction.
    *
-   * @param params Any dimension the author fixes.
    * @param seed The seed that draws every free dimension inside its band; absent,
    *   the middle of each band.
-   * @returns The rail.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

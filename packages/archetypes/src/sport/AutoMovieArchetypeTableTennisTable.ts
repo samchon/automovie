@@ -17,7 +17,6 @@ export namespace AutoMovieArchetypeTableTennisTable {
    *
    * @param params The model's id.
    * @param seed The seed; the table has no drawn dimension.
-   * @returns The table.
    */
   export function create(
     params: AutoMovieArchetypeTableTennisTable.IParams | undefined = undefined,

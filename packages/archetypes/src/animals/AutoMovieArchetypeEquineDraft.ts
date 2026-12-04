@@ -23,7 +23,6 @@ export namespace AutoMovieArchetypeEquineDraft {
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
    * @param params The trajectory stages, durations, trace sag and optional footing.
-   * @returns The take.
    * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
    *   invalid stage values, and refusals from the ride or towing contracts.
    */

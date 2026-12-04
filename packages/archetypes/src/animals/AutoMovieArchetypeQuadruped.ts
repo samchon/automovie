@@ -50,9 +50,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * population variation or complete animal dynamics.
    *
    * @param params The kind, and the kind's own parameters.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The animal.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a kind that is not one of `KINDS`,
    *   and as the kind's producer refuses.
    */
@@ -381,7 +379,6 @@ export namespace AutoMovieArchetypeQuadruped {
    *   speed chooses it.
    * @param table Optional admitted authoring table, replacing only this ride's
    *   gait data.
-   * @returns The ride.
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's, a
    *   supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait
    *   is not in the selected table, a requested speed is outside its domain,

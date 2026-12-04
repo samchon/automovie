@@ -16,10 +16,8 @@ export namespace AutoMovieArchetypeSpringboard {
    * `surface` is its top, `+Y` up, drawn level at the board's height (a first
    * pass: the real board rises toward its front edge).
    *
-   * @param params Any figure the author fixes.
    * @param seed The seed that draws each figure left free inside its band;
    *   absent, the middle of each band.
-   * @returns The springboard.
    * @throws {AutoMovieArchetypeRefusal} For a fixed figure outside its band.
    */
   export function create(

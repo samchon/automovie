@@ -69,7 +69,6 @@ export namespace AutoMovieArchetypeEquineGaitedProfile {
    * A breed's table: the ordinary horse's, with its ambling gait explicit-only.
    *
    * @param breed The breed.
-   * @returns The table.
    */
   export function table(breed: Breed): AutoMovieArchetypeQuadrupedGait.ITable {
     return tableEquineGaitedProfileArchetype(breed);

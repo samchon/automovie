@@ -25,7 +25,6 @@ export namespace AutoMovieArchetypeCue {
    * @param seed The seed that draws the butt and the shaft when they are not
    *   given and every dimension left free inside its band; absent, the first of
    *   each and the middle of each band.
-   * @returns The cue.
    * @throws {AutoMovieArchetypeRefusal} For a butt Viking or a shaft McDermott
    *   does not list, or a fixed dimension outside its band.
    */

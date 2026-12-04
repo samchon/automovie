@@ -26,7 +26,6 @@ export namespace AutoMovieArchetypeRowingMachine {
    * @param seed The seed that draws the legs when they are not given and every
    *   dimension left free inside its band; absent, the standard legs and the
    *   middle of each band.
-   * @returns The rowing machine.
    * @throws {AutoMovieArchetypeRefusal} For legs Concept2 does not list or a
    *   fixed dimension outside its band.
    */

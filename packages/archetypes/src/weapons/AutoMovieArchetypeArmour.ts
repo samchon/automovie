@@ -195,7 +195,6 @@ export namespace AutoMovieArchetypeArmour {
    * @param seed The seed that picks the read piece left free and draws every
    *   dimension left free inside its band; absent, the first piece and the
    *   middle of each band.
-   * @returns The piece.
    * @throws {AutoMovieArchetypeRefusal} For an unsupported piece/dimension,
    *   invalid used body measures, inverted cuirass heights or a mail
    *   mass/coverage that cannot contain a positive wall and cavity.

@@ -27,8 +27,7 @@ export namespace AutoMovieArchetypeCellFront {
    * `-X`, each a bar along `+Y` a hand grips through the gaps.
    *
    * @param params The cell's width and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The cell front.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or a width too narrow for two bars at the drawn centres.

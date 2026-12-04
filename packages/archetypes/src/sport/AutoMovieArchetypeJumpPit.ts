@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeJumpPit {
    * `reach` beyond it. `board` is the board's top and `sand` the sand's, each
    * `+Y` up, both at the runway's height 0.
    *
-   * @param params Any figure the author fixes.
    * @param seed The seed that draws each figure left free inside its band;
    *   absent, the middle of each band.
    * @returns The jump pit.

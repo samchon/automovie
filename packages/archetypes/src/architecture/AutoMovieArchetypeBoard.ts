@@ -30,7 +30,6 @@ export namespace AutoMovieArchetypeBoard {
    * @param seed The seed that draws the size when it is not given and every
    *   dimension left free inside its band; absent, the kind's first size and
    *   the middle of each band.
-   * @returns The board.
    * @throws {AutoMovieArchetypeRefusal} For a size the kind's maker does not
    *   list, a fixed dimension outside its band, or one only another kind has.
    */

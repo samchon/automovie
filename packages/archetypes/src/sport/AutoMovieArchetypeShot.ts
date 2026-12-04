@@ -91,9 +91,7 @@ export namespace AutoMovieArchetypeShot {
    * centre, its diameter the aperture: the put pushes it from the neck.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The shot.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

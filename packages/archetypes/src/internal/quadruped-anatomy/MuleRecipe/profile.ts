@@ -12,7 +12,6 @@ import { BANDS } from "./BANDS";
  *
  * @param figures The sex's read figures (`MEASURES`).
  * @param sex Ear donor sex, female for the legacy one-argument profile call.
- * @returns The profile.
  */
 export function profile(
   figures: Readonly<

@@ -74,7 +74,6 @@ export class AutoMovieArchetypeAssembly<
    * @param members The members by key, each an archetype and its placement in
    *   the assembly's space with unit scale; a member's own articulation state
    *   is kept.
-   * @returns The assembly.
    * @throws {AutoMovieArchetypeRefusal} When there is no member, a key is empty
    *   or contains `/`, or a placement is not rigid with unit scale.
    */

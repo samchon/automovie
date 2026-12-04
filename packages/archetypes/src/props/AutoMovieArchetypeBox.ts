@@ -19,9 +19,7 @@ export namespace AutoMovieArchetypeBox {
    * single box collider.
    *
    * @param params Load, fixed dimensions, and whether to add round side handles.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The box.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or a load above 25 kg.
    */

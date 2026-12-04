@@ -82,7 +82,6 @@ export namespace AutoMovieArchetypeHandhold {
    * @param seed The seed that draws a strap's model when it is not given and
    *   every dimension left free inside its band; absent, the first strap and
    *   the middle of each band.
-   * @returns The handhold.
    * @throws {AutoMovieArchetypeRefusal} For a strap HAPPICH does not list or
    *   one named for a pole, a fixed dimension outside its band, or one only
    *   another kind has.

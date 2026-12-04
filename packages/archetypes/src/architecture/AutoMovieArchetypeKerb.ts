@@ -56,8 +56,7 @@ export namespace AutoMovieArchetypeKerb {
    * going across.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The kerb or step.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */

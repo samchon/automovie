@@ -19,7 +19,6 @@ export namespace AutoMovieArchetypePuttingGreen {
    * @param params The model's id.
    * @param seed The seed that draws the green's side within its band; absent,
    *   the middle.
-   * @returns The green.
    */
   export function create(
     params: AutoMovieArchetypePuttingGreen.IParams | undefined = undefined,

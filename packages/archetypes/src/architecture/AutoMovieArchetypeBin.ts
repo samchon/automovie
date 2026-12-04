@@ -29,7 +29,6 @@ export namespace AutoMovieArchetypeBin {
    * @param params The kind, and the model if the author fixes it.
    * @param seed The seed that draws the model when it is not given; absent, the
    *   kind's first.
-   * @returns The container.
    * @throws {AutoMovieArchetypeRefusal} For a model the kind's maker does not
    *   list.
    */

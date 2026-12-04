@@ -11,7 +11,6 @@ import type { ISection } from "./ISection";
  *
  * @param girth The heart girth, the section's perimeter, metres.
  * @param ratio Body width over body depth at the girth; 1 gives a circle.
- * @returns The section.
  */
 export function of(girth: number, ratio: number): ISection {
   const h: number = ((ratio - 1) / (ratio + 1)) ** 2;

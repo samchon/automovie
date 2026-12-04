@@ -180,7 +180,6 @@ export namespace AutoMovieArchetypeMovingWalkway {
      * The band model's world frame at a ride second.
      *
      * @param t Ride second.
-     * @returns The frame.
      */
     belt(t: number): IAutoMovieTransform;
     /**

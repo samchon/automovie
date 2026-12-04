@@ -12,7 +12,6 @@ import { BANDS } from "./BANDS";
  *
  * @param breed The breed.
  * @param figures The breed's read figures (`MEASURES`).
- * @returns The profile.
  */
 export function profile(
   breed: AutoMovieArchetypePony.Breed,

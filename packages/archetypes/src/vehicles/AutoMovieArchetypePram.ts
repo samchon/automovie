@@ -18,10 +18,7 @@ export namespace AutoMovieArchetypePram {
    * push bar across its back, taken from above along `+X`; `bassinet` the
    * bassinet's floor, where a baby lies.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The pram.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

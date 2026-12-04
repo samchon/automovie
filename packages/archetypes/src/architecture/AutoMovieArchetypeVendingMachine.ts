@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    *
    * @param params The scene identifier, measured model and inside-band
    *   dimension overrides.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.

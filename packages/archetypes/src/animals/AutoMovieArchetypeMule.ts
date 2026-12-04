@@ -29,7 +29,6 @@ export namespace AutoMovieArchetypeMule {
    * @param seed The seed that draws the sex and every dimension left free
    *   inside its band; absent, the female, and each dimension the middle of its
    *   band.
-   * @returns The mule.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
    *   (the height is the sex's own, so fixing it is refused).
    */
@@ -88,7 +87,6 @@ export namespace AutoMovieArchetypeMule {
    *
    * @param figures The sex's read figures (`MEASURES`).
    * @param sex The ear donor's sex; female when absent.
-   * @returns The profile.
    */
   export function profile(
     figures: Readonly<

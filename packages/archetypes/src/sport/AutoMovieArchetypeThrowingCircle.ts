@@ -53,7 +53,6 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * @param params The event and any figure the author fixes.
    * @param seed The seed that draws each figure left free inside its band;
    *   absent, the middle of each band.
-   * @returns The throwing place.
    * @throws {AutoMovieArchetypeRefusal} For a fixed figure outside its band.
    */
   export function create(

@@ -18,10 +18,7 @@ export namespace AutoMovieArchetypeTap {
    * spout's mouth, facing down, where the water comes out and a hand or a glass
    * is held under.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The tap.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

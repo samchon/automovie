@@ -86,9 +86,7 @@ export namespace AutoMovieArchetypeHighJump {
    *
    * @param params The kind, `highJump` when absent, and any dimension the
    *   author fixes; `height` is the bar's.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The apparatus.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or one only the other kind has.
    */

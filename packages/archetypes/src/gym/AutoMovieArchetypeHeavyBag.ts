@@ -23,10 +23,7 @@ export namespace AutoMovieArchetypeHeavyBag {
    *
    * A bag swinging after a hit is a force law's work, not this archetype's.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The heavy bag.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

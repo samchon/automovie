@@ -25,7 +25,6 @@ export namespace AutoMovieArchetypeStartingBlock {
    * @param seed The seed that draws the model when it is not given and every
    *   setting left free inside its band; absent, the first model and the middle
    *   of each band.
-   * @returns The starting block.
    * @throws {AutoMovieArchetypeRefusal} For a model Polanik does not list with
    *   its sizes, or a fixed setting outside its band.
    */

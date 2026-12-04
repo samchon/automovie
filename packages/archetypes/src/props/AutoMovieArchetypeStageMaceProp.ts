@@ -13,8 +13,7 @@ export namespace AutoMovieArchetypeStageMaceProp {
    *
    * @param params The scene identity and optional total display height in
    *   metres.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.

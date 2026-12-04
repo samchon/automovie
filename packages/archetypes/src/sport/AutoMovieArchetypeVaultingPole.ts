@@ -41,7 +41,6 @@ export namespace AutoMovieArchetypeVaultingPole {
    * @param seed The seed that draws the series when it is not given and every
    *   dimension left free inside its band; absent, the first series and the
    *   middle of each band.
-   * @returns The pole.
    * @throws {AutoMovieArchetypeRefusal} For a series UCS Spirit does not list
    *   with a length, or a fixed dimension outside its band; every band fits
    *   both grips on the shortest pole, so no other refusal is needed.

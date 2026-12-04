@@ -14,10 +14,7 @@ export namespace AutoMovieArchetypeBalancePole {
    * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
    * the left at `+X`.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The pole.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

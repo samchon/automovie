@@ -18,7 +18,6 @@ export namespace AutoMovieArchetypeSquashCourt {
    *
    * @param params The model's id.
    * @param seed The seed; the court has no drawn dimension.
-   * @returns The court.
    */
   export function create(
     params: AutoMovieArchetypeSquashCourt.IParams | undefined = undefined,

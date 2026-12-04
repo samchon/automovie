@@ -180,7 +180,6 @@ export namespace AutoMovieArchetypeEquineBank {
    * The rigid tail of a neutral model: its bar's lower end and its radius.
    *
    * @param parts The model's parts.
-   * @returns The tail.
    * @throws {RangeError} When the model has no tail bar.
    */
   export function tail(parts: readonly IAutoMovieModelPart[]): ITail {

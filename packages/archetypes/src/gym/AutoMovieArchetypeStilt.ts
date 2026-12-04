@@ -15,10 +15,7 @@ export namespace AutoMovieArchetypeStilt {
    * platform's top at the pole's head, `+Y` up, `+Z` the toes' way: the sole
    * stands there. `tip` is the pole's foot on the floor.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The stilt.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

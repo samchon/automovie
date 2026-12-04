@@ -37,9 +37,7 @@ export namespace AutoMovieArchetypeDeck {
    *
    * @param params The deck's length and beam and any dimension the author
    *   fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The deck.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   a length that is not positive, or a beam no wider than the two
    *   stanchions.

@@ -28,7 +28,6 @@ export namespace AutoMovieArchetypePolearm {
    * @param seed The seed that picks the head left free and draws every
    *   dimension left free inside its band; absent, the first head and the
    *   middle of each band.
-   * @returns The weapon.
    * @throws {AutoMovieArchetypeRefusal} For a head not of the kind, a fixed
    *   dimension outside its band or one the head gives, or a head length fixed
    *   on a staff, or a lance's shaft length fixed, which its head sets.
