@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
+import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { readXpbdWorldSnapshotState } from "../xpbd-snapshot/readXpbdWorldSnapshotState";
+import { reviveXpbdSnapshotJsonValue } from "../xpbd-snapshot/reviveXpbdSnapshotJsonValue";
 
 /** Rebuild a world from the recorded state and gravity. */
 export function restoreXpbdWorldSnapshotBytes(
@@ -10,9 +12,9 @@ export function restoreXpbdWorldSnapshotBytes(
 ): AutoMovieEngineXpbdWorld {
   const state: AutoMovieEngineXpbdSnapshot.IState = JSON.parse(
     new TextDecoder().decode(bytes),
-    AutoMovieEngineXpbdSnapshot.revive,
+    reviveXpbdSnapshotJsonValue,
   );
   const world: AutoMovieEngineXpbdWorld = create(state.gravity);
-  AutoMovieEngineXpbdSnapshot.read(state, world);
+  readXpbdWorldSnapshotState(state, world);
   return world;
 }
