@@ -2629,6 +2629,9 @@ export namespace AutoMovieEngineSoftBody {
         ? fixedTethers
         : null;
       let previous: ISoftBodyCheckpoint | undefined;
+      let savedBuffers:
+        | Omit<ISoftBodyCheckpoint, "external" | "contacts" | "tethered">
+        | undefined;
 
       function advance(
       boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -2637,18 +2640,32 @@ export namespace AutoMovieEngineSoftBody {
     ): void {
       // A fixed-step checkpoint holds the integration state, as in MuJoCo's
       // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
-        previous = keepPrevious
-        ? {
-            position: position.slice(),
-            velocity: velocity.slice(),
-            carried: carried.slice(),
-            inverseMass: inverseMass.slice(),
-            free: free.slice(),
+        if (keepPrevious) {
+          if (savedBuffers === undefined)
+            savedBuffers = {
+              position: position.slice(),
+              velocity: velocity.slice(),
+              carried: carried.slice(),
+              inverseMass: inverseMass.slice(),
+              free: free.slice(),
+            };
+          else {
+            savedBuffers.position.set(position);
+            savedBuffers.velocity.set(velocity);
+            savedBuffers.carried.set(carried);
+            savedBuffers.inverseMass.set(inverseMass);
+            savedBuffers.free.set(free);
+          }
+          previous = {
+            ...savedBuffers,
             external: Array.from(external),
             contacts,
             tethered,
-          }
-        : undefined;
+          };
+        } else {
+          previous = undefined;
+          savedBuffers = undefined;
+        }
         const index: number = ticks;
       // The step's moving anchors by particle, the first where one repeats.
         const anchors = boundary === null ? null : boundaryAnchors!;

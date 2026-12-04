@@ -19,6 +19,7 @@ import { wearableSoftBodyTestDomain } from "../../internal/wearableSoftBodyTestD
  * 3. Refuse a skipped boundary and keep independently opened runs separate.
  * 4. The same revised pin and release can be replayed from zero with a
  *    declared moving anchor, yielding the same positions and velocities.
+ * 5. A new save replaces the preceding save and a no-save advance drops it.
  */
 export function test_engine_soft_body_boundary_continuation(): void {
   const base: IAutoMovieSoftBodyDomain = wearableSoftBodyTestDomain();
@@ -93,5 +94,57 @@ export function test_engine_soft_body_boundary_continuation(): void {
       continued.velocities.every((value: number, index: number): boolean =>
         nclose(value, replayed.velocities[index]!, tolerance),
       ),
+  );
+
+  const checkpointed: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration =
+    begin({
+      ...empty(0),
+      anchors: [{ particle: 0, position: { x: -0, y: 1, z: 0 } }],
+    });
+  checkpointed.advance(empty(1), null, true);
+  checkpointed.rewind();
+  TestValidator.predicate(
+    "rewinding restores the sign of the saved coordinate",
+    Object.is(checkpointed.read().positions[0], -0),
+  );
+
+  let preceding: IAutoMovieSoftBodyState | undefined;
+  checkpointed.advance(
+    empty(1),
+    {
+      step: () => {
+        preceding = checkpointed.read();
+        checkpointed.advance(pin(0.25), null, true);
+      },
+    },
+    true,
+  );
+  TestValidator.predicate(
+    "refusing a skipped boundary preserves the saved step",
+    throwsError(() => checkpointed.advance(empty(4)), "absolute step 3"),
+  );
+  checkpointed.rewind();
+  TestValidator.predicate(
+    "a nested save replaces the preceding save and can be consumed once",
+    checkpointed.step === 1 &&
+      throwsError(() => checkpointed.rewind(), "has no previous step saved"),
+  );
+  TestValidator.equals(
+    "the newest saved state owns the coordinates from before the nested pin",
+    preceding,
+    checkpointed.read(),
+  );
+  checkpointed.advance(pin(0.25), null, true);
+  checkpointed.advance(empty(3));
+  TestValidator.predicate(
+    "advancing without a save discards the preceding saved step",
+    throwsError(() => checkpointed.rewind(), "has no previous step saved"),
+  );
+  checkpointed.advance(empty(4), null, true);
+  checkpointed.rewind();
+  TestValidator.equals(
+    "a new save after a no-save advance restores the released particle",
+    released,
+    checkpointed.read(),
   );
 }
