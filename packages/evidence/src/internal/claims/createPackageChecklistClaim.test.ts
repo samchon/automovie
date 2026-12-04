@@ -4,6 +4,9 @@ import { describe, test } from "node:test";
 
 import { createPackageChecklistClaim } from "./createPackageChecklistClaim";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
+import { verifyWorkContractAddresses } from "./verifyWorkContractAddresses.test";
+
+void test("preserves exact work contract addresses through both claim factories", verifyWorkContractAddresses);
 
 describe("createPackageChecklistClaim", (): void => {
   function claim(

@@ -1,5 +1,8 @@
 import { parseScenarioSelection } from "./parseScenarioSelection";
 import { assert, test } from "./support/unit";
+import { verifyScenarioSelectionContract } from "./support/verifyScenarioSelectionContract";
+
+void test("preserves narrow selection across parsing, discovery, and sharding", verifyScenarioSelectionContract);
 
 void test("accumulates separately authored option groups without changing the argv", () => {
   const argv = [
