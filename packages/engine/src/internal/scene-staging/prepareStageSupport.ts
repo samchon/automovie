@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { readSurfaceGround } from "../surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../surface-ground/readSurfaceGround";
 import type { IStageGround } from "./IStageGround";
 
 /*

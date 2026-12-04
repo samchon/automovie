@@ -41,7 +41,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
 import { AutoMovieEngineRenderTarget } from "../render/AutoMovieEngineRenderTarget";
-import { readSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { AutoMovieEngineCanonicalJson } from "../text/AutoMovieEngineCanonicalJson";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";

@@ -16,8 +16,8 @@ import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysi
 import {
   prepareClosestSegment,
   solveClosestSegmentParameters,
+  type IPreparedClosestSegment,
 } from "../../segment-geometry/solveClosestSegmentParameters";
-import type { IPreparedClosestSegment } from "../../segment-geometry/solveClosestSegmentParameters";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";

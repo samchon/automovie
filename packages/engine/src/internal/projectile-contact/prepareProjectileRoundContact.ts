@@ -16,8 +16,8 @@ import {
   MOTION_KEY_ONE,
   minMotionKeyFraction,
   maxMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
 import type { IProjectileContactRound } from "./IProjectileContactRound";
 

@@ -20,7 +20,7 @@ export function prepareCardinalLeftQuaternionProduct(
   axis: IAutoMovieVector3,
 ): IQuaternionProductReader {
   const index: number | undefined = cardinal(axis);
-  if (index === undefined) return read;
+  if (index === undefined) return readQuaternionProduct;
   if (index === 0)
     return <Result, Context>(
       a: IAutoMovieQuaternion,

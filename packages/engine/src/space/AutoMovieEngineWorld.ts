@@ -19,7 +19,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
 import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-import { readSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
 import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
 
