@@ -8,6 +8,9 @@ export interface IHumanQuadraticWorkspaceFactor {
    */
   n: number;
 
+  /* Whether the upper base may supply a negative zero off its diagonal. */
+  mayHaveNegativeZero?: boolean;
+
   /*
    * Half-bandwidth used to allocate the band.
    */

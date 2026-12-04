@@ -23,12 +23,20 @@ export function prepareHumanQuadraticSystem(
         ? (i * (i - 1)) / 2
         : (band * (band + 1)) / 2 + band * (i - band - 1),
   );
+  let mayHaveNegativeZero: boolean = false;
   const base: Float64Array[] = Array.from(
     { length: n },
     (_: unknown, i: number): Float64Array => {
       const row: Float64Array = new Float64Array(Math.min(band + 1, n - i));
       row.set(p[i]!);
       row[0] = row[0]! + diagonal;
+      // Assembly only adds to these entries or replaces them with +0.
+      if (!mayHaveNegativeZero)
+        for (let j: number = 1; j < row.length; ++j)
+          if (Object.is(row[j], -0)) {
+            mayHaveNegativeZero = true;
+            break;
+          }
       return row;
     },
   );
@@ -43,6 +51,7 @@ export function prepareHumanQuadraticSystem(
       system: base.map((row: Float64Array): Float64Array => row.slice()),
       forward: new Float64Array(starts[n]!),
       forwardStart: starts,
+      mayHaveNegativeZero,
     };
   };
 }

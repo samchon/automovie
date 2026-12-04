@@ -43,6 +43,10 @@ describe("factorHumanQuadraticBand", () => {
     assert.equal(factorHumanQuadraticBand(matrix).system[1]![1], 0);
     assert.equal(factorHumanQuadraticBand(reset(matrix)).system[1]![1], 0);
     assert.deepEqual(matrix.forward, Float64Array.of(-1, 0, 0));
+
+    const { n, band, system, forward, forwardStart } = reset();
+    const assembled = { n, band, system, forward, forwardStart };
+    assert.equal(factorHumanQuadraticBand(assembled).system[1]![1], 0);
   });
 
   test("uses the dependent pivot only when the caller asks for it", () => {

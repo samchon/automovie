@@ -44,15 +44,18 @@ export function factorHumanQuadraticBand(
   dependent?: number,
 ): IHumanQuadraticWorkspaceFactor {
   const { n, band, system: k, forward, forwardStart }: IHumanQuadraticWorkspaceFactor = matrices;
+  if (matrices.mayHaveNegativeZero !== false)
+    for (let i: number = 0; i < n; ++i) {
+      const row: Float64Array = k[i]!;
+      for (let d: number = 1; d < row.length; ++d)
+        if (Object.is(row[d], -0))
+          return factorWithSignedZeros(matrices, dependent);
+    }
+
   const initial: Float64Array | undefined =
     dependent === undefined ? undefined : new Float64Array(n);
-  for (let i: number = 0; i < n; ++i) {
-    const row: Float64Array = k[i]!;
-    if (initial !== undefined) initial[i] = row[0]!;
-    for (let d: number = 1; d < row.length; ++d)
-      if (Object.is(row[d], -0))
-        return factorWithSignedZeros(matrices, dependent);
-  }
+  if (initial !== undefined)
+    for (let i: number = 0; i < n; ++i) initial[i] = k[i]![0]!;
 
   const offsets: Int32Array = new Int32Array(band);
   const terms: Float64Array = new Float64Array(band);
