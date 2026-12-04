@@ -1,7 +1,6 @@
 import type * as THREE from "three";
-
-import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
-import { createDualQuaternionSkinningShaderPatch } from "../internal/skeletal-pose/createDualQuaternionSkinningShaderPatch";
+import { applyDualQuaternionSkinning } from "../internal/skeletal-pose/applyDualQuaternionSkinning";
+import { readDualQuaternionSkinning } from "../internal/skeletal-pose/readDualQuaternionSkinning";
 
 /** Public operations for Auto Movie Render Dual Quaternion Skinning. */
 export namespace AutoMovieRenderDualQuaternionSkinning {
@@ -12,10 +11,7 @@ export namespace AutoMovieRenderDualQuaternionSkinning {
    * before the material first compiles; the composer sets no `needsUpdate`.
    */
   export function apply(material: THREE.Material): void {
-    AutoMovieRenderMaterial.addShaderPatch(
-      material,
-      createDualQuaternionSkinningShaderPatch(),
-    );
+    applyDualQuaternionSkinning(material);
   }
 
   /**
@@ -25,6 +21,6 @@ export namespace AutoMovieRenderDualQuaternionSkinning {
    * builder; a foreign userData value is not admitted by this lookup.
    */
   export function of(object: THREE.Object3D): boolean {
-    return object.userData.automovieDualQuaternionSkinning === true;
+    return readDualQuaternionSkinning(object);
   }
 }
