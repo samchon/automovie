@@ -1,6 +1,6 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
-import { SCENE_MASK_KEY } from "../../scene/semanticMask/SCENE_MASK_KEY";
+import { SCENE_MASK_KEY } from "./SCENE_MASK_KEY";
 
 /**
  * Hand a built scene the palette its `mask` pass must paint it with.

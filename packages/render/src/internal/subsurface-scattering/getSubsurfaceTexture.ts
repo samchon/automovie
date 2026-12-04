@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { SUBSURFACE_TEXTURE_SIZE } from "../../scene/subsurfaceShading/SUBSURFACE_TEXTURE_SIZE";
+import { SUBSURFACE_TEXTURE_SIZE } from "./SUBSURFACE_TEXTURE_SIZE";
 import { subsurfaceTable } from "./subsurfaceTable";
 
 /*

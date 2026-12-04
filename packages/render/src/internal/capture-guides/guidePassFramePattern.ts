@@ -1,6 +1,6 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 
-import { framePattern } from "../../framePattern";
+import { framePattern } from "../encoded-media/framePattern";
 import { passExtension } from "./passExtension";
 
 /*

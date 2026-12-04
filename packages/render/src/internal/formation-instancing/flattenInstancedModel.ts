@@ -5,8 +5,8 @@ import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormat
 import { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import type { IAutoMovieInstancedGeometry } from "../../scene/IAutoMovieInstancedGeometry";
-import type { IAutoMovieInstancedModelRepresentation } from "../../scene/IAutoMovieInstancedModelRepresentation";
+import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
+import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";

@@ -1,4 +1,4 @@
-import type { IAutoMovieInstancedModelRepresentation } from "../../scene/IAutoMovieInstancedModelRepresentation";
+import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { flattenRigidParts } from "./flattenRigidParts";
 import { instancedModelParts } from "./instancedModelParts";

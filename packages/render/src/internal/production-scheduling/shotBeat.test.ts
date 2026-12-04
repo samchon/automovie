@@ -1,4 +1,4 @@
-import { assert, test } from "../../../test/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { shotBeat } from "./shotBeat";
 
 test("strips only the leading shot prefix", () => {

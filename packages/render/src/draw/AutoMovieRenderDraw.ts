@@ -1,70 +1,30 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePlayback,
-} from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureLayout,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureTime,
-  IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawCall,
-  IAutoMovieDrawDescription,
-  IAutoMovieDrawResult,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionPick,
-  IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionRequest,
-  IAutoMovieInspectionTrail,
-  IAutoMovieInspectionView,
-  IAutoMoviePlaybackEntry,
   IAutoMoviePlaybackLayer,
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
-import * as THREE from "three";
-
-import { scaleCaptureLabels } from "../internal/capture-layout/scaleCaptureLabels";
-import { isGuidePass } from "../internal/capture-guides/isGuidePass";
-import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
-import { AutoMovieRenderInspection } from "../scene/AutoMovieRenderInspection";
-import { AutoMovieRenderInspectionCamera } from "../scene/AutoMovieRenderInspectionCamera";
-import { AutoMovieRenderInspectionRequest } from "../scene/AutoMovieRenderInspectionRequest";
-import { AutoMovieRenderSceneRenderMode } from "../scene/AutoMovieRenderSceneRenderMode";
-import type { IAutoMovieRenderInspectionHandle } from "../scene/IAutoMovieRenderInspectionHandle";
-import type { IAutoMovieRenderSceneSoftProps } from "../scene/IAutoMovieRenderSceneSoftProps";
-import type { IAutoMovieRenderViewerSubjectBounds } from "../scene/IAutoMovieRenderViewerSubjectBounds";
-import { matchInspectionPath } from "../internal/inspection-identity/matchInspectionPath";
-import { renderWithInspectionDiagnostics } from "../internal/diagnostic-overlays/renderWithInspectionDiagnostics";
-import { sampleInspectionTrails } from "../internal/diagnostic-overlays/sampleInspectionTrails";
-import { buildSceneSoftProps } from "../internal/soft-surface/buildSceneSoftProps";
-import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
-import { AutoMovieRenderDrawFilm } from "./AutoMovieRenderDrawFilm";
-import { AutoMovieRenderDrawGlobals } from "./AutoMovieRenderDrawGlobals";
-import { AutoMovieRenderDrawPlacement } from "./AutoMovieRenderDrawPlacement";
-import type { AutoMovieRenderDrawSubjects } from "./AutoMovieRenderDrawSubjects";
-import type { IAutoMovieRenderDrawFunction } from "./IAutoMovieRenderDrawFunction";
-import type { IAutoMovieRenderDrawGlobal } from "./IAutoMovieRenderDrawGlobal";
-import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
-import type { IAutoMovieRenderDrawSubject } from "./IAutoMovieRenderDrawSubject";
-import { AutoMovieDrawBeauty } from "../internal/film-compositing/AutoMovieDrawBeauty";
-import { createDrawInspection } from "../internal/draw-session/createDrawInspection";
-import { describeDrawScene } from "../internal/draw-session/describeDrawScene";
-import { observePlacedInspection } from "../internal/draw-session/observePlacedInspection";
-import { readDrawResult } from "../internal/draw-session/readDrawResult";
-import { readMotionTrailSample } from "../internal/draw-session/readMotionTrailSample";
-import { updateInspectionTransforms } from "../internal/draw-session/updateInspectionTransforms";
-
-/*
- * Side of the block the beauty pass is drawn at and averaged down from, so its
- * edges are antialiased by area: two, the supersampling the motion harness drew
- * its stills at.
- */
-const SUPERSAMPLE = 2 as const;
-
-const MAXIMUM_PATTERNS: number = 16;
+import type { IPlanDrawCallPlan } from "../internal/draw-session/IPlanDrawCallPlan";
+import type { IPlanDrawPictureResult } from "../internal/draw-session/IPlanDrawPictureResult";
+import { prepareDrawInspectionMarks } from "../internal/draw-session/prepareDrawInspectionMarks";
+import { admitDrawControlPasses } from "../internal/draw-session/admitDrawControlPasses";
+import { planDrawCall } from "../internal/draw-session/planDrawCall";
+import { planDrawLayers } from "../internal/draw-session/planDrawLayers";
+import { planDrawPicture } from "../internal/draw-session/planDrawPicture";
+import { composeDrawLayers } from "../internal/draw-session/composeDrawLayers";
+import { samplePlayedTrails as samplePlayedTrailsInternal } from "../internal/draw-session/samplePlayedTrails";
+import { bindAutoMovieDrawSceneSoftProps as bindAutoMovieDrawSceneSoftPropsInternal } from "../internal/draw-session/bindAutoMovieDrawSceneSoftProps";
+import { installAutoMovieDraw as installAutoMovieDrawInternal } from "../internal/draw-session/installAutoMovieDraw";
+import { isAutoMoviePlainBeautyRequest as isAutoMoviePlainBeautyRequestInternal } from "../internal/draw-session/isAutoMoviePlainBeautyRequest";
+import { observeAutoMoviePlacedInspection as observeAutoMoviePlacedInspectionInternal } from "../internal/draw-session/observeAutoMoviePlacedInspection";
+import { placeAutoMovieDrawLayer as placeAutoMovieDrawLayerInternal } from "../internal/draw-session/placeAutoMovieDrawLayer";
+import { selectAutoMovieDrawSubject as selectAutoMovieDrawSubjectInternal } from "../internal/draw-session/selectAutoMovieDrawSubject";
 
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
@@ -77,18 +37,7 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     request: IAutoMovieInspectionRequest,
   ): IAutoMovieRenderDrawScene["marks"] {
-    if (request.marks.length === 0 && request.color.length === 0)
-      return undefined;
-    if (subject.prepareMarks === undefined)
-      return subject.marks === undefined
-        ? undefined
-        : (seconds) => subject.marks?.(seconds) ?? [];
-    return subject.prepareMarks((kind: string): boolean =>
-      request.marks.some(
-        (pattern: string): boolean =>
-          pattern !== "" && matchInspectionPath(kind, pattern),
-      ),
-    );
+    return prepareDrawInspectionMarks(subject, request);
   }
 
   /** The capture-plan fields needed to plan one draw page call. */
@@ -108,19 +57,7 @@ export namespace AutoMovieRenderDraw {
   export function admitControlPasses(
     passes: readonly string[],
   ): Exclude<AutoMovieGuidePass, "beauty">[] {
-    const admitted: Exclude<AutoMovieGuidePass, "beauty">[] = [];
-    for (const pass of passes) {
-      if (!isGuidePass(pass))
-        throw new Error(`Control pass "${pass}" is not a guide pass`);
-      if (pass === "beauty")
-        throw new Error(
-          'Control pass "beauty" is the film itself; name only the guide passes drawn beside it',
-        );
-      if (admitted.includes(pass))
-        throw new Error(`Control pass "${pass}" is named twice`);
-      admitted.push(pass);
-    }
-    return admitted;
+    return admitDrawControlPasses(passes);
   }
 
   /**
@@ -138,24 +75,7 @@ export namespace AutoMovieRenderDraw {
     cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,
     plan: IPlanDrawCallPlan,
   ): IAutoMovieDrawCall {
-    const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
-      cell.view,
-    );
-    return {
-      seconds: cell.time.seconds,
-      view: cell.view,
-      request: cell.request,
-      width: plan.subject.width,
-      height: plan.subject.height,
-      frame:
-        view.type === "named" && view.follow
-          ? [cell.time.seconds]
-          : plan.times.map(
-              (time: Pick<IAutoMovieCaptureTime, "seconds">): number =>
-                time.seconds,
-            ),
-      scale: scaleCaptureLabels(plan.subject, plan.layout),
-    };
+    return planDrawCall(cell, plan);
   }
 
   /**
@@ -178,26 +98,7 @@ export namespace AutoMovieRenderDraw {
     scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
     seconds: number,
   ): IAutoMoviePlaybackLayer[] | null {
-    if (scene.sequence === undefined || scene.cut === undefined) return null;
-    const layers: IAutoMoviePlaybackLayer[] = AutoMovieEnginePlayback.playbackLayersAt(
-      scene.sequence,
-      scene.cut,
-      seconds,
-    );
-    if (layers.length === 1 && layers[0]!.live && layers[0]!.weight === 1)
-      return null;
-    const outgoing: IAutoMoviePlaybackLayer | undefined = layers.find(
-      (layer: IAutoMoviePlaybackLayer): boolean => !layer.live,
-    );
-    if (outgoing !== undefined && scene.seekShot === undefined) {
-      const kind: string =
-        scene.sequence.shots[outgoing.entry + 1]?.transition?.kind ??
-        "transition";
-      throw new Error(
-        `Subject "${name}" draws a ${kind} into sequence entry ${outgoing.entry + 1} at ${seconds} s, but supplies no seekShot to place the outgoing shot "${outgoing.shot}"`,
-      );
-    }
-    return layers;
+    return planDrawLayers(name, scene, seconds);
   }
 
   /** The transition layers and placement selected for a picture. */
@@ -230,24 +131,7 @@ export namespace AutoMovieRenderDraw {
     scene: Pick<IAutoMovieRenderDrawScene, "sequence" | "cut" | "seekShot">,
     seconds: number,
   ): IPlanDrawPictureResult {
-    const layers: IAutoMoviePlaybackLayer[] | null = AutoMovieRenderDraw.planLayers(
-      name,
-      scene,
-      seconds,
-    );
-    const shown: IAutoMoviePlaybackLayer | null =
-      layers === null
-        ? null
-        : AutoMovieEnginePlayback.playbackShownLayer(layers);
-    return {
-      layers,
-      shown,
-      placed:
-        shown ??
-        (scene.cut === undefined
-          ? null
-          : AutoMovieEnginePlayback.playbackEntryAt(scene.cut.entries, seconds)),
-    };
+    return planDrawPicture(name, scene, seconds);
   }
 
   /** One drawn transition layer with its display slot and blend weight. */
@@ -281,22 +165,7 @@ export namespace AutoMovieRenderDraw {
     layers: readonly IAutoMoviePlaybackLayer[] | null,
     shown: IAutoMoviePlaybackLayer | null,
   ): AutoMovieRenderDraw.ILayerComposition | null {
-    if (layers === null) return null;
-    const visible: AutoMovieRenderDraw.ICompositeLayer[] = [];
-    const beforeShown: AutoMovieRenderDraw.ICompositeLayer[] = [];
-    let shownDrawing: AutoMovieRenderDraw.ICompositeLayer | null = null;
-    for (const layer of layers) {
-      if (layer.weight <= 0) continue;
-      const drawing: AutoMovieRenderDraw.ICompositeLayer = {
-        layer,
-        slot: layer.live ? 1 : 0,
-        weight: layer.weight,
-      };
-      visible.push(drawing);
-      if (layer === shown) shownDrawing = drawing;
-      else beforeShown.push(drawing);
-    }
-    return { layers: visible, beforeShown, shown: shownDrawing };
+    return composeDrawLayers(layers, shown);
   }
 
   /**
@@ -318,112 +187,7 @@ export namespace AutoMovieRenderDraw {
    * An optional current check stops obsolete work between placements and
    * discards its results.
    */
-  export async function samplePlayedTrails(
-    name: string,
-    scene: IAutoMovieRenderDrawScene<never>,
-    request: IAutoMovieInspectionRequest,
-    seconds: number,
-    current?: () => boolean,
-  ): Promise<IAutoMovieInspectionTrail[]> {
-    if (request.trail.length === 0 || current?.() === false) return [];
-    if (request.trail.length > MAXIMUM_PATTERNS)
-      throw new Error(
-        "A trail can request at most " + MAXIMUM_PATTERNS + " path patterns",
-      );
-    const times: number[] = AutoMovieRenderInspection.planTrailTimes({
-      request,
-      seconds,
-      durationSeconds: scene.durationSeconds,
-    });
-    const producer = scene.inspectMotionTrail;
-    const {
-      cut,
-      sequence,
-      trailDiscontinuities,
-    }: IAutoMovieRenderDrawScene<never> = scene;
-    const interrupted =
-      cut === undefined ||
-      sequence === undefined ||
-      trailDiscontinuities === undefined ||
-      trailDiscontinuities.length === 0
-        ? undefined
-        : (before: number, after: number): boolean => {
-            const relation =
-              AutoMovieEnginePlayback.classifyAutoMoviePlaybackBoundary({
-                sequence,
-                timeline: cut,
-                before,
-                after,
-                discontinuities: trailDiscontinuities,
-              });
-            return (
-              relation.success &&
-              (relation.boundary === "discontinuity" ||
-                relation.boundary === "cut")
-            );
-          };
-    let time: IAutoMovieInspectionDiagnostics.ITime;
-    let entryIndex: number | null = null;
-    async function seek(at: number): Promise<number | null> {
-      const plan = AutoMovieRenderDraw.planPicture(name, scene, at);
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-        name,
-        scene,
-        plan.placed,
-        at,
-      );
-      entryIndex = plan.placed?.entry ?? null;
-      if (producer !== undefined) {
-        const entry: IAutoMoviePlaybackEntry | undefined =
-          entryIndex === null ? undefined : scene.cut?.entries[entryIndex];
-        const index: number = Math.round(at * scene.fps);
-        time = {
-          filmTime: at,
-          ...(index >= 0 && index / scene.fps === at && at < scene.durationSeconds
-            ? { outputFrame: index }
-            : {}),
-          ...(entry === undefined
-            ? {}
-            : {
-                shot: {
-                  path: entry.shot,
-                  time: AutoMovieEnginePlayback.playbackEntryTime(entry, at),
-                },
-              }),
-        };
-        const aspect: number = scene.width / scene.height;
-        if (scene.camera.aspect !== aspect) {
-          scene.camera.aspect = aspect;
-          scene.camera.updateProjectionMatrix();
-        }
-        scene.camera.updateWorldMatrix(true, false);
-      }
-      return entryIndex;
-    }
-    await seek(seconds);
-    if (current?.() === false) return [];
-    return sampleInspectionTrails({
-      scene: scene.scene,
-      patterns: request.trail,
-      times,
-      seek,
-      ...(interrupted === undefined ? {} : { interrupted }),
-      ...(producer === undefined
-        ? {}
-        : {
-            inspect: (path, object, origin) => {
-              const query = { time, entry: entryIndex, path, object };
-              return readMotionTrailSample(
-                scene,
-                query,
-                origin,
-                producer.read(query),
-              );
-            },
-          }),
-      ...(current === undefined ? {} : { current }),
-    });
-  }
+  export const samplePlayedTrails: typeof samplePlayedTrailsInternal = samplePlayedTrailsInternal;
 
   /**
    * Route soft prop surfaces from a producer into the draw subject's scene. The
@@ -436,55 +200,7 @@ export namespace AutoMovieRenderDraw {
     subject: IAutoMovieRenderDrawScene,
     read: (seconds: number) => readonly IAutoMovieRenderSoftPropFrame[],
   ): IAutoMovieRenderDrawScene {
-    const props: IAutoMovieRenderSceneSoftProps = buildSceneSoftProps(
-      subject.scene,
-    );
-    let closed: boolean = false;
-    return {
-      ...subject,
-      seek: async (seconds: number): Promise<void> => {
-        if (closed) throw new Error("The soft prop draw subject is closed.");
-        await subject.seek(seconds);
-        if (closed) throw new Error("The soft prop draw subject is closed.");
-        props.update(read(seconds));
-      },
-      ...(subject.place === undefined
-        ? {}
-        : {
-            place: (seconds: number): void => {
-              if (closed)
-                throw new Error("The soft prop draw subject is closed.");
-              subject.place!(seconds);
-              props.update(read(seconds));
-            },
-          }),
-
-      // A shot placement reads the producer right after it, with the output
-      // second, so the producer describes the shot just placed.
-      ...(subject.seekShot === undefined
-        ? {}
-        : {
-            seekShot: async (
-              shot: string,
-              time: number,
-              seconds: number,
-            ): Promise<void> => {
-              if (closed)
-                throw new Error("The soft prop draw subject is closed.");
-              await subject.seekShot!(shot, time, seconds);
-              if (closed)
-                throw new Error("The soft prop draw subject is closed.");
-              props.update(read(seconds));
-            },
-          }),
-      dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-        closed = true;
-        restoreRenderModeState([
-          props.dispose,
-          (): void => subject.dispose(),
-        ]);
-      }),
-    };
+    return bindAutoMovieDrawSceneSoftPropsInternal(subject, read);
   }
 
   /**
@@ -562,100 +278,7 @@ export namespace AutoMovieRenderDraw {
    * AutoMovieRenderDraw.installAutoMovieDraw(subjects);
    * ```
    */
-  export function installAutoMovieDraw<Props = unknown>(
-    subjects: AutoMovieRenderDrawSubjects<Props | null>,
-    target: IAutoMovieRenderDrawGlobal<Props | null> = globalThis,
-  ): void {
-    // The host injects the props its own subjects take, by the page contract.
-    const injected: IAutoMovieRenderDrawProps<Props | null> = target[
-      AutoMovieRenderDrawGlobals.props
-    ] ?? {
-      subject: null,
-      props: null,
-    };
-    // Publish one preparation promise when the first call needs a scene.
-    let loading: Promise<ILoaded> | undefined;
-    function load(): Promise<ILoaded> {
-      return (loading ??= Promise.resolve().then(async (): Promise<ILoaded> => {
-        const offered: Readonly<Record<string, IAutoMovieRenderDrawSubject>> =
-          subjects(injected.props);
-        const name: string = AutoMovieRenderDraw.selectAutoMovieDrawSubject(
-          Object.keys(offered),
-          injected.subject,
-        );
-        const scene: IAutoMovieRenderDrawScene = await offered[name]!.create();
-        const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
-          antialias: false,
-          // The drawing buffer carries alpha for transparent output.
-          alpha: true,
-          preserveDrawingBuffer: false,
-        });
-        renderer.setPixelRatio(1);
-        return {
-          name,
-          scene,
-          renderer,
-          placement: new AutoMovieRenderDrawPlacement(name, scene, renderer),
-          inspection: createDrawInspection(),
-          beauty: new AutoMovieDrawBeauty(renderer),
-          resolveView: AutoMovieRenderInspectionCamera.createViewResolver(),
-          resolvePreparedView:
-            AutoMovieRenderInspectionCamera.createViewResolver(),
-        };
-      }));
-    }
-
-    const draw: IAutoMovieRenderDrawFunction = {
-      describe: async (): Promise<IAutoMovieDrawDescription> => {
-        const loaded: ILoaded = await load();
-        const context: WebGLRenderingContext | WebGL2RenderingContext =
-          loaded.renderer.getContext();
-        const debug: WEBGL_debug_renderer_info | null = context.getExtension(
-          "WEBGL_debug_renderer_info",
-        );
-        return {
-          subject: describeDrawScene(loaded.name, loaded.scene),
-          renderer: String(
-            context.getParameter(
-              debug === null ? context.RENDERER : debug.UNMASKED_RENDERER_WEBGL,
-            ),
-          ),
-        };
-      },
-      speak: async (track: IAutoMovieDialogueMouthTrack): Promise<void> => {
-        const loaded: ILoaded = await load();
-        loaded.inspection.clear();
-        loaded.placement.speak(track);
-      },
-      draw: async (call: IAutoMovieDrawCall): Promise<IAutoMovieDrawResult> =>
-        drawCall(await load(), call),
-    };
-    target[AutoMovieRenderDrawGlobals.draw] = draw;
-
-    // Leaving the page releases what it holds.
-    target.addEventListener?.(
-      "pagehide",
-      (): void => {
-        void loading
-          ?.catch((): undefined => undefined)
-          .then((loaded: ILoaded | undefined): void => {
-            if (loaded === undefined) return;
-
-            loaded.resolveView = AutoMovieRenderInspectionCamera.resolveView;
-            loaded.resolvePreparedView =
-              AutoMovieRenderInspectionCamera.resolveView;
-            restoreRenderModeState([
-              (): void => loaded.placement.restore(),
-              (): void => loaded.scene.dispose(),
-              (): void => loaded.beauty.dispose(),
-              // The renderer owns the scene's transmission targets.
-              (): void => loaded.renderer.dispose(),
-            ]);
-          });
-      },
-      { once: true },
-    );
-  }
+  export const installAutoMovieDraw: typeof installAutoMovieDrawInternal = installAutoMovieDrawInternal;
 
   /**
    * Whether an inspection request asks for the film picture alone: the `beauty`
@@ -668,18 +291,7 @@ export namespace AutoMovieRenderDraw {
   export function isAutoMoviePlainBeautyRequest(
     request: IAutoMovieInspectionRequest,
   ): boolean {
-    return (
-      request.shade === "beauty" &&
-      request.parts.length === 0 &&
-      request.hide.length === 0 &&
-      request.marks.length === 0 &&
-      request.trail.length === 0 &&
-      request.color.length === 0 &&
-      request.label.length === 0 &&
-      request.section === null &&
-      request.underlay === null &&
-      !request.xray
-    );
+    return isAutoMoviePlainBeautyRequestInternal(request);
   }
 
   /**
@@ -708,15 +320,7 @@ export namespace AutoMovieRenderDraw {
    *   undefined when diagnostics are absent.
    * @throws {Error} If the producer returns another sample's time or frame.
    */
-  export function observeAutoMoviePlacedInspection(
-    subject: IAutoMovieRenderDrawScene,
-    seconds: number,
-    mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-    auditRaster?: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
-    byShot: boolean = false,
-  ): IAutoMovieInspectionDiagnostics | undefined {
-    return observePlacedInspection(subject, seconds, mode, auditRaster, byShot);
-  }
+  export const observeAutoMoviePlacedInspection: typeof observeAutoMoviePlacedInspectionInternal = observeAutoMoviePlacedInspectionInternal;
 
   /**
    * Place a draw subject as one layer of its film picture shows it at an output
@@ -751,39 +355,7 @@ export namespace AutoMovieRenderDraw {
    *   trail's.
    * @returns The subject's placement promise.
    */
-  export async function placeAutoMovieDrawLayer(
-    name: string,
-    scene: Pick<IAutoMovieRenderDrawScene, "cut" | "seek" | "seekShot">,
-    layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
-    seconds: number,
-  ): Promise<void> {
-    const entries: readonly IAutoMoviePlaybackEntry[] | undefined =
-      scene.cut?.entries;
-    if (layer === null || entries === undefined) return scene.seek(seconds);
-    const entry: IAutoMoviePlaybackEntry | undefined = entries[layer.entry];
-    if (entry === undefined)
-      throw new Error(
-        `Subject "${name}" has no sequence entry ${layer.entry} to place the shot "${layer.shot}" as`,
-      );
-    if (
-      seconds >= entry.start &&
-      AutoMovieEnginePlayback.playbackEntryAt(entries, seconds).entry === layer.entry
-    )
-      return scene.seek(seconds);
-    if (scene.seekShot !== undefined)
-      return scene.seekShot(
-        layer.shot,
-        AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
-        seconds,
-      );
-
-    // The live span ends where the next entry starts; the last entry's never.
-    const next: number =
-      entries[layer.entry + 1]?.start ?? Number.POSITIVE_INFINITY;
-    return scene.seek(
-      seconds < entry.start ? entry.start : Math.max(entry.start, below(next)),
-    );
-  }
+  export const placeAutoMovieDrawLayer: typeof placeAutoMovieDrawLayerInternal = placeAutoMovieDrawLayerInternal;
 
   /**
    * Choose the subject a draw page creates from the names its module offers:
@@ -797,257 +369,6 @@ export namespace AutoMovieRenderDraw {
     offered: readonly string[],
     name: string | null,
   ): string {
-    const listed: string = offered.join(", ") || "none";
-    if (offered.length === 0)
-      throw new Error("The draw page's subject module offers no subject");
-    if (name === null) {
-      if (offered.length !== 1)
-        throw new Error(
-          `The draw page offers several subjects, so one must be named: ${listed}`,
-        );
-      return offered[0]!;
-    }
-    if (!offered.includes(name))
-      throw new Error(
-        `The draw page offers no subject "${name}"; it offers ${listed}`,
-      );
-    return name;
+    return selectAutoMovieDrawSubjectInternal(offered, name);
   }
-}
-
-interface IPlanDrawCallPlan {
-  subject: Pick<IAutoMovieCaptureSubject, "width" | "height">;
-  times: readonly Pick<IAutoMovieCaptureTime, "seconds">[];
-  layout: Pick<IAutoMovieCaptureLayout, "cell">;
-}
-
-interface IPlanDrawPictureResult {
-  /*
-   * The layers a film picture composites, outgoing first, or null.
-   */
-  layers: IAutoMoviePlaybackLayer[] | null;
-
-  /*
-   * One of `layers`, the shot the picture shows most of, or null.
-   */
-  shown: IAutoMoviePlaybackLayer | null;
-
-  /*
-   * The entry and shot the picture is placed as, or null without a `cut`.
-   */
-  placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
-}
-
-/*
- * The created subject and the page's renderer.
- */
-interface ILoaded {
-  /*
-   * The subject's name.
-   */
-  name: string;
-
-  /*
-   * The created subject.
-   */
-  scene: IAutoMovieRenderDrawScene;
-
-  /*
-   * The renderer, on a canvas never attached to the document.
-   */
-  renderer: THREE.WebGLRenderer;
-
-  /*
-   * The subject's placement, inspection and dialogue mouths.
-   */
-  placement: AutoMovieRenderDrawPlacement;
-
-  /** Stock inspection reuse for consecutive draws on this page. */
-  inspection: ReturnType<typeof createDrawInspection>;
-
-  /*
-   * The beauty pass's stages and a transition's held layers; they allocate
-   * nothing for a subject that never asks for them.
-   */
-  beauty: AutoMovieDrawBeauty;
-
-  /* The shown picture, including its picks and camera record. */
-  resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;
-
-  /* Preparation draws a held transition layer or shutter samples. */
-  resolvePreparedView: typeof AutoMovieRenderInspectionCamera.resolveView;
-}
-
-/*
- * Draw one call on the loaded page, as `installDraw` states.
- */
-async function drawCall(
-  loaded: ILoaded,
-  call: IAutoMovieDrawCall,
-): Promise<IAutoMovieDrawResult> {
-  const { scene, renderer, placement, beauty }: ILoaded = loaded;
-  const inspection = loaded.inspection.begin();
-  const shade: IAutoMovieDrawCall["request"]["shade"] = call.request.shade;
-
-  // 1. The background, admitted before anything is placed or drawn. A
-  // transparent picture clears to alpha 0, and its beauty renders leave the
-  // backdrop undrawn; an opaque picture clears opaque, as the page always did.
-  if (call.background === "transparent" && shade !== "beauty")
-    throw new Error(
-      `A transparent background is drawn only in the beauty pass, not ${shade}`,
-    );
-  const transparent: boolean =
-    call.background === "transparent" || shade === "graphics";
-  const alpha: AutoMovieRenderFilmAlpha | undefined =
-    call.background === "transparent" ? "transparent" : undefined;
-
-  // The supersampled surface keeps marks at the requested output-pixel width.
-  const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
-  const width: number = call.width * factor;
-  const height: number = call.height * factor;
-  function configureRaster(): void {
-    renderer.setClearAlpha(transparent ? 0 : 1);
-    renderer.setSize(width, height, false);
-  }
-
-  // 2. A fitted view's framing over the call's seconds.
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
-    call.view,
-  );
-  const fitted: boolean =
-    view.type === "named" && scene.views?.[view.name] === undefined;
-  const bounds: IAutoMovieRenderViewerSubjectBounds | null =
-    fitted && view.type === "named" ? await placement.frame(call, view) : null;
-  if (scene.camera.aspect !== call.width / call.height) {
-    scene.camera.aspect = call.width / call.height;
-    scene.camera.updateProjectionMatrix();
-  }
-  function resolveAt(
-    at: number,
-    resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
-      loaded.resolveView,
-  ): AutoMovieRenderInspectionCamera.IResolveViewResult {
-    return resolveView({
-      view,
-      text: call.view,
-      bounds,
-      camera: scene.camera,
-      ...(scene.views === undefined ? {} : { views: scene.views }),
-      seconds: at,
-      width: call.width,
-      height: call.height,
-    });
-  }
-  function cameraAt(at: number): THREE.Camera {
-    return resolveAt(at, loaded.resolvePreparedView).camera;
-  }
-
-  // 3. The picture's plan: the shot it shows and, for the film picture, every
-  // other layer of its transition placed, drawn and held, and the shown
-  // layer's samples accumulated, before the shown layer is placed.
-  const delivery: boolean = call.inspectionDiagnostics === "delivery";
-  const picture: AutoMovieRenderDrawFilm = new AutoMovieRenderDrawFilm({
-    ...{ name: loaded.name, scene, renderer, beauty, shade, width, height },
-    seconds: call.seconds,
-    ...(alpha === undefined ? {} : { alpha }),
-    transparent,
-    film:
-      (shade === "beauty" || shade === "graphics") &&
-      (delivery || AutoMovieRenderDraw.isAutoMoviePlainBeautyRequest({ ...call.request, shade: "beauty" })),
-    camera: cameraAt,
-    configureRaster,
-    restore: (): void => placement.restore(),
-  });
-  const drawPicture: (camera: THREE.Camera) => void = await picture.prepare();
-
-  // 4. The second itself, once the subject is ready: the shown layer, placed
-  // by `seekShot` when it is a transition's outgoing shot.
-  let diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-  let picks: IAutoMovieInspectionPick[] | undefined;
-  let motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
-  const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
-    { ...call.request, stroke: call.request.stroke * factor },
-    call.seconds,
-    (placed, clearMouths): void => {
-      if (call.omitInspectionDiagnostics !== true)
-        diagnostics = inspection.observe(
-          scene,
-          call.seconds,
-          delivery ? "delivery" : "capture",
-          { renderer, factor: SUPERSAMPLE },
-          picture.byShot,
-          placed,
-          clearMouths,
-        );
-      else if (scene.inspectPlaced !== undefined)
-        updateInspectionTransforms(scene);
-      scene.beforeDraw?.(renderer, call.seconds);
-      // Picks read the delivered surfaces, before the inspection swaps
-      // materials or layers, through the camera the picture is drawn with.
-      if (call.request.pick.length !== 0) {
-        const camera: THREE.Camera = resolveAt(call.seconds).camera;
-        picks = call.request.pick.map(
-          (point: IAutoMovieInspectionPickPoint): IAutoMovieInspectionPick =>
-            AutoMovieRenderInspection.pick({
-              scene: scene.scene,
-              camera,
-              point,
-            }),
-        );
-      }
-    },
-    (trails): void => {
-      const sourceTrails = trails.filter((trail) => trail.motion !== undefined);
-      if (sourceTrails.length !== 0) motionTrails = sourceTrails;
-    },
-    picture.placed,
-  );
-
-  // 5. Draw through the resolved camera at the drawn raster. Only the beauty
-  // shade and the graphics plate have a camera response; the other structural
-  // passes never ask for optics. A composited transition takes the witness
-  // cubes over its composite, at full strength.
-  const resolved: ReturnType<typeof resolveAt> = resolveAt(call.seconds);
-  configureRaster();
-  handle.resize(width, height);
-  if (picture.composites) drawPicture(resolved.camera);
-  const diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[] =
-    renderWithInspectionDiagnostics({
-      scene: picture.composites ? beauty.overlay : scene.scene,
-      diagnostics: delivery || shade !== "beauty" ? undefined : diagnostics,
-      render: (): void => {
-        if (picture.composites) beauty.over(resolved.camera);
-        else if (shade === "beauty" || shade === "graphics")
-          drawPicture(resolved.camera);
-        else renderer.render(scene.scene, resolved.camera);
-      },
-      width,
-      height,
-      stroke: call.request.stroke * factor,
-    });
-
-  // 6. Read back before the task ends, then the labels at the output raster.
-  const result: IAutoMovieDrawResult = readDrawResult({
-    ...{ renderer, call, width, height, factor, handle, diagnosticLegend },
-    scene: scene.scene,
-    resolved,
-    shade,
-    diagnostics,
-    picks,
-    motionTrails,
-    mouths: placement.mouths(),
-  });
-  inspection.complete();
-  return result;
-}
-
-/*
- * The largest double below a positive finite `value`, the last second before
- * it; `value` itself for zero. The last entry's infinite next start, which no
- * second reaches, reads the largest finite second.
- */
-function below(value: number): number {
-  if (value <= 0) return value;
-  if (value === Infinity) return Number.MAX_VALUE;
-  return AutoMovieEngineMath.adjacentFloat64(value, false);
 }

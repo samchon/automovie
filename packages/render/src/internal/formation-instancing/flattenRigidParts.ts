@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import type { IAutoMovieInstancedGeometry } from "../../scene/IAutoMovieInstancedGeometry";
+import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
 
 /*
  * Clone rigid parts into world-rest geometry in their shared traversal order.

@@ -1,5 +1,5 @@
 import { AutoMovieRenderSubsurfaceTarget } from "../../scene/AutoMovieRenderSubsurfaceTarget";
-import { SUBSURFACE_TEXTURE_SIZE } from "../../scene/subsurfaceShading/SUBSURFACE_TEXTURE_SIZE";
+import { SUBSURFACE_TEXTURE_SIZE } from "./SUBSURFACE_TEXTURE_SIZE";
 
 /*
  * Replace the supported physical direct-diffuse line with the current RGB table

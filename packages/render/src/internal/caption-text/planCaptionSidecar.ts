@@ -9,7 +9,7 @@ import type {
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";
-import { shotBeat } from "../../shotBeat";
+import { shotBeat } from "../production-scheduling/shotBeat";
 import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 

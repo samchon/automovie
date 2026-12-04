@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import type { IAutoMovieInstancedModelRepresentation } from "../../scene/IAutoMovieInstancedModelRepresentation";
+import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
