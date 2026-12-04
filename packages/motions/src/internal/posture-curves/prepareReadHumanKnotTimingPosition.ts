@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { prepareAlongHumanKnotTiming } from "./prepareAlongHumanKnotTiming";
 import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
-import { prepareHumanQuinticSegmentPosition } from "../../posture/internal/prepareHumanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentPosition } from "./quintic/prepareHumanQuinticSegmentPosition";
 
 /*
  * The position at a second of a timed piece: the path parameter from the

@@ -1,5 +1,5 @@
-import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "../../posture/internal/IHumanQuinticSegmentState";
+import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 
 /*
  * A prepared curve's pure reader.

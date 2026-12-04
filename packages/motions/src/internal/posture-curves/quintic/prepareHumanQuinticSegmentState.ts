@@ -1,13 +1,8 @@
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./IHumanQuinticSegmentState";
+import { readHumanQuinticPositions } from "./readHumanQuinticPositions";
 
-/*
- * The position and its first three derivatives at a second: the
- * derivatives of `Σ b_i τ^i` by τ, divided by T once for each order.
- * Parameter segment: The segment.
- * Returns: The reader of the state from the second since the segment's start,
- * held within [0, T].
- */
+/** Read seconds-based derivatives from coefficients on a normalized clock. */
 export function prepareHumanQuinticSegmentState(
   segment: IHumanQuinticSegmentSegment,
 ): (t: number) => IHumanQuinticSegmentState {
@@ -19,11 +14,7 @@ export function prepareHumanQuinticSegmentState(
   return (t: number): IHumanQuinticSegmentState => {
     const u: number = Math.min(1, Math.max(0, t / T));
     return {
-      position: coefficients.map(
-        (b): number =>
-          b[0]! +
-          u * (b[1]! + u * (b[2]! + u * (b[3]! + u * (b[4]! + u * b[5]!)))),
-      ),
+      position: readHumanQuinticPositions(coefficients, u),
       velocity: coefficients.map(
         (b): number =>
           (b[1]! +

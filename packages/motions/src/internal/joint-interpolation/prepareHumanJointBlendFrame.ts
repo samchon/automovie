@@ -14,16 +14,10 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "../body-kinematics/readHumanBone";
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 
-/*
- * The frame a joint is blended in as a rotation, or null for a joint whose
- * constraint fixes a freedom, which is blended angle by angle.
- * Parameter body: The body, for the joint's axes and range.
- * Parameter bone: The joint.
- * Returns: The frame, or null.
- */
+/** Resolve the clinical chart basis and rest rotation once. */
 export function prepareHumanJointBlendFrame(
   body: Pick<IAutoMovieMotionHumanBody, "bones" | "skeleton">,
   bone: AutoMovieHumanoidBone,

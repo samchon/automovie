@@ -1,13 +1,7 @@
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import type { IHumanQuinticSegmentSegment } from "./IHumanQuinticSegmentSegment";
 
-/*
- * The quintic between two boundary states.
- * Parameter from: The state at the segment's start.
- * Parameter to: The state at its end, with the start's coordinates.
- * Parameter end: The segment's end on its local clock, positive seconds.
- * Returns: The segment's coefficients.
- */
+/** Scale velocity and acceleration to normalized time before solving the endpoints. */
 export function humanQuinticSegmentPrepare(
   from: IHumanQuinticSegmentBoundary,
   to: IHumanQuinticSegmentBoundary,

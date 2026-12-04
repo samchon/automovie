@@ -1,4 +1,4 @@
-import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 
 /*
  * A timed rest-to-rest piece, its time from zero at its start

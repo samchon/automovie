@@ -1,6 +1,4 @@
-/*
- * One end's state, per coordinate, in the coordinates' own units.
- */
+/** Position and time derivatives prescribed at one endpoint. */
 export interface IHumanQuinticSegmentBoundary {
   /*
    * The position.

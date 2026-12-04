@@ -1,6 +1,4 @@
-/*
- * A prepared segment.
- */
+/** Quintic coefficients for each coordinate and their interval in seconds. */
 export interface IHumanQuinticSegmentSegment {
   /*
    * The segment's end on its local clock, positive seconds from zero.

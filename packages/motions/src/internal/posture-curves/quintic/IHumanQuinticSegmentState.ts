@@ -1,6 +1,4 @@
-/*
- * The segment's state at an instant, per coordinate.
- */
+/** Position and derivatives per second at a sampled instant. */
 export interface IHumanQuinticSegmentState {
   /*
    * The position.

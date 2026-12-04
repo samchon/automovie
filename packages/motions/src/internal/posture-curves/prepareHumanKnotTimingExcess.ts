@@ -1,7 +1,7 @@
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
-import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "../../posture/internal/IHumanQuinticSegmentState";
-import { prepareHumanQuinticSegmentState } from "../../posture/internal/prepareHumanQuinticSegmentState";
+import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 
 /*
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and

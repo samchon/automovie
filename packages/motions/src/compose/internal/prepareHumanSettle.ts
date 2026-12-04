@@ -16,8 +16,8 @@ import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "../../posture/internal/prepareHumanQuinticSegmentPosition";
+import { humanQuinticSegmentPrepare } from "../../internal/posture-curves/quintic/humanQuinticSegmentPrepare";
+import { prepareHumanQuinticSegmentPosition } from "../../internal/posture-curves/quintic/prepareHumanQuinticSegmentPosition";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import type { IHumanSettle } from "./IHumanSettle";
 

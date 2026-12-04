@@ -9,15 +9,15 @@ import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
 import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
-import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "../../posture/internal/IHumanQuinticSegmentState";
+import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "../../posture/internal/floorHumanKnotTiming";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
-import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
+import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
 import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
 import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
 import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
-import { prepareHumanQuinticSegmentState } from "../../posture/internal/prepareHumanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 import { timeHumanPath } from "../path-timing/timeHumanPath";
 
 /*

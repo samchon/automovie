@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
-import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
-import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
+import type { IHumanJointBlendFrame } from "../../internal/joint-interpolation/IHumanJointBlendFrame";
+import { prepareBlendHumanJointPair } from "../../internal/joint-interpolation/prepareBlendHumanJointPair";
+import { prepareHumanJointBlendFrame } from "../../internal/joint-interpolation/prepareHumanJointBlendFrame";
 
 /*
  * Prepare a joint's blend frame, then the pair of angles it is blended between.

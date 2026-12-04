@@ -6,10 +6,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 
-/*
- * Original endpoint literal/axis/frame argument ordering without a per-read
- * closure.
- */
+/** Bind the clinical-to-quaternion conversion in the joint's fixed basis. */
 export function prepareBlendHumanJointRotationOf({
   basis,
   rest,

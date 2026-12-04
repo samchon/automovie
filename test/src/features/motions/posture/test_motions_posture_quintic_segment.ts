@@ -1,11 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentBoundary";
-import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
-import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
-import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/posture/internal/humanQuinticSegmentPrepare";
-import { prepareHumanQuinticSegmentPosition } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentPosition";
-import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/prepareHumanQuinticSegmentState";
+import type { IHumanQuinticSegmentBoundary } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentBoundary";
+import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentSegment";
+import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/IHumanQuinticSegmentState";
+import { humanQuinticSegmentPrepare } from "../../../../../packages/motions/src/internal/posture-curves/quintic/humanQuinticSegmentPrepare";
+import { prepareHumanQuinticSegmentPosition } from "../../../../../packages/motions/src/internal/posture-curves/quintic/prepareHumanQuinticSegmentPosition";
+import { prepareHumanQuinticSegmentState } from "../../../../../packages/motions/src/internal/posture-curves/quintic/prepareHumanQuinticSegmentState";
 import { nclose } from "../../internal/nclose";
 
 /**

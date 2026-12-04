@@ -1,6 +1,4 @@
-/*
- * A pair's reader clipped to its endpoints, which are returned as given.
- */
+/** Keep weights inside the joint blend interval. */
 export function prepareBlendHumanJointClipped(
   from: readonly [number, number, number],
   to: readonly [number, number, number],

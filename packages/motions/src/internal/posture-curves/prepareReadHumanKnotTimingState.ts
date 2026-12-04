@@ -1,8 +1,8 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
-import type { IHumanQuinticSegmentState } from "../../posture/internal/IHumanQuinticSegmentState";
+import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { prepareAlongHumanKnotTiming } from "./prepareAlongHumanKnotTiming";
 import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
-import { prepareHumanQuinticSegmentState } from "../../posture/internal/prepareHumanQuinticSegmentState";
+import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
 
 /*
  * The state at a second of a timed piece, by the chain rule on q(s(t)): q̇ =

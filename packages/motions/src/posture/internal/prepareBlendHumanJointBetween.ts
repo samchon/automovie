@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
-import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
+import { prepareBlendHumanJointPair } from "../../internal/joint-interpolation/prepareBlendHumanJointPair";
+import { prepareHumanJointBlendFrame } from "../../internal/joint-interpolation/prepareHumanJointBlendFrame";
 
 /*
  * Blend one unchanged endpoint pair while body, canonical rig and tuple

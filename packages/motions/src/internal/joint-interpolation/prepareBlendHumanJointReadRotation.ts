@@ -6,9 +6,7 @@ import type {
 
 import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 
-/*
- * Original chart-choice domain construction and clinical readback ordering.
- */
+/** Decompose the blended rotation in the original clinical chart. */
 export function prepareBlendHumanJointReadRotation({
   basis,
   rest,

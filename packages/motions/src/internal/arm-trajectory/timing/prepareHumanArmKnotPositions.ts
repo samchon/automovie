@@ -1,11 +1,11 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IHumanQuinticSegmentBoundary,
-} from "../../../posture/internal/IHumanQuinticSegmentBoundary";
-import { humanQuinticSegmentPrepare } from "../../../posture/internal/humanQuinticSegmentPrepare";
+} from "../../posture-curves/quintic/IHumanQuinticSegmentBoundary";
+import { humanQuinticSegmentPrepare } from "../../posture-curves/quintic/humanQuinticSegmentPrepare";
 import {
   prepareHumanQuinticSegmentPosition,
-} from "../../../posture/internal/prepareHumanQuinticSegmentPosition";
+} from "../../posture-curves/quintic/prepareHumanQuinticSegmentPosition";
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 
 /*
