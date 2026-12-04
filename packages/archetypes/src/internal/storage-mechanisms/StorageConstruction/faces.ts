@@ -4,7 +4,7 @@ import { StorageConstructionData } from "../StorageConstructionData";
 
 import type { Builder } from "./Builder";
 
-/*
+/**
  * The `push` face on the `+X` side, where a cabinet is pushed when it is
  * moved, and its `top`.
  * Parameter builder: The builder to fill.

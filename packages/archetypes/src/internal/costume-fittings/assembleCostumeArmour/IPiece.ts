@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import type { Model } from "./Model";
 
-/*
+/**
  * One source model and its initial bone binding.
  */
 export interface IPiece {

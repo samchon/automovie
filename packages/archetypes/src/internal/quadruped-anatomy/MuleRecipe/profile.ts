@@ -6,7 +6,7 @@ import { mule } from "../../equine-animation-data/EquineEarProfiles";
 import { ARCHETYPE } from "./ARCHETYPE";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * A mule sex's profile: unchanged read body/mass and explicitly transferred
  * ear plates.
  *

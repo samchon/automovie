@@ -2,7 +2,7 @@
  * The obstacles an authored footing places across one straight trajectory leg: its
  * poles as rails and the gaps between its planes as ditches.
  */
-/*
+/**
  * One obstacle on the leg's line.
  */
 export interface IObstacle {

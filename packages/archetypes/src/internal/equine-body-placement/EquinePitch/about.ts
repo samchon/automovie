@@ -1,7 +1,7 @@
 import type { IPivot } from "./IPivot";
 import type { ITilt } from "./ITilt";
 
-/*
+/**
  * The root's offset and the pitch when the trunk is turned by an angle about
  * a lateral pivot axis.
  * Parameter pivot: The pivot axis in model metres.

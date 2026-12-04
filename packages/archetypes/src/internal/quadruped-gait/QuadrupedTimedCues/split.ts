@@ -5,7 +5,7 @@ import type { IRoute } from "../QuadrupedTimedRoute";
 
 import type { ICue } from "./ICue";
 
-/*
+/**
  * Split a timed route's one leg at its cues' distances, naming each cued
  * leg's gait and lead.
  * Parameter route: The route `QuadrupedTimedRoute.of` read from the plan.

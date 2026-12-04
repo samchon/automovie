@@ -3,7 +3,7 @@ import { glenoid } from "../QuadrupedScapula";
 
 import type { IHip } from "./IHip";
 
-/*
+/**
  * The lowest of the hinds' highest root translations at a turn; an
  * unreachable hind counts its horizontal excess below its goal when
  * `extended`, else negative infinity.

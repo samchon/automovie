@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 import type { Parent } from "./Parent";
 import type { IBarrel } from "./IBarrel";
 
-/*
+/**
  * The torso barrels that both construction and the body layout use; the
  * back is the trunk's dorsal line.
  */

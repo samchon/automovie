@@ -9,7 +9,7 @@ import type { IClock } from "./IClock";
  * A planned jump's events on one assembled ride's film clock, and the swings
  * its flight carries.
  */
-/*
+/**
  * A planned jump's events on the film clock of one assembled ride: the
  * push-off, final hind liftoff, first fore landing and the end of the landing
  * stance, the published jump cues, and the trunk's pitch through them.

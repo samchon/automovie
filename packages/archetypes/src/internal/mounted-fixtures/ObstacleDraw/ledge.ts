@@ -4,7 +4,7 @@ import { type IContactWriter } from "../FixtureDraw";
 
 import type { LedgeContact } from "./LedgeContact";
 
-/*
+/**
  * Put a standing surface and a ledge on the top rectangle.
  * Parameter builder: The builder holding the obstacle's parts.
  * Parameter height: The top above the floor, metres.

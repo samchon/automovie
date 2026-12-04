@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeLight } from "../../../props/AutoMovieArchetypeL
 import type { Builder } from "./Builder";
 import type { Dimensions } from "./Dimensions";
 
-/*
+/**
  * A started construction: its builder and its drawn dimensions.
  */
 export interface IDrawn<Id extends AutoMovieArchetypeLight.Affordance> {

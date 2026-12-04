@@ -7,7 +7,7 @@ import type { IGoal } from "../../quadruped-placement/QuadrupedRidePose";
 
 import type { ISlide } from "./ISlide";
 
-/*
+/**
  * Blend a hind hoof into an explicitly moving floor contact and retain it
  * through the stop.
  * Parameter slide: Admitted sliding window, if supplied.

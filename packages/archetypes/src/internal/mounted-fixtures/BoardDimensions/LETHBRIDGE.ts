@@ -1,4 +1,4 @@
-/*
+/**
  * The whiteboard's mounting read.
  */
 export const LETHBRIDGE: string =

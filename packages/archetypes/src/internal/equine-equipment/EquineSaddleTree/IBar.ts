@@ -1,4 +1,4 @@
-/*
+/**
  * The width edge and mid-thickness elevation at the bar's own station.
  */
 export interface IBar {

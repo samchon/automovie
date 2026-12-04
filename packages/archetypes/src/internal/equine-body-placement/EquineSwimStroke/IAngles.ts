@@ -1,4 +1,4 @@
-/*
+/**
  * One end's angles at one phase, degrees, named as in IEnd.
  */
 export interface IAngles {

@@ -24,7 +24,7 @@ import {
 import type { IQuadrupedTailFollow as Follow } from "./IQuadrupedTailFollow";
 import { DAMPING } from "./DAMPING";
 
-/*
+/**
  * Prepare a ride's tail to follow through: the tail swings about its dock
  * behind the hindquarters, lagging a start, swinging forward at a halt,
  * outward in a turn and under the trunk's bob and the pelvis's turn, instead

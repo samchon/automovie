@@ -1,4 +1,4 @@
-/*
+/**
  * The plate thickness read.
  */
 export const PLATE: string =

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeLight } from "../../../props/AutoMovieArchetypeLight";
 
-/*
+/**
  * The readable name of each kind.
  */
 export const NAMES: Readonly<Record<AutoMovieArchetypeLight.Kind, string>> = {

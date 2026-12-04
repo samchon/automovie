@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { OCTAGON } from "./OCTAGON";
 
-/*
+/**
  * Points on one horizontal polygon at the given height and full diameters.
  */
 export function outline(width: number, depth: number, y: number): IAutoMovieVector3[] {

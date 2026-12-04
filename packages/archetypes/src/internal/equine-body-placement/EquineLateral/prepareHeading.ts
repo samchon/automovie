@@ -4,7 +4,7 @@ import type { IWindow } from "./IWindow";
 import type { ISpan } from "./ISpan";
 import { spansOf } from "./spansOf";
 
-/*
+/**
  * The body's heading offset from the travel heading at a film second.
  * Parameter windows: The admitted figures.
  * Returns: The reader of the film second: degrees, positive to the left;

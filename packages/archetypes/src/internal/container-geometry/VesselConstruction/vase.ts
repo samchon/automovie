@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeVessel } from "../../../props/AutoMovieArchetype
 import type { VaseContact } from "./VaseContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a vase at the model origin with a grip around the middle.
  */
 export function vase(

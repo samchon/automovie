@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeBall } from "../../../sport/AutoMovieArchetypeBall";
 
-/*
+/**
  * What draw prepares for its caller.
  */
 export interface IDrawResult<Id extends AutoMovieArchetypeBall.Affordance> {

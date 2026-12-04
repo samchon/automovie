@@ -1,4 +1,4 @@
-/*
+/**
  * The contact ids sliding builds or reads.
  */
 export type SlidingContact =

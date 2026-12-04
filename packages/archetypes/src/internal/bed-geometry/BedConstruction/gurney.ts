@@ -5,7 +5,7 @@ import * as CareBedConstruction from "../CareBedConstruction";
 import type { GurneyContact } from "./GurneyContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a stretcher on casters with a supported patient surface.
  */
 export function gurney(

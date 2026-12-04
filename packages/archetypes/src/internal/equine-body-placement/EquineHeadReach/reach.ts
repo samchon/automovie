@@ -9,7 +9,7 @@ import { axis } from "./axis";
 import { toModel } from "./toModel";
 import { DEGREES } from "./DEGREES";
 
-/*
+/**
  * Bring the muzzle's surface to a target, short of it by a clearance.
  * Parameter bars: The current bars.
  * Parameter target: The target, model space.

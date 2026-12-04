@@ -1,4 +1,4 @@
-/*
+/**
  * A maker's tennis racket.
  */
 export const BABOLAT: string =

@@ -1,4 +1,4 @@
-/*
+/**
  * The neck's and head's drawn radii.
  */
 export interface IRadii {

@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 
 import type { IState } from "./IState";
 
-/*
+/**
  * One complete model emitted from the achieved state.
  */
 export interface ISample<

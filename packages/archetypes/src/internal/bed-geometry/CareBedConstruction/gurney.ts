@@ -8,7 +8,7 @@ import { FRAME } from "./FRAME";
 import { LINEN } from "./LINEN";
 import { sides } from "./sides";
 
-/*
+/**
  * A hospital stretcher: a base on four casters under the litter and the
  * mattress on it, its siderails not built since no source read gives their
  * height.

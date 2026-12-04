@@ -4,7 +4,7 @@ import type { IPivot } from "./IPivot";
 import type { IPlan } from "./IPlan";
 import { TURN } from "./TURN";
 
-/*
+/**
  * Plan the trunk through a jump.
  * Parameter centre: The rest centre of mass.
  * Parameter push: Both hinds down, film seconds.

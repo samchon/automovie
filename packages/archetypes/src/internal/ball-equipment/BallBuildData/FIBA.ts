@@ -1,4 +1,4 @@
-/*
+/**
  * FIBA, Official Basketball Rules 2026, Basketball Equipment, Table 1.
  */
 export const FIBA: string =

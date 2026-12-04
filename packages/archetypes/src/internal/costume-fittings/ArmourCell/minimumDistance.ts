@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { distance } from "./distance";
 
-/*
+/**
  * The least centre-to-face distance of one complete authored outer course.
  */
 export function minimumDistance(

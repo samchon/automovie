@@ -5,7 +5,7 @@ import * as CareBedConstruction from "../CareBedConstruction";
 import type { BunkContact } from "./BunkContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a bunk bed with two sleep surfaces and a graspable guard rail.
  */
 export function bunk(

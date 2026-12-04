@@ -1,4 +1,4 @@
-/*
+/**
  * One named film-second event of the stride plan.
  */
 export interface IEvent {

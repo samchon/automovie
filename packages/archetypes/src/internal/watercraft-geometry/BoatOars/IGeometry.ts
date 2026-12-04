@@ -1,4 +1,4 @@
-/*
+/**
  * An oar's measures and its lift's angles, worked from the boat's dimensions.
  */
 export interface IGeometry {

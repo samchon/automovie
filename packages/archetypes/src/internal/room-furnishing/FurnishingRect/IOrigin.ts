@@ -1,4 +1,4 @@
-/*
+/**
  * A room-frame model origin on the floor plan, in metres.
  */
 export interface IOrigin {

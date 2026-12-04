@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMo
 /*
  * The actual lowest part surface over the named finite world XZ patch.
  */
-/*
+/**
  * Prepare one material surface's clearance reader for a part whose local
  * solid the caller prepared with `solid`.
  */

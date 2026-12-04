@@ -4,7 +4,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import type { IBars } from "./IBars";
 import type { ITurn } from "./ITurn";
 
-/*
+/**
  * Pitch the neck and the head in the trunk's sagittal plane by held angles, a
  * carriage rather than a target.
  * Parameter bars: The current bars.

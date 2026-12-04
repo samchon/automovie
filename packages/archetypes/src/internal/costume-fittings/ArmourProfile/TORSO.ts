@@ -3,7 +3,7 @@ import type { ITorso } from "./ITorso";
 /*
  * Named envelopes and fitting boundaries shared by every armour wall.
  */
-/*
+/**
  * Explicit coarse shirt/torso topology, dimensionless and not historical
  * measurements.
  */

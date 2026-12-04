@@ -6,7 +6,7 @@ import type { ICabinet } from "./ICabinet";
 import type { FacesContact } from "./FacesContact";
 import type { FacesChoice } from "./FacesChoice";
 
-/*
+/**
  * Put the stand and push contacts on the cabinet's front and right side.
  * Parameter cabinet: The already built cabinet and its dimensions.
  */

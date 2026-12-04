@@ -1,4 +1,4 @@
-/*
+/**
  * Sex-matched skull and limb means of separately sampled adults age5+.
  */
 export interface ISkeleton {

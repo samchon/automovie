@@ -9,7 +9,7 @@ import { obstacle } from "../FixtureDraw";
 
 import type { IObstacle } from "./IObstacle";
 
-/*
+/**
  * Admit a saved obstacle's section and length choices and draw its free
  * measurements.
  * Parameter kind: The fixed profile.

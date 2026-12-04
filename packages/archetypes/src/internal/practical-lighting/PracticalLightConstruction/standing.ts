@@ -8,7 +8,7 @@ import type { StandingKind } from "./StandingKind";
 import type { StandingContact } from "./StandingContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a standing lamp with its source inside the shade.
  */
 export function standing(

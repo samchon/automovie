@@ -1,6 +1,6 @@
 import type { IRect } from "./IRect";
 
-/*
+/**
  * Translate an occupied XZ rectangle.
  */
 export function shift(box: IRect, x: number, z: number): IRect {

@@ -28,7 +28,7 @@
  * in the flight is carried in the flying body's frame from its own liftoff
  * (`EquineFlightClock.swing`).
  */
-/*
+/**
  * The highest admitted obstacle top above the ground, metres: FEI Jumping
  * Rules, "no obstacle may exceed 1.70 m in height" (FEI 2020 jumping rule
  * update,

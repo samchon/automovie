@@ -1,4 +1,4 @@
-/*
+/**
  * Select a representable section at the boundary of a monotone support
  * domain.
  * Parameter maximum: Authored positive section cap in metres.

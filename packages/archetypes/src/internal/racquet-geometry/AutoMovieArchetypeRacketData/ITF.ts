@@ -1,4 +1,4 @@
-/*
+/**
  * ITF, Rules of Tennis 2026, Appendix II.
  */
 export const ITF: string =

@@ -2,7 +2,7 @@ import type { ISaddleResult } from "./ISaddleResult";
 import { MULE } from "./MULE";
 import { CARGO } from "./CARGO";
 
-/*
+/**
  * The cargo saddle's size for an equid: its pads along and across the back,
  * its weight and its rigged weight, scaled from the manual's mule by height
  * and by height cubed.

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypePassage } from "../../../core/AutoMovieArchetype
 import type { IPair } from "./IPair";
 import type { IMinimum } from "./IMinimum";
 
-/*
+/**
  * A conflict record of a pair over an interval.
  */
 export function conflict(

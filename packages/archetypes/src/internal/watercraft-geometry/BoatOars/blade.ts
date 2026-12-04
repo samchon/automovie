@@ -4,7 +4,7 @@ import type { IBladeResult } from "./IBladeResult";
 import { INBOARD } from "./INBOARD";
 import { RATIO } from "./RATIO";
 
-/*
+/**
  * A rowboat's blades: those of the read oar (`BOAT_MODELS.oars`) whose length
  * is nearest the oar Shaw and Tenney's rule gives the span, `RATIO` times the
  * inboard, half the span plus `INBOARD`.

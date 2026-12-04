@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import { RANDA } from "./RANDA";
 import { UNREAD } from "./UNREAD";
 
-/*
+/**
  * The grip's band, every club alike: under the rule's limit, its size unread.
  */
 export const GRIP: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * Each dimension's unit, which its band and any model's figure for it share.
  */
 export const UNITS: Readonly<

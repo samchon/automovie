@@ -9,7 +9,7 @@ import * as SiegeStructure from "../SiegeStructure";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * Lay the frame and the arm, its counterweight and the contacts.
  * Parameter builder: The engine under construction.
  * Parameter d: The engine's dimensions.

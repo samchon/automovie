@@ -1,6 +1,6 @@
 import type { Technique } from "./Technique";
 
-/*
+/**
  * One admitted figure on the film clock.
  */
 export interface IWindow {

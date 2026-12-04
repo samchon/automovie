@@ -9,7 +9,7 @@ import type { ILayout } from "./ILayout";
 import { LEADING } from "./LEADING";
 import { BUMPER } from "./BUMPER";
 
-/*
+/**
  * The shell: the floor, the front bumper, the bonnet rising from its leading
  * edge to the windscreen's foot with its lid on a hinge, and the roof on its
  * pillars; `CarRear` builds what the class carries behind the cabin.

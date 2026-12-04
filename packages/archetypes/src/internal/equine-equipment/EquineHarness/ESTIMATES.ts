@@ -20,7 +20,7 @@ import type { IEstimates } from "./IEstimates";
  * bridle's cheekpieces run from the poll to the bit rings at the mouth, a
  * blinker on each.
  */
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate:
  * `strap`, a strap's radius; `pad`, the driving saddle's width, thickness and
  * length; `terret`, a terret's distance either side of the spine and its rise

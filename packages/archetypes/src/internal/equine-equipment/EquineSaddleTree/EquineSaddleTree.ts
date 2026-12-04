@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchety
 import type { IProps } from "./IProps";
 import type { IBar } from "./IBar";
 
-/*
+/**
  * Lay one coarse connected riding saddle on the actual trunk capsule. The
  * bearing deck spans a flat sit-bone region and meets a narrowing forward
  * twist and raised end sections (EP2275382A2, description of the saddle tree).

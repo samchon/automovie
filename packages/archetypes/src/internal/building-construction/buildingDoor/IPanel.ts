@@ -1,6 +1,6 @@
 import type { IAutoMovieTravelMotionRevolute } from "@automovie/interface";
 
-/*
+/**
  * The leaf's panel rectangle, hinge and the travel its `open` state gives.
  */
 export interface IPanel {

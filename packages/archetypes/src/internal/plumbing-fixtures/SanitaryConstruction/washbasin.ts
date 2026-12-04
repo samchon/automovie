@@ -8,7 +8,7 @@ import { CHINA } from "./CHINA";
 import { CHROME } from "./CHROME";
 import { MIXER } from "./MIXER";
 
-/*
+/**
  * A pedestal washbasin: the basin block at its rim height, a pedestal under
  * its middle, and a single-lever mixer on the deck behind the opening, built
  * as `createTap` builds one.

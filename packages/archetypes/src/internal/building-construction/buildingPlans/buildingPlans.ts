@@ -14,7 +14,7 @@ import type { IRoom } from "./IRoom";
 import type { IRegion } from "./IRegion";
 import type { IStair } from "./IStair";
 
-/*
+/**
  * Admit room footprints and storey elevations into a reusable local plan.
  *
  * Positive-area overlap excludes rooms at the same level. Edge and vertex

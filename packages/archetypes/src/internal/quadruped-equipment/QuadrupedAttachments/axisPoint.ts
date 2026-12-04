@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IBarrel } from "./IBarrel";
 
-/*
+/**
  * Nearest point on the finite axis; endpoint restriction defines a capsule,
  * not a moving-target correction. The lateral scaling leaves it unchanged,
  * since the axis lies across the lateral axis.

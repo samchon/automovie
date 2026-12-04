@@ -6,7 +6,7 @@ import * as CarRecipe from "../CarRecipe";
 
 import type { ILayout } from "./ILayout";
 
-/*
+/**
  * The layout of a car from its class, its driving side and its dimensions.
  * Parameter kind: The class.
  * Parameter side: The driver's side, 1 or -1.

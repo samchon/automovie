@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeArmour } from "../../../weapons/AutoMovieArchetypeArmour";
 
-/*
+/**
  * A record's height, width, depth and mass, centimetres and grams.
  */
 export function read(

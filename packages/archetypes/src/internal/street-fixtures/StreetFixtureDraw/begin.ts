@@ -9,7 +9,7 @@ import { streetFixture } from "../../mounted-fixtures/FixtureDraw";
 
 import type { IFixture } from "./IFixture";
 
-/*
+/**
  * Pick a whole recorded model id where available and draw the fixture's other
  * measurements.
  * Parameter kind: The fixture's fixed profile.

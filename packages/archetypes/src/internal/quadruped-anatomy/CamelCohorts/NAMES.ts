@@ -1,7 +1,7 @@
 import type { Name } from "./Name";
 import { DEFAULT } from "./DEFAULT";
 
-/*
+/**
  * Every explicit source-reference choice; the pooled mean is not a
  * morphotype.
  */

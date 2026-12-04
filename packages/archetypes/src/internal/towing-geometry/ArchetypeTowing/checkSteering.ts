@@ -5,7 +5,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
 import type { IFront } from "./IFront";
 
-/*
+/**
  * Refuse a front axle whose required steering exceeds its lock.
  */
 export function checkSteering<Id extends string, D extends string>(

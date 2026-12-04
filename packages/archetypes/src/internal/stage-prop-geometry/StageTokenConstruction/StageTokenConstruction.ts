@@ -6,7 +6,7 @@ import { ProjectileRecipe } from "../ProjectileRecipe";
 
 import type { Build } from "./Build";
 
-/*
+/**
  * Resolve an inert digital display token.
  *
  * The stored model record and original draw session preserve the silhouette's

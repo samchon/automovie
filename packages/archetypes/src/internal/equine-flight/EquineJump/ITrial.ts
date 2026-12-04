@@ -3,7 +3,7 @@ import type { IClock } from "../../quadruped-placement/QuadrupedRideClock";
 import type * as QuadrupedStridePlan from "../../quadruped-gait/QuadrupedStridePlan";
 import * as EquineObstacle from "../EquineObstacle";
 
-/*
+/**
  * One trial assembly of the ride, on which a takeoff candidate is measured.
  */
 export interface ITrial {

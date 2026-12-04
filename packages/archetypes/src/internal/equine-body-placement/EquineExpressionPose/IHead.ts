@@ -1,6 +1,6 @@
 import type { ITurn } from "../EquineHeadReach";
 
-/*
+/**
  * The head channel's turns and share.
  */
 export interface IHead {

@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Refuse a window that does not run forward or a step that is not positive.
  */
 export function admitWindow(

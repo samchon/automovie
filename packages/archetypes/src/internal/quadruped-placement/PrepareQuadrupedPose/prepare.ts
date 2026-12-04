@@ -30,7 +30,7 @@ import { magnitude } from "./magnitude";
 import { endpoint } from "./endpoint";
 import type { IPosition } from "./IPosition";
 
-/*
+/**
  * Build the owned rig, source, floor and achieved output operations.
  */
 export function prepare<Id extends string, Dimension extends string>(

@@ -1,7 +1,7 @@
 import { RATES } from "./RATES";
 import { RHYTHM } from "./RHYTHM";
 
-/*
+/**
  * The drive's share of the stroke cycle at a stroke rate: Kleshnev's rhythm,
  * 0.84 r + 25.1 percent, the rate held inside the measured range.
  *

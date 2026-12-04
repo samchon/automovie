@@ -1,4 +1,4 @@
-/*
+/**
  * The humerus's slope below horizontal in a kneel or bow, as a share of its
  * length dropped: authored.
  */

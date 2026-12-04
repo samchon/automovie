@@ -5,7 +5,7 @@ import { CENTRE } from "./CENTRE";
 import { LENGTH } from "./LENGTH";
 import { SLOPE } from "./SLOPE";
 
-/*
+/**
  * The drawn bar of a blade: from its rotation centre halfway to the shoulder
  * joint, on the body's midline, so it stays within the trunk in any posture,
  * standing or lying on a side; the humerus hangs from the blade at the

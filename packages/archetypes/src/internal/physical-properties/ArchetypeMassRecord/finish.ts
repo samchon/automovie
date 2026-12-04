@@ -4,7 +4,7 @@ import { sum } from "../ArchetypeMassArithmetic";
 
 import { admit } from "./admit";
 
-/*
+/**
  * Finish each complete tensor sum before deciding output representability.
  * Parameter value: Total mass, kilograms.
  * Parameter centre: Common centre, metres.

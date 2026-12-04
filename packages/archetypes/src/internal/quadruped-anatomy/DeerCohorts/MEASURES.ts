@@ -1,7 +1,7 @@
 import type { Name } from "./Name";
 import type { IMeasures } from "./IMeasures";
 
-/*
+/**
  * 1995 Table3 body centimetres converted to metres, weights retained in
  * kilograms.
  */

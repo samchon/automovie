@@ -12,7 +12,7 @@ import type * as EquineStanceRows from "../EquineStanceRows";
  * again. Both end where they finish: a spin facing its new heading, crow hops
  * standing as they began.
  */
-/*
+/**
  * Plans one stance response from a state. The row dispatcher passes itself,
  * so a repeating response plans its unit without importing the dispatcher.
  */

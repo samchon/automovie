@@ -1,4 +1,4 @@
-/*
+/**
  * A ground implement's shaft.
  */
 export interface IGroundShaft {

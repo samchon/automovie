@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 
 import { RULE } from "./RULE";
 
-/*
+/**
  * A band of the rule.
  */
 export function band(

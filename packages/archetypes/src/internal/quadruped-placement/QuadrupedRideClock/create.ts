@@ -9,7 +9,7 @@ import type { IHold } from "./IHold";
 import type { IClock } from "./IClock";
 import type { ITimingReader } from "./ITimingReader";
 
-/*
+/**
  * Prepare temporal boundary sampling and declared legacy clock continuation.
  *
  * A virtual previous/next landing can lie outside the trajectory. Only its clock

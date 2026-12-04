@@ -2,7 +2,7 @@ import type { Kind } from "./Kind";
 import type { IKindModels } from "./IKindModels";
 import type { Figures } from "./Figures";
 
-/*
+/**
  * Each kind's models whole, the default first: a lighter's height (length),
  * thickness (diameter), width and mass, 8.2 x 1.5 x 2.5 cm and 24.667 g for
  * the J26 and 6.2 x 1.1 x 2.2 cm and 13 g for the J25

@@ -5,7 +5,7 @@ import type { AshtrayContact } from "./AshtrayContact";
 import { draw } from "./draw";
 import { dishGrip } from "./dishGrip";
 
-/*
+/**
  * Build an ashtray grasped from below.
  */
 export function ashtray(

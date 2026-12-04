@@ -1,7 +1,7 @@
 import type { Name } from "./Name";
 import type { IMeasures } from "./IMeasures";
 
-/*
+/**
  * Diop Table II centimetre means converted once to metres; Maur3 neck girth
  * preserves the printed extra digit.
  */

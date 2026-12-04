@@ -22,7 +22,7 @@ import type { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMo
 
 import type { IDoor } from "./IDoor";
 
-/*
+/**
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
  *
  * The wall cut uses the fixed frame's measured extent. The moving leaf's

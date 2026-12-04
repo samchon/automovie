@@ -9,7 +9,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * pastern's length clear, the nearer of the two sides the stride could take; a
  * convex edge, the top of a bank, keeps its landings.
  */
-/*
+/**
  * Move a world foothold clear of the concave edges within a reach of it,
  * metres.
  */

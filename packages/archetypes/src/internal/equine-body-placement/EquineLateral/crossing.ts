@@ -8,7 +8,7 @@ import type { ISpan } from "./ISpan";
 import { spansOf } from "./spansOf";
 import { DEGREE } from "./DEGREE";
 
-/*
+/**
  * The crossover of leg-yielding and half-pass: the stances of the legs away
  * from the movement, shifted toward it in the body frame so each lands across
  * its partner's track.

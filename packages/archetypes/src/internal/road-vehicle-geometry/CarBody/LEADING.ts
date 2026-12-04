@@ -7,7 +7,7 @@
  * module and to `CarCabin`, so every part reads one set of planes: the floor,
  * the belt line, the bulkhead, the pillars and the roof.
  */
-/*
+/**
  * A sedan's bonnet leading edge above the ground, metres: below the 76.9 cm
  * the new-car fleet averaged before bonnets rose to 83.8 cm by 2024
  * (Transport & Environment, as the IET reports,

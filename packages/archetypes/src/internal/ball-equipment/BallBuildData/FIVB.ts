@@ -1,4 +1,4 @@
-/*
+/**
  * FIVB, Official Volleyball Rules 2025-2028, rule 3.1.
  */
 export const FIVB: string =

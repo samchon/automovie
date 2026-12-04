@@ -1,4 +1,4 @@
-/*
+/**
  * IIHF Rule Book 2026/27, Rule 13.1, the puck.
  */
 export const PUCK: string =

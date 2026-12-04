@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import * as EquineHeadReach from "../EquineHeadReach";
 
-/*
+/**
  * The rest carriage: no turn.
  * Returns: The identity turns.
  */

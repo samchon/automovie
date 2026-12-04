@@ -1,4 +1,4 @@
-/*
+/**
  * Two bodies measured together.
  */
 export interface IPair {

@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeRide } from "../../../core/AutoMovieArchetypeRid
  * distance between them; a point farther from the halter than the line's length
  * is refused, as a line cannot stretch.
  */
-/*
+/**
  * The world point the line's held run is at, at a film second, given the
  * equid's sample there before the line is laid.
  */

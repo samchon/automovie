@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 
 import type { IEnd } from "./IEnd";
 
-/*
+/**
  * A limb's binding: its support for a terminal orientation, a lateral solve
  * and a support plane.
  */

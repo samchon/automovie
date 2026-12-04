@@ -6,7 +6,7 @@ import type { IDyadic } from "./IDyadic";
 import { add } from "./add";
 import { multiply } from "./multiply";
 
-/*
+/**
  * Form a positive local weight without admitting lost subnormal precision.
  * Parameter a: Finite positive first local factor.
  * Parameter b: Finite positive second local factor.

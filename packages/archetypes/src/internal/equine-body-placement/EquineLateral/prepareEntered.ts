@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { IWindow } from "./IWindow";
 
-/*
+/**
  * The minimum-jerk share of a figure at a second inside its leg: zero at the
  * leg's ends, one between its ramps.
  */

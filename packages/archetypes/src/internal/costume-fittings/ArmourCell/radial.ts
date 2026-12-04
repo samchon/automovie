@@ -4,7 +4,7 @@ import type { ICell } from "../ArmourProfile";
 
 import { distance } from "./distance";
 
-/*
+/**
  * A radial wall between one planar outer face and a parallel inner face.
  * Parameter cavity: A fitted spherical/circular cavity's exact minimum plane
  * distance; absent for an inward plate offset.

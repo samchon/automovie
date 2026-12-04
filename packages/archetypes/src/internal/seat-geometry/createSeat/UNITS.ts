@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeSeat } from "../../../furniture/AutoMovieArchetypeSeat";
 
+/** Units used for the seat geometry and mass draws. */
 export const UNITS: Readonly<
   Record<AutoMovieArchetypeSeat.Dimension, AutoMovieArchetypeDrawSession.Unit>
 > = {

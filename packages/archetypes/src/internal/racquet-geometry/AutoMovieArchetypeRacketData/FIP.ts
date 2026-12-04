@@ -1,4 +1,4 @@
-/*
+/**
  * FIP, Rules of Padel, The Racket.
  */
 export const FIP: string =

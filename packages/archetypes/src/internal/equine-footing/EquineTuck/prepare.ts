@@ -10,7 +10,7 @@ import type { IGoal } from "../../quadruped-placement/QuadrupedRidePose";
 import { FOLD } from "./FOLD";
 import type { Tuck } from "./Tuck";
 
-/*
+/**
  * Prepare one limb's tuck from its neutral chain.
  * Parameter chain: The limb's neutral joint points, model metres, attachment
  * first and hoof endpoint last.

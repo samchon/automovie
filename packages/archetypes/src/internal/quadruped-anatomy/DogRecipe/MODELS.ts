@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 import { dogModelDimensions } from "../dogModelDimensions";
 import type { DogCohort } from "../DogCohort";
 
+/** Authored body dimensions for the supported dog cohorts. */
 export const MODELS: Readonly<
   Record<
     DogCohort,

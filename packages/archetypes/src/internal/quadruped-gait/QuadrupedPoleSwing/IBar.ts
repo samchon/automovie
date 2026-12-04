@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The terminal bar at a share of a swing, before its lift.
  */
 export interface IBar {

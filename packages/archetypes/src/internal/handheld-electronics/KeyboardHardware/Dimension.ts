@@ -1,4 +1,4 @@
-/*
+/**
  * The free dimensions, metres unless stated:
  *
  * - `width`, `depth`, `height`: the base's.

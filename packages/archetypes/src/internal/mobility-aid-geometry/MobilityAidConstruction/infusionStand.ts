@@ -9,7 +9,7 @@ import { draw } from "./draw";
 import { metal } from "./metal";
 import { tip } from "./tip";
 
-/*
+/**
  * Build a wheeled stand with a shaft grip, floor tip and bag hook.
  */
 export function infusionStand(

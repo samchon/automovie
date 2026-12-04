@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovie
 
 import { row } from "./row";
 
-/*
+/**
  * The flying end of measured pace. Model the near-synchronous lateral pairs
  * as coincident.
  */

@@ -20,7 +20,7 @@ import type { ITail } from "./ITail";
  * the model between their ends, so a rope stays on its halter and its held
  * point.
  */
-/*
+/**
  * What one sample's channels ask for, already weighted by their cues' shares.
  */
 export interface IChannels {

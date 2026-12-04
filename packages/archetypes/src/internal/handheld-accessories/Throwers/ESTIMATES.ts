@@ -12,7 +12,7 @@ import type { IEstimates } from "./IEstimates";
  * handle with the finger loops, and `spur` the hook at the far end whose groove
  * takes the dart's butt, facing along the shaft.
  */
-/*
+/**
  * The finger loop's size and the knot's, metres, and an atlatl's thickness,
  * metres: estimates, no source read giving them (searched: Finney 2005, Skov
  * 2013, Carter 1933, Kidder and Guernsey 1919, Museums Victoria;

@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeProjectile } from "../../../weapons/AutoMovieArc
 /*
  * Resolved digital prop dimensions and optional named reference model.
  */
-/*
+/**
  * Builds one digital silhouette and its existing metadata.
  */
 export type Build = (

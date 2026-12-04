@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 
 import type { IEdge } from "./IEdge";
 
-/*
+/**
  * The two edges of a trajectory leg, at its start and at its end.
  * Parameter legs: The trajectory's legs.
  * Parameter index: The leg's index.

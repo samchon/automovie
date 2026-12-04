@@ -6,7 +6,7 @@
  * and every fit test compares those plan rectangles. Rectangles are full
  * height, so two pieces whose plans overlap conflict at any elevation.
  */
-/*
+/**
  * XZ occupancy in the room frame, in metres.
  */
 export interface IRect {

@@ -13,7 +13,7 @@ import type { IProps } from "./IProps";
 import type { IResult } from "./IResult";
 import type { IPiece } from "./IPiece";
 
-/*
+/**
  * Place a room's individually related pieces in record order and reserve the
  * floor each keeps clear.
  *

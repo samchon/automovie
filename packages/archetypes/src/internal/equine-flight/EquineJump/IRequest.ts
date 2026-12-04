@@ -1,6 +1,6 @@
 import * as EquineObstacle from "../EquineObstacle";
 
-/*
+/**
  * An admitted jump before its flight is planned.
  */
 export interface IRequest {

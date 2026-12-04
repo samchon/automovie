@@ -7,7 +7,7 @@ import { prepare } from "./prepare";
 /*
  * The private ride owner's achieved-geometry emission surface.
  */
-/*
+/**
  * Prepare one animal for shared solved-world-chain pose emission.
  * Parameter animal: Source geometry and original contact identities; never
  * changed.

@@ -2,7 +2,7 @@ import type { Kind } from "./Kind";
 import type { IKindModels } from "./IKindModels";
 import type { Figures } from "./Figures";
 
-/*
+/**
  * Each kind's models whole, the default first, length and mass: 183 cm and
  * 106 g, 213 cm and 131 g, 213 cm and 133 g, 244 cm and 141, 157 and 165 g,
  * and 274 cm and 178 g (Daiwa Ninja X Spin specifications,

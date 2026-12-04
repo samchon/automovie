@@ -1,4 +1,4 @@
-/*
+/**
  * Whole external body means in metres and kilograms.
  */
 export interface IMeasures {

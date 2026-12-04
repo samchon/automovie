@@ -1,6 +1,6 @@
 import type { IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-/*
+/**
  * One prop prototype positioned in the repeated group.
  *
  * The rest bounds describe the model's occupied extents before the authored

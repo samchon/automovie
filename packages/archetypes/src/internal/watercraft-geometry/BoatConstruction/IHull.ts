@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetyp
 /*
  * The hull measurements each fixed-seat boat reads while fitting its supports.
  */
-/*
+/**
  * Measured support frame inputs in the unposed hull's coordinate system.
  */
 export interface IHull {

@@ -14,7 +14,7 @@ import type { Affordance } from "./Affordance";
 import type { IReference } from "./IReference";
 import type { Addition } from "./Addition";
 
-/*
+/**
  * Select and build one whole non-equid reference without an equine mass law.
  * Parameter props: Closed whole-reference data, authored selection palette, body
  * constructor and additions.

@@ -1,6 +1,6 @@
 import type { IBox } from "./IBox";
 
-/*
+/**
  * One homothetic moving section keeps the existing authored cradle
  * proportions.
  */

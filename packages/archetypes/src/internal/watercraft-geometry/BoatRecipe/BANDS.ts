@@ -2,7 +2,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 import { BOAT_BANDS } from "../../../vehicles/constants/BOAT_BANDS";
 
-/* The band of each free dimension, by kind. */
+/** The band of each free dimension, by kind. */
 export const BANDS: Readonly<
   Record<
     AutoMovieArchetypeBoat.Kind,

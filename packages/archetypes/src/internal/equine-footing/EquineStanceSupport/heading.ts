@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * The yaw of a trunk motion: the turn about the vertical that carries +Z onto
  * the trunk's forward direction projected on the floor.
  * Parameter motion: The trunk's motion.

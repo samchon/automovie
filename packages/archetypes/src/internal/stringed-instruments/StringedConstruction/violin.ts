@@ -8,7 +8,7 @@ import { EBONY } from "./EBONY";
 import { ESTIMATES } from "./ESTIMATES";
 import { strings } from "./strings";
 
-/*
+/**
  * A violin lying on its back: the body as its lower bout, waist and upper
  * bout from the tail at `-X` to the neck's root at the origin's `X`, the rib
  * height deep, the neck to the nut and the pegbox and scroll beyond.

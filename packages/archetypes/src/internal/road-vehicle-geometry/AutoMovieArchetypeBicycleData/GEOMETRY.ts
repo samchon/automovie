@@ -1,4 +1,4 @@
-/*
+/**
  * Frame geometry no source gave.
  */
 export const GEOMETRY: string =

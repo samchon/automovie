@@ -10,7 +10,7 @@ import { outline } from "./outline";
 import { surface } from "./surface";
 import { OCTAGON } from "./OCTAGON";
 
-/*
+/**
  * Build a lidded coil basket or an open fish basket.
  */
 export function baskets(

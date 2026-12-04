@@ -6,7 +6,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../../animals/AutoMovieA
 import type { ILink } from "./ILink";
 import type { IPose } from "./IPose";
 
-/*
+/**
  * Model-space bone frames of a world pose under a placement, parents first.
  * Parameter links: The bones in parent-first order with their attachments.
  * Parameter pose: The world pose.

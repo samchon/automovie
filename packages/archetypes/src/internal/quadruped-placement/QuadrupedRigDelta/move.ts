@@ -5,7 +5,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../../animals/AutoMovieA
 
 import { rigid } from "./rigid";
 
-/*
+/**
  * Move one part/contact frame by its explicit carrier.
  * Parameter frame: Original rigid frame in source-model metres.
  * Parameter bone: The explicitly declared carrier; undefined is refused.

@@ -1,4 +1,4 @@
-/*
+/**
  * The affordance ids:
  *
  * - `keys`: the key field's top, facing up.

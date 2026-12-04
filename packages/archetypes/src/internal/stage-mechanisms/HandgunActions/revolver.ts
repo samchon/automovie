@@ -11,7 +11,7 @@ import { handgunActionsHammer as hammer } from "./handgunActionsHammer";
 import { HAMMER } from "./HAMMER";
 import { CHAMBERS } from "./CHAMBERS";
 
-/*
+/**
  * Lay a revolver: a frame and grip, the barrel, the cylinder with its
  * chambers, the hammer and the loading gate, and the contacts.
  * Parameter builder: The handgun under construction.

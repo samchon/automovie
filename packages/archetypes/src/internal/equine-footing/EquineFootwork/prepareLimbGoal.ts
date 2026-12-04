@@ -8,7 +8,7 @@ import type { IPlan } from "./IPlan";
 import type { LimbGoal } from "./LimbGoal";
 import { prepareSlideGoal } from "./prepareSlideGoal";
 
-/*
+/**
  * A hoof's goal under the admitted techniques: a scramble's bounds for either
  * pair, then, for a hind, an arena slide's moving contact and a bank slide's
  * sliding seat.

@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * Lay a swivel gun: its pin standing in a socket at the origin, the Y-shaped
  * yoke on it, the tube on the yoke's arms and the tiller behind the breech.
  * The `traverse` hinge turns the pin about the vertical, and the `elevation`

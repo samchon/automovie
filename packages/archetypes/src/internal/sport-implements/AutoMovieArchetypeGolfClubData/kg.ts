@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
-/*
+/**
  * A mass band.
  */
 export function kg(

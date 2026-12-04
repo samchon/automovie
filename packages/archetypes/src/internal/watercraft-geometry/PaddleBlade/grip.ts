@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * A grip centered on a round handle, with its +X toward the thumb side.
  */
 export function grip<Id extends string, Dimension extends string>(

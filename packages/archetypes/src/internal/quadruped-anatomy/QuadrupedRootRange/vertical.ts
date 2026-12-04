@@ -1,4 +1,4 @@
-/*
+/**
  * Recover a nonnegative vertical leg without squaring a large radius.
  */
 export function vertical(radius: number, horizontal: number): number {

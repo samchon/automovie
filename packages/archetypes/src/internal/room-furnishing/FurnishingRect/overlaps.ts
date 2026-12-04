@@ -1,7 +1,7 @@
 import type { IRect } from "./IRect";
 import { EPSILON } from "./EPSILON";
 
-/*
+/**
  * Whether two rectangles share area; touching within the tolerance is
  * allowed.
  */

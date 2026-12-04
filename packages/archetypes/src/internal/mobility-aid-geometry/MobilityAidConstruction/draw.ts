@@ -9,7 +9,7 @@ import type { IDrawModel } from "./IDrawModel";
 import type { Builder } from "./Builder";
 import { NAMES } from "./NAMES";
 
-/*
+/**
  * Draw the selected stand or aid's admitted dimensions in the historical
  * stream.
  */

@@ -7,7 +7,7 @@ import type { IProfile } from "./IProfile";
 import type { Contact } from "./Contact";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * Lay the stock, wrist, fore-stock, barrel and trigger with the shared
  * contacts.
  * Parameter profile: The silhouette's record and proportions.

@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/Aut
 
 import type { Facing } from "./Facing";
 
-/*
+/**
  * Any cue on the head channel.
  */
 export type Heading =

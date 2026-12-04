@@ -1,7 +1,7 @@
 import type { IInstant } from "../../equine-footing/EquineFootwork";
 import { type IPlan as IEquinePitchPlan } from "../../equine-body-placement/EquinePitch";
 
-/*
+/**
  * One assembly's flight events.
  */
 export interface IClock {

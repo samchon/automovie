@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-/*
+/**
  * Rotation deltas, in model space, to pre-multiply the neck's and head's
  * current rotations by.
  */

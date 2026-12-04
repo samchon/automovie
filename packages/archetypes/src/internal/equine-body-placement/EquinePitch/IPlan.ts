@@ -1,6 +1,6 @@
 import type { IPivot } from "./IPivot";
 
-/*
+/**
  * A planned jump.
  */
 export interface IPlan {

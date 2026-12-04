@@ -1,7 +1,7 @@
 import "@automovie/engine";
 import type { AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGoal";
 
-/*
+/**
  * The display names retained from the saved goal dispatcher.
  */
 export const NAMES: Readonly<Record<AutoMovieArchetypeGoal.Kind, string>> = {

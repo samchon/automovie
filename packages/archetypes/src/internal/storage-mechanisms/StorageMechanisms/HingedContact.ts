@@ -1,4 +1,4 @@
-/*
+/**
  * The contact ids hinged builds or reads.
  */
 export type HingedContact =

@@ -3,7 +3,7 @@ import { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeCo
 
 import { SEGMENTS } from "./SEGMENTS";
 
-/*
+/**
  * Prepare one fitting's cell geometry in a common frame with the axis along
  * local +Y. Its inner and outer wall faces are tangent at the stated radii.
  */

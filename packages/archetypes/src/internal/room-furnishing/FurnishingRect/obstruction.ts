@@ -1,7 +1,7 @@
 import type { IRect } from "./IRect";
 import { overlaps } from "./overlaps";
 
-/*
+/**
  * Name the first occupied or reserved rectangle this box enters.
  */
 export function obstruction(

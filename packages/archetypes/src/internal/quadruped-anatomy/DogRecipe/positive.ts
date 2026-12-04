@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 
+/** Report a dog dimension outside the open lower or optional upper bound. */
 export function positive(
   axis: string,
   value: number,

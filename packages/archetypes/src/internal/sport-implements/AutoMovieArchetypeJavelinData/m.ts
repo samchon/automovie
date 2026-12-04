@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 
 import { RULE } from "./RULE";
 
-/*
+/**
  * A band in metres of the rule.
  */
 export function m(

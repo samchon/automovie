@@ -23,7 +23,7 @@ import type { IChannels } from "./IChannels";
 import type { IPart } from "./IPart";
 import type { IEar } from "./IEar";
 
-/*
+/**
  * Prepare the re-pose of one sample.
  * Parameter prepared: The source's rest frames and carriers.
  * Returns: The reader of the base ride's sample, the sample's own bone

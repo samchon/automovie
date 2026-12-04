@@ -6,7 +6,7 @@ import { down } from "./down";
  * Analytic level-ground support over a complete declared rotation about model
  * -X.
  */
-/*
+/**
  * Lowest point height over an interval, including interior stationary points.
  */
 export function minimum(

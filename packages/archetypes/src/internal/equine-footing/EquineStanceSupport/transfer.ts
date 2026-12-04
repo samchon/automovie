@@ -4,7 +4,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 import type { IState } from "../EquineStanceRows";
 
-/*
+/**
  * The level shift carrying the proxy centre of mass `MARGIN` inside the
  * triangle of the other three hooves, or none when it is already there.
  * Parameter body: The prepared solver, for the rest centre of mass.

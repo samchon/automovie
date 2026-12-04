@@ -1,4 +1,4 @@
-/*
+/**
  * The BWF Laws of Badminton, Law 4.
  */
 export const BWF: string =

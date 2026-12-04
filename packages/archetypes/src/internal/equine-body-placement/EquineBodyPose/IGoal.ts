@@ -3,7 +3,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import type { Limb } from "./Limb";
 
-/*
+/**
  * A whole-body pose.
  */
 export interface IGoal {

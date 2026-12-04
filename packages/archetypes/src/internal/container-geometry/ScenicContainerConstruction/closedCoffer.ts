@@ -6,7 +6,7 @@ import { draw } from "./draw";
 import type { ShapeWriter } from "./ShapeWriter";
 import { surface } from "./surface";
 
-/*
+/**
  * Build a closed plank coffer with a stacking footprint on its lid.
  */
 export function closedCoffer(

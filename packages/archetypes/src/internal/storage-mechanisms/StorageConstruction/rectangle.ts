@@ -2,7 +2,7 @@ import "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { StorageConstructionData } from "../StorageConstructionData";
 
-/*
+/**
  * A rectangle's corners in a stack-top's plane, centred.
  * Parameter width: Along `X`, metres.
  * Parameter depth: Along `Z`, metres.

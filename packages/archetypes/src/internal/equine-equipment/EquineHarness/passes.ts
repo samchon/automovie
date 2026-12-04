@@ -6,7 +6,7 @@ import type { IPassesResult } from "./IPassesResult";
 import { ESTIMATES } from "./ESTIMATES";
 import { chest } from "./chest";
 
-/*
+/**
  * Where a driving line passes on the horse's `+X` side, in the horse's space,
  * and the neck strap it passes through: the bit ring at the mouth's side, the
  * neck strap's foot on the collar and its top over the crest, the strap's

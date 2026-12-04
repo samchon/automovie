@@ -9,7 +9,7 @@ import { SHELVES } from "./SHELVES";
 import { rectangle } from "./rectangle";
 import { faces } from "./faces";
 
-/*
+/**
  * An open bookcase: sides, roof and back round a hollow, a plinth at its
  * foot, and its shelves at even steps of its height, numbered from the
  * bottom, each a `stack-top`.

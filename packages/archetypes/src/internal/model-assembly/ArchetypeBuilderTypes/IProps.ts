@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeMaterial } from "../../../core/AutoMovieArchetyp
 /*
  * The builder's producer identity and primitive-part options.
  */
-/*
+/**
  * A model's identity and its producer's draws.
  */
 export interface IProps<Dimension extends string> {

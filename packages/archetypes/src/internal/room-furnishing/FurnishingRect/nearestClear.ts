@@ -4,7 +4,7 @@ import { shift } from "./shift";
 import { within } from "./within";
 import { obstruction } from "./obstruction";
 
-/*
+/**
  * The clear origin nearest a requested one for a box at a fixed heading, or
  * null when the room has none.
  *

@@ -5,7 +5,7 @@ import type { IProfile } from "./IProfile";
 import type { IGeometry } from "./IGeometry";
 import { geometry } from "./geometry";
 
-/*
+/**
  * Lay the nostrils as the parts `leftNostril` and `rightNostril`.
  * Parameter builder: The body under construction.
  * Parameter head: The neutral head capsule.

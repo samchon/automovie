@@ -1,4 +1,4 @@
-/*
+/**
  * The notice board read.
  */
 export const GHENT_059: string =

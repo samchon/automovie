@@ -16,7 +16,7 @@ import type { ISolidObstacle } from "./ISolidObstacle";
  * counterpart of planning an arm's trajectory around obstacles: closed-form legs,
  * chosen from a short authored list by an exact segment-distance test.
  */
-/*
+/**
  * A part of the other body in this animal's model space: a round bar as a
  * capsule's segment and radius, or the barrel as its own solid.
  */

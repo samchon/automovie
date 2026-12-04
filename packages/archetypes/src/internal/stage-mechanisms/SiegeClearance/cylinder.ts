@@ -11,7 +11,7 @@ import { minimum } from "./minimum";
 import { critical } from "./critical";
 import { neighbours } from "./neighbours";
 
-/*
+/**
  * Lowest finite-cylinder surface for the X or sagittal source axis.
  */
 export function cylinder(

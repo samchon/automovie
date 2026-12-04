@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { sides } from "./sides";
 import { inside } from "./inside";
 
-/*
+/**
  * The least distance between two convex floor hulls: over every pair of edges,
  * a single point or segment being its own edge, and zero when one holds a
  * vertex of the other.

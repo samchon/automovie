@@ -7,7 +7,7 @@ import { AutoMovieArchetypeScenicBasket } from "../../../props/AutoMovieArchetyp
  * Silhouettes, sizing and placement vocabulary for
  * createScenicContainer.
  */
-/*
+/**
  * Each saved selector's named producer.
  */
 export interface IProducers {

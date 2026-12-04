@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { CHINA } from "./CHINA";
 
-/*
+/**
  * A recessed bath: a floor slab at the well's floor and four walls up to the
  * rim around the well, the well centred in the plan; its length runs along
  * `X`.

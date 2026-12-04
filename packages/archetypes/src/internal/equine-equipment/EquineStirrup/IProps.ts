@@ -6,7 +6,7 @@ import type { ISection } from "./ISection";
 /*
  * The stirrup's material inputs, measured in its neutral equid frame.
  */
-/*
+/**
  * Tread and suspension geometry for one side.
  */
 export interface IProps {

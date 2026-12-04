@@ -5,7 +5,7 @@ import * as SiegeClearance from "../SiegeClearance";
 import { cradle } from "./cradle";
 import { CORD_RADIUS } from "./CORD_RADIUS";
 
-/*
+/**
  * Design a representable moving section at the complete support boundary.
  * Parameter d: Drawn source dimensions and complete degree travel interval.
  * Parameter e: Existing authored frame/control stock; beam caps the moving

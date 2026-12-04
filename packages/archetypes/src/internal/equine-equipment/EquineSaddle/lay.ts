@@ -10,7 +10,7 @@ import { SEAT_WIDTH } from "./SEAT_WIDTH";
 import { WEIGHT } from "./WEIGHT";
 import { rein } from "./rein";
 
-/*
+/**
  * Lay the riding saddle, its stirrups and its reins on an equid under
  * construction.
  * Parameter builder: The equid under construction, its body laid.

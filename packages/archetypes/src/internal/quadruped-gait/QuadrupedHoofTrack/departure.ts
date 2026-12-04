@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchetypeTrajectory";
 
-/*
+/**
  * Admit an optional stationary departure anchor at the trajectory start.
  * Parameter plan: The owned trajectory plan with the initial time and body placement.
  * Parameter requested: The explicit flag for planting the initially neutral

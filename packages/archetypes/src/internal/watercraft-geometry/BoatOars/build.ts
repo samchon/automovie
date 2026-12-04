@@ -13,7 +13,7 @@ import { HANDLE } from "./HANDLE";
 import { THICKNESS } from "./THICKNESS";
 import { ARC } from "./ARC";
 
-/*
+/**
  * Add both oars in their oarlocks, at rest: square to the boat, the blades at
  * their working depth.
  * Parameter builder: The rowboat under construction.

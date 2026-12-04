@@ -8,7 +8,7 @@ import { CHINA } from "./CHINA";
 import { CHROME } from "./CHROME";
 import { VALVE } from "./VALVE";
 
-/*
+/**
  * A one-piece transfer shower: a tray the threshold's height under the inside
  * and the walls, a back wall and two side walls, the folding seat on the `+X`
  * wall from the back wall to the 75 mm (3 in) short of the entry ADA 610.3

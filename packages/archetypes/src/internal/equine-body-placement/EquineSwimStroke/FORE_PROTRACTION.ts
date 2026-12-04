@@ -1,6 +1,6 @@
 import type { Span } from "./Span";
 
-/*
+/**
  * The forelimb's protraction, cycles: 13.5 to 73 % (forelimb study, Table 2
  * footnote).
  */

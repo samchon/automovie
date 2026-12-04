@@ -20,7 +20,7 @@ import {
 import { REST } from "./REST";
 import { ROM } from "./ROM";
 
-/*
+/**
  * Prepare the carry of a posed model's tail over the footing beneath it.
  * Parameter animal: The source animal in its neutral pose.
  * Parameter species: The animal's species, which names its carriers.

@@ -18,7 +18,7 @@ import type { IStance } from "../QuadrupedHoofTrack";
  * path by weight, nil at both ends, as the one-dimensional track's does, so a
  * hoof never drags on the ground it leaves or meets.
  */
-/*
+/**
  * The body's placement when a stance releases its hoof.
  * Parameter stance: The stance.
  * Returns: Its release placement: read at release when the stance has it,

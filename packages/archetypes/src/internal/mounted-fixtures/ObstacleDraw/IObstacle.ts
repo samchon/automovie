@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeObstacle } from "../../../architecture/AutoMovie
  * The draw and forward-facing ledge shared by ground obstacles with a
  * rectangular top.
  */
-/*
+/**
  * The obstacle's seeded dimensions and its empty builder.
  */
 export interface IObstacle<Id extends string> {

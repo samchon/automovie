@@ -3,7 +3,7 @@ import { type IPiece } from "../resolveFurnishingPieces";
 
 import type { IGrid } from "./IGrid";
 
-/*
+/**
  * The room, its related pieces and any repeated group.
  */
 export interface IParams {

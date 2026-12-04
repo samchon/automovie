@@ -1,4 +1,4 @@
-/*
+/**
  * One joint's measured extremes and the stroke phases they occur at.
  *
  * `flexion` and `extension` are included degrees in the source's convention;

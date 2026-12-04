@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeMobilityAid } from "../../../props/AutoMovieArch
 import type { Builder } from "./Builder";
 import type { Dimensions } from "./Dimensions";
 
-/*
+/**
  * A started construction: its builder and its drawn dimensions.
  */
 export interface IDrawn<Id extends AutoMovieArchetypeMobilityAid.Affordance> {

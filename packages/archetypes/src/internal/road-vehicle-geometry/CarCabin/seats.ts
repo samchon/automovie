@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeCar } from "../../../vehicles/AutoMovieArchetype
 import { type ILayout } from "../CarBody";
 import * as CarRecipe from "../CarRecipe";
 
-/*
+/**
  * The seats: the front pair and, except in a van, the rear bench, each with
  * its back on a reclining hinge.
  * Parameter builder: The car under construction.

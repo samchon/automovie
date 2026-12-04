@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeMachine } from "../../../architecture/AutoMovieArchetypeMachine";
 
-/*
+/**
  * Units of the recorded machine dimensions.
  */
 export const machine: Readonly<

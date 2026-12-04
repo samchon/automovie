@@ -4,7 +4,7 @@ import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 import type { IState } from "./IState";
 import type { IEvent } from "./IEvent";
 
-/*
+/**
  * One response planned from a state.
  */
 export interface IPlan {

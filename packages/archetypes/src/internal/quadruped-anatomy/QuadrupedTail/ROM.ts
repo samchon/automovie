@@ -7,7 +7,7 @@
  * of its posed carriage. A ride may also have the tail follow through behind
  * the body's travel (`follow`).
  */
-/*
+/**
  * The most the tail turns at the dock from its posed carriage, degrees:
  * provisional, a tail raised from hanging to trailing level behind.
  */

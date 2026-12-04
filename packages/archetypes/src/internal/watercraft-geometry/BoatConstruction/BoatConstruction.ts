@@ -11,7 +11,7 @@ import * as BoatRecipe from "../BoatRecipe";
 
 import type { Outfit } from "./Outfit";
 
-/*
+/**
  * Assemble a boat with its fixed, positive-Z bow.
  *
  * The hull model and material determine the bottom and the gunwale around the

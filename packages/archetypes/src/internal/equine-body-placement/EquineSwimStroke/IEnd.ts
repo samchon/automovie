@@ -1,6 +1,6 @@
 import type { IJoint } from "./IJoint";
 
-/*
+/**
  * One end's four channels, proximal to distal.
  *
  * Fore: `swing` the humerus slope, then the elbow's dorsal, the carpus's

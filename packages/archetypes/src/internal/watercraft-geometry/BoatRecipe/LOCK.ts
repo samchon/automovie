@@ -1,4 +1,4 @@
-/*
+/**
  * The oar's pivot above the gunwale, metres, a provisional value: the
  * oarlock's own height, not read; WoodenBoat's oar geometry table measures
  * the freeboard to the lock's bottom only. Searched for #3497 without a

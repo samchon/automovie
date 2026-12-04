@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeStageWeaponProp } from "../../../props/AutoMovie
 
 import type { Decorate } from "./Decorate";
 
-/*
+/**
  * Build a padded stage form around its hand-held base.
  *
  * A display height sets the base shape, while the supplied decoration records

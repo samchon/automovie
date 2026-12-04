@@ -3,7 +3,7 @@ import type { IAutoMovieMotionProfile } from "@automovie/interface";
 import type { Drawn } from "./Drawn";
 import { REST } from "./REST";
 
-/*
+/**
  * The arm's pendulum about its axle at rest (level): its moment, its mass,
  * its centre of mass's lever and the travel at which it hangs at rest.
  * Parameter d: The engine's dimensions.

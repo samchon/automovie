@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { type IContactWriter } from "../../mounted-fixtures/FixtureDraw";
 
-/*
+/**
  * Place a round bar contact on the centreline of its vertical shaft.
  * Parameter builder: The street builder with the shaft geometry.
  * Parameter low: The lower end of the shaft from the ground, metres.

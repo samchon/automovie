@@ -1,7 +1,7 @@
 import type { AutoMovieFurnishingWall } from "@automovie/interface";
 import * as FurnishingRect from "../FurnishingRect";
 
-/*
+/**
  * Each piece's placement and the wall each wall piece stands on.
  */
 export interface IResult {

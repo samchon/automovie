@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeMobilityAid } from "../../../props/AutoMovieArchetypeMobilityAid";
 
+/** The selected mobility-aid entry and its authored dimensions. */
 export interface IDrawModel {
   name: AutoMovieArchetypeMobilityAid.Model | undefined;
   figures: AutoMovieArchetypeMobilityAid.Figures;

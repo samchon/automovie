@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/Aut
 import type { Held } from "./Held";
 import type { Channel } from "./Channel";
 
-/*
+/**
  * Admit the cues: ordered windows, one cue at a time per channel, and
  * clearances that agree with their acts.
  * Parameter archetype: The animal's producer name, for a refusal.

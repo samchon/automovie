@@ -10,7 +10,7 @@ import { BONES as QUADRUPED_SCAPULA_BONES } from "../../quadruped-anatomy/Quadru
 import type { IPrepared } from "./IPrepared";
 import type { IPart } from "./IPart";
 
-/*
+/**
  * Resolve the source's rest frames and the carrier of each part and contact
  * to their places.
  * Parameter animal: The source animal, whose parts and affordances every

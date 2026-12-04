@@ -6,7 +6,7 @@ import type {
 
 import type { IRect } from "./IRect";
 
-/*
+/**
  * A model placed in the room frame with its turned plan box.
  */
 export interface IPlacement {

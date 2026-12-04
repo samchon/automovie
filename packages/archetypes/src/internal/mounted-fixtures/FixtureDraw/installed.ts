@@ -5,7 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 
 import type { InstalledFamily } from "./InstalledFamily";
 
-/*
+/**
  * Draw the measured bands and build one composite appliance or plumbing
  * fixture.
  * Parameter family: The existing seed namespace.

@@ -10,7 +10,7 @@ import { HEIGHT } from "./HEIGHT";
 import { SPREAD } from "./SPREAD";
 import { DITCH } from "./DITCH";
 
-/*
+/**
  * Admit a jump or a baulk on its leg.
  * Parameter archetype: The source archetype name.
  * Parameter index: The leg's index.

@@ -7,7 +7,7 @@ import type { ITins } from "./ITins";
  * infantry box, its two tins and its flap, and the builder that lays them, kept
  * apart from `createHolster` so each file stays within its size.
  */
-/*
+/**
  * A cartridge box's tins' upper parts, read at the 1841 Ordnance Manual: each
  * tin has two, 2.7 in deep, one 2 x 1.35 in for 6 cartridges and one 1.35 in
  * square for 4, and the box holds two tins. `cells` gives each part's

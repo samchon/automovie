@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { Decorate } from "./Decorate";
 import type { IProfile } from "./IProfile";
 
-/*
+/**
  * Add the cylindrical guard used by fencing and practice silhouettes.
  */
 export function roundGuard(

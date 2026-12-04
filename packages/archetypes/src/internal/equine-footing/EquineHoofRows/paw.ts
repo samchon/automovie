@@ -23,7 +23,7 @@ import { LOAD } from "./LOAD";
  * the belly at an insect (Przewalski's horse ethogram, BMC Zoology 2022, Table
  * 3). The amplitudes are authored.
  */
-/*
+/**
  * Pawing with a fore hoof.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

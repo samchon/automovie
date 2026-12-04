@@ -1,7 +1,7 @@
 import type { Reader } from "./Reader";
 import type { IDyadic } from "./IDyadic";
 
-/*
+/**
  * Exact fixed-factor product.
  */
 export function multiply(values: readonly number[], read: Reader): IDyadic {

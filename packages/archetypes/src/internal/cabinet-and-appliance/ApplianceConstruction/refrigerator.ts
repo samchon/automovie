@@ -12,7 +12,7 @@ import { METAL } from "./METAL";
 import { sideHinge } from "./sideHinge";
 import { FRIDGE_SWING } from "./FRIDGE_SWING";
 
-/*
+/**
  * A fridge-freezer: a solid freezer block under a hollow fridge whose four
  * walls and four glass shelves are parts, a door on each, hinged on the `+X`
  * edge, and a handle bar on each near the free edge.

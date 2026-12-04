@@ -1,4 +1,4 @@
-/*
+/**
  * The helmet padding read.
  */
 export const PAD: string =

@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import * as QuadrupedBarrel from "../../quadruped-anatomy/QuadrupedBarrel";
 
-/*
+/**
  * The highest surface of the trunk's barrel, metres in its model.
  */
 export function top(

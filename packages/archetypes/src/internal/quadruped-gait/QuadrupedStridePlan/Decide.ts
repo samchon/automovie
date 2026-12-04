@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 
 import type { IStride } from "./IStride";
 
-/*
+/**
  * Choose the next stride from the route state at its decision and the stride
  * before it.
  */

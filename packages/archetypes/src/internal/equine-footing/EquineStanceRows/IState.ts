@@ -15,7 +15,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
  * haunches or the forehand onto the supports that stay; the released limb then
  * folds from where it was released, so the pose is continuous there.
  */
-/*
+/**
  * Where the stance stands: the trunk's motion and the four hoof anchors.
  */
 export interface IState {

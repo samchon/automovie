@@ -8,7 +8,7 @@ import type { IDrawersEntry } from "./IDrawersEntry";
  * drawers or a filing cabinet, a locker and a bookcase, each standing on the
  * floor at the origin with its front toward `+Z`.
  */
-/*
+/**
  * How each drawer cabinet is made: `count`, its drawers, a chest's three and
  * the HON 510's four; `pulls`, whether each drawer front carries a bar pull,
  * which no source read places on the filing cabinet; `color`, its finish.

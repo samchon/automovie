@@ -3,7 +3,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import type { IPart } from "./IPart";
 
-/*
+/**
  * The source's rest frames and carriers, prepared once.
  */
 export interface IPrepared {

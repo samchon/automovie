@@ -7,7 +7,7 @@ import type { MountedPodContact } from "./MountedPodContact";
 import { draw } from "./draw";
 import { pod } from "./pod";
 
-/*
+/**
  * Build a cargo pod with both a stacking cap and a lower mounting socket.
  */
 export function mountedPod(

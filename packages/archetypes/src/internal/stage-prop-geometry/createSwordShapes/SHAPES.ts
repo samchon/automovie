@@ -1,7 +1,7 @@
 import type { Kind } from "./Kind";
 import type { IShape } from "./IShape";
 
-/*
+/**
  * Each kind's shape. Every number here is an estimate not read at a source,
  * except the hands and edges, which define the kinds: guard spans and pommel
  * sizes are picture and guard collider, the hilt's mass split only moves the

@@ -17,7 +17,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../../animals/AutoMov
  * `EquineHoofRows`' and camping out `EquineCampOut`'s. Every row returns to its
  * start through its exit. All amplitudes are authored.
  */
-/*
+/**
  * Whether a stance cue is a comfort row.
  * Parameter cue: The cue.
  * Returns: Whether `plan` owns it.

@@ -6,7 +6,7 @@ import { owns as equineLibertyRowsOwns } from "../../equine-animation-data/Equin
 
 import type { Row } from "./Row";
 
-/*
+/**
  * Whether a stance cue is planned here.
  * Parameter cue: The cue.
  * Returns: Whether `plan` owns it.

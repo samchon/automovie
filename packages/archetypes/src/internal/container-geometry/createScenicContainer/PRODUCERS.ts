@@ -5,7 +5,7 @@ import { AutoMovieArchetypeScenicBasket } from "../../../props/AutoMovieArchetyp
 
 import type { IProducers } from "./IProducers";
 
-/*
+/**
  * The named producer for each saved selector, resolved on demand. A saved
  * cargo pod keeps its surface-only contacts, so its entry names the producer
  * the gallery opens.

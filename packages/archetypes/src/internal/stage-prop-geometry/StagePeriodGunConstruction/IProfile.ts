@@ -9,7 +9,7 @@
  * places a sling or a carrier hangs the gun from. The lock is the caller's:
  * `lay` builds the shared parts and returns the builder for it.
  */
-/*
+/**
  * The read record of one silhouette and its authored proportions, metres and
  * kilograms.
  */

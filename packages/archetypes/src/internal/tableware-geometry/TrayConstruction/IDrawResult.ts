@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeTray } from "../../../props/AutoMovieArchetypeTr
 
 import type { Builder } from "./Builder";
 
-/*
+/**
  * What draw prepares for its caller.
  */
 export interface IDrawResult<Id extends AutoMovieArchetypeTray.Affordance> {

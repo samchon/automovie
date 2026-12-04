@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGoal";
 import { GoalBuildData } from "../GoalBuildData";
 
-/*
+/**
  * Declare both post contacts at the drawn height and original lateral
  * positions.
  * Parameter builder: The goal or net builder that receives both bar contacts.

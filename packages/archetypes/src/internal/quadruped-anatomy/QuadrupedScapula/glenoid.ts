@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IJoint } from "./IJoint";
 
-/*
+/**
  * The shoulder joint after turning the blade by an angle about model X.
  * Parameter joint: The blade at rest.
  * Parameter angle: The turn, radians, right-handed about +X.

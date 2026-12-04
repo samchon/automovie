@@ -13,7 +13,7 @@ import type { ICandidate } from "./ICandidate";
 import { GAP } from "./GAP";
 import { FORE } from "./FORE";
 
-/*
+/**
  * Plan the flight: choose the takeoff stride and the hold that clear every
  * obstacle.
  * Parameter archetype: The source archetype name.

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 
-/*
+/**
  * A limb folded from its release chain by a share of its turns.
  * Parameter chain: The chain at release, the trunk's frame.
  * Parameter turns: The full turns, degrees.

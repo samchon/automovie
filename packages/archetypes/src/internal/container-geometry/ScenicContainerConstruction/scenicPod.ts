@@ -4,7 +4,7 @@ import type { IParams, Dimension } from "../createScenicContainer";
 import { draw } from "./draw";
 import { pod } from "./pod";
 
-/*
+/**
  * Replay the scenic cargo pod with its cap stacking footprint.
  */
 export function scenicPod(

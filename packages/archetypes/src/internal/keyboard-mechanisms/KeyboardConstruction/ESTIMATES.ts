@@ -2,7 +2,7 @@ import "@automovie/engine";
 
 import type { IEstimates } from "./IEstimates";
 
-/*
+/**
  * The construction sizes, metres, which place no contact: `white`, a white
  * key's thickness under its cited top; `blackWidth`, a black key's width, the
  * 13.7 mm the search for the keyboard's sizes gave; `gap`, the gap between

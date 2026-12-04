@@ -6,7 +6,7 @@ import { type ICued, split } from "../QuadrupedTimedCues";
 
 import type { IRoute } from "./IRoute";
 
-/*
+/**
  * Admit a route: plan an authored trajectory, or read a planned one with its
  * halts, restarts and stop ramps.
  * Parameter species: The ride's species and table.

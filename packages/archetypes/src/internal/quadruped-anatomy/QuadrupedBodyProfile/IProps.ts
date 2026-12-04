@@ -3,7 +3,7 @@ import type { IColors } from "../QuadrupedProportions";
 import type { IMeasures } from "./IMeasures";
 import type { IConstruction } from "./IConstruction";
 
-/*
+/**
  * One caller-normalized shape with construction and display inputs.
  */
 export interface IProps {

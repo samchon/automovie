@@ -2,7 +2,7 @@ import { AutoMovieArchetypeEquineGait } from "../../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArchetypeQuadrupedGait";
 import { TOLT, PACE } from "../EquineIcelandicProfileData";
 
-/*
+/**
  * Native Icelandic clock with explicit-only alternate gait rows. Source for
  * both measured gait clocks: Robilliard, Pfau and Wilson 2007, J Exp Biol
  * 210:187, Tables 1 and 2

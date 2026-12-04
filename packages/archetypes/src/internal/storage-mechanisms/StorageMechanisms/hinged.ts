@@ -6,7 +6,7 @@ import type { HingedKind } from "./HingedKind";
 import type { HingedContact } from "./HingedContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a hinged wardrobe or locker with the matching supported travel.
  */
 export function hinged(

@@ -5,7 +5,7 @@ import type { ICell } from "../ArmourProfile";
  * Formula-defined convex wall cells; the shared core alone realizes their
  * hulls.
  */
-/*
+/**
  * A panel whose six bounds come from the shared profile's boundaries.
  */
 export function box(

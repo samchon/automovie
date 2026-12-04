@@ -3,7 +3,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 
 import type { IPose } from "./IPose";
 
-/*
+/**
  * The prepared operations over one source animal.
  */
 export interface IPrepared<Id extends string, D extends string> {

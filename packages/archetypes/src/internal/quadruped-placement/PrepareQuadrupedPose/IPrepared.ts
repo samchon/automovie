@@ -4,7 +4,7 @@ import type * as QuadrupedPosePlan from "../QuadrupedPosePlan";
 
 import type { IPosition } from "./IPosition";
 
-/*
+/**
  * The internal ride reader adds achieved geometry to ordinary public
  * preparation.
  */

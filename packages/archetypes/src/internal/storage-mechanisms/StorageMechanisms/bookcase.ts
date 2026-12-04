@@ -5,7 +5,7 @@ import * as StorageConstruction from "../StorageConstruction";
 import type { BookcaseContact } from "./BookcaseContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a bookcase with open, visible shelf supports.
  */
 export function bookcase(

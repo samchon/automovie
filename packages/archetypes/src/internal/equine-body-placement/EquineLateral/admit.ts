@@ -9,7 +9,7 @@ import type { IWindow } from "./IWindow";
 import { DEGREE } from "./DEGREE";
 import { MAXIMUM } from "./MAXIMUM";
 
-/*
+/**
  * Admit one figure on its leg and fix its heading offset.
  * Parameter archetype: The source archetype name.
  * Parameter index: The leg's zero-based index.

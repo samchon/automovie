@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeStick } from "../../../sport/AutoMovieArchetypeS
 /*
  * The sport-stick draw and contacts shared by the individual shape producers.
  */
-/*
+/**
  * The units of the recorded stick dimensions.
  */
 export const UNITS: Readonly<

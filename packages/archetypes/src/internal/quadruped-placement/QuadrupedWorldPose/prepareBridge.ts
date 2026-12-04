@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-/*
+/**
  * A placement carried across a cut from one root convention to another:
  * `from` at the cut's start to `to` at its end by minimum jerk, so the root
  * and its velocity stay continuous; a pose emitted in world space displays

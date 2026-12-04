@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeArmour } from "../../../weapons/AutoMovieArchety
 import type { IProfile } from "./IProfile";
 import { TORSO } from "./TORSO";
 
-/*
+/**
  * Resolve a whole record and admitted body's exact existing fitting
  * dimensions.
  */

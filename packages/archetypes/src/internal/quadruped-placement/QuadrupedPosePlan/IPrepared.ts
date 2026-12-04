@@ -5,7 +5,7 @@ import type { IState } from "./IState";
 import type { Limbs } from "./Limbs";
 import type { ISample } from "./ISample";
 
-/*
+/**
  * A source snapshot, admitted rig and reusable generic FK reader.
  */
 export interface IPrepared<Id extends string, Dimension extends string> {

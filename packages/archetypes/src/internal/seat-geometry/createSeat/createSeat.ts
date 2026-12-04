@@ -9,6 +9,7 @@ import { SEAT_BANDS } from "../../../furniture/constants/SEAT_BANDS";
 
 import { UNITS } from "./UNITS";
 
+/** Build the selected seat and expose its measured contact frames. */
 export function createSeat(
   params: AutoMovieArchetypeSeat.IParams,
   seed?: number,

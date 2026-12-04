@@ -3,7 +3,7 @@ import { RANGE } from "./RANGE";
 import { STEPS } from "./STEPS";
 import { lowest } from "./lowest";
 
-/*
+/**
  * The turn maximising the hinds' joint bound, by golden-section search over
  * the range.
  */

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMovieArchetypeEnvironment";
 
-/*
+/**
  * An authored aperture with its orientation in the chosen wall.
  */
 export interface IBinding {

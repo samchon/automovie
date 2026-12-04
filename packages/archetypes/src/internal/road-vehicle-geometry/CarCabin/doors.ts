@@ -13,7 +13,7 @@ import { METAL } from "./METAL";
  * their reclining backs, and the driver's controls, all placed on `CarBody`'s
  * layout.
  */
-/*
+/**
  * The doors: the front pair; the rear pair on a sedan, a hatchback and a
  * pickup; a van's sliding door on its kerb side. Each hinged door has its
  * handle and the opening behind it, and each side window slides down into its

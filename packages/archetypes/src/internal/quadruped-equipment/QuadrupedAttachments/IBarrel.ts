@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as QuadrupedBarrel from "../../quadruped-anatomy/QuadrupedBarrel";
 
-/*
+/**
  * A real barrel's axis endpoints and elliptic section, metres.
  */
 export interface IBarrel {

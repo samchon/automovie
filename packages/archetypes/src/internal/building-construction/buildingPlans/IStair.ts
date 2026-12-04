@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A stair with its resolved endpoints and exact adjoining slab cut.
  */
 export interface IStair {

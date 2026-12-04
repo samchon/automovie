@@ -11,7 +11,7 @@ import { SPREAD } from "./SPREAD";
 import { HANDLE } from "./HANDLE";
 import { SEAT } from "./SEAT";
 
-/*
+/**
  * Lay the surcingle, its handles and the back pad on an equid under
  * construction.
  * Parameter builder: The equid under construction, its body laid.

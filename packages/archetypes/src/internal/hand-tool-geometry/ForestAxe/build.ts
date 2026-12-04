@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeLongTool } from "../../../props/AutoMovieArchety
 import { HICKORY } from "./HICKORY";
 import { HEAD_THICKNESS } from "./HEAD_THICKNESS";
 
-/*
+/**
  * Builds the axe on the long tool's builder: the head on the floor and its
  * edge, then the handle and the bar both hands hold.
  *

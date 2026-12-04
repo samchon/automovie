@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
  * Parameter part: The part, whose geometry and identity are fixed.
  * Parameter cells: The producer-owned convex cells, when the model supplies them.

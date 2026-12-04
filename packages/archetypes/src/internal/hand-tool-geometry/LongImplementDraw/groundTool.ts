@@ -7,7 +7,7 @@ import type { Dimension } from "./Dimension";
 import type { IGroundHead } from "./IGroundHead";
 import type { IGroundShaft } from "./IGroundShaft";
 
-/*
+/**
  * Build the head and two-hand shaft of a ground-contact implement.
  * Parameter builder: The implement under construction.
  * Parameter head: The head dimensions in metres, its finish and its relative

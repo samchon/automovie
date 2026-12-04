@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
-/*
+/**
  * A private part and its already admitted explicit carrier.
  */
 export interface IBinding {

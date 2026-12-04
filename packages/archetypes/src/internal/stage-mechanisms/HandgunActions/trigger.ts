@@ -4,7 +4,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * The trigger's part, its face at the read reach from the backstrap and
  * `ESTIMATES.trigger.drop` below the grip's top.
  * Parameter builder: The handgun under construction.

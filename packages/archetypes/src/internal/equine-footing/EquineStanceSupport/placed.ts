@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 
-/*
+/**
  * Four hooves on their anchors at zero fold.
  * Parameter anchors: Each hoof's terminal endpoint, base model space.
  * Returns: The four placed limbs.

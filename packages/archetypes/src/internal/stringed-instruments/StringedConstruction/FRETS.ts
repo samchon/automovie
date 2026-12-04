@@ -8,7 +8,7 @@
  * placed from the makers' and luthiers' read sizes; the estimates below size
  * only parts no act reads.
  */
-/*
+/**
  * A steel-string guitar's frets, as the Martin D-28 has them.
  */
 export const FRETS: number = 20;

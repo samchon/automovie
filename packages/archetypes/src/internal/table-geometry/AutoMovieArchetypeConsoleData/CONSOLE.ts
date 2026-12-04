@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
 import type { IConsole } from "./IConsole";
 
-/*
+/**
  * A Winsted E-SOC base console's fixed sizes, metres, from the maker's sheet:
  * its overall `depth`, 34-5/8 in, and its work surface's `surface` depth, 20
  * in, and `thickness`, 1-1/8 in.

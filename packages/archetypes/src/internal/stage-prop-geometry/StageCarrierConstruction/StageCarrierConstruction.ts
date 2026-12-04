@@ -9,7 +9,7 @@ import { StageCarrierConstructionData } from "../StageCarrierConstructionData";
 
 import type { Build } from "./Build";
 
-/*
+/**
  * Assemble a display carrier from its stored form.
  *
  * Draw the selected fit, mount height and slot count before attaching that

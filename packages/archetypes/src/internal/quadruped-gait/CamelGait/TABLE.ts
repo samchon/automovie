@@ -31,7 +31,7 @@ import { CamelGaitData } from "../CamelGaitData";
  * this table declares only the observed walking point and supplies no invented
  * pace/trot interval.
  */
-/*
+/**
  * One measured walking point; the remaining camel gait clocks are not
  * measured here.
  */

@@ -2,7 +2,7 @@ import type { Drawn } from "./Drawn";
 import { pipeFront } from "./pipeFront";
 import { PIPES } from "./PIPES";
 
-/*
+/**
  * Where a musket's supporting hand holds it, the swell of the stock, along
  * the gun from the butt, metres. The 1764 Manual Exercise puts the left hand
  * "at the swell" at the shoulder, the advance and the present, and at Make

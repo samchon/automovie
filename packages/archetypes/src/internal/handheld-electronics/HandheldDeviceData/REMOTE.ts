@@ -1,4 +1,4 @@
-/*
+/**
  * One maker's remote read at its page and two seen in listings.
  */
 export const REMOTE: string =

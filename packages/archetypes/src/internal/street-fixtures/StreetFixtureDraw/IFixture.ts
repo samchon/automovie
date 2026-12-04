@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeStreetFixture } from "../../../architecture/Auto
  * The saved measurements of ground-standing street objects and the round post
  * contact shared by a bollard and lamp post.
  */
-/*
+/**
  * The street model's seeded dimensions and its empty builder.
  */
 export interface IFixture<Id extends string> {

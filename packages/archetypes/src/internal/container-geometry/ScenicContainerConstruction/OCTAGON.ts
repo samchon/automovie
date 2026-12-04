@@ -1,4 +1,4 @@
-/*
+/**
  * Eight outline points whose opposite cardinal vertices meet the drawn width
  * and depth.
  */

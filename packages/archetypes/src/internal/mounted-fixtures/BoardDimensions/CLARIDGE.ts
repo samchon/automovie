@@ -1,4 +1,4 @@
-/*
+/**
  * The chalkboard read.
  */
 export const CLARIDGE: string =

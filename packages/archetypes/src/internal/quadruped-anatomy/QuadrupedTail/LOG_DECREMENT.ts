@@ -1,4 +1,4 @@
-/*
+/**
  * The logarithmic decrement of a hanging collective of hair swinging freely,
  * the natural log of the ratio of two successive peaks in the same direction:
  * 1.47, the mean over pigmented human ponytails dropped from 90 degrees on

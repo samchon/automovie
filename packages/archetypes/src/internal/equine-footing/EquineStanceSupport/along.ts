@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFr
 
 import { heading } from "./heading";
 
-/*
+/**
  * A vector authored in the horse's own frame (X to its left, Y up, Z forward)
  * carried into the base model's space by a trunk's heading.
  * Parameter motion: The trunk's motion.

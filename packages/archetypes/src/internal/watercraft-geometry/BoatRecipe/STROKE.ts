@@ -1,4 +1,4 @@
-/*
+/**
  * The distance the boat covers each stroke, metres, a provisional value: no
  * source read gives a fixed-seat rowboat's; the source to read is a measured
  * distance per stroke of one, or one boat's speed and stroke rate measured

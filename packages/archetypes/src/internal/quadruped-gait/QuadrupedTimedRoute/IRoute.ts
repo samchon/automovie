@@ -6,7 +6,7 @@ import type { IHold } from "../../quadruped-placement/QuadrupedRideClock";
  * The route a quadruped ride follows: an authored trajectory of legs, or a planned
  * trajectory such as a timed one ridden as given.
  */
-/*
+/**
  * A ride's admitted route.
  */
 export interface IRoute {

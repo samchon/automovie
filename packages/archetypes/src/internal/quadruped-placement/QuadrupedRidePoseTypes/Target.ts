@@ -3,7 +3,7 @@ import type { IOriented } from "../../quadruped-anatomy/QuadrupedLimb";
 import { type IConstraint } from "../../quadruped-anatomy/QuadrupedRootRange";
 import { type Bone } from "../../quadruped-anatomy/QuadrupedScapula";
 
-/*
+/**
  * One sample's unchanged endpoint, relative fold and fixed neutral attachment.
  */
 export interface Target {

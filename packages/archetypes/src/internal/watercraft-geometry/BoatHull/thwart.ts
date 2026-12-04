@@ -6,7 +6,7 @@ import { ESTIMATES, THWART } from "../BoatRecipe";
 
 import { WOOD } from "./WOOD";
 
-/*
+/**
  * Add one thwart and its seat: a board across the boat, its `seat` on its
  * front edge, the edge the sitter faces from.
  * Parameter builder: The boat under construction.

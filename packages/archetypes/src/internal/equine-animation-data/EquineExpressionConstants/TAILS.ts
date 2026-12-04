@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/AutoMovieArchetypeEquineExpressionCue";
 
-/*
+/**
  * Each tail carriage's raise, degrees: authored. A swish keeps the hang and
  * swings.
  */

@@ -9,7 +9,7 @@ import { NETS } from "./NETS";
 import { BANDS } from "./BANDS";
 import { NAMES } from "./NAMES";
 
-/*
+/**
  * Draw the supplied profile with its original goal seed and prepare a
  * builder.
  */

@@ -3,7 +3,7 @@ import { QuadrupedBodyProfile } from "../QuadrupedBodyProfile";
 
 import { REFERENCE } from "./REFERENCE";
 
-/*
+/**
  * A coarse adult domestic cat assembled from separate male reference samples.
  *
  * Poradowski et al. 2024 (https://doi.org/10.3390/vetsci11110522), Tables 1–3,

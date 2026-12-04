@@ -9,7 +9,7 @@ import { FRAME } from "./FRAME";
 import { LINEN } from "./LINEN";
 import { sides } from "./sides";
 
-/*
+/**
  * A hospital bed: a base on four casters under the litter, the mattress on
  * it, and a siderail panel along each side whose top is a bar.
  *

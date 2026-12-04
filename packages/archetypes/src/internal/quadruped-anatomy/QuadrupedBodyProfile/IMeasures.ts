@@ -1,7 +1,7 @@
 /*
  * Input contracts shared by the ox, camel and deer profile adapters.
  */
-/*
+/**
  * Reference shape in metres; each adapter documents measured versus authored
  * fields.
  */

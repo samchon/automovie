@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import type { IStance } from "./IStance";
 
-/*
+/**
  * The world point a stance plants its hoof at.
  * Parameter rest: Neutral hoof endpoint in model metres.
  * Parameter support: The stance.

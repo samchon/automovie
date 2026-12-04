@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import type { ITilt } from "./ITilt";
 
-/*
+/**
  * The body's world placement: a trajectory placement turned about the body's up
  * axis by a lateral figure's heading offset, then offset and pitched by a
  * tilt in the body's own frame.

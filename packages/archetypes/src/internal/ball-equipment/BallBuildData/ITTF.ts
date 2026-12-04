@@ -1,4 +1,4 @@
-/*
+/**
  * ITTF 2026 Statutes, Law 2.3.
  */
 export const ITTF: string =

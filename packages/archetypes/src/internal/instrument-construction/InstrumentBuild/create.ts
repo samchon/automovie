@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeInstrument } from "../../../music/AutoMovieArche
 import { UNITS } from "./UNITS";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * Build one instrument in the original seed namespace and return its local
  * parts and contacts.
  */

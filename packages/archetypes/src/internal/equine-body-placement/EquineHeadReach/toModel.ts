@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IBars } from "./IBars";
 
-/*
+/**
  * A trunk-frame rotation in model space.
  */
 export function toModel(

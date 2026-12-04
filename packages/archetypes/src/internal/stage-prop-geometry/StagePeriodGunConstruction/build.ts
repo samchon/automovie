@@ -5,7 +5,7 @@ import type { Contact } from "./Contact";
 import type { Dimension } from "./Dimension";
 import type { IProfile } from "./IProfile";
 
-/*
+/**
  * Finish a silhouette at its profile's mass.
  * Parameter builder: The silhouette with its lock laid.
  * Parameter profile: The silhouette's record and proportions.

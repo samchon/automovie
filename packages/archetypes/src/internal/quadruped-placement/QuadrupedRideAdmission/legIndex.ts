@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchetypeTrajectory";
 
-/*
+/**
  * The planned leg that owns a distance along the trajectory.
  * Parameter plan: The admitted plan.
  * Parameter distance: Metres along the path.

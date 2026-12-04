@@ -1,7 +1,7 @@
 import type { IConstraint } from "./IConstraint";
 import { loaded } from "./loaded";
 
-/*
+/**
  * A limb's cap on the root height, relaxed by its unloaded share of the leg's
  * reach: exact while the hoof bears, none in effect mid-swing, continuous
  * between.

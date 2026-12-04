@@ -16,7 +16,7 @@ import { PITCH } from "./PITCH";
 import { MARGIN } from "./MARGIN";
 import type { Figures } from "./Figures";
 
-/*
+/**
  * Draws the original dimensions in metres and builds the base and key
  * contacts.
  */

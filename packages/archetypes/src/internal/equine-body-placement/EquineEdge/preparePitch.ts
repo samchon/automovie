@@ -1,6 +1,6 @@
 import type { IEdge } from "./IEdge";
 
-/*
+/**
  * The pitch to add to the trajectory's at a trajectory distance, degrees, positive
  * nose-down.
  * Parameter edges: The edges.

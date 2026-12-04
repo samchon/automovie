@@ -10,7 +10,7 @@ import { LINEN } from "./LINEN";
 import { GUARD_GAP } from "./GUARD_GAP";
 import { sides } from "./sides";
 
-/*
+/**
  * A bunk bed: four corner posts to its height, the lower mattress resting at
  * the maker's clearance above the floor, the upper the maker's gap above it,
  * and a guardrail along each long side of the upper bed at least 5 in over

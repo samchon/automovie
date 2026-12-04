@@ -21,6 +21,7 @@ import { weight } from "../QuadrupedSwingChord";
 
 import type { Read } from "./Read";
 
+/** Prepare the hoof goal reader over stance, flight and obstacle crossings. */
 export function prepare(track: ITrack, input: ILimb): Read {
   const { limb, rest, clear, crossings, goal, tuck }: ILimb = input;
   const { species, strides, departure, worldAnchors, flight }: ITrack = track;

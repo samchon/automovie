@@ -1,4 +1,4 @@
-/*
+/**
  * IFAB, Laws of the Game, Law 2, the ball.
  */
 export const IFAB: string =

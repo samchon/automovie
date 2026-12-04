@@ -7,7 +7,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
  * Inputs of the non-equid builder, consumed by the dog and coherent
  * ox/camel/deer reference producers.
  */
-/*
+/**
  * One producer's complete construction input.
  */
 export interface IProps<Id extends string> {

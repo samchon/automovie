@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeStick } from "../../../sport/AutoMovieArchetypeStick";
 import { StickBuildData } from "../StickBuildData";
 
-/*
+/**
  * The bands for each stick profile.
  */
 export const BANDS: Readonly<

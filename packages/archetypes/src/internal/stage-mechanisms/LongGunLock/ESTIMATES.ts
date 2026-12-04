@@ -1,6 +1,6 @@
 import type { IEstimates } from "./IEstimates";
 
-/*
+/**
  * The places and angles no source read gives, each an estimate the mechanisms
  * are drawn by:
  *

@@ -1,7 +1,7 @@
 /*
  * Shared display measurements and guard geometry.
  */
-/*
+/**
  * Model-space locations and sizes for a form’s additional geometry.
  */
 export interface IProfile {

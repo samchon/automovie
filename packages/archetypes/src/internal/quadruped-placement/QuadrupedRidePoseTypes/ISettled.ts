@@ -3,7 +3,7 @@ import { type IRange } from "../../quadruped-anatomy/QuadrupedRootRange";
 
 import type { Targets } from "./Targets";
 
-/*
+/**
  * What four goals settle under one nod before any chain is solved
  * (`QuadrupedRidePose.prepare`'s `settle`).
  */

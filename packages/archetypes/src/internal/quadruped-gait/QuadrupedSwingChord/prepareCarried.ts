@@ -4,7 +4,7 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 import { weight } from "./weight";
 import { blend } from "./blend";
 
-/*
+/**
  * Prepare a world-anchored swing between two fixed footholds.
  * Parameter lifting: The lifting foothold, world.
  * Parameter released: The body's placement at release.

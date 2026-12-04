@@ -1,4 +1,4 @@
-/*
+/**
  * FIH Rules of Hockey 2026, equipment specification 3.1.
  */
 export const FIH: string =

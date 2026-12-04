@@ -1,6 +1,6 @@
 import type { IItem } from "./IItem";
 
-/*
+/**
  * A repeated group laid on the room's grid.
  */
 export interface IGrid {

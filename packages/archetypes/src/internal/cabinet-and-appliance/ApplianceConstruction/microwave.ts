@@ -8,7 +8,7 @@ import { DARK } from "./DARK";
 import { sideHinge } from "./sideHinge";
 import { rectangle } from "./rectangle";
 
-/*
+/**
  * A countertop microwave: walls round the maker's cavity, the cavity on the
  * `-X` side behind a door hinged on that edge, and the control panel on the
  * `+X` side.

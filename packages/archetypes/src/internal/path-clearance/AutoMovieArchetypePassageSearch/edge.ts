@@ -1,6 +1,6 @@
 import { REFINE } from "./REFINE";
 
-/*
+/**
  * The refused end of a bracket between an admitted second and a refused one, by
  * bisection.
  */

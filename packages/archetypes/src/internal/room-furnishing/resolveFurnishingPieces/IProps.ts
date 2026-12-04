@@ -3,7 +3,7 @@ import * as FurnishingRect from "../FurnishingRect";
 
 import type { IPiece } from "./IPiece";
 
-/*
+/**
  * The room, its reservations and the pieces to place.
  */
 export interface IProps {

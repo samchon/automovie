@@ -9,7 +9,7 @@ import { TAILGATE } from "../CarRecipe";
  * What a car carries behind its cabin, built on `CarBody`'s layout: a sedan's
  * or a hatchback's boot, a van's cargo body, a pickup's bed.
  */
-/*
+/**
  * The class's rear: the boot of a sedan or a hatchback, the van's cargo body,
  * the pickup's bed.
  * Parameter builder: The car under construction.

@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-/*
+/**
  * The other body's barrel, its hull placed in this animal's model space.
  */
 export interface ISolidObstacle {

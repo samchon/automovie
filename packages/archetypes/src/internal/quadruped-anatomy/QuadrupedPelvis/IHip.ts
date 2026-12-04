@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IRange } from "../QuadrupedLimb";
 import { type IJoint } from "../QuadrupedScapula";
 
-/*
+/**
  * One hind's hip and the root constraint it must meet.
  */
 export interface IHip {

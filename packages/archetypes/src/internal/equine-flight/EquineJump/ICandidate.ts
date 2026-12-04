@@ -1,6 +1,6 @@
 import type * as QuadrupedStridePlan from "../../quadruped-gait/QuadrupedStridePlan";
 
-/*
+/**
  * One candidate takeoff stride's moved landings and event phases.
  */
 export interface ICandidate {

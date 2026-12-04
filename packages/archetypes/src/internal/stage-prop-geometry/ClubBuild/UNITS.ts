@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeClub } from "../../../weapons/AutoMovieArchetypeClub";
 
-/*
+/**
  * The retained dimension units.
  */
 export const UNITS: Readonly<

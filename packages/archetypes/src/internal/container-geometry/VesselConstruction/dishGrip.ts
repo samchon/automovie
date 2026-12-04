@@ -5,7 +5,7 @@ import { AutoMovieArchetypeVesselData } from "../AutoMovieArchetypeVesselData";
 import type { IDishGripBuilder } from "./IDishGripBuilder";
 import type { DishGripGrip } from "./DishGripGrip";
 
-/*
+/**
  * Define a grip from below the bottom floor of a shallow vessel.
  */
 export function dishGrip(builder: IDishGripBuilder, grip: DishGripGrip): void {

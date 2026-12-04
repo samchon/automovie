@@ -10,7 +10,7 @@ import { lay as equineSurcingleLay } from "../EquineSurcingle";
 import type { Selection } from "./Selection";
 import type { Dimensions } from "./Dimensions";
 
-/*
+/**
  * Lay an equid's tack on its laid body and give the tack's own read mass, which
  * the equid producer adds on top of the equid's drawn mass.
  *

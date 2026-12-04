@@ -15,7 +15,7 @@
  * back across the saddle to its spine. Every size is an estimate no source read
  * gives, named here; the saddle's weight is a press figure.
  */
-/*
+/**
  * The side saddle's mass, kilograms: traditional side saddles of beechwood,
  * iron and leather "typically weighed around 22lb (10kg)" (Horse & Hound,
  * "Riding side-saddle",

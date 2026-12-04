@@ -1,6 +1,6 @@
 import type { IMixer } from "./IMixer";
 
-/*
+/**
  * A basin mixer lever's turn to either side of the middle and its lift from
  * closed to full flow, degrees: GROHE Eurosmart basin mixer technical guide,
  * 50 degrees each side in plan and 39 degrees in elevation

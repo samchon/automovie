@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeDog } from "../../../animals/AutoMovieArchetypeD
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLead } from "../../../animals/AutoMovieArchetypeQuadrupedLead";
 
+/** Lay the collar and lead on the dog's admitted rest rig. */
 export function collar(
   builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeDog.Affordance,

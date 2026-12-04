@@ -11,7 +11,7 @@ import * as EquineFootwork from "../EquineFootwork";
  * each hoof's goal under the techniques (`EquineFootwork.prepareLimbGoal`), and the
  * tail carried over the footing a bank technique meets (`QuadrupedTail`).
  */
-/*
+/**
  * The prepared techniques and terrain of one ride.
  */
 export interface ITerrain<Id extends string, D extends string> {

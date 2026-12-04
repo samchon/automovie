@@ -1,4 +1,4 @@
-/*
+/**
  * A limb or trunk bar's solid, metres.
  */
 export interface IBar {

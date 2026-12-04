@@ -6,7 +6,7 @@ import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 import type * as EquineStanceRows from "../EquineStanceRows";
 import * as EquineStanceSupport from "../EquineStanceSupport";
 
-/*
+/**
  * A set back against a rope: the horse sits back on its hocks, the
  * hindquarters lowered by `pitch` about the shoulder joints while all four
  * hooves stay planted, holds, and stands up again as it began.

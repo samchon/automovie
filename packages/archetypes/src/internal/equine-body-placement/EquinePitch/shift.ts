@@ -1,7 +1,7 @@
 import type { ITilt } from "./ITilt";
 import type { IPivot } from "./IPivot";
 
-/*
+/**
  * How far a tilt moves a point of the trunk forward.
  * Parameter tilt: The tilt.
  * Parameter point: The point, model metres.

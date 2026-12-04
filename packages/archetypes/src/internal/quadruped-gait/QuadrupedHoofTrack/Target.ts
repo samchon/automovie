@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 
 import type { Aim } from "./Aim";
 
+/** Read a hoof target from its trajectory state and phase share. */
 export type Target = (
   state: AutoMovieArchetypeTrajectory.IState,
   amount: number,

@@ -10,7 +10,7 @@ import { admit } from "./admit";
  *
  * `AutoMovieArchetypeTrajectory.plan` reads the plan.
  */
-/*
+/**
  * A trajectory of legs made ready to sample, as `AutoMovieArchetypeTrajectory.plan`
  * documents it.
  * Parameter archetype: The name a refusal carries.

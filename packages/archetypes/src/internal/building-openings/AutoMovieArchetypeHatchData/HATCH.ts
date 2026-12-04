@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
 import type { IHatch } from "./IHatch";
 
-/*
+/**
  * A Bilco Type S hatch's sizes, metres and degrees, from the maker's sheet: the
  * opening's `width` from the ladder's side to the hinge and `length` along the
  * hinge, "36 x 30" as "(width x length)", Bilco's guide specifications saying

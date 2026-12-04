@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeRide } from "../../../core/AutoMovieArchetypeRid
 
 import type { Held } from "./Held";
 
-/*
+/**
  * Lay the lead to a held point.
  * Parameter ride: The equid's ride, its lead already on the model; lay the line
  * after any layer that moves the head's contacts.

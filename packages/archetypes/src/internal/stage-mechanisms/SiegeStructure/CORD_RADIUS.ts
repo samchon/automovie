@@ -19,7 +19,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
  * premise and drawn total mass. The independent long-thin-bar pendulum's stated
  * arm mass remains its provisional launch approximation.
  */
-/*
+/**
  * Tarver 1995 p.155's 5/8-inch manila rope, reused as coarse cord stock for
  * both kinds; no strength or counterweight-replica measurement is implied.
  */

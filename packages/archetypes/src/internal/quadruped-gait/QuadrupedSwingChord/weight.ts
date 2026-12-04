@@ -1,4 +1,4 @@
-/*
+/**
  * The body path's share of a swing at its eased share: 1 - (1 - sin(pi s))^2,
  * nil at both ends and one mid-swing, rising fast after liftoff and falling
  * late before touchdown. The hoof's end velocity is nil with the ends alone:

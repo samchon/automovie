@@ -7,7 +7,7 @@ import { LightRecipe } from "../LightRecipe";
 import type { PendantContact } from "./PendantContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a suspended lamp with a downward light frame.
  */
 export function pendant(

@@ -9,7 +9,7 @@ import type {
  * The related pieces the resolver places, the room it places them in and what
  * it returns.
  */
-/*
+/**
  * One related piece with its measured rest box.
  */
 export interface IPiece {

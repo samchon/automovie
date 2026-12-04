@@ -11,7 +11,7 @@ import type { IOfResult } from "./IOfResult";
  * nod selectors describe optional producer vocabulary: an absent tack selector
  * creates no attachment and does not require an unbuilt accessory.
  */
-/*
+/**
  * Bind every accessory/contact to the declared neck or trunk carrier.
  *
  * The 21 bone parts carry themselves and have no carrier in parts. Accessories

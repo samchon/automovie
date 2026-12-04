@@ -1,7 +1,7 @@
 import type { End } from "./End";
 import type { IEnd } from "./IEnd";
 
-/*
+/**
  * The joint extremes and their phases. Angles are the studies' Table 2
  * swimming means: fore elbow 52.8/125.9, carpus 60.9/156.7, fetlock
  * 111.4/188.3; hind stifle 60.5/111.5, tarsus 43.7/154.7, fetlock 76.8/188.9

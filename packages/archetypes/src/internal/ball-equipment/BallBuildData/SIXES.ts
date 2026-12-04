@@ -1,4 +1,4 @@
-/*
+/**
  * World Lacrosse Sixes 2026–28, ball specifications.
  */
 export const SIXES: string =

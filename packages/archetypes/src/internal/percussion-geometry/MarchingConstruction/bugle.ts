@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * A bugle lying on its side: two straight runs of tube along `X` joined at
  * both ends, the bell on the lower run's `+X` end and the mouthpiece on the
  * upper run's `-X` end.

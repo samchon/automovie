@@ -1,4 +1,4 @@
-/*
+/**
  * One coordinate of a swing: the ground path's and the body path's, blended
  * by `weight`.
  * Parameter ground: The ground path's coordinate.

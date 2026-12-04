@@ -1,6 +1,6 @@
 import type { Kind } from "../createScenicContainer";
 
-/*
+/**
  * Readable names for the five scene props.
  */
 export const NAMES: Readonly<Record<Kind, string>> = {

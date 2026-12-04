@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 import type { IProfile } from "./IProfile";
 import type { IGeometry } from "./IGeometry";
 
-/*
+/**
  * The nostrils inside a head capsule.
  * Parameter head: The neutral head capsule: poll, nose and radius.
  * Parameter profile: The authored construction.

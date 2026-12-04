@@ -7,7 +7,7 @@ import { TrayRecipe } from "../TrayRecipe";
 import type { BasketContact } from "./BasketContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a deep carry basket with an overhead grip.
  */
 export function basket(

@@ -1,6 +1,6 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 
-/*
+/**
  * Convert observed milliseconds into a pure row in seconds.
  */
 export function row(

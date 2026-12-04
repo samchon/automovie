@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeCar } from "../../../vehicles/AutoMovieArchetypeCar";
 
-/*
+/**
  * The planes a car is built on, metres in the car's space.
  */
 export interface ILayout {

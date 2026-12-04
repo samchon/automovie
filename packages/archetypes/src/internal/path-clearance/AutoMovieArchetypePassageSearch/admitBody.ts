@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 
 import type { IHull } from "./IHull";
 
-/*
+/**
  * Admit one body's name, margin and footprint, and hull its outline.
  */
 export function admitBody(

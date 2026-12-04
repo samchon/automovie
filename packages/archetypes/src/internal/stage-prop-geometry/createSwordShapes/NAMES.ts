@@ -1,6 +1,6 @@
 import type { Kind } from "./Kind";
 
-/*
+/**
  * The readable name of each kind.
  */
 export const NAMES: Readonly<Record<Kind, string>> = {

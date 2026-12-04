@@ -7,7 +7,7 @@ import { TrayRecipe } from "../TrayRecipe";
 import type { ServingTrayContact } from "./ServingTrayContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a low serving tray with opposing end grips, a flat-hand hold under
  * its floor's centre for a waiter's carry and a socket there for a glass.
  */

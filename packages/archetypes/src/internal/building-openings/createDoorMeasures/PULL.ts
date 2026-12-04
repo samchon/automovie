@@ -1,6 +1,6 @@
 import type { IPull } from "./IPull";
 
-/*
+/**
  * A pull bar's grip length and its clearance from the leaf's face, metres:
  * estimates, not read at a source.
  */

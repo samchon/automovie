@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeLongTool } from "../../../props/AutoMovieArchetypeLongTool";
 import { ThrowersData } from "../ThrowersData";
 
-/*
+/**
  * The bands of a sling and an atlatl, each a read figure or a measured
  * spread, the unread masses estimates.
  */

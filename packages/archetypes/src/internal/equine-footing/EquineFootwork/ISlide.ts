@@ -1,4 +1,4 @@
-/*
+/**
  * An admitted slide interval with its terminal stop already fixed by the
  * route.
  */

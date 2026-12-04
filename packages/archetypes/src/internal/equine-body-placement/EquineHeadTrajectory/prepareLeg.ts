@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import * as EquineHeadReach from "../EquineHeadReach";
 
-/* Prepare the fixed neck and head endpoints for a candidate leg. */
+/** Prepare the fixed neck and head endpoints for a candidate leg. */
 export function prepareLeg(
   from: EquineHeadReach.ITurn,
   to: EquineHeadReach.ITurn,

@@ -9,7 +9,7 @@ import * as EquineStanceSupport from "../../equine-footing/EquineStanceSupport";
 import { GRAVITY } from "./GRAVITY";
 import { TUCK } from "./TUCK";
 
-/*
+/**
  * The capriole from a halt.
  * Parameter body: The prepared solver.
  * Parameter start: The stance it starts from.

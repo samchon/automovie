@@ -5,7 +5,7 @@ import type { IFores } from "./IFores";
 import { prepare } from "./prepare";
 import { hind } from "./hind";
 
-/*
+/**
  * The four limbs' prepared tucks.
  * Parameter limbs: The neutral limb chains.
  * Parameter withers: The height at the withers, metres.

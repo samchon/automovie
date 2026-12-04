@@ -9,7 +9,7 @@ import { faces } from "./faces";
 import { FRONT } from "./FRONT";
 import { HARDWARE } from "./HARDWARE";
 
-/*
+/**
  * A wardrobe: a carcass box and two doors meeting at the middle, each hinged
  * on its outer edge and pulled near the meeting edge; a positive travel
  * swings a door out toward `+Z`.

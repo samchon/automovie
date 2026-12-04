@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A hooked trace or strap hanging slack between its two world ends: `count`
  * points on a parabola whose middle hangs `sag` metres below the chord, an
  * authored look rather than a cable simulation.

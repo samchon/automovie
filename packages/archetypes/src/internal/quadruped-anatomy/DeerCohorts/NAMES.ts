@@ -1,7 +1,7 @@
 import type { Name } from "./Name";
 import { DEFAULT } from "./DEFAULT";
 
-/*
+/**
  * Authored equal-choice adult-reference palette, not population sex
  * frequencies.
  */

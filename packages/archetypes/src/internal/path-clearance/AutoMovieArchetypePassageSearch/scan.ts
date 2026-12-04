@@ -6,7 +6,7 @@ import type { IMinimum } from "./IMinimum";
 import { least } from "./least";
 import { conflict } from "./conflict";
 
-/*
+/**
  * One pair's conflicts: each run of instants inside the margin, and each
  * sampled minimum whose refinement dips inside it.
  */

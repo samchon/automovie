@@ -1,6 +1,6 @@
 import type { IHead } from "./IHead";
 
-/*
+/**
  * The fixed head's rise above the seat and its offset to the near side of the
  * spine, metres: estimates.
  */

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import { type AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchetypeEquine";
 
-/*
+/**
  * The band of the pack's drawn dimension: `croupClearance`, the croup piece's
  * end above the tail's root, one hand's breadth (FM 25-7 par. 13c(1)), over
  * ANSUR II's women's and men's mean hand breadths across the second to fifth

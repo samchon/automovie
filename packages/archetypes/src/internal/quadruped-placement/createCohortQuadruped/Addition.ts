@@ -3,7 +3,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import type { Affordance } from "./Affordance";
 
-/*
+/**
  * Emission of already admitted, fixed-size additions into the selected
  * builder.
  */

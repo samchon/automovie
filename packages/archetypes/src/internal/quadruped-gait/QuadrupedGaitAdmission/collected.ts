@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovie
 
 import { refuse } from "./refuse";
 
-/*
+/**
  * Admit a table's collected-gait map: each key an explicit-only gait, each
  * value an automatically ordered gait it is collected out of.
  * Parameter collected: The table's map, if any.

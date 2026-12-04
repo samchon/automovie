@@ -3,7 +3,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 
 import type { IRect } from "./IRect";
 
-/*
+/**
  * Enclose the four corners of a yawed rectangle in the room frame.
  */
 export function project(box: IRect, rotation: IAutoMovieQuaternion): IRect {

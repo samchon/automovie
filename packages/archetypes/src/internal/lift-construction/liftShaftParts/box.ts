@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * Build an unrotated box from its centre and dimensions in lift-local metres.
  */
 export function box(

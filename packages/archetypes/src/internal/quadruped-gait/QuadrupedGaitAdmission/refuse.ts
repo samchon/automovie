@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * One structured admission refusal, in the table admission's terms.
  */
 export function refuse(axis: string, value: unknown, reason: string): never {

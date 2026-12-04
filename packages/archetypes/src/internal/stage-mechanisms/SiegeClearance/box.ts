@@ -6,7 +6,7 @@ import { minimum } from "./minimum";
 import { critical } from "./critical";
 import { neighbours } from "./neighbours";
 
-/*
+/**
  * Lowest unrotated box surface after its carrier's complete X rotation.
  */
 export function box(

@@ -2,6 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 
 import type { IWorldAnchor } from "./IWorldAnchor";
 
+/** Stored hoof geometry for straight, world-anchored or uncovered footing. */
 export type Anchor = IStraightAnchor | IWorldAnchor | IUncoveredAnchor;
 
 /** The fixed foothold for a straight stance. */

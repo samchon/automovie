@@ -1,7 +1,7 @@
 import type { IAutoMovieProfilePoint, IAutoMovieVector3 } from "@automovie/interface";
 import { offsetPlanarMiter } from "../offsetPlanarMiter";
 
-/*
+/**
  * A counter-clockwise hull grown outward by a distance with mitred corners,
  * which holds every point within that distance of the hull; a point or a
  * segment grows into a square or a rectangle about it.

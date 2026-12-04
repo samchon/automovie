@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 
+/** Report a towing refusal with the coupling id and corrective guidance. */
 export function refuseTowing(
   archetype: string,
   coupling: string,

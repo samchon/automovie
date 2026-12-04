@@ -4,7 +4,7 @@ import type { IPlan } from "./IPlan";
 import type { ITilt } from "./ITilt";
 import { about } from "./about";
 
-/*
+/**
  * The tilt at a film second.
  * Parameter pitch: The plan.
  * Returns: The reader of the film second: the tilt; zero outside the

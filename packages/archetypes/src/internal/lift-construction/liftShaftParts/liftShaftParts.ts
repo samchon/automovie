@@ -5,7 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { IProps } from "./IProps";
 import { box } from "./box";
 
-/*
+/**
  * Form the side, back and slotted front walls of an upright lift shaft.
  * Openings are measured in the front wall's own metre plane. The side walls run
  * between the front and rear plates without entering the cab clearance.

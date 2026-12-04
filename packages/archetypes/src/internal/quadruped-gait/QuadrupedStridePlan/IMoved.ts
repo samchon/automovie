@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
-/*
+/**
  * A moved landing: the phase one hoof's landing of one index takes instead of
  * its gait's.
  */

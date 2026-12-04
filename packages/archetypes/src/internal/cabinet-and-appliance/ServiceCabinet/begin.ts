@@ -8,7 +8,7 @@ import type { ICabinet } from "./ICabinet";
 import { MODELS } from "./MODELS";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * Draw the measurements and place the cabinet on the floor.
  * Parameter kind: The fixed profile and model table to draw.
  * Parameter name: Display name before the optional model name.

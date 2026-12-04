@@ -1,4 +1,4 @@
-/*
+/**
  * FIP padel rules, ball specifications.
  */
 export const FIP: string =

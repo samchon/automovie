@@ -1,4 +1,4 @@
-/*
+/**
  * A point of the trunk in its sagittal plane.
  */
 export interface IPivot {

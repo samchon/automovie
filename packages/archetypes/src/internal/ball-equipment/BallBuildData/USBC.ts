@@ -1,4 +1,4 @@
-/*
+/**
  * USBC Equipment Specifications and Certifications Manual, bowling balls.
  */
 export const USBC: string =

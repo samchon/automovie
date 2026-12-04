@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
 import type { IHammer } from "./IHammer";
 
-/*
+/**
  * A Single Action Army's hammer travel at its spur, metres: half cock "about
  * three quarters inch from Safety position", the safety "about a quarter
  * inch" back, and full cock "FULLY back (about an inch and three quarters)",

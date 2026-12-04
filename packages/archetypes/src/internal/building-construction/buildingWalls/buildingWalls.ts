@@ -5,7 +5,7 @@ import type { ILevel } from "../buildingPlans";
 
 import type { IWall } from "./IWall";
 
-/*
+/**
  * Split room edges at incident endpoints, identify shared walls, and bind each
  * opening.
  *

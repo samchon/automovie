@@ -4,7 +4,7 @@ import type { IBarrel } from "../../quadruped-equipment/QuadrupedAttachments";
 /*
  * The neutral tree's authored dimensions, in model-local metres.
  */
-/*
+/**
  * Installing the tree from the horse's measured back and saddle envelope.
  */
 export interface IProps {

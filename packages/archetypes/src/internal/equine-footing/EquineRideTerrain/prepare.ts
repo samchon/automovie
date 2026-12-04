@@ -13,7 +13,7 @@ import * as EquineFootwork from "../EquineFootwork";
 
 import type { ITerrain } from "./ITerrain";
 
-/*
+/**
  * Prepare a ride's techniques and terrain.
  * Parameter animal: The source animal in its neutral pose.
  * Parameter species: The animal's species.

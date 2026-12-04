@@ -1,4 +1,4 @@
-/*
+/**
  * ITTF acceptance mass interval for one ball, distinct from batch means.
  */
 export const ITTF_MASS: string =

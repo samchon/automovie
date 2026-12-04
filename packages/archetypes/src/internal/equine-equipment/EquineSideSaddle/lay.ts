@@ -13,7 +13,7 @@ import { WEIGHT } from "./WEIGHT";
 import { HEAD } from "./HEAD";
 import { SHORTER } from "./SHORTER";
 
-/*
+/**
  * Lay the side saddle, its heads, its stirrup and its reins on an equid under
  * construction.
  * Parameter builder: The equid under construction, its body laid.

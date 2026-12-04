@@ -6,7 +6,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * A lever action's lever and hammer: the `lever` loop under the grip swings
  * down and forward about the cross axis, and the `hammer` at the breech
  * follows it back to full cock (`follows`).

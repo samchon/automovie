@@ -7,7 +7,7 @@ import { BedRecipe } from "../BedRecipe";
 import type { IDrawn } from "./IDrawn";
 import type { Builder } from "./Builder";
 
-/*
+/**
  * Select the existing size, then draw the remaining dimensions in the saved
  * stream.
  */

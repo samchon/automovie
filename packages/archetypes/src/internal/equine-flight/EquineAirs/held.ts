@@ -5,7 +5,7 @@ import type { IPlan } from "../../equine-footing/EquineStanceRows";
 import { pitch } from "./pitch";
 import { courbette } from "./courbette";
 
-/*
+/**
  * A held air or a courbette, from the rear the stance rows plan at the air's
  * pitch.
  * Parameter body: The prepared solver.

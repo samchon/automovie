@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { QuadrupedEquipmentPlan } from "../QuadrupedEquipmentPlan";
 
-/*
+/**
  * Coincident axes already join; every positive connecting span is a real rod.
  */
 export function join(

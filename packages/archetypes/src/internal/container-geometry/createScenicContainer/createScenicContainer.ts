@@ -9,7 +9,7 @@ import type { Affordance } from "./Affordance";
 import type { Dimension } from "./Dimension";
 import type { Kind } from "./Kind";
 
-/*
+/**
  * Replay a saved scenicContainer variant with the original dimensions,
  * identifier and model choices.
  *

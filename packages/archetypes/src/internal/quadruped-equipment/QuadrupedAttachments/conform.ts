@@ -8,7 +8,7 @@ import type { IBarrel } from "./IBarrel";
 import { roundoff } from "./roundoff";
 import { axisPoint } from "./axisPoint";
 
-/*
+/**
  * Ground terminal cylinders and connect provisional neutral roots to body
  * solids.
  *

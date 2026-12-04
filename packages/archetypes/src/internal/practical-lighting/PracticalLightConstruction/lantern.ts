@@ -7,7 +7,7 @@ import { LightRecipe } from "../LightRecipe";
 import type { LanternContact } from "./LanternContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a raised-bail lantern with a standing base, grip and hanging hook.
  */
 export function lantern(

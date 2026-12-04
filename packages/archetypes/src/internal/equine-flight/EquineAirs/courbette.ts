@@ -9,7 +9,7 @@ import * as EquineStanceSupport from "../../equine-footing/EquineStanceSupport";
 import { GRAVITY } from "./GRAVITY";
 import { TUCK } from "./TUCK";
 
-/*
+/**
  * The courbette, from the levade it starts and ends with.
  * Parameter body: The prepared solver.
  * Parameter cue: The courbette.

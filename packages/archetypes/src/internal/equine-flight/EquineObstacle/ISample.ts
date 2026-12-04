@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * The displayed parts and placement a flown ride shows at one second.
  */
 export interface ISample {

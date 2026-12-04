@@ -18,7 +18,7 @@
  * line are not laid: the vaulter holds none of them. No maker's weight was
  * read, so every part is massless.
  */
-/*
+/**
  * The handles' centres apart, metres: inside the 240 mm the harmonised rules
  * allow (estimate).
  */

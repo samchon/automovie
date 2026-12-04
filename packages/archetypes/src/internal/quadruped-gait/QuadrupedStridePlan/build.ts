@@ -13,7 +13,7 @@ import { STEPS } from "./STEPS";
 import type { IPreparedStride } from "./IPreparedStride";
 import { LIMBS } from "./LIMBS";
 
-/*
+/**
  * Build the phase table and stride decisions on a prepared clock.
  * Parameter species: The ride's species and table.
  * Parameter clock: The prepared clock, including any holds.

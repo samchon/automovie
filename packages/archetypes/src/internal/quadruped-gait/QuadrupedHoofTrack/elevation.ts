@@ -1,6 +1,6 @@
 import type { IAutoMovieGaitTable, IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The swing height of a landmark gait: the toe raised to its coordinate along
  * the neutral cannon, measured above the neutral hoof endpoint.
  * Parameter chain: The limb's neutral joint points, model metres, from the top

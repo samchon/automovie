@@ -31,7 +31,7 @@ import { OxGaitData } from "../OxGaitData";
  * proxies. Neck nod is authored zero; faster ox gaits and a continuous speed
  * range remain unsupported by this walking point.
  */
-/*
+/**
  * The observed walk point; zero timing spread is an authored deterministic
  * choice.
  */

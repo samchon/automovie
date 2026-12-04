@@ -8,7 +8,7 @@ import type { IDrawn } from "./IDrawn";
 import type { Builder } from "./Builder";
 import { NAMES } from "./NAMES";
 
-/*
+/**
  * Pick the recorded hinge or slide model and use its figures in the saved
  * dimension stream.
  */

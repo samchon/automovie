@@ -19,7 +19,7 @@ import * as EquineLibertyConstants from "../EquineLibertyConstants";
  * its exit; the hind hooves stay planted in the bow and kneel and the fore
  * hooves in the sit.
  */
-/*
+/**
  * Whether a stance cue is a liberty row.
  * Parameter cue: The cue.
  * Returns: Whether `plan` owns it.

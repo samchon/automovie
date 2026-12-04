@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBall } from "../../../sport/AutoMovieArchetypeBall";
 
-/*
+/**
  * The original flat sRGB colours by recipe.
  */
 export const COLORS: Readonly<Record<AutoMovieArchetypeBall.Kind, string>> = {

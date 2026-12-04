@@ -6,7 +6,7 @@ import * as EquineStanceSupport from "../EquineStanceSupport";
 
 import type { Planner } from "./Planner";
 
-/*
+/**
  * A run of crow hops: `count` small bucks of `pitch` one after another over
  * the entry, each lifting the hindquarters off the floor and setting them
  * down again with the forehand planted; the horse stands as it began from the

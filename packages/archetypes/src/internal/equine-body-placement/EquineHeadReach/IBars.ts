@@ -14,7 +14,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
  * band is refused with that band, never clamped (the motion skill's reach
  * rule).
  */
-/*
+/**
  * The current neck and head bars and the trunk's turn, in model space.
  */
 export interface IBars {

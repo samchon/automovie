@@ -12,7 +12,7 @@ import { SIDES } from "./SIDES";
 import { ENDS } from "./ENDS";
 import { chest } from "./chest";
 
-/*
+/**
  * Lay the harness on a horse under construction.
  * Parameter builder: The horse under construction, its body laid.
  * Parameter d: The horse's drawn dimensions.

@@ -3,7 +3,7 @@ import type { PodWriter } from "./PodWriter";
 import { outline } from "./outline";
 import { surface } from "./surface";
 
-/*
+/**
  * A fictional faceted pod with a contrasting center shell and flat cap.
  */
 export function pod(

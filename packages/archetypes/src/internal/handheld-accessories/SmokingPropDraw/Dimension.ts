@@ -1,4 +1,4 @@
-/*
+/**
  * The free dimensions, metres unless stated:
  *
  * - `length`: a cigarette's length, or a lighter's height.

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Whether a point lies inside a counter-clockwise hull of at least three
  * vertices: on the left of, or on, every edge.
  */

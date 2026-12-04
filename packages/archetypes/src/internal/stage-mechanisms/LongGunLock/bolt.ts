@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * A bolt action's bolt and magazine: the `bolt` hinge lifts the handle about
  * the bore's axis, and the `boltSlide` slider riding it draws the bolt and
  * its handle back by the stroke; the `magazine` is a socket in the receiver's

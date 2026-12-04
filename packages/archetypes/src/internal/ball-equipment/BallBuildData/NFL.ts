@@ -1,4 +1,4 @@
-/*
+/**
  * NFL Official Playing Rules 2026, Rule 2, Section 1.
  */
 export const NFL: string =

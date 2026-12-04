@@ -1,4 +1,4 @@
-/*
+/**
  * The sideways shift a two-track figure gives the stances of the legs away
  * from its movement.
  */

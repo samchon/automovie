@@ -13,7 +13,7 @@
  * the hindlimb's greatest shortening (`SHORTENING`), from which `hind` finds
  * the hock fold.
  */
-/*
+/**
  * The fore's carpal fold at the height of the tuck, degrees: the mean of St
  * George et al. 2021's trailing (128.3) and leading (130.7) fore maxima,
  * intermediate group.

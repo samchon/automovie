@@ -9,7 +9,7 @@ import * as CarRecipe from "../CarRecipe";
 
 import { METAL } from "./METAL";
 
-/*
+/**
  * The driver's controls: the steering wheel and the accelerator. The brake,
  * the gear lever, the mirror and the belt grip are not built until a source
  * places them.

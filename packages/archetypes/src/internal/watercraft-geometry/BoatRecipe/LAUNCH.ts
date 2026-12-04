@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 
-/*
+/**
  * The launch's thwarts: five, 28 in apart and 7 in below the gunwale, the
  * Peake boat's (USNI Proceedings, June 1890).
  */

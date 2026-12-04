@@ -1,4 +1,4 @@
-/*
+/**
  * A fret's distance from the nut along the string.
  * Parameter scale: The string's sounding length from the nut to the saddle,
  * metres.

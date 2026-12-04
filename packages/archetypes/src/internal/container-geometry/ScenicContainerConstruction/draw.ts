@@ -8,7 +8,7 @@ import type { IDrawResult } from "./IDrawResult";
 import type { Builder } from "./Builder";
 import { NAMES } from "./NAMES";
 
-/*
+/**
  * Draw the four dimensions for the selected shape before building its solids.
  */
 export function draw<Id extends DrawContact>(

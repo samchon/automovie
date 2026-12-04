@@ -2,7 +2,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import type { IRange } from "./IRange";
 
-/*
+/**
  * The intersection and the limbs setting its two bounds.
  */
 export interface IBound extends IRange {

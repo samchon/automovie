@@ -3,7 +3,7 @@ import type { IKindModels } from "./IKindModels";
 import type { Figures } from "./Figures";
 import { LID_THICKNESS } from "./LID_THICKNESS";
 
-/*
+/**
  * Each kind's models whole, the default first. The keyboards: 41.87 cm wide,
  * 11.49 cm deep, 1.09 cm high at the back edge, 0.39 kg
  * (https://support.apple.com/en-us/112037) and 0.369 kg with Touch ID

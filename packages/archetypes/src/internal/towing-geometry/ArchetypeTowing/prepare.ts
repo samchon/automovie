@@ -13,7 +13,7 @@ import type { IFront } from "./IFront";
 import type { IPlane } from "./IPlane";
 import { refuseTowing } from "./refuseTowing";
 
-/*
+/**
  * Admit one producer-declared towing geometry without inferring a vehicle
  * kind.
  * Parameter trailer: Neutral source, with its own coupling/articulation frames.

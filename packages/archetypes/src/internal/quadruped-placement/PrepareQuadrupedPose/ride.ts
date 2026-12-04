@@ -4,7 +4,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import type { IPrepared } from "./IPrepared";
 import { prepare } from "./prepare";
 
-/*
+/**
  * Prepare the same pose with the private native ride emission surface.
  */
 export function ride<Id extends string, D extends string>(

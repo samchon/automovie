@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 
-/*
+/**
  * A canoe's seats' front edges from its middle, metres, each provisional: the
  * bow seat's 40 in ahead and the stern seat's 50 in astern, the middle of 48
  * to 52 in, as a builder quotes a 16 ft Chestnut Prospector's plans

@@ -1,6 +1,6 @@
 import type { IEndsEntry } from "./IEndsEntry";
 
-/*
+/**
  * The balls a trace or a driving line leaves the horse from, by side: the
  * points of draft at the breast collar's ends, the bit rings, the neck
  * strap's rings and the saddle's terrets. Each is a ball, so a line end names

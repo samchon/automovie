@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeSanitary } from "../../../architecture/AutoMovieArchetypeSanitary";
 
-/*
+/**
  * Units of the recorded sanitary dimensions.
  */
 export const sanitary: Readonly<

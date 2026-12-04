@@ -1,4 +1,4 @@
-/*
+/**
  * MCC Laws of Cricket, Law 4, the men's ball.
  */
 export const MCC: string =

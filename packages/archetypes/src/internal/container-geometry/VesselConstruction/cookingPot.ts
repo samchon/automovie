@@ -8,7 +8,7 @@ import type { CookingPotKind } from "./CookingPotKind";
 import type { CookingPotContact } from "./CookingPotContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a cooking pot with its own grasp arrangement.
  */
 export function cookingPot(

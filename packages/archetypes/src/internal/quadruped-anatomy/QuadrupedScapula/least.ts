@@ -8,7 +8,7 @@ import type { IPlanar } from "./IPlanar";
 import { turn } from "./turn";
 import { clamp } from "./clamp";
 
-/*
+/**
  * The least turn within range bringing the shoulder joint within reach of the
  * ankle goal at a root translation.
  * Parameter joint: The blade at rest.

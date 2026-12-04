@@ -1,4 +1,4 @@
-/*
+/**
  * Rigid pieces turned by the existing arm hinge; spans follow their ends.
  */
 export const ARM_PARTS: readonly string[] = [

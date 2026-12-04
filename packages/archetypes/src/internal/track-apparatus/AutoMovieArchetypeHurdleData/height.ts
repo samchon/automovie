@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 
 import { RULE } from "./RULE";
 
-/*
+/**
  * A height band: the rule's height to 3 mm either way.
  */
 export function height(

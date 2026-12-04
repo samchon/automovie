@@ -1,4 +1,4 @@
-/*
+/**
  * Selected source dimensions; optional bare mass stays separate from
  * equipment.
  */

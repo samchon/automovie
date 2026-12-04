@@ -7,7 +7,7 @@ import type { QuadrupedEquipmentPlan } from "../QuadrupedEquipmentPlan";
 
 import { join } from "./join";
 
-/*
+/**
  * Seat one longitudinal rail on the closed upper flank and join both frame
  * ends.
  * Parameter plan: The current atomic equipment preflight.

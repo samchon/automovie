@@ -3,7 +3,7 @@ import { SEGMENTS } from "./SEGMENTS";
 /*
  * A rigid collar or cuff made of convex cells around an open finite bore.
  */
-/*
+/**
  * All part ids owned by the same rigid annular fitting.
  */
 export function ids(id: string): string[] {

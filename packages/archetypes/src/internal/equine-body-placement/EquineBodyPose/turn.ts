@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * A rigid motion: a pitch and a roll about a pivot, then a shift.
  * Parameter pitch: Degrees about the heading's +X through the pivot: positive
  * raises a forward point.

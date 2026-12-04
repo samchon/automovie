@@ -20,7 +20,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * neglecting what the limbs, neck and head shift: a stated coarse proxy for
  * weight transfer, not a load distribution.
  */
-/*
+/**
  * A limb whose hoof is placed at a point: on the floor it is a planted
  * support.
  */

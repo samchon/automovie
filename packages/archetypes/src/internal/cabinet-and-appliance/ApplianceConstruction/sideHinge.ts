@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * A hinge on a door's vertical edge whose positive travel swings the door out
  * toward `+Z`.
  * Parameter at: A point of the hinge line, metres.

@@ -25,7 +25,7 @@ import * as EquineStanceSupport from "../EquineStanceSupport";
  * three (`EquineStanceSupport.transfer`). The exit plays the entry back. The
  * step length, swing height and room are authored.
  */
-/*
+/**
  * Plan the camped-out stance from a state.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

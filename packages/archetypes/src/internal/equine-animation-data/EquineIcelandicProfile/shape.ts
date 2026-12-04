@@ -6,7 +6,7 @@ import { TABLE } from "./TABLE";
 /*
  * The measured Icelandic cohort and the extra gaits a film author may select.
  */
-/*
+/**
  * Give the existing horse geometry the Icelandic height band, cohort figures
  * and gaits (`TABLE`).
  * Parameter base: The ordinary producer's shared rig, material and tack profile.

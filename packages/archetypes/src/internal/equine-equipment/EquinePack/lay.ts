@@ -11,7 +11,7 @@ import { saddle } from "./saddle";
 import { PAD } from "./PAD";
 import { BREECHING } from "./BREECHING";
 
-/*
+/**
  * Lay the pack saddle on an equid under construction.
  * Parameter builder: The equid under construction, its body laid.
  * Parameter d: The equid's dimensions.

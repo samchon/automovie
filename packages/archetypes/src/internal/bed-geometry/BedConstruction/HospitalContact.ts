@@ -1,4 +1,4 @@
-/*
+/**
  * The contact ids hospital builds or reads.
  */
 export type HospitalContact =

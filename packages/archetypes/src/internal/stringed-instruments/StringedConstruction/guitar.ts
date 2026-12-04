@@ -11,7 +11,7 @@ import { EBONY } from "./EBONY";
 import { FRETS } from "./FRETS";
 import { strings } from "./strings";
 
-/*
+/**
  * A steel-string guitar lying on its back: the body from its tail at `-X` to
  * the neck joint at the origin's `X`, the neck from there to the nut at the
  * fourteenth fret's distance, and the headstock beyond.

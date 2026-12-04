@@ -1,6 +1,6 @@
 import type { Tuck } from "./Tuck";
 
-/*
+/**
  * The four limbs' tucks.
  */
 export interface IFores {

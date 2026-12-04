@@ -10,7 +10,7 @@ import type { IPanel } from "./IPanel";
 /*
  * Measured aperture and linked stage models of an existing door instance.
  */
-/*
+/**
  * One source door expressed as an aperture plus fixed and moving geometry.
  */
 export interface IDoor {

@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeClub } from "../../../weapons/AutoMovieArchetypeClub";
 
-/*
+/**
  * The retained measured profiles.
  */
 export const MODELS: typeof AutoMovieArchetypeClub.MODELS = {

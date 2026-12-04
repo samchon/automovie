@@ -23,7 +23,7 @@ import type { Model } from "./Model";
 import type { Slot } from "./Slot";
 import type { IWearer } from "./IWearer";
 
-/*
+/**
  * Bind separate digital costume pieces to one performer's named bones.
  *
  * Each piece remains its own model. Its `wear` socket, the centre of the body

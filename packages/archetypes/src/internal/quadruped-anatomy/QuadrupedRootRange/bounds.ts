@@ -7,7 +7,7 @@ import { limbBounds } from "./limbBounds";
 import { slack } from "./slack";
 import { loaded } from "./loaded";
 
-/*
+/**
  * Intersect the four limbs' bounds with the body floor, naming the binding
  * limbs.
  */

@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeWheelchair } from "../../../vehicles/AutoMovieArchetypeWheelchair";
 import { WHEELCHAIR_SHEET } from "../../../vehicles/constants/WHEELCHAIR_SHEET";
 
-/*
+/**
  * The ranges one model's row states inside it: the footrest's reach, and the
  * overall length where a row gives one.
  *

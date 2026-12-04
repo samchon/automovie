@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoard } from "../../../architecture/AutoMovieArchetypeBoard";
 
-/*
+/**
  * A kind's standard sizes as model records, each its height and width in
  * metres.
  * Parameter names: The kind's sizes, its default first.

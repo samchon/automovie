@@ -5,7 +5,7 @@ import * as CareBedConstruction from "../CareBedConstruction";
 import type { CribContact } from "./CribContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a crib with a mattress and graspable top rails.
  */
 export function crib(

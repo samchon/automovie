@@ -8,7 +8,7 @@ import type { ITimingReader } from "./ITimingReader";
  * Requested speeds remain the ride's strict admission responsibility. This
  * owner distinguishes a virtual foot landing from a new locomotion request.
  */
-/*
+/**
  * The active trajectory interval and a reader for an already committed gait.
  */
 export interface IClock {

@@ -4,7 +4,7 @@ import { ScenicContainerRecipe } from "../ScenicContainerRecipe";
 import type { Kind } from "./Kind";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * Illustrative sizing bands and their sources by kind.
  */
 export const BANDS: Readonly<

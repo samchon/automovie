@@ -6,7 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { ILayFlintlockIds } from "./ILayFlintlockIds";
 import { FLINTLOCK } from "./FLINTLOCK";
 
-/*
+/**
  * Lay a flintlock on a gun under construction.
  * Parameter builder: The gun under construction.
  * Parameter hole: The touch hole on the barrel's line, at the breech.

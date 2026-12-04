@@ -18,7 +18,7 @@ import { prepareEquineBlend } from "../prepareEquineBlend";
 
 import type { ICue } from "./ICue";
 
-/*
+/**
  * Lie a halted horse on its side with its limbs extended, then raise it.
  * Parameter animal: The equid at rest, as its producer built it.
  * Parameter ride: Its ride, halted where it lies.

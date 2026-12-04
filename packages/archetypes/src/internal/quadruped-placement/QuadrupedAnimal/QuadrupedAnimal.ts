@@ -5,7 +5,7 @@ import { QuadrupedRecipe } from "../../quadruped-anatomy/QuadrupedRecipe";
 
 import type { IProps } from "./IProps";
 
-/*
+/**
  * Build a non-equid prototype from its declared dimensions and coarse body.
  *
  * Unlike the equid builder this applies no horse weight law, saddle, segment

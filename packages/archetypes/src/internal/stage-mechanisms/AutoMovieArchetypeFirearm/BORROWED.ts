@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import { M1903 } from "./M1903";
 import { AR15 } from "./AR15";
 
-/*
+/**
  * The band a firearm whose own lock time was not found borrows: from the
  * M1903's to the AR-15's.
  */

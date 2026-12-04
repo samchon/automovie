@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovie
 
 import { row } from "./row";
 
-/*
+/**
  * The authored even four beat sequence, continuing support across successive
  * steps.
  */

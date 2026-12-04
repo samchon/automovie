@@ -1,4 +1,4 @@
-/*
+/**
  * IHF, Ball Regulations, Article 2.1, size 3 with resin.
  */
 export const IHF: string =

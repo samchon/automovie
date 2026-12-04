@@ -2,7 +2,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { Rotation } from "./Rotation";
 
-/*
+/**
  * The current local coordinates and independently computed FK frames.
  */
 export interface IState {

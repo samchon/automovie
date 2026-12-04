@@ -10,7 +10,7 @@ import { METAL } from "./METAL";
 import { rectangle } from "./rectangle";
 import { ZONES } from "./ZONES";
 
-/*
+/**
  * A freestanding cooker: a body behind a door on its plinth and a fascia
  * above it, the hob's four zones in the top's quarters, a handle across the
  * door's top and four knobs along the fascia.

@@ -2,7 +2,7 @@ import "@automovie/engine";
 
 import type { IEstimates } from "./IEstimates";
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate:
  * `panel`, a door's, front's or wall's thickness; `pull`, how far a pull
  * stands off a front and how thick its bar is; `grip`, a pull's length;

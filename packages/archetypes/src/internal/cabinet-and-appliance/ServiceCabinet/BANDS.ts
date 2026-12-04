@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeMachine } from "../../../architecture/AutoMovieArchetypeMachine";
 import { ServiceCabinetData } from "../ServiceCabinetData";
 
-/*
+/**
  * The band of each free dimension, by kind.
  */
 export const BANDS: Readonly<

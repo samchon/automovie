@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeStreetFixture } from "../../../architecture/AutoMovieArchetypeStreetFixture";
 
-/*
+/**
  * Units of the recorded streetFixture dimensions.
  */
 export const streetFixture: Readonly<

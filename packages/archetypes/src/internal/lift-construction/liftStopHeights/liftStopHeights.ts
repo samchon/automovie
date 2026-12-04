@@ -9,7 +9,7 @@ import type { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMo
 
 import type { IStop } from "./IStop";
 
-/*
+/**
  * Resolve named stops on an upright shaft, in increasing local height. A
  * referenced sill must coincide with the local vertical axis and its +Z
  * direction must face the same landing as the lift. A numeric stop gives its

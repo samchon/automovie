@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 
-/*
+/**
  * A canoe's and a launch's draft, metres, a provisional value each: no source
  * read gives a canoe's (searched for #3497: makers' and dealers'
  * specification pages of Nova Craft, Wenonah, Old Town, Swift and Northstar

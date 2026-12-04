@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * The engine's plan, or its failure thrown as the archetype's refusal.
  * Parameter archetype: The name a refusal carries.
  * Parameter result: The engine's result.

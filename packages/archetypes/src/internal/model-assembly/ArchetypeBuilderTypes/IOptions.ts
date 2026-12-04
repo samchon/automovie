@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import type { AutoMovieArchetypeFriction } from "../../../core/AutoMovieArchetypeFriction";
 
-/*
+/**
  * How one part differs from a grey solid of unit density at its unrotated
  * place.
  */

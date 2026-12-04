@@ -1,4 +1,4 @@
-/*
+/**
  * The parts that ride the head, which a ride turns with it: the head and the
  * bridle.
  */

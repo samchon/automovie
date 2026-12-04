@@ -17,7 +17,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../../animals/AutoMov
  * `AutoMovieArchetypeEquineSpanishWalk`'s layer over a walk. Leap travel, the
  * gathering drop and the tucked joint turns are authored.
  */
-/*
+/**
  * The trunk pitch a held air takes, degrees: the pesade's 45 and the middle
  * of the levade's 30 to 35 (Airs above the ground, Wikipedia).
  * Parameter air: The air.

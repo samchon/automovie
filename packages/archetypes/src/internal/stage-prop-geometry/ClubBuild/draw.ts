@@ -8,7 +8,7 @@ import { UNITS } from "./UNITS";
 import { MODELS } from "./MODELS";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * Draw the bat or screen practice profile under its original club namespace.
  */
 export function draw(

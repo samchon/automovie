@@ -8,7 +8,7 @@ import { axis } from "./axis";
 import { toModel } from "./toModel";
 import { DEGREES } from "./DEGREES";
 
-/*
+/**
  * Turn the neck about the vertical so the head faces a target, keeping both
  * bars' elevations.
  * Parameter bars: The current bars.

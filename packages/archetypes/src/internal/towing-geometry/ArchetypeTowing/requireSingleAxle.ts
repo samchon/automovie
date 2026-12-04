@@ -4,7 +4,7 @@ import type { Support } from "./Support";
 import type { ISingleAxleSupport } from "./ISingleAxleSupport";
 import { refuseTowing } from "./refuseTowing";
 
-/*
+/**
  * Return the single-axle support that authored ground requires, refusing any
  * other support.
  */

@@ -10,7 +10,7 @@ import { KEYS } from "./KEYS";
 import { keyboardConstructionBlack as black } from "./keyboardConstructionBlack";
 import { FALL } from "./FALL";
 
-/*
+/**
  * An upright piano: the case behind the keys from the floor to its height,
  * two cheeks either side of the keyboard carrying the key bed, the 88 keys on
  * it, each a part on its own `key<n>` button, and the fallboard standing open

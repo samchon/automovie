@@ -3,7 +3,7 @@ import { type AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchety
 /*
  * Dimensions consumed when assembling tack on the common equid body.
  */
-/*
+/**
  * Common body and tack dimensions provided before the particular tack is
  * assembled.
  */

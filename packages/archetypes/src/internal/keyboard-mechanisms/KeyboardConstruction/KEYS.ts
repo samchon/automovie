@@ -8,7 +8,7 @@ import "@automovie/engine";
  * `+Z`, centred on `X`; a player faces it along `-Z`, so the bass, at the
  * player's left, is at `-X`.
  */
-/*
+/**
  * The keys of a modern piano.
  */
 export const KEYS: number = 88;

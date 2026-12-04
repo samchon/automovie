@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeClub } from "../../../weapons/AutoMovieArchetypeClub";
 
-/*
+/**
  * What draw prepares for its caller.
  */
 export interface IDrawResult {

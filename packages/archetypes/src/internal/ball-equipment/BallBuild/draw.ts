@@ -8,7 +8,7 @@ import type { IDrawResult } from "./IDrawResult";
 import { UNITS } from "./UNITS";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * Draw the selected shape profile in the original ball seed namespace. A
  * composite ball declares the acoustic class it sounds as when struck.
  */

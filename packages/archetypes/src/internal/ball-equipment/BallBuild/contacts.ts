@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeBall } from "../../../sport/AutoMovieArchetypeBa
 
 import { TWO_HANDS } from "./TWO_HANDS";
 
-/*
+/**
  * Declare a centre grip and upper contact for a shape whose lowest point lies
  * at the ground origin.
  * Parameter builder: The ball or puck builder that receives the contacts.

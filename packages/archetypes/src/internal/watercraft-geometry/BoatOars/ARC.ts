@@ -1,6 +1,6 @@
 import type { IArc } from "./IArc";
 
-/*
+/**
  * The stroke's arc, degrees from square to the boat: the blade 62 degrees
  * toward the bow at the catch and 43.5 toward the stern at the finish, the
  * men's single sculls' gate angles (Holt et al. 2020, Frontiers in Sports and

@@ -10,7 +10,7 @@ import { EPSILON } from "./EPSILON";
 import { obstruction } from "./obstruction";
 import { nearestClear } from "./nearestClear";
 
-/*
+/**
  * Accept a placement only when its box fits the room and enters no blocked
  * rectangle, then block its box under its label.
  *

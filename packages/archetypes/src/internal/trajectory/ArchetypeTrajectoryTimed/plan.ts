@@ -8,7 +8,7 @@ import { admit } from "../ArchetypeTrajectoryLegs";
  *
  * `AutoMovieArchetypeTrajectory.timed` is its one caller.
  */
-/*
+/**
  * A timed trajectory made ready to sample, as `AutoMovieArchetypeTrajectory.timed`
  * documents it.
  * Parameter archetype: The name a refusal carries.

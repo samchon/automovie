@@ -29,7 +29,7 @@
  * the centre of mass lowers the hips, which lie behind it, as the forehand
  * rises, so the planted hinds are crouched at takeoff.
  */
-/*
+/**
  * The trunk's nose-down turn through a jump's flight, radians per second:
  * Clayton et al. 2021's average trunk angular velocity over the 1.60 m
  * vertical, 110.38 ± 9.63 degrees per second, Table 1.

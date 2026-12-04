@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
+/** The stride-tempo adjustment over the measured canine cohort. */
 export const TEMPO: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
   "",
   -1,

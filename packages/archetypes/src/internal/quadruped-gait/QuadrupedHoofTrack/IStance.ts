@@ -7,7 +7,7 @@ import type { ICross } from "./ICross";
  * One hoof's anchored position and orientation through a turn or grounded
  * departure.
  */
-/*
+/**
  * A committed stance, before it is converted into a world footprint.
  */
 export interface IStance {

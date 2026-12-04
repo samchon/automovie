@@ -1,4 +1,4 @@
-/*
+/**
  * Butterfly's blade sizes.
  */
 export const BUTTERFLY: string =

@@ -12,7 +12,7 @@
  * which one turn within half the pelvis's range either way lets both reach
  * (`high`), and at the chosen root the turn nearest rest that does (`turn`).
  */
-/*
+/**
  * The bone that turns: the hindquarters bar, the femurs' parent.
  */
 export const BONE = "hindquarters" as const;

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 
-/*
+/**
  * The hull's other construction estimates, which no plan read gives (searched
  * for #3497 with `THWART` and `RAIL`) and which the picture shows; `floor`
  * and `seats` also size the surface people stand on and the seats they sit

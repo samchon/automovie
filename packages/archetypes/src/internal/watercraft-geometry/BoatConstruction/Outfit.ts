@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetyp
 
 import type { IHull } from "./IHull";
 
-/*
+/**
  * Builds the interior and its contacts over the finished hull.
  */
 export type Outfit = (

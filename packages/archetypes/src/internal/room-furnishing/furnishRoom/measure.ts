@@ -1,7 +1,7 @@
 import { AutoMovieEngineFraming } from "@automovie/engine";
 import type { IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-/*
+/**
  * Measure a kit prototype's visible rest extent in its own frame, in metres,
  * using the same geometry as film framing.
  * Parameter model: The equipment model selected by the producer.

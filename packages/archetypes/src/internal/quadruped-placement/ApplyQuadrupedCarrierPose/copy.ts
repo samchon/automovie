@@ -3,7 +3,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 /*
  * Rigid carrier deltas applied to a quadruped's parts and contacts.
  */
-/*
+/**
  * A part's own record for a posed model, for the caller to give its moved
  * transform. Its geometry, material and other data are shared, not copied:
  * a model's parts are read and never changed in place, and a mesh keeps the

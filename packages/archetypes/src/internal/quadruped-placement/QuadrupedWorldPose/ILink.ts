@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
-/*
+/**
  * A bone, its parent and its fixed attachment in the parent's frame, metres.
  */
 export interface ILink {

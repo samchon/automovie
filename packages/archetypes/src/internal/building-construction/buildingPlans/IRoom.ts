@@ -1,6 +1,6 @@
 import type { IRegion } from "./IRegion";
 
-/*
+/**
  * A named room in one normalized level.
  */
 export interface IRoom {

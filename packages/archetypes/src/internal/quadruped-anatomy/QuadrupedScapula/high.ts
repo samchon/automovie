@@ -8,7 +8,7 @@ import { clamp } from "./clamp";
 import { turn } from "./turn";
 import { glenoid } from "./glenoid";
 
-/*
+/**
  * The highest root translation at which the shoulder joint, on its arc within
  * range, still reaches the ankle goal.
  * Parameter joint: The blade at rest.

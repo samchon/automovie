@@ -9,7 +9,7 @@ import { BANDS as THROWERS_BANDS } from "../../handheld-accessories/Throwers";
 import type { Kind } from "./Kind";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * The band of each free dimension, by kind; an axe and a handspike have no
  * drawn shaft diameter, a broom, a mop, a shovel, a fishing rod and a field
  * gun's implements no head of their own sizes.

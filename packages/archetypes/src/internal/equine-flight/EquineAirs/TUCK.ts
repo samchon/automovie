@@ -1,7 +1,7 @@
 import type { IEquineAirsTuck as Tuck } from "./IEquineAirsTuck";
 import type { Turns } from "./Turns";
 
-/*
+/**
  * Folded limbs' joint turns in the air, degrees, shoulder or hip first,
  * positive swinging the distal end back: authored poses.
  */

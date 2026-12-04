@@ -10,7 +10,7 @@ import { shift } from "./shift";
 import { project } from "./project";
 import { plan } from "./plan";
 
-/*
+/**
  * Place a model at a room position and heading with its underside on the
  * floor, and project its turned rest box onto XZ.
  * Parameter model: The placed model.

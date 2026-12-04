@@ -9,7 +9,7 @@ import { LOCKER_SHELF } from "./LOCKER_SHELF";
 import { rectangle } from "./rectangle";
 import { faces } from "./faces";
 
-/*
+/**
  * A single-tier steel locker on its legs: a hollow body of back, sides, roof
  * and bottom with its hat shelf, closed by a door hung on its `-X` edge.
  *

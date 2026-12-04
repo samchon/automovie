@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 
-/*
+/**
  * A flintlock's lock time, from the lock's firing to the pan's flash:
  * Pletcher, Flintlock Timing, Muzzle Blasts (January 1990), 80 trials of two
  * locks fired electrically and timed to a photocell at the pan, 0.0312 to

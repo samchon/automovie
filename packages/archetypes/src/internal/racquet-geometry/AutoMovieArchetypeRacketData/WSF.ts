@@ -1,4 +1,4 @@
-/*
+/**
  * The squash specification as third-party pages give it.
  */
 export const WSF: string =

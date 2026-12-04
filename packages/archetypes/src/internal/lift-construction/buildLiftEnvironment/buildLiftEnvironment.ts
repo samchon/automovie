@@ -26,7 +26,7 @@ import { liftShaftParts, box } from "../liftShaftParts";
 import type { IProps } from "./IProps";
 import type { IResult } from "./IResult";
 
-/*
+/**
  * Assemble the cab, hoistway and declared landings on a single lift axis. The
  * stock cab sets both door layers and the width of the boarding strips. Each
  * landing has a fixed call plate and a full bearing surface. The lift unit's

@@ -4,7 +4,7 @@ import type { ILengths } from "../../quadruped-anatomy/QuadrupedProportions";
 import type { IBreed } from "./IBreed";
 import { BREEDS } from "./BREEDS";
 
-/*
+/**
  * The bone lengths of an equid of a breed, as fractions of the height at the
  * withers: the horse's (`createHorse.LENGTHS`), each measured one scaled by
  * the breed's measure over its withers height against the Thoroughbred's.

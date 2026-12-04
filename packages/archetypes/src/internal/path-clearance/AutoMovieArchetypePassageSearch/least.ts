@@ -3,7 +3,7 @@ import type { IMinimum } from "./IMinimum";
 import { GOLDEN } from "./GOLDEN";
 import { REFINE } from "./REFINE";
 
-/*
+/**
  * The least clearance in a bracket by golden-section search, or the sampled one
  * when no inner reading is lower.
  */

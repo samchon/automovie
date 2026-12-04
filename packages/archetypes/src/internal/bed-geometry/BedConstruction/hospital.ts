@@ -5,7 +5,7 @@ import * as CareBedConstruction from "../CareBedConstruction";
 import type { HospitalContact } from "./HospitalContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a wheeled hospital bed with its patient surface, side seats, and
  * siderails.
  */

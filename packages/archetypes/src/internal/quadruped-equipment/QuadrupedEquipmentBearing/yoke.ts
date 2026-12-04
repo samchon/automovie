@@ -16,7 +16,7 @@ import { join } from "./join";
  * contacts use the barrel hull's ring vertices, so the analytic oval and its
  * displayed polygonal trajectory both meet.
  */
-/*
+/**
  * Seat a neck-parallel rail and connect its midpoint to the beam.
  * Parameter plan: The current complete-equipment preflight, before builder
  * emission.

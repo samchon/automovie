@@ -3,7 +3,7 @@ import * as EquineEdge from "../../equine-body-placement/EquineEdge";
 
 import type { IPlan } from "./IPlan";
 
-/*
+/**
  * The trunk's pitch a technique adds at a film second, degrees, positive
  * nose-down: a bank slide sits the horse back on its haunches by
  * `AutoMovieArchetypeEquineBank.SIT`, and a bank face's edges pitch the trunk

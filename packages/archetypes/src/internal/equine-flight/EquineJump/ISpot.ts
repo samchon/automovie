@@ -1,6 +1,6 @@
 import type { IFlight } from "./IFlight";
 
-/*
+/**
  * One candidate's best takeoff spot: its flight and that flight's seconds.
  */
 export interface ISpot {

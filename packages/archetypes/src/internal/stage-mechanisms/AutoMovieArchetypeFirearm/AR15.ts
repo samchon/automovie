@@ -1,4 +1,4 @@
-/*
+/**
  * An AR-15's standard hammer's lock time, seconds: "Over 50% lock time
  * reduction over standard hammer (4.4 ms vs. 10ms)", Geissele's Hi-Speed
  * National Match trigger instruction sheet, p. 2

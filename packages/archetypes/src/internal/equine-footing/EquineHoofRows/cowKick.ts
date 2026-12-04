@@ -9,7 +9,7 @@ import * as EquineStanceSupport from "../EquineStanceSupport";
 
 import { LOAD } from "./LOAD";
 
-/*
+/**
  * A cow-kick of one hind hoof at an insect.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

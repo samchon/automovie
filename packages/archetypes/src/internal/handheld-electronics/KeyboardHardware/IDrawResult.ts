@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuild
 import type { DrawContact } from "./DrawContact";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * What draw prepares for its caller.
  */
 export interface IDrawResult<Id extends string> {

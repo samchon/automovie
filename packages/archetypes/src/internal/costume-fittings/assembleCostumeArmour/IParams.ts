@@ -2,7 +2,7 @@ import type { IWearer } from "./IWearer";
 import type { Slot } from "./Slot";
 import type { Model } from "./Model";
 
-/*
+/**
  * A selection of separate models and their wearer.
  */
 export interface IParams {

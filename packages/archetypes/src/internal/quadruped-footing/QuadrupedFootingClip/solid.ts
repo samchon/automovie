@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * Prepare a part's local collider, matching the visible solid's bounds
  * including flat ends; none for a plane.
  */

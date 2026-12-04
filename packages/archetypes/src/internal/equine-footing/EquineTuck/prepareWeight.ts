@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-/*
+/**
  * The weight of the tuck through one carried swing. A fore's rises from its
  * liftoff to final hind liftoff and falls from the middle of the flight to
  * its landing. A hind's rises from final hind liftoff to first fore landing

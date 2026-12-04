@@ -16,7 +16,7 @@
  * withers to the point of the croup; none is a bone's length, and neither the
  * humerus nor the femur is measured.
  */
-/*
+/**
  * One breed's mean measures, centimetres, and its sample size.
  */
 export interface IBreed {

@@ -10,7 +10,7 @@ import { between, move } from "../QuadrupedRigDelta";
 
 import { copy } from "./copy";
 
-/*
+/**
  * Move parts and contact frames through their carriers' rigid deltas from the
  * rest frames to the posed frames.
  * Parameter animal: The model whose parts and contacts move; never changed.

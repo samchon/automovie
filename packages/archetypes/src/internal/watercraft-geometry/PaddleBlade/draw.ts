@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetype
 /*
  * A hand paddle's repeated blade panels, handle frame and blade-tip face.
  */
-/*
+/**
  * Build one thin blade from shoulder to tip, tapered in silhouette. The
  * center ridge controls the dihedral for each half across the local Z axis.
  */

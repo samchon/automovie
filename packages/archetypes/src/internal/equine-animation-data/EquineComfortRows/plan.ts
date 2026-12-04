@@ -14,7 +14,7 @@ import * as EquineHoofRows from "../../equine-footing/EquineHoofRows";
 import type { IState, IPlan } from "../../equine-footing/EquineStanceRows";
 import * as EquineStanceSupport from "../../equine-footing/EquineStanceSupport";
 
-/*
+/**
  * Plan one comfort row from a state.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

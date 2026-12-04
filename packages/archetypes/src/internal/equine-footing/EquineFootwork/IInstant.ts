@@ -1,4 +1,4 @@
-/*
+/**
  * A named film-second cue a technique adds to the ride.
  */
 export interface IInstant {

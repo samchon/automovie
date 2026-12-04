@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import type * as QuadrupedPosePlan from "../QuadrupedPosePlan";
 
-/*
+/**
  * Achieved joint geometry that can emit a fresh model on demand.
  */
 export interface IPosition<

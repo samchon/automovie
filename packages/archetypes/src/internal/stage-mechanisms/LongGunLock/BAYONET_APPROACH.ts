@@ -8,7 +8,7 @@
  * `ESTIMATES`; the searches are recorded in the sources record
  * (records-firearms-flintlock.md, records-firearms-rifles.md).
  */
-/*
+/**
  * How far ahead of the muzzle a socket bayonet starts its slide onto the
  * barrel, metres: longer than the provisional 0.10 m socket of
  * `createStageBayonet`, so the tube clears the muzzle before it moves on. An

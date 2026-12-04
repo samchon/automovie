@@ -8,7 +8,7 @@ import { FRAME } from "./FRAME";
 import { LINEN } from "./LINEN";
 import { SLAT_GAP } from "./SLAT_GAP";
 
-/*
+/**
  * A full-size crib: its mattress on a support panel, four corner posts, a top
  * rail along each long side at the drawn height, and slats under each rail
  * and across each end no further apart than the regulation allows.

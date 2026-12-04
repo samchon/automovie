@@ -1,4 +1,4 @@
-/*
+/**
  * The contact ids bunk builds or reads.
  */
 export type BunkContact =

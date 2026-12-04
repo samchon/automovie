@@ -1,6 +1,6 @@
 import type { Builder } from "./Builder";
 
-/*
+/**
  * One form adds its visible top and optional contacts to the drawn shaft.
  */
 export type Decorate = (

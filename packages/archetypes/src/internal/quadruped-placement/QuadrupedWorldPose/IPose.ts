@@ -1,6 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 
-/*
+/**
  * A displayed pose: the trunk's world frame and each other bone's rotation
  * relative to its parent.
  */

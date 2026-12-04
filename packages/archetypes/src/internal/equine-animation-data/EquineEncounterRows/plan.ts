@@ -10,7 +10,7 @@ import * as EquineBodyPose from "../../equine-body-placement/EquineBodyPose";
 import type * as EquineStanceRows from "../../equine-footing/EquineStanceRows";
 import * as EquineStanceSupport from "../../equine-footing/EquineStanceSupport";
 
-/*
+/**
  * Plan one encounter row from a state.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

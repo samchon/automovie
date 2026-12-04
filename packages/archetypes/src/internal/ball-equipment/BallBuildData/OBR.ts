@@ -1,4 +1,4 @@
-/*
+/**
  * Official Baseball Rules 2024, rule 3.01.
  */
 export const OBR: string =

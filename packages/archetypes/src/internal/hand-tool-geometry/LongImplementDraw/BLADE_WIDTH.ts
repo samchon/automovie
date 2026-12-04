@@ -1,4 +1,4 @@
-/*
+/**
  * The width of a shovel's blade along `+X`, metres, which its `face`
  * publishes. An estimate, not read at a source.
  */

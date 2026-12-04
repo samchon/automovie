@@ -32,7 +32,7 @@ import { chooseQuadrupedBodyRoot } from "../chooseQuadrupedBodyRoot";
 import type { IPrepared } from "./IPrepared";
 import type { IGoal } from "./IGoal";
 
-/*
+/**
  * Prepare lengths, terminal solids, carrier policy and shared FK once.
  * Parameter animal: The neutral model, never changed by preparation or sampling.
  * Parameter species: Declared carriage selectors of this ride's producer.

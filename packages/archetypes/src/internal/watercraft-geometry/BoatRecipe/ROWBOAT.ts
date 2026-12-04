@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBoat } from "../../../vehicles/AutoMovieArchetypeBoat";
 
-/*
+/**
  * A rowboat's places no source read gives, each provisional: the forward
  * thwart's distance ahead of the rowing thwart, taken as the 32 in a
  * single-banked Navy boat's thwarts stand apart (USNI Proceedings, June

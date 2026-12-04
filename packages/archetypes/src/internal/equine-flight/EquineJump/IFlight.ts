@@ -1,7 +1,7 @@
 import type { IHold } from "../../quadruped-placement/QuadrupedRideClock";
 import type * as QuadrupedStridePlan from "../../quadruped-gait/QuadrupedStridePlan";
 
-/*
+/**
  * The planned flight.
  */
 export interface IFlight {

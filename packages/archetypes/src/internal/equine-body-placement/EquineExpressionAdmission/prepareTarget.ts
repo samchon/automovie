@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/AutoMovieArchetypeEquineExpressionCue";
 
-/*
+/**
  * A target's world point at a second.
  * Parameter cue: The facing cue.
  * Returns: The reader of the film second: the world point.

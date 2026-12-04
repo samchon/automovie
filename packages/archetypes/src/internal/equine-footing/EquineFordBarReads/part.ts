@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 /*
  * Read the articulated bar a ford clearance calculation uses.
  */
-/*
+/**
  * A part of a model.
  */
 export function part(

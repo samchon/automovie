@@ -1,6 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-/*
+/**
  * Check rigid-transform representability at critical clocks and adjacent
  * inputs.
  */

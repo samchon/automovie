@@ -6,7 +6,7 @@ import { add } from "./add";
 import type { IDyadic } from "./IDyadic";
 import { ONE } from "./ONE";
 
-/*
+/**
  * Sum finite signed contributions, using exact arithmetic at the overflow
  * boundary.
  * Parameter values: Contributions in their physical accumulation order.

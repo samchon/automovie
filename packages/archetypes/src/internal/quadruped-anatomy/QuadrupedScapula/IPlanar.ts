@@ -1,4 +1,4 @@
-/*
+/**
  * A sagittal vector: model Y and Z.
  */
 export interface IPlanar {

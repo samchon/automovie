@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * One closed convex wall cell in model metres.
  */
 export interface ICell {

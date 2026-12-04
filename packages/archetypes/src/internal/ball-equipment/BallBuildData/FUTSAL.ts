@@ -1,4 +1,4 @@
-/*
+/**
  * FIFA Futsal, size and mass range.
  */
 export const FUTSAL: string =

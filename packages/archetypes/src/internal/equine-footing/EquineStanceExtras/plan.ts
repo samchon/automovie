@@ -16,7 +16,7 @@ import type { IState, IPlan } from "../EquineStanceRows";
 
 import type { Row } from "./Row";
 
-/*
+/**
  * Plan one row from a state through its family.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

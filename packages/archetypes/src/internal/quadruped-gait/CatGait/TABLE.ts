@@ -22,7 +22,7 @@ import { CatGaitData } from "../CatGaitData";
  * is unanimated. The source clocks and body come from separate groups and are
  * used without stature scaling.
  */
-/*
+/**
  * Level walking at the measured mean speed in metres per second, with
  * separate diagonal touchdown phases and fore and hind support fractions.
  */

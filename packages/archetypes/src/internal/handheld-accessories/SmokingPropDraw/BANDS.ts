@@ -5,7 +5,7 @@ import { SmokingPropDrawData } from "../SmokingPropDrawData";
 import type { Kind } from "./Kind";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * The band of each free dimension, by kind; a lighter's are its model's.
  */
 export const BANDS: Readonly<

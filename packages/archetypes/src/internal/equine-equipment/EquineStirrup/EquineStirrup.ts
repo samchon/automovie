@@ -9,7 +9,7 @@ import * as QuadrupedBarrel from "../../quadruped-anatomy/QuadrupedBarrel";
 import type { IProps } from "./IProps";
 import type { ISection } from "./ISection";
 
-/*
+/**
  * Lay the physical tread, arch, eye and leather of one conventional stirrup.
  * WO2007052127A1, figures 1 and 2, shows the tread at the bases of the arch and
  * opening 301 for the leather above the foot. AJ Tack's Fillis iron gives the

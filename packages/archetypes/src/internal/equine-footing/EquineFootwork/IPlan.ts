@@ -7,7 +7,7 @@ import * as EquineLateral from "../../equine-body-placement/EquineLateral";
 import type { IInstant } from "./IInstant";
 import type { ISlide } from "./ISlide";
 
-/*
+/**
  * Admit a reusable individual film-footwork plan and its authored timed cues.
  */
 export interface IPlan {

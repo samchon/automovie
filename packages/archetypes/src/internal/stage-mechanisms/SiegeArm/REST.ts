@@ -9,7 +9,7 @@
  * stone sits in the pouch at the long end. Gravity alone turns it, no friction
  * or drag being read.
  */
-/*
+/**
  * The arm's travel at rest, its long end straight up, its centre of mass on
  * the short side lowest: a quarter turn.
  */

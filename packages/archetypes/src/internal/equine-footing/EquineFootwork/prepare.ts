@@ -15,7 +15,7 @@ import type { IInstant } from "./IInstant";
 import type { ISlide } from "./ISlide";
 import type { Technique } from "./Technique";
 
-/*
+/**
  * Freeze authored equine technique choices after validating their route
  * context.
  * Parameter archetype: Exact source archetype identity.

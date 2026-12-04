@@ -12,7 +12,7 @@ import type { IObstacle } from "./IObstacle";
 import type { TurnReader } from "./TurnReader";
 import { prepareLeg } from "./prepareLeg";
 
-/*
+/**
  * Plan against the currently displayed bars and obstacles. Each candidate
  * samples its two prepared quaternion curves for the checks and, if admitted,
  * the final pose read.

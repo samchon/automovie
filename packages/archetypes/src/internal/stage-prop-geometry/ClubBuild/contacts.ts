@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeClub } from "../../../weapons/AutoMovieArchetype
 import type { ContactsGrip } from "./ContactsGrip";
 import { SWEET } from "./SWEET";
 
-/*
+/**
  * Attach the original grip and facing surface in the built model frame.
  * Parameter builder: The builder that receives the saved prop's contacts.
  * Parameter length: The model's full length along local Y, in metres.

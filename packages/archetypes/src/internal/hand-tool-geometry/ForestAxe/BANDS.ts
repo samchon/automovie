@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeLongTool } from "../../../props/AutoMovieArchetypeLongTool";
 import { ForestAxeData } from "../ForestAxeData";
 
-/*
+/**
  * The forest axe's bands; it has no drawn shaft diameter.
  */
 export const BANDS: Readonly<

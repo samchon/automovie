@@ -9,7 +9,7 @@ import type { IAttachment } from "./IAttachment";
 import { axisPoint } from "./axisPoint";
 import { roundoff } from "./roundoff";
 
-/*
+/**
  * Admit physical connections and snapshot their fixed parent-local points.
  */
 export function read(

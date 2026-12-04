@@ -3,7 +3,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import type { ITipBuilder } from "./ITipBuilder";
 
-/*
+/**
  * Put the downward floor reference under the model origin.
  */
 export function tip(builder: ITipBuilder): void {

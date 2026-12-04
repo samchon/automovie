@@ -26,7 +26,7 @@ import type { IPrepared } from "./IPrepared";
 import type { Limb } from "./Limb";
 import type { IGoal } from "./IGoal";
 
-/*
+/**
  * Prepare an equid's rest data.
  * Parameter animal: The equid at rest, as its producer built it.
  * Returns: The prepared solver.

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A round bar of the other body.
  */
 export interface IBarObstacle {

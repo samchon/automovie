@@ -14,7 +14,7 @@
  * visible part's current rigid transform; separate wall cells preserve
  * cavities. An arbitrary mesh or atlas still has no inferred collider.
  */
-/*
+/**
  * The contact material every archetype collider cites, which the consumer's
  * profile supplies.
  */

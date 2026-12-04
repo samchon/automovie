@@ -2,7 +2,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchetypeEquine";
 import { HORSE_BANDS } from "../../equine-animation-data/HORSE_BANDS";
 
-/*
+/**
  * The band of each dimension a mule draws: the horse's tack and tempo, which
  * the rider's hand and foot and the gait's spread set, not the mule's size;
  * its height is its sex's (`MEASURES`).

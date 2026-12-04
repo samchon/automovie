@@ -1,6 +1,6 @@
 import type { IDyadic } from "./IDyadic";
 
-/*
+/**
  * Round an exact rational to nearest binary64, ties to even, including
  * subnormals.
  */

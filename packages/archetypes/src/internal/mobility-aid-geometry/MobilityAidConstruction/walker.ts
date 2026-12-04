@@ -8,7 +8,7 @@ import { draw } from "./draw";
 import { metal } from "./metal";
 import { tip } from "./tip";
 
-/*
+/**
  * Build a walking frame with paired side rail grips and a central floor tip.
  */
 export function walker(

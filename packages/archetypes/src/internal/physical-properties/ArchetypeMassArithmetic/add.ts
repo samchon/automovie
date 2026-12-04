@@ -1,6 +1,6 @@
 import type { IDyadic } from "./IDyadic";
 
-/*
+/**
  * Exact aligned sum; zero terms do not enlarge the alignment span.
  */
 export function add(terms: readonly IDyadic[]): IDyadic {

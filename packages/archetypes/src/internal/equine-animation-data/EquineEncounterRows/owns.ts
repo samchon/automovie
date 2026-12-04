@@ -15,7 +15,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../../animals/AutoMov
  * unreachable point is refused by the stance's admission. The pitches are
  * authored.
  */
-/*
+/**
  * Whether a stance cue is an encounter row.
  * Parameter cue: The cue.
  * Returns: Whether `plan` owns it.

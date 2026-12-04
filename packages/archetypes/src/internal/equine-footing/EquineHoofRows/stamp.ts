@@ -11,7 +11,7 @@ import * as EquineStanceSupport from "../EquineStanceSupport";
 
 import { LOAD } from "./LOAD";
 
-/*
+/**
  * A stamp of one hoof.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

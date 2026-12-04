@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMo
 
 import type { IAim } from "./IAim";
 
-/*
+/**
  * Prepare a swing carried by the flying body. Keep its exact release and
  * touchdown in their own body frames, and the corresponding floor in world
  * space so the displayed hoof stays above it as the body turns.

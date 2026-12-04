@@ -12,7 +12,7 @@ import { sideHinge } from "./sideHinge";
 import { WASHER_SWING } from "./WASHER_SWING";
 import { rectangle } from "./rectangle";
 
-/*
+/**
  * A front-loading washing machine: the body, a round door across it below the
  * control panel and hinged on its `-X` edge, a handle bar at the door's free
  * edge and the programme dial on the panel's `+X` side.

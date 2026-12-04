@@ -1,4 +1,4 @@
-/*
+/**
  * The control console read.
  */
 export const WINSTED: string =

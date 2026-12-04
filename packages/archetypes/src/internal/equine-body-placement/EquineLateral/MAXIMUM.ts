@@ -20,7 +20,7 @@
  * bend; a rigid trunk puts its inside hind in its outside fore's track at the
  * angle the two stance centres set, which is used instead.
  */
-/*
+/**
  * The largest heading offset admitted for leg-yielding and half-pass: the
  * "about 35 degrees" of DR111.2.b, the largest angle the lateral movements
  * prescribe.

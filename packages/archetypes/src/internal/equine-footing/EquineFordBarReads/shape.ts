@@ -1,7 +1,7 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 import { type IBar } from "../EquineFordConstants";
 
-/*
+/**
  * A bar's cylinder or capsule.
  */
 export function shape(bar: IAutoMovieModelPart): IBar {

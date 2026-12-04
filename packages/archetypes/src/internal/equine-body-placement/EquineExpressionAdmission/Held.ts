@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/Aut
  * cue's eased share, a target's world point and a world point in a sample's
  * model space.
  */
-/*
+/**
  * A held cue with its channel.
  */
 export type Held = Exclude<AutoMovieArchetypeEquineExpressionCue.Cue, Marked>;

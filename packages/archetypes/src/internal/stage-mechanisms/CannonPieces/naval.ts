@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * Lay a naval gun on its four-truck carriage.
  * Parameter builder: The cannon under construction.
  * Parameter d: The cannon's dimensions.

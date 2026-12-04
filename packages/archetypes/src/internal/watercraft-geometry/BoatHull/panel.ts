@@ -7,7 +7,7 @@ import { ESTIMATES } from "../BoatRecipe";
 
 import { PAINT } from "./PAINT";
 
-/*
+/**
  * Add one flat side panel from one end's foot to another's, the gunwale's
  * height above the bottom.
  * Parameter builder: The boat under construction.

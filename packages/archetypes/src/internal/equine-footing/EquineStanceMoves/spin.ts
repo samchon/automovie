@@ -15,7 +15,7 @@ import { STEP } from "./STEP";
 import { LIFT } from "./LIFT";
 import { LOAD } from "./LOAD";
 
-/*
+/**
  * A spin on the haunches or on the centre: the horse turns `degrees` about
  * the middle of its hind hooves, or of all four on the centre, in increments
  * of at most `STEP`, each increment stepping the outside fore, the inside

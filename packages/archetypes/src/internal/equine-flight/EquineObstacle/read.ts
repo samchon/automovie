@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMo
 
 import type { IObstacle } from "./IObstacle";
 
-/*
+/**
  * Read the obstacles across a straight leg.
  * Parameter plan: The admitted trajectory plan.
  * Parameter span: The leg's span.

@@ -4,7 +4,7 @@ import type { IFront } from "./IFront";
 import type { IPreparedHeightResult } from "./IPreparedHeightResult";
 import type { IPreparedPoseResult } from "./IPreparedPoseResult";
 
-/*
+/**
  * Prepared geometric operations read by the existing planar heading
  * integrator.
  */

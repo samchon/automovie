@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeWheelchair } from "../../../vehicles/AutoMovieArchetypeWheelchair";
 
-/* Each dimension's unit, which its band and any model's figure for it share. */
+/** Each dimension's unit, which its band and any model's figure for it share. */
 export const UNITS: Readonly<
   Record<
     AutoMovieArchetypeWheelchair.Dimension,

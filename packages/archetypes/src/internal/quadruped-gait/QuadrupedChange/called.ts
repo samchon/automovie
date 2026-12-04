@@ -4,7 +4,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArche
 
 import { point } from "./point";
 
-/*
+/**
  * The gait a speed calls for: up at a declared speed boundary plus
  * hysteresis, strictly past other rule boundaries, and down strictly below a
  * boundary minus hysteresis. With zero hysteresis the exact speed boundary

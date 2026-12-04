@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeHolster } from "../../../weapons/AutoMovieArchet
 /*
  * Geometry callback for the display carrier catalogue.
  */
-/*
+/**
  * Draws one carrier in its own local wear frame.
  */
 export type Build = (

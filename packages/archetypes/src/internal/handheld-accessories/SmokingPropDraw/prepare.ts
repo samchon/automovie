@@ -12,7 +12,7 @@ import type { Model } from "./Model";
 import { MODELS } from "./MODELS";
 import type { Figures } from "./Figures";
 
-/*
+/**
  * Prepare an empty builder and the previously recorded smoking dimensions.
  * Parameter params: Fixed dimensions in metres or kilograms, an optional scene
  * ID, and a model where the saved recipe has one.

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-/*
+/**
  * Rigid maps cannot ignore scale or a non-unit rotation.
  */
 export function rigid(frame: IAutoMovieTransform, id: string): void {

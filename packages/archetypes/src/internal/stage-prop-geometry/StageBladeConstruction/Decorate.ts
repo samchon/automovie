@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeStageBladeProp } from "../../../props/AutoMovieA
 
 import type { IProfile } from "./IProfile";
 
-/*
+/**
  * The builder and measurements of the chosen display prop.
  */
 export type Decorate = (

@@ -1,6 +1,6 @@
 import type { IFlight } from "../EquineJump";
 
-/*
+/**
  * Whether the jump's flight carries a swing: one that lifts before the held
  * phase and lands after it.
  * Parameter flight: The planned flight, if any.

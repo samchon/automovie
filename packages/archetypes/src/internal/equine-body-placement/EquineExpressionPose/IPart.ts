@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
-/*
+/**
  * One part's carrier and the role it plays in the channels.
  */
 export interface IPart {

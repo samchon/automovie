@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/AutoMovieArchetypeEquineExpressionCue";
 
-/*
+/**
  * Each ear carriage's direction for the left ear in the rest model's space,
  * mirrored for the right: authored poses for EquiFACS EAD101 (forward), EAD104
  * (lateral, back) and EAD103 (pinned).

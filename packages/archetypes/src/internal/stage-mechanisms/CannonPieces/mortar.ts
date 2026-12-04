@@ -8,7 +8,7 @@ import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 import { MORTAR_ELEVATION } from "./MORTAR_ELEVATION";
 
-/*
+/**
  * Lay a mortar on its bed, its tube fixed at 45 degrees.
  * Parameter builder: The cannon under construction.
  * Parameter d: The cannon's dimensions.

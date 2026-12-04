@@ -2,7 +2,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeMule } from "../../../animals/AutoMovieArchetypeMule";
 
-/*
+/**
  * Each sex's read figures, the default first: Velásquez Mosquera, Corrales
  * Alvarez and Bespalhok Jacometo 2020, Acta Sci Anim Sci 42:e46379, p. 3,
  * Table 1, means of 55 females and 39 males, each weighed: height at the

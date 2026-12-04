@@ -9,7 +9,7 @@ import type { IDrawResult } from "./IDrawResult";
 import type { IDrawModel } from "./IDrawModel";
 import type { Builder } from "./Builder";
 
-/*
+/**
  * Resolve a recorded carrier and build its common floor and walls.
  */
 export function draw<Id extends AutoMovieArchetypeTray.Affordance>(

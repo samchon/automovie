@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A body's admitted footprint: its hull, radius and margin.
  */
 export interface IHull {

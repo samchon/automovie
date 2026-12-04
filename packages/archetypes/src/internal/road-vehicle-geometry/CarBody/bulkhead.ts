@@ -1,6 +1,6 @@
 import type { ILayout } from "./ILayout";
 
-/*
+/**
  * A van's bulkhead station, its face toward the cargo: its middle pillar,
  * behind the front seats' backrests, so the cargo space and the sliding
  * door's opening begin there.

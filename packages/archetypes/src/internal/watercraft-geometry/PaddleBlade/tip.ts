@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * The blade-tip face, with +Y pointing away from the shaft.
  */
 export function tip<Id extends string, Dimension extends string>(

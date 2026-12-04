@@ -27,7 +27,7 @@
  * A gun's calibre, its ball's diameter, stays each producer's own dimension:
  * the handgun's and the long gun's bands come from different read guns.
  */
-/*
+/**
  * The M1903's service firing pin's time of fall, seconds: "the time of fall
  * of the usual firing pin in the U. S. rifle is .0057 seconds", J. C. Garand,
  * US Patent 1,780,521 (1930)

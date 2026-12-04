@@ -1,4 +1,4 @@
-/*
+/**
  * World Rugby, Law 2.
  */
 export const RUGBY: string =

@@ -1,4 +1,4 @@
-/*
+/**
  * The R&A Rules of Equipment, Part 4.
  */
 export const RANDA: string =

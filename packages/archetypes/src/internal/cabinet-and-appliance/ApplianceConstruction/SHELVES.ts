@@ -8,7 +8,7 @@
  * articulation's range comes from a cited band or is derived from one; the
  * estimates below size only parts no act reads.
  */
-/*
+/**
  * A fridge's shelves, as the maker gives them (Bosch KGN36NL30M, four fridge
  * shelves).
  */

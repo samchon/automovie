@@ -7,7 +7,7 @@ import * as CarRecipe from "../CarRecipe";
 
 import type { ILayout } from "./ILayout";
 
-/*
+/**
  * The road wheels: each on a `knob` that spins it about its axle, the front
  * pair's knobs riding their steering, which follows the steering wheel by its
  * Ackermann angle (`AutoMovieArchetypeCar.ackermann`).

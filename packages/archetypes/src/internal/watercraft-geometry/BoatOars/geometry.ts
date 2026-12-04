@@ -7,7 +7,7 @@ import { INBOARD } from "./INBOARD";
 import { RATIO } from "./RATIO";
 import { CLEAR } from "./CLEAR";
 
-/*
+/**
  * An oar's measures and its lift's angles for a rowboat's dimensions.
  * Parameter d: The rowboat's drawn dimensions.
  * Returns: The geometry.

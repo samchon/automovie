@@ -1,7 +1,7 @@
 import type { IJoint } from "./IJoint";
 import type { IPlanar } from "./IPlanar";
 
-/*
+/**
  * The turn about +X taking the rest offset's direction to a planar direction.
  */
 export function turn(joint: IJoint, toward: IPlanar): number {

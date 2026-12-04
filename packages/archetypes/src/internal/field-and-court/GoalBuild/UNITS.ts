@@ -6,7 +6,7 @@ import type { AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGo
  * The recorded profiles, draw and shared post contacts for goal and net
  * producers.
  */
-/*
+/**
  * The recorded dimension units, metres for lengths and kilograms for mass.
  */
 export const UNITS: Readonly<

@@ -4,7 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * Geometry, logical stations and current-state prop facts for one lift. Each
  * prop references its model in the design. Anchors locate fixed attachments
  * in world metres, and the object clip supplies cab motion.

@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 /*
  * Types and the forward kinematics of QuadrupedWorldPose.
  */
-/*
+/**
  * The bone carrying each non-bone part and each contact.
  */
 export interface ICarriers {

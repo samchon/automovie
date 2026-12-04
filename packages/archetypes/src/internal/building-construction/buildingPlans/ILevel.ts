@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMo
 
 import type { IRoom } from "./IRoom";
 
-/*
+/**
  * One normalized storey in local metres.
  */
 export interface ILevel {

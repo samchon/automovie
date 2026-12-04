@@ -3,7 +3,7 @@ import { AutoMovieArchetypeBuilder } from "../../../core/AutoMovieArchetypeBuild
 import type { Affordance } from "./Affordance";
 import type { Dimension } from "./Dimension";
 
-/*
+/**
  * What prepare prepares for its caller.
  */
 export interface IPrepareResult<Id extends Affordance> {

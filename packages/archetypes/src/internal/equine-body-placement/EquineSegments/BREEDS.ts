@@ -1,6 +1,6 @@
 import type { IBreed } from "./IBreed";
 
-/*
+/**
  * The breeds, each the mean of its rows: the Thoroughbred, against which the
  * horse's bone fractions were measured, the ponies, and the American Mammoth
  * Jackstock, the one donkey breed the rows measure in number (five; the two

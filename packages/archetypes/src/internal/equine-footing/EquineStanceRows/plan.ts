@@ -17,7 +17,7 @@ import type { IState } from "./IState";
 import type { IPlan } from "./IPlan";
 import type { IEvent } from "./IEvent";
 
-/*
+/**
  * Plan one response from a state.
  * Parameter body: The prepared solver.
  * Parameter start: The state it starts from.

@@ -11,7 +11,7 @@ import type { IDrawModel } from "./IDrawModel";
 import type { Builder } from "./Builder";
 import type { DrawContact } from "./DrawContact";
 
-/*
+/**
  * Resolve recorded sizing, then lay out the shared open floor, walls and
  * surfaces.
  */

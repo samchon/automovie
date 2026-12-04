@@ -1,4 +1,4 @@
-/*
+/**
  * Peak jaw opening of a chew, degrees: authored, no source read gives the
  * coarse jaw's angle.
  */

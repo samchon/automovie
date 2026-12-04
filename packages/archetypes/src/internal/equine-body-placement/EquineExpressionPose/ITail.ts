@@ -1,4 +1,4 @@
-/*
+/**
  * The tail's raise and swing.
  */
 export interface ITail {

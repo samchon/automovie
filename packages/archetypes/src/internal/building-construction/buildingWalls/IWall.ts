@@ -5,7 +5,7 @@ import type { IBinding } from "./IBinding";
 /*
  * Normalized plan segments and their authored aperture bindings.
  */
-/*
+/**
  * One positive-length wall in a local XZ storey.
  */
 export interface IWall {

@@ -1,7 +1,7 @@
 import type { IRect } from "./IRect";
 import { EPSILON } from "./EPSILON";
 
-/*
+/**
  * Whether the whole box lies inside the recipient bounds.
  */
 export function within(box: IRect, room: IRect): boolean {

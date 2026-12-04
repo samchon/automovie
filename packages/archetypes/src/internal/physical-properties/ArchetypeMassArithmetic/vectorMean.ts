@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { mean } from "./mean";
 
-/*
+/**
  * A finite weighted centre in three coordinates, using the scalar mean owner.
  * Parameter points: Model-local centres, each finite in all components.
  * Parameter weights: Matching finite nonnegative weights with a positive member.

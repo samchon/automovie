@@ -7,7 +7,7 @@ import { ESTIMATES } from "./ESTIMATES";
 import { CHINA } from "./CHINA";
 import { LIFT } from "./LIFT";
 
-/*
+/**
  * A close-coupled toilet: the bowl as one block up to the seat ring, the
  * ring, the lid standing open on its hinge at the seat holes, and the tank 19
  * mm off the wall as the maker's sheet sets it.

@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeHolster } from "../../../weapons/AutoMovieArchet
 import { FLAP } from "./FLAP";
 import { TINS } from "./TINS";
 
-/*
+/**
  * Lay the cartridge box: the box on its bottom, its back to the wearer, the
  * flap on a hinge along its back top edge, a slot per loose cartridge, and
  * the strap and belt loops at its back.

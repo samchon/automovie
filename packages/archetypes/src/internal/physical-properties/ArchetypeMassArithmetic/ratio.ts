@@ -10,7 +10,7 @@ import { multiply } from "./multiply";
  * Ordinary finite products use binary64 directly; representability boundaries
  * and a scaled mean losing subnormal precision use exact dyadic arithmetic.
  */
-/*
+/**
  * Compute a_b/(c_d) without losing a representable result to intermediate
  * scale.
  * Parameter a: Finite nonnegative first numerator factor.

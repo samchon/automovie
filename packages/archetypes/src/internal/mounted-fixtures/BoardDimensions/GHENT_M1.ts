@@ -1,4 +1,4 @@
-/*
+/**
  * The whiteboard read.
  */
 export const GHENT_M1: string =

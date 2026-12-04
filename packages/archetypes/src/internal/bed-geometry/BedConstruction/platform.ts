@@ -7,7 +7,7 @@ import type { PlatformKind } from "./PlatformKind";
 import type { PlatformContact } from "./PlatformContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a household bed or a mattress laid on the floor.
  */
 export function platform(

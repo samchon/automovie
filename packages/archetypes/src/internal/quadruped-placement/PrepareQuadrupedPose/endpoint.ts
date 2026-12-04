@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A bone frame sits at its upper joint and its bar runs along local +Y.
  */
 export function endpoint(

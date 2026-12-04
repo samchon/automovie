@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeInstrument } from "../../../music/AutoMovieArche
 /*
  * The bands and build session shared by the musical instrument producers.
  */
-/*
+/**
  * The original units of the instrument dimensions.
  */
 export const UNITS: Readonly<

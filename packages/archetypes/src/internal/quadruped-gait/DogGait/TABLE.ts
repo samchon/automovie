@@ -43,7 +43,7 @@ import { DOG_BODY_MEASURES } from "../../quadruped-anatomy/DOG_BODY_MEASURES";
  * unavailable. Borrowed horse fold/clearance/bob remain explicit construction
  * proxies for every gait.
  */
-/*
+/**
  * Canine walking interval and two provisional faster experimental points.
  */
 export const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {

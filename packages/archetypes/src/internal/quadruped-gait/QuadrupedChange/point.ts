@@ -12,7 +12,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArche
  * flickering. A stated speed is an inclusive boundary; the other rules keep a
  * strict upward boundary.
  */
-/*
+/**
  * The speed at which an animal changes between two neighbouring gaits.
  * Parameter species: The species.
  * Parameter low: The slower gait.

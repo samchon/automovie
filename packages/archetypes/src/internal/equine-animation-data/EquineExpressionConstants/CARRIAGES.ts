@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/AutoMovieArchetypeEquineExpressionCue";
 
-/*
+/**
  * Each head carriage's neck and head pitch, degrees, positive lowering:
  * authored poses.
  */

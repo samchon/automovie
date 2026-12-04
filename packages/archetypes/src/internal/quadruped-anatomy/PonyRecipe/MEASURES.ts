@@ -4,7 +4,7 @@ import * as EquineSegments from "../../equine-body-placement/EquineSegments";
 
 import { ponyRecipeMeasures as measures } from "./ponyRecipeMeasures";
 
-/*
+/**
  * Each breed's read figures, the default first: its mean height at the
  * withers and heart girth in Brooks et al. 2010's published rows
  * (`EquineSegments.BREEDS`), in metres.

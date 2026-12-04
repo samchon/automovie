@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeBall } from "../../../sport/AutoMovieArchetypeBall";
 import * as BallBuildData from "../BallBuildData";
 
-/*
+/**
  * The published bands by sport and shape.
  */
 export const BANDS: Readonly<

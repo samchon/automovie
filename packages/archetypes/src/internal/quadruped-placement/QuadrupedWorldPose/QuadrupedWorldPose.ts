@@ -20,7 +20,7 @@ import type { ILink } from "./ILink";
 import type { IPose } from "./IPose";
 import { frames } from "./frames";
 
-/*
+/**
  * A quadruped's displayed pose as a world root frame and parent-local bone
  * rotations, the form an inertialized cut between two of its performances is
  * blended in.

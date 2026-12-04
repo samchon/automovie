@@ -6,7 +6,7 @@ import type { SlidingKind } from "./SlidingKind";
 import type { SlidingContact } from "./SlidingContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a unit with drawers and carried pull grips.
  */
 export function sliding(

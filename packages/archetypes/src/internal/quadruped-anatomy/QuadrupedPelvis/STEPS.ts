@@ -1,4 +1,4 @@
-/*
+/**
  * Halvings of a search over the pelvis's turn: far below a micro-radian over
  * its range.
  */

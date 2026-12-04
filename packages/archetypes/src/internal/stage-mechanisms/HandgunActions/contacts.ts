@@ -6,7 +6,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * The contacts the firearm laws read: the `grip` from behind, the `trigger`'s
  * face at its reach, the `sight` at the breech and the `frontSight` its
  * radius ahead, both on the barrel's line, and the `muzzle`.

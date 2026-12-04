@@ -9,7 +9,7 @@ import { StageBladeConstructionData } from "../StageBladeConstructionData";
 import type { Decorate } from "./Decorate";
 import type { Span } from "./Span";
 
-/*
+/**
  * Build a padded hand-held silhouette.
  *
  * The common digital profile has a grip, capped shaft and optional

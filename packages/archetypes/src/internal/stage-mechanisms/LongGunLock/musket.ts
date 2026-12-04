@@ -9,7 +9,7 @@ import { pipeFront } from "./pipeFront";
 import { PIPES } from "./PIPES";
 import { BAYONET_APPROACH } from "./BAYONET_APPROACH";
 
-/*
+/**
  * A flintlock musket's lock, ramrod and contacts: the lock at the breech
  * (`AutoMovieArchetypeFirearm.layFlintlock`: the `pan`, the `frizzen` and the
  * `cock`); the `ramrod` under the barrel, its head at the muzzle, drawn

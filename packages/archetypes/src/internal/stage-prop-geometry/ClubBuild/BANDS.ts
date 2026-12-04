@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import type { AutoMovieArchetypeClub } from "../../../weapons/AutoMovieArchetypeClub";
 import { ClubBuildData } from "../ClubBuildData";
 
-/*
+/**
  * The retained free-dimension bands.
  */
 export const BANDS: Readonly<

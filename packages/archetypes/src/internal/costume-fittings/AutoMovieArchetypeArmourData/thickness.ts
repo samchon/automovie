@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 
 import { PLATE } from "./PLATE";
 
-/*
+/**
  * The plate's thickness band.
  */
 export const thickness: IAutoMovieArchetypeBand =

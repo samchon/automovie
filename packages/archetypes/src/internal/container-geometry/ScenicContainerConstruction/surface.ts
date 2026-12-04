@@ -4,7 +4,7 @@ import type { Affordance } from "../createScenicContainer";
 
 import type { ShapeWriter } from "./ShapeWriter";
 
-/*
+/**
  * An upward rectangle in the model's X and Z axes, supported at the specified
  * height.
  */

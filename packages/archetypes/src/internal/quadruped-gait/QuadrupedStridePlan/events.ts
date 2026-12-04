@@ -5,7 +5,7 @@ import type { IEvent } from "./IEvent";
 import { LIMBS } from "./LIMBS";
 import type { IStride } from "./IStride";
 
-/*
+/**
  * The ride's stride events: every hoof landing, `<limb>On`, and each change
  * of gait or lead, `gait:<from>-<to>` and `lead:<from>-<to>`, at the left
  * fore's landing that starts the stride where it takes effect, which a shift

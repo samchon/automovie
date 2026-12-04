@@ -1,6 +1,6 @@
 import type { IFlintlock } from "./IFlintlock";
 
-/*
+/**
  * The lock's places and angles, none read, each an estimate:
  *
  * - `side`: the lock off the barrel's line toward `-X`, metres.

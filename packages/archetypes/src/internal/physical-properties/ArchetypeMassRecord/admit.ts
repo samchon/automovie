@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeMass } from "../../../core/AutoMovieArchetypeMas
 
 import { mass } from "./mass";
 
-/*
+/**
  * Admit a record with nonnegative coordinate-axis moments.
  * Parameter properties: SI mass, centre in metres and tensor in kg m².
  * For unsupported mass, centre or tensor components.

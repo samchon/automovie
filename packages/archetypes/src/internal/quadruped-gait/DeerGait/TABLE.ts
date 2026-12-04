@@ -31,7 +31,7 @@ import { DeerGaitData } from "../DeerGaitData";
  * needs independent timing and phase data; this walking-only table does not
  * substitute the horse's transverse gallop.
  */
-/*
+/**
  * One measured walking point with no invented faster-gait clock or stride
  * spread.
  */

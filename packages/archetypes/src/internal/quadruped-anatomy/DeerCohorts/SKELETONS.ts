@@ -1,7 +1,7 @@
 import type { Name } from "./Name";
 import type { ISkeleton } from "./ISkeleton";
 
-/*
+/**
  * 1997 Table3 skull and Table7 limb millimetre means converted to metres.
  */
 export const SKELETONS: Readonly<Record<Name, Readonly<ISkeleton>>> = {

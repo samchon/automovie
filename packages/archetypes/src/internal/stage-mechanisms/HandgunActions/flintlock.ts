@@ -7,7 +7,7 @@ import { ESTIMATES } from "./ESTIMATES";
 import { trigger } from "./trigger";
 import { contacts } from "./contacts";
 
-/*
+/**
  * Lay a flintlock pistol: a stock with its grip, the barrel and the musket's
  * lock at its breech, and the contacts.
  * Parameter builder: The handgun under construction.

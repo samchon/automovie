@@ -10,7 +10,7 @@ import * as QuadrupedLimb from "../../quadruped-anatomy/QuadrupedLimb";
 import type { Binding } from "./Binding";
 import type { IEnd } from "./IEnd";
 
-/*
+/**
  * Read one foot primitive and prepare its binding.
  * Parameter limb: The limb.
  * Parameter chain: Its five joints, model space.

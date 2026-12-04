@@ -1,4 +1,4 @@
-/*
+/**
  * Manufacturer mass for the padel model.
  */
 export const HEAD: string =

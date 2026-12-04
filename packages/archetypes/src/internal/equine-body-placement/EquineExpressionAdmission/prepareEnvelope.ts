@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { Held } from "./Held";
 
-/*
+/**
  * A cue's minimum-jerk share at a second: zero outside its window, one when
  * fully held.
  * Parameter cue: The cue.

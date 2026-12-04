@@ -15,7 +15,7 @@ import type { IEstimates } from "./IEstimates";
  * named estimate in `ESTIMATES`; the searches are recorded in the sources
  * record (records-firearms-revolver.md, records-firearms-flintlock.md).
  */
-/*
+/**
  * The places no source read gives, each an estimate:
  *
  * - `bore`: the barrel's line below the handgun's top, metres.

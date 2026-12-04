@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A limb folded off the floor: a chain in the trunk's frame with its joints
  * turned.
  */

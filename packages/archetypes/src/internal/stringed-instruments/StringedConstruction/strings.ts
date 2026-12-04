@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import type { Builder } from "./Builder";
 
-/*
+/**
  * Lay the strings from the nut to the bridge, each a `bar` named `string<n>`,
  * `string1` on the `-Z` edge.
  * Parameter builder: The builder to fill.

@@ -1,4 +1,4 @@
-/*
+/**
  * Apple's phone specification pages; the smallest and largest rows were read on
  * the comparison page by position.
  */

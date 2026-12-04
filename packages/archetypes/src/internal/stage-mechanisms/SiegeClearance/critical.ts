@@ -1,4 +1,4 @@
-/*
+/**
  * Include the exact periodic stationary angle without enumerating whole turns.
  */
 export function critical(

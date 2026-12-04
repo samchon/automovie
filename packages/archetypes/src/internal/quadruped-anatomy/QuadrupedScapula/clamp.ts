@@ -1,4 +1,4 @@
-/*
+/**
  * Clamp a turn to half a range either way.
  */
 export function clamp(angle: number, range: number): number {

@@ -1,6 +1,6 @@
 import { STROKE } from "./STROKE";
 
-/*
+/**
  * The stroke rate at a speed.
  *
  * @param speed The boat's speed, metres per second.

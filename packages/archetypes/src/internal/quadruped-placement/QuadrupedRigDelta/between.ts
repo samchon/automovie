@@ -10,7 +10,7 @@ import { rigid } from "./rigid";
 /*
  * Internal shared rigid-frame admission and carrier delta arithmetic.
  */
-/*
+/**
  * Compute one admitted carrier delta per bone.
  * Parameter neutral: Complete neutral world frames of the source rig, each at
  * its bone's place in AutoMovieArchetypeQuadrupedSkeleton.BONES.

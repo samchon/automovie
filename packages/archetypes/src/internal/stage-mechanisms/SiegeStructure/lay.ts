@@ -10,7 +10,7 @@ import { cradle } from "./cradle";
 import { CORD_RADIUS } from "./CORD_RADIUS";
 import type { IBox } from "./IBox";
 
-/*
+/**
  * Construct connected fittings inside the existing authored section
  * envelopes.
  * Parameter builder: Engine with its base/posts/arm and kind's contacts recorded.

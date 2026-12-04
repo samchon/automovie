@@ -1,4 +1,4 @@
-/*
+/**
  * A ground implement's head block.
  */
 export interface IGroundHead {

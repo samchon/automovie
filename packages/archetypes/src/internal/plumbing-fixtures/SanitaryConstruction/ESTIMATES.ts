@@ -9,7 +9,7 @@ import type { IEstimates } from "./IEstimates";
  * articulation's range comes from a cited band or is derived from one; the
  * estimates below size only parts no act reads.
  */
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no
  * act reads and no band declares: `ring` and `lid`, a toilet seat ring's and
  * lid's thickness under and over the seat's cited height; `wall`, a shower

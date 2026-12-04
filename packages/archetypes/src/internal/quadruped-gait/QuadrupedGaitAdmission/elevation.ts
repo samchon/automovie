@@ -8,7 +8,7 @@ import { refuse } from "./refuse";
  * collected gaits. Kept apart from
  * `AutoMovieArchetypeQuadrupedLocomotion.admit` for that file's size.
  */
-/*
+/**
  * Admit a gait's landmark elevation, each coordinate from zero to one.
  * Parameter elevation: The gait's elevation, if any.
  * Parameter axis: The gait's refusal axis.

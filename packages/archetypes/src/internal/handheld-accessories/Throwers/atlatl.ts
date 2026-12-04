@@ -5,7 +5,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * Lay an atlatl: a flat shaft from its butt to its spur end, the handle at
  * the butt and the spur near the far end.
  * Parameter builder: The tool under construction.

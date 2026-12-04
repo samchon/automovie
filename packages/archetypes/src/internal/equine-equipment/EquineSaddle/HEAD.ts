@@ -9,7 +9,7 @@
  * weight is added on top of the equid's drawn mass; every other part is
  * massless, no maker's weight having been read for it.
  */
-/*
+/**
  * Flexible reins/lead follow two declared span anchors, so none is a rigid
  * head-carried part.
  */

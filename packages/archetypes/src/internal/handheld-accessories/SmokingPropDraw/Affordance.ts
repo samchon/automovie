@@ -1,4 +1,4 @@
-/*
+/**
  * The affordance ids:
  *
  * - `grip`: a cigarette's pinch just beyond its filter, or the hand round a

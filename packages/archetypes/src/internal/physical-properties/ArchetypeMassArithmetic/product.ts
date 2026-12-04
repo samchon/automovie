@@ -6,7 +6,7 @@ import { quotient } from "./quotient";
 import { multiply } from "./multiply";
 import { ONE } from "./ONE";
 
-/*
+/**
  * Multiply up to four signed finite factors, rounding an exceptional product
  * once.
  * Parameter a: First factor.

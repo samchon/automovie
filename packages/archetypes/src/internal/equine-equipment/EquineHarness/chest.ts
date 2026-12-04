@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { type AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchetypeEquine";
 
-/*
+/**
  * A point of the breast collar round the front of the chest, in the horse's
  * space: at the point of draft's height, on the trunk's front end's level
  * section through the two points of draft about the shoulder joints' plane,

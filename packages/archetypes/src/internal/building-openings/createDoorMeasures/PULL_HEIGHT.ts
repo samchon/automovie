@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
-/*
+/**
  * A pull bar's centre above the floor, metres: ANSI/SDI A250.8-2017 Table 5,
  * centreline of grip at 42 in.
  */

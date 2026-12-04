@@ -6,7 +6,7 @@ import { multiply } from "./multiply";
 import { quotient } from "./quotient";
 import { add } from "./add";
 
-/*
+/**
  * The convex weighted mean of finite coordinates and nonnegative weights.
  * Parameter coordinates: One finite coordinate per weight, in a common unit.
  * Parameter weights: Nonnegative finite weights with at least one positive

@@ -6,7 +6,7 @@ import type { IStop } from "../liftStopHeights";
 /*
  * The lift assembly's geometry input and portable result contracts.
  */
-/*
+/**
  * The placed lift and the resolved dimensions shared by its staged members.
  * The context supplies the rigid world frame. The car supplies its aperture
  * and contacts at the original scale, and the stops give the sill

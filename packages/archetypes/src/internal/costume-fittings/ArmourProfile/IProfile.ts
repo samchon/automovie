@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeArmour } from "../../../weapons/AutoMovieArchetypeArmour";
 
-/*
+/**
  * Source record, admitted fitting boundary and coarse wall dimensions.
  */
 export interface IProfile {

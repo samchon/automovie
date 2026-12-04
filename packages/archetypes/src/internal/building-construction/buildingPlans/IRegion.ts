@@ -6,7 +6,7 @@ import type {
 /*
  * Normalized local geometry shared by the wall, slab and support assemblers.
  */
-/*
+/**
  * An admitted planar region in XZ metres.
  */
 export interface IRegion {

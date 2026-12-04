@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBall } from "../../../sport/AutoMovieArchetypeBall";
 
-/*
+/**
  * The saved kinds in their original order.
  */
 export const KINDS: readonly AutoMovieArchetypeBall.Kind[] = [

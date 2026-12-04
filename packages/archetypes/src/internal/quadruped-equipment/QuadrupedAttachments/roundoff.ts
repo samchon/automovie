@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Fixed-size rigid geometry arithmetic budget, never an authored gap or
  * contact tolerance.
  */

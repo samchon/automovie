@@ -3,7 +3,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import type { Builder } from "./Builder";
 
-/*
+/**
  * Lay the two long edges of a lying surface as seats facing out, as a plain bed
  * has them.
  * Parameter builder: The builder to fill.

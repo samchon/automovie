@@ -1,4 +1,4 @@
-/*
+/**
  * A support event: a hoof leaving or meeting the floor.
  */
 export interface IEvent {

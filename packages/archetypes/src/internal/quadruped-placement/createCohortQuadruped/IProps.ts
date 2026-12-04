@@ -5,7 +5,7 @@ import type { IReference } from "./IReference";
 import type { IParams } from "./IParams";
 import type { Addition } from "./Addition";
 
-/*
+/**
  * The producer's closed whole-reference catalogue and selected-body
  * consumers.
  */

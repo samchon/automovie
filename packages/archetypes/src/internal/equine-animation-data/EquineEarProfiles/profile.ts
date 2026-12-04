@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeQuadrupedEars } from "../../../animals/AutoMovieArchetypeQuadrupedEars";
 
-/*
+/**
  * Ten-to-one planar proxy and the neutral splay are authored geometry, never
  * ear-tissue measurements or biological pose.
  */

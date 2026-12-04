@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The nostrils' neutral centres and radius in the model's space.
  */
 export interface IGeometry {

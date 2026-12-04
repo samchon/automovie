@@ -10,7 +10,7 @@ import { prepareCollectedQuadrupedSpeed } from "../../quadruped-gait/prepareColl
 import type { IDomain } from "./IDomain";
 import { legIndex } from "./legIndex";
 
-/*
+/**
  * Refuse a requested gait or speed that no declared table row covers.
  * Parameter species: The ride's species and selected table.
  * Parameter trajectory: The authored trajectory.

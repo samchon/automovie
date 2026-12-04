@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeVessel } from "../../../props/AutoMovieArchetype
 import type { Builder } from "./Builder";
 import type { DrawContact } from "./DrawContact";
 
-/*
+/**
  * What draw prepares for its caller.
  */
 export interface IDrawResult<Id extends AutoMovieArchetypeVessel.Affordance> {

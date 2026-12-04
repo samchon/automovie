@@ -7,7 +7,7 @@ import { high as quadrupedScapulaHigh } from "../QuadrupedScapula";
 import type { IConstraint } from "./IConstraint";
 import { vertical } from "./vertical";
 
-/*
+/**
  * One limb's lowest and highest root translation.
  */
 export function limbBounds(

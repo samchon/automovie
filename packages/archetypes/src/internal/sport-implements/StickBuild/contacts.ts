@@ -7,7 +7,7 @@ import { StickBuildData } from "../StickBuildData";
 
 import type { ContactsSymmetry } from "./ContactsSymmetry";
 
-/*
+/**
  * Declare the two-hand grip and a named playing face from the constructed
  * stick dimensions.
  * Parameter builder: The stick builder that receives the two contacts.

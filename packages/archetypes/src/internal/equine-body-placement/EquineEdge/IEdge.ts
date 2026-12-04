@@ -6,7 +6,7 @@
  * the line between its fore and hind support, from the moment its fores cross
  * the edge to the moment its hinds do.
  */
-/*
+/**
  * One edge between two legs' grades.
  */
 export interface IEdge {

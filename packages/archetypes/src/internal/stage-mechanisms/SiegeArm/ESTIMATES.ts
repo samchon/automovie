@@ -1,6 +1,6 @@
 import type { IEstimates } from "./IEstimates";
 
-/*
+/**
  * Unsourced authored sizes, metres: post and base sections (beam also caps
  * the designed moving diameter), counterweight box, release control and
  * windlass height. Moving arm/cradle radius is designed from their whole

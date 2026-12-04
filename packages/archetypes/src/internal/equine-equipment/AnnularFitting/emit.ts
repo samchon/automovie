@@ -5,7 +5,7 @@ import { AutoMovieArchetypeConvexCell } from "../../../core/AutoMovieArchetypeCo
 
 import { ids } from "./ids";
 
-/*
+/**
  * Place prepared cells along the fitted body's axis. All parts share the same
  * origin so a carrier can update every cell with one rigid transform.
  */

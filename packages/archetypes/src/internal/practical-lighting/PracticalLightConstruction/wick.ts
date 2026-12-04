@@ -7,7 +7,7 @@ import type { WickKind } from "./WickKind";
 import type { WickContact } from "./WickContact";
 import { draw } from "./draw";
 
-/*
+/**
  * Build a candle or a fictional torch body with a light frame at the wick or
  * animated tip.
  */

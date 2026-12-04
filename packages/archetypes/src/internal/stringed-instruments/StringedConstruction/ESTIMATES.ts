@@ -1,6 +1,6 @@
 import type { IEstimates } from "./IEstimates";
 
-/*
+/**
  * The construction sizes no source read gives, metres, each an estimate no
  * act reads and no band declares: `neck`, a guitar neck's depth under the
  * soundboard's plane; `head`, its headstock's length; `scroll`, a violin's

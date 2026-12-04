@@ -3,7 +3,7 @@ import { lowest } from "./lowest";
 import { search } from "./search";
 import { STEPS } from "./STEPS";
 
-/*
+/**
  * The turn nearest rest at which every hind reaches its goal at a root
  * translation.
  * Parameter hips: Each hind's hip and constraint.

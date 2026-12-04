@@ -8,7 +8,7 @@ import type { Tuck } from "./Tuck";
 import { SHORTENING } from "./SHORTENING";
 import { prepare } from "./prepare";
 
-/*
+/**
  * One hind's tuck: the hock fold at which the hind's greatest reach, hip to
  * hoof, is its standing length less SHORTENING of the withers.
  * Parameter chain: The hind's neutral joint points.

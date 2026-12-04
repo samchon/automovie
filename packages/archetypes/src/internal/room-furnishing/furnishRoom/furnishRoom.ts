@@ -27,7 +27,7 @@ import { DEFAULT_AISLE } from "./DEFAULT_AISLE";
 import type { IGrid } from "./IGrid";
 import type { IItem } from "./IItem";
 
-/*
+/**
  * Furnish a rectangular room with related pieces and a grid of repeated prop
  * groups.
  *

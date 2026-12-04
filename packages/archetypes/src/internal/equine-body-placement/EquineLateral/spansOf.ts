@@ -2,7 +2,7 @@ import type { IWindow } from "./IWindow";
 import type { ISpan } from "./ISpan";
 import { prepareEntered } from "./prepareEntered";
 
-/*
+/**
  * The spans of the figures, in their listed order.
  */
 export function spansOf(windows: readonly IWindow[]): ISpan[] {

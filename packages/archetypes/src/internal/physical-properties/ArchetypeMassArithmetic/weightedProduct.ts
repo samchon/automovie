@@ -8,7 +8,7 @@ import type { IDyadic } from "./IDyadic";
 import { multiply } from "./multiply";
 import { quotient } from "./quotient";
 
-/*
+/**
  * Factor one allocated mass into every signed geometric contribution.
  * Parameter mass: Finite nonnegative total mass.
  * Parameter weight: Finite nonnegative relative weight of this solid.

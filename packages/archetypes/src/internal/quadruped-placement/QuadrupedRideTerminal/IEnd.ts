@@ -5,7 +5,7 @@ import * as QuadrupedLimb from "../../quadruped-anatomy/QuadrupedLimb";
  * exact oriented chain solver and the height of its endpoint above the terminal
  * primitive's lowest surface, for any terminal orientation and support plane.
  */
-/*
+/**
  * One admitted terminal primitive and its exact fixed-orientation sole
  * offset.
  */

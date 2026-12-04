@@ -6,7 +6,7 @@ import type { IProps } from "./IProps";
 import type { IMeasures } from "./IMeasures";
 import type { IConstruction } from "./IConstruction";
 
-/*
+/**
  * Map one declared coarse shape into the quadruped's shared rigid-bar format.
  *
  * Shape dimensions are metres at their stated reference withers height. The

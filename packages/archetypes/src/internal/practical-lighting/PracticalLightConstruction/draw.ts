@@ -7,7 +7,7 @@ import type { IDrawn } from "./IDrawn";
 import type { Builder } from "./Builder";
 import { NAMES } from "./NAMES";
 
-/*
+/**
  * Open the saved draw stream for the light's particular body and mounting form.
  */
 export function draw<Id extends AutoMovieArchetypeLight.Affordance>(

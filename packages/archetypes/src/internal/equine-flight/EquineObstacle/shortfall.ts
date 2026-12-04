@@ -11,7 +11,7 @@ import { prepare } from "../../quadruped-footing/QuadrupedRestFloor";
 import type { IObstacle } from "./IObstacle";
 import type { ISample } from "./ISample";
 
-/*
+/**
  * The extra flight seconds that would lift every displayed part over every
  * obstacle by the clearance, measured on the flown ride.
  * Parameter plan: The trajectory plan.

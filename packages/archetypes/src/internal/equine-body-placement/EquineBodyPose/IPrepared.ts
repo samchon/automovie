@@ -6,7 +6,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import type { Limb } from "./Limb";
 import type { IGoal } from "./IGoal";
 
-/*
+/**
  * One equid's rest data and its solver.
  */
 export interface IPrepared<Id extends string, D extends string> {

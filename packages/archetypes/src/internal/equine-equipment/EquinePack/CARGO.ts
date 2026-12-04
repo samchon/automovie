@@ -23,7 +23,7 @@ import type { ICargo } from "./ICargo";
  * croup a hand's breadth above the tail's root (par. 13c(1)), the packer's hand
  * being ANSUR II's (`BANDS`).
  */
-/*
+/**
  * The Phillips cargo pack saddle, FM 25-7 par. 8a, p. 20: "Pads are 23 by 25
  * inches", taken as 23 along the back and 25 across it, a provisional
  * assignment since the manual does not say which is which; it "weighs 72

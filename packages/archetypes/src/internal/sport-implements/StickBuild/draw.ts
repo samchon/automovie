@@ -7,7 +7,7 @@ import type { IDrawResult } from "./IDrawResult";
 import { UNITS } from "./UNITS";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * Draw a stick profile in its original seed domain and prepare its builder.
  */
 export function draw<Id extends AutoMovieArchetypeStick.Affordance>(

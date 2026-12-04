@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMo
 
 import type { Clear } from "./Clear";
 
-/*
+/**
  * The foothold mover for a footing scene.
  * Parameter scene: The authored footing, absent for level ground.
  * Returns: The mover; the identity without footing.

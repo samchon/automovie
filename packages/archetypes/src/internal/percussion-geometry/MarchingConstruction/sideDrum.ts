@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 
-/*
+/**
  * A side drum standing on its bottom head: the shell as one cylinder of the
  * drawn diameter and depth.
  *

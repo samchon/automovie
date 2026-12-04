@@ -6,7 +6,7 @@ import type { Builder } from "./Builder";
 import type { Drawn } from "./Drawn";
 import { ESTIMATES } from "./ESTIMATES";
 
-/*
+/**
  * Lay a sling: its two cords from the hand down to the pouch, the finger loop
  * and the release knot at the top.
  * Parameter builder: The tool under construction.

@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 
+/** Resolve a road-wheel steering angle at the wheel's lateral offset. */
 export function ackermann(
   centre: number,
   wheelbase: number,

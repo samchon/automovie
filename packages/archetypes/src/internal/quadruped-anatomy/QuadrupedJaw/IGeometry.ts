@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * The jaw's neutral geometry in the model's space.
  */
 export interface IGeometry {

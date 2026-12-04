@@ -2,7 +2,7 @@ import type { IAutoMoviePropBox } from "@automovie/interface";
 
 import type { IRect } from "./IRect";
 
-/*
+/**
  * The XZ rectangle of a model-local box.
  */
 export function plan(bounds: IAutoMoviePropBox): IRect {

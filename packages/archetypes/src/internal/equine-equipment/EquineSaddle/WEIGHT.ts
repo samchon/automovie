@@ -1,4 +1,4 @@
-/*
+/**
  * The riding saddle's mass, kilograms: the Wintec 500 All Purpose's
  * "Approximate weight: 5.4 kg/11.9 lb", stirrup straps and girth not
  * included, at its maker's page

@@ -8,7 +8,7 @@ import type { IStance } from "./IStance";
 import { onward } from "./onward";
 import type { ICross } from "./ICross";
 
-/*
+/**
  * Read a stance from the admitted trajectory and its gait clock.
  */
 export function stances(

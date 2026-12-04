@@ -1,4 +1,4 @@
-/*
+/**
  * The leg of a right triangle; zero when the side reaches the hypotenuse,
  * which callers bound beforehand.
  */

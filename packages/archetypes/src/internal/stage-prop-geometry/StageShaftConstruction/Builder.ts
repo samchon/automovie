@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeStageWeaponProp } from "../../../props/AutoMovie
 /*
  * The base dimensions offered to the owning silhouette builder.
  */
-/*
+/**
  * Builder for named digital stage silhouette contacts.
  */
 export type Builder = AutoMovieArchetypeBuilder<

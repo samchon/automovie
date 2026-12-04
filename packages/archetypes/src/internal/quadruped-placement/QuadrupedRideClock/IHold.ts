@@ -1,4 +1,4 @@
-/*
+/**
  * An explicit interval in which the hoof clock stands still, or runs slower
  * or faster, while the trajectory keeps moving: a jump's flight, or an approach
  * whose strides lengthen or shorten to meet its takeoff.

@@ -1,4 +1,4 @@
-/*
+/**
  * WBSC Fast Pitch Rules, completed 12-inch ball.
  */
 export const WBSC: string =

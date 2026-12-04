@@ -1,4 +1,4 @@
-/*
+/**
  * The affordance ids:
  *
  * - `shaft`: the shaft, a bar both hands hold at sites along it.

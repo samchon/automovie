@@ -2,7 +2,7 @@ import type { Affordance } from "../createScenicContainer";
 
 import type { Builder } from "./Builder";
 
-/*
+/**
  * Shape writers consume their contact IDs without exposing a fluent builder
  * result.
  */

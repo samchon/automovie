@@ -13,7 +13,7 @@ import type { IEstimates } from "./IEstimates";
  * stand under the carriage's cheeks; a mortar's tube is fixed on its bed at 45
  * degrees.
  */
-/*
+/**
  * The sizes no source read gives, each an estimate:
  *
  * - `tube`: a tube's outside radius over its bore's, a ratio.

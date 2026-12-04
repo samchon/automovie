@@ -7,7 +7,7 @@ import type { Dimensions } from "../EquineTack";
 
 import { HELD } from "./HELD";
 
-/*
+/**
  * Lay one rein from the corner of the mouth back to where the hand holds it
  * above the withers, with its `leftRein` or `rightRein` contact. Every
  * bridled tack lays the same reins.

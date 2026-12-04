@@ -1,4 +1,4 @@
-/*
+/**
  * The free dimensions, metres unless stated:
  *
  * - `length`: overall, along `+Y`.

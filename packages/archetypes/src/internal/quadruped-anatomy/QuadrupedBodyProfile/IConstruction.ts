@@ -1,4 +1,4 @@
-/*
+/**
  * Authored rigid-bar geometry, not anatomical joint ranges or measured static
  * poses.
  */

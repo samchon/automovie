@@ -1,4 +1,4 @@
-/*
+/**
  * WPA equipment specifications for standard pool balls.
  */
 export const WPA: string =

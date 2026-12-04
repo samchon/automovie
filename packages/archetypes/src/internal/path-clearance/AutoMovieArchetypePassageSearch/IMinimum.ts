@@ -1,4 +1,4 @@
-/*
+/**
  * A located minimum of a pair's clearance.
  */
 export interface IMinimum {

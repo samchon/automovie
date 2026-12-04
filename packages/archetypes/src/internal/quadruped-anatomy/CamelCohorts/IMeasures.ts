@@ -1,4 +1,4 @@
-/*
+/**
  * One complete body-reference vector in metres, without an unknown mass.
  */
 export interface IMeasures {

@@ -9,7 +9,7 @@ import { draw } from "./draw";
 import { metal } from "./metal";
 import { tip } from "./tip";
 
-/*
+/**
  * Build an offset cane with a floor tip and a handle across its shaft.
  */
 export function cane(

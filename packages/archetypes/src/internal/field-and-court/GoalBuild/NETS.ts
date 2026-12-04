@@ -1,7 +1,7 @@
 import "@automovie/engine";
 import type { AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGoal";
 
-/*
+/**
  * The fixed FIVB top heights for the men's and women's volleyball nets.
  */
 export const NETS: typeof AutoMovieArchetypeGoal.NETS = {

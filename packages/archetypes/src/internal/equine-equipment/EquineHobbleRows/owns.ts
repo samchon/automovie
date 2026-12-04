@@ -9,7 +9,7 @@ import type { Row } from "../EquineHobbleCue";
  * up the same length, so the fores keep the separation they started with and
  * the strap is never drawn tighter.
  */
-/*
+/**
  * Whether a stance cue is a hobbled hop.
  * Parameter cue: The cue.
  * Returns: Whether it is.

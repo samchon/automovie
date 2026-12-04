@@ -5,7 +5,7 @@ import type { BowlContact } from "./BowlContact";
 import { draw } from "./draw";
 import { dishGrip } from "./dishGrip";
 
-/*
+/**
  * Build a bowl held from beneath with two hands.
  */
 export function bowl(

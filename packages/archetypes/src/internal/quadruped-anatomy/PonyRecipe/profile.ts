@@ -6,7 +6,7 @@ import * as EquineSegments from "../../equine-body-placement/EquineSegments";
 import { ARCHETYPE } from "./ARCHETYPE";
 import { BANDS } from "./BANDS";
 
-/*
+/**
  * A pony breed's profile: its name, bands, read figures and body, the horse's
  * with its own bone fractions.
  *

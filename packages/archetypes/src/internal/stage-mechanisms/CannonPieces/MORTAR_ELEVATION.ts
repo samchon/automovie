@@ -1,4 +1,4 @@
-/*
+/**
  * A mortar's fixed elevation, degrees: mortars are fired "under the constant
  * angle of 45°, and the charge is varied according to the range required"
  * (Roberts, The Hand-Book of Artillery, 1861, p. 66,

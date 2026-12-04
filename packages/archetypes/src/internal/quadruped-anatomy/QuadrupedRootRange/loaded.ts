@@ -1,6 +1,6 @@
 import type { IConstraint } from "./IConstraint";
 
-/*
+/**
  * The share of a stance's load a hoof bears, clamped to 0 to 1; one when the
  * constraint states none.
  */

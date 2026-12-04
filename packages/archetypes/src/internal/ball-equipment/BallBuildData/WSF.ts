@@ -1,4 +1,4 @@
-/*
+/**
  * World Squash singles rules, double yellow dot ball.
  */
 export const WSF: string =

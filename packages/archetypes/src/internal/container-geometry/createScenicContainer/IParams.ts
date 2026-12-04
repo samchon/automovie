@@ -1,7 +1,7 @@
 import type { Dimension } from "./Dimension";
 import type { Kind } from "./Kind";
 
-/*
+/**
  * A selected silhouette and optional fixed members of its dimension bands.
  */
 export interface IParams extends Partial<Record<Dimension, number>> {

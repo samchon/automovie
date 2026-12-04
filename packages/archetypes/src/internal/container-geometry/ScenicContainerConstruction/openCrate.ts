@@ -6,7 +6,7 @@ import { draw } from "./draw";
 import type { ShapeWriter } from "./ShapeWriter";
 import { surface } from "./surface";
 
-/*
+/**
  * Build an open molded crate with a stacking footprint inside the rim.
  */
 export function openCrate(

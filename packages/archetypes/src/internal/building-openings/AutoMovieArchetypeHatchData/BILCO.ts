@@ -1,4 +1,4 @@
-/*
+/**
  * The roof hatch read.
  */
 export const BILCO: string =

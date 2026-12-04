@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchetypeTrajectory";
 
-/*
+/**
  * The trajectory state at a second, continued past its end at its final velocity:
  * a horse at speed at the last mark runs on, so a footfall after the end
  * lands where the run carries it; a trajectory ending at a halt stays where it

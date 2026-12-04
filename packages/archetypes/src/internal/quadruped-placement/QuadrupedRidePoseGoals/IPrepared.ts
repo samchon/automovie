@@ -5,7 +5,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import type { IGoal } from "./IGoal";
 
-/*
+/**
  * One prepared model, reused by independent time samples.
  */
 export interface IPrepared<Id extends string, Dimension extends string> {
