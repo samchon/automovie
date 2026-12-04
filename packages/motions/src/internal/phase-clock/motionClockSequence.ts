@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionClockPhase,
 } from "@automovie/interface";
 
-import { motionClock } from "../../internal/phase-clock/motionClock";
+import { motionClock } from "./motionClock";
 
 /*
  * A clock from phases laid end to end: each phase's name is the instant that

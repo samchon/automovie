@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionMannerSpanFactor } from "./prepareMotionMannerSpanFactor";
-import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { motionClockStretch } from "./motionClockStretch";
 
 /*

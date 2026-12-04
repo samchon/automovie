@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionEvent,
 } from "@automovie/interface";
 
-import { MOTION_CLOCK_END } from "../../compose/internal/MOTION_CLOCK_END";
-import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
+import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { prepareMotionIntervalLinear } from "../../compose/internal/prepareMotionIntervalLinear";
 
 /*

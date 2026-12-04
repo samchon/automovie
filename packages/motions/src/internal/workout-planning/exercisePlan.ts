@@ -17,8 +17,8 @@ import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/eng
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
-import { motionClockRepeat } from "../../compose/internal/motionClockRepeat";
+import { motionClockSequence } from "../phase-clock/motionClockSequence";
+import { motionClockRepeat } from "../phase-clock/motionClockRepeat";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

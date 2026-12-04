@@ -17,10 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
-import { MOTION_CLOCK_END } from "../compose/internal/MOTION_CLOCK_END";
-import { MOTION_CLOCK_START } from "../compose/internal/MOTION_CLOCK_START";
+import { MOTION_CLOCK_END } from "../internal/phase-clock/MOTION_CLOCK_END";
+import { MOTION_CLOCK_START } from "../internal/phase-clock/MOTION_CLOCK_START";
 import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
-import { motionClockSequence } from "../compose/internal/motionClockSequence";
+import { motionClockSequence } from "../internal/phase-clock/motionClockSequence";
 import { motionManner } from "../compose/internal/motionManner";
 import { motionMannerTime } from "../internal/phase-clock/motionMannerTime";
 import {

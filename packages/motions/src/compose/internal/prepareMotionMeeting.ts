@@ -13,8 +13,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
-import type { IAgreeMotionJointTimingRole } from "./IAgreeMotionJointTimingRole";
-import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+import type { IAgreeMotionJointTimingRole } from "../../internal/authored-motion-timing/IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../../internal/authored-motion-timing/agreeMotionJointTiming";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 
 /*

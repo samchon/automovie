@@ -31,7 +31,7 @@ import { WorkoutSupport } from "../../exercise/workout/WorkoutSupport";
 import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
 import { workoutSpans } from "../../exercise/workout/workoutSpans";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionClockSequence } from "../phase-clock/motionClockSequence";
 import { WorkoutFeet } from "../../exercise/workout/WorkoutFeet";
 import { WorkoutPlace } from "../../exercise/workout/WorkoutPlace";
 import { prepareWorkoutBlends } from "./prepareWorkoutBlends";

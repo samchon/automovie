@@ -33,7 +33,7 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionClockSequence } from "../../internal/phase-clock/motionClockSequence";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
 import { prepareHumanArmTargetFromWrist } from "../../compose/internal/prepareHumanArmTargetFromWrist";

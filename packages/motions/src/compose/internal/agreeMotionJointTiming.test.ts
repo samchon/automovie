@@ -6,8 +6,8 @@ import { test } from "node:test";
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import type {
   IAgreeMotionJointTimingRole,
-} from "./IAgreeMotionJointTimingRole";
-import { agreeMotionJointTiming } from "./agreeMotionJointTiming";
+} from "../../internal/authored-motion-timing/IAgreeMotionJointTimingRole";
+import { agreeMotionJointTiming } from "../../internal/authored-motion-timing/agreeMotionJointTiming";
 
 test(
   "agrees shared phase endings and refuses inconsistent or invalid role timing",

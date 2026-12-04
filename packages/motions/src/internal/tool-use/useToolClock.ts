@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionClockSequence } from "../phase-clock/motionClockSequence";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";

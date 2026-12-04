@@ -28,7 +28,7 @@ import type {
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HUMAN_TIMING_PAUSES } from "../../compose/internal/HUMAN_TIMING_PAUSES";
-import { MOTION_CLOCK_START } from "../../compose/internal/MOTION_CLOCK_START";
+import { MOTION_CLOCK_START } from "../../internal/phase-clock/MOTION_CLOCK_START";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseVisit } from "../../compose/internal/humanArmPhraseVisit";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";

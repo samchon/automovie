@@ -27,7 +27,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IKneelPhase } from "./IKneelPhase";
 import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
-import { motionClockSequence } from "../../../compose/internal/motionClockSequence";
+import { motionClockSequence } from "../../phase-clock/motionClockSequence";
 import { HumanPhysics } from "../../../law/internal/HumanPhysics";
 import { motionClock } from "../../phase-clock/motionClock";
 import { prepareKneelClock } from "./prepareKneelClock";
