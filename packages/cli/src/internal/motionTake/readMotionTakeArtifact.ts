@@ -1,8 +1,8 @@
 import { AutoMovieEngineMotionTake } from "@automovie/engine";
 import type { IAutoMovieMotionTake } from "@automovie/interface";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
+import { hashBytes } from "../file/hashBytes";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 
 /**
@@ -27,6 +27,6 @@ export async function readMotionTakeArtifact(
   }
   return {
     take: AutoMovieEngineMotionTake.admitMotionTake(raw),
-    sha256: createHash("sha256").update(bytes).digest("hex"),
+    sha256: hashBytes(bytes),
   };
 }

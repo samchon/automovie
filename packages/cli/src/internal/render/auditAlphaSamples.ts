@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 
 import type { IAutoMovieDeliveryProfileFinding } from "../delivery/IAutoMovieDeliveryProfileFinding";
@@ -9,6 +8,7 @@ import { readMp4Field } from "../delivery/mp4/readMp4Field";
 import { readMp4File } from "../delivery/mp4/readMp4File";
 import { readMp4OnlyChild } from "../delivery/mp4/readMp4OnlyChild";
 import { readMp4TrackHandler } from "../delivery/mp4/readMp4TrackHandler";
+import { hashBytes } from "../file/hashBytes";
 
 /*
  * Check that a transparent render's `.mov` holds the drawn frame files
@@ -89,8 +89,8 @@ export async function auditAlphaSamples(
         sample.size,
         sample.offset,
       );
-      const observed: string = sha256(bytes.subarray(0, bytesRead));
-      const expected: string = sha256(await fs.readFile(props.frames[index]!));
+      const observed: string = hashBytes(bytes.subarray(0, bytesRead));
+      const expected: string = hashBytes(await fs.readFile(props.frames[index]!));
       if (observed !== expected) {
         findings.push({
           media: "video",
@@ -188,12 +188,6 @@ function sampleTable(movie: Buffer, track: IMp4Box): ISampleTableResultItem[] {
   return samples;
 }
 
-/*
- * SHA-256 of bytes as 64 lowercase hexadecimal digits.
- */
-function sha256(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
 
 interface IAuditAlphaSamplesProps {
   /*

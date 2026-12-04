@@ -5,10 +5,10 @@ import type {
   IAutoMovieDrawnPass,
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
+import { hashBytes } from "../file/hashBytes";
 import { readErrorCode } from "../file/readErrorCode";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { releaseRenderOutput } from "./releaseRenderOutput";
@@ -31,7 +31,7 @@ export async function openRenderCheckpoint(
   if (input.directory.trim() === "")
     throw new Error("Render checkpoint directory is blank");
   const directory: string = path.resolve(props.root, input.directory);
-  const signature: string = digest(
+  const signature: string = hashBytes(
     Buffer.from(
       JSON.stringify([
         input.identity,
@@ -90,7 +90,7 @@ export async function openRenderCheckpoint(
     if (stored === undefined)
       await atomicFile(staging, manifestFile, pack(manifest));
     const { subject, backend } = manifest;
-    const frameIdentity: string = digest(Buffer.from(JSON.stringify(manifest)));
+    const frameIdentity: string = hashBytes(Buffer.from(JSON.stringify(manifest)));
     if (
       !Number.isSafeInteger(subject.width) ||
       subject.width <= 0 ||
@@ -250,12 +250,12 @@ function pack(metadata: object, pixels: readonly Uint8Array[] = []): Buffer {
   const length: Buffer = Buffer.alloc(4);
   length.writeUInt32BE(json.length);
   const payload: Buffer = Buffer.concat([length, json, ...pixels]);
-  return Buffer.concat([Buffer.from(digest(payload)), payload]);
+  return Buffer.concat([Buffer.from(hashBytes(payload)), payload]);
 }
 
 function unpack<T>(file: Buffer, target: string): IUnpackResult<T> {
   const payload: Buffer = file.subarray(64);
-  if (payload.length < 4 || digest(payload) !== file.subarray(0, 64).toString())
+  if (payload.length < 4 || hashBytes(payload) !== file.subarray(0, 64).toString())
     throw new Error(`Render checkpoint digest mismatch in ${target}`);
   const end: number = 4 + payload.readUInt32BE(0);
   if (end > payload.length)
@@ -298,9 +298,6 @@ function decodeFrame(
   }));
 }
 
-function digest(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
 
 async function readStored(target: string): Promise<Buffer | undefined> {
   try {
