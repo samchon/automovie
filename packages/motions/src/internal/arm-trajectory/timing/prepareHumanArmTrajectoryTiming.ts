@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
-import { HUMAN_ARM_COORDINATE_RATES } from "../../../posture/internal/HUMAN_ARM_COORDINATE_RATES";
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type {

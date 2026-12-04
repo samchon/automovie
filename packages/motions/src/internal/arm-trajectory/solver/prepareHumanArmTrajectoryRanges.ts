@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface
 import { HUMAN_ARM_CHART_SCALE } from "../kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_TRAJECTORY_RANGE } from "./HUMAN_ARM_TRAJECTORY_RANGE";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
+import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 
 /*

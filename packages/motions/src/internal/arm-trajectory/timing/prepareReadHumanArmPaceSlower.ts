@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
 import { prepareReadHumanArmTravelStep } from "../../../posture/internal/prepareReadHumanArmTravelStep";

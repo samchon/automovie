@@ -14,14 +14,14 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanArmSurfaceLiftReading } from "../../internal/arm-contact/surface/IHumanArmSurfaceLiftReading";
-import { humanArmSwingRadius } from "./humanArmSwingRadius";
-import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
+import { humanArmSwingRadius } from "../../internal/arm-trajectory/kinematics/humanArmSwingRadius";
+import type { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
 
 /*
  * The objective and the constraints of an arms' trajectory
  * (`HumanArmTrajectory`), evaluated at an iterate; its context is built by
  * `HumanArmTrajectoryContext` and its convex model by
- * `HumanArmTrajectoryConvex`, both on the `HUMAN_ARM_TRAJECTORY_*` terms.
+ * `prepareHumanArmTrajectoryConvexification`, both on the `HUMAN_ARM_TRAJECTORY_*` terms.
  *
  * Objective: each arm's squared coordinate accelerations; its elbow's and
  * wrist's squared Cartesian steps, CHOMP's arc length (Zucker et al. 2013, IJRR
@@ -250,7 +250,7 @@ export namespace HumanArmTrajectoryModel {
      * fixed path (Hollerbach and Flash 1982, Biol Cybern 44:67); on a span
      * fixed from outside, which cannot stretch, no less than `ENVELOPE`, a
      * daily reach's fastest hand. Set by the laid trajectory
-     * (`HumanArmTrajectoryLaid`), kept by its refinements; a problem no trajectory
+     * (`prepareAdmittedHumanArmTrajectory`), kept by its refinements; a problem no trajectory
      * is laid for has no law's pace to read and none bounds it.
      */
     speed: (t: number) => number;

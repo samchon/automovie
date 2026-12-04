@@ -6,11 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
-import { planHumanArmTrajectory } from "./planHumanArmTrajectory";
+import { planHumanArmTrajectory } from "../../internal/arm-trajectory/solver/planHumanArmTrajectory";
 
 /*
  * A performer's arms over one action as one trajectory optimisation, in
@@ -192,7 +194,7 @@ export namespace HumanArmTrajectory {
   export function solve(
     read: (times: readonly number[]) => IProblem,
     times: readonly number[],
-    trajectory?: HumanArmTrajectoryLaid.IAdmitted,
+    trajectory?: IAdmittedHumanArmTrajectory,
     warm?: IAutoMovieMotionHumanArmTrajectory.IState,
     stretches: boolean = false,
     told: IMirrorTold = { flip: false },

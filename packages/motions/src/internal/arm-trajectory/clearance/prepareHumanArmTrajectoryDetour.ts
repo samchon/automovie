@@ -19,7 +19,7 @@ import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
- * (`HumanArmTrajectoryLaid`): where the trajectory's reading finds an arm's probe
+ * (`prepareAdmittedHumanArmTrajectory`): where the trajectory's reading finds an arm's probe
  * inside a shape past what the admission allows, or a corner of the body inside
  * an arm's collider, the least change of that arm's coordinates that brings
  * every pair of that waypoint to its bound, by the pairs' own linearisation

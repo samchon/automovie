@@ -1,7 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 
-import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
+import { HUMAN_ARM_COORDINATE_RATES } from "../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmConnect } from "./HumanArmConnect";

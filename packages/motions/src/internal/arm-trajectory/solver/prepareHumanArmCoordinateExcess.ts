@@ -1,6 +1,6 @@
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
-import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
+import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 
 /*
  * The coordinate terms of the reading, in its order: each free coordinate's

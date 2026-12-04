@@ -6,7 +6,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import type { IAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import { prepareAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import { captureRefusal } from "../captureRefusal";
 import { nclose } from "../nclose";
 import { syntheticArmPath } from "./syntheticArmPath";
@@ -32,8 +33,8 @@ export function syntheticArmDuration(
     times: clock,
     arms: [{ ...arm, sites: [undefined, from, to] }],
   });
-  const lay = (clock: readonly number[]): HumanArmTrajectoryLaid.IAdmitted =>
-    HumanArmTrajectoryLaid.admitted(
+  const lay = (clock: readonly number[]): IAdmittedHumanArmTrajectory =>
+    prepareAdmittedHumanArmTrajectory(
       problem(clock),
       [[undefined, rest, end]],
       1,

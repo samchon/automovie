@@ -10,12 +10,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmContactConfigurations } from "../../arm-contact/HumanArmContactConfigurations";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../../posture/internal/HumanArmTrajectoryLaid";
+import type { IAdmittedHumanArmTrajectory } from "./IAdmittedHumanArmTrajectory";
+import { readmitHumanArmTrajectory } from "./readmitHumanArmTrajectory";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import { prepareDecodeHumanArm } from "../../../posture/internal/prepareDecodeHumanArm";
@@ -43,9 +44,9 @@ import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTra
  */
 export function HumanArmTrajectoryContactContinuation(
   held: readonly number[],
-  trajectory: HumanArmTrajectoryLaid.IAdmitted,
+  trajectory: IAdmittedHumanArmTrajectory,
   tempo?: number,
-): HumanArmTrajectoryLaid.IAdmitted {
+): IAdmittedHumanArmTrajectory {
   const evaluated: HumanArmTrajectoryModel.IEvaluation | undefined = trajectory.read.evaluation;
   if (trajectory.admitted || evaluated === undefined) return trajectory;
   // Bound after narrowing: the hoisted helpers below read it.
@@ -136,7 +137,7 @@ export function HumanArmTrajectoryContactContinuation(
     for (let a: number = 0; a < x.length; ++a) {
       // An end the earlier reading admits keeps its own pose first: the
       // transport beyond it is the one the action's pace was measured on
-      // (`HumanArmTrajectoryLaid.readmit` keeps that pace). Another member
+      // (`readmitHumanArmTrajectory` keeps that pace). Another member
       // of its component lays another transport over the same seconds, and
       // one longer than the original moves faster than that pace, which the
       // readmission refuses (Hollerbach and Flash 1982: a longer path at
@@ -377,8 +378,8 @@ export function HumanArmTrajectoryContactContinuation(
       ? undefined
       : follow(joined.x, last, held[held.length - 1]!, joined.join);
   if (traced === undefined) return trajectory;
-  const candidate: HumanArmTrajectoryLaid.IAdmitted =
-    HumanArmTrajectoryLaid.readmit(
+  const candidate: IAdmittedHumanArmTrajectory =
+    readmitHumanArmTrajectory(
       trajectory,
       traced.x.map((arm: number[][], a: number) => {
         const decode: ReturnType<typeof prepareDecodeHumanArm> =

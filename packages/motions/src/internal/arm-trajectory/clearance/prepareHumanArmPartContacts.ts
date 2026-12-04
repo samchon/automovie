@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
 } from "@automovie/interface";
 
-import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
-import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearance/IHumanArmPartContact";
-import type { IHumanArmPartOwner as IArmPart } from "../../internal/arm-trajectory/clearance/IHumanArmPartOwner";
-import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
+import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
+import type { IHumanArmPartContact } from "./IHumanArmPartContact";
+import type { IHumanArmPartOwner as IArmPart } from "./IHumanArmPartOwner";
+import { prepareHumanPartContacts } from "../../../posture/internal/prepareHumanPartContacts";
 
 /** Bind the arm's own-body solid constraints to the body's fixed geometry. */
 export function prepareHumanArmPartContacts(

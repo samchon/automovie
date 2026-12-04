@@ -9,7 +9,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import type { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
 import { prepareCertifyHumanArmTracks } from "../../posture/internal/prepareCertifyHumanArmTracks";
@@ -56,7 +58,7 @@ export function motionHumanArmPlannedSolve(
     planned,
   }: IHumanArmPlannedSolveScope = scope;
   let solved: IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined;
-  let admitted: HumanArmTrajectoryLaid.IAdmitted | undefined =
+  let admitted: IAdmittedHumanArmTrajectory | undefined =
     laid?.admitted === true ? laid : undefined;
   if (admitted === undefined) {
     // An earlier plan's solution of these arms, carried onto this span,
@@ -238,7 +240,7 @@ export function motionHumanArmPlannedSolve(
    * completed inputs only.
    */
   function independent(
-    trajectory: HumanArmTrajectoryLaid.IAdmitted,
+    trajectory: IAdmittedHumanArmTrajectory,
   ): IAutoMovieMotionHumanArmTrajectory.Trajectory[] | undefined {
     const outside: symbol = Symbol();
     const completed = new Set(

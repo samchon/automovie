@@ -4,82 +4,84 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmOptimiser } from "./HumanArmOptimiser";
-import { HumanArmSeed } from "./HumanArmSeed";
-import { HumanArmTrajectory } from "./HumanArmTrajectory";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
+import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
+import { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import {
   prepareBoundedHumanArmKnotRates,
-} from "../../internal/arm-trajectory/timing/prepareBoundedHumanArmKnotRates";
+} from "../timing/prepareBoundedHumanArmKnotRates";
 import type {
   IHumanArmTrajectoryKnotRates,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
-import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPaced } from "../../internal/arm-trajectory/timing/HumanArmTrajectoryPaced";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+} from "../timing/IHumanArmTrajectoryKnotRates";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "./IAdmittedHumanArmTrajectory";
+import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
+import { HumanArmTrajectoryPaced } from "../timing/HumanArmTrajectoryPaced";
+import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
   IHumanArmTrajectoryTransports,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryTransports";
+} from "../timing/IHumanArmTrajectoryTransports";
 import {
   prepareHumanArmTrajectoryTransports,
-} from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryTransports";
+} from "../timing/prepareHumanArmTrajectoryTransports";
 import {
   prepareSnapHumanArmTrajectory,
-} from "../../internal/arm-trajectory/timing/prepareSnapHumanArmTrajectory";
+} from "../timing/prepareSnapHumanArmTrajectory";
 import type {
   IReadHumanArmTrajectoryStretch,
-} from "../../internal/arm-trajectory/timing/IReadHumanArmTrajectoryStretch";
+} from "../timing/IReadHumanArmTrajectoryStretch";
 import type {
   IHumanArmTrajectoryStretchContext,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchContext";
+} from "../timing/IHumanArmTrajectoryStretchContext";
 import type {
   IHumanArmTrajectoryStretchGrid,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchGrid";
+} from "../timing/IHumanArmTrajectoryStretchGrid";
 import type {
   IHumanArmTrajectoryStretchKnots,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchKnots";
+} from "../timing/IHumanArmTrajectoryStretchKnots";
 import {
   prepareKnottedHumanArmTrajectoryContext,
-} from "../../internal/arm-trajectory/timing/prepareKnottedHumanArmTrajectoryContext";
+} from "../timing/prepareKnottedHumanArmTrajectoryContext";
 import type {
   IHumanArmTrajectoryStretchSolution,
-} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchSolution";
+} from "../timing/IHumanArmTrajectoryStretchSolution";
 import {
   placeHumanArmTrajectoryKnots,
-} from "../../internal/arm-trajectory/timing/placeHumanArmTrajectoryKnots";
+} from "../timing/placeHumanArmTrajectoryKnots";
 import {
   isHumanArmTrajectoryStretchAdmitted,
-} from "../../internal/arm-trajectory/timing/isHumanArmTrajectoryStretchAdmitted";
+} from "../timing/isHumanArmTrajectoryStretchAdmitted";
 import {
   readHumanArmTrajectoryStretchPlayback,
-} from "../../internal/arm-trajectory/timing/readHumanArmTrajectoryStretchPlayback";
+} from "../timing/readHumanArmTrajectoryStretchPlayback";
 import {
   optimiseHumanArmTrajectoryStretch,
-} from "../../internal/arm-trajectory/timing/optimiseHumanArmTrajectoryStretch";
+} from "../timing/optimiseHumanArmTrajectoryStretch";
 import {
   readHumanArmTrajectoryStretchRefusal,
-} from "../../internal/arm-trajectory/timing/readHumanArmTrajectoryStretchRefusal";
-import type { IHumanArmTrajectoryReading } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryReading";
-import { closeHumanArmPaceDuration } from "../../internal/arm-trajectory/timing/closeHumanArmPaceDuration";
-import { isHumanArmMirrorLeftFirst } from "../../internal/arm-trajectory/solver/isHumanArmMirrorLeftFirst";
-import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
-import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
+} from "../timing/readHumanArmTrajectoryStretchRefusal";
+import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
+import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
+import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
 import {
   prepareHumanArmTrajectoryContactCircle,
-} from "./prepareHumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
-import { prepareNameArmTrajectoryPair } from "../../internal/arm-trajectory/solver/prepareNameArmTrajectoryPair";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareReadHumanArmTrajectoryAdmission } from "../../internal/arm-trajectory/solver/prepareReadHumanArmTrajectoryAdmission";
-import { prepareTraceHumanArmWaypoints } from "../../internal/arm-trajectory/solver/prepareTraceHumanArmWaypoints";
-import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { windowHumanArmTrajectoryContext } from "../../internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";
+} from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
+import { prepareHumanArmTrajectoryContext } from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
+import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
+import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
+import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
+import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
+import { readHumanArmFrameGrid } from "../../../posture/internal/readHumanArmFrameGrid";
+import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -102,7 +104,7 @@ import { windowHumanArmTrajectoryContext } from "../../internal/arm-trajectory/k
 export function planHumanArmTrajectory(
   read: (times: readonly number[]) => HumanArmTrajectory.IProblem,
   times: readonly number[],
-  trajectory: HumanArmTrajectoryLaid.IAdmitted | undefined,
+  trajectory: IAdmittedHumanArmTrajectory | undefined,
   warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean,
   told: HumanArmTrajectory.IMirrorTold,
@@ -230,9 +232,9 @@ export function planHumanArmTrajectory(
   const prescribed = preparePrescribed(fine);
   const entered = prepareEntered(fine);
   function tracked(
-    laid: HumanArmTrajectoryLaid.IAdmitted,
+    laid: IAdmittedHumanArmTrajectory,
     verdict: HumanArmTrajectoryModel.IEvaluation,
-  ): HumanArmTrajectoryLaid.IAdmitted {
+  ): IAdmittedHumanArmTrajectory {
     if (fine.still) return laid;
     const x: number[][][] = laid.read.x.map((arm: number[][]): number[][] => [
       ...arm,
@@ -295,7 +297,7 @@ export function planHumanArmTrajectory(
 
   // A hold whose hand pose its law prescribes is tracked frame by frame
   // before anything is optimised (`tracked`): it needs no solve.
-  const laidTrajectory: HumanArmTrajectoryLaid.IAdmitted | undefined = trajectory;
+  const laidTrajectory: IAdmittedHumanArmTrajectory | undefined = trajectory;
   if (trajectory?.read.evaluation !== undefined) {
     trajectory = tracked(trajectory, trajectory.read.evaluation);
     if (trajectory.admitted)
@@ -415,7 +417,7 @@ export function planHumanArmTrajectory(
 function repair(
   fine: HumanArmTrajectoryModel.IContext,
   problem: HumanArmTrajectory.IProblem,
-  trajectory: HumanArmTrajectoryLaid.IAdmitted,
+  trajectory: IAdmittedHumanArmTrajectory,
   tracked: number[][][] | undefined,
   bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates>,
 ): HumanArmTrajectory.ISolved | undefined {

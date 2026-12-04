@@ -9,7 +9,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
@@ -89,7 +91,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
     "the straight punch crosses the forearm between frame readings",
     armPlannerAuthored.forearmDistance(out, centre(crossing)) < radius,
   );
-  const laid = HumanArmTrajectoryLaid.admitted(
+  const laid = prepareAdmittedHumanArmTrajectory(
     problem(grid),
     [grid.map(punch)],
     1,
@@ -105,7 +107,7 @@ export function test_motions_posture_arm_planner_choku_zuki(): void {
   // there as well as the adjoining probe chords.
   const crossingTimes = [18.25 / 30, crossing, 18.75 / 30];
   const refined = [...grid.slice(0, 19), ...crossingTimes, ...grid.slice(19)];
-  const route = HumanArmTrajectoryLaid.admitted(
+  const route = prepareAdmittedHumanArmTrajectory(
     problem(refined),
     [refined.map(punch)],
     1,

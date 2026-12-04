@@ -11,7 +11,12 @@ import type {
 import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryContactContinuation";
-import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import type { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
@@ -39,7 +44,7 @@ export function prepareHumanArmTrajectoryTrajectory(
   inheritedPace: ((t: number) => number) | undefined,
   fits: readonly ReturnType<typeof prepareFitHumanLimb>[],
   certificateOnly: boolean = false,
-): HumanArmTrajectoryLaid.IAdmitted | undefined {
+): IAdmittedHumanArmTrajectory | undefined {
   const { span, arms } = props;
 
   // Each phrase (the reach, the hold, the return) cut at the span's knots,
@@ -158,8 +163,8 @@ export function prepareHumanArmTrajectoryTrajectory(
       return undefined;
     throw error;
   }
-  const read: HumanArmTrajectoryLaid.IAdmitted =
-    HumanArmTrajectoryLaid.admitted(
+  const read: IAdmittedHumanArmTrajectory =
+    prepareAdmittedHumanArmTrajectory(
       problem,
       arms.map(
         (

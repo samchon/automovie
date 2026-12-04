@@ -22,7 +22,7 @@ import type {
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
-import { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
+import { prepareHumanArmPartContacts } from "../../internal/arm-trajectory/clearance/prepareHumanArmPartContacts";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryWaypoint,
@@ -247,7 +247,7 @@ export function prepareHumanArmTrajectoryContext(
           }
         : {}),
       times: problem.times,
-      // The law's pace the laid trajectory sets (`HumanArmTrajectoryLaid`), kept
+      // The law's pace the laid trajectory sets (`prepareAdmittedHumanArmTrajectory`), kept
       // by a refinement of the same arms; none read yet bounds nothing.
       speed: preceding?.speed ?? ((): number => Infinity),
       // A stretch's trajectory beyond its ends, kept by the contexts of the same

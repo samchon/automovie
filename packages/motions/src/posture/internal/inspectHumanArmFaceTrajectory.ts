@@ -10,7 +10,9 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import type {
   IHumanArmTrajectoryKnotRates,
 } from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
-import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
@@ -183,7 +185,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
 }
 
 interface IFaceTrajectory {
-  trajectory: HumanArmTrajectoryLaid.IAdmitted;
+  trajectory: IAdmittedHumanArmTrajectory;
   rates: IHumanArmTrajectoryKnotRates;
   ready: number;
   recover: number;

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
+import { HUMAN_ARM_TRAJECTORY_SPEED } from "../timing/HUMAN_ARM_TRAJECTORY_SPEED";
 import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
 import { prepareHumanArmDetourWeight } from "../clearance/prepareHumanArmDetourWeight";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
@@ -27,7 +27,7 @@ import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHuma
 
 /*
  * One transport of a laid trajectory between two waypoints already laid
- * (`HumanArmTrajectoryLaid.admitted`), on the blend of its ends and the detours
+ * (`prepareAdmittedHumanArmTrajectory`), on the blend of its ends and the detours
  * laid on it (`prepareHumanArmTrajectoryDetour`): the arcs are read on the base of its
  * first waypoint, the arms' own travel. The pace is the law's own on the
  * transport: `UNIT` times its straight arc (no detour) over its seconds, read

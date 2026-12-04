@@ -9,7 +9,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
+import { prepareAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "../../../../../packages/motions/src/posture/internal/IHumanArmBase";
 import { motionHumanBody } from "../motionHumanBody";
@@ -124,7 +124,7 @@ export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void 
     grid.map((_, i) => (i === spike ? overshot : rest)),
     grid.map(() => rest),
   ];
-  const laid = HumanArmTrajectoryLaid.admitted(whole, held, 1, () => pace);
+  const laid = prepareAdmittedHumanArmTrajectory(whole, held, 1, () => pace);
   const previous = arms[0]!.place(base(grid[spike - 1]!))(
     arms[0]!.encode(rest),
   ).wrist;

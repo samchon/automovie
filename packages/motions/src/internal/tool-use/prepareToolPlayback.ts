@@ -24,7 +24,12 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
 import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
 import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
@@ -290,7 +295,7 @@ function prepareTrajectory(
   const recovering: (t: number) => number = clock.ratio("recover", "end");
   function lay(
     knots: readonly IWaypoint[],
-  ): HumanArmTrajectoryLaid.IAdmitted {
+  ): IAdmittedHumanArmTrajectory {
     const problem: HumanArmTrajectory.IProblem = {
       body,
       times: knots.map(({ time }) => time),
@@ -300,7 +305,7 @@ function prepareTrajectory(
       ),
       ratio: (t) => reaching(t) - recovering(t),
     };
-    const laid = HumanArmTrajectoryLaid.admitted(problem, [
+    const laid = prepareAdmittedHumanArmTrajectory(problem, [
       knots.map(({ pose, site }) =>
         site === undefined ? undefined : anglesOf(pose),
       ),
@@ -326,7 +331,7 @@ function prepareTrajectory(
   // Bound after narrowing: the hoisted `inspect` below reads it.
   const targetSpeed: number = work.speed;
   function inspect(
-    laid: HumanArmTrajectoryLaid.IAdmitted,
+    laid: IAdmittedHumanArmTrajectory,
   ): ReturnType<typeof inspectHumanArmFaceTrajectory> {
     return inspectHumanArmFaceTrajectory({
       trajectory: laid,

@@ -2,7 +2,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
+import { humanArmSwingRadius } from "../kinematics/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 
 /*
