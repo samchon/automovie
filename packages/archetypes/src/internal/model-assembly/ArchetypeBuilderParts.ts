@@ -49,12 +49,12 @@ export class ArchetypeBuilderParts {
   public readonly cells: Map<string, AutoMovieArchetypeConvexCell.ICell> =
     new Map();
 
-  /*
+  /**
    * Parameter archetype: Producer name used only in duplicate-id diagnostics.
    */
   public constructor(private readonly archetype: string) {}
 
-  /*
+  /**
    * Record a primitive, admitted convex cell or visual mesh and its material.
    * Parameter id: Unique part id.
    * Parameter geometry: Local geometry; no bounding representation is substituted.

@@ -44,7 +44,7 @@ export class QuadrupedLeadPlan {
    */
   readonly #frame: IAutoMovieTransform;
 
-  /*
+  /**
    * Admit one neck and retain its independent fixed-size assembly plan.
    */
   public constructor(
@@ -126,7 +126,7 @@ export class QuadrupedLeadPlan {
     );
   }
 
-  /*
+  /**
    * Emit the admitted collar shell, lead and its grasp into a builder.
    */
   public emit<Id extends string, Dimension extends string>(

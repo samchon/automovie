@@ -188,7 +188,7 @@ export class QuadrupedEquipmentSolids {
     }
   }
 
-  /*
+  /**
    * Preserve a physically impossible equipment-solid request as an ordinary
    * refusal.
    * Parameter axis: Equipment part or derived support identity.

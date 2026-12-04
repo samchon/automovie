@@ -387,6 +387,9 @@ export class AutoMovieArchetype<
     return model.#pose.project;
   }
 
+  /**
+   * Accept the built-in projection for base archetypes that use the original articulation reader.
+   */
   static #usesDefaultArticulation(model: object): boolean {
     return (
       #rest in model &&

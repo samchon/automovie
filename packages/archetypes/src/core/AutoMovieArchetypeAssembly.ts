@@ -44,7 +44,7 @@ export class AutoMovieArchetypeAssembly<
     never
   >;
 
-  /*
+  /**
    * An assembly at an articulation state.
    * Parameter members: The members by key.
    * Parameter props: The merged model at rest.

@@ -20,7 +20,7 @@ export class TennisMesh {
     skin: null,
   };
 
-  /*
+  /**
    * Append a capped strip along two or more distinct XY points, at constant
    * `z`. Width is across the path and depth is along Z, in metres. Consecutive
    * points have different XY coordinates and the path does not reverse
