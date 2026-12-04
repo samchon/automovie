@@ -253,6 +253,7 @@ function measureWardrobe(checkSceneTakes) {
   const { BakedTake } = fromWebsite("./src/baked/BakedTake.ts");
   const { sceneChecks } = fromWebsite("./build/sceneChecks.ts");
   const { SCENE_FPS } = fromWebsite("./src/scenes/SCENE_FPS.ts");
+  let accepted = true;
   for (const job of checkSceneTakes.list(["wardrobe-change"])) {
     const composition = measure(() => checkSceneTakes.compose(job));
     const inputHash = hash(JSON.stringify(composition.value));
@@ -267,6 +268,7 @@ function measureWardrobe(checkSceneTakes) {
     }));
     const encoded = measure(() => "track" in take.value ? BakedTake.encode(take.value) : undefined);
     const verdict = measure(() => sceneChecks.judge(job, checkSceneTakes.admit(job, composition.value, take.value, built, encoded.value)));
+    if (verdict.value !== null) accepted = false;
     print("result", {
       workload: "wardrobe", job, inputHash, fps: SCENE_FPS,
       compose: composition.timing, take: take.timing, observed, encode: encoded.timing,
@@ -274,6 +276,7 @@ function measureWardrobe(checkSceneTakes) {
       result: encoded.value === undefined ? take.value : { hash: hash(encoded.value), duration: take.value.duration, frames: take.value.track.frames },
     });
   }
+  return accepted;
 }
 
 function main() {
@@ -311,7 +314,7 @@ function main() {
   if (workload === "formations") {
     for (const count of counts) measureFormation(count, seed, source.engine, source.render, source.archetypes, source.THREE);
   } else if (workload === "wardrobe") {
-    measureWardrobe(source.checkSceneTakes);
+    if (!measureWardrobe(source.checkSceneTakes)) process.exitCode = 1;
   } else if (workload === "contact") {
     // The published take exercises the shared clasp while one actor supports
     // the other's transition between two seats.
