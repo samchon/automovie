@@ -1,4 +1,5 @@
 import type {
+  AutoMovieMotionLoop,
   AutoMovieMotionSampleSide,
   IAutoMovieMotionInterval,
   IAutoMovieMotionPreparationSuccess,
@@ -10,17 +11,31 @@ import type {
 } from "../../../motion/AutoMovieEngineMotionSampling";
 import type { PlaybackRead } from "./PlaybackRead";
 
-interface IPlaybackClock {
-  readonly source: IAutoMovieMotionInterval;
-  readonly parent: IAutoMovieMotionInterval;
+type PlaybackProjection<T> = (
+  time: number,
+  side: AutoMovieMotionSampleSide,
+  rate: number | undefined,
+) => T;
+type ProjectedRead<T> = (t: number) => T;
+type ProjectedBinding<T> = (side: AutoMovieMotionSampleSide) => ProjectedRead<T>;
+
+interface IPlaybackClock<T> {
+  readonly pointSource: boolean;
+  readonly open: number;
+  readonly close: number;
   readonly pointSide: "before" | "after";
-  readonly bind: AutoMovieEngineMotionSampling.IBindPlaybackSide;
+  readonly bind: ProjectedBinding<T>;
 }
 
-interface IPlaybackBoundary {
-  readonly inward: AutoMovieEngineMotionSampling.IPlaybackSecond;
-  readonly both: AutoMovieEngineMotionSampling.IPlaybackSecond;
-  readonly held: AutoMovieEngineMotionSampling.IPlaybackSecond;
+interface IPlaybackBoundary<T = AutoMovieEngineMotionSampling.IPlaybackSecond> {
+  readonly inward: T;
+  readonly both: T;
+  readonly held: T;
+}
+
+interface INativePlaybackTime {
+  readonly duration: number;
+  readonly loop: AutoMovieMotionLoop;
 }
 
 function playbackBoundary(
@@ -50,10 +65,11 @@ function playbackSourceSide(
   return side === "before" ? "after" : "before";
 }
 
-function preparePlaybackClock(
+function preparePlaybackClock<T>(
   props: AutoMovieEngineMotionSampling.IPlaybackTime,
+  project: PlaybackProjection<T>,
 ):
-  | IAutoMovieMotionPreparationSuccess<IPlaybackClock>
+  | IAutoMovieMotionPreparationSuccess<IPlaybackClock<T>>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionSampling.PlaybackTimeFailure> {
   const { source, parent, loop, placement, pointSide = "after" } = props;
   const { start, end }: IAutoMovieMotionInterval = source;
@@ -93,11 +109,7 @@ function preparePlaybackClock(
   const to: number = rate > 0 ? end : start;
   const first: number = offset + scale * from;
   const last: number = offset + scale * to;
-  const fixed: Omit<IPlaybackClock, "bind"> = {
-    source: { start, end },
-    parent: { start: open, end: close },
-    pointSide,
-  };
+  const pointSource: boolean = start === end;
   if (loop !== "repeat" && loop !== "mirror") {
     if (from !== to && !(first < last))
       return playbackRefusal(
@@ -106,9 +118,16 @@ function preparePlaybackClock(
         scale,
         "Separate the projected source endpoints.",
       );
-    const bind: AutoMovieEngineMotionSampling.IBindPlaybackSide =
-      prepareUnloopedPlayback(from, to, first, last, offset, rate);
-    return { success: true, value: { ...fixed, bind } };
+    const bind: ProjectedBinding<T> = prepareUnloopedPlayback(
+      from,
+      to,
+      first,
+      last,
+      offset,
+      rate,
+      project,
+    );
+    return { success: true, value: { pointSource, open, close, pointSide, bind } };
   }
   if (open === close && Math.abs(open) === Infinity)
     return playbackRefusal(
@@ -171,79 +190,87 @@ function preparePlaybackClock(
         "Use a window whose projected legs are distinguishable.",
       );
   }
-  const bind: AutoMovieEngineMotionSampling.IBindPlaybackSide =
-    preparePeriodicPlayback(
-      from,
-      to,
-      rate,
-      span,
-      loop === "mirror",
-      first,
-      last,
-      seam,
-      legAt,
-    );
-  return { success: true, value: { ...fixed, bind } };
+  const bind: ProjectedBinding<T> = preparePeriodicPlayback(
+    from,
+    to,
+    rate,
+    span,
+    loop === "mirror",
+    first,
+    last,
+    seam,
+    legAt,
+    project,
+  );
+  return { success: true, value: { pointSource, open, close, pointSide, bind } };
 }
 
-function prepareUnloopedPlayback(
+function projectedPlaybackBoundary<T>(
+  time: number,
+  side: AutoMovieMotionSampleSide,
+  rate: number,
+  project: PlaybackProjection<T>,
+): IPlaybackBoundary<T> {
+  return {
+    inward: project(time, side, rate),
+    both: project(time, side, undefined),
+    held: project(time, side, 0),
+  };
+}
+
+function prepareUnloopedPlayback<T>(
   from: number,
   to: number,
   first: number,
   last: number,
   offset: number,
   rate: number,
-): AutoMovieEngineMotionSampling.IBindPlaybackSide {
+  project: PlaybackProjection<T>,
+): ProjectedBinding<T> {
   if (from === to) {
-    const point: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-      time: from,
-      side: "both",
-      rate: 0,
-    };
-    const read: PlaybackRead =
-      (): AutoMovieEngineMotionSampling.IPlaybackSecond => point;
-    return (): PlaybackRead => read;
+    const point: T = project(from, "both", 0);
+    const read: ProjectedRead<T> = (): T => point;
+    return (): ProjectedRead<T> => read;
   }
-  const opening: IPlaybackBoundary = playbackBoundary({
-    time: from,
-    side: playbackSourceSide("after", rate),
+  const opening: IPlaybackBoundary<T> = projectedPlaybackBoundary(
+    from,
+    playbackSourceSide("after", rate),
     rate,
-  });
-  const closing: IPlaybackBoundary = playbackBoundary({
-    time: to,
-    side: playbackSourceSide("before", rate),
+    project,
+  );
+  const closing: IPlaybackBoundary<T> = projectedPlaybackBoundary(
+    to,
+    playbackSourceSide("before", rate),
     rate,
-  });
+    project,
+  );
   const sourceOffset: number = offset * rate;
-  return (side: AutoMovieMotionSampleSide): PlaybackRead => {
+  return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
     const sourceSide: AutoMovieMotionSampleSide = playbackSourceSide(
       side,
       rate,
     );
-    const atFirst: AutoMovieEngineMotionSampling.IPlaybackSecond =
+    const atFirst: T =
       side === "after"
         ? opening.inward
         : side === "before"
           ? opening.held
           : opening.both;
-    const atLast: AutoMovieEngineMotionSampling.IPlaybackSecond =
+    const atLast: T =
       side === "before"
         ? closing.inward
         : side === "after"
           ? closing.held
           : closing.both;
-    return (t: number): AutoMovieEngineMotionSampling.IPlaybackSecond => {
+    return (t: number): T => {
       if (t <= first) return t === first ? atFirst : opening.held;
       if (t >= last) return t === last ? atLast : closing.held;
       const displacement: number = t - offset;
-      return {
-        time:
-          Math.abs(displacement) < Infinity
-            ? displacement * rate
-            : t * rate - sourceOffset,
-        side: sourceSide,
-        rate,
-      };
+      const time: number =
+        Math.abs(displacement) < Infinity
+          ? displacement * rate
+          : t * rate - sourceOffset;
+      return project(time, sourceSide, rate);
     };
   };
 }
@@ -272,7 +299,7 @@ function preparePlaybackSlot(
  * nlastrip_get_frame_actionclip reads the closing leg at the final whole repeat.
  * Use exact projected seam seconds and the selected approach.
  */
-function preparePeriodicPlayback(
+function preparePeriodicPlayback<T>(
   from: number,
   to: number,
   rate: number,
@@ -282,35 +309,18 @@ function preparePeriodicPlayback(
   last: number,
   seam: (leg: number) => number,
   legAt: (t: number) => number,
-): AutoMovieEngineMotionSampling.IBindPlaybackSide {
-  const end: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    time: to,
-    side: playbackSourceSide("before", rate),
-    rate,
-  };
-  const start: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    time: from,
-    side: playbackSourceSide("after", rate),
-    rate,
-  };
-  const openingBoth: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    ...start,
-    rate: undefined,
-  };
-  const closingBoth: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    ...end,
-    rate: undefined,
-  };
-  const reversedStart: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    ...end,
-    rate: -rate,
-  };
-  const reversedEnd: AutoMovieEngineMotionSampling.IPlaybackSecond = {
-    ...start,
-    rate: -rate,
-  };
+  project: PlaybackProjection<T>,
+): ProjectedBinding<T> {
+  const openingSide: AutoMovieMotionSampleSide = playbackSourceSide("after", rate);
+  const closingSide: AutoMovieMotionSampleSide = playbackSourceSide("before", rate);
+  const end: T = project(to, closingSide, rate);
+  const start: T = project(from, openingSide, rate);
+  const openingBoth: T = project(from, openingSide, undefined);
+  const closingBoth: T = project(to, closingSide, undefined);
+  const reversedStart: T = project(to, closingSide, -rate);
+  const reversedEnd: T = project(from, openingSide, -rate);
   const period: number = mirror ? 2 * span : span;
-  return (side: AutoMovieMotionSampleSide): PlaybackRead => {
+  return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
     const forwardSide: AutoMovieMotionSampleSide = playbackSourceSide(
       side,
       rate,
@@ -319,7 +329,7 @@ function preparePeriodicPlayback(
       side,
       -rate,
     );
-    const forwardJoin: AutoMovieEngineMotionSampling.IPlaybackSecond =
+    const forwardJoin: T =
       side === "both"
         ? openingBoth
         : side === "after"
@@ -327,22 +337,19 @@ function preparePeriodicPlayback(
           : mirror
             ? reversedEnd
             : end;
-    const reverseJoin: AutoMovieEngineMotionSampling.IPlaybackSecond =
+    const reverseJoin: T =
       side === "both" ? closingBoth : side === "after" ? reversedStart : end;
-    return (t: number): AutoMovieEngineMotionSampling.IPlaybackSecond => {
+    return (t: number): T => {
       if (t === first) return forwardJoin;
       if (t === last) return mirror ? reverseJoin : forwardJoin;
       if (first < t && t < last) {
         const elapsed: number = t - first;
         const remaining: number = last - t;
-        return {
-          time:
-            elapsed <= remaining
-              ? from + elapsed * rate
-              : to - remaining * rate,
-          side: forwardSide,
-          rate,
-        };
+        const time: number =
+          elapsed <= remaining
+            ? from + elapsed * rate
+            : to - remaining * rate;
+        return project(time, forwardSide, rate);
       }
       const leg: number = legAt(t);
       const opening: number = seam(leg);
@@ -367,9 +374,40 @@ function preparePeriodicPlayback(
         elapsed <= remaining
           ? (reversed ? to : from) + elapsed * slope
           : (reversed ? from : to) - remaining * slope;
-      return { time, side: reversed ? reverseSide : forwardSide, rate: slope };
+      return project(time, reversed ? reverseSide : forwardSide, slope);
     };
   };
+}
+
+function playbackSecond(
+  time: number,
+  side: AutoMovieMotionSampleSide,
+  rate: number | undefined,
+): AutoMovieEngineMotionSampling.IPlaybackSecond {
+  return { time, side, rate };
+}
+
+function scalarSecond(time: number): number {
+  return time;
+}
+
+/** Prepare native clip sampling with only the local second as output. */
+export function prepareNativePlaybackTime(
+  clip: INativePlaybackTime,
+): ProjectedRead<number> {
+  const end: number = Math.max(0, clip.duration);
+  const prepared: ReturnType<typeof preparePlaybackClock<number>> =
+    preparePlaybackClock(
+      {
+        source: { start: 0, end },
+        placement: { offset: 0, scale: 1 },
+        loop: end > 0 ? clip.loop : "none",
+        parent: { start: -Infinity, end: Infinity },
+      },
+      scalarSecond,
+    );
+  if (!prepared.success) throw new Error(prepared.fix);
+  return prepared.value.bind("after");
 }
 
 /**
@@ -384,12 +422,15 @@ export function preparePlaybackTime(
 ):
   | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionSampling.IBindPlaybackSide>
   | IAutoMovieEngineRefusal<AutoMovieEngineMotionSampling.PlaybackTimeFailure> {
-  const prepared: ReturnType<typeof preparePlaybackClock> =
-    preparePlaybackClock(props);
+  const prepared: ReturnType<
+    typeof preparePlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond>
+  > = preparePlaybackClock(props, playbackSecond);
   if (!prepared.success) return prepared;
-  const clock: IPlaybackClock = prepared.value;
-  const { start, end }: IAutoMovieMotionInterval = clock.parent;
-  if (start === end || clock.source.start === clock.source.end) {
+  const clock: IPlaybackClock<AutoMovieEngineMotionSampling.IPlaybackSecond> =
+    prepared.value;
+  const start: number = clock.open;
+  const end: number = clock.close;
+  if (start === end || clock.pointSource) {
     const held: AutoMovieEngineMotionSampling.IPlaybackSecond = {
       ...clock.bind(clock.pointSide)(start),
       rate: 0,

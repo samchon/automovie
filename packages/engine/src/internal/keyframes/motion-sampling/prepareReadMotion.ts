@@ -1,12 +1,8 @@
 import { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import type {
-  AutoMovieEngineMotionSampling,
-} from "../../../motion/AutoMovieEngineMotionSampling";
-import type { PlaybackRead } from "./PlaybackRead";
 import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
 import { prepareEase } from "./prepareEase";
-import { preparePlaybackTime } from "./preparePlaybackTime";
+import { prepareNativePlaybackTime } from "./preparePlaybackTime";
 
 /*
  * Prepare the clamped or wrapped key or eased segment for the requested
@@ -27,16 +23,7 @@ export function prepareReadMotion<T>(
   if (frames.length === 0)
     throw new Error(`motion "${motion.id}" must have keyframes to sample`);
 
-  const playback: ReturnType<
-    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
-  > = preparePlaybackTime({
-    source: { start: 0, end: Math.max(0, motion.duration) },
-    placement: { offset: 0, scale: 1 },
-    loop: motion.duration > 0 ? motion.loop : "none",
-    parent: { start: -Infinity, end: Infinity },
-  });
-  if (!playback.success) throw new Error(playback.fix);
-  const clipTime: PlaybackRead = playback.value("after");
+  const clipTime: (t: number) => number = prepareNativePlaybackTime(motion);
   const first: IAutoMovieKeyframe = frames[0]!;
   const last: IAutoMovieKeyframe = frames[frames.length - 1]!;
   const segments: ((t: number) => T)[] = [];
@@ -58,7 +45,7 @@ export function prepareReadMotion<T>(
       "next",
     );
   return (t: number): T => {
-    const local: number = clipTime(t).time;
+    const local: number = clipTime(t);
     if (local <= first.time) return endpoint(first, 0);
     if (local >= last.time) return endpoint(last, frames.length - 1);
     return segments[segmentOf(local)]!(local);
