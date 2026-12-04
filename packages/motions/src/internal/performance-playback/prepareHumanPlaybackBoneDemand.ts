@@ -7,7 +7,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformancePoseOf,
+} from "../human-performance-reading/prepareHumanPerformancePoseOf";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareReadHumanBones } from "../../perform/internal/prepareReadHumanFrame";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -24,7 +26,7 @@ export function prepareHumanPlaybackBoneDemand(
   if (shown === undefined)
     return (requested) => prepareReadHumanBones(person, requested);
   const base: (t: number) => IAutoMoviePose =
-    HumanPerformanceRead.preparePoseOf(person);
+    prepareHumanPerformancePoseOf(person);
   return (requested?: readonly AutoMovieHumanoidBone[]) => {
     const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
       body,

@@ -18,7 +18,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 
 /*
@@ -68,8 +70,8 @@ export function placeHumanSimulationColliders(
     if (prop.shapes === undefined || prop.shapes.length === 0) continue;
     if (prop.soft !== undefined || carried(state, prop, subjects, clock))
       continue;
-    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
-      HumanPerformanceRead.prepareProp(state, prop.subject);
+    const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
+      prepareHumanPerformanceProp(state, prop.subject);
     const frames: IAutoMovieRigidTransform[] = times.map(
       (t: number): IAutoMovieRigidTransform => displayed(t),
     );

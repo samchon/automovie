@@ -14,7 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionMeeting } from "../../compose/internal/prepareMotionMeeting";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import type { IHumanFrame } from "./IHumanFrame";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
@@ -73,7 +75,7 @@ export namespace HumanPerformanceMeeting {
             s.kind === "seat",
         ),
         entry: { posture: entry.posture, pose: entry.pose },
-        skill: skill(HumanPerformanceRead.person(self, subject)),
+        skill: skill(readHumanPerformancePerson(self, subject)),
         start,
       };
     }
@@ -133,7 +135,7 @@ export namespace HumanPerformanceMeeting {
                 other.subject,
               )(start);
               const person: IAutoMovieMotionHumanSegment.IPerson =
-                HumanPerformanceRead.person(self, other.subject);
+                readHumanPerformancePerson(self, other.subject);
               const body: IAutoMovieMotionHumanBody = person.performer.body;
               // Both entry forms and their bones describe one displayed frame.
               const { posture, pose }: IHumanFrame =
@@ -196,7 +198,7 @@ export namespace HumanPerformanceMeeting {
     for (const other of others)
       preparePlaceDemandedHumanPerformer(
         self,
-        HumanPerformanceRead.person(self, other.subject),
+        readHumanPerformancePerson(self, other.subject),
         other.subject,
         (): string => "partner",
       )(Infinity, true);
@@ -217,7 +219,7 @@ export namespace HumanPerformanceMeeting {
     of: string,
   ): (start: number) => number {
     const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, of);
+      readHumanPerformancePerson(self, of);
     return (start: number): number =>
       person.intended.length > person.segments.length
         ? Math.max(

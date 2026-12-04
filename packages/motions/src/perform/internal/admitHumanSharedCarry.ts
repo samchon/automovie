@@ -13,7 +13,9 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { prepareReadHumanGrips } from "./prepareReadHumanGrips";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 
@@ -110,7 +112,7 @@ function admitRole(
   role: IAutoMovieMotionHumanSharedCarry.IPreparedRole,
 ): void {
   const person: IAutoMovieMotionHumanSegment.IPerson =
-    HumanPerformanceRead.person(self, role.subject);
+    readHumanPerformancePerson(self, role.subject);
   const matches: IAutoMovieMotionHumanSegment[] = [
     ...person.segments,
     ...person.overlays,

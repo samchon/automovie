@@ -11,7 +11,9 @@ import type {
 
 import { readStagedHangHold } from "../../compose/internal/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
@@ -50,7 +52,7 @@ export function prepareHumanPerformanceSite(
     });
   };
   const frame: IAutoMovieMotionHumanPropReader["frame"] =
-    HumanPerformanceRead.prepareProp(self, subject);
+    prepareHumanPerformanceProp(self, subject);
   const staged: ReturnType<typeof readStagedHangHold> = readStagedHangHold(
     subject,
     id,

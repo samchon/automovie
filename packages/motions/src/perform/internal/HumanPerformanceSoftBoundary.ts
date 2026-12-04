@@ -23,7 +23,15 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanObjectCord } from "./HumanObjectCord";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import {
   findHumanProp,
 } from "../../internal/action-placement";
@@ -96,7 +104,7 @@ export namespace HumanPerformanceSoftBoundary {
     const demandOf = (subject: string): ISoftBoneDemand => {
       let found: ISoftBoneDemand | undefined = actors.get(subject);
       if (found === undefined) {
-        HumanPerformanceRead.person(state, subject);
+        readHumanPerformancePerson(state, subject);
         found = { fixed: new Set(), windows: [] };
         actors.set(subject, found);
       }
@@ -146,7 +154,7 @@ export namespace HumanPerformanceSoftBoundary {
             const names: Set<AutoMovieHumanoidBone> = new Set(demand.fixed);
             if ((hands & 1) !== 0) names.add("leftHand");
             if ((hands & 2) !== 0) names.add("rightHand");
-            shown = HumanPerformanceRead.prepareBones(state, subject, [
+            shown = prepareHumanPerformanceBones(state, subject, [
               ...names,
             ]);
             readers[hands] = shown;
@@ -282,7 +290,7 @@ export namespace HumanPerformanceSoftBoundary {
     person: string,
     side: AutoMovieHumanSide,
   ): (k: number) => IAutoMovieVector3 {
-    const { sockets } = HumanPerformanceRead.person(state, person).performer
+    const { sockets } = readHumanPerformancePerson(state, person).performer
       .body.surfaces;
     const socket: IAutoMovieHumanoidSurfaces.IFrame =
       sockets[side === "left" ? "gripLeft" : "gripRight"];
@@ -325,8 +333,8 @@ export namespace HumanPerformanceSoftBoundary {
       domain.anchors[0]?.binding;
     const to: IAutoMovieSoftAnchorBinding | undefined =
       domain.anchors[1]?.binding;
-    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
-      HumanPerformanceRead.prepareProp(state, binding.owner);
+    const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
+      prepareHumanPerformanceProp(state, binding.owner);
     const driven: ReturnType<typeof HumanPerformanceObject.prepareDriven> | undefined =
       owner === undefined
         ? undefined

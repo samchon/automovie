@@ -20,7 +20,12 @@ import { catchSphereHandParts } from "../../internal/prop-interception/catchSphe
 import { prepareInspectCatchSphereHand } from "../../internal/prop-interception/prepareInspectCatchSphereHand";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -137,8 +142,8 @@ export namespace HumanPropCatchHands {
       );
       return (frame: IAutoMovieRigidTransform): boolean => touch(time, frame);
     }
-    const { body } = HumanPerformanceRead.person(self, subject).performer;
-    const bones: IAutoMovieResolvedBones = HumanPerformanceRead.prepareBones(
+    const { body } = readHumanPerformancePerson(self, subject).performer;
+    const bones: IAutoMovieResolvedBones = prepareHumanPerformanceBones(
       self,
       subject,
       catchSphereHandParts(body.colliders.bones, side),
@@ -165,13 +170,13 @@ export namespace HumanPropCatchHands {
     side: AutoMovieHumanSide,
     sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]>,
   ): (t: number, frame: IAutoMovieRigidTransform) => boolean {
-    const { body } = HumanPerformanceRead.person(self, subject).performer;
+    const { body } = readHumanPerformancePerson(self, subject).performer;
     const hand: AutoMovieHumanoidBone = `${side}Hand`;
     const index: number = AutoMovieEngineBoneIndex[hand];
     const requested: readonly AutoMovieHumanoidBone[] = [hand];
     const collides: boolean = body.colliders.bones.includes(hand);
-    const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(self, subject, requested);
+    const shown: ReturnType<typeof prepareHumanPerformanceBones> =
+      prepareHumanPerformanceBones(self, subject, requested);
     const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
       prepareHumanCollidersDistance(body);
     return (t: number, frame: IAutoMovieRigidTransform): boolean => {

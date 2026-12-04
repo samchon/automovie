@@ -14,7 +14,9 @@ import { HUMAN_PERFORMANCE_PROP_FLIGHT } from "./HUMAN_PERFORMANCE_PROP_FLIGHT";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import type { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlight } from "./HumanPropFlight";
 import type { IHumanPerformancePropFlightReader } from "./IHumanPerformancePropFlightReader";
@@ -78,8 +80,8 @@ export function HumanPerformancePlaceProp(
         named(subject, "prop"),
       );
     const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;
-    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
-      HumanPerformanceRead.prepareProp(self, subject);
+    const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
+      prepareHumanPerformanceProp(self, subject);
     // Read a carried prop on the overlay's base pose for the prop frame and
     // every named contact on it.
     const frame: (t: number) => IAutoMovieRigidTransform = (

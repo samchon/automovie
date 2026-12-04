@@ -3,7 +3,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformancePose,
+} from "../human-performance-reading/prepareHumanPerformancePose";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
 
@@ -15,7 +17,7 @@ export function prepareHumanPlaybackPose(
 ): (t: number) => IAutoMoviePose {
   const shown: ReturnType<typeof prepareShownHumanPlaybackPose> =
     prepareShownHumanPlaybackPose(windows, subject);
-  const base: (t: number) => IAutoMoviePose = HumanPerformanceRead.preparePose(
+  const base: (t: number) => IAutoMoviePose = prepareHumanPerformancePose(
     state,
     subject,
     shown === undefined,

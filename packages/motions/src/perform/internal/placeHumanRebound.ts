@@ -13,7 +13,9 @@ import type {
 import { prepareHumanCustodyRebound } from "../../compose/internal/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../../compose/internal/prepareHumanCustodyReboundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceHand,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceHand";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(
@@ -24,7 +26,7 @@ export function placeHumanRebound(
   { subject, from, to, shown }: IReboundContact,
 ): IAutoMovieVector3 {
   const receiver: IAutoMovieRigidTransform =
-    HumanPerformanceRead.prepareHand(self, subject, aim.side)(to);
+    prepareHumanPerformanceHand(self, subject, aim.side)(to);
   const returned: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(receiver)(aim.grip);
   const sphere: IAutoMovieMotionPropLaunch.ISphere | undefined = launch.sphere;

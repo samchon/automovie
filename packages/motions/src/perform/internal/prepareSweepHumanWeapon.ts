@@ -15,7 +15,9 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 
@@ -104,7 +106,7 @@ function preparePropped(
   self: IAutoMovieMotionHumanPerformanceState,
   prop: string,
 ): (t: number) => IAutoMovieRigidTransform {
-  return HumanPerformanceRead.prepareProp(self, prop);
+  return prepareHumanPerformanceProp(self, prop);
 }
 
 /*

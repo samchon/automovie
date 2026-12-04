@@ -19,7 +19,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropFlightFrame } from "./HumanPropFlightFrame";
 import type { HumanPropLaunchRead } from "./HumanPropLaunchRead";
@@ -387,7 +392,7 @@ export namespace HumanPropFlight {
         // The action that took the staged hold names the refusal: a stageCatch,
         // or a production's own catch law. A capture grip is that hold's.
         const held: IAutoMovieMotionHumanSegment.IHeld =
-          HumanPerformanceRead.person(self, grip.subject).holds.find(
+          readHumanPerformancePerson(self, grip.subject).holds.find(
             (h: IAutoMovieMotionHumanSegment.IHeld): boolean =>
               h.prop === subject && h.start === grip.start && h.caught === caught,
           )!;
@@ -534,7 +539,7 @@ export namespace HumanPropFlight {
       )
         returning = grip.start;
     }
-    const shown: IAutoMovieRigidTransform = HumanPerformanceRead.prepareProp(
+    const shown: IAutoMovieRigidTransform = prepareHumanPerformanceProp(
       self,
       prop.subject,
     )(time);

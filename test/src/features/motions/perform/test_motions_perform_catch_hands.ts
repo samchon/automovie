@@ -9,7 +9,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 
@@ -118,7 +120,7 @@ export async function test_motions_perform_catch_hands(): Promise<void> {
   );
 
   const { state } = await standingPerformanceState();
-  const point: IAutoMovieVector3 = HumanPerformanceRead.prepareBones(
+  const point: IAutoMovieVector3 = prepareHumanPerformanceBones(
     state,
     "actor",
     ["leftHand"],

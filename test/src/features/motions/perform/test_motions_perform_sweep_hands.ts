@@ -13,7 +13,9 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanPropCatchHands } from "../../../../../packages/motions/src/perform/internal/HumanPropCatchHands";
 import { HumanPropSweepHands } from "../../../../../packages/motions/src/perform/internal/HumanPropSweepHands";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
@@ -262,7 +264,7 @@ export async function test_motions_perform_sweep_hands(): Promise<void> {
   );
 
   // 7. Omitted bones.
-  const readBones = HumanPerformanceRead.prepareBones(self, "actor");
+  const readBones = prepareHumanPerformanceBones(self, "actor");
   const shown: IAutoMovieResolvedBones = readBones(0.5);
   const omit = HumanPropCatchHands.prepareOmit(approach);
   const inside: IAutoMovieResolvedBones = omit(1.3, shown);

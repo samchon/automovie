@@ -28,7 +28,12 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HumanForce } from "./HumanForce";
-import { HumanPerformanceAim } from "./HumanPerformanceAim";
+import {
+  prepareHumanAimTarget,
+} from "../../internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  prepareHumanAimPerformer,
+} from "../../internal/human-performance-aim/prepareHumanAimPerformer";
 import { HumanPerformanceJoint } from "./HumanPerformanceJoint";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
@@ -84,7 +89,7 @@ export function prepareHumanContext(
     );
   }
   const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
-    HumanPerformanceAim.prepareOwn(body, prepareOwnBones, intent.subject);
+    prepareHumanAimPerformer(body, prepareOwnBones, intent.subject);
   const within: ReturnType<typeof HumanForce.prepareWithin> =
     HumanForce.prepareWithin(self.forces, intent.subject);
   function prepareForces(
@@ -139,8 +144,8 @@ export function prepareHumanContext(
     prepareAim: (
       target: IAutoMovieMotionTarget,
     ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
-      const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
-        HumanPerformanceAim.prepareAim(self, target, aiming, meetings);
+      const read: ReturnType<typeof prepareHumanAimTarget> =
+        prepareHumanAimTarget(self, target, aiming, meetings);
       return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult =>
         read(t, entry.posture);
     },

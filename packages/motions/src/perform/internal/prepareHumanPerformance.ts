@@ -24,7 +24,15 @@ import type { PrepareHumanAdaptiveKnotsTolerance } from "../../internal/posture-
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceHand,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceHand";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { beginHumanTether } from "./beginHumanTether";
 import { collectHumanGrips } from "./collectHumanGrips";
@@ -228,7 +236,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     function prepareBones(
       requested?: readonly AutoMovieHumanoidBone[],
     ): (t: number) => IAutoMovieResolvedBones {
-      return HumanPerformanceRead.prepareBones(self, subject, requested);
+      return prepareHumanPerformanceBones(self, subject, requested);
     }
     for (const segment of [...person.segments, ...person.overlays]) {
       const { motion, entryTime, end } = segment;
@@ -253,7 +261,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
     );
     if (placed === undefined) return undefined;
     return prepareHumanBearingDisplay(
-      HumanPerformanceRead.person(self, placed.subject),
+      readHumanPerformancePerson(self, placed.subject),
       placed,
       window,
     );
@@ -299,7 +307,7 @@ function prepareHands(
   const exact: boolean[] = [];
   for (const span of spans) {
     const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, span.subject);
+      readHumanPerformancePerson(self, span.subject);
     const displayed: boolean = followsDisplayedHand(self, person, span);
     const hand: Hand = prepareHand(self, person, span, displayed);
     for (const grip of span.grips) grip.hand = hand;
@@ -393,8 +401,8 @@ function prepareHand(
   // first second.
   const start: number = Math.max(0, span.start);
   const { end, subject, side }: IHandSpan = span;
-  const read: ReturnType<typeof HumanPerformanceRead.prepareHand> =
-    HumanPerformanceRead.prepareHand(self, subject, side);
+  const read: ReturnType<typeof prepareHumanPerformanceHand> =
+    prepareHumanPerformanceHand(self, subject, side);
   if (end <= start) {
     const frame: IAutoMovieRigidTransform = read(start);
     return (): IAutoMovieRigidTransform => ({

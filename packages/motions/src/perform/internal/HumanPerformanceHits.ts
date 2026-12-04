@@ -23,7 +23,12 @@ import {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropFlight } from "./HumanPropFlight";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
@@ -106,7 +111,7 @@ export namespace HumanPerformanceHits {
       ): IAutoMovieInteractionEvent => {
         const t: number = strike.time;
         const striker: IAutoMovieMotionHumanSegment.IPerson =
-          HumanPerformanceRead.person(self, strike.subject);
+          readHumanPerformancePerson(self, strike.subject);
         const swept: IHumanSweptWeapon = prepareSweepHumanWeapon(
           self,
           striker,
@@ -287,7 +292,7 @@ export namespace HumanPerformanceHits {
       const known: ITarget | undefined = prepared.get(subject);
       if (known !== undefined) return known;
       const { body }: IAutoMovieMotionHumanSegment.IPerson["performer"] =
-        HumanPerformanceRead.person(self, subject).performer;
+        readHumanPerformancePerson(self, subject).performer;
       const frames: IRegions = regionFrames(body);
       const target: ITarget = {
         body,
@@ -306,7 +311,7 @@ export namespace HumanPerformanceHits {
       ): IPersonResult => {
         const target: ITarget = targetOf(subject);
         const { contact, nearest }: IContactTarget = (target.contact ??= {
-          contact: HumanPerformanceRead.prepareBones(self, subject, [
+          contact: prepareHumanPerformanceBones(self, subject, [
             ...target.body.colliders.bones,
             ...target.owners,
           ]),
@@ -327,7 +332,7 @@ export namespace HumanPerformanceHits {
       ): AutoMovieHumanoidRegion | undefined => {
         const target: ITarget = targetOf(subject);
         const regions: NonNullable<ITarget["regions"]> = (target.regions ??=
-          HumanPerformanceRead.prepareBones(self, subject, target.owners));
+          prepareHumanPerformanceBones(self, subject, target.owners));
         return target.readRegion(regions(t), point);
       },
     };

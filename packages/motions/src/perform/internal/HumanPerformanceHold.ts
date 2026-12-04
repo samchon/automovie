@@ -9,7 +9,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPropFlight } from "./HumanPropFlight";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanCustody } from "./IHumanCustody";
@@ -431,7 +433,7 @@ export namespace HumanPerformanceHold {
         ) {
           return prepareHumanHoldCarrier(self, w)(time, own, visited);
         }
-        const body: IAutoMovieMotionHumanBody = HumanPerformanceRead.person(
+        const body: IAutoMovieMotionHumanBody = readHumanPerformancePerson(
           self,
           own.subject,
         ).performer.body;

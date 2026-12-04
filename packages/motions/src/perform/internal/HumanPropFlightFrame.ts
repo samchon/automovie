@@ -18,7 +18,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { HumanPropOutcome } from "./HumanPropOutcome";
 
 /*
@@ -178,13 +183,13 @@ export namespace HumanPropFlightFrame {
     switch (struck.kind) {
       case "person": {
         const index: number = AutoMovieEngineBoneIndex[struck.bone];
-        const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-          HumanPerformanceRead.prepareBones(self, struck.subject);
+        const shown: ReturnType<typeof prepareHumanPerformanceBones> =
+          prepareHumanPerformanceBones(self, struck.subject);
         return (t: number): IAutoMovieRigidTransform =>
           AutoMovieEngineRigidTransform.bone(shown(t)[index]!);
       }
       case "prop":
-        return HumanPerformanceRead.prepareProp(self, struck.subject);
+        return prepareHumanPerformanceProp(self, struck.subject);
       case "ground":
         return (): undefined => undefined;
     }

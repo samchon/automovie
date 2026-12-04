@@ -27,7 +27,15 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformancePose,
+} from "../../internal/human-performance-reading/prepareHumanPerformancePose";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IPreparedLimbGoal } from "./IPreparedLimbGoal";
 import { composeHumanPerson } from "../../internal/frame-composition/composeHumanPerson";
@@ -61,7 +69,7 @@ export namespace HumanPerformanceBonds {
           if (from < segment.entryTime || from >= segment.end) continue;
           const wearer: string = wear.wearer ?? person.performer.subject;
           const bound: IAutoMovieMotionHumanSegment.IPerson =
-            HumanPerformanceRead.person(self, wearer);
+            readHumanPerformancePerson(self, wearer);
           const link: IAutoMovieMotionPropWearLink = admitHumanBinding.wear(
             wear.link,
           );
@@ -240,8 +248,8 @@ function layer(
       window: IAutoMovieMotionHumanLayer.IWindow,
     ): IAutoMovieMotionHumanPreparedPart => {
       const bones: IAutoMovieResolvedBones =
-        HumanPerformanceRead.prepareBones(self, wearer)(start);
-      const pose: IAutoMoviePose = HumanPerformanceRead.preparePose(
+        prepareHumanPerformanceBones(self, wearer)(start);
+      const pose: IAutoMoviePose = prepareHumanPerformancePose(
         self,
         wearer,
       )(start);
@@ -383,7 +391,7 @@ function prepareBound(
   if (target.type === "world")
     return (): IAutoMovieRigidTransform => target.transform;
   const segments: readonly IAutoMovieMotionHumanSegment[] =
-    HumanPerformanceRead.person(self, wearer).segments;
+    readHumanPerformancePerson(self, wearer).segments;
   return (t: number): IAutoMovieRigidTransform => {
     const segment: IAutoMovieMotionHumanSegment | undefined =
       segments.find(

@@ -16,7 +16,9 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPerformancePlaceProp } from "../../../../../packages/motions/src/perform/internal/HumanPerformancePlaceProp";
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanPropFlight } from "../../../../../packages/motions/src/perform/internal/HumanPropFlight";
 import { prepareSelectHumanFlight } from "../../../../../packages/motions/src/perform/internal/prepareSelectHumanFlight";
 import { stageCatch } from "../../../../../packages/motions/src/throwing/internal/stageCatch";
@@ -61,7 +63,7 @@ export async function test_motions_perform_prop_flight_reserved_hands(): Promise
   const actor: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
 
   // Aim inside the resting right hand, from in front of the performer.
-  const bones = HumanPerformanceRead.prepareBones(state, "actor")(LAUNCH);
+  const bones = prepareHumanPerformanceBones(state, "actor")(LAUNCH);
   const hand: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     bones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition,
     bones[AutoMovieEngineBoneIndex.rightMiddleProximal]!.worldPosition,

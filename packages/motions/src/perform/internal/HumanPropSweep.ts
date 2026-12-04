@@ -26,7 +26,18 @@ import type {
 
 import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
 import { prepareHumanCollidersNearest } from "../../posture/internal/prepareHumanCollidersNearest";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
+import {
+  prepareHumanPerformanceProjectileRoot,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProjectileRoot";
 import { HumanPropCatchHands } from "./HumanPropCatchHands";
 import { HumanPropSweepColliders } from "./HumanPropSweepColliders";
 import { HumanPropSweepHands } from "./HumanPropSweepHands";
@@ -309,10 +320,10 @@ export namespace HumanPropSweep {
       );
     const omit: ReturnType<typeof HumanPropCatchHands.prepareOmit> =
       HumanPropCatchHands.prepareOmit(reserved);
-    const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(self, subject);
-    const rooted: ReturnType<typeof HumanPerformanceRead.prepareProjectileRoot> =
-      HumanPerformanceRead.prepareProjectileRoot(self, subject);
+    const shown: ReturnType<typeof prepareHumanPerformanceBones> =
+      prepareHumanPerformanceBones(self, subject);
+    const rooted: ReturnType<typeof prepareHumanPerformanceProjectileRoot> =
+      prepareHumanPerformanceProjectileRoot(self, subject);
     const nearestOf: ReturnType<typeof prepareHumanCollidersNearest> =
       prepareHumanCollidersNearest(body);
     const segmentOf: ReturnType<typeof prepareHumanCollidersDistanceToSegment> =
@@ -328,8 +339,8 @@ export namespace HumanPropSweep {
     ): (t: number) => IAutoMovieRigidTransform {
       const only: readonly AutoMovieHumanoidBone[] = [bone];
       const index: number = AutoMovieEngineBoneIndex[bone];
-      const read: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-        HumanPerformanceRead.prepareBones(self, subject, only);
+      const read: ReturnType<typeof prepareHumanPerformanceBones> =
+        prepareHumanPerformanceBones(self, subject, only);
       return (t: number): IAutoMovieRigidTransform =>
         AutoMovieEngineRigidTransform.bone(read(t)[index]!);
     }
@@ -508,8 +519,8 @@ export namespace HumanPropSweep {
           g.end >= handback.time - 1e-6,
       );
     const extent: number = 2 * HumanPropSweepColliders.reach(shapes);
-    const frame: ReturnType<typeof HumanPerformanceRead.prepareProp> =
-      HumanPerformanceRead.prepareProp(self, subject);
+    const frame: ReturnType<typeof prepareHumanPerformanceProp> =
+      prepareHumanPerformanceProp(self, subject);
     const velocity: ReturnType<
       typeof HumanPropSweepColliders.preparePointVelocity
     > = HumanPropSweepColliders.preparePointVelocity(frame);
@@ -556,9 +567,9 @@ export namespace HumanPropSweep {
                 grip: IAutoMovieMotionHumanPerformanceState.IGrip,
               ): ICarried => ({
                 grip,
-                reach: HumanPerformanceRead.person(self, grip.subject).performer
+                reach: readHumanPerformancePerson(self, grip.subject).performer
                   .body.measure.stature,
-                root: HumanPerformanceRead.prepareProjectileRoot(
+                root: prepareHumanPerformanceProjectileRoot(
                   self,
                   grip.subject,
                 ),
@@ -693,7 +704,7 @@ export namespace HumanPropSweep {
     /*
      * Where its holder's root stands at a film second.
      */
-    root: ReturnType<typeof HumanPerformanceRead.prepareProjectileRoot>;
+    root: ReturnType<typeof prepareHumanPerformanceProjectileRoot>;
   }
 
   /*

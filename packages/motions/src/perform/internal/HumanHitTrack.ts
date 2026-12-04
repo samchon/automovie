@@ -12,7 +12,9 @@ import {
 import { prepareHumanCollidersDistance } from "../../posture/internal/prepareHumanCollidersDistance";
 import { prepareHumanCollidersDistanceToSegment } from "../../posture/internal/prepareHumanCollidersDistanceToSegment";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanSegmentClock } from "./HumanSegmentClock";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import {
@@ -122,7 +124,7 @@ export namespace HumanHitTrack {
             );
         if (swept.length !== 0) {
           const { bones, distanceOf }: IProvisionalTarget = (target ??= {
-            bones: HumanPerformanceRead.prepareBones(
+            bones: prepareHumanPerformanceBones(
               self,
               on,
               struck.performer.body.colliders.bones,
@@ -188,7 +190,7 @@ export namespace HumanHitTrack {
   }
 
   interface IProvisionalTarget {
-    readonly bones: ReturnType<typeof HumanPerformanceRead.prepareBones>;
+    readonly bones: ReturnType<typeof prepareHumanPerformanceBones>;
     readonly distanceOf: ReturnType<typeof prepareHumanCollidersDistance>;
   }
 }

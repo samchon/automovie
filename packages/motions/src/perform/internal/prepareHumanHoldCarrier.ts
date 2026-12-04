@@ -14,7 +14,12 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  prepareHumanPerformanceHand,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceHand";
 import type { IHumanHoldCarrier } from "./IHumanHoldCarrier";
 import {
   findHumanProp,
@@ -42,15 +47,15 @@ export function prepareHumanHoldCarrier(
     if (prepared !== undefined)
       return (t, _own, _path, carrierBones): IAutoMovieRigidTransform =>
         prepared(t, carrierBones);
-    const handOf: ReturnType<typeof HumanPerformanceRead.prepareHand> =
-      HumanPerformanceRead.prepareHand(self, subject, side);
+    const handOf: ReturnType<typeof prepareHumanPerformanceHand> =
+      prepareHumanPerformanceHand(self, subject, side);
     return (t, _own, _path, carrierBones): IAutoMovieRigidTransform =>
       (w.hand ?? handOf)(t, carrierBones);
   }
   const requested: readonly AutoMovieHumanoidBone[] = [bone];
   const index: number = AutoMovieEngineBoneIndex[bone];
-  const shown: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-    HumanPerformanceRead.prepareBones(self, subject, requested);
+  const shown: ReturnType<typeof prepareHumanPerformanceBones> =
+    prepareHumanPerformanceBones(self, subject, requested);
   return (t, _own, _path, carrierBones): IAutoMovieRigidTransform => {
     const carried: IAutoMovieResolvedBone | undefined =
       carrierBones?.(t, subject, index)?.[index];

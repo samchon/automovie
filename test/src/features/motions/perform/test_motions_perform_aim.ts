@@ -20,8 +20,15 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { HumanPerception } from "../../../../../packages/motions/src/law/internal/HumanPerception";
-import { HumanPerformanceAim } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceAim";
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanAimTarget,
+} from "../../../../../packages/motions/src/internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  prepareHumanAimPerformer,
+} from "../../../../../packages/motions/src/internal/human-performance-aim/prepareHumanAimPerformer";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import { HumanPerformanceState } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceState";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
@@ -107,7 +114,7 @@ export async function test_motions_perform_aim(): Promise<void> {
     return (at: IAutoMovieMotionHumanPosture) => bones(resolve(at).pose);
   }
   const frame: IAutoMovieMotionHumanPerformanceAim.IOwn =
-    HumanPerformanceAim.prepareOwn(body, prepareBones);
+    prepareHumanAimPerformer(body, prepareBones);
 
   // 1. The frame.
   TestValidator.predicate(
@@ -117,11 +124,11 @@ export async function test_motions_perform_aim(): Promise<void> {
       near1(frame.heights.high, (m.neckHeight + m.headHeight) / 2) &&
       near1(frame.range, m.upperArm + m.forearm + m.hand) &&
       frame.subject === undefined &&
-      HumanPerformanceAim.prepareOwn(body, prepareBones, "actor").subject ===
+      prepareHumanAimPerformer(body, prepareBones, "actor").subject ===
         "actor",
   );
-  function aim(target: Parameters<typeof HumanPerformanceAim.prepareAim>[1]) {
-    return HumanPerformanceAim.prepareAim(state, target, frame)(0.5, posture);
+  function aim(target: Parameters<typeof prepareHumanAimTarget>[1]) {
+    return prepareHumanAimTarget(state, target, frame)(0.5, posture);
   }
 
   // 2. World points.
@@ -192,17 +199,17 @@ export async function test_motions_perform_aim(): Promise<void> {
     );
   const bone: number = AutoMovieEngineBoneIndex[surface.bone];
   const mine = place(prepareBones([surface.bone])(posture)[bone]!);
-  const theirs = HumanPerformanceAim.prepareAim(
+  const theirs = prepareHumanAimTarget(
     other,
     { kind: "person", subject: "other", region: "chin" },
     frame,
   )(0.5, posture);
-  const otherBones = HumanPerformanceRead.prepareBones(other, "other", [
+  const otherBones = prepareHumanPerformanceBones(other, "other", [
     surface.bone,
   ]);
   const earlier = place(otherBones(0.5 - HumanPerception.REACTION)[bone]!);
   const unshifted = place(otherBones(0.5)[bone]!);
-  const selfNamed = HumanPerformanceAim.prepareAim(
+  const selfNamed = prepareHumanAimTarget(
     other,
     { kind: "person", subject: "actor", region: "chin" },
     { ...frame, subject: "actor" },

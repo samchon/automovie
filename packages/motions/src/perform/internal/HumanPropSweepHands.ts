@@ -9,7 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import type { HumanPropSweep } from "./HumanPropSweep";
 import { collectHumanGrips } from "./collectHumanGrips";
 
@@ -134,7 +136,7 @@ export namespace HumanPropSweepHands {
       )
     )
       return undefined;
-    return HumanPerformanceRead.prepareProp(self, prop.subject)(start);
+    return prepareHumanPerformanceProp(self, prop.subject)(start);
   }
 
   /*

@@ -18,7 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceProp,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
 import { HumanPerformanceSoftBoundary } from "./HumanPerformanceSoftBoundary";
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
@@ -160,8 +162,8 @@ function prepareAnchor(
     const first: boolean = particle === 0;
     const last: boolean =
       "lattice" in domain && particle === domain.lattice.rows - 1;
-    const displayed: ReturnType<typeof HumanPerformanceRead.prepareProp> =
-      HumanPerformanceRead.prepareProp(state, binding.node);
+    const displayed: ReturnType<typeof prepareHumanPerformanceProp> =
+      prepareHumanPerformanceProp(state, binding.node);
     return (
       _k: number,
       t: number,

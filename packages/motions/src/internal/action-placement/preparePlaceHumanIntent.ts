@@ -25,7 +25,9 @@ import {
   readHumanPerformanceWhere,
 } from "./index";
 import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import {
+  readHumanPerformancePerson,
+} from "../human-performance-reading/readHumanPerformancePerson";
 import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceStyle";
 import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
 import { admitHumanEvents } from "../../perform/internal/admitHumanEvents";
@@ -55,7 +57,7 @@ export function preparePlaceHumanIntent(
   trial: boolean,
 ): (start: number) => IAutoMovieIntentTiming {
   const person: IAutoMovieMotionHumanSegment.IPerson =
-    HumanPerformanceRead.person(self, intent.subject);
+    readHumanPerformancePerson(self, intent.subject);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(intent);
   const params: object = HumanPerformanceStyle.params(

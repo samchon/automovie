@@ -34,7 +34,12 @@ import {
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformancePropDisplay,
+} from "../../internal/human-performance-reading/prepareHumanPerformancePropDisplay";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { HumanPerformanceSchedule } from "./HumanPerformanceSchedule";
 import { HumanPerformanceSoftBudget } from "./HumanPerformanceSoftBudget";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
@@ -262,7 +267,7 @@ export class HumanPerformanceState {
       },
     );
     for (const state of this.props)
-      state.display = HumanPerformanceRead.preparePropDisplay(this, state);
+      state.display = prepareHumanPerformancePropDisplay(this, state);
     HumanPerformanceHold.indexSharedCarry(input, this.props);
     this.performers = [...input.performers];
     this.cues = input.cues ?? {};
@@ -367,7 +372,7 @@ export class HumanPerformanceState {
     // window, in the order given.
     for (const { subject, layers } of this.layered) {
       const person: IAutoMovieMotionHumanSegment.IPerson =
-        HumanPerformanceRead.person(this, subject);
+        readHumanPerformancePerson(this, subject);
       person.layers = layers.map(
         ({
           source,
@@ -382,7 +387,7 @@ export class HumanPerformanceState {
     this.resolving = false;
     for (const entry of this.schedule.entries) {
       const person: IAutoMovieMotionHumanSegment.IPerson =
-        HumanPerformanceRead.person(this, entry.subject);
+        readHumanPerformancePerson(this, entry.subject);
       const placed: IHumanActionIndex | undefined =
         indexed.actions.get(person);
       const segment: IAutoMovieMotionHumanSegment | undefined = (

@@ -20,8 +20,15 @@ import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLi
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { HumanPerformanceAim } from "./HumanPerformanceAim";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanAimTarget,
+} from "../../internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  prepareHumanAimPerformer,
+} from "../../internal/human-performance-aim/prepareHumanAimPerformer";
+import {
+  prepareHumanPerformancePosture,
+} from "../../internal/human-performance-reading/prepareHumanPerformancePosture";
 import { poseInitialHoldingArm } from "./poseInitialHoldingArm";
 import { prepareInitialHoldingArm } from "./prepareInitialHoldingArm";
 import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
@@ -103,7 +110,7 @@ export function createHumanPerformancePerson(
   // The aiming person: their bones are read on a posture of theirs, resolved
   // as the whole body.
   const aiming: IAutoMovieMotionHumanPerformanceAim.IOwn =
-    HumanPerformanceAim.prepareOwn(
+    prepareHumanAimPerformer(
       body,
       (
         requested?: readonly AutoMovieHumanoidBone[],
@@ -152,8 +159,8 @@ export function createHumanPerformancePerson(
         : { attributes: performer.attributes }),
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] => [],
       prepareAim: (target: IAutoMovieMotionTarget) => {
-        const read: ReturnType<typeof HumanPerformanceAim.prepareAim> =
-          HumanPerformanceAim.prepareAim(self, target, aiming);
+        const read: ReturnType<typeof prepareHumanAimTarget> =
+          prepareHumanAimTarget(self, target, aiming);
         // Only a self target, the aiming performer named as a person, or
         // a prop they may carry reads their bones, resolved from the
         // whole posture; every other target reads at most the root and
@@ -164,8 +171,8 @@ export function createHumanPerformancePerson(
           (target.kind === "person" && target.subject !== performer.subject)
             ? ["root"]
             : undefined;
-        const postureOf: ReturnType<typeof HumanPerformanceRead.preparePosture> =
-          HumanPerformanceRead.preparePosture(self, performer.subject);
+        const postureOf: ReturnType<typeof prepareHumanPerformancePosture> =
+          prepareHumanPerformancePosture(self, performer.subject);
         return (t: number) => read(t, postureOf(t, channels));
       },
       random: (channel: string) =>

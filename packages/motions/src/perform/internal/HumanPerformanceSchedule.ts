@@ -31,7 +31,12 @@ import { HumanHitTrack } from "./HumanHitTrack";
 import { HumanPerformanceActionEvents } from "./HumanPerformanceActionEvents";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import {
   findHumanAnchor,
   readHumanPerformanceWhere,
@@ -127,7 +132,7 @@ export namespace HumanPerformanceSchedule {
           !overlay && (input.layers?.[entry.subject]?.length ?? 0) > 0;
         if (!overlay && !recordsLayerEvents && entry.cut === undefined) return;
         const person: IAutoMovieMotionHumanSegment.IPerson =
-          HumanPerformanceRead.person(self, entry.subject);
+          readHumanPerformancePerson(self, entry.subject);
         if (recordsLayerEvents)
           HumanPerformanceActionEvents.record(person, entry);
         if (!overlay && entry.cut === undefined) return;
@@ -206,7 +211,7 @@ export namespace HumanPerformanceSchedule {
     context: IAutoMovieScheduleAlignment,
   ): (target: number) => number {
     const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, intent.subject);
+      readHumanPerformancePerson(self, intent.subject);
     const previous: IAutoMovieMotionHumanSegment | undefined =
       intent.parameters?.over === true ? undefined : person.segments.at(-1);
     const floor: number = Math.max(0, previous?.entryTime ?? 0);
@@ -339,7 +344,7 @@ export namespace HumanPerformanceSchedule {
           : undefined;
     if (kind === undefined) return 0;
     const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, intent.subject);
+      readHumanPerformancePerson(self, intent.subject);
     const event: string | undefined = context.anchor.event;
     const index: number = context.anchor.index ?? 0;
     const warned: boolean =
@@ -434,7 +439,7 @@ export namespace HumanPerformanceSchedule {
     // Bound after narrowing: the hoisted `gap` below reads it.
     const cut: IAutoMovieIntent.IProximity = until.proximity;
     const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(self, intent.subject);
+      readHumanPerformancePerson(self, intent.subject);
 
     // A proximity cut reads the carrier's reach; an overlay's is not found.
     if (intent.parameters?.over === true) return undefined;
@@ -443,8 +448,8 @@ export namespace HumanPerformanceSchedule {
 
     // Resolve the effector's bone from each required displayed posture.
     const demanded: readonly AutoMovieHumanoidBone[] = [frame.bone];
-    const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(self, intent.subject, demanded);
+    const bones: ReturnType<typeof prepareHumanPerformanceBones> =
+      prepareHumanPerformanceBones(self, intent.subject, demanded);
     const index: number = AutoMovieEngineBoneIndex[frame.bone];
     const place: ReturnType<
       typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace

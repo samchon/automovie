@@ -4,7 +4,9 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import {
+  readHumanPerformancePerson,
+} from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
 
@@ -15,7 +17,7 @@ export function prepareHumanDisplayedPerformer(
   subject: string,
 ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer {
   const person: IAutoMovieMotionHumanSegment.IPerson =
-    HumanPerformanceRead.person(state, subject);
+    readHumanPerformancePerson(state, subject);
   return {
     body: person.performer.body,
     prepareBones: prepareHumanPlaybackBoneDemand(person, windows),

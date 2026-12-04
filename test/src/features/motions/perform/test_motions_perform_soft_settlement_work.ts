@@ -15,7 +15,9 @@ import type {
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPerformanceRead } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../../../../packages/motions/src/internal/human-performance-reading/prepareHumanPerformanceBones";
 import {
   HumanPerformanceSoft,
 } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceSoft";
@@ -118,8 +120,8 @@ export async function test_motions_perform_soft_settlement_work(): Promise<void>
     HumanPerformanceSoft.prepareAt(recorded, "cord");
   const leftLoad: (t: number) => IAutoMovieVector3 =
     HumanPerformanceSoft.prepareLoad(recorded, "cord", "actor", "left");
-  const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-    HumanPerformanceRead.prepareBones(self, "actor");
+  const bones: ReturnType<typeof prepareHumanPerformanceBones> =
+    prepareHumanPerformanceBones(self, "actor");
   const { sockets } = self.people[0]!.performer.body.surfaces;
   const active: ReadonlyMap<number, AutoMovieHumanSide> = new Map<
     number,

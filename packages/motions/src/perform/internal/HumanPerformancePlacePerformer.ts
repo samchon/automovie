@@ -5,7 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformancePerformer,
+} from "../../internal/human-performance-reading/prepareHumanPerformancePerformer";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 
 /*
@@ -51,7 +53,7 @@ export function HumanPerformancePlacePerformer(
     const met: number | undefined = meetings?.[person];
     // The performer's own bones come from its entry pose. Its displayed pose
     // during this action still depends on the action being solved.
-    return HumanPerformanceRead.preparePerformer(
+    return prepareHumanPerformancePerformer(
       self,
       self.people[person]!,
       axis,

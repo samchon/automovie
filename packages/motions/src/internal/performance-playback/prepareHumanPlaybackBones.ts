@@ -4,7 +4,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanPerformanceRead } from "../../perform/internal/HumanPerformanceRead";
+import {
+  prepareMissingHumanPerformanceRead,
+} from "../human-performance-reading/prepareMissingHumanPerformanceRead";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import {
   findHumanPerson,
@@ -20,6 +22,6 @@ export function prepareHumanPlaybackBones(
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(state, subject);
   return person === undefined
-    ? HumanPerformanceRead.prepareMissing(state, subject)
+    ? prepareMissingHumanPerformanceRead(state, subject)
     : prepareHumanPlaybackBoneDemand(person, windows)();
 }

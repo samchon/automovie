@@ -37,10 +37,21 @@ import { prepareHumanPlaybackState } from "../internal/performance-playback/prep
 import { readHumanPlaybackFlights } from "../internal/performance-playback/readHumanPlaybackFlights";
 import { readHumanPlaybackSimulations } from "../internal/performance-playback/readHumanPlaybackSimulations";
 import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
-import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
+import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
 import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
-import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
+import {
+  prepareHumanPerformancePosture,
+} from "../internal/human-performance-reading/prepareHumanPerformancePosture";
+import {
+  prepareHumanPerformanceProp,
+} from "../internal/human-performance-reading/prepareHumanPerformanceProp";
+import {
+  readHumanPerformanceSegments,
+} from "../internal/human-performance-reading/readHumanPerformanceSegments";
+import {
+  readHumanPerformanceOverlays,
+} from "../internal/human-performance-reading/readHumanPerformanceOverlays";
 import type { IHumanSimulationReading } from "../internal/simulation-playback/IHumanSimulationReading";
 import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
 import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
@@ -196,7 +207,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the posture from film seconds.
    */
   public posture(subject: string): (t: number) => IAutoMovieMotionHumanPosture {
-    return HumanPerformanceRead.preparePosture(this.resolved, subject);
+    return prepareHumanPerformancePosture(this.resolved, subject);
   }
 
   /**
@@ -251,7 +262,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of its frame from film seconds.
    */
   public prop(subject: string): (t: number) => IAutoMovieRigidTransform {
-    return HumanPerformanceRead.prepareProp(this.resolved, subject);
+    return prepareHumanPerformanceProp(this.resolved, subject);
   }
 
   /**
@@ -440,7 +451,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The segments.
    */
   public segments(subject: string): readonly IAutoMovieMotionHumanSegment[] {
-    return HumanPerformanceRead.segments(this.resolved, subject);
+    return readHumanPerformanceSegments(this.resolved, subject);
   }
 
   /**
@@ -453,7 +464,7 @@ export class AutoMovieMotionHumanPerformance
   public overlays(
     subject: string,
   ): readonly IAutoMovieMotionHumanSegment.IOverlay[] {
-    return HumanPerformanceRead.overlays(this.resolved, subject);
+    return readHumanPerformanceOverlays(this.resolved, subject);
   }
 
   /**
@@ -473,7 +484,7 @@ export class AutoMovieMotionHumanPerformance
     t: number,
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPerformanceAim.IResult {
-    return HumanPerformanceAim.prepareAim(this.resolved, target, own);
+    return prepareHumanAimTarget(this.resolved, target, own);
   }
 }
 

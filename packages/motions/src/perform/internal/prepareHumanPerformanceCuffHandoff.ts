@@ -19,7 +19,12 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
-import { HumanPerformanceRead } from "./HumanPerformanceRead";
+import {
+  prepareHumanPerformanceBones,
+} from "../../internal/human-performance-reading/prepareHumanPerformanceBones";
+import {
+  readHumanPerformancePerson,
+} from "../../internal/human-performance-reading/readHumanPerformancePerson";
 import { prepareHumanDisplaySpeed } from "./prepareHumanDisplaySpeed";
 import { prepareStationaryHumanDisplay } from "./prepareStationaryHumanDisplay";
 
@@ -58,7 +63,7 @@ export function prepareHumanPerformanceCuffHandoff(
   const foot: AutoMovieHumanoidBone = side === "left"
     ? "leftFoot"
     : "rightFoot";
-  const person: IAutoMovieMotionHumanSegment.IPerson = HumanPerformanceRead.person(
+  const person: IAutoMovieMotionHumanSegment.IPerson = readHumanPerformancePerson(
     state,
     wearer,
   );
@@ -78,8 +83,8 @@ export function prepareHumanPerformanceCuffHandoff(
       : prepareHumanDisplaySpeed(person, segment, window, true);
     if (velocity === undefined)
       refuse("wearer", wearer, "the receiving foot needs one direct constant-velocity display with fixed joints and rotation through film end");
-    const read: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(state, wearer, [foot]);
+    const read: ReturnType<typeof prepareHumanPerformanceBones> =
+      prepareHumanPerformanceBones(state, wearer, [foot]);
     const index: number = AutoMovieEngineBoneIndex[foot];
     const from: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.bone(
       read(AutoMovieEngineMath.adjacentFloat64(time, false))[index]!,
@@ -104,8 +109,8 @@ export function prepareHumanPerformanceCuffHandoff(
         (binding.bone !== "leftHand" && binding.bone !== "rightHand"))
       refuse("anchors", id, "each transferred cuff pin needs a separate holder's hand binding");
     const bone: number = AutoMovieEngineBoneIndex[binding.bone];
-    const read: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(state, binding.actor, [binding.bone]);
+    const read: ReturnType<typeof prepareHumanPerformanceBones> =
+      prepareHumanPerformanceBones(state, binding.actor, [binding.bone]);
     const held = (t: number): IAutoMovieVector3 =>
       AutoMovieEngineRigidTransform.preparePoint(
         AutoMovieEngineRigidTransform.bone(read(t)[bone]!),
