@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandStance } from "../../compose/locomotion/prepareStandStance";
+import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
 import { HumanColliderBound } from "../../posture/internal/HumanColliderBound";
 import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";

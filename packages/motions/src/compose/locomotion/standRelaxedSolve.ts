@@ -31,7 +31,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareTestHumanDigitPenetration } from "../../posture/internal/prepareTestHumanDigitPenetration";
 import { STAND_ELBOW } from "./STAND_ELBOW";
-import { prepareStandStance } from "./prepareStandStance";
+import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
 
 /*
  * Solve the relaxed hanging arms. The elbow stays at the standing law's

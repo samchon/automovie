@@ -18,7 +18,7 @@ import {
 } from "../../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import {
   prepareStandStance,
-} from "../../../compose/locomotion/prepareStandStance";
+} from "../../foot-support/prepareStandStance";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";

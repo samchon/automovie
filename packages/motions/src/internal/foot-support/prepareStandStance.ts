@@ -8,9 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareStandRoot } from "./prepareStandRoot";
-import { prepareStandingLegs } from "./prepareStandingLegs";
+import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
+import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
 
+/** Prepare a planted upright stance at a world floor point and yaw in degrees. */
 export function prepareStandStance(
   body: IAutoMovieMotionHumanBody,
 ): (
