@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBody } from "@automovie/motions";
 
-import { M_AVERAGE } from "../../internal/people/M_AVERAGE";
+import { M_AVERAGE } from "../../../support/people/M_AVERAGE";
 
 /**
  * A performer's motion body prepared the way an installed consumer prepares
