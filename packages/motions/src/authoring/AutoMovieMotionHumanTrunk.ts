@@ -62,7 +62,7 @@ import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPla
 import { prepareHumanChainWrite } from "../compose/internal/prepareHumanChainWrite";
 import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare";
 import { prepareHumanRangeLimit } from "../compose/internal/prepareHumanRangeLimit";
-import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanTrunkPoseAbout } from "../compose/internal/prepareHumanTrunkPoseAbout";
 import { prepareHumanTrunkPoseBalanced } from "../compose/internal/prepareHumanTrunkPoseBalanced";
 import { prepareHumanTrunkPoseBend } from "../compose/internal/prepareHumanTrunkPoseBend";

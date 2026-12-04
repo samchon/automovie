@@ -12,7 +12,7 @@ import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
 import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
 import { prepareHumanLeanInto } from "../../compose/internal/prepareHumanLeanInto";
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";
 import { prepareMotionHumanTouchStancePrimitives } from "./prepareMotionHumanTouchStancePrimitives";
 

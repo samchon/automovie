@@ -7,7 +7,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryHold } from "./IHumanReachTrajectoryHold";
 import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
 

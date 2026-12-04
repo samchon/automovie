@@ -33,12 +33,12 @@ import {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
 import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
-import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
-import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
+import { prepareFreeHumanReach } from "../../compose/internal/prepareFreeHumanReach";
+import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
 
 /*

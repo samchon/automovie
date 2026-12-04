@@ -17,7 +17,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

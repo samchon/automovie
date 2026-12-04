@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 

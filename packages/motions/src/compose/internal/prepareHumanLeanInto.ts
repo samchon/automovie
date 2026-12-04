@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
-import { HUMAN_REACH_LEAN_LIMIT } from "./HUMAN_REACH_LEAN_LIMIT";
+import { HUMAN_REACH_LEAN_LIMIT } from "../../internal/reach-range/HUMAN_REACH_LEAN_LIMIT";
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";

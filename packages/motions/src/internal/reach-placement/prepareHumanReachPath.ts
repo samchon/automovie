@@ -5,7 +5,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReachTrajectoryRead";
 
 /*
  * A reach's end-joint path, with its entry attitude when the goal leaves the

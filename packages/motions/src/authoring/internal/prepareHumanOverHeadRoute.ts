@@ -15,7 +15,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_REACH_OPPOSED } from "../../compose/internal/HUMAN_REACH_OPPOSED";
+import { HUMAN_REACH_OPPOSED } from "../../internal/reach-placement/HUMAN_REACH_OPPOSED";
 import { placeOverHeadPath } from "../../dressing/internal/placeOverHeadPath";
 import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

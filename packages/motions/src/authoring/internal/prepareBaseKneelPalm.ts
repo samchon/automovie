@@ -27,7 +27,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import {
   prepareHumanTrunkPoseHingeWithin,
 } from "../../compose/internal/prepareHumanTrunkPoseHingeWithin";

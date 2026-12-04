@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
-import { humanRangeShareOf } from "./humanRangeShareOf";
+import { humanRangeShareOf } from "../../compose/internal/humanRangeShareOf";
 import { prepareHumanRangeChecked } from "./prepareHumanRangeChecked";
-import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 
 /*
  * The clinical degrees of a joint's motion by an amount.

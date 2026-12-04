@@ -38,7 +38,7 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHumanLegPhraseBetween";
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

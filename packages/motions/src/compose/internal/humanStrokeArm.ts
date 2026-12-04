@@ -41,7 +41,7 @@ import { humanStrokeSideOf } from "./humanStrokeSideOf";
 import { humanStrokeStops } from "./humanStrokeStops";
 import { humanStrokeTraceLoop } from "./humanStrokeTraceLoop";
 import { humanTraceSurfaces } from "./humanTraceSurfaces";
-import { prepareHumanReachTrajectoryBlend } from "./prepareHumanReachTrajectoryBlend";
+import { prepareHumanReachTrajectoryBlend } from "../../internal/reach-placement/prepareHumanReachTrajectoryBlend";
 import { prepareHumanStrokeAt } from "./prepareHumanStrokeAt";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 import { prepareHumanStrokeTraceTimed } from "./prepareHumanStrokeTraceTimed";

@@ -18,7 +18,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
 import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
 import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
 import {

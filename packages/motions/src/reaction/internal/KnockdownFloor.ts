@@ -6,8 +6,8 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
-import { prepareHumanRangeLean } from "../../compose/internal/prepareHumanRangeLean";
+import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
+import { prepareHumanRangeLean } from "../../internal/reach-range/prepareHumanRangeLean";
 import { prepareHumanRangeLimit } from "../../compose/internal/prepareHumanRangeLimit";
 import { prepareHumanColliderMinima } from "../../posture/internal/prepareHumanColliderMinima";
 import { prepareHumanFloorRest } from "../../posture/internal/prepareHumanFloorRest";

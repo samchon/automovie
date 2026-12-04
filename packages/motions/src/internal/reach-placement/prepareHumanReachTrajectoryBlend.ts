@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { captureHumanArmFitInput } from "./captureHumanArmFitInput";
-import { sameHumanArmFitInput } from "./sameHumanArmFitInput";
+import { captureHumanArmFitInput } from "../../compose/internal/captureHumanArmFitInput";
+import { sameHumanArmFitInput } from "../../compose/internal/sameHumanArmFitInput";
 
 /*
  * Two limb goals blended by a weight: the points and the bends linearly, the

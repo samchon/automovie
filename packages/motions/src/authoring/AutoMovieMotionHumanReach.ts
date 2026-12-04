@@ -55,14 +55,14 @@ import type {
 
 import { HUMAN_ARM_PLANNED_PEAK } from "../compose/internal/HUMAN_ARM_PLANNED_PEAK";
 import type { HumanReachTrajectoryRead } from "../compose/internal/HumanReachTrajectoryRead";
-import type { IHumanReachTrajectoryGoal } from "../compose/internal/IHumanReachTrajectoryGoal";
-import type { IHumanReachTrajectoryHold } from "../compose/internal/IHumanReachTrajectoryHold";
+import type { IHumanReachTrajectoryGoal } from "../internal/reach-placement/IHumanReachTrajectoryGoal";
+import type { IHumanReachTrajectoryHold } from "../internal/reach-placement/IHumanReachTrajectoryHold";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { humanReachEntityOf } from "../compose/internal/humanReachEntityOf";
-import { humanReachTrajectoryLive } from "../compose/internal/humanReachTrajectoryLive";
-import { humanReachTrajectoryOwn } from "../compose/internal/humanReachTrajectoryOwn";
-import { humanReachTrajectoryPartner } from "../compose/internal/humanReachTrajectoryPartner";
-import { humanReachTrajectoryTracked } from "../compose/internal/humanReachTrajectoryTracked";
+import { humanReachEntityOf } from "../internal/reach-placement/humanReachEntityOf";
+import { humanReachTrajectoryLive } from "../internal/reach-placement/humanReachTrajectoryLive";
+import { humanReachTrajectoryOwn } from "../internal/reach-placement/humanReachTrajectoryOwn";
+import { humanReachTrajectoryPartner } from "../internal/reach-placement/humanReachTrajectoryPartner";
+import { humanReachTrajectoryTracked } from "../internal/reach-placement/humanReachTrajectoryTracked";
 import { humanReachVariationScatter } from "../compose/internal/humanReachVariationScatter";
 import { humanStrokeArm } from "../compose/internal/humanStrokeArm";
 import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
@@ -71,17 +71,17 @@ import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
 import { prepareHumanArmAnglesAngles } from "../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanBendTrunk } from "../compose/internal/prepareHumanBendTrunk";
-import { prepareHumanReachAnkleCross } from "../compose/internal/prepareHumanReachAnkleCross";
+import { prepareHumanReachAnkleCross } from "../internal/reach-placement/prepareHumanReachAnkleCross";
 import { prepareHumanReachLegShift } from "../compose/internal/prepareHumanReachLegShift";
 import {
   prepareHumanReachObservation,
-} from "../compose/internal/prepareHumanReachObservation";
+} from "../internal/reach-placement/prepareHumanReachObservation";
 import {
   prepareHumanReachTrajectory,
-} from "../compose/internal/prepareHumanReachTrajectory";
-import { prepareHumanReachTrajectoryArm } from "../compose/internal/prepareHumanReachTrajectoryArm";
-import { prepareHumanReachTrajectoryBlend } from "../compose/internal/prepareHumanReachTrajectoryBlend";
-import { prepareHumanReachTrajectoryLeg } from "../compose/internal/prepareHumanReachTrajectoryLeg";
+} from "../internal/reach-placement/prepareHumanReachTrajectory";
+import { prepareHumanReachTrajectoryArm } from "../internal/reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryBlend } from "../internal/reach-placement/prepareHumanReachTrajectoryBlend";
+import { prepareHumanReachTrajectoryLeg } from "../internal/reach-placement/prepareHumanReachTrajectoryLeg";
 import { prepareHumanReachVariationAimed } from "../compose/internal/prepareHumanReachVariationAimed";
 import { prepareHumanTraceContacts } from "../compose/internal/prepareHumanTraceContacts";
 import { prepareHumanTraceTimed } from "../compose/internal/prepareHumanTraceTimed";

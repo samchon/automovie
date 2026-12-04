@@ -19,8 +19,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_CANDIDATES_TURNS";
-import { humanReachTrajectoryOwn } from "../../compose/internal/humanReachTrajectoryOwn";
-import { prepareHumanReachTrajectoryArm } from "../../compose/internal/prepareHumanReachTrajectoryArm";
+import { humanReachTrajectoryOwn } from "../../internal/reach-placement/humanReachTrajectoryOwn";
+import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import {

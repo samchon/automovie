@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import type { IHumanReachTrajectoryGoal } from "../../internal/reach-placement/IHumanReachTrajectoryGoal";
 import { prepareHumanContactFreedom } from "../../internal/contact-freedom/prepareHumanContactFreedom";
 
 /*

@@ -40,7 +40,7 @@ import {
   prepareHumanArmObservationReaching,
 } from "../../compose/internal/prepareHumanArmObservationReaching";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanTargetFallback } from "../../compose/internal/prepareHumanTargetFallback";
 import { preparePlaceHumanTargetGrid } from "../../compose/internal/preparePlaceHumanTargetGrid";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

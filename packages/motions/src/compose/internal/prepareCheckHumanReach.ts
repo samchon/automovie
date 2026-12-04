@@ -11,7 +11,7 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
+import { prepareMeasureHumanReach } from "../../internal/reach-placement/prepareMeasureHumanReach";
 import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 
 /*

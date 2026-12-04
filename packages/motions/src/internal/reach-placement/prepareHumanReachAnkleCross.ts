@@ -17,9 +17,9 @@ import type {
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { crossAnkleEntry } from "./crossAnkleEntry";
-import { fitSeatedAnkleCross } from "./fitSeatedAnkleCross";
+import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { crossAnkleEntry } from "../../compose/internal/crossAnkleEntry";
+import { fitSeatedAnkleCross } from "../../compose/internal/fitSeatedAnkleCross";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(

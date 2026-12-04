@@ -13,12 +13,12 @@ import type {
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_RANGE_LEVELS } from "../../internal/seeded-variation/HUMAN_RANGE_LEVELS";
-import { HUMAN_RANGE_MOTIONS } from "./HUMAN_RANGE_MOTIONS";
+import { HUMAN_RANGE_MOTIONS } from "../../internal/reach-range/HUMAN_RANGE_MOTIONS";
 import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
 import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
 import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanRangeDegrees } from "./prepareHumanRangeDegrees";
+import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
 import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
