@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 

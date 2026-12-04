@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
-import { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
+import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 
 /*
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
@@ -52,11 +53,11 @@ export function prepareSolveXpbdContactVelocities(
             contact.localB,
         ),
       );
-      const centreA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+      const centreA: IAutoMovieVector3 = readXpbdWorldArm(
         first,
         localA,
       );
-      const centreB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+      const centreB: IAutoMovieVector3 = readXpbdWorldArm(
         second,
         localB,
       );
@@ -142,11 +143,11 @@ export function prepareSolveXpbdContactVelocities(
       // approach before the step, which also removes the velocity the
       // position correction left (Mueller et al. 2020, eq. 34).
       for (const contact of pressedPoints) {
-        const armA: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+        const armA: IAutoMovieVector3 = readXpbdWorldArm(
           first,
           contact.localA,
         );
-        const armB: IAutoMovieVector3 = AutoMovieEngineXpbdWorld.arm(
+        const armB: IAutoMovieVector3 = readXpbdWorldArm(
           second,
           contact.localB,
         );

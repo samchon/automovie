@@ -586,9 +586,8 @@ export namespace settlePhysicalBodies {
    * The pairs of boxes that overlap, touching included, each as its two
    * indices in ascending order, by sort and sweep on the boxes' minimum x
    * (ties by index), as the contact broadphase finds its pairs
-   * (`solveXpbdContacts`): the work grows with the boxes and the pairs found
-   * rather than with every pair of boxes, and the result depends only on the
-   * boxes.
+   * (`readXpbdContactCandidates`). The work grows with the boxes and the pairs
+   * found, and the result depends only on the boxes.
    */
   function pairs(scene: readonly IBox[]): [number, number][] {
     const order: number[] = scene.map(

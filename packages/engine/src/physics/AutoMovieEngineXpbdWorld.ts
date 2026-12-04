@@ -5,20 +5,31 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { groupXpbdContactManifolds } from "../internal/xpbd-contact/groupXpbdContactManifolds";
+import {
+  adoptXpbdWorldContacts,
+  adoptXpbdWorldJoint,
+  bindXpbdWorldRuntime,
+  bindXpbdWorldStep,
+  createXpbdWorldBody,
+  createXpbdWorldCollider,
+  createXpbdWorldJoint,
+  readXpbdWorldContacts,
+  readXpbdWorldForest,
+  readXpbdWorldIntersections,
+  readXpbdWorldManifolds,
+  resumeXpbdWorldHandles,
+  type IXpbdWorldRuntime,
+} from "../internal/xpbd-world/bindXpbdWorldRuntime";
+import { readXpbdWorldArm } from "../internal/xpbd-world/readXpbdWorldArm";
+import {
+  restoreXpbdWorldSnapshotBytes,
+  writeXpbdWorldSnapshotBytes,
+} from "../internal/xpbd-world/xpbdWorldSnapshotBytes";
 import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
-import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
-import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
-import { prepareSolveXpbdContactVelocities } from "./internal/prepareSolveXpbdContactVelocities";
-import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
-import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import { solveXpbdJoints } from "./internal/solveXpbdJoints";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
+import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 
 /**
  * The engine's rigid-body world: extended position-based dynamics in plain
@@ -66,38 +77,11 @@ export class AutoMovieEngineXpbdWorld {
   /** Natural frequency of the contact spring, hertz. */
   public contactFrequency: number = 30;
 
-  /*
-   * The last step's contacts, sensors included.
-   */
-  private found: AutoMovieEngineXpbdWorld.IContact[] = [];
-
-  /*
-   * The next handle.
-   */
-  private counter: number = 0;
-
-  private jointTopology: IJointTopology | undefined;
-  private readonly joined: boolean[][] = [];
+  readonly #runtime: IXpbdWorldRuntime;
 
   /** The current joint topology, in creation order. */
   public forest(): AutoMovieEngineXpbdArticulation.IForest {
-    return this.topology().forest;
-  }
-
-  private readonly invalidateTopology = (): void => {
-    this.jointTopology = undefined;
-  };
-
-  private topology(): IJointTopology {
-    if (this.jointTopology === undefined) {
-      const forest = solveXpbdArticulation.forest(this.joints);
-      this.jointTopology = {
-        forest,
-        positions: solveXpbdJoints.preparePositions(forest),
-        loopMotors: forest.loops.map(solveXpbdJoints.prepareLoopMotors),
-      };
-    }
-    return this.jointTopology;
+    return readXpbdWorldForest(this.#runtime);
   }
 
   /**
@@ -106,7 +90,8 @@ export class AutoMovieEngineXpbdWorld {
    * @param gravity World gravitational acceleration, metres per second squared.
    */
   public constructor(gravity: IAutoMovieVector3) {
-    this.gravity = { ...gravity };
+    this.#runtime = bindXpbdWorldRuntime(this, gravity);
+    this.gravity = this.#runtime.gravity;
   }
 
   /**
@@ -123,15 +108,7 @@ export class AutoMovieEngineXpbdWorld {
     pose: IAutoMovieRigidTransform,
     gravityScale: number = 1,
   ): AutoMovieEngineXpbdBody {
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      this.counter++,
-      dynamic,
-      pose.position,
-      pose.rotation,
-    );
-    body.gravityScale = gravityScale;
-    this.bodies.push(body);
-    return body;
+    return createXpbdWorldBody(this.#runtime, dynamic, pose, gravityScale);
   }
 
   /**
@@ -152,17 +129,14 @@ export class AutoMovieEngineXpbdWorld {
     restitution: number,
     sensor: boolean,
   ): AutoMovieEngineXpbdCollider {
-    const collider: AutoMovieEngineXpbdCollider =
-      new AutoMovieEngineXpbdCollider(
-        this.counter++,
-        body,
-        shape,
-        friction,
-        restitution,
-        sensor,
-      );
-    this.colliders.push(collider);
-    return collider;
+    return createXpbdWorldCollider(
+      this.#runtime,
+      body,
+      shape,
+      friction,
+      restitution,
+      sensor,
+    );
   }
 
   /**
@@ -179,14 +153,7 @@ export class AutoMovieEngineXpbdWorld {
     parent: AutoMovieEngineXpbdBody,
     child: AutoMovieEngineXpbdBody,
   ): AutoMovieEngineXpbdJoint {
-    const created: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
-      this.counter++,
-      parent,
-      child,
-      joint,
-    );
-    this.adoptJoint(created);
-    return created;
+    return createXpbdWorldJoint(this.#runtime, joint, parent, child);
   }
 
   /**
@@ -196,14 +163,7 @@ export class AutoMovieEngineXpbdWorld {
    * @param joint The joint, its bodies this world's; held, not copied.
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
-    this.joints.push(joint);
-    const { parent, child } = joint;
-    const first: number = Math.min(parent.handle, child.handle);
-    const second: number = Math.max(parent.handle, child.handle);
-    (this.joined[first] ??= [])[second] = true;
-    parent.onDynamicChange(this.invalidateTopology);
-    child.onDynamicChange(this.invalidateTopology);
-    this.invalidateTopology();
+    adoptXpbdWorldJoint(this.#runtime, joint);
   }
 
   /**
@@ -230,71 +190,7 @@ export class AutoMovieEngineXpbdWorld {
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
   ): (predicted?: () => void) => void {
-    const h: number = this.timestep;
-    const derive: (body: AutoMovieEngineXpbdBody) => void =
-      AutoMovieEngineXpbdIntegration.prepareDerive(h);
-    const predict: (body: AutoMovieEngineXpbdBody) => void =
-      AutoMovieEngineXpbdIntegration.preparePredict(this.gravity, h, derive);
-    const detect: () => AutoMovieEngineXpbdWorld.IContact[] =
-      solveXpbdContacts.prepareDetect(
-        (a, b): boolean => {
-          const first: number = Math.min(a.body.handle, b.body.handle);
-          const second: number = Math.max(a.body.handle, b.body.handle);
-          return (
-            this.joined[first]?.[second] !== true &&
-            (filter === undefined || filter(a, b))
-          );
-        },
-        this.allowedError,
-      )(this.colliders);
-    const contactPositions: ReturnType<
-      typeof solveXpbdContacts.preparePositions
-    > = solveXpbdContacts.preparePositions(
-      h,
-      this.allowedError,
-      this.contactFrequency,
-    );
-    const contactVelocities: ReturnType<
-      typeof prepareSolveXpbdContactVelocities
-    > = prepareSolveXpbdContactVelocities(
-      h,
-      AutoMovieEngineVector3.length(this.gravity),
-    );
-    const acceleration: number = h ** 4;
-    const respond = respondXpbdArticulation.prepareRespondXpbdArticulation();
-    const motors = solveXpbdJoints.prepareMotors(h);
-    return (predicted) => {
-      for (const body of this.bodies) {
-        predict(body);
-        if (body.dynamic) body.freezeInverseInertia();
-      }
-      predicted?.();
-      if (
-        !this.bodies.some(
-          (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-        )
-      ) {
-        this.found = [];
-        for (const body of this.bodies) body.rootTask = undefined;
-        return;
-      }
-      this.found = detect();
-      const dynamic: AutoMovieEngineXpbdBody[] = this.bodies.filter(
-        (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-      );
-      const patches: AutoMovieEngineXpbdWorld.IPatches =
-        AutoMovieEngineXpbdWorld.manifolds(this.found);
-      const joints: IJointTopology = this.topology();
-      joints.positions(acceleration);
-      // The contacts' corrections move each jointed body's whole tree along
-      // its joints' free axes (`respondXpbdArticulation`), so a contact
-      // no longer pulls a body off its joints after the joints' pass.
-      contactPositions(patches, respond(joints.forest, this.found));
-      for (const body of dynamic) derive(body);
-      contactVelocities(patches);
-      motors(joints.forest.roots, joints.loopMotors, patches);
-      for (const body of this.bodies) body.rootTask = undefined;
-    };
+    return bindXpbdWorldStep(this.#runtime, filter);
   }
 
   /**
@@ -304,7 +200,7 @@ export class AutoMovieEngineXpbdWorld {
    * @returns Fresh manifolds, in pair order; their colliders are the world's.
    */
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return AutoMovieEnginePhysics.readXpbdManifolds(this.found, this.timestep);
+    return readXpbdWorldManifolds(this.#runtime);
   }
 
   /**
@@ -314,19 +210,7 @@ export class AutoMovieEngineXpbdWorld {
    *   world's colliders.
    */
   public intersections(): AutoMovieEngineXpbdWorld.IIntersection[] {
-    return this.found
-      .filter(
-        (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
-          contact.a.sensor || contact.b.sensor,
-      )
-      .map(
-        (
-          contact: AutoMovieEngineXpbdWorld.IContact,
-        ): AutoMovieEngineXpbdWorld.IIntersection => ({
-          a: contact.a,
-          b: contact.b,
-        }),
-      );
+    return readXpbdWorldIntersections(this.#runtime);
   }
 
   /**
@@ -336,12 +220,7 @@ export class AutoMovieEngineXpbdWorld {
    *   setting in creation order, negative zeros marked so they survive.
    */
   public takeSnapshot(): Uint8Array {
-    return new TextEncoder().encode(
-      JSON.stringify(
-        AutoMovieEngineXpbdSnapshot.write(this),
-        AutoMovieEngineXpbdSnapshot.replace,
-      ),
-    );
+    return writeXpbdWorldSnapshotBytes(this);
   }
 
   /**
@@ -352,15 +231,11 @@ export class AutoMovieEngineXpbdWorld {
    * @returns A new world.
    */
   public static restoreSnapshot(bytes: Uint8Array): AutoMovieEngineXpbdWorld {
-    const state: AutoMovieEngineXpbdSnapshot.IState = JSON.parse(
-      new TextDecoder().decode(bytes),
-      AutoMovieEngineXpbdSnapshot.revive,
+    return restoreXpbdWorldSnapshotBytes(
+      bytes,
+      (gravity: IAutoMovieVector3): AutoMovieEngineXpbdWorld =>
+        new AutoMovieEngineXpbdWorld(gravity),
     );
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
-      state.gravity,
-    );
-    AutoMovieEngineXpbdSnapshot.read(state, world);
-    return world;
   }
 
   /**
@@ -369,7 +244,7 @@ export class AutoMovieEngineXpbdWorld {
    * @returns The world's own records, read-only; a snapshot copies them.
    */
   public lastContacts(): readonly AutoMovieEngineXpbdWorld.IContact[] {
-    return this.found;
+    return readXpbdWorldContacts(this.#runtime);
   }
 
   /**
@@ -380,7 +255,7 @@ export class AutoMovieEngineXpbdWorld {
    *   copied.
    */
   public adoptContacts(contacts: AutoMovieEngineXpbdWorld.IContact[]): void {
-    this.found = contacts;
+    adoptXpbdWorldContacts(this.#runtime, contacts);
   }
 
   /**
@@ -389,14 +264,8 @@ export class AutoMovieEngineXpbdWorld {
    * @param next The next handle to give: one past the largest restored handle.
    */
   public resume(next: number): void {
-    this.counter = next;
+    resumeXpbdWorldHandles(this.#runtime, next);
   }
-}
-
-interface IJointTopology {
-  forest: AutoMovieEngineXpbdArticulation.IForest;
-  positions: ReturnType<typeof solveXpbdJoints.preparePositions>;
-  loopMotors: readonly ReturnType<typeof solveXpbdJoints.prepareLoopMotors>[];
 }
 
 /** Companion types of {@link AutoMovieEngineXpbdWorld}. */
@@ -764,22 +633,7 @@ export namespace AutoMovieEngineXpbdWorld {
   export function manifolds(
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
   ): AutoMovieEngineXpbdWorld.IContact[][] {
-    /*
-     * The responding contacts grouped by collider pair, in pair order; sensors
-     * are left out.
-     * Parameter contacts: The step's contacts, the points of one pair adjacent.
-     * Returns: One array per pair; the contacts are the given records.
-     */
-    const result: AutoMovieEngineXpbdWorld.IContact[][] = [];
-    for (const contact of contacts) {
-      if (contact.a.sensor || contact.b.sensor) continue;
-      const last: AutoMovieEngineXpbdWorld.IContact[] | undefined =
-        result[result.length - 1];
-      if (last !== undefined && last[0]!.pair === contact.pair)
-        last.push(contact);
-      else result.push([contact]);
-    }
-    return result;
+    return groupXpbdContactManifolds(contacts);
   }
 
   /**
@@ -793,12 +647,6 @@ export namespace AutoMovieEngineXpbdWorld {
     body: AutoMovieEngineXpbdBody,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    /*
-     * A body-frame offset from the centre as a world arm.
-     * Parameter body: The body.
-     * Parameter offset: The offset in its frame, metres.
-     * Returns: The world arm, metres.
-     */
-    return AutoMovieEngineQuaternion.rotateVector(body.orientation, offset);
+    return readXpbdWorldArm(body, offset);
   }
 }
