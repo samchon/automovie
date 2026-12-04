@@ -7,7 +7,7 @@ import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
 
-/*
+/**
  * A stagger's trunk and the root that carries it, as prepared curves of the
  * recovery's trajectories (`staggerRecover`).
  *

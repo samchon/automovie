@@ -12,7 +12,7 @@ import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
 
-/*
+/**
  * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the
  * body's weight it bears (`walkLeg.dorsal`), the share read from where the
  * recovery's centre of pressure stands.

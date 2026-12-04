@@ -23,7 +23,7 @@ import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
 import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
-/*
+/**
  * Prepare to write the recovery's feet, knee poles and trunk on the pose that
  * follows the pendulum. During the reaction the feet turn off the exact entry
  * rocker without lifting its bearing point. An incoming ankle uses the same

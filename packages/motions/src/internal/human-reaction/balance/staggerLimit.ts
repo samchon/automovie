@@ -15,7 +15,7 @@ import {
 } from "./stagger-pendulum-entry/prepareStaggerPendulumEntry";
 import { prepareStaggerRecovery } from "./stagger-recover/prepareStaggerRecovery";
 
-/*
+/**
  * The fastest push along a direction a body catches in `STEPS` recovery steps,
  * to `RESOLUTION` and then floored to a whole centimetre per second, with every
  * speed of that grid over `VERIFIED` below it caught too.

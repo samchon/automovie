@@ -7,7 +7,7 @@ import type {
   IStaggerRecoveryTrajectories,
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
 
-/*
+/**
  * Prepare the readers of the pendulum's held-pressure spans at action-local
  * seconds.
  * Parameter phases: The pendulum's spans, in the order it integrated them, their

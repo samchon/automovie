@@ -21,7 +21,7 @@ import type {
   IStaggerRecoveryTrajectories,
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
 
-/*
+/**
  * Prepare to close and settle a caught order.
  *
  * The closing foot is itself a capture step (Hof 2008: a foot placed at the

@@ -5,7 +5,7 @@ import type {
 import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
-/*
+/**
  * The feet's contact windows of a stagger: each foot is planted on the ground
  * from the action's start, or from its last landing, until its next recovery
  * step starts, and from its last landing to the end.

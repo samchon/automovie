@@ -13,7 +13,7 @@ import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
 import type { IStaggerResolvedReader } from "./stagger-resolved/IStaggerResolvedReader";
 
-/*
+/**
  * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
  * reads the sample's posture, and each balance pass reads that posture again
  * with the arms let out, or with the root shifted, resolved plainly.

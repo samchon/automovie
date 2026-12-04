@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Prepare Hof's pendulum over a weight shift in closed form: the centre of
  * pressure runs from `p` to `q` on a minimum-jerk trajectory over `duration` seconds (`p(t) = p
  *

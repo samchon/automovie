@@ -11,7 +11,7 @@ import { STAGGER_MAX_STEPS } from "./stagger-bounds/STAGGER_MAX_STEPS";
 import { staggerCaptureDistance } from "./staggerCaptureDistance";
 import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
 
-/*
+/**
  * The N-step capture distance of a pushed body in closed form (Koolen et al.
  * 2012, Int J Robot Res 31:1094, eqs. 13, 25, 26): with `q = e^(-omega0 T_s)`
  * per step of time `T_s`, a body whose extrapolated centre of mass starts

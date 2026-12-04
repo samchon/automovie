@@ -16,7 +16,7 @@ import { STAGGER_ARM_ABDUCTION } from "./stagger-bounds/STAGGER_ARM_ABDUCTION";
 import { STAGGER_ARM_ONSET } from "./stagger-bounds/STAGGER_ARM_ONSET";
 import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 
-/*
+/**
  * A stagger's arms: both abduct from the entry's angles as balance reactions,
  * `staggerBounds.ABDUCTION` from `staggerBounds.ONSET` after the push to the
  * first step's landing (Weerdesteyn, Laing and Robinovitch 2008, Exp Brain Res
