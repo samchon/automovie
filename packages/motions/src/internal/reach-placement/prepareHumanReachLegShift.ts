@@ -17,7 +17,7 @@ import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneat
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import type { IHumanChangeKey } from "../../compose/prepared/IHumanChangeKey";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";

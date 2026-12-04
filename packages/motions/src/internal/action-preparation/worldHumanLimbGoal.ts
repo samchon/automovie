@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 
 /*
  * A goal given in a frame, in the world: its point and bend placed by the

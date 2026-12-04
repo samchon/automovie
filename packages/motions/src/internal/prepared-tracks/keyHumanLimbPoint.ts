@@ -1,6 +1,6 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 
 /*
  * A limb key's place as a vector key, with the rates a velocity key declares; a

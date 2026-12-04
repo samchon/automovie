@@ -11,7 +11,7 @@ import {
   admitBasePhaseSupport,
 } from "../../../authoring/internal/admitBasePhaseSupport";
 import { prepareBaseKneelPalm } from "../../../authoring/internal/prepareBaseKneelPalm";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { planKneel } from "./planKneel";
 import type { IBasePhaseKey } from "../../../authoring/internal/IBasePhaseKey";

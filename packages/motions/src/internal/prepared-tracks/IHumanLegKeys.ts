@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { IHumanLegKey } from "../../compose/prepared/IHumanLegKey";
+import type { IHumanLegKey } from "./IHumanLegKey";
 
 /*
  * A leg's keys.

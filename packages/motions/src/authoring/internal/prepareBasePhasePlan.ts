@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import type { IBasePhaseKey } from "./IBasePhaseKey";
 import { retimeBasePhasePlan } from "./retimeBasePhasePlan";

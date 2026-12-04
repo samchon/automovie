@@ -55,7 +55,7 @@ import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwin
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { humanArmPlannedTogether } from "../internal/humanArmPlannedTogether";
-import { mapHumanActionPlan } from "../prepared/mapHumanActionPlan";
+import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { StationarySeatAdmission } from "./StationarySeatAdmission";
 
 /*

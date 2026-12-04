@@ -31,10 +31,10 @@ import type {
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";

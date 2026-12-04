@@ -25,9 +25,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
+import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";

@@ -9,7 +9,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   type ILeggedArticulationKey,

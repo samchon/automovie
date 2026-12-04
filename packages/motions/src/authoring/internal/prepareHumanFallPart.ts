@@ -14,11 +14,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
+import { requireHumanKeyCurve } from "../../internal/prepared-tracks/requireHumanKeyCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { prepareHumanFall } from "./prepareHumanFall";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanActionPlan,
 } from "@automovie/interface";
 
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { wardrobeFoot } from "../../internal/footwear/wardrobeFoot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { HumanThreadInput } from "./HumanThreadInput";

@@ -1,6 +1,6 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * A prop's keys as the motion moves it: in the world, or in a live input's

@@ -23,8 +23,8 @@ import { humanBalanceReadingProjected } from "../internal/balance-reading/humanB
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { prepareHumanBalanceReadingHeading } from "../internal/balance-reading/prepareHumanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "../internal/balance-reading/prepareHumanBalanceReadingPlacement";
-import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
-import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
+import type { IHumanChangeKey } from "../internal/prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../internal/prepared-tracks/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

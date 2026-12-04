@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
 /*
  * What a gesture's planned posture reads.

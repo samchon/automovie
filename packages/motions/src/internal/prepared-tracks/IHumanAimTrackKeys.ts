@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * An aim's authored chain and target. The weight list is admitted against the

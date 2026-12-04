@@ -16,7 +16,7 @@ import {
 } from "../../posture/internal/prepareAssembleHumanPosture";
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 
 /*

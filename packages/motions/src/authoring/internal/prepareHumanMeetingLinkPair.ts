@@ -29,13 +29,13 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HUMAN_KEY_FINEST } from "../../internal/action-preparation/HUMAN_KEY_FINEST";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
-import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import {
   prepareBernsteinHumanSegment,
 } from "../../internal/prepared-tracks/prepareBernsteinHumanSegment";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

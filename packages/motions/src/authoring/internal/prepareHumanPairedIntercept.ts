@@ -12,7 +12,7 @@ import type {
 
 import { prepareStageCatch } from "../../internal/prop-interception/prepareStageCatch";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

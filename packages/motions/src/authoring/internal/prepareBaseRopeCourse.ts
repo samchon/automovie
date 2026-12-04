@@ -22,7 +22,7 @@ import type {
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { planHumanHang } from "../../compose/internal/planHumanHang";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";

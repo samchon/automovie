@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
-import type { IHumanKeyPlacement } from "../../internal/prepared-tracks/IHumanKeyPlacement";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
+import type { IHumanKeyPlacement } from "./IHumanKeyPlacement";
 
 /*
  * The seconds a path's keys stand at, so that the curve the evaluator reads

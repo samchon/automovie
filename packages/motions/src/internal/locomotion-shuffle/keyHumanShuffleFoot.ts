@@ -5,10 +5,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanLegKey } from "../../compose/prepared/IHumanLegKey";
+import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
-import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
+import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 import { prepareSwingHumanShuffleFoot } from "./prepareSwingHumanShuffleFoot";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";

@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "../../internal/prepared-tracks/IHumanTrackKeys";
 
 /*
  * A window's influence as a track's window and weight keys: stop keys at the

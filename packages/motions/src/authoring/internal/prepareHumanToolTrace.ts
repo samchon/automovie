@@ -31,8 +31,8 @@ import { humanStrokeSideOf } from "../../internal/repeat-placement/humanStrokeSi
 import { humanTracePathLayout } from "../../internal/trace-timing/humanTracePathLayout";
 import { humanTraceRatioTimes } from "../../internal/trace-timing/humanTraceRatioTimes";
 import { admitHumanTraceKeySeconds } from "../../internal/trace-timing/admitHumanTraceKeySeconds";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {

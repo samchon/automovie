@@ -6,12 +6,12 @@ import type {
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
-import { admitHumanLimbSpeed } from "./admitHumanLimbSpeed";
-import { keyHumanLimbPoint } from "../../internal/prepared-tracks/keyHumanLimbPoint";
-import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanTrackBase } from "../../internal/prepared-tracks/prepareHumanTrackBase";
-import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
+import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
+import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
+import { radiansHumanCurve } from "./radiansHumanCurve";
 
 /*
  * A hand's or foot's goals at keys as a limb track: its place and rotation in

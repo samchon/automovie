@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * The chest wall's yield at keys.

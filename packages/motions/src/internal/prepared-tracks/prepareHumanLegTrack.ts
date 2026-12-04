@@ -28,14 +28,14 @@ import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLim
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiveKnots";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "./IHumanLegKey";
-import type { IHumanLegKeys } from "../../internal/prepared-tracks/IHumanLegKeys";
+import type { IHumanLegKeys } from "./IHumanLegKeys";
 import { polynomialThroughReads } from "./polynomialThroughReads";
-import { prepareFrameHumanBone } from "../../internal/action-preparation/prepareFrameHumanBone";
-import { prepareHumanCurve } from "./prepareHumanCurve";
-import { settleHumanLegAngle } from "../../internal/action-preparation/settleHumanLegAngle";
+import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { settleHumanLegAngle } from "../action-preparation/settleHumanLegAngle";
 
 /**
  * Prepare a leg to close on its ankle in the world or a live support frame.

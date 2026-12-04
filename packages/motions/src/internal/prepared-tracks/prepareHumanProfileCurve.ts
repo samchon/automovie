@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanProfileSpan } from "../action-preparation/IHumanProfileSpan";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import { placeHumanKeys } from "./placeHumanKeys";
 import { prepareHumanProfileError } from "../action-preparation/prepareHumanProfileError";
 import { prepareHumanStateCurve } from "./prepareHumanStateCurve";
 

@@ -24,7 +24,7 @@ import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../../../posture/internal/prepareResolveHumanPosture";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HUMAN_ROLL_SAMPLES } from "./HUMAN_ROLL_SAMPLES";
 import { HUMAN_ROLL_TUCK } from "./HUMAN_ROLL_TUCK";
 import { prepareFloorEntryFeetCheck } from "../prepareFloorEntryFeetCheck";

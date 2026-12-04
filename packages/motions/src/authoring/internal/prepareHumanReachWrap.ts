@@ -18,7 +18,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanKneel,
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import {

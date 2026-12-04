@@ -18,7 +18,7 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";

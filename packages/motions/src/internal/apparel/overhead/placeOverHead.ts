@@ -33,7 +33,7 @@ import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
 import { prepareHumanArmTargetOrigin } from "../../../compose/internal/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../../compose/internal/prepareHumanArmTargetPoint";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
-import { mapHumanActionPlan } from "../../../compose/prepared/mapHumanActionPlan";
+import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";

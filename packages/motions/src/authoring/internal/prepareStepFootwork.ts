@@ -20,13 +20,13 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";

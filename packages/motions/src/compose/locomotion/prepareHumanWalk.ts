@@ -36,14 +36,14 @@ import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHe
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import type { IHumanLegKey } from "../prepared/IHumanLegKey";
+import type { IHumanLegKey } from "../../internal/prepared-tracks/IHumanLegKey";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
-import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "../prepared/prepareHumanLegTrack";
+import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { type IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootKey } from "../../internal/walk-foot-contacts/IHumanWalkFootKey";
 import { type IHumanWalkFootTracks } from "./IHumanWalkFootTracks";

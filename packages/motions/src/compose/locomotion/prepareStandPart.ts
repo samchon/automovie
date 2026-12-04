@@ -23,11 +23,11 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
-import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import type { IHumanStandFoot } from "../../internal/foot-support/IHumanStandFoot";
 import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
 import { STAND_SETTLE } from "./STAND_SETTLE";

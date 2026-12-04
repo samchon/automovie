@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import type { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
 import { stepOver } from "../../everyday/internal/stepOver";

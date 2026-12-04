@@ -14,7 +14,7 @@ import {
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 
 /** Read the displayed pose in the material frame when the entry is carried. */

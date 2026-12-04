@@ -31,7 +31,7 @@ import { StrikingBody } from "../../../striking/internal/StrikingBody";
 import type { IMotionIntervalPrepared } from "../../../compose/internal/IMotionIntervalPrepared";
 import { prepareMotionClock } from "../../../compose/internal/prepareMotionClock";
 import { standEntry } from "../../../compose/locomotion/standEntry";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareFloorArmClearance } from "../prepareFloorArmClearance";
 import { prepareFloorArmSampleCount } from "../prepareFloorArmSampleCount";
 import type { IFloorEntryStart } from "../IFloorEntryStart";

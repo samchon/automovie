@@ -33,11 +33,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";

@@ -47,7 +47,7 @@ import {
   readHumanMaterialContactSnapshot,
 } from "../../../posture/internal/readHumanMaterialContactSnapshot";
 import { prepareMotionIntervalLinear } from "../../../compose/internal/prepareMotionIntervalLinear";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
 import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";

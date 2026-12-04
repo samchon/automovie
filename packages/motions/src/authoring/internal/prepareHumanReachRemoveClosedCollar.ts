@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";

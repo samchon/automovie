@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { prepareSurfaceSwimCuts } from "./prepareSurfaceSwimCuts";

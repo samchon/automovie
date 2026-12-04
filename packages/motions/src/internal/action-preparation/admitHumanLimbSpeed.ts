@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { closeHumanArmPaceDuration } from "../../internal/arm-trajectory/timing/closeHumanArmPaceDuration";
+import { closeHumanArmPaceDuration } from "../arm-trajectory/timing/closeHumanArmPaceDuration";
 import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /*

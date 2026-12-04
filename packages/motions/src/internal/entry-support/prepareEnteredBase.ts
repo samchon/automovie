@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLimb";
+import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
 
 /** Hold the entry and remove joint or contact ownership for released limbs. */
 export function prepareEnteredBase(

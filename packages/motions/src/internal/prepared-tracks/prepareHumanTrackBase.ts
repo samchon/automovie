@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interface";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 
 /*

@@ -19,7 +19,7 @@ import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepare
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
-import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "../../internal/action-preparation/prepareRelateHumanRotation";
 import type { IHumanWalkBearing } from "./IHumanWalkBearing";

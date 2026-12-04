@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../../compose/internal/prepareHumanHeldPoint";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";

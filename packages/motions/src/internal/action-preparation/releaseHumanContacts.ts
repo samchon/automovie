@@ -6,7 +6,7 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "../../posture/internal/HUMAN_POSTURE_LIMBS";
 import { cutHumanContact } from "./cutHumanContact";
-import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLimb";
+import { findHumanContactLimb } from "./findHumanContactLimb";
 
 /*
  * A base's contact windows, each that pins a limb giving way over the seconds

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanKeyTrack } from "./IHumanKeyTrack";
-import { requireHumanKeyCurve } from "../../compose/prepared/requireHumanKeyCurve";
+import { requireHumanKeyCurve } from "./requireHumanKeyCurve";
 
 /** Bind the authored track's value lanes before encoding display coefficients. */
 export function prepareHumanKeyReader(

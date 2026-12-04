@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 import { prepareRoutedHumanTravel as prepareRouted } from "./prepareRoutedHumanTravel";
 import { prepareStand } from "./prepareStand";

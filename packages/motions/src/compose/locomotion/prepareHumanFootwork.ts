@@ -51,13 +51,13 @@ import { prepareHumanLegArc } from "../internal/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../internal/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../prepared/IHumanLimbKey";
-import { placeHumanKeys } from "../prepared/placeHumanKeys";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
-import { prepareHumanLimbTrack } from "../prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
 import { prepareHumanPathError } from "../../internal/action-preparation/prepareHumanPathError";
-import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";

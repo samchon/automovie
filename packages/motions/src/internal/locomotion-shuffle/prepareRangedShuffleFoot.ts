@@ -17,7 +17,7 @@ import {
 } from "../../perform/internal/prepareReadPreparedLimbFrame";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
+import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 import { prepareSwingAnkle } from "../action-preparation/prepareSwingAnkle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 

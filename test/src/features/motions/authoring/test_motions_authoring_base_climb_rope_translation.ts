@@ -20,7 +20,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { prepareHumanRootTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanRootTrack";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";

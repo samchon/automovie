@@ -35,10 +35,10 @@ import type {
 
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPropTrack } from "../../internal/prepared-tracks/prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

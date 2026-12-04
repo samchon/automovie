@@ -10,7 +10,7 @@ import { SwimStroke } from "../../sport/internal/SwimStroke";
 import { planSwimSurfacePaddle } from "../../sport/internal/planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "../../sport/internal/prepareSurfaceSwimTransfer";
 import { motionManner } from "../../compose/internal/motionManner";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";

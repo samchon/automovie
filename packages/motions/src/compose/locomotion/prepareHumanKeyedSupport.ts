@@ -31,7 +31,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { type IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 

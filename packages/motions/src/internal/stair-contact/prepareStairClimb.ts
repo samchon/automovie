@@ -12,7 +12,7 @@ import { climbStairsStepTiming } from "./climbStairsStepTiming";
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanClimb } from "./planHumanClimb";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 

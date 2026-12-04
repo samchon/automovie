@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanSupportStepPlants } from "../../carrier/internal/HumanSupportStepPlants";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareSurfaceStroke } from "../../internal/surface-swim/prepareSurfaceStroke";
 import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

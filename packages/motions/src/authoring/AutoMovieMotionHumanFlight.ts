@@ -23,7 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
-import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";

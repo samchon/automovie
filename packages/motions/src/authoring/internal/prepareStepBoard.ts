@@ -24,11 +24,11 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
+import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";

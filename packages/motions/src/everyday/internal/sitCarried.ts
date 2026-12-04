@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { prepareCarryHumanPosture } from "../../posture/internal/prepareCarryHumanPosture";
 
 /*

@@ -8,8 +8,8 @@ import type {
   IAutoMovieMotionWeaponContact,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "./IHumanPlan";
-import { prepareHumanStopScalarCurve } from "./prepareHumanStopScalarCurve";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import { prepareHumanStopScalarCurve } from "../../internal/prepared-tracks/prepareHumanStopScalarCurve";
 
 /*
  * A planner's action as the motion a part carries. Placement reads the

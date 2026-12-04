@@ -72,7 +72,7 @@ import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import {
   prepareHumanStopScalarCurve,
-} from "../compose/prepared/prepareHumanStopScalarCurve";
+} from "../internal/prepared-tracks/prepareHumanStopScalarCurve";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
 import type { IHumanGripChoiceChosen } from "../internal/grasp/IHumanGripChoiceChosen";

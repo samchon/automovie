@@ -11,9 +11,9 @@ import type {
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../compose/internal/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

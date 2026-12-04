@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../internal/HUMAN_CHANNEL_ORDER";
-import type { IHumanPlan } from "./IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import type { IHumanPlanOver } from "../../internal/action-preparation/IHumanPlanOver";
 import { prepareHumanPart } from "./prepareHumanPart";
 

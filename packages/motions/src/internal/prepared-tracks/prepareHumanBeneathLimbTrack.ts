@@ -5,9 +5,9 @@ import type {
 
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareFitHumanBeneathKey } from "./prepareFitHumanBeneathKey";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 
 /*
  * A limb track whose keys are each fitted once on the body beneath at that key,

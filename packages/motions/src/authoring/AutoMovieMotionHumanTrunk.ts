@@ -119,9 +119,9 @@ import {
 import {
   prepareHumanTrunkPoseTwistRoom,
 } from "../internal/trunk-pose/prepareHumanTrunkPoseTwistRoom";
-import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
-import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
-import { prepareHumanJointChange } from "../compose/prepared/prepareHumanJointChange";
+import type { IHumanChangeKey } from "../internal/prepared-tracks/IHumanChangeKey";
+import { prepareHumanChange } from "../internal/prepared-tracks/prepareHumanChange";
+import { prepareHumanJointChange } from "../internal/prepared-tracks/prepareHumanJointChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {

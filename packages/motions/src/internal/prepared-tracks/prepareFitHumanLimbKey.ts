@@ -15,8 +15,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanFixedWrist } from "../../posture/internal/prepareFitHumanFixedWrist";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import type { IHumanLimbTrackKeys } from "../../compose/prepared/IHumanLimbTrackKeys";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";

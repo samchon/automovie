@@ -33,9 +33,9 @@ import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneat
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "../../authoring/internal/prepareHumanLimbBeneath";
 import { prepareHumanNaturalBend } from "../../authoring/internal/prepareHumanNaturalBend";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";

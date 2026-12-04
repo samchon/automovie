@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * A joint's angles at keys.

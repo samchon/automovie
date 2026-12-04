@@ -7,9 +7,9 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IHumanChangeKey } from "../../compose/prepared/IHumanChangeKey";
-import type { IHumanLegKey } from "../../compose/prepared/IHumanLegKey";
-import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
+import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 
 /*
  * A leg a change plants, closed on its goals' ankles while the trunk moves; a

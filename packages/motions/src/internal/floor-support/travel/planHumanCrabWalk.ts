@@ -21,7 +21,7 @@ import {
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../../posture/internal/HumanHandShape";
 import { prepareMixHumanPosture } from "../../../posture/internal/prepareMixHumanPosture";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { HUMAN_CRAB_WALK_SHAPES } from "./HUMAN_CRAB_WALK_SHAPES";
 import { HUMAN_CRAB_WALK_SKIN } from "./HUMAN_CRAB_WALK_SKIN";
 import type { IShape } from "./IShape";

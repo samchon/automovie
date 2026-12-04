@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * A limb's goals over the body beneath.

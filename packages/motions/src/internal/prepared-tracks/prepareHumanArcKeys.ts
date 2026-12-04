@@ -11,7 +11,7 @@ import type {
 
 import type { IHumanArc } from "../action-preparation/IHumanArc";
 import type { IHumanPathKey } from "./IHumanPathKey";
-import { prepareHumanPathKeys } from "../../compose/prepared/prepareHumanPathKeys";
+import { prepareHumanPathKeys } from "./prepareHumanPathKeys";
 
 /*
  * The keys of an arc between two goals, its goal turned about the axis on

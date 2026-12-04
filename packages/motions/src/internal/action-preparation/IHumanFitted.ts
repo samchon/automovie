@@ -3,7 +3,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "./IHumanPlan";
 
 /*
  * A placed, composed act as its limbs are fitted: its clock, its instants, the

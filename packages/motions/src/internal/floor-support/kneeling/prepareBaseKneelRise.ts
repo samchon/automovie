@@ -34,7 +34,7 @@ import {
 import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import { humanFrameTurn } from "../../../posture/internal/humanFrameTurn";
 import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { planKneel } from "./planKneel";
 

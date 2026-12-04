@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 
 /** Keep an admitted two-key scalar's exact stops for bounded playback. */
 export function prepareHumanStopScalarCurve(

@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { planHumanAction } from "../prepared/planHumanAction";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { planHumanGait } from "../../internal/gait-admission/planHumanGait";

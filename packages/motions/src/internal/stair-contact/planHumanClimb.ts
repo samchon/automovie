@@ -48,7 +48,7 @@ import type { IStandFootprints } from "../foot-support/IStandFootprints";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
 import { standFootprints } from "../foot-support/standFootprints";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import {
   CLIMB_STAIRS_BOUNDS_EDGE_MARGIN,

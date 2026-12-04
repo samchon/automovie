@@ -22,7 +22,7 @@ import { prepareStandingLegs } from "../../internal/foot-support/prepareStanding
 import { prepareWalkFootSwing } from "../../internal/walk-foot-contacts/prepareWalkFootSwing";
 import { walkLongestStep } from "../../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../../compose/locomotion/walkWalking";
-import { mapHumanActionPlan } from "../../compose/prepared/mapHumanActionPlan";
+import { mapHumanActionPlan } from "../../internal/action-preparation/mapHumanActionPlan";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";

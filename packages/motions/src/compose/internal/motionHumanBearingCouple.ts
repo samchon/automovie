@@ -48,7 +48,7 @@ import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoa
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { turnHumanPosture } from "../../posture/internal/turnHumanPosture";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../prepared/prepareHumanPlan";
 import type { IHumanCarriedCouplingCoupleKeyed } from "./IHumanCarriedCouplingCoupleKeyed";
 import type { IHumanCarriedCouplingCoupleRoles } from "./IHumanCarriedCouplingCoupleRoles";

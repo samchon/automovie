@@ -27,7 +27,7 @@ import { prepareHumanFrameScope } from "../../internal/reference-frames/prepareH
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
-import type { IHumanPlan } from "../prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 
 /*
  * A carried base's plan: the entry's root in the carrying site's frame, leaning

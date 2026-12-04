@@ -1,9 +1,9 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IHumanPathKey } from "../../internal/prepared-tracks/IHumanPathKey";
+import type { IHumanPathKey } from "./IHumanPathKey";
 import { placeHumanKeys } from "./placeHumanKeys";
-import { prepareHumanPathError } from "../../internal/action-preparation/prepareHumanPathError";
-import { prepareKeyHumanPath } from "../../internal/prepared-tracks/prepareKeyHumanPath";
+import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
+import { prepareKeyHumanPath } from "./prepareKeyHumanPath";
 
 /*
  * A rigid path's keys over its sorted stop and required pass seconds.

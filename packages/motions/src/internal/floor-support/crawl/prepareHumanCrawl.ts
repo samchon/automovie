@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 import { motionHumanCrawl } from "./motionHumanCrawl";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
 import { prepareInchwormCrawl } from "./prepareInchwormCrawl";
 

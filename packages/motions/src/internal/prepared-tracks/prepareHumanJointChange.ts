@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanChangeKey } from "./IHumanChangeKey";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 
 /*
  * A change's differences of one joint, where any key has one.

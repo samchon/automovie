@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionManner } from "../../compose/internal/motionManner";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";

@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanLimbTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanLimbTrack";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/posture/internal/prepareFitHumanLimb";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";

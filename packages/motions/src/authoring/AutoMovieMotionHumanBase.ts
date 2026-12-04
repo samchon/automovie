@@ -73,13 +73,13 @@ import { preparePlanHumanRoute } from "../compose/locomotion/preparePlanHumanRou
 import { prepareStandPart } from "../compose/locomotion/prepareStandPart";
 import { standEntry as readStandEntry } from "../compose/locomotion/standEntry";
 import { supportBalance } from "../compose/locomotion/supportBalance";
-import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { carryHumanRootEntryVelocity } from "../compose/prepared/carryHumanRootEntryVelocity";
+import type { IHumanPlan } from "../internal/action-preparation/IHumanPlan";
+import { carryHumanRootEntryVelocity } from "../internal/prepared-tracks/carryHumanRootEntryVelocity";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { prepareHumanRootTrack } from "../compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
 import { prepareBrace } from "../everyday/internal/prepareBrace";

@@ -46,7 +46,7 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
 import { humanChannelCovers } from "../../compose/internal/humanChannelCovers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
-import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLimb";
+import { findHumanContactLimb } from "../../internal/action-preparation/findHumanContactLimb";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";

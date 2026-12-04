@@ -24,10 +24,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
+import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
+import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {

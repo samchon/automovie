@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanRootTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanRootTrack";
 import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,

@@ -29,7 +29,7 @@ import {
 } from "../../../posture/internal/prepareResolveHumanPosture";
 import { planSupport } from "../../../compose/locomotion/planSupport";
 import { standQuietKey } from "../../../compose/locomotion/standQuietKey";
-import type { IHumanPlan } from "../../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../../compose/prepared/planHumanAction";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";
 import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";

@@ -27,7 +27,7 @@ import type {
 
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { prepareHangHands } from "../../compose/locomotion/prepareHangHands";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";

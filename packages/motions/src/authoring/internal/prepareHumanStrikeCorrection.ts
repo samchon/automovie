@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 
 /** Add the observed submovements to a committed wrist path before playback. */

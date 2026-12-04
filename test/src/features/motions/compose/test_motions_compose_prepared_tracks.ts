@@ -18,9 +18,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanAimTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanAimTrack";
+import { prepareHumanAimTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanJointTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanJointTrack";
-import { prepareHumanRootTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanRootTrack";
+import { prepareHumanRootTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanRootTrack";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

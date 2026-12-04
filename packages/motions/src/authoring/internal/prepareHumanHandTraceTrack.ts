@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { worldHumanLimbGoal } from "../../internal/action-preparation/worldHumanLimbGoal";

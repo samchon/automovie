@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 

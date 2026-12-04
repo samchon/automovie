@@ -10,11 +10,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareDisplayHumanGoalKey } from "../../internal/prepared-tracks/prepareDisplayHumanGoalKey";
-import { prepareHumanGoalJoint } from "../../internal/action-preparation/prepareHumanGoalJoint";
-import { prepareHumanGoalLimb } from "../../internal/action-preparation/prepareHumanGoalLimb";
-import type { IHumanGoalKey } from "../../internal/prepared-tracks/IHumanGoalKey";
-import type { IHumanShownGoalKey } from "../../internal/prepared-tracks/IHumanShownGoalKey";
+import { prepareDisplayHumanGoalKey } from "./prepareDisplayHumanGoalKey";
+import { prepareHumanGoalJoint } from "../action-preparation/prepareHumanGoalJoint";
+import { prepareHumanGoalLimb } from "../action-preparation/prepareHumanGoalLimb";
+import type { IHumanGoalKey } from "./IHumanGoalKey";
+import type { IHumanShownGoalKey } from "./IHumanShownGoalKey";
 
 /*
  * The limb and digit goals that key postures hold, as tracks. Each key is fitted

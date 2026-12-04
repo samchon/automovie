@@ -9,8 +9,8 @@ import type {
 import {
   prepareReadPreparedLimbFrame,
 } from "../../perform/internal/prepareReadPreparedLimbFrame";
-import type { IHumanLegKey } from "../../compose/prepared/IHumanLegKey";
-import { prepareHumanLegTrack } from "../../compose/prepared/prepareHumanLegTrack";
+import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
+import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
 import { prepareShuffleBone } from "./prepareShuffleBone";
 
 /** Close the corrected ankle path on the pelvis fitted to that path. */

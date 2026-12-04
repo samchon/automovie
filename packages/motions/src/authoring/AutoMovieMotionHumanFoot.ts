@@ -36,10 +36,10 @@ import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../compose/internal/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
+import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "../internal/prepared-tracks/IHumanLimbTrackKeys";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/internal/personContactSupport";

@@ -22,11 +22,11 @@ import type {
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
+import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
+import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";

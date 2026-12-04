@@ -74,15 +74,15 @@ import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTra
 import {
   prepareHumanTrunkReachLower,
 } from "../compose/internal/prepareHumanTrunkReachLower";
-import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
-import { polynomialThroughReads } from "../compose/prepared/polynomialThroughReads";
-import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";
+import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
+import type { IHumanLimbTrackKeys } from "../internal/prepared-tracks/IHumanLimbTrackKeys";
+import { polynomialThroughReads } from "../internal/prepared-tracks/polynomialThroughReads";
+import { prepareHumanAimTrack } from "../internal/prepared-tracks/prepareHumanAimTrack";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";
+import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
-import { prepareHumanPathKeys } from "../compose/prepared/prepareHumanPathKeys";
+import { prepareHumanPathKeys } from "../internal/prepared-tracks/prepareHumanPathKeys";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {
   admitHumanMeasuredReach as admittedReach,

@@ -18,7 +18,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJ
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "../../compose/internal/TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import { trajectorySwivelStridesAfter } from "../../compose/internal/trajectorySwivelStridesAfter";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
-import type { IHumanPlan } from "../../compose/prepared/IHumanPlan";
+import type { IHumanPlan } from "./IHumanPlan";
 
 /*
  * A plan's leg chain: the legs' seeds at knots on the plan's frame grid

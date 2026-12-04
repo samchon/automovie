@@ -1,6 +1,6 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 
-import type { IHumanTrackKeys } from "../../compose/prepared/IHumanTrackKeys";
+import type { IHumanTrackKeys } from "./IHumanTrackKeys";
 
 /*
  * The body's place and rotation at keys.

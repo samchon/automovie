@@ -7,8 +7,8 @@ import {
 import type { IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import type { IHumanChangeKey } from "../../compose/prepared/IHumanChangeKey";
-import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 
 /*
  * A change's moves and turns of the root, where any key has one past the film's
