@@ -670,6 +670,8 @@ export namespace AutoMovieMotionHumanFoot {
    *
    * The reading preserves that order and places each socket on its own
    * bone, including a toe socket on a separate toe joint.
+   * Supply all three socket bones. For demand-filtered FK, request each
+   * socket's `bone` from `body.surfaces.sockets` in the resolved map.
    *
    * @param body The performer whose sole sockets will be placed.
    * @param side The foot to read.
