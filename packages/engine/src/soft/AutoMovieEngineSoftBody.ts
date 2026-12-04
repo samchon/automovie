@@ -39,6 +39,7 @@ import {
   type IAutoMovieSolveSoftBodyCompliantSweep,
   type IAutoMovieValidateSoftBodyDomain,
   type IAutoMovieValidation,
+  type IAutoMovieValidationFailure,
   type IAutoMovieVector3,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieViolationCollector,
@@ -67,7 +68,7 @@ import type { ISoftBodyTetherState } from "../internal/soft-body-tethers/ISoftBo
 import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSoftBodyTethers";
 import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
 import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
-import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { prepareIndexedSoftCloth, shortestIndexedSoftClothRest } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
 import { prepareProjectSoftBodyTethers } from "../internal/soft-body-tethers/prepareProjectSoftBodyTethers";
 import { prepareSoftBodyAerodynamics } from "../internal/soft-body-aerodynamics/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyDihedralAngle } from "../internal/soft-body-bending/prepareSoftBodyDihedralAngle";
@@ -490,7 +491,7 @@ export namespace AutoMovieEngineSoftBody {
    * for no structural edge or a mismatched coordinate-array length.
    */
   export function shortestRestLength(domain: ISoftDomain): number {
-    if (!("lattice" in domain)) return prepareIndexedSoftCloth(domain).shortest;
+    if (!("lattice" in domain)) return shortestIndexedSoftClothRest(domain);
     const columns: number = domain.lattice.columns;
     const rows: number = domain.lattice.rows;
     if (domain.rest.length !== columns * rows * 3) return Infinity;
@@ -1102,6 +1103,13 @@ export namespace AutoMovieEngineSoftBody {
   export function validateSoftBodyDomain(
     props: IAutoMovieValidateSoftBodyDomain.IProps,
   ): IAutoMovieValidation {
+    return inspectSoftBodyDomain(props, shortestIndexedSoftClothRest);
+  }
+
+  function inspectSoftBodyDomain(
+    props: IAutoMovieValidateSoftBodyDomain.IProps,
+    readIndexed: (domain: IAutoMovieIndexedSoftCloth) => number,
+  ): IAutoMovieValidation {
     const { domain }: typeof props = props;
     const out: IAutoMovieViolationCollector =
       new AutoMovieEngineViolationCollector();
@@ -1269,7 +1277,7 @@ export namespace AutoMovieEngineSoftBody {
       shortest = shortestRestLength(domain);
     } else {
       try {
-        shortest = prepareIndexedSoftCloth(domain).shortest;
+        shortest = readIndexed(domain);
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         out.push("range", `${root}.indices`, error.message, domain.indices);
@@ -1837,6 +1845,48 @@ export namespace AutoMovieEngineSoftBody {
     state: string | null = null,
     externalCapsules: readonly string[] = [],
   ): (initial: IAutoMovieSoftBodyBoundarySample) => ISoftBodyBoundaryIntegration {
+    return prepareBoundaryIntegration(domain, state, externalCapsules);
+  }
+
+  /**
+   * Admit an indexed cloth and bind its topology for later boundary integration.
+   *
+   * Other admission checks can run before integration is prepared. Keep the
+   * domain's geometry and material unchanged between admission and integration.
+   * The prepared topology preserves the constraint order from admission.
+   *
+   * @param domain The indexed cloth whose rest topology the integrations share.
+   * @returns The ordinary domain findings or a builder of independent integrations.
+   */
+  export function prepareIndexedSoftClothDomain(
+    domain: IAutoMovieIndexedSoftCloth,
+  ): IAutoMovieValidationFailure | {
+    success: true;
+    prepareStepWithBoundaries(
+      state?: string | null,
+      externalCapsules?: readonly string[],
+    ): ReturnType<typeof prepareStepSoftBodyWithBoundaries>;
+  } {
+    let indexed: IIndexedSoftClothTopology | undefined;
+    const validation = inspectSoftBodyDomain({ domain }, (cloth) => {
+      indexed = prepareIndexedSoftCloth(cloth);
+      return indexed.shortest;
+    });
+    if (!validation.success) return validation;
+    if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
+    return {
+      success: true,
+      prepareStepWithBoundaries: (state = null, externalCapsules = []) =>
+        prepareBoundaryIntegration(domain, state, externalCapsules, indexed),
+    };
+  }
+
+  function prepareBoundaryIntegration(
+    domain: ISoftDomain,
+    state: string | null,
+    externalCapsules: readonly string[],
+    topology?: IIndexedSoftClothTopology,
+  ): ReturnType<typeof prepareStepSoftBodyWithBoundaries> {
     const authored: ReadonlySet<number> = new Set(
       domain.anchors.map(
         (anchor: IAutoMovieSoftAnchor): number => anchor.particle,
@@ -1850,6 +1900,7 @@ export namespace AutoMovieEngineSoftBody {
         state,
         authored,
         externalCapsules.length > 0,
+        topology,
       );
     return (
       initial: IAutoMovieSoftBodyBoundarySample,
@@ -2253,6 +2304,7 @@ export namespace AutoMovieEngineSoftBody {
     state: string | null,
     authored: ReadonlySet<number> | undefined,
     hasExternalCapsules: boolean = false,
+    admittedTopology?: IIndexedSoftClothTopology,
   ): (boundary: IAutoMovieSoftBodyBoundarySample | null) => ISoftBodyIntegrator {
     const lattice: IAutoMovieSoftBodyDomain | null = "lattice" in domain
       ? domain
@@ -2261,7 +2313,7 @@ export namespace AutoMovieEngineSoftBody {
       ? null
       : domain;
     const topology: IIndexedSoftClothTopology | null =
-      indexed === null ? null : prepareIndexedSoftCloth(indexed);
+      indexed === null ? null : admittedTopology ?? prepareIndexedSoftCloth(indexed);
     const columns: number = lattice?.lattice.columns ?? 0;
     const rows: number = lattice?.lattice.rows ?? 0;
     const count: number = softBodyParticleCount(domain);

@@ -16,7 +16,6 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyState,
-  IAutoMovieValidation,
   IAutoMovieValidationFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -34,8 +33,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
   props: AutoMovieMotionCloth.ICapsuleExchange<Link>,
 ): IAutoMovieMotionPreparationSuccess<IExchange> | IAutoMovieValidationFailure {
   const { domain, from, pins, prop, start }: typeof props = props;
-  const validation: IAutoMovieValidation =
-    AutoMovieEngineSoftBody.validateSoftBodyDomain({ domain });
+  const validation = AutoMovieEngineSoftBody.prepareIndexedSoftClothDomain(domain);
   if (!validation.success)
     return {
       success: false,
@@ -231,7 +229,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     ],
   });
   const begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
-    AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain, null, [
+    validation.prepareStepWithBoundaries(null, [
       shape.id,
     ]);
   let position: IAutoMovieVector3 = { ...from.position };
