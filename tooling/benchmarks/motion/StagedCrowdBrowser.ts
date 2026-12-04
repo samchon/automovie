@@ -50,7 +50,7 @@ async function play(options: IOptions) {
   const spec = specifyStagedCrowd(options.count, options.seed, options.density, options.groupMaterial);
   const contact = prepareStagedCrowdBodies(spec);
   const fixtureReady = performance.now();
-  const { performance: staged, people } = buildStagedCrowdPerformance(spec, options.representation, contact);
+  const { performance: staged, people, groupPeople } = buildStagedCrowdPerformance(spec, options.representation, contact);
   const prepared = performance.now();
   const readers = people.map(({ subject, body }) => {
     const display = AutoMovieHumanCanonicalBody.prepareDisplay(PlaygroundBodies.get(body).canonical);
@@ -66,6 +66,13 @@ async function play(options: IOptions) {
   for (const formation of formations) scene.add(formation.object);
   const built = performance.now();
 
+  const featured = spec.motion.performers.length + groupPeople.length;
+  const punches = spec.motion.performers.map(({ subject }) => staged.segments(subject).at(-1)!);
+  const projection = new THREE.Vector3();
+  const overlappingVisible = { choreographyAndContact: 0, withFormation: 0 };
+  let minimumFramed = people.length;
+  const phases = spec.formations[0]!.motions;
+  let phase = -1;
   const callbacks: number[] = [];
   const poses: number[] = [];
   const fkPlacements: number[] = [];
@@ -87,6 +94,9 @@ async function play(options: IOptions) {
   let timer: IGpuTimer | null = null;
   let disjointQueries = false;
   let previous: number | undefined;
+  let measureStarted: number | undefined;
+  let lastInput = -1;
+  let skippedInputs = 0;
   let frame = 0;
   let handle: AutoMovieViewer.IHandle;
   try {
@@ -94,13 +104,31 @@ async function play(options: IOptions) {
       handle = AutoMovieViewer.mount(canvas, scene, camera, () => {
         try {
           const entered = performance.now();
-          const measuring = frame >= options.warmup;
-          if (frame === options.warmup) performance.mark("automovie.stagedCrowd.begin");
+          const measuring = frame++ >= options.warmup;
+          if (measuring && measureStarted === undefined) {
+            measureStarted = entered;
+            performance.mark("automovie.stagedCrowd.begin");
+          }
           if (measuring && previous !== undefined) callbacks.push(entered - previous);
           previous = entered;
           collectQueries(context);
-          const sample = measuring ? frame - options.warmup : frame;
+          const sample = measureStarted === undefined
+            ? frame - 1
+            : Math.min(options.frames - 1, Math.floor((entered - measureStarted) * 60 / 1000));
+          if (measuring && sample === lastInput) return true;
+          if (measuring) {
+            skippedInputs += sample - lastInput - 1;
+            lastInput = sample;
+          }
           const shown = Math.min(sample / 60, spec.duration);
+          if (measuring) {
+            const next = phases.findIndex(({ end }) => shown < end);
+            const current = next < 0 ? phases.length - 1 : next;
+            if (current !== phase) {
+              phase = current;
+              performance.mark(`automovie.stagedCrowd.phase.${phase}`);
+            }
+          }
           if (options.view === "wide") {
             camera.position.set(12, 49, 70);
             camera.lookAt(12, 0, 14);
@@ -142,9 +170,28 @@ async function play(options: IOptions) {
             submissions.push(submitted - placed);
             drawCalls.push(handle.renderer.info.render.calls);
             triangles.push(handle.renderer.info.render.triangles);
-            near.push(formations.reduce((sum, { stats }) => sum + stats.visible.near, 0));
-            far.push(formations.reduce((sum, { stats }) => sum + stats.visible.far, 0));
+            const nearby = formations.reduce((sum, { stats }) => sum + stats.visible.near, 0);
+            const distant = formations.reduce((sum, { stats }) => sum + stats.visible.far, 0);
+            near.push(nearby);
+            far.push(distant);
             culled.push(formations.reduce((sum, { stats }) => sum + stats.culled, 0));
+            let framed = 0;
+            let framedFeatured = 0;
+            for (const [index, { root }] of values.entries()) {
+              if (root === null) continue;
+              const { x, y, z } = root.translation;
+              projection.set(x, y + 1, z).project(camera);
+              if (Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1 || Math.abs(projection.z) > 1)
+                continue;
+              ++framed;
+              if (index < featured) ++framedFeatured;
+            }
+            minimumFramed = Math.min(minimumFramed, framed);
+            if (shown >= 2 && shown < 7 && framedFeatured === featured &&
+                punches.some(({ entryTime, end }) => shown >= entryTime && shown < end)) {
+              ++overlappingVisible.choreographyAndContact;
+              if (nearby + distant + framed - framedFeatured > 0) ++overlappingVisible.withFormation;
+            }
             let dirtyBytes = 0;
             for (const buffer of matrixBuffers) {
               if (buffer.attribute.version !== buffer.version)
@@ -154,7 +201,7 @@ async function play(options: IOptions) {
             dirtyMatrices.push(dirtyBytes);
             phaseSamples.push(shown);
           }
-          if (++frame >= options.warmup + options.frames) {
+          if (measuring && sample === options.frames - 1) {
             performance.mark("automovie.stagedCrowd.end");
             resolve();
           }
@@ -178,6 +225,12 @@ async function play(options: IOptions) {
       preparationMs: prepared - fixtureReady,
       displayBindingMs: built - prepared,
       viewport: [canvas.width, canvas.height],
+      playbackMs: measureStarted === undefined ? null : previous! - measureStarted,
+      authoredInputs: options.frames,
+      renderedInputs: poses.length,
+      skippedInputs,
+      minimumFramedNamedActors: minimumFramed,
+      overlappingVisible,
       callbackIntervalsMs: percentiles(callbacks),
       poseMs: percentiles(poses),
       fkPlacementMs: percentiles(fkPlacements),
@@ -190,7 +243,7 @@ async function play(options: IOptions) {
       visibleFar: range(far),
       culled: range(culled),
       gaitTextures: formations.flatMap((formation) => formation.describeTextureSources()),
-      phases: spec.formations[0]!.motions.map(({ id, start, end }, index, motions) => {
+      phases: phases.map(({ id, start, end }, index, motions) => {
         const inPhase = (time: number) => time >= start && (time < end || index === motions.length - 1);
         const selected: number[] = [];
         for (const [sample, time] of phaseSamples.entries())

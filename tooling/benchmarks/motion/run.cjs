@@ -22,7 +22,7 @@ const bones = [
 const origin = { x: 0, y: 0, z: 0 };
 const fps = 60;
 
-function loadSources() {
+function loadSources(observe) {
   const { transformSync } = fromRunner("esbuild");
   const compile = (content, file) => transformSync(content, {
     format: "cjs",
@@ -41,7 +41,8 @@ function loadSources() {
         assert(native, `No installed TypeScript loader for ${file}`);
         return native(module, file);
       }
-      module._compile(compile(fs.readFileSync(file, "utf8"), file), file);
+      const content = fs.readFileSync(file, "utf8");
+      module._compile(compile(observe === undefined ? content : observe(path.relative(root, file), content), file), file);
     };
   }
   // Both arms execute the head's benchmark fixture while relative and
@@ -95,10 +96,8 @@ const testFixtures = {
 
 function loadTestFixture(workload) {
   const relative = testFixtures[workload];
-  const file = ["integration", "test"].map((workspace) =>
-    path.join(root, workspace, "src/features", relative + ".ts"),
-  ).find((candidate) => fs.existsSync(candidate));
-  assert.ok(file, `Expected the maintained ${relative} fixture`);
+  const file = path.join(root, "test/src/features", relative + ".ts");
+  assert.ok(fs.existsSync(file), `Expected the maintained ${relative} fixture`);
   return {
     inputHash: hash(fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n")),
     run: fromRoot(file)[path.basename(relative)],
@@ -226,7 +225,8 @@ function heroInput(count, seed) {
   };
 }
 
-function measureHuman(composition, workload, seed, engine, playground) {
+function measureHuman(composition, workload, seed, engine, playground, prepare = () =>
+  playground.PlaygroundPerformance.build(composition).performance) {
   const count = composition.performers.length;
   const inputHash = hash(JSON.stringify(composition));
   print("start", { workload, count, inputHash });
@@ -234,7 +234,6 @@ function measureHuman(composition, workload, seed, engine, playground) {
   const fixture = measure(() => {
     for (const body of bodies) playground.PlaygroundBodies.get(body);
   });
-  const prepare = () => playground.PlaygroundPerformance.build(composition).performance;
   const cold = measure(() => prepare().end);
   const warm = measure(prepare);
   const performance = warm.value;
@@ -247,7 +246,7 @@ function measureHuman(composition, workload, seed, engine, playground) {
     for (const read of bind.value) read(time);
   }, times);
   const slots = bones.map((bone) => engine.AutoMovieEngineBoneIndex[bone]);
-  const featured = workload === "contact" || workload === "office";
+  const featured = workload === "contact" || workload === "office" || workload === "office-40";
   const subjects = featured
     ? composition.performers
     : composition.performers.slice(0, 1);
@@ -258,7 +257,7 @@ function measureHuman(composition, workload, seed, engine, playground) {
       ...(featured ? motion.events.map(({ time }) => offset + time) : []),
     ]),
   );
-  const verify = measure(() => verifySeekOrder((time) => hash(JSON.stringify(
+  const verify = measure(() => verifySeekOrder((time) => hash(evidenceJson(
     bind.value.map((read) => {
       const pose = read(time);
       return slots.map((slot) => {
@@ -281,6 +280,37 @@ function measureHuman(composition, workload, seed, engine, playground) {
     repeatPrepare: warm.timing, bind: bind.timing, sample, verify: verify.timing,
     requestedActorReads: times.length * count,
   });
+}
+
+function measureOfficeControl(seed, source) {
+  const { engine, motions, PlaygroundBodies } = source;
+  const subject = "reader";
+  const performers = [{ subject, body: "m1" }];
+  const input = { seed: String(seed), performers, actions: 40, spanSeconds: 1 };
+  function stand(context) {
+    const phases = motions.AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "opening", length: 0.5, fixed: true, event: false },
+        { name: "middle", length: 0.5, fixed: true, event: true },
+      ],
+    });
+    const { translation: position, rotation } = context.entry.pose.root;
+    const root = { position, rotation };
+    const base = motions.AutoMovieMotionHumanPose.root(context, {
+      phases, frame: "world", keys: [{ time: "start", root }, { time: "end", root }],
+    });
+    return motions.AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  }
+  const prepare = () => {
+    let chain = motions.AutoMovieMotionHumanChain.subject(subject);
+    for (let i = 0; i < input.actions; ++i) chain = chain.play({ name: "stand", template: stand, params: {} });
+    return new motions.AutoMovieMotionHumanPerformance({
+      seed: input.seed,
+      performers: [{ subject, body: PlaygroundBodies.get("m1").body, at: origin, yaw: 0, proficiency: { type: "level", level: "trained" } }],
+      composition: chain.node,
+    });
+  };
+  measureHuman(input, "office-40", seed, engine, source, prepare);
 }
 
 function measureFormation(count, seed, engine, render, archetypes, THREE) {
@@ -386,7 +416,7 @@ function measureStagedCrowd(specification, representation, source) {
   print("start", { workload: "staged-crowd", count: specification.count, representation, inputHash, groupMaterial: specification.groupMaterial });
   const fixture = measure(() => stagedCrowd.prepareStagedCrowdBodies(specification));
   const cold = measure(() => stagedCrowd.buildStagedCrowdPerformance(specification, representation, fixture.value));
-  const { performance: staged, people, groupPeople, groups } = cold.value;
+  const { performance: staged, people, groupPeople, groups, articulated } = cold.value;
   const bind = measure(() => people.map(({ subject }) => staged.preparePerformer(subject).prepareBones(bones)));
   const contacts = staged.frame({ people: groupPeople.map(({ subject }) => ({ subject, contacts: true })) });
   assert.equal(contacts.success, true, JSON.stringify(contacts));
@@ -394,6 +424,14 @@ function measureStagedCrowd(specification, representation, source) {
   assert.equal(contacts.value.contacts.length, 2 * expectedWindows.length);
   const edges = [...new Set(expectedWindows.flatMap(({ start, end }) => [start, end]))];
   let maxSiteGap = 0;
+  let minimumHeadTurn = Infinity;
+  for (const subject of articulated) {
+    const read = staged.preparePerformer(subject).prepareBones(["head"]);
+    const rotation = (time) => read(time)[engine.AutoMovieEngineBoneIndex.head].worldRotation;
+    const angle = engine.AutoMovieEngineQuaternion.angle(rotation(0), rotation(4.5));
+    assert.ok(angle > 0.004, `Expected the certified head to turn for ${subject}`);
+    minimumHeadTurn = Math.min(minimumHeadTurn, angle);
+  }
   for (const time of [...edges, ...expectedWindows.map(({ start, end }) => (start + end) / 2)]) {
     const active = contacts.value(time).people.flatMap(({ contacts }) => contacts?.active ?? []);
     const expected = expectedWindows.filter(({ start, end }) => start <= time && time < end);
@@ -419,7 +457,7 @@ function measureStagedCrowd(specification, representation, source) {
   const bounds = cues.filter(([subject]) => stageSubjects.has(subject)).flatMap(([, seconds]) => seconds);
   const phases = specification.formations[0].motions.flatMap(({ start, end }) => [start, end]);
   const verify = measure(() => verifySeekOrder(
-    (time) => hash(JSON.stringify({ bones: bind.value.map((read) => read(time)), contacts: contacts.value(time) })),
+    (time) => hash(evidenceJson({ bones: bind.value.map((read) => read(time)), contacts: contacts.value(time) })),
     specification.duration,
     [...bounds, ...edges, ...phases],
     specification.seed,
@@ -432,7 +470,7 @@ function measureStagedCrowd(specification, representation, source) {
     stageChoreography: "Published Dojo opening, two non-mutual martial-art performers",
     groupMaterial: specification.groupMaterial, groupSizes: groups.map(({ members }) => members.length),
     contactShapeCount: fixture.value.body.colliders.segments.reduce((sum, { shapes }) => sum + shapes.length, 0),
-    maxSiteGap,
+    maxSiteGap, articulatedPeople: articulated.length, minimumHeadTurnRadians: minimumHeadTurn,
     fixture: fixture.timing, firstPrepare: cold.timing, bind: bind.timing, sample, verify: verify.timing,
   });
   if (representation === "instanced") {
@@ -488,7 +526,7 @@ function verifyStagedFormations(specification, source) {
   }
 }
 
-async function playStagedCrowds(specifications, representations, density) {
+async function playStagedCrowds(specifications, representations, density, trace) {
   const { build } = fromRunner("esbuild");
   const { chromium } = fromWebsite("playwright-core");
   const bundle = await build({
@@ -508,11 +546,16 @@ async function playStagedCrowds(specifications, representations, density) {
           try {
             await page.setContent("<!doctype html><title>Staged crowd benchmark</title><canvas style='display:block;width:1920px;height:1080px'></canvas>");
             await page.addScriptTag({ content: bundle.outputFiles[0].text });
-            const result = await page.evaluate(
+            const evaluate = () => page.evaluate(
               (options) => globalThis.playStagedCrowdBenchmark(options),
               { count, seed, density, groupMaterial, representation, view, frames: Math.round(duration * fps) + 1, warmup: 120 },
             );
-            print("browser", { workload: "staged-crowd", count, seed, density, groupMaterial, representation, view, browser: browser.version(), ...result });
+            const input = { workload: "staged-crowd", count, seed, density, groupMaterial, representation, view, browser: browser.version() };
+            print("browser", { ...input, ...await evaluate() });
+            if (trace) {
+              const { measurePresentation } = require("./presentation.cjs");
+              print("browser-presentation", { ...input, ...await measurePresentation(page, evaluate) });
+            }
           } finally {
             await page.close();
           }
@@ -533,13 +576,16 @@ async function main() {
     "group-material": { type: "string", default: "canonical" },
     representation: { type: "string", default: "both" },
     browser: { type: "boolean", default: false },
+    "presentation-trace": { type: "boolean", default: false },
+    "owner-counts": { type: "boolean", default: false },
   } });
   const { workload } = values;
-  assert(["humans", "formations", "contact", "office", "wardrobe", "staged-crowd", ...Object.keys(testFixtures)].includes(workload), `Unknown workload ${workload}`);
+  assert(["humans", "formations", "contact", "office", "office-40", "wardrobe", "staged-crowd", ...Object.keys(testFixtures)].includes(workload), `Unknown workload ${workload}`);
   assert(["sparse", "dense"].includes(values.density), "Expected sparse or dense contact density");
   assert(["canonical", "markers"].includes(values["group-material"]), "Expected canonical or marker contact material");
   assert(["individual", "instanced", "both"].includes(values.representation), "Unknown crowd representation");
   assert(!values.browser || workload === "staged-crowd", "Browser measurement applies to the staged crowd");
+  assert(!values["presentation-trace"] || values.browser, "Presentation tracing requires --browser");
   assert(!values.browser || root === benchmarkRoot, "The browser benchmark requires the fixture and browser bundle in the same checkout");
   const seed = Number(values.seed);
   assert(/^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff, "Expected an unsigned 32-bit seed");
@@ -550,8 +596,20 @@ async function main() {
     return value;
   });
   assert(values.actors === undefined || workload === "humans" || populations, "Actor counts apply to humans and formations");
+  assert(!values["owner-counts"] || ["office", "office-40", "monkey", "selective-set-down"].includes(workload), "No owner probes are defined for this workload");
+  const diagnostics = values["owner-counts"]
+    ? require("./ownerCounters.cjs").prepareOwnerCounters(workload)
+    : undefined;
+  try {
+    await runWorkload(values, workload, seed, counts, diagnostics?.source);
+  } finally {
+    if (diagnostics !== undefined) print("owner-counts", { workload, ...diagnostics.result() });
+  }
+}
+
+async function runWorkload(values, workload, seed, counts, observe) {
   const load = measure(() => {
-    const benchmark = loadSources();
+    const benchmark = loadSources(observe);
     const engine = fromRoot("./packages/engine/src/index.ts");
     if (workload === "staged-crowd") return {
       engine, stagedCrowd: benchmark("StagedCrowdScenario.ts"), THREE: fromWebsite("three"),
@@ -562,6 +620,10 @@ async function main() {
     };
     if (Object.hasOwn(testFixtures, workload)) return {
       fixture: loadTestFixture(workload), motions: fromRoot("./packages/motions/src/index.ts"),
+    };
+    if (workload === "office-40") return {
+      engine, motions: fromRoot("./packages/motions/src/index.ts"),
+      PlaygroundBodies: fromWebsite("./src/playground/package/PlaygroundBodies.ts").PlaygroundBodies,
     };
     return {
       engine,
@@ -579,8 +641,19 @@ async function main() {
     const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values["group-material"]));
     const representations = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
     for (const spec of specifications)
-      for (const representation of representations) measureStagedCrowd(spec, representation, source);
-    if (values.browser) await playStagedCrowds(specifications, representations, values.density);
+      for (const representation of representations) {
+        try {
+          measureStagedCrowd(spec, representation, source);
+        } catch (error) {
+          process.exitCode = 1;
+          print("scenario-rejection", {
+            workload, count: spec.count, representation, groupMaterial: spec.groupMaterial,
+            kind: error?.kind, axis: error?.axis, reason: error?.reason ?? String(error),
+          });
+          console.error(error);
+        }
+      }
+    if (values.browser) await playStagedCrowds(specifications, representations, values.density, values["presentation-trace"]);
   } else if (workload === "formations") {
     for (const count of counts) measureFormation(count, seed, source.engine, source.render, source.archetypes, source.THREE);
   } else if (workload === "wardrobe") {
@@ -590,6 +663,8 @@ async function main() {
   } else if (workload === "office") {
     const job = source.checkSceneTakes.list(["office"])[0];
     measureHuman(source.checkSceneTakes.compose(job), workload, seed, source.engine, source);
+  } else if (workload === "office-40") {
+    measureOfficeControl(seed, source);
   } else if (workload === "contact") {
     // The published take exercises the shared clasp while one actor supports
     // the other's transition between two seats.

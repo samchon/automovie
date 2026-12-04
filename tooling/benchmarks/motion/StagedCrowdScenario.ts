@@ -232,7 +232,11 @@ export function buildStagedCrowdPerformance(
   );
   const cast = PlaygroundChain.build(input.motion);
   const measured = exact.length === 0 ? [] : [PlaygroundChain.build({ ...input.motion, performers: exact, mutuals: [] })];
-  const probes = groupPeople.map((person) => contactSpan(person, input.duration));
+  const articulated = input.groupPeople.map((members) => members[1]!.subject);
+  const movingHeads = new Set(articulated);
+  const probes = groupPeople.map((person) =>
+    contactSpan(person, input.duration, undefined, movingHeads.has(person.subject)),
+  );
   const groups = input.groupPeople.map((members) => groupContacts(members, contact));
   const performance = new AutoMovieMotionHumanPerformance({
     seed: input.motion.seed,
@@ -240,7 +244,7 @@ export function buildStagedCrowdPerformance(
     composition: AutoMovieEngineComposition.parallel(cast, ...probes, ...measured),
     groupContacts: groups,
   });
-  return { performance, people, groupPeople, groups };
+  return { performance, people, groupPeople, groups, articulated };
 }
 
 function performer(
@@ -358,11 +362,12 @@ function contactSpan(
   person: IPlaygroundComposition.IPerformer,
   duration: number,
   invade?: IAutoMovieVector3,
+  nod: boolean = false,
 ): IAutoMovieComposition {
   return AutoMovieMotionHumanChain.subject(person.subject).play({
     name: "contact-probe",
     template: probeMotion,
-    params: { duration, travel: person.yaw === 0 ? 0.5 : -0.5, invade },
+    params: { duration, travel: person.yaw === 0 ? 0.5 : -0.5, invade, nod },
   }).node;
 }
 
@@ -395,9 +400,14 @@ export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number
 }
 
 function probeMotion(
-  context: IAutoMovieMotionHumanActionContext<{ duration: number; travel: number; invade?: IAutoMovieVector3 }>,
+  context: IAutoMovieMotionHumanActionContext<{
+    duration: number;
+    travel: number;
+    invade?: IAutoMovieVector3;
+    nod: boolean;
+  }>,
 ): IAutoMovieMotionHumanPrepared {
-  const { duration, travel: distance, invade } = context.params;
+  const { duration, travel: distance, invade, nod } = context.params;
   const position = (time: number): number => {
     const t = time / duration;
     return distance * t * t * (3 - 2 * t);
@@ -439,10 +449,28 @@ function probeMotion(
       { time: "end", root: { position: { ...ORIGIN, z: distance }, rotation: IDENTITY } },
     ],
   });
+  const entered = context.entry.posture;
+  const [flexion, abduction, twist] = entered.joints.head ?? [0, 0, 0];
+  const posture = (delta: number) => ({
+    ...entered,
+    limbs: {},
+    joints: { head: [flexion + delta, abduction, twist] as const },
+  });
+  const head = nod ? AutoMovieMotionHumanPose.keys(context, {
+    phases,
+    channels: ["head"],
+    keys: [
+      { time: "start", posture: posture(0) },
+      { time: "intrusion", posture: posture(0.8), stop: true },
+      { time: "end", posture: posture(0) },
+    ],
+  }) : undefined;
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
-    base: { ...base, tracks: base.tracks.filter(({ type }) => type !== "root"), contacts: [] },
-    parts: [travel],
+    base: { ...base, tracks: base.tracks.filter((track) =>
+      track.type !== "root" && !(nod && track.type === "joint" && track.bone === "head"),
+    ), contacts: [] },
+    parts: head === undefined ? [travel] : [travel, head],
   });
 }
 

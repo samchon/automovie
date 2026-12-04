@@ -8,6 +8,7 @@ const { parseArgs } = require("node:util");
 const plans = {
   humans: [["--actors", "1,10,100,300"]],
   office: [[]],
+  "office-40": [[]],
   "selective-set-down": [[]],
   monkey: [[]],
   "staged-crowd": [
@@ -18,7 +19,7 @@ const plans = {
   contact: [[]],
   wardrobe: [[]],
 };
-const defaultWorkloads = "humans,office,selective-set-down,monkey,staged-crowd";
+const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd";
 const benchmark = path.join(__dirname, "run.cjs");
 const head = path.resolve(__dirname, "../../..");
 
@@ -126,6 +127,7 @@ async function main() {
     workloads: { type: "string", default: defaultWorkloads },
     seed: { type: "string", default: "307" },
     repeat: { type: "string", default: "2" },
+    "owner-counts": { type: "boolean", default: false },
   } });
   assert.ok(values.base, "Specify the installed checkout of the baseline with --base");
   const base = path.resolve(values.base);
@@ -155,6 +157,11 @@ async function main() {
       }
       compare(workload, args, trials);
       succeeded &&= trials.every(({ ok }) => ok);
+      if (values["owner-counts"] && ["office", "office-40", "selective-set-down", "monkey"].includes(workload))
+        for (const arm of arms) {
+          const diagnostic = await run(arm, workload, [...args, "--owner-counts"], values.seed, 0);
+          succeeded &&= diagnostic.ok;
+        }
     }
   record({ type: "complete", succeeded });
   if (!succeeded) process.exitCode = 1;

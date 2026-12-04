@@ -1,0 +1,103 @@
+const prefix = "automovie.stagedCrowd.";
+
+async function measurePresentation(page, play) {
+  const client = await page.context().newCDPSession(page);
+  const events = [];
+  client.on("Tracing.dataCollected", ({ value }) => {
+    for (const event of value)
+      if (event.name === "PipelineReporter" || event.name?.startsWith(prefix)) events.push(event);
+  });
+  const finished = new Promise((resolve) => client.once("Tracing.tracingComplete", resolve));
+  try {
+    await client.send("Tracing.start", {
+      transferMode: "ReportEvents",
+      traceConfig: { includedCategories: ["blink.user_timing", "cc", "benchmark"] },
+    });
+    let renderer;
+    let softwareRenderer;
+    try {
+      ({ renderer, softwareRenderer } = await play());
+      await page.evaluate(() => new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))),
+      ));
+    } finally {
+      await client.send("Tracing.end");
+      const { dataLossOccurred } = await finished;
+      if (dataLossOccurred) events.length = 0;
+    }
+    return { renderer, softwareRenderer, ...reportedPresentation(events) };
+  } finally {
+    await client.detach();
+  }
+}
+
+/** Pair Chromium compositor reports and read unique Viz presentations. */
+function reportedPresentation(events) {
+  const start = events.filter(({ name }) => name === prefix + "begin");
+  const end = events.filter(({ name, pid }) => name === prefix + "end" && pid === start[0]?.pid);
+  if (start.length !== 1 || end.length !== 1)
+    return { available: false, reason: "missing or ambiguous shot marks" };
+  const [from] = start;
+  const [until] = end;
+  const boundaries = events.filter(({ name, pid, ts }) =>
+    name.startsWith(prefix + "phase.") && pid === from.pid && from.ts <= ts && ts < until.ts,
+  ).sort((a, b) => a.ts - b.ts);
+  const pipeline = events.filter(({ name, pid }) => name === "PipelineReporter" && pid === from.pid);
+  const endings = new Map(pipeline.flatMap((event) => {
+    const id = track(event);
+    return id === undefined || event.ph !== "e" ? [] : [[id, event.ts]];
+  }));
+  const frames = pipeline.flatMap((event) => {
+    if (event.ph !== "b" || event.ts < from.ts || event.ts >= until.ts) return [];
+    const report = event.args?.frame_reporter ?? event.args?.chrome_frame_reporter;
+    if (report?.layer_tree_host_id === undefined) return [];
+    return [{ report, started: event.ts, ended: endings.get(track(event)) }];
+  });
+  const trees = new Set(frames.map(({ report }) => report.layer_tree_host_id));
+  if (trees.size !== 1)
+    return { available: false, reason: "missing or ambiguous compositor layer tree" };
+  const result = summarize(frames);
+  if (result.completePresentations < 2)
+    return { available: false, reason: "fewer than two complete Viz presentation timestamps", ...result };
+  return {
+    available: true, layerTree: [...trees][0], ...result,
+    phases: boundaries.map(({ name, ts }, i) => ({
+      phase: Number(name.slice((prefix + "phase.").length)),
+      ...summarize(frames.filter(({ started }) => ts <= started && started < (boundaries[i + 1]?.ts ?? until.ts))),
+    })),
+  };
+}
+
+function track(event) {
+  if (event.id2?.global !== undefined) return `global:${event.id2.global}`;
+  const local = event.id2?.local ?? event.id;
+  return local === undefined ? undefined : `${event.pid}:${local}`;
+}
+
+function summarize(frames) {
+  const complete = new Map();
+  let partial = 0;
+  let dropped = 0;
+  let unpaired = 0;
+  for (const { report, ended } of frames) {
+    if (!Number.isFinite(ended)) ++unpaired;
+    if (report.state === "STATE_PRESENTED_PARTIAL") ++partial;
+    if (report.state === "STATE_DROPPED") ++dropped;
+    if (report.state !== "STATE_PRESENTED_ALL" || report.display_trace_id === undefined || !Number.isFinite(ended))
+      continue;
+    const earlier = complete.get(report.display_trace_id) ?? Infinity;
+    complete.set(report.display_trace_id, Math.min(earlier, ended));
+  }
+  const times = [...complete.values()].sort((a, b) => a - b);
+  const intervals = times.slice(1).map((time, i) => (time - times[i]) / 1000).sort((a, b) => a - b);
+  return {
+    completePresentations: times.length, partialReports: partial, droppedReports: dropped, unpairedReports: unpaired,
+    presentationIntervalsMs: intervals.length === 0 ? null : {
+      p50Ms: intervals[Math.ceil(intervals.length * 0.5) - 1],
+      p95Ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
+      p99Ms: intervals[Math.ceil(intervals.length * 0.99) - 1],
+    },
+  };
+}
+
+module.exports = { measurePresentation, reportedPresentation };
