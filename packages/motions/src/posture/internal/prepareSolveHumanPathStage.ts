@@ -1,7 +1,7 @@
 import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
-import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
-import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
-import { solveHumanSeidel2 } from "./solveHumanSeidel2";
+import type { IHumanSeidelFeasible2 } from "../../internal/sequential-convex/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../../internal/sequential-convex/IHumanSeidelInfeasible";
+import { solveHumanSeidel2 } from "../../internal/sequential-convex/solveHumanSeidel2";
 
 /*
  * One TOPP-RA stage's program (`Seidel::solveStagewiseOptim`,

@@ -1,4 +1,4 @@
-/*
+/**
  * A feasible one-variable Seidel program (`solveHumanSeidel1`).
  */
 export interface IHumanSeidelFeasible1 {

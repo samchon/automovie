@@ -1,4 +1,4 @@
-/*
+/**
  * An infeasible Seidel program, which has no optimum.
  */
 export interface IHumanSeidelInfeasible {

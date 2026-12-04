@@ -1,7 +1,7 @@
 import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexConstraint";
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 
-/*
+/**
  * A sequential convex problem in functions
  * (`createHumanSequentialConvexProblem`).
  */

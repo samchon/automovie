@@ -1,4 +1,4 @@
-/*
+/**
  * A cost of a sequential convex problem in functions (`CostFromFunc`,
  * `createHumanSequentialConvexProblem`).
  */

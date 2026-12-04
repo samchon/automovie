@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 
 /*
  * Trajopt's sco settings for a joint-space trajectory (`OptimizeProblem`,

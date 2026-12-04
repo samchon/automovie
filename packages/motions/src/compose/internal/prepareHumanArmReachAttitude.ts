@@ -14,9 +14,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { createHumanSequentialConvexProblem } from "../../posture/internal/createHumanSequentialConvexProblem";
-import { prepareHumanSequentialConvexMinimise } from "../../posture/internal/prepareHumanSequentialConvexMinimise";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { createHumanSequentialConvexProblem } from "../../internal/sequential-convex/createHumanSequentialConvexProblem";
+import { prepareHumanSequentialConvexMinimise } from "../../internal/sequential-convex/prepareHumanSequentialConvexMinimise";
 import { prepareReadHumanLimbFreeAngles } from "../../posture/internal/prepareReadHumanLimbFreeAngles";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanArmReachJointsDisplaced } from "./IHumanArmReachJointsDisplaced";

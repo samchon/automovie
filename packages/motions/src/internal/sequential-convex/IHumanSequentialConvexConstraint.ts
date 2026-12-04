@@ -1,4 +1,4 @@
-/*
+/**
  * A constraint function of a sequential convex problem in functions
  * (`ConstraintFromFunc`, `createHumanSequentialConvexProblem`).
  */

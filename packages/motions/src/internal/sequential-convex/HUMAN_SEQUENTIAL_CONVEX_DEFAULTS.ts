@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
-/*
+/**
  * Sco's defaults (`BasicTrustRegionSQP::initParameters`, `optimizers.cpp`
  * lines 158-176 at the same commit), each in the problem's own units.
  */

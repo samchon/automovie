@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/posture/internal/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
-import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/posture/internal/prepareHumanSequentialConvexMinimise";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../../../../packages/motions/src/internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { prepareHumanSequentialConvexMinimise } from "../../../../../packages/motions/src/internal/sequential-convex/prepareHumanSequentialConvexMinimise";
 import { nclose } from "../../internal/nclose";
 
 /** Twelve rounded updates at the largest state and box magnitude of three. */

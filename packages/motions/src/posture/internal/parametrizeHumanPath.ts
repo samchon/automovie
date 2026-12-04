@@ -2,8 +2,8 @@ import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZA
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationStage } from "./IHumanPathParameterizationStage";
-import type { IHumanSeidelFeasible2 } from "./IHumanSeidelFeasible2";
-import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
+import type { IHumanSeidelFeasible2 } from "../../internal/sequential-convex/IHumanSeidelFeasible2";
+import type { IHumanSeidelInfeasible } from "../../internal/sequential-convex/IHumanSeidelInfeasible";
 import { prepareSolveHumanPathStage } from "./prepareSolveHumanPathStage";
 import { solveHumanPathStages } from "./solveHumanPathStages";
 

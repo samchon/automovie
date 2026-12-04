@@ -1,4 +1,4 @@
-/*
+/**
  * A Seidel row's value at a point, `c + a x0 + b x1`, a zero coefficient of an
  * infinite variable counted as zero (toppra `value`,
  * cpp/src/toppra/solver/seidel.cpp at commit

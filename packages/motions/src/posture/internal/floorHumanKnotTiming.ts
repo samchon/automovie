@@ -1,5 +1,5 @@
 import { HUMAN_PATH_PARAMETERIZATION_INITIAL_X } from "./HUMAN_PATH_PARAMETERIZATION_INITIAL_X";
-import { HUMAN_SEIDEL_REL_TOLERANCE } from "./HUMAN_SEIDEL_REL_TOLERANCE";
+import { HUMAN_SEIDEL_REL_TOLERANCE } from "../../internal/sequential-convex/HUMAN_SEIDEL_REL_TOLERANCE";
 
 /*
  * The shortest grid interval the knot timing's refinement makes over a piece

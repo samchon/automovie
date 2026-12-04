@@ -18,7 +18,7 @@ import { HUMAN_BODY_FIT_PRICE } from "./HUMAN_BODY_FIT_PRICE";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "./HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
 import { HumanFitPairs } from "./HumanFitPairs";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
@@ -47,7 +47,7 @@ import { prepareHumanFitVariablesBounds } from "./prepareHumanFitVariablesBounds
 import { prepareHumanFitVariablesVector } from "./prepareHumanFitVariablesVector";
 import { prepareHumanQuadraticInteriorBox } from "../../internal/quadratic/prepareHumanQuadraticInteriorBox";
 import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
-import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialConvexMinimise";
+import { prepareHumanSequentialConvexMinimise } from "../../internal/sequential-convex/prepareHumanSequentialConvexMinimise";
 import { prepareReadHumanJacobian } from "./prepareReadHumanJacobian";
 
 /*

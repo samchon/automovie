@@ -1,4 +1,4 @@
-/*
+/**
  * A feasible two-variable Seidel program (`solveHumanSeidel2`).
  */
 export interface IHumanSeidelFeasible2 {

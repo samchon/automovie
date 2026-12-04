@@ -8,10 +8,10 @@ import type { IHumanSequentialConvexConstraint } from "./IHumanSequentialConvexC
 import type { IHumanSequentialConvexCost } from "./IHumanSequentialConvexCost";
 import type { IHumanSequentialConvexDerivatives } from "./IHumanSequentialConvexDerivatives";
 import type { IHumanSequentialConvexFunctions } from "./IHumanSequentialConvexFunctions";
-import { prepareHumanQuadraticInteriorBox } from "../../internal/quadratic/prepareHumanQuadraticInteriorBox";
-import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
+import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";
+import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
 
-/*
+/**
  * A problem stated as functions of a vector, convexified as trajopt's sco
  * convexifies one (github.com/joschu/trajopt at commit
  * 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause, Copyright (c) 2013,
@@ -49,7 +49,7 @@ export function createHumanSequentialConvexProblem(
   };
 }
 
-/*
+/**
  * `calcGradAndDiagHess` (num_diff.cpp): central differences of step `HUMAN_SEQUENTIAL_CONVEX_EPSILON
  * / 2` either side, the diagonal clipped at zero as `CostFromFunc::convex`
  * clips it.
@@ -86,7 +86,7 @@ function prepareDiagonalHessian(
   };
 }
 
-/*
+/**
  * `calcGradHess` (num_diff.cpp): the forward-difference gradient and the
  * forward-difference Jacobian of it, symmetrised, kept on its positive
  * eigenvalues as `CostFromFunc::convex` keeps it.
@@ -132,7 +132,7 @@ function prepareFullHessian(
   };
 }
 
-/*
+/**
  * `calcForwardNumGrad` (num_diff.cpp).
  * Parameter f: The function.
  * Parameter variables: The variables it reads.
@@ -154,7 +154,7 @@ function prepareForwardGradient(
   };
 }
 
-/*
+/**
  * `calcForwardNumJac` (num_diff.cpp): row k the gradient of the function's
  * k-th value.
  * Parameter f: The function.
@@ -184,7 +184,7 @@ function prepareForwardJacobian(
   };
 }
 
-/*
+/**
  * The costs summed and the constraints' violations.
  * Parameter functions: The problem's functions.
  * Returns: The reader at a point.
@@ -219,7 +219,7 @@ function prepareEvaluation(
   };
 }
 
-/*
+/**
  * The convex model about a point at a merit coefficient, in the step.
  * Parameter functions: The problem's functions.
  * Returns: The reader of the model from the point, its reading and the
@@ -336,7 +336,7 @@ function prepareModel(
   };
 }
 
-/*
+/**
  * A constraint with its variables, its Jacobian and its rows' key.
  */
 interface IConstraint {
@@ -347,7 +347,7 @@ interface IConstraint {
   key: string;
 }
 
-/*
+/**
  * A variable's bounds and its trust row, whose ends each box sets.
  */
 interface IBound {
@@ -357,7 +357,7 @@ interface IBound {
   row: Omit<IAutoMovieMotionHumanQuadraticProgram.IRow, "l" | "u">;
 }
 
-/*
+/**
  * A symmetric matrix's positive part, Σ max(λ, 0) v vᵀ over its eigenpairs,
  * the eigenpairs by the cyclic Jacobi method (Golub and Van Loan 2013,
  * "Matrix Computations", 4th ed., section 8.5.3, each rotation the symmetric
@@ -419,14 +419,14 @@ function positivePart(a: number[][]): number[][] {
   );
 }
 
-/*
+/**
  * The index of each of a point's variables.
  */
 function every(n: number): number[] {
   return Array.from({ length: n }, (_: unknown, i: number): number => i);
 }
 
-/*
+/**
  * An n-by-n matrix of zeros.
  */
 function square(n: number): number[][] {

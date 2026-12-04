@@ -1,4 +1,4 @@
-/*
+/**
  * A function's derivatives at a point, its Hessian convexified
  * (`createHumanSequentialConvexProblem`).
  */

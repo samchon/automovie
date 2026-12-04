@@ -22,12 +22,12 @@ import { prepareMotionHumanAuditDepths } from "../../../audit/internal/prepareMo
 import { readHumanBone } from "../../../body/internal/readHumanBone";
 import { WALK_FOOT_CLEARANCE } from "../../../compose/locomotion/WALK_FOOT_CLEARANCE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import type { IHumanSequentialConvexConstraint } from "../../../posture/internal/IHumanSequentialConvexConstraint";
-import { createHumanSequentialConvexProblem } from "../../../posture/internal/createHumanSequentialConvexProblem";
+import type { IHumanSequentialConvexConstraint } from "../../sequential-convex/IHumanSequentialConvexConstraint";
+import { createHumanSequentialConvexProblem } from "../../sequential-convex/createHumanSequentialConvexProblem";
 import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
 import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";
-import { prepareHumanSequentialConvexMinimise } from "../../../posture/internal/prepareHumanSequentialConvexMinimise";
+import { prepareHumanSequentialConvexMinimise } from "../../sequential-convex/prepareHumanSequentialConvexMinimise";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import {

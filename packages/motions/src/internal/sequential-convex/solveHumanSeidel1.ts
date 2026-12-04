@@ -3,7 +3,7 @@ import { HUMAN_SEIDEL_REL_TOLERANCE } from "./HUMAN_SEIDEL_REL_TOLERANCE";
 import type { IHumanSeidelFeasible1 } from "./IHumanSeidelFeasible1";
 import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
 
-/*
+/**
  * Seidel's linear program in one variable as TOPP-RA's default solver solves
  * it, ported from github.com/hungpham2511/toppra
  * cpp/src/toppra/solver/seidel-internal.hpp (`solve_lp1d`) at commit

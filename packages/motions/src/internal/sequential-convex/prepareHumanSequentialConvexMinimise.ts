@@ -1,11 +1,10 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
-/*
- * Minimise from an iterate (`BasicTrustRegionSQP::optimize`).
- * Parameter problem: The problem.
- * Parameter parameters: The loop's parameters.
- * Returns: The reader, from the first iterate (`initialize`), of the last iterate
- * taken, its reading, how the solve ended and the merit coefficient it ended at.
+/**
+ * Minimise with TrajOpt's trust-region SQP (`BasicTrustRegionSQP::optimize`).
+ *
+ * Start from the problem's closest point and keep the last accepted state
+ * while increasing the merit penalty.
  */
 export function prepareHumanSequentialConvexMinimise<
   X,
@@ -62,7 +61,7 @@ export function prepareHumanSequentialConvexMinimise<
   };
 }
 
-/*
+/**
  * The SQP loop at one merit coefficient (`optimize`, lines 238-371): one
  * convexification per iteration, the trust-region loop inside it.
  * Parameter problem: The problem.
@@ -128,7 +127,7 @@ function prepareSqp<
   };
 }
 
-/*
+/**
  * The problem, whose models hand one solve's state to the next where they have
  * any.
  */
@@ -159,7 +158,7 @@ interface IProblem<
   ): IModel<X, S>;
 }
 
-/*
+/**
  * A convex model about an iterate.
  */
 interface IModel<X, S> {
@@ -174,19 +173,19 @@ interface IModel<X, S> {
   solve(box: number, state: S | undefined): IStep<X, S>;
 }
 
-/*
+/**
  * A convex model's solution inside a box, and the state it leaves.
  */
 interface IStep<X, S> extends IAutoMovieMotionHumanSequentialConvex.IStep<X> {
   state?: S;
 }
 
-/*
+/**
  * Where one coefficient's SQP loop starts.
  */
 type ISqpStart<X, E, S> = Omit<ISqp<X, E, S>, "status">;
 
-/*
+/**
  * Where one coefficient's SQP loop left the solve.
  */
 interface ISqp<X, E, S> {

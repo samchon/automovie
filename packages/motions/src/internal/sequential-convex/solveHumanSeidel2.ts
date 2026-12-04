@@ -6,7 +6,7 @@ import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
 import { prepareEvaluateHumanSeidelRow } from "./prepareEvaluateHumanSeidelRow";
 import { solveHumanSeidel1 } from "./solveHumanSeidel1";
 
-/*
+/**
  * Seidel's linear program in two variables as TOPP-RA's default solver solves
  * it, ported from github.com/hungpham2511/toppra cpp/src/toppra/solver/seidel.cpp
  * (`solve_lp2d`) at commit 8a2a9252e42089f1082d8d5d69b9852f32d0b338 (MIT,
@@ -100,7 +100,7 @@ export function solveHumanSeidel2(
   return { feasible: true, optvar: current };
 }
 
-/*
+/**
  * A row projected onto the line `zero + t tangent`
  * (`internal::project_linear_constraint`).
  */

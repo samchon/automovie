@@ -7,19 +7,19 @@ import type {
 
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "./HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
+import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryQuadratic } from "./prepareHumanArmTrajectoryQuadratic";
+import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryQuadratic } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryQuadratic";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
-import { prepareHumanArmTrajectorySmooth } from "./prepareHumanArmTrajectorySmooth";
-import { prepareHumanArmTrajectoryStep } from "./prepareHumanArmTrajectoryStep";
+import { prepareHumanArmTrajectorySmooth } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectorySmooth";
+import { prepareHumanArmTrajectoryStep } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryStep";
 import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";
-import { prepareHumanSequentialConvexMinimise } from "./prepareHumanSequentialConvexMinimise";
+import { prepareHumanSequentialConvexMinimise } from "../../internal/sequential-convex/prepareHumanSequentialConvexMinimise";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 
 /*
