@@ -13,11 +13,11 @@ import { AquaticEdgeExit } from "./AquaticEdgeExit";
 import { AquaticExit } from "./AquaticExit";
 import { AquaticFin } from "./AquaticFin";
 import { AquaticLiftOut } from "./AquaticLiftOut";
-import { AquaticPaddle } from "./AquaticPaddle";
+import { planAquaticPaddle } from "../../internal/watercraft/planAquaticPaddle";
 import { AquaticPolo } from "./AquaticPolo";
 import { AquaticPool } from "./AquaticPool";
 import { AquaticRescue } from "./AquaticRescue";
-import { AquaticSail } from "./AquaticSail";
+import { planAquaticSail } from "../../internal/watercraft/planAquaticSail";
 import { AquaticScull } from "./AquaticScull";
 import { AquaticTeam } from "./AquaticTeam";
 
@@ -84,14 +84,14 @@ export namespace aquatic {
         return AquaticTeam.artistic(context, water);
       case "doubleScull":
         return context.params.station === undefined
-          ? AquaticPaddle.plan(context, context.params.kind)
+          ? planAquaticPaddle(context, context.params.kind)
           : AquaticScull.plan(context, context.params.station);
       case "canoeStroke":
       case "kayakStroke":
-        return AquaticPaddle.plan(context, context.params.kind);
+        return planAquaticPaddle(context, context.params.kind);
       case "sailTack":
       case "sailAbort":
-        return AquaticSail.plan(context, context.params.kind === "sailAbort");
+        return planAquaticSail(context, context.params.kind === "sailAbort");
       case "waterExit":
         return AquaticExit.plan(context, water);
       case "distress":

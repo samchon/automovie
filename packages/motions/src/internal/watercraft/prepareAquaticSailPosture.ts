@@ -11,23 +11,25 @@ import type {
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropDrive,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareUnloadedFoot } from "../../carrier/internal/prepareUnloadedFoot";
-import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { AquaticCrew } from "./AquaticCrew";
-import { AquaticPosture } from "./AquaticPosture";
-import { AquaticProp } from "./AquaticProp";
-import { AquaticSailBounds } from "./AquaticSailBounds";
+import { AquaticCrew } from "../../sport/internal/AquaticCrew";
+import { AquaticPosture } from "../../sport/internal/AquaticPosture";
+import { AquaticProp } from "../../sport/internal/AquaticProp";
+import { SAIL_HANDOVER_EASE_SECONDS } from "./SAIL_HANDOVER_EASE_SECONDS";
+import { SAIL_HELM_ENTRY_SHARE } from "./SAIL_HELM_ENTRY_SHARE";
+import { SAIL_CROUCH_HEIGHT_SHARE } from "./SAIL_CROUCH_HEIGHT_SHARE";
+import type { IAquaticSailControl } from "./IAquaticSailControl";
+import type { IAquaticSailPostureProps } from "./IAquaticSailPostureProps";
 
-/*
+/**
  * The tack's posture by time: the crew crouched below the boom or standing back
  * up, each foot side-stepping across the cockpit, the leading foot toward the
  * side the pelvis travels, and bearing
@@ -39,8 +41,8 @@ import { AquaticSailBounds } from "./AquaticSailBounds";
  * Parameter prepared: What the plan prepared for it.
  * Returns: The plan's `plan`.
  */
-export function AquaticSailPosture(
-  prepared: AquaticSailPosture.IPrepared,
+export function prepareAquaticSailPosture(
+  prepared: IAquaticSailPostureProps,
 ): IAutoMovieMotionHumanActionPlan {
   const {
     duration,
@@ -71,7 +73,7 @@ export function AquaticSailPosture(
     controls,
     carrier,
     shouldersAt,
-  }: AquaticSailPosture.IPrepared = prepared;
+  }: IAquaticSailPostureProps = prepared;
   // Each control's grip, its place in the handles read together and the index
   // of the shoulder that holds it.
   const grips = controls.map((control, index: number) => ({
@@ -87,7 +89,7 @@ export function AquaticSailPosture(
     AquaticProp.prepareContacts(
       carrier,
       controls.map(
-        (control: AquaticSailBounds.IControl): AquaticProp.IWanted => ({
+        (control: IAquaticSailControl): AquaticProp.IWanted => ({
           id: control.handle,
           kind: "handle",
         }),
@@ -101,7 +103,7 @@ export function AquaticSailPosture(
   const apply: ReturnType<typeof AquaticCrew.prepareApply> =
     AquaticCrew.prepareApply(context, hull);
   const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(0, AquaticSailBounds.HELM_IN);
+    AquaticCrew.prepareSpan(0, SAIL_HELM_ENTRY_SHARE);
   const leading: ReturnType<typeof AquaticCrew.prepareSpan> =
     AquaticCrew.prepareSpan(leadStart, leadEnd);
   const trailing: ReturnType<typeof AquaticCrew.prepareSpan> =
@@ -146,7 +148,7 @@ export function AquaticSailPosture(
   };
   // How near a foot is to a lift or a landing, over `AquaticSailBounds.EASE`.
   function near(t: number): number {
-    return 1 - Math.min(1, Math.max(0, t) / AquaticSailBounds.EASE);
+    return 1 - Math.min(1, Math.max(0, t) / SAIL_HANDOVER_EASE_SECONDS);
   }
   const leadBase: IAutoMovieVector3 = hull.feet[lead];
   const trailBase: IAutoMovieVector3 = hull.feet[trail];
@@ -211,7 +213,7 @@ export function AquaticSailPosture(
       const carriedHips: IAutoMovieVector3 = {
         ...hips,
         x: hips.x + cross * (aborted ? 0.48 : 1) * stride,
-        y: hips.y - body.measure.stature * AquaticSailBounds.CROUCH * lower,
+        y: hips.y - body.measure.stature * SAIL_CROUCH_HEIGHT_SHARE * lower,
       };
       // The pelvis crosses the deck. Counter the offset from rotating the
       // floor-origin rig to duck, so pitch and yaw do not move it off that path.
@@ -345,7 +347,7 @@ export function AquaticSailPosture(
     contacts,
     drives,
     events: [
-      { name: "helmIn", time: AquaticSailBounds.HELM_IN * duration },
+      { name: "helmIn", time: SAIL_HELM_ENTRY_SHARE * duration },
       { name: "leadLift", time: leadStart * duration },
       { name: "leadPlant", time: leadEnd * duration },
       { name: aborted ? "abort" : "trailLift", time: trailStart * duration },
@@ -355,156 +357,4 @@ export function AquaticSailPosture(
     posture: preparePosture(),
     preparePosture,
   };
-}
-
-/*
- * The `plan` of `AquaticSail.plan`, built from what that plan prepared.
- */
-export namespace AquaticSailPosture {
-  /*
-   * What `AquaticSail.plan` prepared for its `plan`.
-   */
-  export interface IPrepared {
-    /*
-     * The `duration` `AquaticSail.plan` prepared.
-     */
-    duration: number;
-
-    /*
-     * The `contacts` `AquaticSail.plan` prepared.
-     */
-    contacts: IAutoMovieMotionHumanContactWindow[];
-
-    /*
-     * The `drives` `AquaticSail.plan` prepared.
-     */
-    drives: IAutoMovieMotionPropDrive[];
-
-    /*
-     * The `leadStart` `AquaticSail.plan` prepared.
-     */
-    leadStart: number;
-
-    /*
-     * The `leadEnd` `AquaticSail.plan` prepared.
-     */
-    leadEnd: number;
-
-    /*
-     * The `aborted` `AquaticSail.plan` prepared.
-     */
-    aborted: boolean;
-
-    /*
-     * The `trailStart` `AquaticSail.plan` prepared.
-     */
-    trailStart: number;
-
-    /*
-     * The `trailEnd` `AquaticSail.plan` prepared.
-     */
-    trailEnd: number;
-
-    /*
-     * The `deck` `AquaticSail.plan` prepared.
-     */
-    deck: boolean;
-
-    /*
-     * The `upright` `AquaticSail.plan` prepared.
-     */
-    upright: IAutoMovieMotionHumanPosture;
-
-    /*
-     * The `body` `AquaticSail.plan` prepared.
-     */
-    body: AquaticPosture.Context["body"];
-
-    /*
-     * The `initialSide` `AquaticSail.plan` prepared.
-     */
-    initialSide: number;
-
-    /*
-     * The `helm` `AquaticSail.plan` prepared.
-     */
-    helm: boolean;
-
-    /*
-     * The `hull` `AquaticSail.plan` prepared.
-     */
-    hull: AquaticCrew.IHull;
-
-    /*
-     * The `lead` `AquaticSail.plan` prepared.
-     */
-    lead: AutoMovieHumanSide;
-
-    /*
-     * The `trail` `AquaticSail.plan` prepared.
-     */
-    trail: AutoMovieHumanSide;
-
-    /*
-     * The leading ankle's clearance pulse between release and replant,
-     * `AquaticSail`'s `prepareSwing` over the leading step, at a ratio.
-     */
-    leadPulse: (u: number) => number;
-
-    /*
-     * The trailing ankle's clearance pulse over the trailing step, at a
-     * ratio.
-     */
-    trailPulse: (u: number) => number;
-
-    /*
-     * The `cross` `AquaticSail.plan` prepared.
-     */
-    cross: number;
-
-    /*
-     * The `clearance` `AquaticSail.plan` prepared.
-     */
-    clearance: number;
-
-    /*
-     * The `hips` `AquaticSail.plan` prepared.
-     */
-    hips: IAutoMovieVector3;
-
-    /*
-     * The `hipsAt` `AquaticSail.plan` prepared.
-     */
-    hipsAt: ReturnType<typeof AquaticPosture.markers>;
-
-    /*
-     * The `context` `AquaticSail.plan` prepared.
-     */
-    context: AquaticPosture.Context;
-
-    /*
-     * The `plants` `AquaticSail.plan` prepared.
-     */
-    plants: IAutoMovieMotionHumanContactWindow[];
-
-    /*
-     * The `legsAt` `AquaticSail.plan` prepared.
-     */
-    legsAt: ReturnType<typeof AquaticPosture.markers>;
-
-    /*
-     * The `controls` `AquaticSail.plan` prepared.
-     */
-    controls: readonly AquaticSailBounds.IControl[];
-
-    /*
-     * The `carrier` `AquaticSail.plan` prepared.
-     */
-    carrier: IAutoMovieMotionHumanPropReader;
-
-    /*
-     * The `shouldersAt` `AquaticSail.plan` prepared.
-     */
-    shouldersAt: ReturnType<typeof AquaticPosture.markers>;
-  }
 }

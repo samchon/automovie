@@ -16,111 +16,88 @@ import type {
 } from "@automovie/interface";
 
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { AquaticPosture } from "./AquaticPosture";
-import { AquaticProp } from "./AquaticProp";
+import { AquaticPosture } from "../../sport/internal/AquaticPosture";
+import { AquaticProp } from "../../sport/internal/AquaticProp";
+import type { IAquaticPaddleCraftStroke } from "./IAquaticPaddleCraftStroke";
 
-/*
+/**
  * The native canoe and kayak stance and its independently moving handheld
  * paddle.
  */
-export namespace AquaticPaddleCraft {
-  /*
-   * One native boat stance and paddle's two grip windows.
-   */
-  export interface IStroke {
-    /*
-     * Both hands grip the same independently posed paddle prop.
-     */
-    hands: IAutoMovieMotionHumanContactWindow[];
-    /*
-     * Action seconds to establish the grips before the first catch.
-     */
-    lead: number;
-    /*
-     * Current hull-bearing pose and both fitted anatomical grip goals.
-     */
-    posture(
-      shape: IAutoMovieMotionHumanPosture,
-      t: number,
-    ): IAutoMovieMotionHumanPosture;
-  }
+export function bindAquaticPaddleCraft(
+  context: AquaticPosture.Context,
+  hull: string,
+  paddle: string,
+  canoe: boolean,
+  side: AutoMovieHumanSide,
+): IAquaticPaddleCraftStroke {
+  const { body, offset: start } = context;
+  const tool: IAutoMovieMotionHumanPropReader = context.prop(paddle);
+  const carrier: IAutoMovieMotionHumanPropReader = context.prop(hull);
+  const pose = canoe ? kneel(context, carrier, side) : sit(context, carrier);
+  const names: Readonly<Record<AutoMovieHumanSide, string>> = canoe
+    ? side === "left"
+      ? { left: "shaftGrip", right: "topGrip" }
+      : { left: "topGrip", right: "shaftGrip" }
+    : { left: "leftGrip", right: "rightGrip" };
+  // Both grips at a moment, read from one placement of the paddle.
+  const handlesAt: ReturnType<typeof AquaticProp.prepareContacts> =
+    AquaticProp.prepareContacts(tool, [
+      { id: names.left, kind: "handle" },
+      { id: names.right, kind: "handle" },
+    ]);
+  handlesAt(start);
+  AquaticProp.prepareContacts(
+    tool,
+    canoe
+      ? [{ id: "bladeTip", kind: "surface" }]
+      : [
+          { id: "leftTip", kind: "surface" },
+          { id: "rightTip", kind: "surface" },
+        ],
+  )(start);
+  const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
+    left: AquaticProp.prepareGrip(body, "left"),
+    right: AquaticProp.prepareGrip(body, "right"),
+  };
 
-  /*
-   * Fit the appropriate craft stance and both hands to the displayed prop.
-   */
-  export function bind(
-    context: AquaticPosture.Context,
-    hull: string,
-    paddle: string,
-    canoe: boolean,
-    side: AutoMovieHumanSide,
-  ): IStroke {
-    const { body, offset: start } = context;
-    const tool: IAutoMovieMotionHumanPropReader = context.prop(paddle);
-    const carrier: IAutoMovieMotionHumanPropReader = context.prop(hull);
-    const pose = canoe ? kneel(context, carrier, side) : sit(context, carrier);
-    const names: Readonly<Record<AutoMovieHumanSide, string>> = canoe
-      ? side === "left"
-        ? { left: "shaftGrip", right: "topGrip" }
-        : { left: "topGrip", right: "shaftGrip" }
-      : { left: "leftGrip", right: "rightGrip" };
-    // Both grips at a moment, read from one placement of the paddle.
-    const handlesAt: ReturnType<typeof AquaticProp.prepareContacts> =
-      AquaticProp.prepareContacts(tool, [
-        { id: names.left, kind: "handle" },
-        { id: names.right, kind: "handle" },
-      ]);
-    handlesAt(start);
-    AquaticProp.prepareContacts(
-      tool,
-      canoe
-        ? [{ id: "bladeTip", kind: "surface" }]
-        : [
-            { id: "leftTip", kind: "surface" },
-            { id: "rightTip", kind: "surface" },
-          ],
-    )(start);
-    const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
-      left: AquaticProp.prepareGrip(body, "left"),
-      right: AquaticProp.prepareGrip(body, "right"),
-    };
-
-    return {
-      lead: canoe ? 0.28 : 0,
-      hands: SIDES.map(
-        (hand): IAutoMovieMotionHumanContactWindow => ({
-          part: `${hand}Hand`,
-          kind: "grip",
-          start: 0,
-          end: 1,
-          support: { kind: "prop", subject: paddle, carries: false },
-        }),
-      ),
-      posture(shape, t) {
-        const posture: IAutoMovieMotionHumanPosture = pose(shape, t);
-        const held: AquaticProp.IContact[] = handlesAt(start + t);
-        posture.limbs.leftArm = grips.left.hold(posture, held[0]!.world);
-        posture.limbs.rightArm = grips.right.hold(posture, held[1]!.world);
-        return posture;
-      },
-    };
-  }
+  return {
+    lead: canoe ? 0.28 : 0,
+    hands: SIDES.map(
+      (hand): IAutoMovieMotionHumanContactWindow => ({
+        part: `${hand}Hand`,
+        kind: "grip",
+        start: 0,
+        end: 1,
+        support: { kind: "prop", subject: paddle, carries: false },
+      }),
+    ),
+    posture(shape, t) {
+      const posture: IAutoMovieMotionHumanPosture = pose(shape, t);
+      const held: AquaticProp.IContact[] = handlesAt(start + t);
+      posture.limbs.leftArm = grips.left.hold(posture, held[0]!.world);
+      posture.limbs.rightArm = grips.right.hold(posture, held[1]!.world);
+      return posture;
+    },
+  };
 }
+
+
 
 const SIDES = ["left", "right"] as const;
 
+
+
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * Carry the actual entered half-kneel and change only the stroke's upper-body
  * joints.
  */
@@ -199,7 +176,7 @@ function kneel(
   };
 }
 
-/*
+/**
  * Fit the seat surface and both forefeet at the actual kayak brace angles.
  */
 function sit(
@@ -268,6 +245,8 @@ function sit(
     return posture;
   };
 }
+
+
 
 type IStrokePose = (
   shape: IAutoMovieMotionHumanPosture,
