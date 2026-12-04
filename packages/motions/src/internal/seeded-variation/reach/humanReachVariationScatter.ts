@@ -7,23 +7,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
-/*
- * A goal's endpoint scatter: the performer's aimed scatter for the move
- * (`AutoMovieMotionHumanVariation.accuracy`) drawn as one truncated
- * component along the move (`AutoMovieMotionHumanVariation.offset`), its
- * spread shrunk until it fits half the goal's tolerance along the move, so
- * no draw piles up at the bound. A goal with no tolerance, or a move of no
- * length, is not scattered.
- * Parameter context: The occurrence's context.
- * Parameter props: The goal, the target frame's turn, the move's ends and the
- *   draw's channel.
- * Returns: The world offset of the endpoint, metres, and the variations it
- * used.
+/**
+ * Draw an endpoint shift along the aimed movement.
+ *
+ * The shift is in world metres and fits half the goal's width along the move.
+ * A negligible move or an absent tolerance has no scatter.
  */
 export function humanReachVariationScatter(
   context: IAutoMovieMotionHumanActionContext,

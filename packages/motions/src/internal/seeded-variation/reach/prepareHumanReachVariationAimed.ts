@@ -11,29 +11,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
-/*
- * How a reach varies with the performer, the hooks `AutoMovieMotionHumanReach`
- * reads (spec §2.11d): an aimed move's progress as submovements, and a goal's
- * endpoint scattered within its tolerance. Feasibility is never judged here:
- * the owner judges every goal on its nominal value, and the variation only
- * moves the trajectory inside what the goal admits, so no refusal depends on the
- * seed.
- */
-/*
- * An aimed move's progress over its share of time: the performer's
- * submovements toward a goal (`AutoMovieMotionHumanVariation.submovements`),
- * keyed `reach.<effector>`, over the move's distance and the goal's width
- * along it. A move of no length is minimum-jerk.
- * Parameter context: The occurrence's context.
- * Parameter props: The goal, the move's two ends and its interval.
- * Returns: The progress, 0 at ratio 0 and 1 at ratio 1, and the defaults and the
- * variations it used.
+/**
+ * Prepare the aimed movement's progress over the phase.
+ *
+ * Goal width comes from the positional tolerance or the point default. A
+ * negligible or non-forward interval takes the minimum-jerk profile.
  */
 export function prepareHumanReachVariationAimed(
   context: IAutoMovieMotionHumanActionContext,

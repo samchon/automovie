@@ -3,21 +3,15 @@ import type {
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { prepareHumanVariationDrawNormals } from "../../internal/seeded-variation/prepareHumanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
-/*
- * A one-component offset: a truncated normal draw times the spread, the
- * spread shrunk until `TRUNCATE` spreads fit the bound.
- * Parameter source: The action's variation.
- * Parameter key: The slot key.
- * Parameter axis: The skill axis the spread is read on.
- * Parameter spread: The spread's novice and elite values.
- * Parameter scale: A factor on the spread: 1 for an absolute offset, the value
- * for a relative one.
- * Parameter bound: The largest size of the offset.
- * Returns: The offset, in the spread's unit; 0 with no spread or no room.
+/**
+ * Draw a bounded one-component variation in the spread's unit.
+ *
+ * Shrink the standard deviation to fit the bound before sampling. With no
+ * positive spread or room, return zero without reading the series.
  */
 export function humanVariationDrawScalar(
   source: IAutoMovieMotionHumanVariation.ISource,

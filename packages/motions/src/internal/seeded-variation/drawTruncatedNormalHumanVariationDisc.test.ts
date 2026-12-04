@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   motionVariationSource,
 } from "../../../../../test/src/features/internal/motionVariationSource";
-import { humanVariationDrawDisc } from "./humanVariationDrawDisc";
+import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 
 test(
   "keeps the truncated normal disc inside its radius and at the expected inner mass",
@@ -19,7 +19,7 @@ test(
     let inside: number = 0;
     let widest: number = 0;
     for (let i: number = 0; i < N; i++) {
-      const [x, y] = humanVariationDrawDisc(series(i));
+      const [x, y] = drawTruncatedNormalHumanVariationDisc(series(i));
       const r: number = Math.hypot(x, y);
       widest = Math.max(widest, r);
       if (r <= 1) inside++;

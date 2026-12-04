@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanVariationDrawDisc } from "../../../compose/internal/humanVariationDrawDisc";
+import { drawTruncatedNormalHumanVariationDisc } from "../../seeded-variation/drawTruncatedNormalHumanVariationDisc";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
 
@@ -42,7 +42,7 @@ export function prepareHumanAidWalkStepsLand(
       Math.hypot(to.x - from.x, to.z - from.z),
       (2 * duration) / 3,
     );
-    const [x, z]: [number, number] = humanVariationDrawDisc({
+    const [x, z]: [number, number] = drawTruncatedNormalHumanVariationDisc({
       random: context.random(`land${index}/${side}`),
       index: 0,
     });

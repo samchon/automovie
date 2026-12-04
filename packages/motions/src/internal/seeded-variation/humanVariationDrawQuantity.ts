@@ -5,12 +5,10 @@ import type {
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
-/*
- * A row of the spread table at the source's skill on one axis.
- * Parameter source: The action's variation.
- * Parameter axis: The skill axis the spread is read on.
- * Parameter spread: The spread's novice and elite values.
- * Returns: The spread at `variation` 1, in the row's unit.
+/**
+ * Read the spread row at the stated skill axis.
+ *
+ * The value uses the row's unit at a variation factor of one.
  */
 export function humanVariationDrawQuantity(
   source: IAutoMovieMotionHumanVariation.ISource,

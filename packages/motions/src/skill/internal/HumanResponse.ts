@@ -5,8 +5,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
-import { prepareHumanReactionDraw } from "../../compose/internal/prepareHumanReactionDraw";
+import { HUMAN_REACTION_BANDS } from "../../internal/seeded-variation/HUMAN_REACTION_BANDS";
+import { prepareHumanReactionDraw } from "../../internal/seeded-variation/prepareHumanReactionDraw";
 import {
   HUMAN_ATTRIBUTE_EFFECT_READERS,
 } from "../../ensemble/internal/HUMAN_ATTRIBUTE_EFFECT_READERS";

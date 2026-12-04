@@ -1,31 +1,11 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-/*
- * The one reaction-time draw: a simple reaction's range read at a skill and
- * moved by a truncated standard normal, as a log-normal.
+/**
+ * Generic reaction bands for sight, sound, and touch.
  *
- * A reaction time is positive and skewed toward long times (Luce 1986,
- * Response Times), so the time at a draw `z` of unit variance is
- * `m exp(s z - s^2 / 2)`, with `m` the range's mean at the skill and
- * `s = sqrt(ln(1 + c^2))` from its coefficient of variation `c`: the
- * log-normal of that mean and coefficient, as a duration's draw is
- * (`HumanSkill.jitter`). The draw is truncated at
- * `HUMAN_VARIATION_DRAW_TRUNCATE` spreads, so the time is bounded
- * and needs no floor. `AutoMovieMotionHumanVariation.reaction` reads it with
- * the performer's style and instance draws combined; a sync's latency outside
- * an action (`HumanResponse`) reads it from its own stream.
- */
-/*
- * The generic band of each sense, the same at every skill, since simple
- * reaction time does not differ with sport experience or skill level (Kida,
- * Oda and Matsumura 2005, Cogn Brain Res 22:257). The seen band is measured
- * whole; the heard and touch bands are the seen band times each sense's
- * within-subject ratio to sight, with the seen band's scatter and style, as
- * no trial-level dispersion of those senses was located. Each band's
- * truncated draw stays above 0.1 s. Each band keeps its own key, so a
- * performer's style is drawn for each sense on its own: no cited
- * within-subject correlation of simple reaction time across the senses was
- * located to tie them.
+ * The bands use the same values across skill (Kida, Oda and Matsumura 2005).
+ * Sound and touch use each sense's ratio to the measured visual band and
+ * retain its scatter. Each sense has a separate style key.
  */
 export const HUMAN_REACTION_BANDS: Readonly<
   Required<IAutoMovieMotionHumanVariation.IReactions>

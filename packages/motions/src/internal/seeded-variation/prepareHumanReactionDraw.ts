@@ -5,14 +5,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
-import { prepareHumanVariationDrawNormals } from "../../internal/seeded-variation/prepareHumanVariationDrawNormals";
+import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
-/*
- * A reaction time drawn from one stream.
- * Parameter skill: The skill the range is read at.
- * Parameter range: The reaction's range, seconds.
- * Returns: The reader of the seconds, positive, from the stream; it reads its
- * first uniform.
+/**
+ * Prepare a positive reaction time in seconds from one stream.
+ *
+ * The reader takes the first component at repeat zero.
  */
 export function prepareHumanReactionDraw(
   skill: IAutoMovieMotionHumanSkill,

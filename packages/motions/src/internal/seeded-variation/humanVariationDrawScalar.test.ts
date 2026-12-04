@@ -4,7 +4,7 @@ import { test } from "node:test";
 import {
   motionVariationSource,
 } from "../../../../../test/src/features/internal/motionVariationSource";
-import { HUMAN_VARIATION_SPREADS } from "../../internal/seeded-variation/HUMAN_VARIATION_SPREADS";
+import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawScalar } from "./humanVariationDrawScalar";
 
 test(

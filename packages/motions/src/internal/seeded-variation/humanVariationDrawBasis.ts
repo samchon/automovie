@@ -1,11 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * A right-handed orthonormal basis whose first vector lies along a direction.
- * Parameter direction: The direction, any length; a zero direction takes +Z.
- * Returns: Three unit vectors: along the direction, across it and across
- * both.
+/**
+ * Build the frame that expresses a varied endpoint's displacements.
+ *
+ * The first vector follows the direction. Magnitudes at or under 1e-9 use +Z.
  */
 export function humanVariationDrawBasis(direction: IAutoMovieVector3): IAutoMovieVector3[] {
   const along: IAutoMovieVector3 =

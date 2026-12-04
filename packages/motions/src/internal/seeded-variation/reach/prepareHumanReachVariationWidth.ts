@@ -8,10 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * The goal's positional tolerance's width along a world direction: a ball's
- * diameter, or a box's extent along the direction in the target frame; none
- * for a goal that states no positional tolerance.
+/**
+ * Prepare the goal width measured along a world direction.
+ *
+ * Project box tolerances in the target's frame. With no positional tolerance,
+ * the width is absent.
  */
 export function prepareHumanReachVariationWidth(
   goal: IAutoMovieMotionHumanEffectorGoal,

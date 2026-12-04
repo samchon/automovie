@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSkill,
 } from "@automovie/interface";
 
-import { prepareHumanReactionSeconds } from "../../compose/internal/prepareHumanReactionSeconds";
+import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
 import { readHumanVariationMechanisms as mechanisms } from "./readHumanVariationMechanisms";
 import { HUMAN_VARIATION_MECHANISMS as MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { prepareHumanVariationDraw as prepareDraw } from "./prepareHumanVariationDraw";

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
-import { humanVariationDrawScalar } from "../../compose/internal/humanVariationDrawScalar";
+import { humanVariationDrawScalar } from "./humanVariationDrawScalar";
 
 /**
  * A phase's duration with its offset.

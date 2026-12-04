@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { HUMAN_VARIATION_ACROSS } from "../../internal/seeded-variation/HUMAN_VARIATION_ACROSS";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../../internal/seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
-import { HUMAN_VARIATION_SPREADS } from "../../internal/seeded-variation/HUMAN_VARIATION_SPREADS";
-import { humanVariationDrawDisc } from "./humanVariationDrawDisc";
+import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
+import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
+import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
 
 /*
@@ -14,18 +14,12 @@ const HUMAN_VARIATION_CENTRE: IAutoMovieMotionHumanVariation.ITangent = {
   out: 0,
 };
 
-/*
- * A strike point's tangent offset within its region.
+/**
+ * Draw a tangent offset inside the strike's region.
  *
- * The offset is in metres on the region's tangent plane. Its spread is
- * `sqrt((q r)^2 + (a scatter)^2)`: `q` is `SPREADS.strike`, `r` the region's
- * radius, and `a` is 1 along the weapon's travel on the plane and `ACROSS`
- * across it. The offset is drawn on a disc of `TRUNCATE` spreads and its
- * bound is `r`, so the point stays in its region.
- * Parameter source: The striker's variation; absent, `CENTRE` is returned.
- * Parameter key: The slot key.
- * Parameter props: The radius, the scatter and the travel.
- * Returns: The offset from the region's point.
+ * Offsets use metres. A known travel direction narrows cross-travel scatter.
+ * The draw shrinks to fit the radius. Without a source or positive radius,
+ * return the shared centre.
  */
 export function humanVariationStrike(
   source: IAutoMovieMotionHumanVariation.ISource | undefined,
@@ -57,7 +51,7 @@ export function humanVariationStrike(
     props.radius /
       (HUMAN_VARIATION_DRAW_TRUNCATE * Math.max(...spreads)),
   );
-  const [a, b] = humanVariationDrawDisc(source.series(key));
+  const [a, b] = drawTruncatedNormalHumanVariationDisc(source.series(key));
   const first: number = shrink * spreads[0] * a;
   const second: number = shrink * spreads[1] * b;
   return {

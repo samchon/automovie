@@ -18,13 +18,14 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
-import { humanVariationStrike } from "../../compose/internal/humanVariationStrike";
+import { humanVariationStrike } from "../../internal/seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
+import { readStrikingRegionRadius } from "../../internal/striking-body/readStrikingRegionRadius";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
@@ -60,7 +61,7 @@ export namespace VariationStrikes {
     struck: IAutoMovieMotionHumanBody,
   ): IReadResult {
     const verdicts: IMotionCaptureCase.IVerdict[] = [];
-    const radius: number = StrikingBody.radius(struck, "abdomen");
+    const radius: number = readStrikingRegionRadius(struck, "abdomen");
     const novice = strikes(body, struck, 0);
     const expert = strikes(body, struck, 1);
     for (const [label, run] of [
@@ -225,7 +226,7 @@ function aimed(
       { variation: 1, consistency: proficiency },
     ),
     "point",
-    { radius: StrikingBody.radius(struck, "abdomen"), scatter: 0 },
+    { radius: readStrikingRegionRadius(struck, "abdomen"), scatter: 0 },
   );
 }
 
@@ -257,7 +258,7 @@ function strikes(
           ),
         ),
     );
-  const centre: IAutoMovieVector3 = StrikingBody.prepareRegion(
+  const centre: IAutoMovieVector3 = prepareStrikingRegion(
     struck,
     "abdomen",
   )(bones).point;
@@ -284,7 +285,7 @@ function strikes(
       i,
       proficiency,
     );
-    const point: IAutoMovieVector3 = StrikingBody.prepareRegion(
+    const point: IAutoMovieVector3 = prepareStrikingRegion(
       struck,
       "abdomen",
       tangent,
@@ -369,7 +370,7 @@ function defended(
     return {
       carried: punch.motion.aimed,
       audit: AutoMovieEngineVector3.subtract(record.planned, record.offset),
-      point: StrikingBody.prepareRegion(
+      point: prepareStrikingRegion(
         struck,
         "abdomen",
         punch.motion.aimed,

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { HUMAN_REACTION_BANDS } from "../../compose/internal/HUMAN_REACTION_BANDS";
+import { HUMAN_REACTION_BANDS } from "./HUMAN_REACTION_BANDS";
 
 /** Default movement and response ranges for each mechanism. */
 export const HUMAN_VARIATION_MECHANISMS: Readonly<IAutoMovieMotionHumanVariation.IMechanismRanges> = {

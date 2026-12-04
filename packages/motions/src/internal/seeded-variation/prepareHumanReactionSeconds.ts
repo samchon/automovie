@@ -6,12 +6,11 @@ import type {
 
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 
-/*
- * A reaction time at a combined draw.
- * Parameter skill: The skill the range is read at, on the range's axis.
- * Parameter range: The reaction's range, seconds.
- * Returns: The reader of the seconds, positive, from the draw in spreads, of
- * unit variance before truncation.
+/**
+ * Prepare the log-normal reaction-time reader for a skill range.
+ *
+ * The range's mean is in seconds. The draw is measured in pre-truncation
+ * standard deviations. The model follows Luce, Response Times (1986).
  */
 export function prepareHumanReactionSeconds(
   skill: IAutoMovieMotionHumanSkill,

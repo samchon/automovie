@@ -52,7 +52,7 @@ import type {
 } from "../internal/reach-placement/HumanReachTrajectoryRead";
 import {
   humanReachVariationScatter,
-} from "../compose/internal/humanReachVariationScatter";
+} from "../internal/seeded-variation/reach/humanReachVariationScatter";
 import { humanStrokeArm } from "../internal/repeat-placement/humanStrokeArm";
 import { humanTraceExtremes } from "../internal/trace-placement/humanTraceExtremes";
 import { humanTracePlace } from "../internal/trace-placement/humanTracePlace";
@@ -68,7 +68,7 @@ import { prepareHumanBendTrunk } from "../internal/bend-search/prepareHumanBendT
 import { prepareHumanReachLegShift } from "../internal/reach-placement/prepareHumanReachLegShift";
 import {
   prepareHumanReachVariationAimed,
-} from "../compose/internal/prepareHumanReachVariationAimed";
+} from "../internal/seeded-variation/reach/prepareHumanReachVariationAimed";
 import { prepareHumanTraceContacts } from "../internal/trace-placement/prepareHumanTraceContacts";
 import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTraceTimed";
 import {
