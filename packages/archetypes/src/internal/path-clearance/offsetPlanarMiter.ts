@@ -1,6 +1,6 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-/*
+/**
  * Meet the two incident lines at equal offset along their unit normals.
  * Their sum has the same projection, 1 + cos(turn), onto either normal.
  * Each caller owns the orientation and admissibility of its edges.

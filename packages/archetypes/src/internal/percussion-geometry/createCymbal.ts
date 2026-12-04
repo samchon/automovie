@@ -6,7 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/*
+/**
  * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
  * and raised bell follow Zildjian's cymbal anatomy
  * (https://ae.zildjian.com/wp-content/uploads/Zildjian_Drum_Method_Lesson_11.pdf).

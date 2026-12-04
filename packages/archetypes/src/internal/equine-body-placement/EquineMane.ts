@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-/*
+/**
  * Lay the `mane` contact a rider grips on the crest of a saddled horse's neck:
  * a round hold centred on the neck's top where it meets the withers, its axis
  * up the neck toward the poll, `+Y` out of the crest. The hold closes on a

@@ -12,7 +12,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.
  * Returns: A named eight-kind panel and pony/donkey/mule walk consumers.
  */

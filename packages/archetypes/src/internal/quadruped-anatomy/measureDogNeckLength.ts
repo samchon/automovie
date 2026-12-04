@@ -4,7 +4,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import { buildDogBody } from "./buildDogBody";
 import type { DogCohort } from "./DogCohort";
 
-/*
+/**
  * Measure the constructed neck in metres from the same rig used to place tack.
  */
 export function measureDogNeckLength(

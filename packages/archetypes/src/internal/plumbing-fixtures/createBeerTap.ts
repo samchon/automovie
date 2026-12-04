@@ -8,7 +8,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
 import { BeerTapRecipe } from "./BeerTapRecipe";
 
-/*
+/**
  * A two-faucet beer tower on a bar counter: a column on a round base under a
  * tee head, a standard faucet out of each side of the head's front.
  *

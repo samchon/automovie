@@ -33,7 +33,7 @@ import { buildingWalls, type IWall, type IBinding } from "./buildingWalls";
 import { emitBuildingRoom } from "./emitBuildingRoom";
 import { emitBuildingStair } from "./emitBuildingStair";
 
-/*
+/**
  * Lower an admitted upright building plan to normal stage, runtime and anchor
  * records.
  */

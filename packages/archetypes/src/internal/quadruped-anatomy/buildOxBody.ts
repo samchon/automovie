@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 
-/*
+/**
  * A coarse ox control body anchored to the Kathani working-bullock means.
  *
  * Bhagat et al. 2022, Table 2, measured 2614 working bullocks

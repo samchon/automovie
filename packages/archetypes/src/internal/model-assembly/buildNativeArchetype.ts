@@ -1,6 +1,6 @@
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-/*
+/**
  * Build an archetype from the builder's own rest arrays: the builder's
  * constructor seam, kept in its own module so the builder imports the model
  * only as a type.

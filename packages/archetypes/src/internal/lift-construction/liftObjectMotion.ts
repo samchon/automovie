@@ -16,7 +16,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import type { IStop } from "./liftStopHeights";
 
-/*
+/**
  * Bake the staged cab and sliding door panels into one ordinary object clip.
  * The first cab pose comes from the checked building connector. Every other
  * pose is its rigid displacement along the same resolved shaft. Keys are

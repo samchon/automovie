@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
 import { StiltRecipe } from "./StiltRecipe";
 
-/*
+/**
  * A walking stilt: a foot platform strapped under the foot on an upright pole
  * that ends in a rubber tip.
  *

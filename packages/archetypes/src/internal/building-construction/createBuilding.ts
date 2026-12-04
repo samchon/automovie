@@ -12,7 +12,7 @@ import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovie
 import { assembleBuilding } from "./assembleBuilding";
 import { buildingPlans, type IPlan } from "./buildingPlans";
 
-/*
+/**
  * Prepare a placed building from metre floor plans or an exterior footprint.
  *
  * Drafts and checks its levels once. Each module placement constructs a

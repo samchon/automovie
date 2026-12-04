@@ -7,7 +7,7 @@ import type {
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
-/*
+/**
  * Resolve flexible line parts in attachment order, including lines on lines.
  * Parameter archetype: Producer identity used in physical dependency refusals.
  * Parameter spans: Complete declarations with unique cylinder ids.

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
 import { ValveRecipe } from "./ValveRecipe";
 
-/*
+/**
  * A gate valve on a pipe, opened and closed by its handwheel.
  *
  * The pipe runs along `X` lying on the floor, its axis a bore's radius up over

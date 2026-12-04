@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Turn a pose solver's geometric failure at one sample into the ride's typed
  * refusal, naming the film second.
  *

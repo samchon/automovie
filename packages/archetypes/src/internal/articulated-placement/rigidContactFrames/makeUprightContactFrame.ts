@@ -1,5 +1,6 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+/** Place an upright contact with independent translation and scale records. */
 export function makeUprightContactFrame(
   unitScale: IAutoMovieVector3,
   at: IAutoMovieVector3): IAutoMovieTransform {

@@ -16,7 +16,7 @@ import type {
 import type { prepareTerrainGrades } from "./prepareTerrainGrades";
 import { measureTerrainRouteGrade } from "./measureTerrainRouteGrade";
 
-/*
+/**
  * Check a named route against the accepted support surface.
  * Parameter path: Resolved world-metre waypoints, fixed heights and optional slope
  * limit.

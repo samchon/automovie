@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
-/*
+/**
  * Align explicitly held span frames while keeping their carrier origins fixed.
  * Parameter archetype: Producer identity used by a physical refusal.
  * Parameter spans: Declared current spans, with overhang marking their held ends.

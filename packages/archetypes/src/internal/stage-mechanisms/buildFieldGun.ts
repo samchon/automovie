@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN } from "../../weapons/constants/FIELD_GUN";
 
-/*
+/**
  * Builds `FIELD_GUN`, the 6-pdr field gun, on the producer's builder: the tube
  * on its trunnions, the cheeks and the stock to the trail's end, the axle and
  * the two wheels, with every part's share of the read weights; then its

@@ -12,7 +12,7 @@ import {
 import * as CamelCohorts from "./CamelCohorts";
 import { buildCamelBody } from "./buildCamelBody";
 
-/*
+/**
  * A coarse single-hump dromedary reference with an explicitly authored pack or
  * lead.
  * Parameter params: Positive authored whole-model kilograms, optional fixed

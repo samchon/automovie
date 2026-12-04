@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
 
-/*
+/**
  * Replace posed parts and, when supplied, every declared contact's frame.
  * Parameter rest: The producer's original contact identities, semantics and rest
  * mass data.

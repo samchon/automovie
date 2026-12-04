@@ -18,7 +18,7 @@ import type {
 import type { ILevel, IRoom, IRegion } from "./buildingPlans";
 import { buildingRegionModel } from "./buildingRegionModel";
 
-/*
+/**
  * Record the logical enclosure, staged slabs and support of one admitted room.
  */
 export function emitBuildingRoom(

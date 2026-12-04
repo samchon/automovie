@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * A saved value narrowed to the alternatives one variant makes.
  *
  * A saved record spans every variant of a producer family, so a value such as

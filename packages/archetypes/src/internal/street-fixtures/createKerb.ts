@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeKerb } from "../../architecture/AutoMovieArchetypeKerb";
 import { KerbRecipe } from "./KerbRecipe";
 
-/*
+/**
  * A single raised step a foot goes up or over: a road kerb or a free-standing
  * step.
  *

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeClimbingRope } from "../../gym/AutoMovieArchetypeClimbingRope";
 import { ClimbingRopeRecipe } from "./ClimbingRopeRecipe";
 
-/*
+/**
  * A climbing rope hanging from an overhead anchor, as in a gym or from a
  * hovering helicopter's boom.
  *

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTightrope } from "../../gym/AutoMovieArchetypeTightrope";
 import { TightropeRecipe } from "./TightropeRecipe";
 
-/*
+/**
  * A tightrope or slackline: a wire stretched level between two anchor posts.
  *
  * It stands on the floor with the middle of its span at the origin, the wire

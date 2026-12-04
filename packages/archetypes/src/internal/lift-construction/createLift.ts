@@ -11,7 +11,7 @@ import { buildLiftEnvironment, type IResult } from "./buildLiftEnvironment";
 import { liftStopHeights, type IStop } from "./liftStopHeights";
 import { liftObjectMotion } from "./liftObjectMotion";
 
-/*
+/**
  * Define a lift whose cab, door panels and stopped landings can be staged
  * together by `createEnvironment`. Local +Y is up and +Z points out of the cab.
  * The module exports `<stop>` at the sill, `<stop>/approach` at the landing's

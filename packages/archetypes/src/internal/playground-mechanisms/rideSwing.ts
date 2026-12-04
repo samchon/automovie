@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 
-/*
+/**
  * A pumped playground swing on the ride's clock: the hanging seat model
  * (`createSwing.seat`) turns about the beam's pivot axis by the swing angle,
  * positive toward `+Z`.

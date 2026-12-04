@@ -10,7 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
 import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
 
-/*
+/**
  * Offer a supplied model as a reusable environment module.
  * Parameter input: Model and optional locally authored anchors, support and prop
  * facts.

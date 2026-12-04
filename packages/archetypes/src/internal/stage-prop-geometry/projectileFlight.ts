@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import { ProjectileRecipe } from "./ProjectileRecipe";
 
-/*
+/**
  * A projectile's flight data for its body, which `createProjectile.flight`
  * gives: its drag, its restitution where it bounces or rolls, and its embedding
  * where it sticks, each only where `createProjectile.FLIGHT` read it.

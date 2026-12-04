@@ -4,7 +4,7 @@ import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArt
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
 
-/*
+/**
  * Resolve one archetype's articulations, flexible geometry and held contact
  * axes.
  * Parameter props: Rest geometry and its original contact/span declarations.

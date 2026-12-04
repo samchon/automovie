@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom, measure } from "./furnishRoom";
 
-/*
+/**
  * Furnish an office: repeated desks, each with an office chair facing it, on
  * the room's grid, a filing cabinet on the `-x` wall and a bookcase on the `+x`
  * wall.

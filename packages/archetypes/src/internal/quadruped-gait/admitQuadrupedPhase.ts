@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Admit one phase-cell advance before the ride enumerates stride boundaries.
  *
  * The planner evaluates one gait clock per cell and permits at most one stride

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRack } from "../../gym/AutoMovieArchetypeRack";
 import { RackRecipe } from "./RackRecipe";
 
-/*
+/**
  * A squat rack: two uprights, each with a hook a barbell rests on.
  *
  * It stands on the floor with the middle of its footprint at the origin, the

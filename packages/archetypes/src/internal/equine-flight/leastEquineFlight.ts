@@ -18,7 +18,7 @@ import type * as EquineJump from "./EquineJump";
 import type { ISample, IObstacle } from "./EquineObstacle";
 import { TURN } from "../equine-body-placement/EquinePitch";
 
-/*
+/**
  * The least flight that lifts a candidate takeoff's displayed body over every
  * obstacle by the clearance, as the trunk's plan flies it (`EquinePitch`): a
  * closed-form bound with the trunk level, then a bisection with its turn.

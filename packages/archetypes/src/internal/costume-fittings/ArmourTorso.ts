@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { box } from "./ArmourCell";
 import * as ArmourProfile from "./ArmourProfile";
 
-/*
+/**
  * Open torso walls and, for mail, a coarse shirt's hollow sleeves.
  *
  * Neck/arm openings and the sleeve course use thirds and sixths as explicit

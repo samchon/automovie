@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Resolves authored articulation inputs to independent leaders, reversing only
  * couplings that explicitly permit it.
  * Parameter archetype: The producer's name for refusals.

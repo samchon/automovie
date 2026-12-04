@@ -11,7 +11,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
 import * as KeyboardHardware from "./KeyboardHardware";
 
-/*
+/**
  * Construct the laptop's open geometry once for both entry points. A named
  * producer may bind an actuator at the rear edge. The saved keyboard recipe
  * leaves its original screen and lid contacts fixed.

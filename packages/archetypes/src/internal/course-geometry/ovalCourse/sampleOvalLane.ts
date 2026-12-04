@@ -6,6 +6,9 @@ import type { AutoMovieArchetypeOval } from "../../../core/AutoMovieArchetypeOva
 
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
+/**
+ * Admit ordered pace marks, account for the longer turns of an outer lane and include its terminal film sample.
+ */
 export function sampleOvalLane(
   archetype: string,
   oval: AutoMovieArchetypeOval.IOval,

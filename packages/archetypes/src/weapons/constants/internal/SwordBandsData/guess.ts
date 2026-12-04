@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeBand } from "../../../../core/IAutoMovieArchety
 
 import { ESTIMATE } from "./ESTIMATE";
 
-/*
+/**
  * A band in metres that is an estimate.
  */
 export function guess(

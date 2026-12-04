@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
-/*
+/**
  * An empty beer bottle's declared break, followed briefly in free flight. The
  * producer declares its whole body as one fragment; this subject invents no
  * shard pattern. Remainder dynamics and impacts are not part of that fracture

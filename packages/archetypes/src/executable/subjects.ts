@@ -14,7 +14,7 @@ import { archetypeQuadrupedMarks } from "./internal/archetypeQuadrupedMarks";
 import type { IArchetypeCaptureMember } from "./internal/capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./internal/capture-subjects/IArchetypeCaptureSubject";
 
-/*
+/**
  * The archetypes as the subjects a draw-only page offers, for `automovie
  * capture --module src/executable/subjects.ts` and the inspector: every subject
  * of `archetypeCaptureCatalog`, by its name.

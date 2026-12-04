@@ -14,7 +14,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
-/*
+/**
  * Create compact vegetation disks with a shared grounded model prototype.
  *
  * A count outside one to 100,000, the instance set's slot budget, is a

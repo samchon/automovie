@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeCar } from "../../../AutoMovieArchetypeCar";
 import { CAR_MODELS } from "../../CAR_MODELS";
 
-/*
+/**
  * The least and the greatest of the hatchbacks' read grades' figures of one
  * dimension, for a band a class whose models state none borrows.
  * Parameter dimension: The dimension.

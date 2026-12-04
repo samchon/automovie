@@ -30,7 +30,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
 
-/*
+/**
  * Place typed modules and prepare the stage and runtime pieces a shot uses.
  *
  * Item keys are stable within the recipe. References address an item's origin

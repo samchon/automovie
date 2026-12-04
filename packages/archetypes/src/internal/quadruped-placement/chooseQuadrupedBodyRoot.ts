@@ -1,6 +1,6 @@
 import type { IRange } from "../quadruped-anatomy/QuadrupedRootRange";
 
-/*
+/**
  * Select one whole-body height from its simultaneous physical constraints.
  *
  * The gait's bob is a soft preferred displacement, not a separately imposed

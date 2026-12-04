@@ -6,7 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeLungeWhip } from "../../animals/AutoMovieArchetypeLungeWhip";
 
-/*
+/**
  * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a
  * handler points at a lunged equid's quarters.
  *

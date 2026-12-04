@@ -22,7 +22,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
-/*
+/**
  * Plant each named wood of a terrain recipe as one explicit instance set.
  *
  * Sites come from jittered grid sampling (Cook 1986, "Stochastic Sampling in

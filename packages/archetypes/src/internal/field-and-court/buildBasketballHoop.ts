@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
 
-/*
+/**
  * Build a basketball hoop: the backboard, the ring out from its face on a
  * bracket, the ring's top at the rule's height; `rim` is the ring's front, a
  * bar, `rimLeft` and `rimRight` the bars 45 degrees round from it on `+X` and

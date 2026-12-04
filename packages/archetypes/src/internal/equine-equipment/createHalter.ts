@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
 
-/*
+/**
  * A halter fitted to one equid's head: a crown loop behind the poll, a noseband
  * loop round the nose and a cheek strap down each side between them.
  *

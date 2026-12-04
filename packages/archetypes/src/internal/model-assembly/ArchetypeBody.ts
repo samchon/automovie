@@ -3,7 +3,7 @@ import type { IAutoMovieBody } from "@automovie/interface";
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
 
-/*
+/**
  * Construct the model body from one archetype's declared physical metadata. A
  * visual-only archetype has a null body. An unknown coefficient stays absent;
  * the body never invents a rebound.

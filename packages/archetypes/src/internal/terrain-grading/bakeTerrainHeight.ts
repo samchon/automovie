@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Bake one bounded lattice with a checked vertical mesh approximation error.
  * Parameter id: Stable terrain identity for diagnostics.
  * Parameter origin: Column-zero and row-zero world XZ coordinates in metres.

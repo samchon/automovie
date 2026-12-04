@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
 
-/*
+/**
  * Adds forward-facing passenger rows and the aisle-side seat contact in
  * bus-local metres.
  */

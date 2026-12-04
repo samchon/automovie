@@ -1,6 +1,6 @@
 import type { IAutoMovieHandAnthropometry } from "@automovie/interface";
 
-/*
+/**
  * A finger's depth through the loop, millimetres: the larger of the two bounds
  * its girth and breadth set on a joint's depth, the square root of the girth
  * squared over four less the breadth squared, as the human figure's digit box

@@ -23,7 +23,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createTrackedRails } from "./createTrackedRails";
 
-/*
+/**
  * Place a path, its moving car and its usable waiting platforms as one
  * module.
  *

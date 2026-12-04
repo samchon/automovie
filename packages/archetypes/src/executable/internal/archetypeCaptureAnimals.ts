@@ -12,7 +12,7 @@ import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptu
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
-/*
+/**
  * Canonical coarse rig poses with their carried tack and contact marks.
  * Returns: Rest, neck-turn and head-turn views of the same seeded horse with
  * riding and harness tack.

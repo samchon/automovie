@@ -8,7 +8,7 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import { minimumDistance, radial } from "./ArmourCell";
 import type { IProfile, ICell } from "./ArmourProfile";
 
-/*
+/**
  * A real faceted bowl, its declared face/neck openings and a brim.
  *
  * Latitude/face domains and the unfitted cabasset crown's three-quarter brim

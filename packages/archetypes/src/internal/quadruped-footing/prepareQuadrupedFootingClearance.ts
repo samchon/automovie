@@ -14,7 +14,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { type PartFloor, preparePose } from "./QuadrupedRestFloor";
 
-/*
+/**
  * The least vertical lift that keeps every solid of a displayed model out of
  * every authored footing plane it overlaps, zero when none enters one.
  *

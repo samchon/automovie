@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit the energy needed to give departing fragments the supplied momentum.
  * Their common velocity p/M has kinetic energy ||p||²/(2M), the minimum at
  * fixed total momentum. A threshold alone does not supply that energy.

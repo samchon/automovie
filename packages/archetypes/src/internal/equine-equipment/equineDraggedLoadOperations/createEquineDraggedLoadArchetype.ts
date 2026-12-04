@@ -22,6 +22,9 @@ import * as EquineHarness from "../EquineHarness";
 import { AutoMovieArchetypeEquineDraggedLoad } from "../../../animals/AutoMovieArchetypeEquineDraggedLoad";
 import { rotateBetweenUnitDirections } from "../../articulated-placement/rotateBetweenUnitDirections";
 
+/**
+ * Admit trace length and draught, then keep the harness endpoint pairing as the horse's ride advances.
+ */
 export function createEquineDraggedLoadArchetype(
   ride: AutoMovieArchetypeRide.IRide<
     AutoMovieArchetypeEquine.Affordance,

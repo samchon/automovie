@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 
-/*
+/**
  * One team horse's own trajectory: the team's path offset to its place in the
  * hitch, travelled so that it keeps that place.
  *

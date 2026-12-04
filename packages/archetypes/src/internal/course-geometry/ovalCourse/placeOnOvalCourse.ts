@@ -4,6 +4,9 @@ import type { AutoMovieArchetypeOval } from "../../../core/AutoMovieArchetypeOva
 
 import { measureOvalCourse } from "./measureOvalCourse";
 
+/**
+ * Wrap signed rail distance, apply the lateral lane offset and place the resulting point at the course's heading.
+ */
 export function placeOnOvalCourse(
   oval: AutoMovieArchetypeOval.IOval,
   distance: number,

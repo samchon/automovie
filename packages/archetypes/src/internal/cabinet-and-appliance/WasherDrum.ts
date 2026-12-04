@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 
-/*
+/**
  * A washer's visible and physical loading aperture and drum.
  *
  * The 65 litre drum and 160 degree door are the Bosch WAN28255GB's. Its drawing

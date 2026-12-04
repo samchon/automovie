@@ -5,7 +5,7 @@ import type * as EquineJump from "./EquineJump";
 import type { ISample, IObstacle } from "./EquineObstacle";
 import { leastEquineFlight } from "./leastEquineFlight";
 
-/*
+/**
  * One candidate takeoff stride's best spot: the approach's strides lengthen or
  * shorten, each within the gait's declared timing spread at its speed, spread
  * from the leg's start to the push-off, to bring the takeoff to the spot whose

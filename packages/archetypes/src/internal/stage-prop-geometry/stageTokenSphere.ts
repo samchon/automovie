@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchet
 import type { Build } from "./StageTokenConstruction";
 import { projectileFlight } from "./projectileFlight";
 
-/*
+/**
  * Record the round screen-prop body.
  *
  * The selected prop's sphere, model-space grip and recorded resting material

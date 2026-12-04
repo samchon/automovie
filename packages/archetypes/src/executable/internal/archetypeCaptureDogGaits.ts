@@ -3,7 +3,7 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * Inspect the coarse dog rides at their faster experimental point speeds.
  * Returns: Trot and transverse-gallop subjects from the canonical pet cohort.
  */

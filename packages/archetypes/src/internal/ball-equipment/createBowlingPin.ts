@@ -8,7 +8,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/*
+/**
  * A ten-pin bowling pin standing at its own base origin, so ten independent
  * instances can move after a hit.
  * Parameter params: Optional pin id, distinct across the rack.

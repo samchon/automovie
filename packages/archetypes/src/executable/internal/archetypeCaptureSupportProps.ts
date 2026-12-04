@@ -8,7 +8,7 @@ import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
-/*
+/**
  * Two-body towing consumers for visual inspection. The straight tandem limbers
  * are an authored kinematic demonstration, not a historical train or
  * ground-contact simulation; axle support lets its rigid body pitch to the

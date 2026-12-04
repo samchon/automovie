@@ -10,7 +10,7 @@ import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeA
 import * as ArmourProfile from "./ArmourProfile";
 import { ArmourRecipe } from "./ArmourRecipe";
 
-/*
+/**
  * Fit a digital costume piece from its admitted record.
  *
  * Each type builds its hollow form. The pre-fit record determines its saved

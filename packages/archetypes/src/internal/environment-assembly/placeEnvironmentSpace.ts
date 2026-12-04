@@ -14,7 +14,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * Place authored support patches in a scoped upright rigid world frame.
  * Parameter id: Scoped occurrence id prefixed to the space and surface ids.
  * Parameter local: A support space in metres in the model frame.

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCraftTool } from "../../props/AutoMovieArchetypeCraftTool";
 
-/*
+/**
  * A slender hand tool worked by its tip: an artist's paintbrush, a conductor's
  * baton, a sewing needle or a knitting needle.
  *

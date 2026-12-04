@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * A part's conservative physical bound for the footing's pole query
  * (`AutoMovieArchetypeQuadrupedFooting`): a box, sphere or capsule as itself,
  * any other round bar, such as a cylinder or cone, by the capsule of its radius

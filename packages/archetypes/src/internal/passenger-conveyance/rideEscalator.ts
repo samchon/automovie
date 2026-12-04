@@ -8,7 +8,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
-/*
+/**
  * An escalator running at its rated speed in one direction, read on the ride's
  * clock: second 0 is when each named station holds its tread.
  *

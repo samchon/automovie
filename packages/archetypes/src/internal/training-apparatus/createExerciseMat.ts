@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeExerciseMat } from "../../gym/AutoMovieArchetypeExerciseMat";
 import { ExerciseMatRecipe } from "./ExerciseMatRecipe";
 
-/*
+/**
  * An exercise mat laid on the floor: a thin yoga mat or a thicker gym mat.
  *
  * It lies flat, centred over the origin, its length along `Z`. `surface` is its

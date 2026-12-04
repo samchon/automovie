@@ -15,7 +15,7 @@ import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom, measure } from "./furnishRoom";
 import type { IPiece } from "./resolveFurnishingPieces";
 
-/*
+/**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
  * a range and a second counter, each abutting the one before.
  *

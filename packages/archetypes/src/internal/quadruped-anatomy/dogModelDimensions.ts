@@ -4,7 +4,7 @@ import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { DogCohort } from "./DogCohort";
 
-/*
+/**
  * Convert the selected cohort's measured height and girth to metres.
  */
 export function dogModelDimensions(

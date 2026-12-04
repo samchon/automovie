@@ -3,7 +3,7 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-/*
+/**
  * Locate a model contact or report its complete alternatives.
  */
 export function archetypeAffordance(

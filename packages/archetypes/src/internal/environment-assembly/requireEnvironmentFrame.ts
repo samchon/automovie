@@ -7,7 +7,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-/*
+/**
  * Admit a rigid environment frame before it can move geometry or a contact.
  * Parameter frame: Translation in metres, unit rotation and unit scale.
  * Parameter path: Source path used in the diagnostic.

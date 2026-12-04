@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Sweep two solid rail profiles through the same frames the carrier reads.
  * Parameter id: Scoped static rail model id.
  * Parameter path: Admitted local path with ordered stations.

@@ -28,7 +28,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 
-/*
+/**
  * The capture catalog's building subjects: doors and the windows, switches and
  * controls beside them, the climbing aids, the fixtures, the obstacles and the
  * street, each every kind of its producers at the middle of their bands.

@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Solve a four-bar planar limb from a fixed root, terminal goal and distal
  * carriage.
  * Parameter source: Five neutral joints, shoulder/hip through terminal endpoint,

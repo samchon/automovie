@@ -2,6 +2,9 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
+/**
+ * Prepare a turn about a world line and compensate its translation to keep the pivot fixed at every angle.
+ */
 export function prepareContactLineTurn(
   through: IAutoMovieVector3,
   direction: IAutoMovieVector3,

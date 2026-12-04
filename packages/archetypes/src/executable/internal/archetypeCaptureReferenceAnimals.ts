@@ -15,7 +15,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * Reference species, equipment and authored faster-gait consumers.
  * Returns: Bare and combined-equipment subjects, their walks and explicitly
  * authored faster rides.

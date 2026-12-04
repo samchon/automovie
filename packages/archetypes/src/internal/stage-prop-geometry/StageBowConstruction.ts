@@ -5,7 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BowRecipe } from "./BowRecipe";
 
-/*
+/**
  * Prepare the stored digital bow silhouette.
  *
  * Resolve a display model and dimensions on the original draw axes before

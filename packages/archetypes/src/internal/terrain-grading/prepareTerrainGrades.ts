@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Resolve grade authority before sampling any terrain cells.
  *
  * Pads first reserve a level apron over half their declared shoulder. Paths

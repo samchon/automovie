@@ -13,7 +13,7 @@ import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom, measure } from "./furnishRoom";
 
-/*
+/**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
  * it, two armchairs facing the sofa across the table and a bookcase centred on
  * the `-x` wall.

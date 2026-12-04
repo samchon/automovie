@@ -4,7 +4,7 @@ import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { DogCohort } from "./DogCohort";
 
-/*
+/**
  * A coarse Husky control rig from one whole morphometric cohort mean.
  *
  * Huson, Srikanth and Ellis 2025, Genes 16:1355, Table 1 reports tape-measured

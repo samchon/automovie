@@ -15,7 +15,7 @@ import { BONES } from "../quadruped-anatomy/QuadrupedScapula";
 import type { IPose } from "../quadruped-placement/QuadrupedWorldPose";
 import { type IAngles, prepare } from "./EquineSwimStroke";
 
-/*
+/**
  * A floating horse's world pose at one second: the trunk carried level under a
  * placement, the neck raised by an authored angle with the head riding it, and
  * each limb at its own phase of its end's measured stroke

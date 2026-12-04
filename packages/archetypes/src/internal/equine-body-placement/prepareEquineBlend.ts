@@ -14,7 +14,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { prepare } from "../quadruped-footing/QuadrupedRestFloor";
 
-/*
+/**
  * An equid's body between two posed models of it at their placements, read in
  * the second's placement and held on the floor by its lowest part.
  *

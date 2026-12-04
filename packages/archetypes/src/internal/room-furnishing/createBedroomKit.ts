@@ -14,7 +14,7 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom, measure } from "./furnishRoom";
 
-/*
+/**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
  * wardrobe and a chest on the `+z` wall facing the bed's foot.
  *

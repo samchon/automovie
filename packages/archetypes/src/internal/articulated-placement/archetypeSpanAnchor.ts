@@ -11,7 +11,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
-/*
+/**
  * Bind a model-space construction point to the part already built.
  * Parameter archetype: Producer identity used by a missing-part refusal.
  * Parameter parts: Current builder parts, with unit-scale rigid transforms.

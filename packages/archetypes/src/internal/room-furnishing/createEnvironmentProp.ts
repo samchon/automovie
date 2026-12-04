@@ -7,7 +7,7 @@ import type {
 
 import { environmentModel } from "../environment-assembly/environmentModel";
 
-/*
+/**
  * Make a placeable environment prop from a model and its declared affordances.
  *
  * The occurrence receives one id for its staged node, model and prop spec. Its

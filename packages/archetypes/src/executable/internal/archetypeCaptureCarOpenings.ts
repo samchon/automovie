@@ -5,7 +5,7 @@ import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
-/*
+/**
  * Rear-access states of every coarse car class, without a performer.
  * Returns: One closed/open comparison subject covering rear doors/windows and
  * each class's load opening.

@@ -16,7 +16,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-/*
+/**
  * Prepare a reusable banked path through XYZ waypoints.
  * Parameter input: Local waypoints, closure and optional bank and lateral input.
  * Returns: Approximate arc stations and their shared rigid frame sampler.

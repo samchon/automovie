@@ -80,7 +80,7 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
-/*
+/**
  * The archetypes the capture subjects module draws, by subject name: subjects
  * that each hold every kind of a few related producers at the middle of their
  * bands (a family's props take three), one holding the articulated states a

@@ -1,6 +1,6 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-/*
+/**
  * The seed of a part drawn under a parent seed: an environment occurrence under
  * its recipe, a building leaf under its occurrence, a furnishing piece under
  * its kit.

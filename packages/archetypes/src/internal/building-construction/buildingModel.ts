@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieGeometry, IAutoMovieModel } from "@automovie/interface";
 
-/*
+/**
  * Wrap an existing geometric solid as one generated scenic model.
  * Parameter id: Instance-scoped model identity.
  * Parameter name: Human-readable element name.

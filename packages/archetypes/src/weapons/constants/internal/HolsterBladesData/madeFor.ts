@@ -6,7 +6,7 @@ import { AutoMovieArchetypeSword } from "../../../AutoMovieArchetypeSword";
 import { FIT } from "./FIT";
 import { WULFLUND } from "./WULFLUND";
 
-/*
+/**
  * A scabbard's or a sheath's length and width made to a blade of one of
  * `createSword`'s kinds, its bands moved out by the fit, provisional where the
  * blade's are.

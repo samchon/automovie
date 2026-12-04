@@ -2,7 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { BowRecipe } from "./BowRecipe";
 
-/*
+/**
  * Each limb's turn against the string's travel: the table a bow's `upperLimb`
  * and `lowerLimb` follow, and what `createBow.limbs` gives.
  * Parameter half: The positive limb-tip height from the grip, half the length

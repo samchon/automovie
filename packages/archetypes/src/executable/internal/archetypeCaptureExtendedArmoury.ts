@@ -22,7 +22,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 
-/*
+/**
  * Museum armour pieces, both siege engines/arm swings and a field-gun launch.
  * Armour remains an unworn static model; there is no Human or Motion consumer.
  * The siege's arm/release is shown without substituting a hand-thrown stone for

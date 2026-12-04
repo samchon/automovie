@@ -12,7 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 
-/*
+/**
  * A seesaw rocked by its riders' push-offs on the ride's clock: the beam model
  * (`createSeesaw.beam`) turns about the pivot axis, positive lowering the front
  * end at `+z`.

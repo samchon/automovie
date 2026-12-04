@@ -6,7 +6,7 @@ import type {
 
 import { TennisMesh } from "./TennisMesh";
 
-/*
+/**
  * Build a composite rim with a split throat and a Babolat-style 16 by 19 string
  * bed at the tennis head's local origin. All dimensions are in metres.
  * `gripTop` is the handle's upper end along local Y and `gripRadius` sizes the

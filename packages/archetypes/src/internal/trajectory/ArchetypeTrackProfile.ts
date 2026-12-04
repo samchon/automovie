@@ -3,7 +3,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { product, ratio } from "../physical-properties/ArchetypeMassArithmetic";
 
-/*
+/**
  * Compile the same minimum-jerk quintic in a scale-aware, endpoint-anchored
  * form.
  * Parameter archetype: The refusal name.

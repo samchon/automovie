@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * Read a wheel pair's shared transverse axis without guessing part names.
  * Parameter left: Producer-declared left wheel spin contact.
  * Parameter right: Producer-declared right wheel spin contact.

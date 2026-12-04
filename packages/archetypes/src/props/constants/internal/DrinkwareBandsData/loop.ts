@@ -5,7 +5,7 @@ import { AutoMovieArchetypeUnits } from "../../../../core/AutoMovieArchetypeUnit
 import type { ILoopResult } from "./ILoopResult";
 import { depth } from "./depth";
 
-/*
+/**
  * A hand's loop, metres: the index's and the middle finger's breadths at their
  * second joint from the tip side by side, and the thicker one's depth; women's
  * means, then men's.

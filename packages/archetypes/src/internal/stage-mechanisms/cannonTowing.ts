@@ -3,7 +3,7 @@ import type { Support } from "../towing-geometry/ArchetypeTowing";
 import { towingAxle } from "../towing-geometry/towingAxle";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
-/*
+/**
  * Declare the field gun's transverse wheel support for limbered towing.
  * Parameter gun: Neutral fieldGun output; its trail coupling is behind its own +Z.
  * Returns: An independent model-space metre axle, permitting rigid pitch while

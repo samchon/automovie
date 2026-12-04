@@ -29,7 +29,7 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 
-/*
+/**
  * The capture catalog's armoury: the firearms, their holsters and magazines,
  * the projectiles, bows, cannon and clubs, and the blades, shields, polearms
  * and pell, each every kind of its producers at the middle of their bands. The

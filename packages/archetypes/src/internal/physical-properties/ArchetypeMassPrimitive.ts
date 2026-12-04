@@ -5,7 +5,7 @@ import type {
 
 import { product, sum } from "./ArchetypeMassArithmetic";
 
-/*
+/**
  * A primitive's volume, centre and central moments per unit mass in its own
  * axes. Local volume must be finite and positive, and local principal moments
  * finite and positive; geometries outside that local representable domain are

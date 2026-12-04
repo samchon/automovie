@@ -4,7 +4,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
-/*
+/**
  * Fit a moving right-hand damper pedal to the base of the upright case. See
  * https://data.yamaha.com/files/download/other_assets/4/331094/shta_om_en_YG744A0.pdf
  * and

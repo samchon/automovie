@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-/*
+/**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
  * The overall length (745 mm), hair length (649 mm), mass (61 g) and head
  * height (23 mm) follow Birmingham City University's James Tubbs bow catalogue

@@ -2,7 +2,7 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { TennisMesh } from "./TennisMesh";
 
-/*
+/**
  * Build a doubles net's open lattice and white binding in its local XY plane.
  * All inputs are metres. `halfSpan` is post-to-centre distance, `centre` and
  * `post` locate the physical cable, and `cordDiameter` and `strapWidth` size

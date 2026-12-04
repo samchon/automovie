@@ -3,7 +3,7 @@ import type { IMoved } from "../quadruped-gait/QuadrupedStridePlan";
 import * as EquineJump from "./EquineJump";
 import { shortfall } from "./EquineObstacle";
 
-/*
+/**
  * Plan a jump's flight and confirm it on the flown body: the closed-form plan
  * (`EquineJump.plan`), then rounds that measure every displayed part over the
  * obstacles (`EquineObstacle.shortfall`), lengthening the held flight by a

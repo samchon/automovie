@@ -9,7 +9,7 @@ import type {
 
 import { offsetPlanarMiter } from "../path-clearance/offsetPlanarMiter";
 
-/*
+/**
  * Keep walking support inside the inner faces of the plan's walls.
  *
  * The slab geometry remains unchanged. Its already planned flight apertures

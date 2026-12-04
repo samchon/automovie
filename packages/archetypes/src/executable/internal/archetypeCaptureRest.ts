@@ -14,7 +14,7 @@ import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptu
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCaptureInstant";
 
-/*
+/**
  * Draw canonical dog and saddle-horse authored rest cycles.
  *
  * The two-second transitions, one-second hold, horizontal resting tail and

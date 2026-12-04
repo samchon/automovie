@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
 import { prepare, emit } from "./AnnularFitting";
 
-/*
+/**
  * A fore hobble: a cuff round each foreleg's cannon and a strap between them.
  *
  * Each cuff is a short ring round the cannon along the leg's axis (`+Y`). The

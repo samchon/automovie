@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow"
 import { BowRecipe } from "../stage-prop-geometry/BowRecipe";
 import { bowLimbs } from "../stage-prop-geometry/bowLimbs";
 
-/*
+/**
  * Build a crossbow lying on its stock on the producer's builder: the stock
  * along `+Z` from the butt at the origin, its top the bolt's groove, the bow
  * across its fore-end, the string drawn back toward the butt by the cranequin's

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Put an exact sagittal limb solve in the plane of its supported ankle.
  * Parameter root: Fixed attachment in model metres.
  * Parameter ankle: The exact model-space ankle target, with lateral displacement

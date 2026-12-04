@@ -15,7 +15,7 @@ import type {
 import type { IStair } from "./buildingPlans";
 import { createPassage } from "./createPassage";
 
-/*
+/**
  * Add a planned interior stair to the building that owns its two cut slabs.
  */
 export function emitBuildingStair(

@@ -9,6 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+/**
+ * Align +Y with the normal and +X with the projected guide, choosing a perpendicular guide when omitted.
+ */
 export function makeFacingContactFrame(
   unitScale: IAutoMovieVector3,
   at: IAutoMovieVector3,

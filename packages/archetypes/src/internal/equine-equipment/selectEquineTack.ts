@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { Selection } from "./EquineTack";
 
-/*
+/**
  * Attach the drawn croup clearance only when the selected tack uses it. A pack
  * with no value means its producer did not supply the required draw.
  */

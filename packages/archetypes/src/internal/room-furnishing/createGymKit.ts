@@ -11,7 +11,7 @@ import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom, measure } from "./furnishRoom";
 
-/*
+/**
  * Furnish a room with bench and free-weight stations.
  *
  * Each station has one bench and one dumbbell on each side, resting on the

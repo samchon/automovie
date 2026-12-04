@@ -16,7 +16,7 @@ import * as QuadrupedBarrel from "../../internal/quadruped-anatomy/QuadrupedBarr
 import * as QuadrupedRestFloor from "../../internal/quadruped-footing/QuadrupedRestFloor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-/*
+/**
  * Prepare quadruped bone, attachment, sole and floor observations.
  * Parameter reference: Immutable neutral source, absent for unrelated rides.
  * Returns: Marks for one posed model, named scene anchor and optional

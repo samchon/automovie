@@ -3,7 +3,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { ordinary } from "./PrepareQuadrupedPose";
 import type { IPrepared } from "./QuadrupedPosePlan";
 
-/*
+/**
  * Prepare one animal for shared solved-world-chain pose emission.
  * Parameter animal: Source geometry and original contact identities; never changed.
  * Parameter parts: Carrier of every part, at the part's place; a bone part has none.

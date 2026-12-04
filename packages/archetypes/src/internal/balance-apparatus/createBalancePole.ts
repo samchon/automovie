@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
 import { BalancePoleRecipe } from "./BalancePoleRecipe";
 
-/*
+/**
  * A wire walker's balancing pole: a long, heavy rod held across the body.
  *
  * Its middle is at the origin, the pole along `X`. `leftGrip` and `rightGrip`

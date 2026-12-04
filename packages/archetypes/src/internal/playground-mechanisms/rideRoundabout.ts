@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRoundaboutRide } from "../../architecture/AutoMovieArchetypeRoundaboutRide";
 
-/*
+/**
  * A roundabout turned by a pusher on the ride's clock: the disc model
  * (`AutoMovieArchetypeRoundabout.disc`) turns about the spindle by the angle the pusher
  * drives until `release`, then coasts at the angular speed it had at release.

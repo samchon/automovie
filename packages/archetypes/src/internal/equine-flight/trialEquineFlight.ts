@@ -8,7 +8,7 @@ import type { IPlan } from "../quadruped-gait/QuadrupedStridePlan";
 import type { ITrial } from "./EquineJump";
 import type { ISample } from "./EquineObstacle";
 
-/*
+/**
  * One trial assembly of a jump's ride, as the flight planner measures it: its
  * stride plan, its clock and its displayed parts at a second.
  * Parameter strides: The trial's stride plan.

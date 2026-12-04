@@ -44,7 +44,7 @@ import type { ICued } from "../quadruped-gait/QuadrupedTimedCues";
 import { type IRoute, of as quadrupedTimedRouteOf } from "../quadruped-gait/QuadrupedTimedRoute";
 import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
 
-/*
+/**
  * A quadruped going along a trajectory: its root on the path, its trunk rising and
  * falling and its head nodding with the stride, its four limbs stepping in the
  * gait's order, and its gait and lead changing with the speed or as the

@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
-/*
+/**
  * A seeded irregular stone as one convex cell, resting on a flat base at `y =
  * 0`, its largest horizontal extent along X and equal to `diameter`.
  *

@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
 import * as DeerCohorts from "./DeerCohorts";
 
-/*
+/**
  * A coarse adult Boso sika body with separately sampled same-sex skeletal
  * controls.
  *

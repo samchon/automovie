@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN } from "../../weapons/constants/FIELD_GUN";
 
-/*
+/**
  * A field gun's recoil after a shot as a prop track a prop law plays
  * (`AutoMovieMotionProp.articulate`): its `recoil` slider run back from rest
  * by the gun's `recoil` and braked evenly to rest from the shot, the engine's

@@ -19,7 +19,7 @@ import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeS
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildingModel } from "./buildingModel";
 
-/*
+/**
  * Span named landing frames with a bridge, ramp or flight of stairs.
  *
  * The landing locations give the route direction and run. Adjacent flights can

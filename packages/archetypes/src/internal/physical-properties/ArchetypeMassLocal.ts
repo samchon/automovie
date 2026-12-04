@@ -6,7 +6,7 @@ import type {
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
 
-/*
+/**
  * Read primitive or explicitly declared convex-cell local mass data.
  * Parameter part: Current local part with unit scale.
  * Parameter cells: Producer-owned cell records, keyed by their part ids.

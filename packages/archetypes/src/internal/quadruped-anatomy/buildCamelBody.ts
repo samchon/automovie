@@ -2,7 +2,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
 import * as CamelCohorts from "./CamelCohorts";
 
-/*
+/**
  * A coarse dromedary body from explicit body and limb reference cohorts.
  *
  * Diop et al. 2020, REMVT 73:247-254, measured 131 Mauritanian adult females

@@ -1,6 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+/** Read a unit contact axis in world coordinates using the frame's rotation. */
 export function readContactFrameAxis(
   frame: IAutoMovieTransform,
   axis: "x" | "y" | "z",

@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments
 import { furnishRoom, measure } from "./furnishRoom";
 import type { IPiece } from "./resolveFurnishingPieces";
 
-/*
+/**
  * Furnish a room by relations: pieces against walls, after one another along a
  * wall, facing an earlier piece, or at an absolute position.
  *

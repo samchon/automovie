@@ -19,7 +19,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArch
 import type * as QuadrupedPosePlan from "./QuadrupedPosePlan";
 import { BONES } from "../quadruped-anatomy/QuadrupedScapula";
 
-/*
+/**
  * Prepare shared world-goal lowering for the quadruped rigid tree.
  * Parameter rig: The admitted tree used to prepare reader.
  * Parameter reader: That same tree's independently prepared generic FK reader.

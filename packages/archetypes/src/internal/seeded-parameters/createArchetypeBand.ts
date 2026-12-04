@@ -1,6 +1,9 @@
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
+/**
+ * Record an ordered interval with its unit and source, including the provisional flag when selected.
+ */
 export function createArchetypeBand(
   unit: AutoMovieArchetypeBandUnit,
   minimum: number,

@@ -8,7 +8,7 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
 import * as ArmourCell from "./ArmourCell";
 import type { IProfile, ICell } from "./ArmourProfile";
 
-/*
+/**
  * Hollow forearm/shank guards and a cuff with a coarse mitten/thumb defense.
  *
  * A hand's sole radius input is its cuff's forearm radius, not an invented palm

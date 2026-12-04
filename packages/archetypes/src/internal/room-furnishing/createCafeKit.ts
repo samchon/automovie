@@ -11,7 +11,7 @@ import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom, measure, DEFAULT_AISLE } from "./furnishRoom";
 
-/*
+/**
  * Furnish a room with a service counter and dining groups of one table and two
  * chairs.
  *
