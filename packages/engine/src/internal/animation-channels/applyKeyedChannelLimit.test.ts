@@ -31,11 +31,11 @@ describe("applyKeyedChannelLimit", () => {
     const free = applyKeyedChannelLimit(value, { channel, min: null, max: null }, key);
     assert.deepEqual(free, { value, violations: [] });
     assert.notStrictEqual(free.value, value);
-    const bounded = applyKeyedChannelLimit(
-      value,
-      { channel, min: [0, 0], max: [10, 10, 10, null] },
-      key,
-    );
+    const bounded = AutoMovieEngineResolve.applyChannelLimit(value, {
+      channel,
+      min: [0, 0],
+      max: [10, 10, 10, null],
+    });
     assert.deepEqual(bounded, { value, violations: [] });
     bounded.value[1] = 40;
     assert.equal(value[1], 5);

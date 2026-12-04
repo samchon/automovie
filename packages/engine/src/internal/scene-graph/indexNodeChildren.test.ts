@@ -1,6 +1,7 @@
 import type { IAutoMovieNode } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
+import { AutoMovieEngineResolve } from "../../index";
 import { indexNodeChildren } from "./indexNodeChildren";
 
 test("keeps sibling insertion order and owns each result, even before a parent is seen", () => {
@@ -15,7 +16,7 @@ test("keeps sibling insertion order and owns each result, even before a parent i
   const expected = [["root", ["leafB", "leafA"]], ["leafB", ["nested"]]];
   assert.deepEqual([...indexed], expected);
   indexed.get("root")!.shift();
-  assert.deepEqual([...indexNodeChildren(nodes)], expected);
+  assert.deepEqual([...AutoMovieEngineResolve.childrenIndex(nodes)], expected);
   assert.deepEqual([...indexNodeChildren([node("root", null)])], []);
 });
 

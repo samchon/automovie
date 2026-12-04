@@ -17,6 +17,7 @@ describe("light pointer grammar", () => {
     for (const property of properties) {
       const pointer = "/lights/lamp/" + property;
       assert.equal(isAnimatedLightProperty(property), true);
+      assert.equal(AutoMovieEngineResolve.isLightProperty(property), true);
       assert.deepEqual(parseAnimationLightPointer(pointer), { light: "lamp", property });
       assert.equal(formatAnimationLightPointer("lamp", property), pointer);
     }
@@ -46,7 +47,10 @@ describe("light pointer grammar", () => {
       "/lights/lamp/constructor",
     ])
       assert.equal(parseAnimationLightPointer(pointer), null, pointer);
-    for (const name of ["constructor", "toString", "__proto__"])
+    for (const name of ["temperature", "constructor", "toString", "__proto__"]) {
       assert.equal(isAnimatedLightProperty(name), false);
+      assert.equal(AutoMovieEngineResolve.isLightProperty(name), false);
+    }
+    assert.equal(AutoMovieEngineResolve.parseLightPointer("/lights/a~2b/intensity"), null);
   });
 });
