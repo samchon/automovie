@@ -12,6 +12,8 @@ export function isScenarioCoverageComponent(
   return (
     packages.has(owner) &&
     entry.id.startsWith(`test_${owner}_`) &&
-    (entry.kind === "unit" || (entry.kind === "legacy" && segments.length === 6))
+    (entry.kind === "unit" ||
+      (entry.kind === "legacy" && segments.length === 6) ||
+      (entry.kind === "integration" && segments[0] === "packages"))
   );
 }
