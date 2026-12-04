@@ -8,20 +8,14 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import {
-  indexHumanPolygonPose,
-  prepareHumanPolygonPose,
-} from "./applyHumanPolygonPose";
-import {
-  type IHumanPolygonSection,
-  buildHumanPolygonModule,
-  readHumanPolygonFront,
-} from "./buildHumanPolygonModule";
+import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
+import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+import { buildHumanPolygonModule } from "./buildHumanPolygonModule";
+import { readHumanPolygonFront } from "./readHumanPolygonFront";
 import { buildHumanPolygonParts } from "./buildHumanPolygonParts";
-import {
-  createHumanPolygonPalette,
-  validateHumanPolygonColors,
-} from "./createHumanPolygonPalette";
+import { createHumanPolygonPalette } from "./createHumanPolygonPalette";
+import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 import { declareHumanPolygonBody } from "./declareHumanPolygonBody";
 import { prepareHumanPolygonPresentation } from "./prepareHumanPolygonPresentation";
 import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors";

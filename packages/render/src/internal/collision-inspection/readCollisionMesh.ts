@@ -4,24 +4,21 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 import * as THREE from "three";
-
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import {
-  readCollisionTopology,
-  admitCollisionVertices,
-  type ICollisionTopology,
-  prepareLazyCollisionSurface,
-  prepareLazyPosedCollisionSurface,
-  readCollisionWorldBox,
-} from "./readCollisionTopology";
-import {
-  placeDisplayedBox,
-  readRigidDisplayedGeometry,
-  readSkinnedDisplayEnvelope,
-  supportsStockDisplayedMaterial,
-} from "../displayed-geometry/readDisplayedBox";
+import { readCollisionTopology } from "./readCollisionTopology";
+import { admitCollisionVertices } from "./admitCollisionVertices";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSurface";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
+import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
+import { readSkinnedDisplayEnvelope } from "../displayed-geometry/readSkinnedDisplayEnvelope";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
 
 /*
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -120,21 +117,6 @@ export function readCollisionMesh(
     },
   );
 }
-
-/*
- * The callback shape every collision source reports parts through.
- */
-/* An exact skin bound would exceed the posed-vertex allowance. */
-export const COLLISION_BOUND_BUDGET_REASON: string = "posed-vertex-limit";
-
-/*
- * Receives one part, its optional lazy surface and why geometry is missing.
- */
-export type AddCollisionPart = (
-  part: IAutoMovieSceneCollision.IPart,
-  surface?: AutoMovieRenderInspectionGeometry.IPartSurface,
-  reason?: string,
-) => void;
 
 /*
  * Read a stock skin's drawn surface under the same admission as its exact bound.

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
-import { prepareMotionTrailRoute } from "../draw-session/readMotionTrailSample";
+import { prepareMotionTrailRoute } from "../draw-session/prepareMotionTrailRoute";
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 

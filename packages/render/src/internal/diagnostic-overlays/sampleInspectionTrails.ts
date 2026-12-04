@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-
-import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import type { IInspectionTrailRead } from "./IInspectionTrailRead";
+import type { IInspectionTrailSegmentMotion } from "./IInspectionTrailSegmentMotion";
 
 /*
  * Read the selected paths after each awaited placement. The seek may return
@@ -139,16 +136,8 @@ export async function sampleInspectionTrails(
   );
 }
 
-/* The result owns numeric evidence and borrows the current support identity. */
-export interface IInspectionTrailRead {
-  route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined;
-  supportFrame: THREE.Object3D | undefined;
-  supportAnchor?: IAutoMovieVector3;
-  compatibleRemount?: IAutoMovieRenderMotionTrailSource.ICompatibleRemount;
-  sample: IAutoMovieInspectionTrail.ISample;
-}
-
 const MAXIMUM_TRACKS: number = 64;
+
 const STILL: number = 1e-6;
 
 /* Both sampled nodes must occupy the same supported anchor at this handoff. */
@@ -256,11 +245,6 @@ interface ISegment {
   times: number[];
   positions: number[];
   motion?: IInspectionTrailSegmentMotion;
-}
-
-export interface IInspectionTrailSegmentMotion {
-  route?: IAutoMovieInspectionTrail.IAuthoredRoute;
-  samples: IAutoMovieInspectionTrail.ISample[];
 }
 
 function stillPlacedAtPath(

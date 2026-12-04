@@ -68,20 +68,14 @@ import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../internal/diagnostic-overlay
 import { admitInspectionPatterns } from "../internal/inspection-identity/admitInspectionPatterns";
 import { applyInspectionShadeImplementation } from "../internal/diagnostic-overlays/applyInspectionShadeImplementation";
 import { buildInspectionMarks } from "../internal/diagnostic-overlays/buildInspectionMarks";
-import {
-  type ICollisionPartSurface,
-  readCollisionAllowance,
-} from "../internal/collision-inspection/collectCollisionParts";
+import type { ICollisionPartSurface } from "../internal/collision-inspection/ICollisionPartSurface";
+import { readCollisionAllowance } from "../internal/collision-inspection/readCollisionAllowance";
 import { createCollisionFinding } from "../internal/collision-inspection/createCollisionFinding";
-import {
-  createInspectionUnderlay,
-  type IInspectionUnderlay,
-} from "../internal/diagnostic-overlays/createInspectionUnderlay";
-import {
-  type CollisionSolidResult,
-  type IFindCollisionWitnessProps,
-  prepareCollisionSolidLookup,
-} from "../internal/collision-inspection/findCollisionWitness";
+import { createInspectionUnderlay } from "../internal/diagnostic-overlays/createInspectionUnderlay";
+import type { IInspectionUnderlay } from "../internal/diagnostic-overlays/IInspectionUnderlay";
+import type { CollisionSolidResult } from "../internal/collision-inspection/CollisionSolidResult";
+import type { IFindCollisionWitnessProps } from "../internal/collision-inspection/IFindCollisionWitnessProps";
+import { prepareCollisionSolidLookup } from "../internal/collision-inspection/prepareCollisionSolidLookup";
 import { identifyInspectionPath } from "../internal/inspection-identity/identifyInspectionPath";
 import { inspectNativePlacement } from "../internal/collision-inspection/inspectNativePlacement";
 import { legendInspectionMarks } from "../internal/diagnostic-overlays/legendInspectionMarks";
@@ -92,25 +86,17 @@ import { measurePlacedObligation } from "../internal/collision-inspection/measur
 import { observeRendererFrameImplementation } from "../internal/inspection-identity/observeRendererFrameImplementation";
 import { observeSweptCollision } from "../internal/collision-inspection/observeSweptCollision";
 import { pickInspection } from "../internal/diagnostic-overlays/pickInspection";
-import {
-  placeInspectionUnderlay,
-  type IInspectionUnderlayPlacement,
-} from "../internal/diagnostic-overlays/placeInspectionUnderlay";
-import { COLLISION_BOUND_BUDGET_REASON } from "../internal/collision-inspection/readCollisionMesh";
-import {
-  readCollisionMotion,
-  boundSweptCollision,
-  type ICollisionMotionPose,
-  measureCollisionDisplacement,
-} from "../internal/collision-inspection/readCollisionMotion";
-import {
-  readInspectionIdentities,
-  type IInspectionIdentities,
-} from "../internal/inspection-identity/readInspectionIdentities";
-import {
-  resolveCollisionHit,
-  type CollisionHitResolution,
-} from "../internal/collision-inspection/resolveCollisionHit";
+import { placeInspectionUnderlay } from "../internal/diagnostic-overlays/placeInspectionUnderlay";
+import type { IInspectionUnderlayPlacement } from "../internal/diagnostic-overlays/IInspectionUnderlayPlacement";
+import { COLLISION_BOUND_BUDGET_REASON } from "../internal/collision-inspection/COLLISION_BOUND_BUDGET_REASON";
+import { readCollisionMotion } from "../internal/collision-inspection/readCollisionMotion";
+import { boundSweptCollision } from "../internal/collision-inspection/boundSweptCollision";
+import type { ICollisionMotionPose } from "../internal/collision-inspection/ICollisionMotionPose";
+import { measureCollisionDisplacement } from "../internal/collision-inspection/measureCollisionDisplacement";
+import { readInspectionIdentities } from "../internal/inspection-identity/readInspectionIdentities";
+import type { IInspectionIdentities } from "../internal/inspection-identity/IInspectionIdentities";
+import { resolveCollisionHit } from "../internal/collision-inspection/resolveCollisionHit";
+import type { CollisionHitResolution } from "../internal/collision-inspection/CollisionHitResolution";
 import { resolveInspectionColors } from "../internal/diagnostic-overlays/resolveInspectionColors";
 import { sampleInspectionTrails } from "../internal/diagnostic-overlays/sampleInspectionTrails";
 import { applySectionPlanes } from "../internal/render-modes/applySectionPlanes";

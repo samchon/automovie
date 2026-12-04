@@ -13,18 +13,14 @@ import { isFormationCycleMaterial } from "../formation-instancing/isFormationCyc
 import { readFormationCycleMatrix } from "../formation-instancing/readFormationCycleMatrix";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
-import type { AddCollisionPart } from "./readCollisionMesh";
-import {
-  readCollisionTopology,
-  type ICollisionTopology,
-  prepareLazyCollisionSurface,
-  readCollisionWorldBox,
-} from "./readCollisionTopology";
-import {
-  placeDisplayedBox,
-  readRigidDisplayedBox,
-  supportsStockDisplayedSurface,
-} from "../displayed-geometry/readDisplayedBox";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import { readCollisionTopology } from "./readCollisionTopology";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
+import { readRigidDisplayedBox } from "../displayed-geometry/readRigidDisplayedBox";
+import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 
 /*
  * Read each drawn instance of a batch, named by the generator's slot when it

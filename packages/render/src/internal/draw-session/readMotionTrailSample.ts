@@ -1,17 +1,15 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type {
-  IAutoMovieInspectionTrail,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "../collision-inspection/AUTOMOVIE_PLACED_FRAME_TOLERANCE";
-import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import { isAffineMatrix } from "../collision-inspection/isAffineMatrix";
 import { readNativeRigidFrame } from "../collision-inspection/readNativeRigidFrame";
-import type { IInspectionTrailRead } from "../diagnostic-overlays/sampleInspectionTrails";
+import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
+import type { IRouteAdmission } from "./IRouteAdmission";
+import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
+import { admitsRoute } from "./admitsRoute";
 
 /* Read optional source facts and the selected native node without another pose solve. */
 export function readMotionTrailSample(
@@ -76,37 +74,6 @@ export function readMotionTrailSample(
       ...(support === undefined ? {} : { support }),
     },
   };
-}
-
-const ROUTE_ADMISSION: unique symbol = Symbol(
-  "automovieMotionTrailRouteAdmission",
-);
-
-interface IAdmittedRoute {
-  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
-  readonly valid: boolean;
-}
-
-interface IRouteAdmission {
-  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
-  readonly [ROUTE_ADMISSION]: IAdmittedRoute;
-}
-
-/* Bind admission to a fixed descriptor supplied by its producer. */
-export function prepareMotionTrailRoute(
-  route: IAutoMovieInspectionTrail.IAuthoredRoute,
-): IRouteAdmission {
-  return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
-}
-
-function admitsRoute(route: IAutoMovieInspectionTrail.IAuthoredRoute): boolean {
-  return (
-    route.id.trim() !== "" &&
-    route.points.length >= 2 &&
-    route.points.length <= MAXIMUM_INSPECTION_TRAIL_SAMPLES &&
-    route.requestedSpeed > 0 &&
-    route.effectiveSpeed > 0
-  );
 }
 
 /* Use the delivery camera placed for this point, including its own clip depth. */

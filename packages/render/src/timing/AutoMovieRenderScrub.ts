@@ -1,9 +1,7 @@
 import type { IAutoMoviePlanViewerFrameTimesRequest } from "@automovie/interface";
 
-import {
-  buildEncodedFrameTimes,
-  planViewerFrameTimes as planViewerFrameTimesInternal,
-} from "../internal/encoded-timing/viewerFrameTimes";
+import { buildEncodedFrameTimes } from "../internal/encoded-timing/buildEncodedFrameTimes";
+import { planViewerFrameTimes as planViewerFrameTimesInternal } from "../internal/encoded-timing/planViewerFrameTimes";
 
 /** Capture times on a film's encoded grid and explicitly requested seconds. */
 export namespace AutoMovieRenderScrub {

@@ -1,21 +1,15 @@
-import type {
-  IAutoMovieSemanticMaskBinding,
-  IAutoMovieSemanticMaskEntry,
-} from "@automovie/interface";
+import type { IAutoMovieSemanticMaskBinding, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import * as THREE from "three";
-
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearest } from "../semantic-mask/nearest";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
-import {
-  renderCameraOcclusionMasks,
-  type ICameraOcclusionDrawable,
-  type ICameraOcclusionDrawRange,
-  type ICameraOcclusionRegion,
-} from "./renderCameraOcclusionMasks";
+import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
+import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
+import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
+import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
+import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 
 /*
  * Measure target-only and composited pixel occupancy for an admitted Draw
@@ -235,11 +229,6 @@ export function measureCameraOcclusionPixels(
     passes,
   });
 }
-
-/*
- * Outcomes of one delivery pixel audit.
- */
-export type ICameraOcclusionPixelMeasurement = AutoMovieRenderInspectionCamera.PlacedPixelMeasurement;
 
 /*
  * Bounds the native samples the subject's projected box can reach, widened by

@@ -1,11 +1,6 @@
-import {
-  BufferAttribute,
-  InterleavedBufferAttribute,
-  Material,
-  Mesh,
-} from "three";
-
+import { BufferAttribute, InterleavedBufferAttribute, Material, Mesh } from "three";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
 /*
  * List the index ranges Three draws for a mesh, each with its visible material.
@@ -39,27 +34,4 @@ export function readDrawnRanges(
       ranges.push({ start: from, end: to, material: chosen });
   }
   return ranges;
-}
-
-/*
- * Types of the drawn ranges.
- */
-/*
- * One drawn index range of a mesh and the material it is drawn with.
- */
-export interface IDrawnMaterialRange {
-  /*
-   * First index or vertex, inclusive.
-   */
-  start: number;
-
-  /*
-   * Last index or vertex, exclusive.
-   */
-  end: number;
-
-  /*
-   * Material Three binds for the range.
-   */
-  material: Material;
 }

@@ -49,29 +49,21 @@ import type { IAutoMovieRenderViewerSubjectPose } from "./IAutoMovieRenderViewer
 import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerViewpoint";
 import { boundCameraSubject } from "../internal/camera-inspection/boundCameraSubject";
 import { crossesFrustumPlane } from "../internal/camera-inspection/crossesFrustumPlane";
-import {
-  frameInspectionRay,
-  type IInspectionFrameRay,
-} from "../internal/diagnostic-overlays/frameInspectionRay";
+import { frameInspectionRay } from "../internal/diagnostic-overlays/frameInspectionRay";
+import type { IInspectionFrameRay } from "../internal/diagnostic-overlays/IInspectionFrameRay";
 import { listCameraSubjectMeshes } from "../internal/camera-inspection/listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "../internal/camera-inspection/measureCameraFrameEdge";
-import {
-  measureCameraFrameEdgeSurface,
-  type CameraFrameEdgeSurface,
-} from "../internal/camera-inspection/measureCameraFrameEdgeSurface";
+import { measureCameraFrameEdgeSurface } from "../internal/camera-inspection/measureCameraFrameEdgeSurface";
+import type { CameraFrameEdgeSurface } from "../internal/camera-inspection/CameraFrameEdgeSurface";
 import { measureCameraNearClip } from "../internal/camera-inspection/measureCameraNearClip";
-import {
-  measureCameraOcclusionPixels,
-  type ICameraOcclusionPixelMeasurement,
-} from "../internal/camera-inspection/measureCameraOcclusionPixels";
+import { measureCameraOcclusionPixels } from "../internal/camera-inspection/measureCameraOcclusionPixels";
+import type { ICameraOcclusionPixelMeasurement } from "../internal/camera-inspection/ICameraOcclusionPixelMeasurement";
 import { readInspectionView } from "../internal/inspection-identity/readInspectionView";
 import { sampleCameraOcclusion } from "../internal/camera-inspection/sampleCameraOcclusion";
-import {
-  snapshotInspectionSurfaces,
-  type IInspectionSurface,
-  type InspectionSurfacesResult,
-  isInspectionTriangleDrawn,
-} from "../internal/collision-inspection/snapshotInspectionSurfaces";
+import { snapshotInspectionSurfaces } from "../internal/collision-inspection/snapshotInspectionSurfaces";
+import type { IInspectionSurface } from "../internal/collision-inspection/IInspectionSurface";
+import type { InspectionSurfacesResult } from "../internal/collision-inspection/InspectionSurfacesResult";
+import { isInspectionTriangleDrawn } from "../internal/collision-inspection/isInspectionTriangleDrawn";
 import { frameViewerSubject } from "../internal/camera-inspection/frameViewerSubject";
 
 /*

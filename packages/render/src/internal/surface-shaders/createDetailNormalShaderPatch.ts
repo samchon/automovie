@@ -1,8 +1,8 @@
 import type * as THREE from "three";
-
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { detailNormalFragment } from "./detailNormalFragment";
 import { detailNormalVertex } from "./detailNormalVertex";
+import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 
 /*
  * Capture one detail-normal operation and its texture-transform value. The
@@ -35,26 +35,6 @@ export function createDetailNormalShaderPatch(
       shader.fragmentShader = detailNormalFragment(shader.fragmentShader);
     },
   };
-}
-
-/*
- * One detail-normal shader edit and its program-cache contribution.
- */
-export interface IDetailNormalShaderPatch {
-  /*
-   * Stable program-cache contribution for this operation.
-   */
-  key: string;
-
-  /*
-   * Edits the shader source and attaches the captured detail uniforms.
-   */
-  apply: (
-    shader: Pick<
-      IAutoMovieRenderMaterialShaderSource,
-      "vertexShader" | "fragmentShader" | "uniforms"
-    >,
-  ) => void;
 }
 
 interface ICreateDetailNormalShaderPatchUniformsDetailNormalMap {

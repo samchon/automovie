@@ -1,14 +1,14 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieMeshRayCaster } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
-import {
-  readDrawnRanges,
-  type IDrawnMaterialRange,
-} from "../camera-inspection/readDrawnRanges";
+import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
+import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
+import type { ISnapshotInspectionSurfacesProps } from "./ISnapshotInspectionSurfacesProps";
+import type { InspectionSurfacesResult } from "./InspectionSurfacesResult";
+import { drawsOpaque } from "./drawsOpaque";
+import type { IInspectionSurface } from "./IInspectionSurface";
 
 /*
  * Snapshot the posed surfaces a camera draws, in world metres, each indexed for
@@ -226,175 +226,6 @@ function prepareAppendVertex(
 }
 
 /*
- * Types of the posed-surface snapshot.
- */
-/*
- * The scene, the camera whose layers choose what is drawn, and the filters.
- */
-export interface ISnapshotInspectionSurfacesProps {
-  /*
-   * The settled scene, before inspection overlays are installed.
-   */
-  scene: THREE.Scene;
-
-  /*
-   * The camera the frame is drawn through.
-   */
-  camera: THREE.Camera;
-
-  /*
-   * Whether a mesh's posed world box can matter to the query.
-   */
-  admit: (box: THREE.Box3) => boolean;
-
-  /*
-   * Whether to leave out triangles of transparent or transmissive materials.
-   */
-  opaqueOnly: boolean;
-
-  /*
-   * Most triangles the snapshot may read.
-   */
-  triangleBudget: number;
-}
-
-/*
- * The snapshot, or why it was not taken.
- */
-export type InspectionSurfacesResult = IInspectionSurfacesSuccess | IInspectionSurfacesFailure;
-
-export interface IInspectionSurfacesSuccess {
-  /*
-   * The surfaces were read.
-   */
-  success: true;
-
-  /*
-   * The surfaces, the meshes left out and the triangles read.
-   */
-  value: IInspectionSurfacesSnapshot;
-}
-
-export interface IInspectionSurfacesFailure {
-  /*
-   * The triangles to read exceed the budget.
-   */
-  success: false;
-
-  /*
-   * How far the budget fell short.
-   */
-  reason: string;
-}
-
-/*
- * The read surfaces and what was left out.
- */
-export interface IInspectionSurfacesSnapshot {
-  /*
-   * One entry per read mesh, in traversal order.
-   */
-  surfaces: IInspectionSurface[];
-
-  /*
-   * Paths of drawn meshes that cannot be reproduced on the CPU.
-   */
-  skipped: string[];
-
-  /*
-   * Triangles counted against the budget.
-   */
-  triangles: number;
-}
-
-/*
- * One mesh's posed world triangles and their ray index.
- */
-export interface IInspectionSurface {
-  /*
-   * The mesh.
-   */
-  object: THREE.Mesh;
-
-  /*
-   * Its inspection path.
-   */
-  path: string;
-
-  /*
-   * Name of the scene's direct child it belongs to: the scene node id of a
-   * built scene, empty when unnamed.
-   */
-  node: string;
-
-  /*
-   * World metres, nine per triangle in triangle order.
-   */
-  positions: number[];
-
-  /*
-   * The mesh's own vertex index of each triangle corner, three per triangle.
-   */
-  vertices: number[];
-
-  /*
-   * The material each triangle is drawn with.
-   */
-  materials: THREE.Material[];
-
-  /*
-   * Whether the world matrix mirrors, which swaps the side a triangle shows.
-   */
-  mirrored: boolean;
-
-  /*
-   * Ray queries over `positions`, whose triangle ordinals index the arrays
-   * above.
-   */
-  caster: IAutoMovieMeshRayCaster;
-}
-
-/*
- * Whether a material draws opaque, so nothing behind it shows through.
- */
-export function isOpaqueInspectionMaterial(material: THREE.Material): boolean {
-  return drawsOpaque(material);
-}
-
-/*
- * Whether a triangle the ray along `direction` hits is drawn from that side.
- *
- * Three culls by the side a triangle shows: a `FrontSide` material draws a
- * triangle whose corners wind counter-clockwise on screen, a `BackSide` one
- * the others, and a `DoubleSide` one both. A world matrix that mirrors swaps
- * the two, as three swaps its front face for it. The screen winding is the
- * sign of the world normal against the ray, for perspective and orthographic
- * cameras alike.
- */
-export function isInspectionTriangleDrawn(
-  surface: IInspectionSurface,
-  triangle: number,
-  direction: readonly number[],
-): boolean {
-  const side: THREE.Side = surface.materials[triangle]!.side;
-  if (side === THREE.DoubleSide) return true;
-  const p: readonly number[] = surface.positions;
-  const at: number = triangle * 9;
-  const ux: number = p[at + 3]! - p[at]!;
-  const uy: number = p[at + 4]! - p[at + 1]!;
-  const uz: number = p[at + 5]! - p[at + 2]!;
-  const vx: number = p[at + 6]! - p[at]!;
-  const vy: number = p[at + 7]! - p[at + 1]!;
-  const vz: number = p[at + 8]! - p[at + 2]!;
-  const facing: number =
-    (uy * vz - uz * vy) * direction[0]! +
-    (uz * vx - ux * vz) * direction[1]! +
-    (ux * vy - uy * vx) * direction[2]!;
-  const front: boolean = facing < 0 !== surface.mirrored;
-  return side === THREE.FrontSide ? front : !front;
-}
-
-/*
  * A mesh's local box for its current pose, or for all its instances.
  */
 function boxOf(mesh: THREE.Mesh): THREE.Box3 | null {
@@ -421,19 +252,6 @@ function displacementReach(
   const scale: number = material.displacementScale ?? 1;
   const bias: number = material.displacementBias ?? 0;
   return Math.max(Math.abs(bias), Math.abs(scale + bias));
-}
-
-/*
- * Whether a material draws opaque: neither blended nor transmissive.
- */
-function drawsOpaque(material: THREE.Material): boolean {
-  return (
-    !material.transparent &&
-    !(
-      AutoMovieRenderThreeKind.isMeshPhysicalMaterial(material) &&
-      material.transmission > 0
-    )
-  );
 }
 
 /*

@@ -2,10 +2,8 @@ import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import { Group, Vector3 } from "three";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import {
-  indexHumanPolygonPose,
-  prepareHumanPolygonPose,
-} from "./applyHumanPolygonPose";
+import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 
 describe("polygon chest compression", () => {
   test("moves the center along the placed depth axis and keeps the back fixed", () => {

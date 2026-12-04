@@ -1,4 +1,4 @@
-import { AutoMovieRenderCaption } from "../../caption/AutoMovieRenderCaption";
+import { parseCaptionLanguage } from "./parseCaptionLanguage";
 
 /*
  * Return the ASCII case-folded identity of a well-formed RFC 5646 language tag,
@@ -10,5 +10,5 @@ import { AutoMovieRenderCaption } from "../../caption/AutoMovieRenderCaption";
  * cue without a profile or a gap instead of guessing a language.
  */
 export function captionLanguageComparisonKey(value: string): string | null {
-  return AutoMovieRenderCaption.parseLanguage(value)?.comparisonKey ?? null;
+  return parseCaptionLanguage(value)?.comparisonKey ?? null;
 }

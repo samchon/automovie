@@ -14,11 +14,9 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
-import { supportsStockDisplayedSurface } from "../displayed-geometry/readDisplayedBox";
-import {
-  readDrawnRanges,
-  type IDrawnMaterialRange,
-} from "./readDrawnRanges";
+import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
+import { readDrawnRanges } from "./readDrawnRanges";
+import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
 /*
  * Measure how far a required subject's drawn surface reaches in front of the

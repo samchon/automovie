@@ -1,7 +1,8 @@
 import * as THREE from "three";
-
 import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
 import { planFilmGlareImplementation } from "./planFilmGlareImplementation";
+import type { IFilmTargets } from "./IFilmTargets";
+import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 
 /*
  * Make the film response stage's targets of a raster: the linear half-float
@@ -62,58 +63,4 @@ export function allocateFilmTargets(
       },
     ),
   };
-}
-
-/*
- * The target records `allocateFilmTargets` makes.
- */
-/*
- * The targets of one raster.
- */
-export interface IFilmTargets {
-  /*
-   * Raster width in pixels.
-   */
-  width: number;
-
-  /*
-   * Raster height in pixels.
-   */
-  height: number;
-
-  /*
-   * The linear frame with its depth.
-   */
-  linear: THREE.WebGLRenderTarget;
-
-  /*
-   * Pyramid levels 1 and deeper, each half the one above, as deep as the
-   * deepest kernel.
-   */
-  pyramid: THREE.WebGLRenderTarget[];
-
-  /*
-   * One pair of blur targets per glare kernel, in the kernels' order.
-   */
-  kernels: IFilmKernelTargets[];
-}
-
-/*
- * The blur targets of one glare kernel at its level.
- */
-export interface IFilmKernelTargets {
-  /*
-   * The kernel's plan.
-   */
-  plan: IAutoMovieRenderFilmGlareKernel;
-
-  /*
-   * The frame blurred along rows.
-   */
-  across: THREE.WebGLRenderTarget;
-
-  /*
-   * The frame blurred along rows and columns.
-   */
-  output: THREE.WebGLRenderTarget;
 }

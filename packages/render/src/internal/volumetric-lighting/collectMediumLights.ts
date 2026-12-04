@@ -1,6 +1,7 @@
 import * as THREE from "three";
-
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import type { IMediumLight } from "./IMediumLight";
+import type { IMediumLightShadow } from "./IMediumLightShadow";
 
 /*
  * The scene's lights as the medium's march reads them, in world space, in scene
@@ -91,95 +92,6 @@ export function collectMediumLights(
     }
   });
   return lights;
-}
-
-/*
- * The records `collectMediumLights` returns.
- */
-/*
- * One light as the medium's march reads it, in world metres.
- */
-export interface IMediumLight {
-  /*
-   * The light's kind.
-   */
-  kind: "directional" | "point" | "spot" | "area";
-
-  /*
-   * Linear colour times intensity, per channel.
-   */
-  color: THREE.Vector3;
-
-  /*
-   * World position; a panel's centre.
-   */
-  position: THREE.Vector3;
-
-  /*
-   * Unit direction of travel of a directional or spot light, a panel's front.
-   */
-  direction: THREE.Vector3;
-
-  /*
-   * Point or spot cutoff distance in metres; zero is unbounded.
-   */
-  range: number;
-
-  /*
-   * Cosine of a spot light's cone half-angle; −1 for other kinds.
-   */
-  cone: number;
-
-  /*
-   * A panel's half extent along its width, world metres.
-   */
-  across: THREE.Vector3;
-
-  /*
-   * A panel's half extent along its height, world metres.
-   */
-  up: THREE.Vector3;
-
-  /*
-   * The shadow the march tests, or null.
-   */
-  shadow: IMediumLightShadow | null;
-}
-
-/*
- * A drawn shadow map and how to read it.
- */
-export interface IMediumLightShadow {
-  /*
-   * `"pcf"`: a compare-mode depth map; `"vsm"`: a variance moments map;
-   * `"basic"`: a plain depth map; `"point"`: a compare-mode depth cube.
-   */
-  kind: "pcf" | "vsm" | "basic" | "point";
-
-  /*
-   * The texture to sample.
-   */
-  map: THREE.Texture;
-
-  /*
-   * World to shadow-map texture coordinates, for the flat kinds.
-   */
-  matrix: THREE.Matrix4;
-
-  /*
-   * The light's depth bias.
-   */
-  bias: number;
-
-  /*
-   * The shadow camera's near clip, metres.
-   */
-  near: number;
-
-  /*
-   * The shadow camera's far clip, metres.
-   */
-  far: number;
 }
 
 /*

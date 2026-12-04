@@ -1,10 +1,8 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type {
-  IReuseDrawInspection,
-  IStoredDrawInspection,
-} from "./IReuseDrawInspection";
+import type { IReuseDrawInspection } from "./IReuseDrawInspection";
+import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { observePlacedInspection } from "./observePlacedInspection";
 
 /** Keep one packet across adjacent completed calls on a single draw page. */

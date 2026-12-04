@@ -1,16 +1,17 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
-import {
-  readCollisionMesh,
-  type AddCollisionPart,
-  COLLISION_BOUND_BUDGET_REASON,
-} from "./readCollisionMesh";
+import { readCollisionMesh } from "./readCollisionMesh";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
+import type { ICollisionPartLayer } from "./ICollisionPartLayer";
+import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
+import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 
 /*
  * Read every visible drawn object of one placed layer as collision parts.
@@ -233,200 +234,6 @@ export function collectCollisionParts(
     owners,
     bodies,
   };
-}
-
-/*
- * The layer read by the collector and the surfaces and reasons it returns.
- */
-/*
- * One source-owned layer, after its exact placement and world-matrix update.
- */
-export interface ICollisionPartLayer {
-  /*
-   * Placed root whose visible descendants are drawn.
-   */
-  root: THREE.Object3D;
-
-  /*
-   * Named identities and exemptions given by a model or formation owner.
-   */
-  ownership?: ReadonlyMap<THREE.Object3D, Omit<IAutoMovieSceneCollision.IPart, "geometry">>;
-
-  /*
-   * Roots whose source already supplied placed parts. Their descendants are
-   * not scanned.
-   */
-  opaque?: ReadonlyMap<THREE.Object3D, readonly IAutoMovieSceneCollision.IPart[]>;
-}
-
-/*
- * Drawn world surface of one part.
- */
-export interface ICollisionSurface {
-  /*
-   * World vertex positions by vertex index.
-   */
-  readonly values: readonly THREE.Vector3[];
-
-  /*
-   * Drawn nondegenerate triangles as vertex index triples.
-   */
-  readonly triangles: Uint32Array;
-
-  /*
-   * Distinct vertex indices used by the drawn triangles.
-   */
-  readonly drawn: Uint32Array;
-
-  /*
-   * Pose error of each position in world metres.
-   */
-  readonly error: number;
-
-  /*
-   * Whether every drawn edge is traversed equally in both directions, so the
-   * surface bounds a solid.
-   */
-  readonly closed: boolean;
-
-  /*
-   * World bounds of the drawn vertices.
-   */
-  readonly bounds: THREE.Box3;
-
-  /*
-   * The skin joint that dominates a vertex, for joint-scoped allowances.
-   * Omitted for unskinned surfaces.
-   */
-  readonly label?: (vertex: number) => string | undefined;
-}
-
-/*
- * One lazy surface read: posed, unsupported, or out of vertex budget.
- */
-export type CollisionSurfaceRead =
-  | IPosedCollisionSurface
-  | IUnsupportedCollisionSurface
-  | IExhaustedCollisionSurface;
-
-/*
- * A surface posed at the current placement.
- */
-export interface IPosedCollisionSurface {
-  readonly success: true;
-  readonly surface: ICollisionSurface;
-}
-
-/*
- * A surface the collector cannot pose, so a search over it is incomplete.
- */
-export interface IUnsupportedCollisionSurface {
-  readonly success: false;
-  readonly type: "incomplete";
-}
-
-/*
- * A surface whose vertices exceed the remaining posing allowance.
- */
-export interface IExhaustedCollisionSurface {
-  readonly success: false;
-  readonly type: "budget";
-}
-
-/*
- * A lazily posed surface and the part of it a collision part owns.
- */
-export interface ICollisionPartSurface {
-  /*
-   * The posed surface, an unsupported surface, or exhausted work when its
-   * vertices exceed the remaining allowance.
-   */
-  read(): CollisionSurfaceRead;
-
-  /*
-   * Whether a world point of the surface belongs to this part. Omitted for a
-   * whole surface.
-   */
-  owns?: (point: THREE.Vector3) => boolean;
-
-  /*
-   * True when `read` poses the surface from the placement taken at
-   * collection (a rigid mesh's world matrix), so a read after the scene has
-   * been placed at another instant reads the collected one. Absent, `read`
-   * reads the live scene, which must stand at the collected instant.
-   */
-  snapshot?: true;
-}
-
-/*
- * Parts, their drawn surfaces and collection coverage.
- */
-export interface ICollectedCollisionParts {
-  /*
-   * Parts in traversal order.
-   */
-  readonly parts: IAutoMovieSceneCollision.IPart[];
-  /*
-   * Lazy drawn surfaces by part identity.
-   */
-  readonly surfaces: ReadonlyMap<string, ICollisionPartSurface>;
-  /*
-   * Why a part has no geometry, by part identity.
-   */
-  readonly reasons: ReadonlyMap<string, string>;
-  /*
-   * Whether the posed-vertex allowance prevented bounding an eligible skin.
-   */
-  readonly boundsDeferred: boolean;
-  /*
-   * Whether the part allowance prevented collecting an eligible part.
-   */
-  readonly truncated: boolean;
-  /*
-   * The parts each part never collides with, by part identity, both ways:
-   * the pairs jointed bodies declared
-   * (`AutoMovieRenderCollisionSource.bindJointedBody`).
-   */
-  readonly exclusions: ReadonlyMap<string, ReadonlySet<string>>;
-  /*
-   * The jointed body each collected part belongs to and its give, by part
-   * identity.
-   */
-  readonly owners: ReadonlyMap<string, ICollisionPartOwner>;
-  /*
-   * Entity paths of the visible roots of jointed bodies with at least one
-   * collected part, in traversal order.
-   */
-  readonly bodies: readonly string[];
-}
-
-/*
- * The jointed body a collected part belongs to.
- */
-export interface ICollisionPartOwner {
-  /*
-   * The body root's entity path.
-   */
-  readonly body: string;
-  /*
-   * How far, metres, two of the body's parts may pass into each other and
-   * still rest in contact.
-   */
-  readonly give: number;
-}
-
-/*
- * The give two collected parts share: their body's, when one jointed body
- * owns both, else zero.
- * Parameter result: The collection.
- * Parameter first: One part's identity.
- * Parameter second: The other's.
- * Returns: Metres.
- */
-export function readCollisionAllowance(result: ICollectedCollisionParts, first: string, second: string): number {
-  const a: ICollisionPartOwner | undefined = result.owners.get(first);
-  const b: ICollisionPartOwner | undefined = result.owners.get(second);
-  return a !== undefined && b !== undefined && a.body === b.body ? a.give : 0;
 }
 
 interface ICollectCollisionPartsBudget {

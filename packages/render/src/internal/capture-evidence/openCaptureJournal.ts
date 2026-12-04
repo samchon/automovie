@@ -1,14 +1,14 @@
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCell,
-  IAutoMovieCaptureCellRecord,
   IAutoMovieCaptureFolder,
   IAutoMovieInspectionDiagnostics,
-  IAutoMovieRasterImage,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
-
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
+import type { ICaptureJournal } from "./ICaptureJournal";
+import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
+import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
 
 /*
  * The resume journal of one capture: an entry `<cell>.resume.json` per drawn
@@ -90,37 +90,6 @@ export function openCaptureJournal(
     },
   };
 }
-
-/* What a run does with its journal. */
-export interface ICaptureJournal {
-  /* Every entry name, claimed with the stills. */
-  names: string[];
-
-  /* The cell's proven still, or null when it must be drawn. */
-  reuse(cell: IAutoMovieCaptureCell): Promise<ICaptureJournalReuse | null>;
-
-  /* Journal a still just written. */
-  record(
-    cell: IAutoMovieCaptureCell,
-    row: CaptureJournalDrawnRow,
-    diagnostics: IAutoMovieInspectionDiagnostics | undefined,
-  ): Promise<void>;
-
-  /* Remove every entry before the complete record. */
-  clear(): Promise<void>;
-}
-
-/* A reused still: its bytes, decoded pixels, row and diagnostics. */
-export interface ICaptureJournalReuse {
-  bytes: Uint8Array;
-  picture: IAutoMovieRasterImage;
-  row: CaptureJournalDrawnRow;
-  diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-}
-
-/* The row of a drawn still. */
-export type CaptureJournalDrawnRow = IAutoMovieCaptureCellRecord.ICellMetadata &
-  IAutoMovieCaptureCellRecord.IDrawn;
 
 /* The journal format; a change makes every older entry foreign. */
 const VERSION: string = "automovie-capture-resume-1";

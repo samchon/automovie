@@ -2,23 +2,18 @@ import { AutoMovieEngineText } from "@automovie/engine";
 import type {
   IAutoMovieInspectionPick,
   IAutoMovieInspectionPickHit,
-  IAutoMovieInspectionPickPoint,
   IAutoMovieMeshRayHit,
 } from "@automovie/interface";
 import * as THREE from "three";
-
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import {
-  frameInspectionRay,
-  type IInspectionFrameRay,
-} from "./frameInspectionRay";
-import {
-  snapshotInspectionSurfaces,
-  type IInspectionSurface,
-  type InspectionSurfacesResult,
-  isInspectionTriangleDrawn,
-  isOpaqueInspectionMaterial,
-} from "../collision-inspection/snapshotInspectionSurfaces";
+import { frameInspectionRay } from "./frameInspectionRay";
+import type { IInspectionFrameRay } from "./IInspectionFrameRay";
+import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
+import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
+import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
+import { isOpaqueInspectionMaterial } from "../collision-inspection/isOpaqueInspectionMaterial";
+import type { IPickInspectionProps } from "./IPickInspectionProps";
 
 /*
  * Report every drawn surface under one point of a camera's frame, nearest
@@ -121,29 +116,6 @@ export function pickInspection(
     ),
     skipped: snapshot.value.skipped,
   };
-}
-
-/*
- * Types of the pick query.
- */
-/*
- * The settled scene, the camera the frame is drawn through and the point.
- */
-export interface IPickInspectionProps {
-  /*
-   * The settled scene, before inspection overlays are installed.
-   */
-  scene: THREE.Scene;
-
-  /*
-   * The camera the frame is drawn through, with current matrices.
-   */
-  camera: THREE.Camera;
-
-  /*
-   * The point, as fractions of the frame from its top-left corner.
-   */
-  point: IAutoMovieInspectionPickPoint;
 }
 
 /*

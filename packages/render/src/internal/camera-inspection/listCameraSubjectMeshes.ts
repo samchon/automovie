@@ -2,7 +2,7 @@ import { Camera, Material, Mesh, Object3D } from "three";
 
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/readDisplayedBox";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 
 /*
  * List the drawables of a required subject whose current geometry the CPU can

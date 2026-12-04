@@ -3,13 +3,11 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { AddCollisionPart } from "./readCollisionMesh";
-import {
-  readCollisionTopology,
-  type ICollisionTopology,
-  prepareLazyCollisionSurface,
-} from "./readCollisionTopology";
-import { supportsStockDisplayedMaterial } from "../displayed-geometry/readDisplayedBox";
+import type { AddCollisionPart } from "./AddCollisionPart";
+import { readCollisionTopology } from "./readCollisionTopology";
+import type { ICollisionTopology } from "./ICollisionTopology";
+import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 
 /*
  * Read a drawn cord as enclosing capsules around consecutive solver particles,

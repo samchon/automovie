@@ -1,7 +1,5 @@
-import type {
-  IMediumLight,
-  IMediumLightShadow,
-} from "./collectMediumLights";
+import type { IMediumLight } from "./IMediumLight";
+import type { IMediumLightShadow } from "./IMediumLightShadow";
 
 /*
  * The GLSL ES 3.00 fragment program that marches a participating medium over

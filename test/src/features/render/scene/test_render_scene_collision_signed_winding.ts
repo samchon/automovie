@@ -4,12 +4,10 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import {
-  readCollisionTopology,
-  prepareLazyCollisionSurface,
-  readCollisionRayWinding,
-  readCrossingCollisionTriangles,
-} from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
+import { readCollisionTopology } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
+import { prepareLazyCollisionSurface } from "../../../../../packages/render/src/internal/collision-inspection/prepareLazyCollisionSurface";
+import { readCollisionRayWinding } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionRayWinding";
+import { readCrossingCollisionTriangles } from "../../../../../packages/render/src/internal/collision-inspection/readCrossingCollisionTriangles";
 
 /**
  * Inspect a witness inside nested directed shells.

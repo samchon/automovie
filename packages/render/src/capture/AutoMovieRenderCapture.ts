@@ -65,12 +65,10 @@ import { AutoMovieRenderCaptureFolder } from "./AutoMovieRenderCaptureFolder";
 import { AutoMovieRenderCapturePlanKeys } from "./AutoMovieRenderCapturePlanKeys";
 import { diffCaptureFindings } from "../internal/capture-evidence/diffCaptureFindings";
 import { markCaptureCell } from "../internal/capture-layout/markCaptureCell";
-import {
-  openCaptureJournal,
-  type CaptureJournalDrawnRow,
-  type ICaptureJournal,
-  type ICaptureJournalReuse,
-} from "../internal/capture-evidence/openCaptureJournal";
+import { openCaptureJournal } from "../internal/capture-evidence/openCaptureJournal";
+import type { CaptureJournalDrawnRow } from "../internal/capture-evidence/CaptureJournalDrawnRow";
+import type { ICaptureJournal } from "../internal/capture-evidence/ICaptureJournal";
+import type { ICaptureJournalReuse } from "../internal/capture-evidence/ICaptureJournalReuse";
 import { planCaptureFrames } from "../internal/capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../internal/capture-layout/planCaptureLayout";
 import { planVideoSceneCuts } from "../internal/encoded-media/planVideoSceneCuts";

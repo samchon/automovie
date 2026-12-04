@@ -1,14 +1,12 @@
 import { Box3, BufferAttribute, Matrix4, Mesh, Plane, Vector3 } from "three";
-
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
-import { supportsStockDisplayedSurface } from "../displayed-geometry/readDisplayedBox";
-import {
-  readDrawnRanges,
-  type IDrawnMaterialRange,
-} from "./readDrawnRanges";
+import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
+import { readDrawnRanges } from "./readDrawnRanges";
+import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
+import type { CameraFrameEdgeSurface } from "./CameraFrameEdgeSurface";
 
 /*
  * Check a required subject's drawn surface against the sides of the delivered
@@ -130,79 +128,6 @@ export function measureCameraFrameEdgeSurface(
     opaque: cut.opaque,
     ...(total > 0 ? { fraction: Math.min(1, inside / total) } : {}),
   };
-}
-
-/*
- * Outcomes of one frame-edge surface check.
- */
-/*
- * The subject's drawn surface against the sides of the frame.
- */
-export type CameraFrameEdgeSurface =
-  | IMeasuredCameraFrameEdge
-  | INoCameraFrameEdge
-  | IDeferredCameraFrameEdge
-  | IUnsupportedCameraFrameEdge;
-
-export interface IMeasuredCameraFrameEdge {
-  /*
-   * Some drawn surface beyond the near plane lies outside a side plane.
-   */
-  success: true;
-  type: "cut";
-  /*
-   * Drawn triangles examined.
-   */
-  triangles: number;
-  /*
-   * Whether a cut vertex lies on an opaque stock surface; false means the
-   * cut part may be invisible anyway.
-   */
-  opaque: boolean;
-  /*
-   * Projected area inside the frame over the whole projected area, in [0,
-   * 1]; absent when the surface projects to no area.
-   */
-  fraction?: number;
-}
-
-export interface INoCameraFrameEdge {
-  /*
-   * Every examined triangle beyond the near plane stays inside the four
-   * side planes.
-   */
-  success: true;
-  type: "clear";
-  /*
-   * Drawn triangles examined.
-   */
-  triangles: number;
-}
-
-export interface IDeferredCameraFrameEdge {
-  /*
-   * The drawn triangles exceed the caller's budget; a larger budget
-   * completes the check.
-   */
-  success: false;
-  type: "over-budget";
-  /*
-   * How far the budget fell short.
-   */
-  reason: string;
-}
-
-export interface IUnsupportedCameraFrameEdge {
-  /*
-   * The surface cannot be checked: an unreadable drawable or an invalid
-   * budget.
-   */
-  success: false;
-  type: "unmeasured";
-  /*
-   * Why the check cannot run.
-   */
-  reason: string;
 }
 
 /*

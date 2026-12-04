@@ -23,11 +23,9 @@ import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormati
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderFormationCycleTake";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import {
-  formationCycleCadence,
-  prepareFormationCadenceSegment,
-} from "../internal/formation-instancing/formationCycleCadence";
+import { formationCycleCadence } from "../internal/formation-instancing/formationCycleCadence";
 import { formationCycleStride } from "../internal/formation-instancing/formationCycleStride";
+import { prepareFormationCadenceSegment } from "../internal/formation-instancing/prepareFormationCadenceSegment";
 import { prepareApplyPose } from "../internal/skeletal-pose/prepareApplyPose";
 
 // A member's own radius comes out of the instance matrix it already carries,

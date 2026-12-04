@@ -1,8 +1,8 @@
 import * as THREE from "three";
-
 import { AutoMovieRenderSceneFramebuffer } from "../../scene/AutoMovieRenderSceneFramebuffer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IDisplayTextureResidency } from "./IDisplayTextureResidency";
 
 /*
  * GPU composition of the same display bytes a direct canvas capture reads.
@@ -356,13 +356,6 @@ export class AutoMovieDisplayCompositor {
   public describeTextureResidency(): IDisplayTextureResidency {
     return { width: this.width, height: this.height, copies: 3 };
   }
-}
-
-/** The result of `AutoMovieDisplayCompositor.describeTextureResidency`. */
-export interface IDisplayTextureResidency {
-  width: number;
-  height: number;
-  copies: 3;
 }
 
 interface IAutoMovieDisplayCompositorPrimary {

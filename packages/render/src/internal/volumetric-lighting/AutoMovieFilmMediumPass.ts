@@ -1,17 +1,13 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
-
-import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
-import { FILM_MEDIUM_DITHER_STEP } from "./filmMediumDitherStep";
+import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import { buildMediumShader } from "./buildMediumShader";
-import {
-  collectMediumLights,
-  type IMediumLight,
-} from "./collectMediumLights";
+import { collectMediumLights } from "./collectMediumLights";
+import type { IMediumLight } from "./IMediumLight";
 import { readSceneMedium } from "./readSceneMedium";
+import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 
 /*
  * The film response stage's participating-medium pass: march the scene's
@@ -210,38 +206,4 @@ export class AutoMovieFilmMediumPass {
     });
     return this.target_;
   }
-}
-
-/** The `props` argument of `AutoMovieFilmMediumPass.apply`. */
-export interface IFilmMediumPassProps {
-  /*
-   * The renderer, whose shadow maps the scene's render just drew.
-   */
-  renderer: IAutoMovieRenderFilmResponseRenderer;
-
-  /*
-   * The scene, carrying its medium.
-   */
-  scene: THREE.Scene;
-
-  /*
-   * The camera the linear target was drawn through.
-   */
-  camera: THREE.Camera;
-
-  /*
-   * The linear target with its depth texture.
-   */
-  linear: THREE.WebGLRenderTarget;
-
-  /*
-   * The accumulation sample index, 0 for a single draw.
-   */
-  index: number;
-
-  /*
-   * How the picture's alpha is kept; absent marches an opaque picture, as
-   * `buildMediumShader` states for each.
-   */
-  alpha?: AutoMovieRenderFilmAlpha;
 }

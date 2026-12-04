@@ -1,16 +1,13 @@
-import type { IAutoMovieMeshSkin } from "@automovie/interface";
 import * as THREE from "three";
-
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
-import {
-  SKIN_GPU_RELATIVE_ERROR,
-  SKIN_JOINT_STRIDE,
-  blendDualSkinVertex,
-  blendLinearSkinVertex,
-  readPackedSkinAttribute,
-  readSkinAttributeVersion,
-  readUsedSkinJoints,
-} from "./skinVertexBlend";
+import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
+import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
+import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
+import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
+import { readUsedSkinJoints } from "./readUsedSkinJoints";
+import type { ISkinPoseMesh } from "./ISkinPoseMesh";
 
 /*
  * The CPU pose of one skinned mesh: posed positions under a complete dependency
@@ -509,34 +506,23 @@ export class AutoMovieSkinPose {
 }
 
 /*
- * What a pose reads from its mesh.
- */
-export interface ISkinPoseMesh extends Pick<
-  THREE.SkinnedMesh,
-  | "geometry"
-  | "skeleton"
-  | "morphTargetInfluences"
-  | "bindMatrix"
-  | "bindMatrixInverse"
-> {
-  /*
-   * Blend the shader draws this skin with.
-   */
-  method: NonNullable<IAutoMovieMeshSkin["method"]>;
-}
-
-/*
  * Least pairwise |q_k . q_l| the joint-only sphere accepts; below it the bound
  * is too loose and the vertices decide.
  */
 const MINIMUM_ALIGNMENT: number = 0.25;
 
 const IDENTITY: THREE.Matrix4 = new THREE.Matrix4();
+
 const _matrix: THREE.Matrix4 = new THREE.Matrix4();
+
 const _rotation: THREE.Quaternion = new THREE.Quaternion();
+
 const _point: THREE.Vector3 = new THREE.Vector3();
+
 const _box: THREE.Box3 = new THREE.Box3();
+
 const EMPTY_TARGETS: Attribute[] = [];
+
 const EMPTY_INFLUENCES: number[] = [];
 
 type Attribute = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;

@@ -1,0 +1,22 @@
+import * as THREE from "three";
+import type { IAutoMovieRenderFilmGlareKernel } from "../../scene/IAutoMovieRenderFilmGlareKernel";
+
+/*
+ * The blur targets of one glare kernel at its level.
+ */
+export interface IFilmKernelTargets {
+  /*
+   * The kernel's plan.
+   */
+  plan: IAutoMovieRenderFilmGlareKernel;
+
+  /*
+   * The frame blurred along rows.
+   */
+  across: THREE.WebGLRenderTarget;
+
+  /*
+   * The frame blurred along rows and columns.
+   */
+  output: THREE.WebGLRenderTarget;
+}

@@ -5,11 +5,11 @@ import type {
   IAutoMovieDrawnPass,
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
-
 import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { controlConvention } from "../encoded-media/controlConvention";
+import type { IControlChannelWriterProps } from "./IControlChannelWriterProps";
 
 /*
  * Writes a render's control channels frame by frame and collects what
@@ -152,24 +152,6 @@ export class AutoMovieControlChannelWriter {
         `Control frame ${index} painted its mask with another palette than frame 0`,
       );
   }
-}
-
-/** The `props` argument of the constructor. */
-export interface IControlChannelWriterProps {
-  /*
-   * Admitted control passes, in request order.
-   */
-  passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
-
-  /*
-   * Folder the frame files are written into.
-   */
-  frameDir: string;
-
-  /*
-   * Store one file whole.
-   */
-  write: (path: string, data: Uint8Array) => Promise<void>;
 }
 
 /*

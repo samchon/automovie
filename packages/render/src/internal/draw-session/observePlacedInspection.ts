@@ -2,10 +2,8 @@ import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type {
-  IReuseDrawInspection,
-  IStoredDrawInspection,
-} from "./IReuseDrawInspection";
+import type { IReuseDrawInspection } from "./IReuseDrawInspection";
+import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 

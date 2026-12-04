@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import { readAssemblyContacts } from "../internal/collision-inspection/readAssemblyContacts";
-import { bindCollisionGeometry } from "../internal/collision-inspection/readCollisionTopology";
+import { bindCollisionGeometry } from "../internal/collision-inspection/bindCollisionGeometry";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it

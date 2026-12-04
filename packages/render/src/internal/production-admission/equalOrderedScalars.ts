@@ -1,3 +1,5 @@
+import type { OrderedScalar } from "./OrderedScalar";
+
 /*
  * Compare two ordered lists of scalars by value, such as speaker-label lists
  * `["front-left", "front-right"]`: equal when they have the same length and
@@ -15,10 +17,3 @@ export function equalOrderedScalars(
     )
   );
 }
-
-/*
- * One comparable leaf: a WAVE speaker label or a downmix matrix coefficient.
- * Keeping records out of the leaf type keeps them out of the comparison at
- * compile time.
- */
-export type OrderedScalar = number | string;

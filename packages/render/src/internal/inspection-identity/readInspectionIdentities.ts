@@ -1,6 +1,6 @@
 import type * as THREE from "three";
-
 import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
+import type { IInspectionIdentities } from "./IInspectionIdentities";
 
 /*
  * Read the stable identity path of every object at or beneath `root`.
@@ -48,18 +48,6 @@ export function readInspectionIdentities(
     if (identity !== path && !aliases.has(path)) aliases.set(path, identity);
   });
   return { objects, aliases };
-}
-
-/* The identity paths of one scene. */
-export interface IInspectionIdentities {
-  /* The identity path of every object at or beneath the root. */
-  objects: Map<THREE.Object3D, string>;
-
-  /*
-   * The identity path of the first object at each inspection path, kept only
-   * where the two differ.
-   */
-  aliases: Map<string, string>;
 }
 
 /*

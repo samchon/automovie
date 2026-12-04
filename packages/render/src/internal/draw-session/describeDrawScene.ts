@@ -11,10 +11,8 @@ import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspec
 import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import {
-  readInspectionIdentities,
-  type IInspectionIdentities,
-} from "../inspection-identity/readInspectionIdentities";
+import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /*

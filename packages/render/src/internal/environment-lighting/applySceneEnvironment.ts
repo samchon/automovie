@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieFog,
-  IAutoMovieSceneEnvironment,
-} from "@automovie/interface";
+import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
-
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
 
@@ -40,20 +36,6 @@ export function applySceneEnvironment(
     0,
   );
   scene.backgroundRotation.copy(scene.environmentRotation);
-}
-
-/** FogExp2 matches the film's quadratic transmittance law and the color is already linear. */
-export function applySceneFog(
-  scene: THREE.Scene,
-  fog: IAutoMovieFog | null | undefined,
-): void {
-  if (fog === null || fog === undefined) {
-    scene.fog = null;
-    return;
-  }
-  const built: THREE.FogExp2 = new THREE.FogExp2(0x000000, fog.density);
-  built.color.setRGB(fog.color.r, fog.color.g, fog.color.b);
-  scene.fog = built;
 }
 
 /*

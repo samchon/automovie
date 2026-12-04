@@ -2,10 +2,8 @@ import type { IAutoMovieMeshSkin } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieSkinPose } from "../internal/skeletal-pose/AutoMovieSkinPose";
-import {
-  SKIN_JOINT_STRIDE,
-  blendDualSkinVertex,
-} from "../internal/skeletal-pose/skinVertexBlend";
+import { SKIN_JOINT_STRIDE } from "../internal/skeletal-pose/SKIN_JOINT_STRIDE";
+import { blendDualSkinVertex } from "../internal/skeletal-pose/blendDualSkinVertex";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import { readBufferAttribute } from "../internal/scene-assembly/readBufferAttribute";
 

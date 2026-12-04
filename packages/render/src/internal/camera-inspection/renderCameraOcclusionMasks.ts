@@ -1,9 +1,10 @@
 import * as THREE from "three";
-
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
-import type { ICameraOcclusionPixelMeasurement } from "./measureCameraOcclusionPixels";
+import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
+import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
+import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 
 /*
  * Paint the admitted binary variant of the scene in a depth-matched scratch
@@ -153,79 +154,6 @@ export function renderCameraOcclusionMasks(
       pixels: { isolated: isolated.count, visible: composite.count },
     };
   }
-}
-
-/*
- * Types shared between the pixel audit's admission and its mask rendering.
- */
-/*
- * Native sample rectangle of the delivery raster, origin at the bottom left.
- */
-export interface ICameraOcclusionRegion {
-  /*
-   * Left edge in native samples.
-   */
-  x: number;
-
-  /*
-   * Bottom edge in native samples.
-   */
-  y: number;
-
-  /*
-   * Width in native samples.
-   */
-  width: number;
-
-  /*
-   * Height in native samples.
-   */
-  height: number;
-}
-
-/*
- * Conservative clip-space interval of a drawable's world envelope.
- */
-export interface ICameraOcclusionDrawRange {
-  /*
-   * Left, bottom and near extents in divided clip coordinates.
-   */
-  min: THREE.Vector3;
-
-  /*
-   * Right, top and far extents in divided clip coordinates.
-   */
-  max: THREE.Vector3;
-}
-
-/*
- * Borrowed drawable state and its admitted semantic membership.
- */
-export interface ICameraOcclusionDrawable {
-  /*
-   * Original ordinary rigid mesh.
-   */
-  mesh: THREE.Mesh;
-
-  /*
-   * Original unswapped material.
-   */
-  material: THREE.Material;
-
-  /*
-   * Original layer mask, including all non-camera layers.
-   */
-  layers: number;
-
-  /*
-   * Membership in the exact source semantic identity.
-   */
-  required: boolean;
-
-  /*
-   * Projected interval of the enclosing world box.
-   */
-  range: ICameraOcclusionDrawRange;
 }
 
 /*

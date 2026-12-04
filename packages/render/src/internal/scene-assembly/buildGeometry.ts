@@ -9,7 +9,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderGeometryPhysicalVertices } from "../../scene/AutoMovieRenderGeometryPhysicalVertices";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { bindCollisionGeometry } from "../collision-inspection/readCollisionTopology";
+import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
 
 /*
  * Build a `three.js` geometry from a automovie geometry node: tessellating a

@@ -1,11 +1,9 @@
 import { Matrix4 } from "three";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import {
-  SKIN_JOINT_STRIDE,
-  blendDualSkinVertex,
-  blendLinearSkinVertex,
-} from "./skinVertexBlend";
+import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import { blendDualSkinVertex } from "./blendDualSkinVertex";
+import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
 
 describe("skin vertex blending", () => {
   test("aligns equivalent quaternion signs and translates only points", () => {

@@ -1,10 +1,8 @@
 
 
-import {
-  lastPresentationFrame,
-  readPresentationFrameTime,
-  nearestPresentationFrame,
-} from "../internal/encoded-timing/presentationFrameGrid";
+import { lastPresentationFrame } from "../internal/encoded-timing/lastPresentationFrame";
+import { readPresentationFrameTime } from "../internal/encoded-timing/readPresentationFrameTime";
+import { nearestPresentationFrame } from "../internal/encoded-timing/nearestPresentationFrame";
 
 /** Shared presentation times for takes and preview controls. */
 export namespace AutoMovieRenderFrameGrid {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieRenderTextureSource,
 } from "@automovie/interface";
 
-import { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+import { readSceneTextureSource } from "../material-textures/readSceneTextureSource";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 
 /*
@@ -32,7 +32,7 @@ export function describeFormationTextureSources(
     for (const take of representation.cycle.takes.values()) {
       const owner: string = `formation-cycle:${JSON.stringify([formation, tier, take.gait])}`;
       const { asset: _asset, ...texture }: IAutoMovieRenderTextureSource =
-        AutoMovieRenderSceneTexture.readSource(owner, take.texture);
+        readSceneTextureSource(owner, take.texture);
       sources.push({ owner, texture });
     }
   }

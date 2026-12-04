@@ -11,11 +11,9 @@ import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmRespons
 import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFilmResponseRenderer";
 import { AutoMovieFilmSampleSum } from "../internal/film-compositing/AutoMovieFilmSampleSum";
-import {
-  allocateFilmTargets,
-  type IFilmKernelTargets,
-  type IFilmTargets,
-} from "../internal/film-compositing/allocateFilmTargets";
+import { allocateFilmTargets } from "../internal/film-compositing/allocateFilmTargets";
+import type { IFilmKernelTargets } from "../internal/film-compositing/IFilmKernelTargets";
+import type { IFilmTargets } from "../internal/film-compositing/IFilmTargets";
 import { collectFilmOverlays } from "../internal/film-compositing/collectFilmOverlays";
 import { filmCurveIndex } from "../internal/film-compositing/filmCurveIndex";
 import { freeFilmOverlayLayer } from "../internal/film-compositing/freeFilmOverlayLayer";

@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import {
-  applySceneEnvironment as applySceneEnvironmentInternal,
-  applySceneFog as applySceneFogInternal,
-} from "../internal/environment-lighting/applySceneEnvironment";
+import { applySceneEnvironment as applySceneEnvironmentInternal } from "../internal/environment-lighting/applySceneEnvironment";
+import { applySceneFog as applySceneFogInternal } from "../internal/environment-lighting/applySceneFog";
 
 /** Film lighting, background and atmosphere on a Three scene. */
 export namespace AutoMovieRenderSceneEnvironment {

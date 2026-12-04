@@ -1,8 +1,6 @@
 import { assert, test } from "../../../../../test/src/support/unit";
-import {
-  equalOrderedScalars,
-  type OrderedScalar,
-} from "./equalOrderedScalars";
+import { equalOrderedScalars } from "./equalOrderedScalars";
+import type { OrderedScalar } from "./OrderedScalar";
 
 test("compares scalar sequences by length, order and exact value", () => {
   type Scalars = readonly OrderedScalar[];

@@ -1,0 +1,14 @@
+/*
+ * The jointed body a collected part belongs to.
+ */
+export interface ICollisionPartOwner {
+  /*
+   * The body root's entity path.
+   */
+  readonly body: string;
+  /*
+   * How far, metres, two of the body's parts may pass into each other and
+   * still rest in contact.
+   */
+  readonly give: number;
+}

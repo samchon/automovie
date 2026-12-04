@@ -1,7 +1,7 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 import * as THREE from "three";
-
-import type { IInspectionUnderlayPlacement } from "./placeInspectionUnderlay";
+import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
+import type { IInspectionUnderlay } from "./IInspectionUnderlay";
 
 /*
  * Build the plane that lays a reference image on the stage floor where
@@ -52,22 +52,4 @@ export function createInspectionUnderlay(
       material.dispose();
     },
   };
-}
-
-/*
- * Types of the underlay plane.
- */
-/*
- * The plane and the call that releases what it owns.
- */
-export interface IInspectionUnderlay {
-  /*
-   * The plane, to add to the inspection's own group.
-   */
-  object: THREE.Mesh;
-
-  /*
-   * Release the plane's geometry and material.
-   */
-  dispose: () => void;
 }
