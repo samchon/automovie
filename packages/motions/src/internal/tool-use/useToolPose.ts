@@ -7,7 +7,7 @@ import type {
 import type { IToolWork } from "./IToolWork";
 import { TOOL_SLOPES } from "./TOOL_SLOPES";
 
-/*
+/**
  * The hand's working pose on the tool for the work's kind: the arm's bend
  * solved to the grip with the tool held toward the work (`posed`), forward for
  * a hammer or a screwdriver, downward for stirring, and along the stroke for a
@@ -18,9 +18,9 @@ import { TOOL_SLOPES } from "./TOOL_SLOPES";
  * Returns: The plan's `pose`.
  */
 export function useToolPose(
-  prepared: useToolPose.IPrepared,
+  prepared: IToolPoseInput,
 ): IToolWork {
-  const { kind, posed, forward, down, up, strain }: useToolPose.IPrepared =
+  const { kind, posed, forward, down, up, strain }: IToolPoseInput =
     prepared;
   switch (kind) {
     case "hammer":
@@ -58,42 +58,35 @@ interface IStrained {
   strain: number;
 }
 
-/*
- * The `pose` of `the tool planner`, built from what that plan prepared.
- */
-export namespace useToolPose {
+/** Prepared inputs for comparing tool poses on the entry trunk. */
+interface IToolPoseInput {
   /*
-   * What `the tool planner` prepared for its `pose`.
+   * The `kind` `the tool planner` prepared.
    */
-  export interface IPrepared {
-    /*
-     * The `kind` `the tool planner` prepared.
-     */
-    kind: IAutoMovieMotionHumanToolWork.Kind;
+  kind: IAutoMovieMotionHumanToolWork.Kind;
 
-    /*
-     * The `posed` `the tool planner` prepared.
-     */
-    posed: (axis: IAutoMovieVector3) => IToolWork;
+  /*
+   * The `posed` `the tool planner` prepared.
+   */
+  posed: (axis: IAutoMovieVector3) => IToolWork;
 
-    /*
-     * The `forward` `the tool planner` prepared.
-     */
-    forward: IAutoMovieVector3;
+  /*
+   * The `forward` `the tool planner` prepared.
+   */
+  forward: IAutoMovieVector3;
 
-    /*
-     * The `down` `the tool planner` prepared.
-     */
-    down: IAutoMovieVector3;
+  /*
+   * The `down` `the tool planner` prepared.
+   */
+  down: IAutoMovieVector3;
 
-    /*
-     * The `up` `the tool planner` prepared.
-     */
-    up: IAutoMovieVector3;
+  /*
+   * The `up` `the tool planner` prepared.
+   */
+  up: IAutoMovieVector3;
 
-    /*
-     * The arm's strain on the unchanged entry trunk at a candidate saw pose.
-     */
-    strain: (pose: IToolWork) => number;
-  }
+  /*
+   * The arm's strain on the unchanged entry trunk at a candidate saw pose.
+   */
+  strain: (pose: IToolWork) => number;
 }

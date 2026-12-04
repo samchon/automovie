@@ -5,13 +5,13 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionClockSequence } from "../internal/motionClockSequence";
-import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
-import type { HumanToolWork } from "./HumanToolWork";
+import { motionClockSequence } from "../../compose/internal/motionClockSequence";
+import { motionMannerTime } from "../phase-clock/motionMannerTime";
+import type { IHumanToolWork } from "./IHumanToolWork";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";
 import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
 
-/*
+/**
  * A tool use's clock: the reach, the cycles and the return, timed by the
  * manner. A cycle is a hammer's, a saw's or a screwdriver's own period
  * (`ToolCycleData.PERIODS`), or a stir's circle at a tool stroke's speed
@@ -21,9 +21,9 @@ import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
  * Returns: The clock.
  */
 export function useToolClock(
-  prepared: useToolClock.IPrepared,
+  prepared: IToolClockInput,
 ): IAutoMovieMotionClock {
-  const { kind, work, travel, cycles, modifiers }: useToolClock.IPrepared =
+  const { kind, work, travel, cycles, modifiers }: IToolClockInput =
     prepared;
   const period: number =
     kind === "stir"
@@ -43,37 +43,30 @@ export function useToolClock(
   });
 }
 
-/*
- * Companion types of useToolClock.
- */
-export namespace useToolClock {
+/** Prepared inputs for approach, work cycles and recovery. */
+interface IToolClockInput {
   /*
-   * What `the tool planner` prepared before its clock.
+   * The work's kind.
    */
-  export interface IPrepared {
-    /*
-     * The work's kind.
-     */
-    kind: IAutoMovieMotionHumanToolWork.Kind;
+  kind: IAutoMovieMotionHumanToolWork.Kind;
 
-    /*
-     * The work at its point, whose radius a stir circles.
-     */
-    work: HumanToolWork.IWork;
+  /*
+   * The work at its point, whose radius a stir circles.
+   */
+  work: IHumanToolWork;
 
-    /*
-     * The reach's and the return's movement time, seconds.
-     */
-    travel: number;
+  /*
+   * The reach's and the return's movement time, seconds.
+   */
+  travel: number;
 
-    /*
-     * The cycles worked.
-     */
-    cycles: number;
+  /*
+   * The cycles worked.
+   */
+  cycles: number;
 
-    /*
-     * The manner's modifiers.
-     */
-    modifiers: IAutoMovieMotionManner.IModifiers;
-  }
+  /*
+   * The manner's modifiers.
+   */
+  modifiers: IAutoMovieMotionManner.IModifiers;
 }

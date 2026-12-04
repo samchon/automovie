@@ -7,8 +7,8 @@ import type {
 
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
-import { motionHumanLongTool } from "../compose/tool/motionHumanLongTool";
-import { motionHumanToolCycles } from "../compose/tool/motionHumanToolCycles";
+import { motionHumanLongTool } from "../internal/tool-use/motionHumanLongTool";
+import { motionHumanToolCycles } from "../internal/tool-use/motionHumanToolCycles";
 
 /** Plans repeated work with a tool the performer already holds. */
 export namespace AutoMovieMotionHumanTool {

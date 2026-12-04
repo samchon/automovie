@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanLongTool,
 } from "@automovie/interface";
 
-import { motionHumanLongTool } from "../../compose/tool/motionHumanLongTool";
+import { motionHumanLongTool } from "../../internal/tool-use/motionHumanLongTool";
 
 /* Register the two-handed tool cycles and keep the stock cut table. */
 export namespace longTool {

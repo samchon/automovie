@@ -1,15 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
-import type { IToolWork } from "./IToolWork";
+import type { IPreparedToolCycle } from "./IPreparedToolCycle";
+import type { IToolGripPose } from "./IToolGripPose";
 import { TOOL_RAISE } from "./TOOL_RAISE";
 import { TOOL_TURN } from "./TOOL_TURN";
-import { useToolCycle } from "./useToolCycle";
 
-/*
+/**
  * A reader of the hand at a ratio of the work, 0 at a contact and periodic in 1: a hammer's
  * head rising about the wrist and coming down on the work, a saw's teeth
  * running a quarter of the forearm either way of the work point (Starke and
@@ -20,12 +16,12 @@ import { useToolCycle } from "./useToolCycle";
  * Returns: The plan's `cycle`.
  */
 export function prepareUseToolCycle(
-  prepared: useToolCycle.IPrepared,
+  prepared: IPreparedToolCycle,
 ): (
   ratio: number,
   amplitude?: number,
-) => Pick<IToolWork, useToolCycle.PlanCycle> {
-  const { kind, turn, pose, m, work, forward, left }: useToolCycle.IPrepared =
+) => IToolGripPose {
+  const { kind, turn, pose, m, work, forward, left }: IPreparedToolCycle =
     prepared;
   // `amplitude` scales a free stroke's excursion about its contact, where
   // every excursion is zero, so the contact stays on the work. A stir's
@@ -33,14 +29,14 @@ export function prepareUseToolCycle(
   switch (kind) {
     case "hammer":
       // The head rises about the wrist and comes down on the work.
-      return (ratio: number, amplitude: number = 1): IPlanCycleResult =>
+      return (ratio: number, amplitude: number = 1): IToolGripPose =>
         turn!(-TOOL_RAISE * amplitude * (0.5 - 0.5 * Math.cos(CYCLE * ratio)));
     case "saw": {
       // The teeth run a quarter of the forearm either way of the work
       // point, a stroke of half the forearm, about the 14.0 cm median
       // excursion of real sawing (Starke and Baber 2017, experiment 5).
       const reach: number = 0.25 * m.forearm;
-      return (ratio: number, amplitude: number = 1): IPlanCycleResult => ({
+      return (ratio: number, amplitude: number = 1): IToolGripPose => ({
         grip: AutoMovieEngineVector3.add(
           pose.grip,
           AutoMovieEngineVector3.scale(
@@ -53,7 +49,7 @@ export function prepareUseToolCycle(
     }
     case "stir": {
       const r: number = work.radius;
-      return (ratio: number): IPlanCycleResult => {
+      return (ratio: number): IToolGripPose => {
         const a: number = CYCLE * ratio;
         return {
           grip: AutoMovieEngineVector3.add(
@@ -68,7 +64,7 @@ export function prepareUseToolCycle(
       };
     }
     case "screwdriver":
-      return (ratio: number, amplitude: number = 1): IPlanCycleResult =>
+      return (ratio: number, amplitude: number = 1): IToolGripPose =>
         turn!(TOOL_TURN * amplitude * Math.sin(CYCLE * ratio));
   }
 }
@@ -77,11 +73,3 @@ export function prepareUseToolCycle(
  * One cycle's angle, radians.
  */
 const CYCLE: number = 2 * Math.PI;
-
-/*
- * The record of `IPlanCycleResult`'s site.
- */
-type IPlanCycleResult = {
-  grip: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-};

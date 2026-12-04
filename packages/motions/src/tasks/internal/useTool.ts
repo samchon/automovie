@@ -11,7 +11,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import type { IHumanPlanOver } from "../../internal/action-preparation/IHumanPlanOver";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { motionHumanToolCycles } from "../../compose/tool/motionHumanToolCycles";
+import { motionHumanToolCycles } from "../../internal/tool-use/motionHumanToolCycles";
 
 /* Prepare the one-handed tool cycles with their own clock and cut windows. */
 export function useTool(

@@ -7,7 +7,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+import type { IToolGripPose } from "./IToolGripPose";
+
+/**
  * A held tool's working pose turned about a fixed world axis through a pivot
  * (`useTool`): a hammer's head raised about the grip, a screwdriver turned
  * about its own line through the work point.
@@ -18,18 +20,18 @@ import type {
  * Returns: For a turn in degrees (right-handed about `axis`), the turned grip
  * and hand rotation, fresh records.
  */
-export function HumanToolTurn(
-  pose: IHumanToolTurnResult,
+export function prepareHumanToolTurn(
+  pose: IToolGripPose,
   axis: IAutoMovieVector3,
   about: IAutoMovieVector3,
-): (degrees: number) => IHumanToolTurnResult {
+): (degrees: number) => IToolGripPose {
   const turning: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
   const orbit: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     pose.grip,
     about,
   );
-  return (degrees: number): IHumanToolTurnResult => {
+  return (degrees: number): IToolGripPose => {
     const turn: IAutoMovieQuaternion = turning(degrees);
     return {
       grip: AutoMovieEngineVector3.add(
@@ -40,11 +42,3 @@ export function HumanToolTurn(
     };
   };
 }
-
-/*
- * The record of `IHumanToolTurnResult`'s site.
- */
-type IHumanToolTurnResult = {
-  grip: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-};

@@ -10,14 +10,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * Build a stroke.
- */
-export function LongToolStroke(
-  props: LongToolStroke.IProps,
-): LongToolStroke.IStroke {
+import type { ILongToolStrokeProps } from "./ILongToolStrokeProps";
+import type { ILongToolStrokePose } from "./ILongToolStrokePose";
+import type { ILongToolStroke } from "./ILongToolStroke";
+
+/** Prepare the timed poses and events of a long-tool stroke. */
+export function prepareLongToolStroke(
+  props: ILongToolStrokeProps,
+): ILongToolStroke {
   const period: number = PERIODS[props.stroke];
-  const base: Pick<LongToolStroke.IStroke, OfBase> = {
+  const base: Pick<ILongToolStroke, LongToolStrokeBaseKeys> = {
     period,
     leadward: props.leadward,
     chest: props.chest,
@@ -26,7 +28,7 @@ export function LongToolStroke(
     case "chop":
     case "swing":
     case "side": {
-      const swung: Omit<LongToolStroke.IStroke, OfSwung> = swing(props);
+      const swung: Omit<ILongToolStroke, LongToolStrokeBaseKeys> = swing(props);
       return { ...base, ...swung };
     }
     case "dig": {
@@ -59,158 +61,6 @@ export function LongToolStroke(
   // Every stroke is a case above; a stroke outside the union reaches here.
   const unknown: never = props.stroke;
   throw new Error(`no long-tool stroke ${String(unknown)}`);
-}
-
-/*
- * The path of a long tool through one stroke, as a function of the stroke's
- * share: the trailing grip, the tool's line from that grip toward its face, the
- * face's facing, the lead hand's slide along the line from the trailing grip,
- * and how far the stroke reaches toward the work (for the trunk's bow). A swung
- * stroke (`chop`, `side`, `swing`) turns the line in the one plane holding its
- * top and its contact, about that plane's normal, the face facing the way the
- * head travels, so it arrives at the work from the stroke's direction; the lead
- * hand slides down to the trailing hand on the downswing (Freivalds 1986 for a
- * shovel's and an axe's two-hand holds). A dig drives the blade below the
- * ground, levers it, lifts it and swings it toward where the load goes; a rake
- * pulls the tines along the ground toward the performer and lifts them back.
- * Keys between are eased with minimum jerk.
- */
-export namespace LongToolStroke {
-  /*
-   * What a stroke is built from.
-   */
-  export interface IProps {
-    /*
-     * The stroke.
-     */
-    stroke: IAutoMovieMotionHumanLongTool.Stroke;
-
-    /*
-     * The work point, world metres.
-     */
-    at: IAutoMovieVector3;
-
-    /*
-     * Where a dug load goes, world metres.
-     */
-    to?: IAutoMovieVector3;
-
-    /*
-     * The tool's length from the trailing grip to its face, metres.
-     */
-    length: number;
-
-    /*
-     * The performer's horizontal facing.
-     */
-    forward: IAutoMovieVector3;
-
-    /*
-     * The horizontal direction toward the lead hand's side.
-     */
-    leadward: IAutoMovieVector3;
-
-    /*
-     * The upper chest, world metres.
-     */
-    chest: IAutoMovieVector3;
-
-    /*
-     * The pelvis, world metres.
-     */
-    hips: IAutoMovieVector3;
-
-    /*
-     * The trailing shoulder, world metres.
-     */
-    trail: IAutoMovieVector3;
-
-    /*
-     * The lead shoulder, world metres.
-     */
-    lead: IAutoMovieVector3;
-  }
-
-  /*
-   * The tool at one share of a stroke.
-   */
-  export interface IPose {
-    /*
-     * The trailing grip, world metres.
-     */
-    grip: IAutoMovieVector3;
-
-    /*
-     * The unit line from the trailing grip toward the face.
-     */
-    line: IAutoMovieVector3;
-
-    /*
-     * The unit way the face faces, square to the line.
-     */
-    facing: IAutoMovieVector3;
-
-    /*
-     * The lead hand along the line from the trailing grip, metres.
-     */
-    slide: number;
-
-    /*
-     * How far toward the work the stroke has come, 0 to 1.
-     */
-    reach: number;
-  }
-
-  /*
-   * A named instant of a stroke.
-   */
-  export interface IMark {
-    /*
-     * The event's name, numbered by the stroke.
-     */
-    name: string;
-
-    /*
-     * Its share of the stroke.
-     */
-    share: number;
-  }
-
-  /*
-   * A stroke built from its props.
-   */
-  export interface IStroke {
-    /*
-     * Seconds of one stroke.
-     */
-    period: number;
-
-    /*
-     * The stroke's named instants.
-     */
-    marks: readonly IMark[];
-
-    /*
-     * The trailing grip where the face meets the work.
-     */
-    contact: IAutoMovieVector3;
-
-    /*
-     * The horizontal direction toward the lead hand's side.
-     */
-    leadward: IAutoMovieVector3;
-
-    /*
-     * The upper chest, world metres.
-     */
-    chest: IAutoMovieVector3;
-
-    /*
-     * The tool at a share of the stroke, from 0 to 1; 0 and 1 are the same
-     * pose.
-     */
-    pose(ratio: number): IPose;
-  }
 }
 
 /*
@@ -254,8 +104,8 @@ const LIFT: number = 0.1;
  * back.
  */
 function swing(
-  props: LongToolStroke.IProps,
-): Omit<LongToolStroke.IStroke, SwingResult> {
+  props: ILongToolStrokeProps,
+): Omit<ILongToolStroke, LongToolStrokeBaseKeys> {
   const { at, length, forward: f, leadward: lw, hips, lead } = props;
   const side: boolean = props.stroke === "side";
   // The hands meet the work in front of the hips (a chop or a swing) or
@@ -317,7 +167,7 @@ function swing(
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const gripAt: ReturnType<typeof AutoMovieEngineVector3.prepareLerp> =
     AutoMovieEngineVector3.prepareLerp(top, contact);
-  function pose(ratio: number): LongToolStroke.IPose {
+  function pose(ratio: number): ILongToolStrokePose {
     const s: number = ((ratio % 1) + 1) % 1;
     // Down from the top to the contact, then back up.
     const down: number =
@@ -346,7 +196,7 @@ function swing(
 /*
  * A dig's keys: poised, in, driven, levered, lifted, thrown, poised again.
  */
-function dig(props: LongToolStroke.IProps): IKey[] {
+function dig(props: ILongToolStrokeProps): IKey[] {
   const { at, forward: f, leadward: lw, hips } = props;
   const steep: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.add(
@@ -447,7 +297,7 @@ function dig(props: LongToolStroke.IProps): IKey[] {
  * A rake's keys: the tines lowered ahead, pulled along the ground, lifted,
  * carried back.
  */
-function rake(props: LongToolStroke.IProps): IKey[] {
+function rake(props: ILongToolStrokeProps): IKey[] {
   const { at, forward: f } = props;
   const line: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.add(
@@ -497,7 +347,7 @@ function keyed(
   keys: readonly IKey[],
   length: number,
   ref: IAutoMovieVector3,
-): (ratio: number) => LongToolStroke.IPose {
+): (ratio: number) => ILongToolStrokePose {
   // Each key and the key after it, with the lines between their lines and
   // their faces.
   const segments: ISegment[] = keys.map((a: IKey, k: number): ISegment => {
@@ -518,7 +368,7 @@ function keyed(
       keys.length,
       (index: number): number => keys[index]!.share,
     );
-  return (ratio: number): LongToolStroke.IPose => {
+  return (ratio: number): ILongToolStrokePose => {
     const s: number = ((ratio % 1) + 1) % 1;
     // The segment of the last key that does not pass the ratio, the first
     // when every key does.
@@ -568,21 +418,6 @@ interface ISegment {
 }
 
 /*
- * The alternatives of `SwingResult`'s site.
- */
-type SwingResult = "period" | "leadward" | "chest";
-
-/*
- * The alternatives of `OfSwung`'s site.
- */
-type OfSwung = "period" | "leadward" | "chest";
-
-/*
- * The alternatives of `OfBase`'s site.
- */
-type OfBase = "period" | "leadward" | "chest";
-
-/*
  * One key of a keyed stroke: the face, the line, the slide and the reach at a
  * share.
  */
@@ -612,3 +447,6 @@ interface IKey {
    */
   reach: number;
 }
+
+/** Fields supplied by the common long-tool stroke frame. */
+type LongToolStrokeBaseKeys = "period" | "leadward" | "chest";

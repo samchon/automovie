@@ -41,16 +41,17 @@ import {
 } from "../../posture/internal/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
-import { humanHeldGrip } from "../internal/humanHeldGrip";
-import { humanHeldHold } from "../internal/humanHeldHold";
-import { prepareHumanArmMoveMove } from "../internal/prepareHumanArmMoveMove";
-import { prepareHumanArmTargetOrigin } from "../internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetPoint } from "../internal/prepareHumanArmTargetPoint";
-import { prepareHumanBendTrunk } from "../internal/prepareHumanBendTrunk";
-import { prepareHumanGripFingers } from "../internal/prepareHumanGripFingers";
-import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
-import { HumanToolTurn } from "./HumanToolTurn";
-import { HumanToolWork } from "./HumanToolWork";
+import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
+import { humanHeldHold } from "../../compose/internal/humanHeldHold";
+import { prepareHumanArmMoveMove } from "../../compose/internal/prepareHumanArmMoveMove";
+import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
+import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
+import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
+import { prepareHumanToolTurn } from "./prepareHumanToolTurn";
+import type { IHumanToolWork } from "./IHumanToolWork";
+import { prepareHumanToolWork } from "./prepareHumanToolWork";
 import type { IToolWork } from "./IToolWork";
 import { TOOL_AMPLITUDE_ELITE } from "./TOOL_AMPLITUDE_ELITE";
 import { TOOL_AMPLITUDE_NOVICE } from "./TOOL_AMPLITUDE_NOVICE";
@@ -59,7 +60,8 @@ import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareUseToolCycle } from "./prepareUseToolCycle";
 import { prepareUseToolTarget } from "./prepareUseToolTarget";
 import { useToolClock } from "./useToolClock";
-import { type useToolCycle } from "./useToolCycle";
+import type { IToolGripPose } from "./IToolGripPose";
+import { selectHeldToolHand } from "./selectHeldToolHand";
 import { useToolPose } from "./useToolPose";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
@@ -70,12 +72,11 @@ export function motionHumanToolCycles(
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const kind: IAutoMovieMotionHumanToolWork.Kind = context.params.tool;
   const subject: string = context.params.prop;
-  const side: AutoMovieHumanSide =
-    context.params.hand ??
-    (context.entry.holds.left === subject &&
-    context.entry.holds.right !== subject
-      ? "left"
-      : "right");
+  const side: AutoMovieHumanSide = selectHeldToolHand(
+    context.entry.holds,
+    subject,
+    context.params.hand,
+  );
   // Four cycles when the author names none, the contract's default
   // (`IAutoMovieMotionHumanUseTool.IParams.cycles`).
   const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
@@ -128,7 +129,7 @@ export function motionHumanToolCycles(
     reach,
     1 / length,
   );
-  const work: HumanToolWork.IWork = HumanToolWork(context, {
+  const work: IHumanToolWork = prepareHumanToolWork(context, {
     kind,
     on: context.params.on,
     forward,
@@ -189,7 +190,7 @@ export function motionHumanToolCycles(
   const strainOf: ReturnType<typeof AutoMovieMotionHumanBend.prepareStrain> =
     AutoMovieMotionHumanBend.prepareStrain({ body, side });
   function goalAt(
-    pose: Pick<IToolWork, useToolCycle.PlanCycle>,
+    pose: IToolGripPose,
   ): Parameters<typeof strainOf>[0] {
     return {
       posture,
@@ -263,19 +264,19 @@ export function motionHumanToolCycles(
   // across the body; a screwdriver turns about its own line through the
   // work point.
   const turn:
-    | ((degrees: number) => Pick<IToolWork, useToolCycle.PlanTurn>)
+    | ((degrees: number) => IToolGripPose)
     | undefined =
     kind === "hammer"
-      ? HumanToolTurn(pose, left, placed(pose.grip, pose.rotation).point)
+      ? prepareHumanToolTurn(pose, left, placed(pose.grip, pose.rotation).point)
       : kind === "screwdriver"
-        ? HumanToolTurn(pose, forward, on)
+        ? prepareHumanToolTurn(pose, forward, on)
         : undefined;
 
   // The hand at a phase of the work, 0 at a contact and periodic in 1.
   const cycle: (
     ratio: number,
     amplitude?: number,
-  ) => Pick<IToolWork, useToolCycle.PlanCycle> = prepareUseToolCycle({
+  ) => IToolGripPose = prepareUseToolCycle({
     kind,
     turn,
     pose,

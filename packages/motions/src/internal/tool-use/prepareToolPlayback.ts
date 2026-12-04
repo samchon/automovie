@@ -28,12 +28,12 @@ import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajector
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
 import { mirrorHumanArmRefusal } from "../../posture/internal/mirrorHumanArmRefusal";
-import { humanArmTrajectoryGrid } from "../internal/humanArmTrajectoryGrid";
-import { motionHumanArmBase } from "../internal/motionHumanArmBase";
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationSite } from "../internal/prepareHumanArmObservationSite";
+import { humanArmTrajectoryGrid } from "../../compose/internal/humanArmTrajectoryGrid";
+import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationSite } from "../../compose/internal/prepareHumanArmObservationSite";
 
-/*
+/**
  * Prepare a placed stirring arm from its actual work poses and a free approach
  * and return, with one continuous trajectory through both joins. A tool outside
  * that scope keeps its authored posture phases.
@@ -179,17 +179,8 @@ type IPrepareToolPlaybackProps<
     posture: IAutoMovieMotionHumanActionPlan.Read,
     channels?: readonly AutoMovieMotionHumanChannel[],
   ) => IAutoMovieMotionHumanActionPlan.Read;
-  work?: IPrepareToolPlaybackProps.IWork;
+  work?: IToolPlaybackWork;
 };
-
-/** Named shapes of `IPrepareToolPlaybackProps`. */
-namespace IPrepareToolPlaybackProps {
-  export interface IWork {
-    contact: IAutoMovieVector3;
-    speed: number;
-    face(t: number): IAutoMovieVector3;
-  }
-}
 
 /*
  * One real displayed pose and the work constraint it carries at its second.
@@ -396,4 +387,11 @@ function prepareTrajectory(
     const arm: IAutoMovieMotionHumanArmClearance.IArm = read(t);
     return posed(pose, arm);
   };
+}
+
+/** Working face and contact constraints during prepared playback. */
+interface IToolPlaybackWork {
+  contact: IAutoMovieVector3;
+  speed: number;
+  face(t: number): IAutoMovieVector3;
 }

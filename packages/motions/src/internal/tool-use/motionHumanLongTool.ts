@@ -29,12 +29,15 @@ import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanArmAnglesAngles } from "../internal/prepareHumanArmAnglesAngles";
-import { prepareHumanHeldPoint } from "../internal/prepareHumanHeldPoint";
+import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../internal/prepareLiveHumanLegGoal";
-import { LongToolStroke } from "./LongToolStroke";
+} from "../../compose/internal/prepareLiveHumanLegGoal";
+import type { ILongToolStroke } from "./ILongToolStroke";
+import type { ILongToolStrokePose } from "./ILongToolStrokePose";
+import { prepareLongToolStroke } from "./prepareLongToolStroke";
+import { selectHeldToolHand } from "./selectHeldToolHand";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 
 /* Prepare both arms as one held tool trajectory over planted feet. */
@@ -46,11 +49,11 @@ export function motionHumanLongTool(
     "count",
     params.count ?? 3,
   );
-  const trail: AutoMovieHumanSide =
-    params.hand ??
-    (entry.holds.left === params.prop && entry.holds.right !== params.prop
-      ? "left"
-      : "right");
+  const trail: AutoMovieHumanSide = selectHeldToolHand(
+    entry.holds,
+    params.prop,
+    params.hand,
+  );
   const lead: AutoMovieHumanSide = trail === "left" ? "right" : "left";
   const yaw: number = entry.posture.yaw;
   const axes: (v: IAutoMovieVector3) => IAutoMovieVector3 =
@@ -93,7 +96,7 @@ export function motionHumanLongTool(
     trail === "left" ? leftShoulder : rightShoulder;
   const leadShoulder: IAutoMovieVector3 =
     trail === "left" ? rightShoulder : leftShoulder;
-  const stroke: LongToolStroke.IStroke = LongToolStroke({
+  const stroke: ILongToolStroke = prepareLongToolStroke({
     stroke: params.stroke,
     at: params.at,
     to: params.to,
@@ -228,7 +231,7 @@ export function motionHumanLongTool(
   );
 
   function posture(t: number): IAutoMovieMotionHumanPosture {
-    const pose: LongToolStroke.IPose = stroke.pose(phaseAt(t));
+    const pose: ILongToolStrokePose = stroke.pose(phaseAt(t));
     // The trailing hand holds the tool laid on the stroke's line.
     const rotation: IAutoMovieQuaternion = align({
       normal: pose.line,
