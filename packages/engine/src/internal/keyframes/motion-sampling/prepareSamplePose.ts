@@ -1,20 +1,7 @@
-import { IAutoMovieKeyframe, IAutoMovieMotion, IAutoMoviePose } from "@automovie/interface";
+import type { IAutoMovieMotion, IAutoMoviePose } from "@automovie/interface";
 import { prepareInterpolatePose } from "./prepareInterpolatePose";
 import { preparePoseAtKey } from "./preparePoseAtKey";
 import { prepareReadMotion } from "./prepareReadMotion";
-
-function preparePoseBetween(
-  motion: IAutoMovieMotion,
-): (
-  lo: IAutoMovieKeyframe,
-  hi: IAutoMovieKeyframe,
-) => (u: number) => IAutoMoviePose {
-  return (
-    lo: IAutoMovieKeyframe,
-    hi: IAutoMovieKeyframe,
-  ): ((u: number) => IAutoMoviePose) =>
-    prepareInterpolatePose(motion.skeleton, lo.pose, hi.pose);
-}
 
 /**
  * Prepare the clinical pose of admitted motion by clip-local seconds. This
@@ -27,6 +14,6 @@ export function prepareSamplePose(
   return prepareReadMotion(
     motion,
     preparePoseAtKey(motion),
-    preparePoseBetween(motion),
+    prepareInterpolatePose(motion.skeleton),
   );
 }

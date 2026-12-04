@@ -17,16 +17,16 @@ function prepareInterpolateKeys(
 ): (
   lo: IAutoMovieKeyframe,
   hi: IAutoMovieKeyframe,
+  index: number,
 ) => (u: number) => IAutoMovieMotionSample {
+  const interpolatePose: ReturnType<typeof prepareInterpolatePose> =
+    prepareInterpolatePose(motion.skeleton);
   return (
     lo: IAutoMovieKeyframe,
     hi: IAutoMovieKeyframe,
+    index: number,
   ): ((u: number) => IAutoMovieMotionSample) => {
-    const pose: (u: number) => IAutoMoviePose = prepareInterpolatePose(
-      motion.skeleton,
-      lo.pose,
-      hi.pose,
-    );
+    const pose: (u: number) => IAutoMoviePose = interpolatePose(lo, hi, index);
     const expression: (u: number) => IAutoMovieExpression | null =
       prepareInterpolateExpression(lo.expression, hi.expression);
     return (u: number): IAutoMovieMotionSample => ({
