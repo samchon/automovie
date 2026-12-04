@@ -1,52 +1,25 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+import { prepareAuthoredHumanPull } from "../internal/force-authoring/prepareAuthoredHumanPull";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanForceDirected,
   IAutoMovieMotionHumanForceImpulsed,
   IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { IHumanForceExchangeAnswer } from "../compose/internal/IHumanForceExchangeAnswer";
-import type { IHumanForceExchangeStance } from "../compose/internal/IHumanForceExchangeStance";
-import type { IHumanForceExchangeThrow } from "../compose/internal/IHumanForceExchangeThrow";
-import { humanForceExchangeSustained } from "../compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeAnswer } from "../compose/internal/prepareHumanForceExchangeAnswer";
-import { prepareHumanForceExchangeDrawn } from "../compose/internal/prepareHumanForceExchangeDrawn";
-import { prepareHumanForceExchangeEdge } from "../compose/internal/prepareHumanForceExchangeEdge";
-import { prepareHumanForceExchangeEntry } from "../compose/internal/prepareHumanForceExchangeEntry";
-import { prepareHumanForceExchangePartner } from "../compose/internal/prepareHumanForceExchangePartner";
-import { prepareHumanForceExchangeThrown } from "../compose/internal/prepareHumanForceExchangeThrown";
-import type { IHumanChangeKey } from "../internal/prepared-tracks/IHumanChangeKey";
-import type { IHumanPathKey } from "../internal/prepared-tracks/IHumanPathKey";
-import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanChange } from "../internal/prepared-tracks/prepareHumanChange";
-import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPathError } from "../internal/action-preparation/prepareHumanPathError";
-import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
-import { prepareKeyHumanPath } from "../internal/prepared-tracks/prepareKeyHumanPath";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
-import { turnHumanPosture } from "../posture/internal/turnHumanPosture";
-import { AutoMovieMotionHumanBalance } from "./AutoMovieMotionHumanBalance";
-import type { IInfluenceKeyTime } from "./internal/IInfluenceKeyTime";
-import { influenceKeyTimes } from "./internal/influenceKeyTimes";
-import { prepareHumanBeneath } from "./internal/prepareHumanBeneath";
-import { prepareReadHumanStance } from "./internal/prepareReadHumanStance";
+import { prepareAuthoredHumanUnbalance } from "../internal/force-authoring/prepareAuthoredHumanUnbalance";
+import { prepareAuthoredHumanForceEntry } from "../internal/force-authoring/prepareAuthoredHumanForceEntry";
+import {
+  prepareAuthoredHumanForceResponse,
+} from "../internal/force-authoring/prepareAuthoredHumanForceResponse";
+import { readAuthoredHumanForceResponse } from "../internal/force-authoring/readAuthoredHumanForceResponse";
+import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
 import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
+import { readHumanForceDirection } from "../internal/force-authoring/readHumanForceDirection";
+import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepareHumanForceExchangeDrawn";
+import { solveHumanForceBreakingLoad } from "../internal/force-authoring/solveHumanForceBreakingLoad";
+import { readHumanForceBreakingTime } from "../internal/force-authoring/readHumanForceBreakingTime";
+import { readHumanForceResistedOffset } from "../internal/force-authoring/readHumanForceResistedOffset";
 
 /**
  * A force exchanged through grips: the pull one performer exerts on another,
@@ -112,61 +85,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPull<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    if (end <= start)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: start,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: `the pull ends at ${end.toFixed(3)} s, not after it starts at ${start.toFixed(3)} s`,
-        fix: "name an end instant after the start",
-      });
-    if (props.force <= 0)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "force",
-        value: props.force,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: null,
-          unit: "N",
-          open: "minimum",
-        },
-        reason: "a pull draws its partner with a positive force",
-        fix: "give the pull in newtons, above 0",
-      });
-    const direction: IAutoMovieVector3 = horizontal(props.direction);
-    return joinHumanParts([
-      AutoMovieMotionHumanBalance.leanInto(context, {
-        phases: props.phases,
-        force: {
-          type: "force",
-          newtons: AutoMovieEngineVector3.scale(direction, -props.force),
-          at: props.at,
-        },
-        start: props.start,
-        end: props.end,
-      }),
-      prepareHumanPart({
-        forces: humanForceExchangeSustained({
-          subject: props.subject,
-          sites: props.sites,
-          direction,
-          force: props.force,
-          start,
-          end,
-        }),
-      }),
-    ]);
+    return prepareAuthoredHumanPull<Instant>(context, props);
   }
 
   /**
@@ -189,45 +108,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IUnbalance<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    if (end <= start)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "until",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: start,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: `the base breaks at ${end.toFixed(3)} s, not after the pull starts at ${start.toFixed(3)} s`,
-        fix: "name a break instant after the start",
-      });
-    const direction: IAutoMovieVector3 = horizontal(props.direction);
-    const partner: IHumanForceExchangeStance = prepareHumanForceExchangePartner(
-      context.performer(props.subject),
-    )(context.offset + start);
-    return pull(context, {
-      phases: props.phases,
-      subject: props.subject,
-      sites: props.sites,
-      at: props.at,
-      direction,
-      force: breaking({
-        mass: partner.model.mass,
-        frequency: partner.frequency,
-        edge: prepareHumanForceExchangeEdge(
-          partner.centre,
-          partner.base,
-        )(direction),
-        duration: end - start,
-      }),
-      start: props.start,
-      end: props.end,
-    });
+    return prepareAuthoredHumanUnbalance<Instant>(context, props);
   }
 
   /**
@@ -265,61 +146,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    if (end <= start)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: start,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: `the entry ends at ${end.toFixed(3)} s, not after it starts at ${start.toFixed(3)} s`,
-        fix: "name an end instant after the start",
-      });
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const entered: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      entry.root,
-      prepareHumanForceExchangeEntry(context, {
-        partner: props.partner,
-        fulcrum: props.fulcrum,
-        on: props.on,
-      })(entry, context.offset + start),
-    );
-    const keys: readonly { time: number; value: IAutoMovieVector3 }[] = [
-      { time: start, value: entry.root },
-      { time: end, value: entered },
-      ...(props.phases.end > end
-        ? [{ time: props.phases.end, value: entered }]
-        : []),
-    ];
-    return prepareHumanPart({
-      tracks: [
-        prepareHumanRootTrack({
-          start,
-          end: props.phases.end,
-          position: keys.map(
-            ({ time, value }): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-              type: "stop",
-              time,
-              value,
-            }),
-          ),
-          rotation: keys.map(
-            ({ time }): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-              type: "stop",
-              time,
-              value: humanPostureHeading(entry),
-            }),
-          ),
-        }),
-      ],
-    });
+    return prepareAuthoredHumanForceEntry<Instant>(context, props);
   }
 
   /**
@@ -362,66 +189,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IRespond<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
-      context,
-      start,
-      props.outcome,
-    );
-    const decisive: number =
-      answered.outcome === "resist"
-        ? Math.min(answered.braced, end - start)
-        : answered.broken;
-    if (start + decisive > end)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: start + decisive,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the base breaks at ${(start + decisive).toFixed(3)} s, after the answer ends at ${end.toFixed(3)} s`,
-        fix: "end the answer at or after the break",
-      });
-    // The answer is read on the body beneath at each key, the feet it
-    // stands on kept, and rides that body as a change between keys.
-    const decided: number = start + decisive;
-    const stance: (t: number) => IAutoMovieMotionHumanPosture =
-      prepareReadHumanStance(context);
-    return prepareHumanPart({
-      tracks: prepareHumanChange(
-        context,
-        [
-          ...influenceKeyTimes(
-            { start: start, end: decided, rise: 0, fall: 0, peak: 1 },
-            true,
-          ),
-          ...influenceKeyTimes(
-            { start: decided, end: end, rise: 0, fall: 0, peak: 1 },
-            true,
-          ).slice(1),
-        ].map((key: IInfluenceKeyTime): IHumanChangeKey => {
-          const beneath: IAutoMovieMotionHumanPosture = stance(key.time);
-          return {
-            ...key,
-            beneath,
-            changed: answered.move(beneath, key.time - start),
-          };
-        }),
-        start,
-        end,
-      ),
-      events: [
-        {
-          name: answered.outcome === "resist" ? "braced" : "kuzushi",
-          time: decided,
-        },
-      ],
-    });
+    return prepareAuthoredHumanForceResponse<Instant>(context, props);
   }
 
   /**
@@ -444,29 +212,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IResponseProps,
   ): IAutoMovieMotionHumanForce.IResponse {
-    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
-      context,
-      props.start,
-      props.pivot === undefined ? props.outcome : "drawn",
-    );
-    const read: IAutoMovieMotionHumanForce.IResponse = {
-      outcome: answered.outcome,
-      start: answered.onset,
-      ends: answered.onset + answered.span,
-      braced: answered.braced,
-      broken: answered.broken,
-    };
-    if (props.pivot === undefined) return read;
-    const thrown: IHumanForceExchangeThrow = prepareHumanForceExchangeThrown(
-      context,
-      answered,
-      props.pivot,
-    );
-    return {
-      ...read,
-      release: answered.broken + thrown.release,
-      land: answered.broken + thrown.land,
-    };
+    return readAuthoredHumanForceResponse(context, props);
   }
 
   /**
@@ -497,113 +243,7 @@ export namespace AutoMovieMotionHumanForce {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.end;
-    const answered: IHumanForceExchangeAnswer = prepareHumanForceExchangeAnswer(
-      context,
-      start,
-      "drawn",
-    );
-    const thrown: IHumanForceExchangeThrow = prepareHumanForceExchangeThrown(
-      context,
-      answered,
-      props,
-    );
-    const broken: number = start + answered.broken;
-    const land: number = broken + thrown.land;
-    // Phases sized on `response` sum the same seconds in another order, so a
-    // landing within rounding of their end is in them.
-    if (land > end + 1e-9 * Math.max(1, end))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "phases",
-        value: end,
-        feasible: {
-          kind: "range",
-          minimum: land,
-          maximum: null,
-          unit: "s",
-        },
-        reason: `the thrown body lands at ${land.toFixed(3)} s, after the phases end at ${end.toFixed(3)} s`,
-        fix: "size the phases on `AutoMovieMotionHumanForce.response` with the fulcrum",
-      });
-    // The rigid body is the throw's alone: its joints hold the shape it was
-    // drawn to, and its root follows the turn and the flight, keyed at the
-    // break, the release, the landing and the end and as closely between as
-    // the film's refinement needs.
-    const path: (t: number) => IAutoMovieRigidTransform = preparePath(
-      thrown,
-      broken,
-    );
-    const keys: readonly IHumanPathKey[] = prepareKeyHumanPath(path)(
-      placeHumanKeys({
-        times: [broken, broken + thrown.release, land, end].filter(
-          (time: number, i: number, times: readonly number[]): boolean =>
-            i === 0 || time > times[i - 1]!,
-        ),
-        error: prepareHumanPathError(path),
-      }),
-    );
-    return prepareHumanPart({
-      tracks: [
-        prepareHumanRootTrack({
-          start: broken,
-          end,
-          position: keys.map(
-            (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-              type: key.type,
-              time: key.time,
-              value: key.point,
-            }),
-          ),
-          rotation: keys.map(
-            (key: IHumanPathKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-              type: key.type,
-              time: key.time,
-              value: key.rotation,
-            }),
-          ),
-        }),
-        ...(
-          Object.entries(thrown.posture(0).joints) as [
-            AutoMovieHumanoidBone,
-            readonly [number, number, number],
-          ][]
-        ).map(
-          ([bone, angles]: [
-            AutoMovieHumanoidBone,
-            readonly [number, number, number],
-          ]): IAutoMovieMotionHumanPreparedJoint =>
-            prepareHumanJointTrack({
-              start: broken,
-              end,
-              bone,
-              blend: "replace",
-              angles: [
-                {
-                  type: "stop",
-                  time: broken,
-                  value: { x: angles[0], y: angles[1], z: angles[2] },
-                },
-              ],
-            }),
-        ),
-      ],
-      contacts: [
-        {
-          part: "back",
-          kind: "bear",
-          region: props.on ?? "abdomen",
-          start: broken / end,
-          end: (broken + thrown.release) / end,
-          support: { kind: "person", subject: props.by, region: props.fulcrum },
-        },
-      ],
-      events: [
-        { name: "release", time: (broken + thrown.release) },
-        { name: "land", time: land },
-      ],
-    });
+    return prepareAuthoredHumanForcePivot<Instant>(context, props);
   }
 
   /**
@@ -658,34 +298,7 @@ export namespace AutoMovieMotionHumanForce {
   ):
     | IAutoMovieMotionHumanForceDirected
     | IAutoMovieMotionHumanMeasureFailure {
-    const { impulse } = props;
-    const size: number = Math.hypot(impulse.x, impulse.z);
-    if (size === 0)
-      return {
-        success: false,
-        kind: "parameter",
-        axis: "impulse",
-        value: impulse,
-        feasible: null,
-        reason: "a vertical or zero impulse has no heading on the floor",
-        fix: "give the impulse a horizontal component",
-      };
-    const posture: IAutoMovieMotionHumanPosture =
-      prepareHumanBeneath(context)(props.time ?? 0);
-    const yaw: number = (posture.yaw * Math.PI) / 180;
-    const left: number = impulse.x * Math.cos(yaw) - impulse.z * Math.sin(yaw);
-    const ahead: number = impulse.x * Math.sin(yaw) + impulse.z * Math.cos(yaw);
-    const degrees: number = (Math.atan2(left, ahead) * 180) / Math.PI;
-    const angle: number = degrees === -180 ? 180 : degrees;
-    const toward: IAutoMovieMotionHumanForceDirected["toward"] =
-      Math.abs(angle) <= 45
-        ? "front"
-        : Math.abs(angle) >= 135
-          ? "back"
-          : angle > 0
-            ? "left"
-            : "right";
-    return { success: true, toward, angle, size };
+    return readHumanForceDirection(context, props);
   }
 
   /**
@@ -733,36 +346,7 @@ export namespace AutoMovieMotionHumanForce {
   export function breaking(
     props: IAutoMovieMotionHumanForce.IBreakingProps,
   ): number {
-    const { mass, frequency, edge, duration: seconds } = props;
-    const positive: readonly {
-      axis: string;
-      value: number;
-      unit: string;
-    }[] = [
-      { axis: "mass", value: mass, unit: "kg" },
-      { axis: "frequency", value: frequency, unit: "1/s" },
-      { axis: "edge", value: edge, unit: "m" },
-      { axis: "seconds", value: seconds, unit: "s" },
-    ];
-    for (const { axis, value, unit } of positive)
-      if (value <= 0)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis,
-          value,
-          feasible: {
-            kind: "range",
-            minimum: 0,
-            maximum: null,
-            unit,
-            open: "minimum",
-          },
-          reason: `a pull breaks a base only with a positive ${axis}`,
-          fix: `give a positive ${axis}`,
-        });
-    return (
-      (edge * mass * frequency * frequency) / Math.expm1(frequency * seconds)
-    );
+    return solveHumanForceBreakingLoad(props);
   }
 
   /**
@@ -780,11 +364,7 @@ export namespace AutoMovieMotionHumanForce {
   export function broken(
     props: IAutoMovieMotionHumanForce.IBrokenProps,
   ): number {
-    const { mass, frequency, edge, force } = props;
-    if (force <= 0) return Number.POSITIVE_INFINITY;
-    return (
-      Math.log1p((edge * mass * frequency * frequency) / force) / frequency
-    );
+    return readHumanForceBreakingTime(props);
   }
 
   /**
@@ -804,38 +384,6 @@ export namespace AutoMovieMotionHumanForce {
   export function resisted(
     props: IAutoMovieMotionHumanForce.IResistedProps,
   ): number | null {
-    const gravity: number = props.gravity ?? AutoMovieEngineGravity.STANDARD;
-    const shift: number = (props.force * props.height) / (props.mass * gravity);
-    return shift <= props.edge ? shift : null;
+    return readHumanForceResistedOffset(props);
   }
-}
-
-/*
- * A pull's direction on the floor, unit; refused with no horizontal part.
- */
-function horizontal(direction: IAutoMovieVector3): IAutoMovieVector3 {
-  const length: number = Math.hypot(direction.x, direction.z);
-  if (length <= 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "direction",
-      value: `${direction.x} ${direction.y} ${direction.z}`,
-      reason: "a pull through grips draws its partner along the floor",
-      fix: "give a direction with a horizontal part",
-    });
-  return { x: direction.x / length, y: 0, z: direction.z / length };
-}
-
-/*
- * Where the thrown body is at a second of the action.
- */
-function preparePath(
-  thrown: IHumanForceExchangeThrow,
-  broken: number,
-): (t: number) => IAutoMovieRigidTransform {
-  return (t: number): IAutoMovieRigidTransform => {
-    const turned: IAutoMovieMotionHumanTurnHumanPosture.ITurned =
-      turnHumanPosture(thrown.posture(t - broken));
-    return { position: turned.position, rotation: turned.rotation };
-  };
 }

@@ -23,9 +23,9 @@ import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn";
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
-import { prepareHumanForceExchangeSite } from "../../internal/force-exchange/prepareHumanForceExchangeSite";
-import { prepareHumanForceExchangeStance } from "../../internal/force-exchange/prepareHumanForceExchangeStance";
-import { prepareHumanTrunkPoseAbout } from "../../internal/trunk-pose/prepareHumanTrunkPoseAbout";
+import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
+import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 
 /*
  * The pulled body's answer from `start` seconds since the action's start.

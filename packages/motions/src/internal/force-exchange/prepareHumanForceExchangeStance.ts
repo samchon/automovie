@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanFoot } from "../../posture/internal/prepareReadHumanFoot";
-import type { IHumanForceExchangeStance } from "../../compose/internal/IHumanForceExchangeStance";
+import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 
 /*
  * A standing body as the pendulum the pull draws: its mass, eigenfrequency,

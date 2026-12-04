@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 import type { IHumanForceExchangeSwing } from "../../../../../packages/motions/src/internal/force-exchange/IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingState } from "../../../../../packages/motions/src/internal/force-exchange/IHumanForceExchangeSwingState";
 import { humanForceExchangeSustained } from "../../../../../packages/motions/src/compose/internal/humanForceExchangeSustained";
-import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/compose/internal/prepareHumanForceExchangeEdge";
+import { prepareHumanForceExchangeEdge } from "../../../../../packages/motions/src/internal/force-exchange/prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangeSite } from "../../../../../packages/motions/src/internal/force-exchange/prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeSwing } from "../../../../../packages/motions/src/internal/force-exchange/prepareHumanForceExchangeSwing";
 import { humanFixture } from "../../internal/fixtures/humanFixture";
