@@ -7,13 +7,13 @@ const packages: string = path.resolve(root, "..", "packages");
 const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
 const privateImports: Readonly<Record<string, readonly string[]>> = {
-  "build/checkEverydayScenes.ts": ["posture/internal/HUMAN_FOOT_BEARING"],
+  "build/checkEverydayScenes.ts": ["internal/foot-support/HUMAN_FOOT_BEARING"],
   "build/checkFarewellScene.ts": ["internal/collider-audit/measureHumanAuditPartnerContact"],
   "build/checkVehicleScenes.ts": [
-    "everyday/internal/seated",
-    "posture/internal/HUMAN_FOOT_BEARING",
+    "internal/foot-support/HUMAN_FOOT_BEARING",
+    "internal/seated-placement/seated/point",
   ],
-  "build/checkTourists.ts": ["audit/internal/AutoMovieMotionHumanAuditTangle"],
+  "build/checkTourists.ts": ["internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose"],
 };
 const skippedDirectories = new Set(["node_modules", ".next", "out", ".shots"]);
 function walk(directory: string): string[] {

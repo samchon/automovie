@@ -26,7 +26,6 @@ import {
 import { strict as assert } from "node:assert";
 
 import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
-import { seated } from "../../packages/motions/src/everyday/internal/seated";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../src/scenes/SceneTake";
@@ -35,6 +34,7 @@ import { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 import type { IScene } from "../src/scenes/structures/IScene";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
+import { point as seatedPoint } from "../../packages/motions/src/internal/seated-placement/seated/point";
 
 /** The ride's sampled shares, through its start, cruise and stop. */
 const RIDE_SHARES: readonly number[] = [0.2, 0.43, 0.67, 0.88];
@@ -184,7 +184,7 @@ function checkRide(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
     );
-    const lift: number = seated.point(actor.body, {
+    const lift: number = seatedPoint(actor.body, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       depth: support.site.depth,
