@@ -25,7 +25,9 @@ import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { planSupport } from "../../compose/locomotion/planSupport";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import {
+  prepareStuntFallLowest,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
 /*
@@ -129,7 +131,7 @@ export function edgeRescueRescuer(
   );
   // The surface it rests on is read with the arm along the body, as the
   // lying pose holds it: the reaching arm hangs below the top, over the lip.
-  const low: number = stuntFallPose.prepareLowest(context.body)({
+  const low: number = prepareStuntFallLowest(context.body)({
     ...prone0,
     joints: LIE_DOWN_POSES.prone.joints,
   });

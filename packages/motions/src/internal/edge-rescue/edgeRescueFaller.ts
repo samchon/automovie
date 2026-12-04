@@ -19,7 +19,16 @@ import type {
 import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import {
+  prepareStuntFallOffset,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallOffset";
+import {
+  prepareStuntFallRest,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallRest";
+import { placeStuntFallAt } from "../human-reaction/fall/stunt-fall-pose/placeStuntFallAt";
+import {
+  prepareStuntFallBlend,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
 /*
@@ -116,7 +125,7 @@ export function edgeRescueFaller(
   }
 
   // The landed body's hips offset from its root, the hang's own.
-  const landedHips: IAutoMovieVector3 = stuntFallPose.prepareOffset(body)(
+  const landedHips: IAutoMovieVector3 = prepareStuntFallOffset(body)(
     at({ x: 0, y: 0, z: 0 }),
   );
   // A missed fall's landing, its collapse and where the collapse rests.
@@ -126,7 +135,7 @@ export function edgeRescueFaller(
   const lying: IAutoMovieMotionHumanPosture | undefined =
     landed === undefined
       ? undefined
-      : stuntFallPose.at(
+      : placeStuntFallAt(
           supine,
           { ...landed.root, y: ground + 0.12 },
           { x: 0, y: 0, z: 0 },
@@ -162,18 +171,18 @@ export function edgeRescueFaller(
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const settle: ReturnType<typeof stuntFallPose.prepareBlend> =
-    stuntFallPose.prepareBlend(entry, at(hung));
-  const rest: ReturnType<typeof stuntFallPose.prepareRest> =
-    stuntFallPose.prepareRest(body);
-  const collapse: ReturnType<typeof stuntFallPose.prepareBlend> | undefined =
+  const settle: ReturnType<typeof prepareStuntFallBlend> =
+    prepareStuntFallBlend(entry, at(hung));
+  const rest: ReturnType<typeof prepareStuntFallRest> =
+    prepareStuntFallRest(body);
+  const collapse: ReturnType<typeof prepareStuntFallBlend> | undefined =
     landed === undefined || lying === undefined
       ? undefined
-      : stuntFallPose.prepareBlend(landed, lying);
-  const climb: ReturnType<typeof stuntFallPose.prepareBlend> | undefined =
+      : prepareStuntFallBlend(landed, lying);
+  const climb: ReturnType<typeof prepareStuntFallBlend> | undefined =
     climbed === undefined
       ? undefined
-      : stuntFallPose.prepareBlend(climbed, kneeled);
+      : prepareStuntFallBlend(climbed, kneeled);
   const rise: ((u: number) => IAutoMovieVector3) | undefined =
     climbed === undefined || waypoint === undefined
       ? undefined

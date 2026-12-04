@@ -17,24 +17,38 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import type { IHumanMaterialContactSite } from "../../posture/internal/IHumanMaterialContactSite";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
+import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  HUMAN_MATERIAL_CONTACT_NORMAL,
+} from "../../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
+import type {
+  IHumanMaterialContactSite,
+} from "../../../posture/internal/IHumanMaterialContactSite";
+import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import {
   prepareHumanMaterialContact,
-} from "../../posture/internal/prepareHumanMaterialContact";
-import { prepareHumanMaterialContactArrival } from "../../posture/internal/prepareHumanMaterialContactArrival";
-import { prepareHumanMaterialContactPosture } from "../../posture/internal/prepareHumanMaterialContactPosture";
-import { prepareHumanMaterialContactStill } from "../../posture/internal/prepareHumanMaterialContactStill";
-import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { stuntFallPose } from "./stuntFallPose";
+} from "../../../posture/internal/prepareHumanMaterialContact";
+import {
+  prepareHumanMaterialContactArrival,
+} from "../../../posture/internal/prepareHumanMaterialContactArrival";
+import {
+  prepareHumanMaterialContactPosture,
+} from "../../../posture/internal/prepareHumanMaterialContactPosture";
+import {
+  prepareHumanMaterialContactStill,
+} from "../../../posture/internal/prepareHumanMaterialContactStill";
+import {
+  prepareHumanSampledTrajectory,
+} from "../../../posture/internal/prepareHumanSampledTrajectory";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareStuntFallOffset } from "./stunt-fall-pose/prepareStuntFallOffset";
+import { placeStuntFallAt } from "./stunt-fall-pose/placeStuntFallAt";
+import { prepareStuntFallBlend } from "./stunt-fall-pose/prepareStuntFallBlend";
+import { prepareStuntFallBlendAt } from "./stunt-fall-pose/prepareStuntFallBlendAt";
 
-/*
+/**
  * Fall from a ledge: the hips leave with the take-off's velocity and follow the
  * drag-free projectile while the body turns from standing to lying on its back,
  * reaching the flat by the first contact. A named pad's top takes that contact
@@ -123,8 +137,8 @@ export function stuntFallHigh(
     joints: LIE_DOWN_POSES.supine.joints,
     limbs: {},
   };
-  const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =
-    stuntFallPose.prepareOffset(body);
+  const offsetOf: ReturnType<typeof prepareStuntFallOffset> =
+    prepareStuntFallOffset(body);
   const flatOffset: IAutoMovieVector3 = offsetOf(lying);
   const upright: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
@@ -136,14 +150,14 @@ export function stuntFallHigh(
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const flightBlend:
-    | ReturnType<typeof stuntFallPose.prepareBlendAt>
+    | ReturnType<typeof prepareStuntFallBlendAt>
     | undefined = descend
       ? undefined
-      : stuntFallPose.prepareBlendAt(upright, lying, uprightOffset, flatOffset);
+      : prepareStuntFallBlendAt(upright, lying, uprightOffset, flatOffset);
   function flying(t: number): IAutoMovieMotionHumanPosture {
     const hips: IAutoMovieVector3 = hipsAt(t);
     return flightBlend === undefined
-      ? stuntFallPose.at(upright, hips, uprightOffset)
+      ? placeStuntFallAt(upright, hips, uprightOffset)
       : flightBlend(hips, minimumJerk.share(t / nominal));
   }
   const exterior:
@@ -186,10 +200,10 @@ export function stuntFallHigh(
   const contacted: IAutoMovieMotionHumanPosture = flying(flight);
   const endpoint: IAutoMovieMotionHumanPosture = descend
     ? { ...prepareStandPosture(body)({ ...touch, y: base }, yaw), limbs: {} }
-    : stuntFallPose.at(lying, touch, flatOffset);
+    : placeStuntFallAt(lying, touch, flatOffset);
   // The settle's blend from the contact to the endpoint, by the eased ratio.
-  const settled: ReturnType<typeof stuntFallPose.prepareBlend> =
-    stuntFallPose.prepareBlend(contacted, endpoint);
+  const settled: ReturnType<typeof prepareStuntFallBlend> =
+    prepareStuntFallBlend(contacted, endpoint);
   const fit: ((t: number) => number[]) | undefined =
     pad === undefined
       ? undefined

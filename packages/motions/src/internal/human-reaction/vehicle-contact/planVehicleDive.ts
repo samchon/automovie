@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -24,16 +24,21 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { dive } from "../../../floor/internal/dive";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanColliderPlacementPlace,
+} from "../../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { VEHICLE_FRONT_CONTACT_STEP } from "./vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
+import type { IVehicleFront } from "./vehicle-front/IVehicleFront";
+import { readVehicleFront } from "./vehicle-front/readVehicleFront";
+import { readVehicleFrontContact } from "./vehicle-front/readVehicleFrontContact";
+import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontContact";
 
-import { dive } from "../../floor/internal/dive";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
-import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { vehicleFront } from "./vehicleFront";
-
-/*
+/**
  * Plan a near-miss dive clear of a moving car: the pedestrian stands while the
  * car comes on its trajectory, then dives to the side (`dive`), timed so that every
  * collider of the body has left the car's width when the car's leading face
@@ -51,11 +56,11 @@ export function planVehicleDive(
   const p: IAutoMovieMotionHumanVehicleHit.IDive = context.params;
   const body: IAutoMovieMotionHumanBody = context.body;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
-  const front: vehicleFront.IFront = vehicleFront.read(reader, p.vehicle);
+  const front: IVehicleFront = readVehicleFront(reader, p.vehicle);
   const hips: IAutoMovieVector3 = preparePoseBones(body)(context.entry.pose)[
     AutoMovieEngineBoneIndex.hips
   ]!.worldPosition;
-  const arrival: number | undefined = vehicleFront.contact(
+  const arrival: number | undefined = readVehicleFrontContact(
     reader,
     front,
     {
@@ -67,12 +72,12 @@ export function planVehicleDive(
     context.offset + (p.horizon ?? 6),
   );
   if (arrival === undefined)
-    throw vehicleFront.refusal(
+    throw refuseVehicleFrontContact(
       p.vehicle,
       `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
   const frame: IAutoMovieRigidTransform = reader.frame(arrival);
-  const at: IAutoMovieVector3 = vehicleFront.prepareLocal(frame)(hips);
+  const at: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(frame)(hips);
   // Away from the car's centre line, toward the nearer edge of its path.
   const out: number = at.x >= 0 ? 1 : -1;
   const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
@@ -107,11 +112,11 @@ export function planVehicleDive(
   );
   let clearing: number | undefined;
   for (
-    let k: number = Math.ceil(leap.end / vehicleFront.STEP);
+    let k: number = Math.ceil(leap.end / VEHICLE_FRONT_CONTACT_STEP);
     k >= 0;
     k--
   ) {
-    const t: number = Math.min(leap.end, k * vehicleFront.STEP);
+    const t: number = Math.min(leap.end, k * VEHICLE_FRONT_CONTACT_STEP);
     if (!clear(t)) break;
     clearing = t;
   }
@@ -125,7 +130,7 @@ export function planVehicleDive(
     });
   const delay: number = arrival - context.offset - clearing;
   if (delay < 0)
-    throw vehicleFront.refusal(
+    throw refuseVehicleFrontContact(
       p.vehicle,
       `${p.vehicle} arrives ${(-delay).toFixed(3)} s before a dive could clear it`,
     );
@@ -216,8 +221,8 @@ function prepareClear(
   out: number,
   half: number,
 ): (t: number) => boolean {
-  const local: ReturnType<typeof vehicleFront.prepareLocal> =
-    vehicleFront.prepareLocal(frame);
+  const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
+    AutoMovieEngineRigidTransform.prepareLocalPoint(frame);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const poseOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);

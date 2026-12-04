@@ -21,16 +21,14 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanShapeBlendTo } from "../../../posture/internal/prepareHumanShapeBlendTo";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { prepareStuntFallRest } from "./stunt-fall-pose/prepareStuntFallRest";
+import { prepareStuntFallLiveBlend } from "./stunt-fall-pose/prepareStuntFallLiveBlend";
 
-import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanShapeBlendTo,
-} from "../../posture/internal/prepareHumanShapeBlendTo";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { stuntFallPose } from "./stuntFallPose";
-
-/*
+/**
  * Fall down a staircase from the tread the performer stands on: a tumble on the
  * back and the sides, or a controlled slide on the seat. The body rests on each
  * lower tread's nosing in turn, its lowest part on it, sliding along the flight
@@ -184,8 +182,8 @@ export function stuntFallStairs(
     ...rolled,
     joints: { ...rolled.joints, ...braced },
   };
-  const rolling: ReturnType<typeof stuntFallPose.prepareBlendLive<number>> =
-    stuntFallPose.prepareBlendLive<number>(resting, side, {
+  const rolling: ReturnType<typeof prepareStuntFallLiveBlend<number>> =
+    prepareStuntFallLiveBlend<number>(resting, side, {
       fromPitch: (pitch): number => pitch,
     });
   const enteringJoints: ReturnType<typeof prepareHumanShapeBlendTo> =
@@ -194,8 +192,8 @@ export function stuntFallStairs(
       ...side.joints,
     });
   const entering: ReturnType<
-    typeof stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>
-  > = stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>(
+    typeof prepareStuntFallLiveBlend<IAutoMovieMotionHumanPosture>
+  > = prepareStuntFallLiveBlend<IAutoMovieMotionHumanPosture>(
     context.entry.posture,
     side,
     {
@@ -207,8 +205,8 @@ export function stuntFallStairs(
         enteringJoints(weight, placed.joints),
     },
   );
-  const restOn: ReturnType<typeof stuntFallPose.prepareRest> =
-    stuntFallPose.prepareRest(body);
+  const restOn: ReturnType<typeof prepareStuntFallRest> =
+    prepareStuntFallRest(body);
   const surfaceAt: (t: number) => IAutoMovieVector3 = prepareSurface(
     times,
     path,

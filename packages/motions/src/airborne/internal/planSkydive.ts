@@ -22,7 +22,30 @@ import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_P
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import {
+  prepareStuntFallOffset,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallOffset";
+import {
+  prepareStuntFallLowest,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
+import {
+  prepareStuntFallRest,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallRest";
+import {
+  prepareStuntFallFeet,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallFeet";
+import {
+  prepareStuntFallPlant,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallPlant";
+import {
+  prepareStuntFallBlend,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
+import {
+  prepareStuntFallLiveBlend,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallLiveBlend";
+import type {
+  IStuntFallFeet,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/IStuntFallFeet";
 import { skydivePath } from "./skydivePath";
 import { skydivePoses } from "./skydivePoses";
 
@@ -65,8 +88,8 @@ export function planSkydive(
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
   > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =
-    stuntFallPose.prepareOffset(body);
+  const offsetOf: ReturnType<typeof prepareStuntFallOffset> =
+    prepareStuntFallOffset(body);
   function posed(
     pose: IAutoMovieMotionHumanLieDown.IPose,
   ): IAutoMovieMotionHumanPosture {
@@ -75,7 +98,7 @@ export function planSkydive(
   const flarePose: IAutoMovieMotionHumanPosture = posed(skydivePoses.FLARE);
   const flareOffset: IAutoMovieVector3 = offsetOf(flarePose);
   // The flight ends with the flare's lowest bone, its feet, on the ground.
-  const flareLow: number = stuntFallPose.prepareLowest(body)(flarePose);
+  const flareLow: number = prepareStuntFallLowest(body)(flarePose);
   const path: skydivePath.IPath = skydivePath.prepare(
     p,
     hips0,
@@ -120,8 +143,8 @@ export function planSkydive(
   function prepareAirborneBlend(
     from: IAirbornePose,
     to: IAirbornePose,
-  ): ReturnType<typeof stuntFallPose.prepareBlendLive<skydivePath.IAt>> {
-    return stuntFallPose.prepareBlendLive<skydivePath.IAt>(from.pose, to.pose, {
+  ): ReturnType<typeof prepareStuntFallLiveBlend<skydivePath.IAt>> {
+    return prepareStuntFallLiveBlend<skydivePath.IAt>(from.pose, to.pose, {
       fromRoot: from.root,
       toRoot: to.root,
       heading: (at): number => at.heading,
@@ -191,17 +214,17 @@ export function planSkydive(
     touched.heading,
     false,
   );
-  const braceBlend: ReturnType<typeof stuntFallPose.prepareBlend> =
-    stuntFallPose.prepareBlend(flared, rest);
-  const floor: ReturnType<typeof stuntFallPose.prepareRest> =
-    stuntFallPose.prepareRest(body);
+  const braceBlend: ReturnType<typeof prepareStuntFallBlend> =
+    prepareStuntFallBlend(flared, rest);
+  const floor: ReturnType<typeof prepareStuntFallRest> =
+    prepareStuntFallRest(body);
   const landingKeys: IAutoMovieMotionHumanPosture[] = keys.map(({ pose }) =>
     skydivePoses.at(pose, touched.heading, false),
   );
-  const landingBlends: ReturnType<typeof stuntFallPose.prepareBlend>[] =
+  const landingBlends: ReturnType<typeof prepareStuntFallBlend>[] =
     landingKeys
       .slice(0, -1)
-      .map((a, i) => stuntFallPose.prepareBlend(a, landingKeys[i + 1]!));
+      .map((a, i) => prepareStuntFallBlend(a, landingKeys[i + 1]!));
   function keyEnd(i: number): number {
     return keys[i + 1]!.ratio;
   }
@@ -214,9 +237,9 @@ export function planSkydive(
   const landingDrift: number =
     AutoMovieEngineVector3.length(path.landing) * 0.25 * PLF;
   // The feet stand where the flare touched them down.
-  const planted: stuntFallPose.IFeet | undefined =
+  const planted: IStuntFallFeet | undefined =
     landing === "standUp"
-      ? stuntFallPose.prepareFeet(body)(
+      ? prepareStuntFallFeet(body)(
           floor(flared, {
             x: touched.hips.x,
             y: ground,
@@ -224,10 +247,10 @@ export function planSkydive(
           }),
         )
       : undefined;
-  const absorb: ReturnType<typeof stuntFallPose.preparePlant> | undefined =
+  const absorb: ReturnType<typeof prepareStuntFallPlant> | undefined =
     planted === undefined
       ? undefined
-      : stuntFallPose.preparePlant(body, planted, ground);
+      : prepareStuntFallPlant(body, planted, ground);
 
   // The posture at a time inside the jump.
   function inside(t: number): IAutoMovieMotionHumanPosture {

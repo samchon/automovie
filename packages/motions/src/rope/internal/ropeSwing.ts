@@ -22,7 +22,12 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import {
+  prepareStuntFallBlend,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallBlend";
+import {
+  prepareStuntFallLiveBlend,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallLiveBlend";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { ropeLine } from "./ropeLine";
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
@@ -182,8 +187,8 @@ export function ropeSwing(
     up,
     standing.joints,
   );
-  const touching: ReturnType<typeof stuntFallPose.prepareBlend> =
-    stuntFallPose.prepareBlend(arrival, landed);
+  const touching: ReturnType<typeof prepareStuntFallBlend> =
+    prepareStuntFallBlend(arrival, landed);
   const entered: IAutoMovieMotionHumanPosture = {
     ...context.entry.posture,
     limbs: {},
@@ -236,8 +241,8 @@ export function ropeSwing(
   const stepped: ReturnType<typeof AutoMovieMotionHumanPhases.prepareProgress> =
     AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: STEP_OFF });
   const stepOff: ReturnType<
-    typeof stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>
-  > = stuntFallPose.prepareBlendLive<IAutoMovieMotionHumanPosture>(
+    typeof prepareStuntFallLiveBlend<IAutoMovieMotionHumanPosture>
+  > = prepareStuntFallLiveBlend<IAutoMovieMotionHumanPosture>(
     entered,
     { ...hung, joints: hungJoints, limbs: {} },
     {

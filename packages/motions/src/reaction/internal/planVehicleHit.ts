@@ -1,5 +1,5 @@
 import {
-  AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
@@ -27,8 +27,36 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { stuntFallPose } from "./stuntFallPose";
-import { vehicleFront } from "./vehicleFront";
+import {
+  prepareStuntFallOffset,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallOffset";
+import {
+  prepareStuntFallLowest,
+} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
+import {
+  VEHICLE_FRONT_CONTACT_STEP,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
+import {
+  VEHICLE_FRONT_VELOCITY_STEP,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/VEHICLE_FRONT_VELOCITY_STEP";
+import type {
+  IVehicleFront,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/IVehicleFront";
+import {
+  readVehicleFront,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFront";
+import {
+  readVehicleFrontWorldPoint,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFrontWorldPoint";
+import {
+  prepareVehicleFrontVelocity,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/prepareVehicleFrontVelocity";
+import {
+  readVehicleFrontContact,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFrontContact";
+import {
+  refuseVehicleFrontContact,
+} from "../../internal/human-reaction/vehicle-contact/vehicle-front/refuseVehicleFrontContact";
 
 /*
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the
@@ -59,7 +87,7 @@ export function planVehicleHit(
   const body: IAutoMovieMotionHumanBody = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const reader: IAutoMovieMotionHumanPropReader = context.prop(p.vehicle);
-  const front: vehicleFront.IFront = vehicleFront.read(
+  const front: IVehicleFront = readVehicleFront(
     reader,
     p.vehicle,
     p.edge,
@@ -71,7 +99,7 @@ export function planVehicleHit(
   );
   const hips0: IAutoMovieVector3 =
     resting[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-  const contact: number | undefined = vehicleFront.contact(
+  const contact: number | undefined = readVehicleFrontContact(
     reader,
     front,
     {
@@ -83,7 +111,7 @@ export function planVehicleHit(
     context.offset + (p.horizon ?? 6),
   );
   if (contact === undefined)
-    throw vehicleFront.refusal(
+    throw refuseVehicleFrontContact(
       p.vehicle,
       `${p.vehicle}'s trajectory does not reach the pedestrian within the horizon`,
     );
@@ -92,9 +120,9 @@ export function planVehicleHit(
   const impact: number = tc - context.offset;
   const struck: IAutoMovieRigidTransform = reader.frame(tc);
   const local: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    vehicleFront.prepareLocal(struck);
+    AutoMovieEngineRigidTransform.prepareLocalPoint(struck);
   const velocity: (t: number) => IAutoMovieVector3 =
-    vehicleFront.prepareVelocity(reader);
+    prepareVehicleFrontVelocity(reader);
   const at: IAutoMovieVector3 = local(hips0);
   const v0: IAutoMovieVector3 = velocity(tc);
   const speed: number = AutoMovieEngineVector3.length(v0);
@@ -146,10 +174,10 @@ export function planVehicleHit(
       limbs: {},
     };
   }
-  const offsetOf: ReturnType<typeof stuntFallPose.prepareOffset> =
-    stuntFallPose.prepareOffset(body);
-  const lowest: ReturnType<typeof stuntFallPose.prepareLowest> =
-    stuntFallPose.prepareLowest(body);
+  const offsetOf: ReturnType<typeof prepareStuntFallOffset> =
+    prepareStuntFallOffset(body);
+  const lowest: ReturnType<typeof prepareStuntFallLowest> =
+    prepareStuntFallLowest(body);
   const stoodOffset: IAutoMovieVector3 = offsetOf(bare(joints));
 
   // How far a shape turned so lies below its hips.
@@ -176,7 +204,7 @@ export function planVehicleHit(
   };
   const wrapSeconds: number = wraps
     ? ((body.measure.stature - front.top) * (Math.PI / 2)) /
-      Math.max(speed, vehicleFront.STEP)
+      Math.max(speed, VEHICLE_FRONT_CONTACT_STEP)
     : 0;
   const faced: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.inverse(struck.rotation),
@@ -226,7 +254,7 @@ export function planVehicleHit(
     const turn: IAutoMovieQuaternion = turnAboutEdge(-theta);
     // The body slides back over the edge as it turns, so the hips come to
     // rest over the leading edge with the body's underside on the bonnet.
-    const hips: IAutoMovieVector3 = vehicleFront.world(
+    const hips: IAutoMovieVector3 = readVehicleFrontWorldPoint(
       frame,
       AutoMovieEngineVector3.add(
         AutoMovieEngineVector3.add(
@@ -250,8 +278,8 @@ export function planVehicleHit(
   // Separation: a wrap rides until the car brakes off the bonnet's hold.
   const hold: number = BONNET * g;
   function braked(t: number): boolean {
-    const before: IAutoMovieVector3 = velocity(t - vehicleFront.DT);
-    const after: IAutoMovieVector3 = velocity(t + vehicleFront.DT);
+    const before: IAutoMovieVector3 = velocity(t - VEHICLE_FRONT_VELOCITY_STEP);
+    const after: IAutoMovieVector3 = velocity(t + VEHICLE_FRONT_VELOCITY_STEP);
     const along: number = AutoMovieEngineVector3.length(before);
     if (along <= 0) return false;
     const slowing: number =
@@ -259,7 +287,7 @@ export function planVehicleHit(
         AutoMovieEngineVector3.subtract(after, before),
         before,
       ) /
-      (along * 2 * vehicleFront.DT);
+      (along * 2 * VEHICLE_FRONT_VELOCITY_STEP);
     return slowing > hold;
   }
   const ridden: number = tc + wrapSeconds;
@@ -267,13 +295,13 @@ export function planVehicleHit(
   if (trajectory === "wrap") {
     const last: number = context.offset + (p.horizon ?? 6);
     let found: number | undefined;
-    for (let t: number = ridden; t <= last; t += vehicleFront.STEP)
+    for (let t: number = ridden; t <= last; t += VEHICLE_FRONT_CONTACT_STEP)
       if (braked(t)) {
         found = t;
         break;
       }
     if (found === undefined)
-      throw vehicleFront.refusal(
+      throw refuseVehicleFrontContact(
         p.vehicle,
         `${p.vehicle} never brakes hard enough within the horizon to throw the body off its bonnet`,
       );

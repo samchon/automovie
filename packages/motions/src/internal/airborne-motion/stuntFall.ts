@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanStuntFall,
 } from "@automovie/interface";
-import { planStuntFall } from "../../reaction/internal/planStuntFall";
+import { planStuntFall } from "../human-reaction/fall/planStuntFall";
 
 /*
  * Staged stunt falls: a tumble or seat slide down a staircase and a high fall

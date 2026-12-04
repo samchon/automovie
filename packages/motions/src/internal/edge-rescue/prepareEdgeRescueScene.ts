@@ -21,7 +21,9 @@ import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
+import {
+  prepareStuntFallLowest,
+} from "../human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
 import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 import { edgeRescueTimeline } from "./edgeRescueTimeline";
 
@@ -134,7 +136,7 @@ function proneShoulder(body: IAutoMovieMotionHumanBody): number {
     (bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition.y +
       bones[AutoMovieEngineBoneIndex.rightUpperArm]!.worldPosition.y) /
       2 -
-    stuntFallPose.prepareLowest(body)(prone)
+    prepareStuntFallLowest(body)(prone)
   );
 }
 
