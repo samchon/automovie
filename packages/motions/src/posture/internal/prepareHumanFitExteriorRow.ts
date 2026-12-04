@@ -6,7 +6,7 @@ import type {
   IAutoMoviePhysicalShapePairContact,
 } from "@automovie/interface";
 
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import type { IHumanBodyFitRowsStep } from "../../internal/body-fit/IHumanBodyFitRowsStep";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";
 import { prepareHumanJacobianVelocity } from "./prepareHumanJacobianVelocity";

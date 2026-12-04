@@ -24,7 +24,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_RIGHT_SHOULDER } from "../../../posture/internal/HUMAN_BONES_RIGHT_SHOULDER";
+import { HUMAN_BONES_RIGHT_SHOULDER } from "../../body-kinematics/HUMAN_BONES_RIGHT_SHOULDER";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";

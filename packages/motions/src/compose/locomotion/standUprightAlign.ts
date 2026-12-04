@@ -13,7 +13,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_HEAD } from "../../posture/internal/HUMAN_BONES_HEAD";
+import { HUMAN_BONES_HEAD } from "../../internal/body-kinematics/HUMAN_BONES_HEAD";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { STAND_UPRIGHT_BASE } from "./STAND_UPRIGHT_BASE";

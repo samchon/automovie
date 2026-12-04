@@ -20,8 +20,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
-import { HUMAN_BONES_THIGHS } from "../../posture/internal/HUMAN_BONES_THIGHS";
+import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
+import { HUMAN_BONES_THIGHS } from "../../internal/body-kinematics/HUMAN_BONES_THIGHS";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import {
   prepareAssembleHumanPosture,

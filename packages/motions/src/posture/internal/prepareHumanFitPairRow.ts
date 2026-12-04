@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
-import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
+import type { IHumanBodyFitRowsRead } from "../../internal/body-fit/IHumanBodyFitRowsRead";
+import type { IHumanBodyFitRowsReading } from "../../internal/body-fit/IHumanBodyFitRowsReading";
+import type { IHumanBodyFitRowsStep } from "../../internal/body-fit/IHumanBodyFitRowsStep";
 import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";

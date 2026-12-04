@@ -1,4 +1,4 @@
-import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
 
 /*
  * The midpoint of the accepted nonpenetrating contact interval, metres.

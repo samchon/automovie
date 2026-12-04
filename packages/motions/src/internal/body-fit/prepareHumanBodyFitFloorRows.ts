@@ -5,12 +5,10 @@ import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 
-/*
- * The floor's rows under the support candidates given one: none under the
- * floor.
- * Parameter fixed: The variables' units and their ordered domain.
- * Returns: The reader of one row per candidate from a step and the candidates, as
- * indices into its reading's heights.
+/**
+ * Build clearance rows for the supplied support candidates.
+ *
+ * Each candidate keeps its own height and derivative in the fit.
  */
 export function prepareHumanBodyFitFloorRows(
   fixed: Pick<IHumanBodyFitRowsStep, "units" | "index">,

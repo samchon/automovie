@@ -8,20 +8,18 @@ import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
+import type { IHumanFitBalanceReading } from "../../posture/internal/IHumanFitBalanceReading";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
-import { prepareHumanFitBalanceAt } from "./prepareHumanFitBalanceAt";
-import { prepareHumanFitBalanceSlopes } from "./prepareHumanFitBalanceSlopes";
-import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
-import { prepareHumanFitGoalsRows } from "./prepareHumanFitGoalsRows";
-import { prepareHumanFitTargetsRows } from "./prepareHumanFitTargetsRows";
+import { prepareHumanFitBalanceAt } from "../../posture/internal/prepareHumanFitBalanceAt";
+import { prepareHumanFitBalanceSlopes } from "../../posture/internal/prepareHumanFitBalanceSlopes";
+import { prepareHumanFitBalanceVelocities } from "../../posture/internal/prepareHumanFitBalanceVelocities";
+import { prepareHumanFitGoalsRows } from "../../posture/internal/prepareHumanFitGoalsRows";
+import { prepareHumanFitTargetsRows } from "../../posture/internal/prepareHumanFitTargetsRows";
 
-/*
- * A step's rows, but the floor's under the colliders.
- * Parameter fixed: What every step of the fit shares.
- * Parameter moves: Which bones each variable moves.
- * Returns: The reader of the rows of the contacts, the targets and the balance
- * at a step.
+/**
+ * Build the contact, target and balance rows for a fit step.
+ *
+ * Floor clearance rows are prepared by their own candidate reader.
  */
 export function prepareHumanBodyFitRows(
   fixed: Omit<IHumanBodyFitRowsStep, Live>,

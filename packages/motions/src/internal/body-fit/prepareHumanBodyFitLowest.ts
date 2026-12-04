@@ -1,11 +1,9 @@
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 
-/*
- * Each bearing part's lowest support candidate at a reading: the point the
- * part rests on, every other candidate of it kept out of the floor.
- * Parameter members: Each bearing part's shapes (`IReading.members`).
- * Returns: The reader, from a reading, of indices into its heights, one per
- * bearing part that has a candidate.
+/**
+ * Choose the lowest support point for each bearing part.
+ *
+ * Each point is indexed in the current reading, alongside the other clearance candidates.
  */
 export function prepareHumanBodyFitLowest(
   members: IHumanBodyFitRowsReading["members"],

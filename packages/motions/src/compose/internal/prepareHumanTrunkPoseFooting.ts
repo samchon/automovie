@@ -8,7 +8,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 

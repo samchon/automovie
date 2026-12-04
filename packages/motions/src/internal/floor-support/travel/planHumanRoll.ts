@@ -13,7 +13,7 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_FEET } from "../../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_FEET } from "../../body-kinematics/HUMAN_BONES_FEET";
 import {
   prepareHumanFramePoint,
 } from "../../../posture/internal/prepareHumanFramePoint";

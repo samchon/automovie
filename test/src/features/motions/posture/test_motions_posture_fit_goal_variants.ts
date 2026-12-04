@@ -9,7 +9,7 @@ import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
 import { HUMAN_BODY_FIT_PRICE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_PRICE";
-import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/posture/internal/IHumanBodyFitMeritProps";
+import type { IHumanBodyFitMeritProps } from "../../../../../packages/motions/src/internal/body-fit/IHumanBodyFitMeritProps";
 import type { IHumanFitBalanceReading } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "../../../../../packages/motions/src/posture/internal/IHumanFitBalanceRider";
 import { humanFitGoalsBounds } from "../../../../../packages/motions/src/posture/internal/humanFitGoalsBounds";

@@ -1,4 +1,4 @@
-import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanBodyFitRowsReading } from "../../internal/body-fit/IHumanBodyFitRowsReading";
 
 /*
  * What the target rows read of a body reading: each target's effector point

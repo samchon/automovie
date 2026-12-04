@@ -31,7 +31,7 @@ import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanBaseAfter } from "../../law/internal/prepareHumanBaseAfter";
-import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
+import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
 import { humanRig } from "../../posture/internal/humanRig";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanEvaluator } from "../AutoMovieMotionHumanEvaluator";

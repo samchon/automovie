@@ -2,13 +2,12 @@ import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
 import { prepareHumanBodyFitRowsScaled } from "./prepareHumanBodyFitRowsScaled";
-import { prepareHumanJacobianVelocityY } from "./prepareHumanJacobianVelocityY";
+import { prepareHumanJacobianVelocityY } from "../../posture/internal/prepareHumanJacobianVelocityY";
 
-/*
- * A support candidate's height's slope: its point's, riding its collider's
- * bone.
- * Parameter fixed: The variables' units.
- * Returns: The reader of the slope from a step and the candidate.
+/**
+ * Read a support candidate's vertical derivative.
+ *
+ * The candidate rides its collider's bone.
  */
 export function prepareHumanBodyFitRowsLow(
   fixed: Pick<IHumanBodyFitRowsStep, "units">,

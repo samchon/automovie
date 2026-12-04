@@ -1,4 +1,4 @@
-import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
+import type { IHumanBodyFitRowsRead } from "../../internal/body-fit/IHumanBodyFitRowsRead";
 import type { IHumanFitTargetsReading } from "./IHumanFitTargetsReading";
 
 /*
