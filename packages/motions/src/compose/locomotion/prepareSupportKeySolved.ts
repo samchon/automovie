@@ -8,13 +8,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BODY_FIT_PRICE } from "../../posture/internal/HUMAN_BODY_FIT_PRICE";
+import { HUMAN_BODY_FIT_PRICE } from "../../internal/body-fit/HUMAN_BODY_FIT_PRICE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HumanFitPairs } from "../../posture/internal/HumanFitPairs";
-import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import type { IHumanBodyFitMeritEvaluation } from "../../internal/body-fit/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../../internal/body-fit/IHumanBodyFitMeritMerit";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
-import { prepareHumanBodyFitMerit } from "../../posture/internal/prepareHumanBodyFitMerit";
+import { prepareHumanBodyFitMerit } from "../../internal/body-fit/prepareHumanBodyFitMerit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 import { type ISupportContactForm } from "../../internal/support-contacts/ISupportContactForm";
 import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";

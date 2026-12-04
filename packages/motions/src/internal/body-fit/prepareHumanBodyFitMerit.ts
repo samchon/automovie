@@ -7,29 +7,29 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BODY_FIT_BAND } from "../../internal/body-fit/HUMAN_BODY_FIT_BAND";
-import { HUMAN_BODY_FIT_MM } from "../../internal/body-fit/HUMAN_BODY_FIT_MM";
-import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
+import { HUMAN_BODY_FIT_BAND } from "./HUMAN_BODY_FIT_BAND";
+import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
+import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "./HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
-import type { IHumanBodyFitMeritMisses } from "../../internal/body-fit/IHumanBodyFitMeritMisses";
-import type { IHumanBodyFitMeritProps } from "../../internal/body-fit/IHumanBodyFitMeritProps";
-import type { IHumanBodyFitRowsReading } from "../../internal/body-fit/IHumanBodyFitRowsReading";
-import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
-import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
-import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
-import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
-import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
-import { humanFitVariablesWeight } from "./humanFitVariablesWeight";
-import { prepareHumanBodyFitLowest } from "../../internal/body-fit/prepareHumanBodyFitLowest";
-import { prepareHumanFitBalance } from "./prepareHumanFitBalance";
-import { prepareHumanFitGoalsRead } from "./prepareHumanFitGoalsRead";
-import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
-import { prepareHumanFitTargetsMisses } from "./prepareHumanFitTargetsMisses";
-import { prepareHumanFitVariablesWritten } from "./prepareHumanFitVariablesWritten";
-import { prepareHumanFloorReading } from "./prepareHumanFloorReading";
+import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitMeritProps } from "./IHumanBodyFitMeritProps";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanFitPairsGap } from "../../posture/internal/IHumanFitPairsGap";
+import type { IHumanFitPairsPair } from "../../posture/internal/IHumanFitPairsPair";
+import type { IHumanFloorReadingReading } from "../../posture/internal/IHumanFloorReadingReading";
+import { humanFitGoalsBounds } from "../../posture/internal/humanFitGoalsBounds";
+import { humanFitGoalsDirections } from "../../posture/internal/humanFitGoalsDirections";
+import { humanFitVariablesWeight } from "../../posture/internal/humanFitVariablesWeight";
+import { prepareHumanBodyFitLowest } from "./prepareHumanBodyFitLowest";
+import { prepareHumanFitBalance } from "../../posture/internal/prepareHumanFitBalance";
+import { prepareHumanFitGoalsRead } from "../../posture/internal/prepareHumanFitGoalsRead";
+import { prepareHumanFitPairGap } from "../../posture/internal/prepareHumanFitPairGap";
+import { prepareHumanFitTargetsMisses } from "../../posture/internal/prepareHumanFitTargetsMisses";
+import { prepareHumanFitVariablesWritten } from "../../posture/internal/prepareHumanFitVariablesWritten";
+import { prepareHumanFloorReading } from "../../posture/internal/prepareHumanFloorReading";
 
 /*
  * The merit of a fit.

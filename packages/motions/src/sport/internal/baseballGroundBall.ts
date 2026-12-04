@@ -25,7 +25,7 @@ import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHuma
 import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
 import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
 import { exerciseDrop } from "../../internal/workout-planning/exerciseDrop";
-import { HUMAN_BONES_SHOULDERS } from "../../posture/internal/HUMAN_BONES_SHOULDERS";
+import { HUMAN_BONES_SHOULDERS } from "../../internal/body-kinematics/HUMAN_BONES_SHOULDERS";
 
 /*
  * A fielder's ground ball: the crouch to the ball and both hands placed, the

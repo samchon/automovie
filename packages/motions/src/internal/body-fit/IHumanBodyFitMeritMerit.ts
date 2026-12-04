@@ -1,5 +1,5 @@
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMisses } from "../../internal/body-fit/IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
 
 /*
  * The merit of a fit.

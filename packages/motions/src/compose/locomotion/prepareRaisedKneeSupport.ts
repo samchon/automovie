@@ -9,8 +9,8 @@ import type {
 
 import { HUMAN_BODY_FIT_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
-import type { IHumanBodyFitMeritEvaluation } from "../../posture/internal/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../../posture/internal/IHumanBodyFitMeritMerit";
+import type { IHumanBodyFitMeritEvaluation } from "../../internal/body-fit/IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "../../internal/body-fit/IHumanBodyFitMeritMerit";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { prepareHumanFitVariablesVector } from "../../posture/internal/prepareHumanFitVariablesVector";
 

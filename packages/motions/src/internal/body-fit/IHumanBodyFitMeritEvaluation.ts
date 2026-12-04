@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanSequentialConvex } from "@automovie/interface";
 
-import type { IHumanBodyFitMeritMisses } from "../../internal/body-fit/IHumanBodyFitMeritMisses";
-import type { IHumanBodyFitRowsReading } from "../../internal/body-fit/IHumanBodyFitRowsReading";
-import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
+import type { IHumanBodyFitMeritMisses } from "./IHumanBodyFitMeritMisses";
+import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
+import type { IHumanFitPairsGap } from "../../posture/internal/IHumanFitPairsGap";
 
 /*
  * An iterate's reading for the loop.

@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { seated } from "../../../everyday/internal/seated";
-import { HUMAN_BONES_SHOULDERS } from "../../../posture/internal/HUMAN_BONES_SHOULDERS";
+import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
 import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
