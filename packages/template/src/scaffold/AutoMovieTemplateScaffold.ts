@@ -1,13 +1,9 @@
-import * as path from "node:path";
-
 import { assertScaffoldProjectName } from "../internal/scaffold/assertScaffoldProjectName";
 import { createScaffold } from "../internal/scaffold/createScaffold";
+import { isScaffoldInstruction } from "../internal/scaffold/isScaffoldInstruction";
 import { renderScaffoldWorkspace } from "../internal/scaffold/renderScaffoldWorkspace";
 import type { IAutoMovieTemplateScaffoldProps } from "./IAutoMovieTemplateScaffoldProps";
 import type { IAutoMovieTemplateWorkspaceRequest } from "./IAutoMovieTemplateWorkspaceRequest";
-
-/* The source and published scaffold entry points sit two levels below the package. */
-const PACKAGE_ROOT: string = path.resolve(__dirname, "../..");
 
 /** Prepare the files and workspace settings used by the AutoMovie creator. */
 export namespace AutoMovieTemplateScaffold {
@@ -27,7 +23,7 @@ export namespace AutoMovieTemplateScaffold {
   export function create(
     props: IAutoMovieTemplateScaffoldProps,
   ): Record<string, string> {
-    return createScaffold(props, PACKAGE_ROOT);
+    return createScaffold(props);
   }
 
   /**
@@ -45,7 +41,7 @@ export namespace AutoMovieTemplateScaffold {
    * @returns True for AutoMovie's shipped instructions.
    */
   export function isInstruction(relative: string): boolean {
-    return relative === "AGENTS.md" || relative.startsWith(".agents/");
+    return isScaffoldInstruction(relative);
   }
 
   /**
@@ -71,7 +67,7 @@ export namespace AutoMovieTemplateScaffold {
   export function renderWorkspace(
     input: IAutoMovieTemplateWorkspaceRequest.Input,
   ): string {
-    return renderScaffoldWorkspace(input, PACKAGE_ROOT);
+    return renderScaffoldWorkspace(input);
   }
 
   /**

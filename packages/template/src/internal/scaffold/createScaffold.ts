@@ -6,12 +6,13 @@ import { assertScaffoldProjectName } from "./assertScaffoldProjectName";
 import { listFiles } from "./listFiles";
 import { removeMarkdownReferences } from "./removeMarkdownReferences";
 import { renderScaffoldWorkspace } from "./renderScaffoldWorkspace";
+import { SCAFFOLD_PACKAGE_ROOT } from "./SCAFFOLD_PACKAGE_ROOT";
 import { sharedSkillPath } from "./sharedSkillPath";
 
 /** Assemble the shipped scaffold texts for the requested installation. */
 export function createScaffold(
   props: IAutoMovieTemplateScaffoldProps,
-  packageRoot: string,
+  packageRoot: string = SCAFFOLD_PACKAGE_ROOT,
 ): Record<string, string> {
   const name: string = assertScaffoldProjectName(props.name);
   const skills: string =
