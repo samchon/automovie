@@ -1,11 +1,6 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFasten,
-  IAutoMovieMotionHumanHandVoiced,
-  IAutoMovieMotionHumanHandVoicedNote,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPickUp,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPlaying,
@@ -14,20 +9,15 @@ import type {
   IAutoMovieMotionHumanPutDown,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
+import { prepareFastenAction } from "../internal/fastening/prepareFastenAction";
+import { prepareHarpAction } from "../internal/instrument-performance/prepareHarpAction";
+import { prepareInstrumentPlayAction } from "../internal/instrument-performance/prepareInstrumentPlayAction";
 import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
 import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
 import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -170,52 +160,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function fasten(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFasten>,
   ): IAutoMovieMotionHumanPrepared {
-    const { fastener, direction, steady, duration } = context.params;
-    const side: AutoMovieHumanSide = context.params.hand ?? "right";
-    const pinched: IAutoMovieMotionFrameTargetSite =
-      fastener.type === "zip" ? fastener.pull[0] : fastener.button;
-    const reach: number = AutoMovieMotionHumanFrame.prepareDistance(context, {
-      from: { type: "link", link: `${side}Hand` },
-      to: pinched,
-    })(0);
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "stroke" | "relax" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: { type: "aimed", reach, target: 0 },
-          event: false,
-        },
-        { name: "stroke", length: duration },
-        { name: "relax", length: { type: "transport", reach } },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      family: "fasten",
-      // Once the button is through, the hands may leave for anything.
-      interrupts: {
-        any: [
-          { window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 },
-        ],
-      },
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanHand.fasten(context, {
-          phases,
-          side,
-          fastener,
-          ...(direction !== undefined ? { direction } : {}),
-          ...(steady !== undefined ? { steady } : {}),
-          start: "start",
-          time: "stroke",
-          holdEnd: "relax",
-          end: "end",
-        }),
-      ],
-      decisive: "fastened",
-    });
+    return prepareFastenAction(context);
   }
 
   /**
@@ -242,95 +187,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function play(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPlay>,
   ): IAutoMovieMotionHumanPrepared {
-    const { instrument, notes, sides, duration, pedal } = context.params;
-    const voiced: IAutoMovieMotionHumanHandVoiced =
-      AutoMovieMotionHumanRefusal.unwrap(
-        AutoMovieMotionHumanHand.measureVoice(context, {
-          instrument,
-          notes,
-          ...(sides !== undefined ? { sides } : {}),
-        }),
-      );
-    const first: IAutoMovieMotionHumanHandVoicedNote = voiced.notes[0]!;
-    const sounding: AutoMovieHumanSide | undefined =
-      instrument.type === "fretted" && instrument.sound !== "none"
-        ? first.side === "left"
-          ? "right"
-          : "left"
-        : undefined;
-    const firstHand: AutoMovieHumanSide =
-      first.digit === undefined ? (sounding ?? first.side) : first.side;
-    const playing: Set<AutoMovieHumanSide> = new Set(
-      voiced.notes
-        .filter(
-          ({ digit }: IAutoMovieMotionHumanHandVoicedNote): boolean =>
-            digit !== undefined,
-        )
-        .map(
-          ({ side }: IAutoMovieMotionHumanHandVoicedNote): AutoMovieHumanSide =>
-            side,
-        ),
-    );
-    if (sounding !== undefined) playing.add(sounding);
-    for (const side of playing)
-      AutoMovieMotionHumanEntry.free(context, { side, axis: "sides" });
-
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "play" | "recover" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: {
-            type: "aimed",
-            reach: AutoMovieMotionHumanFrame.prepareDistance(context, {
-              from: { type: "link", link: `${firstHand}Hand` },
-              to: { type: "site", entity: instrument.prop, site: first.site },
-            })(0),
-            target: 0,
-          },
-          event: false,
-        },
-        {
-          name: "play",
-          length: voiced.end,
-          fixed: true,
-        },
-        {
-          name: "recover",
-          length:
-            duration === undefined
-              ? AutoMovieMotionHumanPhases.pause("brief")
-              : { type: "at", time: duration },
-          event: false,
-          fixed: true,
-        },
-      ],
-    });
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "duration",
-      phases.end,
-      phases.time("recover"),
-      "s",
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanHand.voice(context, {
-          phases,
-          instrument,
-          notes,
-          ...(sides !== undefined ? { sides } : {}),
-          start: "start",
-          time: "play",
-        }),
-        ...(pedal === undefined
-          ? []
-          : [AutoMovieMotionHumanFoot.pedal(context, { ...pedal, phases })]),
-      ],
-      decisive: "note1",
-    });
+    return prepareInstrumentPlayAction(context);
   }
 
   /**
@@ -350,11 +207,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function harp(
     context: IAutoMovieMotionHumanActionContext<IHarp>,
   ): IAutoMovieMotionHumanPrepared {
-    const { prop, ...passage } = context.params;
-    return play({
-      ...context,
-      params: { ...passage, instrument: { type: "strings", prop } },
-    });
+    return prepareHarpAction(context);
   }
 
   /** An open-string passage on a staged harp. */
