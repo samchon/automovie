@@ -1,8 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import {
-  messageOfInspectorError,
-} from "../../../../../packages/viewer/src/internal/inspection/messageOfInspectorError";
+import { test_viewer_inspector_message_of_error as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_message_of_error.test";
 
 /**
  * `messageOfInspectorError` words a thrown value.
@@ -17,11 +13,5 @@ import {
  * @evidence contracts/development/testing.md#independent-expectations An Error constructed with boom has message boom. The text late and the number seven have fixed display strings.
  */
 export function test_viewer_inspector_message_of_error(): void {
-  TestValidator.equals(
-    "error",
-    messageOfInspectorError(new Error("boom")),
-    "boom",
-  );
-  TestValidator.equals("text", messageOfInspectorError("late"), "late");
-  TestValidator.equals("number", messageOfInspectorError(7), "7");
+  verify();
 }

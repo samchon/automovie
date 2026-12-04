@@ -1,11 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import {
-  AutoMovieViewerInspector,
-  type IAutoMovieViewerInspectorState,
-} from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
-
-import { locateInspectorFinding } from "../../../../../packages/viewer/src/internal/inspection/locateInspectorFinding";
+import { test_viewer_inspector_locate_inspector_finding as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_locate_inspector_finding.test";
 
 /**
  * A finding moves the inspector to its witness second with the drawn owners of
@@ -27,86 +20,5 @@ import { locateInspectorFinding } from "../../../../../packages/viewer/src/inter
  * @evidence contracts/development/testing.md#independent-expectations The supplied exact drawable roots establish which descendant or slot paths can be labeled. Repeated references to the same owner yield one label.
  */
 export function test_viewer_inspector_locate_inspector_finding(): void {
-  const drawn: string[] = [
-    "stage",
-    "hero",
-    "rope",
-    "guards",
-    "crowd",
-    "rig",
-    "rig/hand.L",
-  ];
-  function observation(
-    paths: string[],
-  ): IAutoMovieInspectionDiagnostics.IObservation {
-    return {
-      time: { filmTime: 2.25, outputFrame: 54 },
-      finding: {
-        check: "collision",
-        key: "k",
-        code: "penetration",
-        paths,
-        category: "error",
-        confidence: "confirmed",
-        message: "Overlap.",
-        witness: {},
-      },
-    };
-  }
-
-  // 1. Owners of part paths.
-  TestValidator.equals(
-    "each path is labelled by its drawn owner, once",
-    locateInspectorFinding({
-      observation: observation([
-        "hero",
-        "rope/segment/4",
-        "guards/slot/2",
-        "crowd#17",
-        "hero",
-        "rig/hand.L.children[0].matrixWorld",
-      ]),
-      paths: drawn,
-    }),
-    {
-      type: "locate",
-      seconds: 2.25,
-      label: ["hero", "rope", "guards", "crowd", "rig/hand.L"],
-    },
-  );
-
-  // 2. Unowned paths.
-  TestValidator.equals(
-    "an unowned path is left out",
-    locateInspectorFinding({
-      observation: observation(['["scene-mesh",2.25,3]', "hero"]),
-      paths: drawn,
-    }).label,
-    ["hero"],
-  );
-  TestValidator.equals(
-    "no drawn path clears the labels",
-    locateInspectorFinding({
-      observation: observation(["ghost/arm"]),
-      paths: drawn,
-    }).label,
-    [],
-  );
-
-  // 3. Through the reducer.
-  const playing: IAutoMovieViewerInspectorState =
-    AutoMovieViewerInspector.createState("?from=0&to=4&rate=24&label=stage");
-  const located: IAutoMovieViewerInspectorState =
-    AutoMovieViewerInspector.reduceState(
-      playing,
-      locateInspectorFinding({
-        observation: observation(["rope/segment/1"]),
-        paths: drawn,
-      }),
-    );
-  TestValidator.equals(
-    "the located request names one second and the located label",
-    [located.error, located.request.sampling, located.request.inspection.label],
-    [null, { kind: "at", seconds: [2.25] }, ["rope"]],
-  );
+  verify();
 }

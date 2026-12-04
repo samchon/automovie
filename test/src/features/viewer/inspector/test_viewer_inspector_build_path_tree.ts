@@ -1,8 +1,4 @@
-import {
-  AutoMovieViewerInspector,
-  type IAutoMovieViewerInspectorPathNode,
-} from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_build_path_tree as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_build_path_tree.test";
 
 /**
  * `AutoMovieViewerInspector.buildPathTree` nests slash-separated paths into a
@@ -23,33 +19,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The slash-delimited hero, torso and arm spell their own ancestry. The fixed expected tree contains a distinct prop root and preserves the empty input.
  */
 export function test_viewer_inspector_build_path_tree(): void {
-  function node(
-    name: string,
-    path: string,
-    pattern: string | null,
-    drawn: boolean,
-    children: IAutoMovieViewerInspectorPathNode[] = [],
-  ): IAutoMovieViewerInspectorPathNode {
-    return { name, path, pattern, drawn, children };
-  }
-  TestValidator.equals(
-    "the tree",
-    AutoMovieViewerInspector.buildPathTree([
-      "hero/torso",
-      "hero/torso/arm",
-      "prop",
-      "hero/torso",
-      "",
-    ]),
-    [
-      node("hero", "hero", "hero/**", false, [
-        node("torso", "hero/torso", "hero/torso", true, [
-          node("arm", "hero/torso/arm", "hero/torso/arm", true),
-        ]),
-      ]),
-      node("prop", "prop", "prop/**", true),
-      node("", "", null, true),
-    ],
-  );
-  TestValidator.equals("empty", AutoMovieViewerInspector.buildPathTree([]), []);
+  verify();
 }

@@ -1,6 +1,4 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_format_address as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_format_address.test";
 
 /**
  * `AutoMovieViewerInspector.formatAddress` writes a request as query text that reads
@@ -18,26 +16,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The explicit request determines the escaped query pieces and decoded values. The empty request has zero query items.
  */
 export function test_viewer_inspector_format_address(): void {
-  TestValidator.equals(
-    "the empty request",
-    AutoMovieViewerInspector.formatAddress(
-      AutoMovieViewerInspector.readAddress(""),
-    ),
-    "",
-  );
-  const request: IAutoMovieCapturePlanRequest = AutoMovieViewerInspector.readAddress(
-    `subject=${encodeURIComponent("a&b c")}&parts=hero/**,prop&color=hero/arm=ff8800`,
-  );
-  const address: string = AutoMovieViewerInspector.formatAddress(request);
-  TestValidator.predicate(
-    "escaped and readable",
-    address.includes("subject=a%26b%20c") &&
-      address.includes("parts=hero/**,prop") &&
-      address.includes("color=hero/arm=ff8800"),
-  );
-  TestValidator.equals(
-    "reads back",
-    AutoMovieViewerInspector.readAddress(address),
-    request,
-  );
+  verify();
 }

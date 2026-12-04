@@ -1,6 +1,4 @@
-import { TestValidator } from "@nestia/e2e";
-
-import { assertInspectorRaster } from "../../../../../packages/viewer/src/internal/inspection/assertInspectorRaster";
+import { test_viewer_inspector_assert_raster as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_assert_raster.test";
 
 /**
  * `assertInspectorRaster` refuses a subject whose clock or picture is not
@@ -17,39 +15,5 @@ import { assertInspectorRaster } from "../../../../../packages/viewer/src/intern
  * @evidence contracts/development/testing.md#independent-expectations The literal two-second, 24 Hz, 64 by 32 subject admits positive values. Zero independently violates each clock or size boundary.
  */
 export function test_viewer_inspector_assert_raster(): void {
-  function scene(
-    patch: Partial<{
-      durationSeconds: number;
-      fps: number;
-      width: number;
-      height: number;
-    }>,
-  ): { durationSeconds: number; fps: number; width: number; height: number } {
-    return {
-      durationSeconds: 2,
-      fps: 24,
-      width: 64,
-      height: 32,
-      ...patch,
-    };
-  }
-  assertInspectorRaster("hero", scene({}));
-  for (const [field, patch] of [
-    ["duration", { durationSeconds: 0 }],
-    ["fps", { fps: 0 }],
-    ["width", { width: 0 }],
-    ["height", { height: 0 }],
-  ] as const) {
-    let message: string = "";
-    try {
-      assertInspectorRaster("hero", scene(patch));
-    } catch (error) {
-      message = error instanceof Error ? error.message : "";
-    }
-    TestValidator.equals(
-      field,
-      message.includes('"hero"') && message.includes(field),
-      true,
-    );
-  }
+  verify();
 }

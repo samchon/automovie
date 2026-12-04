@@ -1,7 +1,4 @@
-import { AutoMovieRenderInspectionRequest } from "@automovie/render";
-import { TestValidator } from "@nestia/e2e";
-
-import { writeInspectorInspection } from "../../../../../packages/viewer/src/internal/inspection/writeInspectorInspection";
+import { test_viewer_inspector_write_inspection as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_write_inspection.test";
 
 /**
  * `writeInspectorInspection` writes an inspection as the text by which the
@@ -18,27 +15,5 @@ import { writeInspectorInspection } from "../../../../../packages/viewer/src/int
  * @evidence contracts/development/testing.md#independent-expectations An empty key list produces an empty JSON array. A single shade-depth pair produces one literal two-item entry, and separately constructed equal inspections have the same entry.
  */
 export function test_viewer_inspector_write_inspection(): void {
-  function request(entries: [string, string][]): {
-    inspection: ReturnType<
-      typeof AutoMovieRenderInspectionRequest.parseRequest
-    >;
-  } {
-    const values: Map<string, string> = new Map<string, string>(entries);
-    return {
-      inspection: AutoMovieRenderInspectionRequest.parseRequest(
-        (key: string): string | undefined => values.get(key),
-      ),
-    };
-  }
-  TestValidator.equals("absent", writeInspectorInspection(request([])), "[]");
-  TestValidator.equals(
-    "shade",
-    writeInspectorInspection(request([["shade", "depth"]])),
-    '[["shade","depth"]]',
-  );
-  TestValidator.equals(
-    "equal",
-    writeInspectorInspection(request([["shade", "depth"]])),
-    writeInspectorInspection(request([["shade", "depth"]])),
-  );
+  verify();
 }

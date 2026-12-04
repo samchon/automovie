@@ -1,8 +1,4 @@
-import {
-  AutoMovieViewerInspector,
-  type IAutoMovieViewerInspectorState,
-} from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_create_state as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_create_state.test";
 
 /**
  * `AutoMovieViewerInspector.createState` reads an address into the opening state; text
@@ -18,21 +14,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The address requests second one and path a. The ordinary address reader provides the comparison request, while a separately invalid colour key independently requires a refusal and the empty request.
  */
 export function test_viewer_inspector_create_state(): void {
-  TestValidator.equals(
-    "a readable address",
-    AutoMovieViewerInspector.createState("at=1&parts=a"),
-    {
-      request: AutoMovieViewerInspector.readAddress("at=1&parts=a"),
-      error: null,
-    },
-  );
-  const refused: IAutoMovieViewerInspectorState =
-    AutoMovieViewerInspector.createState("colour=1");
-  TestValidator.predicate(
-    "an unreadable address",
-    JSON.stringify(refused.request) ===
-      JSON.stringify(AutoMovieViewerInspector.readAddress("")) &&
-      refused.error !== null &&
-      refused.error.includes("colour"),
-  );
+  verify();
 }

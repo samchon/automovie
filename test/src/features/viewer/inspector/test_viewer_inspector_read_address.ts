@@ -1,5 +1,4 @@
-import { AutoMovieViewerInspector } from "@automovie/viewer";
-import { TestValidator } from "@nestia/e2e";
+import { test_viewer_inspector_read_address as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_read_address.test";
 
 /**
  * `AutoMovieViewerInspector.readAddress` reads an address's query text, with or
@@ -15,21 +14,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations A leading question mark is URL punctuation. An unknown colour key and a view without a value are independent invalid requests.
  */
 export function test_viewer_inspector_read_address(): void {
-  TestValidator.equals(
-    "a leading ?",
-    AutoMovieViewerInspector.readAddress("?at=1"),
-    AutoMovieViewerInspector.readAddress("at=1"),
-  );
-  for (const [text, key] of [
-    ["colour=1", "colour"],
-    ["views=", "views"],
-  ] as const)
-    TestValidator.error(`${text} is refused`, (): unknown => {
-      try {
-        return AutoMovieViewerInspector.readAddress(text);
-      } catch (error) {
-        if (error instanceof Error && error.message.includes(key)) throw error;
-        return undefined;
-      }
-    });
+  verify();
 }

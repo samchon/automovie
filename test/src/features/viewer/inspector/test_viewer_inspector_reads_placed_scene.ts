@@ -1,9 +1,4 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import {
-  readsInspectorPlacedScene,
-} from "../../../../../packages/viewer/src/internal/inspection/readsInspectorPlacedScene";
+import { test_viewer_inspector_reads_placed_scene as verify } from "../../../../../packages/viewer/src/inspector/test_viewer_inspector_reads_placed_scene.test";
 
 /**
  * `readsInspectorPlacedScene` is true for a subject that observes its
@@ -20,22 +15,5 @@ import {
  * @evidence contracts/development/testing.md#independent-expectations The callback properties are directly present in the supplied objects. Either callback requires the placed scene, while the empty object has neither requirement.
  */
 export function test_viewer_inspector_reads_placed_scene(): void {
-  TestValidator.equals("neither", readsInspectorPlacedScene({}), false);
-  TestValidator.equals(
-    "before draw",
-    readsInspectorPlacedScene({ beforeDraw: (): void => {} }),
-    true,
-  );
-  TestValidator.equals(
-    "inspect placed",
-    readsInspectorPlacedScene({
-      inspectPlaced: (): IAutoMovieInspectionDiagnostics => ({
-        scope: "s",
-        time: { filmTime: 0 },
-        findings: [],
-        coverage: [],
-      }),
-    }),
-    true,
-  );
+  verify();
 }
