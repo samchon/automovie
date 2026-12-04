@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { AutoMovieCliPage } from "../page/AutoMovieCliPage";
-import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
+import { splitPageHostOptions } from "../internal/page/splitPageHostOptions";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import { AutoMovieCliProductionPage } from "../production/AutoMovieCliProductionPage";
 import type { AutoMovieCliInspectTypes } from "./AutoMovieCliInspectTypes";

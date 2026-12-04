@@ -1,6 +1,6 @@
 import type { IAutoMovieFfmpegSources } from "./IAutoMovieFfmpegSources";
-import { resolveFfmpeg } from "./internal/resolveFfmpeg";
-import { runFfmpeg } from "./internal/runFfmpeg";
+import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
+import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 
 /** Operations for finding and running a production's FFmpeg binary. */
 export class AutoMovieCliFfmpeg {

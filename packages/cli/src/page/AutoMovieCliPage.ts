@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { promisify } from "node:util";
 
 import { AutoMovieCliProductionPage } from "../production/AutoMovieCliProductionPage";
-import { planPageBuildOptions } from "../production/internal/planPageBuildOptions";
+import { planPageBuildOptions } from "../internal/page/planPageBuildOptions";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieCliPage {

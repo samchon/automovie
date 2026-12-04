@@ -10,13 +10,13 @@ import * as path from "node:path";
 
 import { AutoMovieCliCapture } from "../capture/AutoMovieCliCapture";
 import { AutoMovieCliFile } from "../file/AutoMovieCliFile";
-import { readErrorCode } from "../file/internal/readErrorCode";
-import { createProductionCheckInputScope } from "./internal/createProductionCheckInputScope";
-import { createProductionCheckMediaHash } from "./internal/createProductionCheckMediaHash";
-import { inspectProductionCheckCapture } from "./internal/inspectProductionCheckCapture";
-import { inspectProductionCheckDelivery } from "./internal/inspectProductionCheckDelivery";
-import { inspectProductionCheckReview } from "./internal/inspectProductionCheckReview";
-import { writeProductionCheckReceipt } from "./internal/writeProductionCheckReceipt";
+import { readErrorCode } from "../internal/file/readErrorCode";
+import { createProductionCheckInputScope } from "../internal/production/check/createProductionCheckInputScope";
+import { createProductionCheckMediaHash } from "../internal/production/check/createProductionCheckMediaHash";
+import { inspectProductionCheckCapture } from "../internal/production/check/inspectProductionCheckCapture";
+import { inspectProductionCheckDelivery } from "../internal/production/check/inspectProductionCheckDelivery";
+import { inspectProductionCheckReview } from "../internal/production/check/inspectProductionCheckReview";
+import { writeProductionCheckReceipt } from "../internal/production/check/writeProductionCheckReceipt";
 
 const DAMAGED_JSON: unique symbol = Symbol("damaged verification JSON");
 

@@ -7,7 +7,7 @@ import * as readline from "node:readline/promises";
 
 import type { AutoMovieCommand } from "../command/AutoMovieCommand";
 import type { IAutoMovieCliProjectNameSelection } from "./IAutoMovieCliProjectNameSelection";
-import { readNameOption } from "./internal/readNameOption";
+import { readNameOption } from "../internal/scaffold/readNameOption";
 
 /*
  * Longest package name npm accepts.

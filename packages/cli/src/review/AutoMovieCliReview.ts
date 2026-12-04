@@ -10,17 +10,17 @@ import * as path from "node:path";
 import type * as Playwright from "playwright-core";
 
 import { AutoMovieCliCapture } from "../capture/AutoMovieCliCapture";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/internal/AutoMovieFfmpegStaticPath";
-import { resolveFfmpeg } from "../ffmpeg/internal/resolveFfmpeg";
-import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
+import type { AutoMovieFfmpegStaticPath } from "../internal/ffmpeg/AutoMovieFfmpegStaticPath";
+import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
+import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 import { AutoMovieCliFile } from "../file/AutoMovieCliFile";
-import { readErrorCode } from "../file/internal/readErrorCode";
+import { readErrorCode } from "../internal/file/readErrorCode";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliReviewTypes } from "./AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "./IAutoMovieCliReviewObservation";
-import { captureReviewPick } from "./internal/captureReviewPick";
-import { readReviewFileOperation } from "./internal/readReviewFileOperation";
-import { sameReviewFile } from "./internal/sameReviewFile";
+import { captureReviewPick } from "../internal/review/captureReviewPick";
+import { readReviewFileOperation } from "../internal/review/readReviewFileOperation";
+import { sameReviewFile } from "../internal/review/sameReviewFile";
 
 /*
  * Milliseconds the page may take to load and show its controls: ten minutes,

@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 
-import { importProductionModule } from "../production/internal/importProductionModule";
+import { importProductionModule } from "../internal/production/imports/importProductionModule";
 
 /** Node host that runs a production's exported test functions. */
 export namespace AutoMovieCliTest {

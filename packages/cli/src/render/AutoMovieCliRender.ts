@@ -28,15 +28,15 @@ import * as path from "node:path";
 import { AutoMovieCliCaptureHost } from "../capture/AutoMovieCliCaptureHost";
 import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliCaptureSessionInput";
 import type { AutoMovieCliFfmpeg } from "../ffmpeg/AutoMovieCliFfmpeg";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/internal/AutoMovieFfmpegStaticPath";
-import { resolveFfmpeg } from "../ffmpeg/internal/resolveFfmpeg";
-import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
-import { readPageBackend } from "../page/internal/readPageBackend";
-import { readPageTimeout } from "../page/internal/readPageTimeout";
-import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
+import type { AutoMovieFfmpegStaticPath } from "../internal/ffmpeg/AutoMovieFfmpegStaticPath";
+import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
+import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
+import { readPageBackend } from "../internal/page/readPageBackend";
+import { readPageTimeout } from "../internal/page/readPageTimeout";
+import { splitPageHostOptions } from "../internal/page/splitPageHostOptions";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
-import { renderVideoImplementation } from "./internal/renderVideoImplementation";
+import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieCliRender {

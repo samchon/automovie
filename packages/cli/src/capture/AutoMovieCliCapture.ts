@@ -14,25 +14,25 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/internal/AutoMovieFfmpegStaticPath";
-import { resolveFfmpeg } from "../ffmpeg/internal/resolveFfmpeg";
-import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
+import type { AutoMovieFfmpegStaticPath } from "../internal/ffmpeg/AutoMovieFfmpegStaticPath";
+import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
+import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 import { AutoMovieCliFile } from "../file/AutoMovieCliFile";
-import { readPageBackend } from "../page/internal/readPageBackend";
-import { readPageTimeout } from "../page/internal/readPageTimeout";
-import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
+import { readPageBackend } from "../internal/page/readPageBackend";
+import { readPageTimeout } from "../internal/page/readPageTimeout";
+import { splitPageHostOptions } from "../internal/page/splitPageHostOptions";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import { AutoMovieCliCaptureHost } from "./AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "./AutoMovieCliCaptureTypes";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
-import { AUTOMOVIE_CAPTURE_OPTIONS } from "./internal/AUTOMOVIE_CAPTURE_OPTIONS";
-import type { IWorldRootSeal } from "./internal/IWorldRootSeal";
-import type { IWorldRootSealWritten } from "./internal/IWorldRootSealWritten";
-import { beginCaptureStage } from "./internal/beginCaptureStage";
-import { digestCaptureSource } from "./internal/digestCaptureSource";
-import { readVideoPresentation } from "./internal/readVideoPresentation";
-import { sealWorldRoot } from "./internal/sealWorldRoot";
+import { AUTOMOVIE_CAPTURE_OPTIONS } from "../internal/capture/AUTOMOVIE_CAPTURE_OPTIONS";
+import type { IWorldRootSeal } from "../internal/capture/IWorldRootSeal";
+import type { IWorldRootSealWritten } from "../internal/capture/IWorldRootSealWritten";
+import { beginCaptureStage } from "../internal/capture/beginCaptureStage";
+import { digestCaptureSource } from "../internal/capture/digestCaptureSource";
+import { readVideoPresentation } from "../internal/capture/readVideoPresentation";
+import { sealWorldRoot } from "../internal/capture/sealWorldRoot";
 
 /*
  * The command that installs the Chromium build the production's

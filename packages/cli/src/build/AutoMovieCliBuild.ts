@@ -1,5 +1,5 @@
-import { planPageBuildOptions } from "../production/internal/planPageBuildOptions";
-import { planPageResolveOptions } from "../production/internal/planPageResolveOptions";
+import { planPageBuildOptions } from "../internal/page/planPageBuildOptions";
+import { planPageResolveOptions } from "../internal/page/planPageResolveOptions";
 
 /** Node host that bundles a production's own page with its Vite. */
 export namespace AutoMovieCliBuild {

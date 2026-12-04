@@ -9,7 +9,7 @@ import type {
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
-import { importProductionModule } from "../production/internal/importProductionModule";
+import { importProductionModule } from "../internal/production/imports/importProductionModule";
 
 /** Node host for precomputing physical playback for a production. */
 export namespace AutoMovieCliPhysics {

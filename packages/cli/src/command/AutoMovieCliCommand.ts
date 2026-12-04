@@ -13,7 +13,7 @@ import { AutoMovieCliInspect } from "../inspect/AutoMovieCliInspect";
 import { AutoMovieCliMotionTake } from "../motionTake/AutoMovieCliMotionTake";
 import { AutoMovieCliPhysics } from "../physics/AutoMovieCliPhysics";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
-import { check } from "../production/internal/check";
+import { check } from "../internal/production/check/check";
 import { AutoMovieCliRender } from "../render/AutoMovieCliRender";
 import { AutoMovieCliReview } from "../review/AutoMovieCliReview";
 import { AutoMovieCliScaffold } from "../scaffold/AutoMovieCliScaffold";

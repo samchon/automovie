@@ -14,12 +14,12 @@ import type {
 import { realpath } from "node:fs/promises";
 
 import type { IAutoMovieCliMotionTakeSource } from "./IAutoMovieCliMotionTakeSource";
-import { readMotionTakeArtifact } from "./internal/readMotionTakeArtifact";
-import { readMotionTakeSource } from "./internal/readMotionTakeSource";
-import { replayMotionTake } from "./internal/replayMotionTake";
-import { resolveMotionTakePath } from "./internal/resolveMotionTakePath";
-import { verifyMotionTakeEditPrefix } from "./internal/verifyMotionTakeEditPrefix";
-import { writeMotionTakeArtifact } from "./internal/writeMotionTakeArtifact";
+import { readMotionTakeArtifact } from "../internal/motionTake/readMotionTakeArtifact";
+import { readMotionTakeSource } from "../internal/motionTake/readMotionTakeSource";
+import { replayMotionTake } from "../internal/motionTake/replayMotionTake";
+import { resolveMotionTakePath } from "../internal/motionTake/resolveMotionTakePath";
+import { verifyMotionTakeEditPrefix } from "../internal/motionTake/verifyMotionTakeEditPrefix";
+import { writeMotionTakeArtifact } from "../internal/motionTake/writeMotionTakeArtifact";
 
 /** Save, reopen and branch reproducible Human motion takes in a production. */
 export namespace AutoMovieCliMotionTake {

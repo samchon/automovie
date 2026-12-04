@@ -21,14 +21,14 @@ import * as path from "node:path";
 import type * as Playwright from "playwright-core";
 
 import { AutoMovieCliPage } from "../page/AutoMovieCliPage";
-import { readPageTimeout } from "../page/internal/readPageTimeout";
+import { readPageTimeout } from "../internal/page/readPageTimeout";
 import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import { AutoMovieCliCapture } from "./AutoMovieCliCapture";
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
 import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
 import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
-import { beginCaptureStage } from "./internal/beginCaptureStage";
+import { beginCaptureStage } from "../internal/capture/beginCaptureStage";
 
 /**
  * The Node host that draws a production's subjects in headless Chromium: one

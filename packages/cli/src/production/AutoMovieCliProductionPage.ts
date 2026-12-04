@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import type { AutoMovieCliProductionPageTypes } from "./AutoMovieCliProductionPageTypes";
-import { planPageResolveOptions } from "./internal/planPageResolveOptions";
+import { planPageResolveOptions } from "../internal/page/planPageResolveOptions";
 
 /*
  * The config file names Vite looks for in a root, in Vite's order

@@ -1,4 +1,4 @@
-import type { AutoMovieFfmpegStaticPath } from "./internal/AutoMovieFfmpegStaticPath";
+import type { AutoMovieFfmpegStaticPath } from "../internal/ffmpeg/AutoMovieFfmpegStaticPath";
 
 /** What finding FFmpeg reads. */
 export interface IAutoMovieFfmpegSources {
