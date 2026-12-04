@@ -8,20 +8,19 @@ import type {
   IAutoMovieMotionHumanTrunk,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCut } from "../../../authoring/AutoMovieMotionHumanCut";
+import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanHand } from "../../../authoring/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanLimits } from "../../../authoring/AutoMovieMotionHumanLimits";
+import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanPart } from "../../../compose/prepared/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*
  * A flinch: the protective startle away from a sudden threat or a blow, the
@@ -133,7 +132,7 @@ const DUCK: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * A flinch's act: the reflex rise to the stroke and the return, the trunk
  * tilted and the hips carried away from the threat, the neck ducked, the
  * fists closed and both palms before the face, every part back by the end.

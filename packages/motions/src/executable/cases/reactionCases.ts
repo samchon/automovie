@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { prepareHumanCollidersLowest } from "../../posture/internal/prepareHumanCollidersLowest";
 import { AutoMovieMotionHumanReaction } from "../../reaction/AutoMovieMotionHumanReaction";
-import { flinch } from "../../reaction/internal/flinch";
+import { flinch } from "../../internal/human-reaction/contact-response/flinch";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { StrikingQuality } from "../../striking/internal/StrikingQuality";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
-import { flinch } from "../../../reaction/internal/flinch";
+import { flinch } from "../../human-reaction/contact-response/flinch";
 import { HumanStageProp } from "./HumanStageProp";
 
 /*

@@ -23,31 +23,24 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
-import { HumanLoad } from "../../perform/internal/HumanLoad";
-import { humanFrameForward } from "../../posture/internal/humanFrameForward";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import {
-  environmentRailCatch,
-} from "../../internal/human-reaction/environment/environmentRailCatch";
-import type {
-  IEnvironmentRecoveryCue,
-} from "../../internal/human-reaction/environment/environment-recovery-cue/IEnvironmentRecoveryCue";
-import {
-  readEnvironmentTripCue,
-} from "../../internal/human-reaction/environment/environment-recovery-cue/readEnvironmentTripCue";
-import {
-  readEnvironmentSlipCue,
-} from "../../internal/human-reaction/environment/environment-recovery-cue/readEnvironmentSlipCue";
+import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
+import { planHumanAction } from "../../../compose/prepared/planHumanAction";
+import { prepareHumanPlan } from "../../../compose/prepared/prepareHumanPlan";
+import { HumanLoad } from "../../../perform/internal/HumanLoad";
+import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
+import { prepareHumanFootSockets } from "../../../posture/internal/prepareHumanFootSockets";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { environmentRailCatch } from "./environmentRailCatch";
+import type { IEnvironmentRecoveryCue } from "./environment-recovery-cue/IEnvironmentRecoveryCue";
+import { readEnvironmentTripCue } from "./environment-recovery-cue/readEnvironmentTripCue";
+import { readEnvironmentSlipCue } from "./environment-recovery-cue/readEnvironmentSlipCue";
 import {
   refuseEnvironmentRecoveryCue,
-} from "../../internal/human-reaction/environment/environment-recovery-cue/refuseEnvironmentRecoveryCue";
-import { perturb } from "./perturb";
+} from "./environment-recovery-cue/refuseEnvironmentRecoveryCue";
+import { PERTURB_ACTION_ACCEPTS } from "../contact-response/perturb/PERTURB_ACTION_ACCEPTS";
+import { preparePerturb } from "../contact-response/perturb/preparePerturb";
 
-/*
+/**
  * Cut a walk at a staged trip or slip and resolve the lost support. The cue is
  * measured on the displayed entry before anything is published: a trip needs
  * the swinging foot's toe at the named obstruction and moving forward, a slip a
@@ -136,7 +129,7 @@ export function planEnvironmentRecovery(
         body.massModel.mass * cue.severity,
       ),
     };
-    reacted = perturb.prepare({
+    reacted = preparePerturb({
       ...local,
       params: { outcome: asked.outcome ?? "auto" },
       forces: (start: number, end: number): IAutoMovieMotionHumanForce[] => [
@@ -157,7 +150,7 @@ export function planEnvironmentRecovery(
   const { physical: _physical, ...response } = reacted;
   return {
     ...response,
-    accepts: perturb.accepts,
+    accepts: PERTURB_ACTION_ACCEPTS,
     interrupts: {},
     ...(asked.outcome === "fall" ? { ends: { kind: "lying" as const } } : {}),
     events: [

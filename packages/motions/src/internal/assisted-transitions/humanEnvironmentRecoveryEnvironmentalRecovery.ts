@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanEnvironmentRecovery,
   IAutoMovieMotionHumanTemplate,
 } from "@automovie/interface";
-import { planEnvironmentRecovery } from "../../reaction/internal/planEnvironmentRecovery";
+import { planEnvironmentRecovery } from "../human-reaction/environment/planEnvironmentRecovery";
 
 /*
  * Resolving a walk's staged trip or slip: the walk is cut at the measured cue

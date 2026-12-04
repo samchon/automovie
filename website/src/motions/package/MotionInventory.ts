@@ -102,9 +102,15 @@ import { HUMAN_STRIKE_LEAD_UPPERCUT } from "../../../../packages/motions/src/int
 import { HUMAN_STRIKE_REAR_HOOK } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_HOOK";
 import { HUMAN_STRIKE_REAR_UPPERCUT } from "../../../../packages/motions/src/internal/staged-motion/footwork/presets/HUMAN_STRIKE_REAR_UPPERCUT";
 import { AutoMovieMotionHumanReaction } from "../../../../packages/motions/src/reaction/AutoMovieMotionHumanReaction";
-import { flinch } from "../../../../packages/motions/src/reaction/internal/flinch";
-import { give } from "../../../../packages/motions/src/reaction/internal/give";
-import { perturb } from "../../../../packages/motions/src/reaction/internal/perturb";
+import {
+  flinch,
+} from "../../../../packages/motions/src/internal/human-reaction/contact-response/flinch";
+import {
+  give,
+} from "../../../../packages/motions/src/internal/human-reaction/contact-response/give";
+import {
+  preparePerturb,
+} from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
 import { athletics } from "../../../../packages/motions/src/sport/internal/athletics";
 import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
@@ -356,7 +362,7 @@ export namespace MotionInventory {
     action("actions", "wipe", wipe, "wipe"),
     action("actions", "flinch", flinch, "flinch"),
     action("actions", "give", give, "give"),
-    action("actions", "perturb", perturb.prepare, "perturb.prepare"),
+    action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("actions", "knockdown", AutoMovieMotionHumanReaction.knockdown, "AutoMovieMotionHumanReaction.knockdown"),
     action("actions", "lieDown", lieDown, "lieDown"),
     action("actions", "getUp", getUp, "getUp"),

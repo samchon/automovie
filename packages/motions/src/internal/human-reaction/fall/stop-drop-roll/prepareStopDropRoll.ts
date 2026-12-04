@@ -27,7 +27,7 @@ import {
   prepareReadsPreparedTrack,
 } from "../../../../perform/internal/prepareReadsPreparedTrack";
 import { preparePoseBones } from "../../../../posture/internal/preparePoseBones";
-import { collapse } from "../../../../reaction/internal/collapse";
+import { collapse } from "../collapse";
 import { stopDropRollTimeline } from "../stopDropRollTimeline";
 import type { IStopDropRollTimeline } from "../stop-drop-roll-timeline/IStopDropRollTimeline";
 import { STOP_DROP_ROLL_COVER } from "./STOP_DROP_ROLL_COVER";
