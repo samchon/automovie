@@ -49,6 +49,7 @@ import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
 import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
 import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
 import { AutoMovieHumanF1EyeConstruction } from "./f1/AutoMovieHumanF1EyeConstruction";
+import { AutoMovieHumanF1EyelidPort } from "./f1/AutoMovieHumanF1EyelidPort";
 import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
 import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
 import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
@@ -2990,21 +2991,26 @@ export namespace AutoMovieHumanF1 {
    * construction published in this assembly's pose.
    *
    * @param placed Assembly used to declare the skin.
-   * @param joins The skin construction's published joins.
+   * @param faces Published faces of the skin construction. A realized eyelid
+   *   band marks its pocket as admitted.
    * @param chord Mesh chord tolerance, metres.
    * @returns Closed globe pieces for the admitted pockets.
    */
   export function eyePieces(
     placed: IAutoMovieHumanF1.IAssembly,
-    joins: IAutoMovieConstructionRealization.IRealization["joins"],
+    faces: readonly { name: string }[],
     chord: number = 0.001,
   ): IAutoMovieHumanF1.IPiece[] {
-    const joined: Set<string> = new Set(joins.map(({ name }) => name));
-    if (!joined.has("cut.eye.pocket") && !joined.has("cut.eye.pocket.mirror"))
-      return [];
+    const published = new Set(faces.map(({ name }) => name));
+    const admitted = ["eye.pocket", "eye.pocket.mirror"].filter(
+      (pocket) =>
+        published.has(AutoMovieHumanF1EyelidPort.band(pocket)) ||
+        published.has("cut." + pocket),
+    );
+    if (admitted.length === 0) return [];
     const pieces: IAutoMovieHumanF1.IPiece[] = [];
     for (const globe of AutoMovieHumanF1EyeConstruction.globes(placed)) {
-      if (!joined.has(globe.name.replace("eye.globe", "cut.eye.pocket")))
+      if (!admitted.includes(globe.name.replace("eye.globe", "eye.pocket")))
         continue;
       const eye: IAutoMovieConstructionRealization.IRealization =
         AutoMovieEngineConstruction.realize(
@@ -3056,7 +3062,7 @@ export namespace AutoMovieHumanF1 {
             d.node + " (" + d.contract + "): " + d.detail,
         ),
       },
-      ...eyePieces(placed, real.joins, chord),
+      ...eyePieces(placed, real.chains, chord),
     ];
     for (const { family, mirrored, reach } of LOOSE) {
       // Layers from the first knot to the last, widened by the member's reach, evenly spaced at most `step` apart.

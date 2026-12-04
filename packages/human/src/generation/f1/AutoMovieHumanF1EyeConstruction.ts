@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieConstructionJoin,
   IAutoMovieConstructionNode,
   IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanF1,
@@ -19,6 +18,7 @@ import { AutoMovieHumanEyelid } from "../AutoMovieHumanEyelid";
 import { AutoMovieHumanF1FacePriors } from "../AutoMovieHumanF1FacePriors";
 import { AutoMovieHumanHeadMath } from "../AutoMovieHumanHeadMath";
 import { AutoMovieHumanSegmentFrame as Frame } from "../AutoMovieHumanSegmentFrame";
+import { AutoMovieHumanF1EyelidPort } from "./AutoMovieHumanF1EyelidPort";
 
 /** F1's orbital cuts and independent globes. */
 export namespace AutoMovieHumanF1EyeConstruction {
@@ -33,13 +33,16 @@ export namespace AutoMovieHumanF1EyeConstruction {
     const inner: Vec = Frame.toLocal(eye, placed.point("endocanthion"));
     const outer: Vec = Frame.toLocal(eye, placed.point("exocanthion"));
     const shape: Section[] = orbitalSections(inner, outer);
-    let root: IAutoMovieConstructionNode = host;
-    for (const side of [1, -1] as const) {
-      const pocket: string = side === 1 ? "eye.pocket" : "eye.pocket.mirror";
-      sources.set(pocket, loft(pocket, eye, eye.origin, side, shape));
-      root = subtract(root, hostFace, pocket);
-    }
-    return root;
+    const trunk = sources.get(hostFace);
+    if (trunk === undefined) throw new Error("F1's eyelids need the trunk source");
+    const positive = loft("eye.pocket", eye, eye.origin, 1, shape);
+    const negative = loft("eye.pocket.mirror", eye, eye.origin, -1, shape);
+    sources.set(positive.name, positive);
+    sources.set(negative.name, negative);
+    return AutoMovieHumanF1EyelidPort.attach(placed, eye, host, trunk, [
+      positive,
+      negative,
+    ]);
   }
 
   /** Each globe's closed conic loft, seated in its orbit with neutral gaze. */
@@ -138,7 +141,6 @@ const CHAMBER_BLEND_MM: number = 1.6;
 const LOWER_CHAMBER_RADIUS_MM: number = 14.95;
 const LOWER_CHAMBER_TAPER_MM = { start: 7.5, end: 12.5 };
 const BORE_SHOULDER = { minimum: 0.045, allowance: 0.035 };
-const LID_RIM_CHORD_M: number = 0.00032;
 const FISSURE: readonly [station: number, upper: number, span: number][] = [
   [1, 0, 0],
   [6, (3.5 / 4.3) * UPPER_REACH_MM, 0.68],
@@ -402,36 +404,5 @@ function loft(
     pole: "both",
     order: 32,
     samples: 128,
-  };
-}
-
-function subtract(
-  host: IAutoMovieConstructionNode,
-  hostFace: string,
-  name: string,
-): IAutoMovieConstructionJoin {
-  return {
-    type: "join",
-    kind: "diff",
-    name: "cut." + name,
-    host,
-    part: { type: "source", name, source: name },
-    seed: {
-      type: "search",
-      partFace: name,
-      hostFace,
-      phase: 0,
-      from: 0.29,
-      to: 0.9,
-    },
-    parameter: { type: "arc", rail: "square" },
-    partWidth: { type: "chord", value: LID_RIM_CHORD_M },
-    hostWidth: { type: "chord", value: LID_RIM_CHORD_M },
-    continuity: "G2",
-    count: 96,
-    rows: 8,
-    tolerance: 1e-11,
-    grazing: 0.02,
-    clamp: true,
   };
 }

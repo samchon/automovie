@@ -36,6 +36,9 @@ export interface IAutoMovieConstructionPort {
   /** Name of the attached part's newly realized face carrying the rail. */
   partFace: string;
 
+  /** Orient the attached part into an interior cavity, as in an eye pocket. */
+  recess?: true;
+
   /**
    * End of the part facing the host. The band replaces the portion from this
    * end to its selected rail.
