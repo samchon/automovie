@@ -36,7 +36,7 @@ import {
 } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
+import { HUMAN_BONES_HIPS } from "../body-kinematics/HUMAN_BONES_HIPS";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";

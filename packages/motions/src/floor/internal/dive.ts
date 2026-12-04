@@ -24,7 +24,7 @@ import {
   prepareFloorEntryFeetCheck,
 } from "../../internal/floor-support/prepareFloorEntryFeetCheck";
 import { HUMAN_BONES_FEET } from "../../internal/body-kinematics/HUMAN_BONES_FEET";
-import { HUMAN_BONES_HIPS } from "../../posture/internal/HUMAN_BONES_HIPS";
+import { HUMAN_BONES_HIPS } from "../../internal/body-kinematics/HUMAN_BONES_HIPS";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";

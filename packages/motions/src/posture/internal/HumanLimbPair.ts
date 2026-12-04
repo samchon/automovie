@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_BONES_ARMS } from "./HUMAN_BONES_ARMS";
+import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
 import { HumanArmClearance } from "./HumanArmClearance";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";

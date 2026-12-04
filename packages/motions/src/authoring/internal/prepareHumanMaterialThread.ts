@@ -30,7 +30,7 @@ import { prepareWardrobeGrip } from "../../internal/apparel/hands/prepareWardrob
 import { prepareWardrobeHandPath } from "../../internal/apparel/hands/prepareWardrobeHandPath";
 import { prepareVerifyWardrobeGrip } from "../../internal/apparel/hands/prepareVerifyWardrobeGrip";
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
-import { HUMAN_BONES_ARMS } from "../../posture/internal/HUMAN_BONES_ARMS";
+import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
 import { HUMAN_HAND_OWN_BONES } from "../../posture/internal/HUMAN_HAND_OWN_BONES";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";

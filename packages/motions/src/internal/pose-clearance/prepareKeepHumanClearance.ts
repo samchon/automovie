@@ -33,7 +33,7 @@ import { prepareHumanChainWrite } from "../../compose/internal/prepareHumanChain
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_ARMS } from "../../posture/internal/HUMAN_BONES_ARMS";
+import { HUMAN_BONES_ARMS } from "../body-kinematics/HUMAN_BONES_ARMS";
 import { humanSampledKnotLimit } from "../../posture/internal/humanSampledKnotLimit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
