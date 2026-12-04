@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

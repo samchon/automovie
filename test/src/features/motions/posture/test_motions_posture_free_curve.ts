@@ -11,8 +11,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanFreeCurveReader";
-import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/posture/internal/prepareHumanFreeCurve";
+import type { IPrepareHumanFreeCurveReader } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanFreeCurveReader";
+import { prepareHumanFreeCurve } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanFreeCurve";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

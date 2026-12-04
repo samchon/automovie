@@ -30,9 +30,9 @@ import { prepareMotionHumanAuditDepths } from "../../audit/internal/prepareMotio
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
-import { prepareHumanTouchFormTangent } from "../../compose/internal/prepareHumanTouchFormTangent";
-import { prepareLayHumanTouchPath } from "../../compose/internal/prepareLayHumanTouchPath";
+import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchFormTangent } from "../../internal/touch-placement/prepareHumanTouchFormTangent";
+import { prepareLayHumanTouchPath } from "../../internal/touch-placement/prepareLayHumanTouchPath";
 import { HumanPerception } from "../../law/internal/HumanPerception";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";

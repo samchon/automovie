@@ -1,9 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
-import { prepareHumanKnotTrajectory } from "../../posture/internal/prepareHumanKnotTrajectory";
+import type { IHumanKnotTimingLimit } from "../../internal/posture-curves/IHumanKnotTimingLimit";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "../../internal/posture-curves/prepareHumanKnotTrajectory";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 

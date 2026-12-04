@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
-import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
+import type { IHumanKnotTimingLimit } from "../../internal/posture-curves/IHumanKnotTimingLimit";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import { humanTracePathTime } from "./humanTracePathTime";

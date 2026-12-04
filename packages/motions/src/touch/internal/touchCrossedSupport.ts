@@ -20,7 +20,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { motionManner } from "../../compose/internal/motionManner";
 import { HUMAN_ARM_FRAME_STEP } from "../../posture/internal/HUMAN_ARM_FRAME_STEP";

@@ -12,8 +12,8 @@ import type {
 
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
-import { prepareHumanTouchEffectorDirection } from "../../compose/internal/prepareHumanTouchEffectorDirection";
+import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "../../internal/touch-placement/prepareHumanTouchEffectorDirection";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 

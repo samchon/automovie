@@ -39,7 +39,7 @@ import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHuman
 import { prepareHumanArmTargetPoint } from "../../compose/internal/prepareHumanArmTargetPoint";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { prepareHumanTouchEffectorAxis } from "../../compose/internal/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
 import { handToFaceMirrored } from "../../daily/internal/handToFaceMirrored";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";

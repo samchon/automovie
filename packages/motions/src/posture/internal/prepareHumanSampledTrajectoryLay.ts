@@ -5,16 +5,16 @@ import type {
 } from "./HumanSampledTrajectoryClockBands";
 import type {
   IPrepareHumanAdaptiveKnotsKnots,
-} from "./IPrepareHumanAdaptiveKnotsKnots";
+} from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import type {
   IPrepareHumanSampledTrajectoryKnot,
-} from "./IPrepareHumanSampledTrajectoryKnot";
+} from "../../internal/posture-curves/IPrepareHumanSampledTrajectoryKnot";
 import type {
   IPrepareHumanSampledTrajectoryProps,
 } from "./IPrepareHumanSampledTrajectoryProps";
 import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
-import { joinHumanSampledKnots } from "./joinHumanSampledKnots";
-import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
+import { joinHumanSampledKnots } from "../../internal/posture-curves/joinHumanSampledKnots";
+import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 
 function lay(
   props: IPrepareHumanSampledTrajectoryProps,

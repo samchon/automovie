@@ -16,9 +16,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanTouchStanceReaches } from "../../compose/internal/prepareHumanTouchStanceReaches";
+import { prepareHumanTouchStanceReaches } from "../../internal/touch-placement/prepareHumanTouchStanceReaches";
 import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";

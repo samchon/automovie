@@ -11,10 +11,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanKnot } from "./IHumanKnot";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
+import type { IHumanKnot } from "../../internal/posture-curves/IHumanKnot";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import { prepareHumanKnotTrajectory } from "../../internal/posture-curves/prepareHumanKnotTrajectory";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 
 /*

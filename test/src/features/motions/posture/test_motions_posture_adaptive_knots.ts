@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanAdaptiveKnots";
 
 /**
  * `prepareHumanAdaptiveKnots` places knots by AutoKnots (Vitenti et al. 2024,

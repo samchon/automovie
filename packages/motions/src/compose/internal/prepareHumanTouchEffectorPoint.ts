@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
 
 /*
  * Where an effector is on a displayed pose, world metres.

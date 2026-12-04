@@ -1,12 +1,12 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanKnot } from "../../../../../packages/motions/src/posture/internal/IHumanKnot";
+import type { IHumanKnot } from "../../../../../packages/motions/src/internal/posture-curves/IHumanKnot";
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanKnotTrajectoryTrajectory";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
-import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
-import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanKnotTrajectory";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanAdaptiveKnots";
+import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanKnotTrajectory";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 import { prepareMinimizeHumanBrent } from "../../../../../packages/motions/src/posture/internal/prepareMinimizeHumanBrent";
 

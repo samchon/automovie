@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorGoal } from "../../compose/internal/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";

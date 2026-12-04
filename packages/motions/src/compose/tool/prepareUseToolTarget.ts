@@ -6,13 +6,13 @@ import type {
 
 import type {
   IHumanMinimumJerkSplineDerivatives,
-} from "../../posture/internal/IHumanMinimumJerkSplineDerivatives";
+} from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import {
   humanMinimumJerkSplineCyclic,
 } from "../../posture/internal/humanMinimumJerkSplineCyclic";
 import {
   prepareHumanMinimumJerkSplineQuintic,
-} from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
+} from "../../internal/posture-curves/prepareHumanMinimumJerkSplineQuintic";
 import type { IToolWork } from "./IToolWork";
 import type { useToolCycle } from "./useToolCycle";
 

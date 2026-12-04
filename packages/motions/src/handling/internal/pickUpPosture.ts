@@ -12,7 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";

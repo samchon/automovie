@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
 
 /*
  * The hand's world rotation on the way to a vessel's place and back

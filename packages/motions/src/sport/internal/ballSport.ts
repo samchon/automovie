@@ -36,7 +36,7 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import { prepareHumanTouchEffectorLocal } from "../../compose/internal/prepareHumanTouchEffectorLocal";
+import { prepareHumanTouchEffectorLocal } from "../../internal/touch-placement/prepareHumanTouchEffectorLocal";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

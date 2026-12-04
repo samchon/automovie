@@ -1,10 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import type { IPrepareHumanAdaptiveKnotsPoint } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsPoint";
-import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "../../../../../packages/motions/src/posture/internal/IPrepareHumanAdaptiveKnotsSeededKnots";
-import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanAdaptiveKnots";
-import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/posture/internal/prepareHumanSeededKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
+import type { IPrepareHumanAdaptiveKnotsPoint } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsPoint";
+import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsSeededKnots";
+import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanAdaptiveKnots";
+import { prepareHumanSeededKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanSeededKnots";
 
 /** The sine's requirement, in its own units. */
 const TOLERANCE: number = 1e-4;

@@ -20,7 +20,7 @@ import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHuman
 import {
   prepareHumanArmObservationReaching,
 } from "../../compose/internal/prepareHumanArmObservationReaching";
-import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
+import { prepareHumanTouchLaidRest } from "../../internal/touch-placement/prepareHumanTouchLaidRest";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { touchHold } from "./touchHold";

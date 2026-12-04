@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/posture/internal/IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../../../../packages/motions/src/internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentSegment } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../../../../packages/motions/src/posture/internal/IHumanQuinticSegmentState";
 import { humanMinimumJerkSplineCyclic } from "../../../../../packages/motions/src/posture/internal/humanMinimumJerkSplineCyclic";

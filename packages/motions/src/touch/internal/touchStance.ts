@@ -8,10 +8,10 @@ import type {
   IAutoMovieMotionHumanTouchStance,
 } from "@automovie/interface";
 
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
-import { prepareHumanTouchStanceReaches } from "../../compose/internal/prepareHumanTouchStanceReaches";
-import { solveHumanTouchStance } from "../../compose/internal/solveHumanTouchStance";
+import { prepareHumanTouchStanceReaches } from "../../internal/touch-placement/prepareHumanTouchStanceReaches";
+import { solveHumanTouchStance } from "../../internal/touch-placement/solveHumanTouchStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpAdjustStepped } from "../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";

@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HUMAN_CONTACT_HOOK_DIAGONAL } from "./HUMAN_CONTACT_HOOK_DIAGONAL";
-import type { IHumanContactFreedomProps } from "./IHumanContactFreedomProps";
+import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../../internal/touch-placement/HUMAN_CONTACT_HOOK_DIAGONAL";
+import type { IHumanContactFreedomProps } from "../../internal/contact-freedom/IHumanContactFreedomProps";
 
 /*
  * The freedom of a hand holding an affordance.

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { createHumanPostureCurve } from "../../../../../packages/motions/src/posture/internal/createHumanPostureCurve";
+import { createHumanPostureCurve } from "../../../../../packages/motions/src/internal/posture-curves/createHumanPostureCurve";
 import { humanPostureRawEligible } from "../../../../../packages/motions/src/posture/internal/humanPostureRawEligible";
 import { humanPostureRawFree } from "../../../../../packages/motions/src/posture/internal/humanPostureRawFree";
 import { prepareHumanPostureRawTranslated } from "../../../../../packages/motions/src/posture/internal/prepareHumanPostureRawTranslated";

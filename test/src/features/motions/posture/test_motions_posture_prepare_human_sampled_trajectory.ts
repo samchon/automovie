@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_SAMPLED_GAP } from "../../../../../packages/motions/src/posture/internal/HUMAN_SAMPLED_GAP";
 import { humanSampledKnotLimit } from "../../../../../packages/motions/src/posture/internal/humanSampledKnotLimit";
-import { joinHumanSampledKnots } from "../../../../../packages/motions/src/posture/internal/joinHumanSampledKnots";
+import { joinHumanSampledKnots } from "../../../../../packages/motions/src/internal/posture-curves/joinHumanSampledKnots";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";
 import { nclose } from "../../internal/nclose";
 

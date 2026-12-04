@@ -21,11 +21,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanTouchArmReference } from "../../compose/internal/prepareHumanTouchArmReference";
-import type { prepareHumanTouchContactsSided } from "../../compose/internal/prepareHumanTouchContactsSided";
-import { prepareHumanTouchLaidBend } from "../../compose/internal/prepareHumanTouchLaidBend";
-import { prepareHumanTouchLaidLaid } from "../../compose/internal/prepareHumanTouchLaidLaid";
-import { prepareHumanTouchLaidSettled } from "../../compose/internal/prepareHumanTouchLaidSettled";
+import { prepareHumanTouchArmReference } from "../../internal/touch-placement/prepareHumanTouchArmReference";
+import type { prepareHumanTouchContactsSided } from "../../internal/touch-placement/prepareHumanTouchContactsSided";
+import { prepareHumanTouchLaidBend } from "../../internal/touch-placement/prepareHumanTouchLaidBend";
+import { prepareHumanTouchLaidLaid } from "../../internal/touch-placement/prepareHumanTouchLaidLaid";
+import { prepareHumanTouchLaidSettled } from "../../internal/touch-placement/prepareHumanTouchLaidSettled";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
 import type { touchCrossedSupport } from "./touchCrossedSupport";
 import { touchHold } from "./touchHold";

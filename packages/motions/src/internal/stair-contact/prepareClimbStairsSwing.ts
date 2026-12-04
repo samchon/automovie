@@ -7,8 +7,8 @@ import type {
 
 import { HUMAN_FOOT_BEARING } from "../../posture/internal/HUMAN_FOOT_BEARING";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
-import type { IHumanClearancePath } from "../../compose/internal/IHumanClearancePath";
-import { prepareHumanClearancePath } from "../../compose/internal/prepareHumanClearancePath";
+import type { IHumanClearancePath } from "../pose-clearance/IHumanClearancePath";
+import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
 
 /*
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the

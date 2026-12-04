@@ -1,9 +1,9 @@
 import type {
   IHumanMinimumJerkSplineDerivatives,
-} from "./IHumanMinimumJerkSplineDerivatives";
+} from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
-} from "./prepareHumanMinimumJerkSplineDerivatives";
+} from "../../internal/posture-curves/prepareHumanMinimumJerkSplineDerivatives";
 
 /*
  * Each via point's velocity and acceleration on the minimum-jerk path.

@@ -21,7 +21,7 @@ import type { SupportContactPlace } from "../../compose/locomotion/SupportContac
 import { prepareSupportContactForm } from "../../compose/locomotion/prepareSupportContactForm";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_SAMPLED_GAP } from "../../posture/internal/HUMAN_SAMPLED_GAP";
-import { joinHumanSampledKnots } from "../../posture/internal/joinHumanSampledKnots";
+import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { prepareDisplayHumanPosture } from "../../posture/internal/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../../posture/internal/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

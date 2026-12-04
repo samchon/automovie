@@ -16,7 +16,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
-import { chooseHumanTouchStance } from "../../compose/internal/chooseHumanTouchStance";
+import { chooseHumanTouchStance } from "../../internal/touch-placement/chooseHumanTouchStance";
 import type { bendLowerSolve } from "./bendLowerSolve";
 import { planBendStrategy } from "./planBendStrategy";
 import { prepareBendLowerSolve } from "./prepareBendLowerSolve";

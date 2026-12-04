@@ -2,14 +2,14 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
-} from "./prepareHumanMinimumJerkSplineDerivatives";
+} from "../../internal/posture-curves/prepareHumanMinimumJerkSplineDerivatives";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 
 /*

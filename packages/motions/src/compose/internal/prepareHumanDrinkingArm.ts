@@ -28,8 +28,8 @@ import type { HumanDrinkingArmSelectReference } from "./HumanDrinkingArmSelectRe
 import type { IHumanDrinkingArmObservation } from "./IHumanDrinkingArmObservation";
 import { prepareDrinkingShoulder } from "./prepareDrinkingShoulder";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
-import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
-import { prepareHumanTouchArmReferenceBoundedReference } from "./prepareHumanTouchArmReferenceBoundedReference";
+import { prepareHumanTouchArmReference } from "../../internal/touch-placement/prepareHumanTouchArmReference";
+import { prepareHumanTouchArmReferenceBoundedReference } from "../../internal/touch-placement/prepareHumanTouchArmReferenceBoundedReference";
 
 /*
  * The arm the resolver fits for a goal, read on its displayed bones.

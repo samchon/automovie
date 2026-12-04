@@ -13,7 +13,7 @@ import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePre
 import { prepareReadPreparedLimb } from "../../perform/internal/prepareReadPreparedLimb";
 import { prepareReadPreparedLimbFrame } from "../../perform/internal/prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
-import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
+import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 import { refineHumanLimbSocketContact } from "../../posture/internal/refineHumanLimbSocketContact";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareAttemptHumanTouchStance } from "../../compose/internal/prepareAttemptHumanTouchStance";
+import { prepareAttemptHumanTouchStance } from "../../internal/touch-placement/prepareAttemptHumanTouchStance";
 import { pickUpAdjust } from "./pickUpAdjust";
 import { pickUpAdjustStepped } from "./pickUpAdjustStepped";
 import { pickUpPosture } from "./pickUpPosture";

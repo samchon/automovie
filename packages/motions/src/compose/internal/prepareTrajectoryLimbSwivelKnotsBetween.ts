@@ -5,7 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareHumanMinimumJerkSplineQuintic } from "../../posture/internal/prepareHumanMinimumJerkSplineQuintic";
+import { prepareHumanMinimumJerkSplineQuintic } from "../../internal/posture-curves/prepareHumanMinimumJerkSplineQuintic";
 import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { TrajectoryLimbSwivelKnotsRates } from "./TrajectoryLimbSwivelKnotsRates";

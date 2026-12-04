@@ -17,11 +17,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchEffectorGoal } from "./prepareHumanTouchEffectorGoal";
-import { prepareHumanTouchEffectorPad } from "./prepareHumanTouchEffectorPad";
-import { prepareHumanTouchFormTangent } from "./prepareHumanTouchFormTangent";
-import { prepareHumanTouchLaidLie } from "./prepareHumanTouchLaidLie";
-import { prepareHumanTouchUprightTip } from "./prepareHumanTouchUprightTip";
+import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
+import { prepareHumanTouchFormTangent } from "../../internal/touch-placement/prepareHumanTouchFormTangent";
+import { prepareHumanTouchLaidLie } from "../../internal/touch-placement/prepareHumanTouchLaidLie";
+import { prepareHumanTouchUprightTip } from "../../internal/touch-placement/prepareHumanTouchUprightTip";
 import { prepareMotionClockWave } from "./prepareMotionClockWave";
 
 /*

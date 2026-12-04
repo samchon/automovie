@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanClearancePath } from "../../compose/internal/prepareHumanClearancePath";
+import { prepareHumanClearancePath } from "../../internal/pose-clearance/prepareHumanClearancePath";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrepared";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";

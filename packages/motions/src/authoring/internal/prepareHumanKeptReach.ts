@@ -18,7 +18,7 @@ import type { HumanReachTrajectoryRead } from "../../compose/internal/HumanReach
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanArmPlayedWritten } from "../../compose/internal/prepareHumanArmPlayedWritten";
-import { prepareHumanClearanceSubjectsKeeper } from "../../compose/internal/prepareHumanClearanceSubjectsKeeper";
+import { prepareHumanClearanceSubjectsKeeper } from "../../internal/pose-clearance/prepareHumanClearanceSubjectsKeeper";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";

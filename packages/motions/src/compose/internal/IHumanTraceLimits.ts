@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanDefault } from "@automovie/interface";
 
-import type { IHumanKnotTimingLimit } from "../../posture/internal/IHumanKnotTimingLimit";
+import type { IHumanKnotTimingLimit } from "../../internal/posture-curves/IHumanKnotTimingLimit";
 
 /*
  * The rate limits a path is timed under.

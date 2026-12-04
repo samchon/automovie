@@ -14,14 +14,14 @@ import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import type { IHumanPathParameterizationProblem } from "./IHumanPathParameterizationProblem";
 import type { IHumanPathParameterizationResult } from "./IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationTimed } from "./IHumanPathParameterizationTimed";
 import { parametrizeHumanPath } from "./parametrizeHumanPath";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
-} from "./prepareHumanMinimumJerkSplineDerivatives";
+} from "../../internal/posture-curves/prepareHumanMinimumJerkSplineDerivatives";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import { timeHumanPath } from "./timeHumanPath";

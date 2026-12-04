@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
-import { prepareHumanContactFreedom } from "./prepareHumanContactFreedom";
+import { prepareHumanContactFreedom } from "../../internal/contact-freedom/prepareHumanContactFreedom";
 
 /*
  * The goal's freedom as the planners read it at a second: a path resolved

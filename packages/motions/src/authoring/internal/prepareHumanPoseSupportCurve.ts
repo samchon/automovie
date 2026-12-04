@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../posture/internal/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
 
 /* Bake the rested root, preserving its exact authored and rotation keys. */
 export function prepareHumanPoseSupportCurve(

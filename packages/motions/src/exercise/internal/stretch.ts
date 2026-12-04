@@ -39,7 +39,7 @@ import { prepareHumanLegPhraseBetween } from "../../compose/internal/prepareHuma
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanRangeDegrees } from "../../compose/internal/prepareHumanRangeDegrees";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
+import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

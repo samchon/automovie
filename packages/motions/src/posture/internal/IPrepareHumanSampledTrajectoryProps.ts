@@ -1,4 +1,4 @@
-import type { PrepareHumanAdaptiveKnotsTolerance } from "./PrepareHumanAdaptiveKnotsTolerance";
+import type { PrepareHumanAdaptiveKnotsTolerance } from "../../internal/posture-curves/PrepareHumanAdaptiveKnotsTolerance";
 
 /*
  * What a sampled trajectory is prepared from.

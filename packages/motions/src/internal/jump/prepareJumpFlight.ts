@@ -13,10 +13,10 @@ import type {
 } from "../../posture/internal/IHumanPosturePreparationPrepared";
 import type {
   IPrepareHumanFreeCurveReader,
-} from "../../posture/internal/IPrepareHumanFreeCurveReader";
+} from "../posture-curves/IPrepareHumanFreeCurveReader";
 import {
   prepareHumanFreeCurve,
-} from "../../posture/internal/prepareHumanFreeCurve";
+} from "../posture-curves/prepareHumanFreeCurve";
 import {
   prepareHumanPosturePreparationPlaced,
 } from "../../posture/internal/prepareHumanPosturePreparationPlaced";

@@ -23,7 +23,7 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanBendTrunk } from "../../compose/internal/prepareHumanBendTrunk";
-import { prepareHumanTouchLaidRest } from "../../compose/internal/prepareHumanTouchLaidRest";
+import { prepareHumanTouchLaidRest } from "../../internal/touch-placement/prepareHumanTouchLaidRest";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { touchHold } from "./touchHold";
 import { touchRegion } from "./touchRegion";
