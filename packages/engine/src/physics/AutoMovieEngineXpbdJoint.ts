@@ -6,13 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalJointChart } from "./AutoMovieEnginePhysicalJointChart";
+import { prepareReadXpbdJointDirections } from "../internal/xpbd-joint/prepareReadXpbdJointDirections";
+import { prepareReadXpbdJointRelation } from "../internal/xpbd-joint/prepareReadXpbdJointRelation";
+import { prepareXpbdJointAxes } from "../internal/xpbd-joint/prepareXpbdJointAxes";
+import { prepareXpbdJointChart } from "../internal/xpbd-joint/prepareXpbdJointChart";
+import { prepareXpbdJointMotorCap } from "../internal/xpbd-joint/prepareXpbdJointMotorCap";
+import { prepareXpbdJointTwistLimit } from "../internal/xpbd-joint/prepareXpbdJointTwistLimit";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { prepareReachesXpbdJointBound } from "./internal/prepareReachesXpbdJointBound";
-import { prepareReadXpbdJointCoordinate } from "./internal/prepareReadXpbdJointCoordinate";
-import { prepareReadXpbdJointDirections } from "./internal/prepareReadXpbdJointDirections";
-import { prepareReadXpbdJointRelation } from "./internal/prepareReadXpbdJointRelation";
 import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
 
 /**
@@ -84,34 +85,13 @@ export class AutoMovieEngineXpbdJoint {
     this.parent = parent;
     this.child = child;
     this.joint = joint;
-    this.chart = joint.order === undefined ? undefined : {
-      nearest: AutoMovieEnginePhysicalJointChart.prepareNearest(joint),
-      compose: AutoMovieEnginePhysicalJointChart.prepareCompose(joint.order),
-      directions: AutoMovieEnginePhysicalJointChart.prepareDirections(joint.order),
-    };
+    this.chart = prepareXpbdJointChart(joint);
     this.project = AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint);
-    this.limit = joint.swingTwist === undefined
-      ? undefined
-      : AutoMovieEnginePhysics.prepareLimitPhysicalSwingTwist(joint.swingTwist);
+    this.limit = prepareXpbdJointTwistLimit(joint.swingTwist);
     this.place = respondXpbdArticulation.prepareXpbdJointPlace(this);
     this.relation = prepareReadXpbdJointRelation(this);
     this.directions = prepareReadXpbdJointDirections(joint, this.chart);
-    this.axes = joint.axes.map(
-      (declared): AutoMovieEngineXpbdJoint.IAxis => {
-        const turn: number | undefined = joint.order?.indexOf(declared.axis);
-        return {
-          declared,
-          unit: {
-            x: declared.axis === "x" ? 1 : 0,
-            y: declared.axis === "y" ? 1 : 0,
-            z: declared.axis === "z" ? 1 : 0,
-          },
-          turn,
-          coordinate: prepareReadXpbdJointCoordinate(joint, declared, turn),
-          reaches: prepareReachesXpbdJointBound(declared),
-        };
-      },
-    );
+    this.axes = prepareXpbdJointAxes(joint);
   }
 
   /**
@@ -202,9 +182,6 @@ export namespace AutoMovieEngineXpbdJoint {
   export function prepareCap(
     h: number,
   ): (motor: AutoMovieEngineXpbdJoint.IMotor, impulse: number) => number {
-    return (motor, impulse) =>
-      (impulse < 0
-        ? (motor.reverseTorque ?? motor.maximumTorque)
-        : motor.maximumTorque) * h;
+    return prepareXpbdJointMotorCap(h);
   }
 }

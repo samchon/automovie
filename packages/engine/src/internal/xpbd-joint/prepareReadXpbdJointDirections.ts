@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { readXpbdJointAxisUnit } from "./readXpbdJointAxisUnit";
 
 /*
  * The directions of a joint's motion subspace at a relative rotation, in its
@@ -34,8 +35,8 @@ export function prepareReadXpbdJointDirections(
   const lockedAxes: readonly IAutoMoviePhysicalJointAxis["axis"][] =
     AXES.filter((axis): boolean => !freeAxes.includes(axis));
   if (order === undefined || chart === undefined) {
-    const free: readonly IAutoMovieVector3[] = freeAxes.map(unit);
-    const locked: readonly IAutoMovieVector3[] = lockedAxes.map(unit);
+    const free: readonly IAutoMovieVector3[] = freeAxes.map(readXpbdJointAxisUnit);
+    const locked: readonly IAutoMovieVector3[] = lockedAxes.map(readXpbdJointAxisUnit);
     const directions: IAutoMovieVector3[] = complete(free, locked);
     return () => directions;
   }
@@ -88,14 +89,3 @@ function complete(
  * The joint frame's axes, in name order.
  */
 const AXES: readonly IAutoMoviePhysicalJointAxis["axis"][] = ["x", "y", "z"];
-
-/*
- * A joint-frame axis's unit vector.
- */
-function unit(axis: IAutoMoviePhysicalJointAxis["axis"]): IAutoMovieVector3 {
-  return {
-    x: axis === "x" ? 1 : 0,
-    y: axis === "y" ? 1 : 0,
-    z: axis === "z" ? 1 : 0,
-  };
-}

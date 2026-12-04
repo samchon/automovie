@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 
 /*
  * A joint's relation at the present poses: the child's anchor frame relative to
@@ -11,7 +11,10 @@ import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
  * Returns: The child's anchor frame in the parent's, unit.
  */
 export function prepareReadXpbdJointRelation(
-  joint: AutoMovieEngineXpbdJoint,
+  joint: Pick<
+    AutoMovieEngineXpbdJoint,
+    "parent" | "child" | "parentFrame" | "childFrame"
+  >,
 ): () => IAutoMovieQuaternion {
   const { parent, child } = joint;
   const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
