@@ -17,7 +17,12 @@ import {
 } from "@automovie/motions";
 
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
+import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
+import { prepareFindSettledHumanSegment } from "../../perform/internal/prepareFindSettledHumanSegment";
+import { prepareReadSettledHumanPose } from "../../perform/internal/prepareReadHumanFrame";
 
 const SIX: readonly AutoMovieHumanoidBone[] = [
   "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",
@@ -115,6 +120,66 @@ test("reuses an admitted held pose and isolates nested caller mutations", async 
     bones(late)[AutoMovieEngineBoneIndex.head]!.worldPosition.x,
     expectedBones[AutoMovieEngineBoneIndex.head]!.worldPosition.x + 1,
   );
+});
+
+test("retains both exact held seconds before the next action", async () => {
+  const { state } = await standingPerformanceState();
+  const source: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
+  const template: IAutoMovieMotionHumanSegment = source.segments[0]!;
+  const reads: number[] = [];
+  const first: IAutoMovieMotionHumanSegment = {
+    ...template,
+    offset: 1,
+    entryTime: 1,
+    end: 3,
+    motion: {
+      ...preparedMotion.of([{
+        type: "posture",
+        name: "still",
+        slot: 0,
+        over: false,
+        start: 0,
+        end: 2,
+        channels: ["root"],
+        driven: ["root"],
+        read(t) {
+          reads.push(t);
+          return {
+            ...source.initial,
+            root: {
+              ...source.initial.root,
+              x: 0.5 <= t && t < 1.5 ? 0.5 : t,
+            },
+          };
+        },
+        still: { start: 0.5, end: 1.5 },
+      }]),
+      end: 2,
+    },
+  };
+  const second: IAutoMovieMotionHumanSegment = {
+    ...template,
+    index: 1,
+    entry: 1,
+    offset: 4,
+    entryTime: 4,
+    end: 6,
+  };
+  const person: IAutoMovieMotionHumanSegment.IPerson = {
+    ...source,
+    segments: [first, second],
+    entered: prepareFindSettledHumanSegment([first, second]),
+  };
+  first.composed = composeHumanSegment(person, first);
+  second.composed = composeHumanSegment(person, second);
+  const pose = prepareReadSettledHumanPose(person);
+  reads.length = 0;
+  const x = (t: number): number => pose(t).root!.translation.x;
+  assert.deepEqual([1.6, 3.1, 2.4, 3.9].map(x), [0.5, 2, 0.5, 2]);
+  assert.deepEqual(reads, [0.5, 2]);
+  assert.equal(x(4), 0);
+  assert.equal(x(3.2), 2);
+  assert.deepEqual(reads, [0.5, 2]);
 });
 
 function walk(body: IAutoMovieMotionHumanBody): AutoMovieMotionHumanPerformance {

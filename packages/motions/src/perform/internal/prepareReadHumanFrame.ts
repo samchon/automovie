@@ -156,12 +156,15 @@ function prepareReadAuthoredDisplay<Sample>(
       binding.representative !== composed.representative
     )
       return project(posed(composed.read(time).posture));
-    if (held === undefined) return binding.sample(time);
-    let value: IHeldDisplay<Sample> | undefined = binding.held[held];
-    if (value === undefined || value.time !== time) {
-      value = { time, sample: copy(binding.sample(time)) };
-      binding.held[held] = value;
-    }
+    if (!held) return binding.sample(time);
+    const [first, second] = binding.held;
+    if (first?.time === time) return copy(first.sample);
+    if (second?.time === time) return copy(second.sample);
+    const value: IHeldDisplay<Sample> = {
+      time,
+      sample: copy(binding.sample(time)),
+    };
+    binding.held[first === undefined ? 0 : 1] = value;
     return copy(value.sample);
   });
 }
@@ -170,7 +173,7 @@ interface IDisplayBinding<Sample> {
   readonly read: IAutoMovieMotionHumanComposed["read"];
   readonly representative: IAutoMovieMotionHumanComposed["representative"];
   readonly sample: (t: number) => Sample;
-  // One slot for a declared still window and one for the clamped film end.
+  // An action can retain the still opening and its own held endpoint.
   readonly held: [IHeldDisplay<Sample> | undefined, IHeldDisplay<Sample> | undefined];
 }
 
@@ -188,7 +191,7 @@ function prepareReadHumanDisplay<Sample>(
     channels: readonly AutoMovieMotionHumanChannel[] | undefined,
     near: IAutoMovieMotionHumanComposed.INear | undefined,
     entering: number | undefined,
-    held: 0 | 1 | undefined,
+    held: boolean,
   ) => Sample,
 ): (
   t: number,
@@ -223,8 +226,7 @@ function prepareReadHumanDisplay<Sample>(
           : settled(shown);
     const time: number =
       segment === undefined ? shown : Math.max(shown, segment.entryTime);
-    const held = clamped < t ? 1 : shown < clamped ? 0 : undefined;
-    return read(time, segment, channels, near, entering, held);
+    return read(time, segment, channels, near, entering, shown < clamped || clamped < t);
   };
 }
 
