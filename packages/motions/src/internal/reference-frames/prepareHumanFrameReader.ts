@@ -93,7 +93,11 @@ import { prepareBetweenFrameTarget } from "./prepareBetweenFrameTarget";
 import { prepareAimedFrameTarget } from "./prepareAimedFrameTarget";
 import { readRingFrameTargetOffset } from "./readRingFrameTargetOffset";
 
-/** Prepare one authored target for fixed, sampled and live frame reads. */
+/**
+ * Bind an authored target for reads at action seconds.
+ * The reader adds the action offset before asking its entity readers.
+ * A reaction delay applies to another performer's displayed pose.
+ */
 export function prepareHumanFrameReader(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTarget,

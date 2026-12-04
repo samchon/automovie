@@ -17,7 +17,11 @@ import type { IEntityStage } from "./IEntityStage";
 import type { IEntityReader } from "./IEntityReader";
 import { NOWHERE } from "./NOWHERE";
 
-/** Bind a prop to its wearing bone and resolve any site at the film second. */
+/**
+ * Place a prop on the wearer's displayed bone through its authored offset.
+ * Express a sampled site in the prop's frame at the same film second before composing.
+ * A holder or mount takes precedence over wear.
+ */
 export function prepareWornFrameTarget(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionFrameTargetWorn,

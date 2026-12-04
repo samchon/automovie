@@ -24,7 +24,10 @@ import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
 import { NOWHERE } from "./NOWHERE";
 
-/** Resolve the authored aim on demand and place the patch in its tangent plane. */
+/**
+ * Bind the authored aim on the first read and resolve it on the film clock.
+ * Project up into its tangent plane and use forward when that projection vanishes.
+ */
 export function prepareSurfacePatchAim(
   context: IAutoMovieMotionHumanActionContext,
   target: IAutoMovieMotionTargetPoint | IAutoMovieMotionTargetShadow,

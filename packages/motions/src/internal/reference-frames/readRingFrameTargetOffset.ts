@@ -8,7 +8,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
 
-/** Admit the ring share and radius, then place its point and axes in the centre frame. */
+/**
+ * Admit the share and place the point from the centre's +X toward its +Z.
+ * Use the explicit radius, then the circular opening radius or half the contact diameter.
+ */
 export function readRingFrameTargetOffset(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   target: Extract<IAutoMovieMotionFrameTarget, { type: "ring" }>,
