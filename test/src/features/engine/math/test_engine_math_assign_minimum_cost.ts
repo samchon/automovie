@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_math_assign_minimum_cost as verify } from "../../../../../packages/engine/src/math/test_engine_math_assign_minimum_cost.test";
 
 /**
  * `assignMinimumCost` gives every row its own column so the summed
@@ -22,40 +19,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations Enumerating the three-row permutations gives unique minimum 5 at columns 1, 0, 2. For two rows and three columns, 2 plus 2 is the unique minimum. Three rows cannot use distinct columns from two choices.
  */
 export function test_engine_math_assign_minimum_cost(): void {
-  TestValidator.equals(
-    "the least-cost assignments",
-    [
-      AutoMovieEngineMath.assignMinimumCost([
-        [4, 1, 3],
-        [2, 0, 5],
-        [3, 2, 2],
-      ]),
-      AutoMovieEngineMath.assignMinimumCost([
-        [1, 2, 3],
-        [2, 4, 6],
-      ]),
-      AutoMovieEngineMath.assignMinimumCost([]),
-    ],
-    [[1, 0, 2], [1, 0], []],
-  );
-  TestValidator.predicate(
-    "impossible assignments are refused",
-    throwsError(
-      (): number[] =>
-        AutoMovieEngineMath.assignMinimumCost([
-          [1, 2],
-          [3, 4],
-          [5, 6],
-        ]),
-      "cannot take distinct columns",
-    ) &&
-      throwsError(
-        (): number[] =>
-          AutoMovieEngineMath.assignMinimumCost([
-            [1, 2, 3],
-            [4, 5],
-          ]),
-        "row 1 has 2 columns, 3 expected",
-      ),
-  );
+  verify();
 }

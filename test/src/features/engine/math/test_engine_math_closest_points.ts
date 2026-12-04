@@ -1,6 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieClosestSegmentPoints } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_closest_points as verify } from "../../../../../packages/engine/src/math/test_engine_math_closest_points.test";
 
 /**
  * `closestPointsBetweenSegments` gives the witnesses of the separation of two
@@ -18,21 +16,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations For disjoint collinear segments the facing endpoints are x = 1 and 2. They are one unit apart. The perpendicular pair shares the origin and has zero separation.
  */
 export function test_engine_math_closest_points(): void {
-  const gap: IAutoMovieClosestSegmentPoints = AutoMovieEngineMath.closestPointsBetweenSegments(
-    { x: 0, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-    { x: 2, y: 0, z: 0 },
-    { x: 3, y: 0, z: 0 },
-  );
-  TestValidator.equals("gap", gap.distance, 1);
-  TestValidator.equals("first witness", gap.pointA, { x: 1, y: 0, z: 0 });
-  TestValidator.equals("second witness", gap.pointB, { x: 2, y: 0, z: 0 });
-  const touching: IAutoMovieClosestSegmentPoints = AutoMovieEngineMath.closestPointsBetweenSegments(
-    { x: 0, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-    { x: 0, y: 0, z: 0 },
-    { x: 0, y: 0, z: 1 },
-  );
-  TestValidator.equals("touching distance", touching.distance, 0);
-  TestValidator.equals("touching witnesses", touching.pointA, touching.pointB);
+  verify();
 }

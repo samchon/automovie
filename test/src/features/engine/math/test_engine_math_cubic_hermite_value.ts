@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/predicates";
+import { test_engine_math_cubic_hermite_value as verify } from "../../../../../packages/engine/src/math/test_engine_math_cubic_hermite_value.test";
 
 /**
  * `prepareCubicHermiteValue` prepares one scalar of glTF cubic Hermite interpolation.
@@ -17,14 +14,5 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Hermite basis weights reduce to endpoint selection at shares zero and one. At one half the endpoint weights are equal and the outgoing tangent weight is 1/8, giving 1/4 for a unit tangent over span two.
  */
 export function test_engine_math_cubic_hermite_value(): void {
-  const endpoints: (u: number) => number =
-    AutoMovieEngineMath.prepareCubicHermiteValue(3, 5, 9, 7, 2);
-  const flatTangents: (u: number) => number =
-    AutoMovieEngineMath.prepareCubicHermiteValue(2, 0, 6, 0, 1);
-  const outgoingTangent: (u: number) => number =
-    AutoMovieEngineMath.prepareCubicHermiteValue(0, 1, 0, 0, 2);
-  TestValidator.predicate("left", nclose(endpoints(0), 3, 1e-12));
-  TestValidator.predicate("right", nclose(endpoints(1), 9, 1e-12));
-  TestValidator.predicate("middle", nclose(flatTangents(0.5), 4, 1e-12));
-  TestValidator.predicate("tangent", nclose(outgoingTangent(0.5), 0.25, 1e-12));
+  verify();
 }

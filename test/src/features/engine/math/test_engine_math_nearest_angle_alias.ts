@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_nearest_angle_alias as verify } from "../../../../../packages/engine/src/math/test_engine_math_nearest_angle_alias.test";
 
 /**
  * `nearestAngleAlias` picks the 360-degree alias of an angle that a range
@@ -23,35 +22,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Adding or subtracting 360 preserves an angle. The written distances to [10, 20] put -160 nearer than 200, and -165 and 195 are an equal-distance tie. Null uses the distance to zero.
  */
 export function test_engine_math_nearest_angle_alias(): void {
-  const narrow = AutoMovieEngineMath.prepareNearestAngleAlias({
-    min: -90,
-    max: 90,
-  });
-  const broad = AutoMovieEngineMath.prepareNearestAngleAlias({
-    min: -400,
-    max: 400,
-  });
-  const positive = AutoMovieEngineMath.prepareNearestAngleAlias({
-    min: 10,
-    max: 20,
-  });
-  const zero = AutoMovieEngineMath.prepareNearestAngleAlias(null);
-  TestValidator.equals(
-    "the alias each range takes",
-    [
-      narrow(45),
-      narrow(300),
-      broad(10),
-      broad(500),
-      positive(200),
-      positive(195),
-      positive(-190),
-      zero(359),
-    ],
-    [45, -60, 10, 140, -160, -165, 170, -1],
-  );
-  TestValidator.predicate(
-    "an admitted endpoint returns the input angle unchanged",
-    Object.is(zero(-0), -0),
-  );
+  verify();
 }

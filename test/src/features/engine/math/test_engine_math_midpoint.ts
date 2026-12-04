@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_midpoint as verify } from "../../../../../packages/engine/src/math/test_engine_math_midpoint.test";
 
 /**
  * `midpoint` is the binary64 mean of two coordinates and stays finite where the
@@ -15,16 +14,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The real midpoints of (2, 4) and (-6, 2) are 3 and -2. Identical endpoints have their own value as midpoint even when their sum overflows.
  */
 export function test_engine_math_midpoint(): void {
-  TestValidator.equals("ordinary", AutoMovieEngineMath.midpoint(2, 4), 3);
-  TestValidator.equals("opposite", AutoMovieEngineMath.midpoint(-6, 2), -2);
-  TestValidator.equals(
-    "positive overflow",
-    AutoMovieEngineMath.midpoint(Number.MAX_VALUE, Number.MAX_VALUE),
-    Number.MAX_VALUE,
-  );
-  TestValidator.equals(
-    "negative overflow",
-    AutoMovieEngineMath.midpoint(-Number.MAX_VALUE, -Number.MAX_VALUE),
-    -Number.MAX_VALUE,
-  );
+  verify();
 }

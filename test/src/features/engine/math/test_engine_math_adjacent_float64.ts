@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/predicates";
+import { test_engine_math_adjacent_float64 as verify } from "../../../../../packages/engine/src/math/test_engine_math_adjacent_float64.test";
 
 /**
  * `adjacentFloat64` steps one binary64 encoding up or down (IEEE 754
@@ -19,34 +16,5 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations IEEE 754 binary64 spacing is 2^-52 above one and 2^-53 below it. The subnormal spacing is Number.MIN_VALUE. Reversing sign reverses direction, and Object.is distinguishes the two zeros.
  */
 export function test_engine_math_adjacent_float64(): void {
-  // 1-2. The independent binary64 neighbours.
-  for (const [value, upper, expected] of [
-    [1, true, 1 + 2 ** -52],
-    [1, false, 1 - 2 ** -53],
-    [1 - 2 ** -53, true, 1],
-    [-1, true, -(1 - 2 ** -53)],
-    [-1, false, -(1 + 2 ** -52)],
-    [-(1 - 2 ** -53), false, -1],
-    [0, true, Number.MIN_VALUE],
-    [0, false, -Number.MIN_VALUE],
-    [Number.MIN_VALUE, false, 0],
-    [-Number.MIN_VALUE, true, -0],
-  ] as const)
-    TestValidator.predicate(
-      `the neighbour of ${value} ${upper ? "above" : "below"}`,
-      Object.is(AutoMovieEngineMath.adjacentFloat64(value, upper), expected),
-    );
-
-  // 3. Finite neighbour exhaustion.
-  for (const [value, upper] of [
-    [Number.MAX_VALUE, true],
-    [-Number.MAX_VALUE, false],
-  ] as const)
-    TestValidator.predicate(
-      "no finite neighbour past the largest double",
-      throwsError(
-        (): number => AutoMovieEngineMath.adjacentFloat64(value, upper),
-        "overflowing",
-      ),
-    );
+  verify();
 }

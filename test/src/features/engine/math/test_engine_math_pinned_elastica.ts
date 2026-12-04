@@ -1,8 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
-import { throwsError } from "../../internal/throwsError";
+import { test_engine_math_pinned_elastica as verify } from "../../../../../packages/engine/src/math/test_engine_math_pinned_elastica.test";
 
 /**
  * `pinnedElastica` gives the closed forms of a pinned-pinned elastica in its
@@ -26,47 +22,5 @@ import { throwsError } from "../../internal/throwsError";
  * @evidence contracts/development/testing.md#independent-expectations The straight case gives ratio one and zero slope and curvature. The fixed value of K(1/2), the end sine value of one and the midpoint value of zero give independent bent curvature and slope references. The inverse round trip checks consistency.
  */
 export function test_engine_math_pinned_elastica(): void {
-  const parameter = AutoMovieEngineMath.preparePinnedElasticaParameter();
-  const straightSlope = AutoMovieEngineMath.preparePinnedElasticaSlope(0);
-  const bentSlope = AutoMovieEngineMath.preparePinnedElasticaSlope(0.5);
-  TestValidator.predicate(
-    "the straight rod",
-    nclose(AutoMovieEngineMath.pinnedElasticaChord(0), 1, 1e-12) &&
-      straightSlope(0.25) === 0 &&
-      AutoMovieEngineMath.pinnedElasticaCurvature(0, 2) === 0 &&
-      parameter(1) === 0 &&
-      parameter(1.5) === 0,
-  );
-  TestValidator.predicate(
-    "the curvature at m = 1/2 over a 2 m rod is 4 sqrt(1/2) K(1/2) / 2",
-    nclose(
-      AutoMovieEngineMath.pinnedElasticaCurvature(0.5, 2),
-      (4 * Math.SQRT1_2 * K_HALF) / 2,
-      1e-12,
-    ),
-  );
-  TestValidator.predicate(
-    "the inverse recovers the parameter",
-    nclose(parameter(AutoMovieEngineMath.pinnedElasticaChord(0.5)), 0.5, 1e-9),
-  );
-  TestValidator.predicate(
-    "the end is steep and the middle flat",
-    nclose(bentSlope(0), Math.PI / 2, 1e-9) &&
-      nclose(bentSlope(0.5), 0, 1e-12),
-  );
-  TestValidator.predicate(
-    "a ratio past the fully bent limit is refused",
-    throwsError(
-      (): number =>
-        parameter(
-          AutoMovieEngineMath.pinnedElasticaChord(
-            AutoMovieEngineMath.PINNED_ELASTICA_HIGHEST,
-          ),
-        ),
-      "shortens to",
-    ),
-  );
+  verify();
 }
-
-/** K(1/2) in the parameter convention: Γ(1/4)² / (4 sqrt π). */
-const K_HALF: number = 1.8540746773013719;

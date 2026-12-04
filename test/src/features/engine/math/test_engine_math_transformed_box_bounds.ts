@@ -1,8 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { vclose } from "../../internal/vclose";
+import { test_engine_math_transformed_box_bounds as verify } from "../../../../../packages/engine/src/math/test_engine_math_transformed_box_bounds.test";
 
 /**
  * `prepareTransformedBoxBounds` bounds a local box carried through a column-major
@@ -22,34 +18,5 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations Adding ten moves only the x interval. The quarter turn maps (x, y) to (-y, x). Mirroring x reverses its transformed corner order, giving the ordered interval [-1, 0].
  */
 export function test_engine_math_transformed_box_bounds(): void {
-  const box: IAutoMovieSubjectBox = {
-    min: { x: 0, y: 0, z: 0 },
-    max: { x: 1, y: 2, z: 3 },
-  };
-  const bounds: (matrix: readonly number[]) => IAutoMovieSubjectBox =
-    AutoMovieEngineMath.prepareTransformedBoxBounds(box);
-  const translation: IAutoMovieSubjectBox = bounds([
-    1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 10, 0, 0, 1,
-  ]);
-  TestValidator.predicate(
-    "translation",
-    vclose(translation.min, { x: 10, y: 0, z: 0 }, 1e-12) &&
-      vclose(translation.max, { x: 11, y: 2, z: 3 }, 1e-12),
-  );
-  const quarterTurn: IAutoMovieSubjectBox = bounds([
-    0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-  ]);
-  TestValidator.predicate(
-    "quarter turn",
-    vclose(quarterTurn.min, { x: -2, y: 0, z: 0 }, 1e-12) &&
-      vclose(quarterTurn.max, { x: 0, y: 1, z: 3 }, 1e-12),
-  );
-  const mirror: IAutoMovieSubjectBox = bounds([
-    -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
-  ]);
-  TestValidator.predicate(
-    "mirror",
-    vclose(mirror.min, { x: -1, y: 0, z: 0 }, 1e-12) &&
-      vclose(mirror.max, { x: 0, y: 2, z: 3 }, 1e-12),
-  );
+  verify();
 }

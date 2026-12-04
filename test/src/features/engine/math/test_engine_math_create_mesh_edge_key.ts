@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/predicates";
+import { test_engine_math_create_mesh_edge_key as verify } from "../../../../../packages/engine/src/math/test_engine_math_create_mesh_edge_key.test";
 
 /**
  * `createMeshEdgeKey` encodes an ordered vertex pair injectively.
@@ -26,78 +23,5 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Exact BigInt arithmetic establishes the largest safe numeric keys and shows a pair collision if larger integers were rounded to doubles. Delimited keys keep direction and adjacent integer endpoints distinct.
  */
 export function test_engine_math_create_mesh_edge_key(): void {
-  const small = AutoMovieEngineMath.createMeshEdgeKey(10);
-  TestValidator.equals("pair", small(2, 3), 23);
-  TestValidator.equals("reverse differs", small(3, 2), 32);
-  TestValidator.equals("zero", small(0, 0), 0);
-  TestValidator.equals(
-    "large",
-    AutoMovieEngineMath.createMeshEdgeKey(2 ** 27)(1, 2),
-    "1/2",
-  );
-  TestValidator.predicate(
-    "negative",
-    throwsError(() => AutoMovieEngineMath.createMeshEdgeKey(-1)),
-  );
-  const seven = AutoMovieEngineMath.createMeshEdgeKey(7);
-  const keys: Set<number | string> = new Set<number | string>();
-  for (let low: number = 0; low < 7; ++low)
-    for (let high: number = 0; high < 7; ++high) {
-      TestValidator.equals("pair", seven(low, high), low * 7 + high);
-      keys.add(seven(low, high));
-    }
-  TestValidator.equals("distinct", keys.size, 49);
-  const limit: number = Math.floor(Math.sqrt(Number.MAX_SAFE_INTEGER));
-  TestValidator.equals(
-    "numeric boundary",
-    AutoMovieEngineMath.createMeshEdgeKey(limit)(limit - 2, limit - 1),
-    Number(BigInt(limit - 2) * BigInt(limit) + BigInt(limit - 1)),
-  );
-  const population: number = 2 ** 27;
-  const low: number = population - 5;
-  const exactFirst: bigint =
-    BigInt(low) * BigInt(population) + BigInt(population - 4);
-  const exactSecond: bigint =
-    BigInt(low) * BigInt(population) + BigInt(population - 3);
-  TestValidator.predicate(
-    "doubles would collapse",
-    exactFirst !== exactSecond && Number(exactFirst) === Number(exactSecond),
-  );
-  const wide = AutoMovieEngineMath.createMeshEdgeKey(population);
-  TestValidator.predicate(
-    "keys stay distinct",
-    wide(low, population - 4) !== wide(low, population - 3),
-  );
-  const large: number = limit + 1;
-  const fallback = AutoMovieEngineMath.createMeshEdgeKey(large);
-  TestValidator.equals(
-    "delimited",
-    [fallback(large - 3, large - 2), fallback(large - 3, large - 1)],
-    [`${large - 3}/${large - 2}`, `${large - 3}/${large - 1}`],
-  );
-  TestValidator.predicate(
-    "directed",
-    fallback(large - 3, large - 1) !== fallback(large - 1, large - 3),
-  );
-  AutoMovieEngineMath.createMeshEdgeKey(0);
-  TestValidator.equals(
-    "one identity",
-    AutoMovieEngineMath.createMeshEdgeKey(1)(0, 0),
-    0,
-  );
-  const maximum: number = Number.MAX_SAFE_INTEGER;
-  const widest = AutoMovieEngineMath.createMeshEdgeKey(maximum);
-  TestValidator.equals(
-    "maximum",
-    [widest(0, maximum - 1), widest(maximum - 1, 0)],
-    [`0/${maximum - 1}`, `${maximum - 1}/0`],
-  );
-  for (const count of [-1, maximum + 1])
-    TestValidator.predicate(
-      "invalid count",
-      throwsError(
-        () => AutoMovieEngineMath.createMeshEdgeKey(count),
-        ["nonnegative safe vertex count"],
-      ),
-    );
+  verify();
 }

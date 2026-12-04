@@ -1,8 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/predicates";
+import { test_engine_math_segment_segment_distance as verify } from "../../../../../packages/engine/src/math/test_engine_math_segment_segment_distance.test";
 
 /**
  * `segmentSegmentDistance` is the minimum separation of two bounded segments.
@@ -21,49 +17,5 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The parallel and skew fixtures have one-unit perpendicular gaps, crossing gives zero and the collinear endpoints leave a gap of two. A collapsed segment acts as its single point.
  */
 export function test_engine_math_segment_segment_distance(): void {
-  function p(x: number, y: number, z: number): IAutoMovieVector3 {
-    return {
-      x,
-      y,
-      z,
-    };
-  }
-  function near(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    c: IAutoMovieVector3,
-    d: IAutoMovieVector3,
-    expected: number,
-  ): boolean {
-    return nclose(
-      AutoMovieEngineMath.segmentSegmentDistance(a, b, c, d),
-      expected,
-      1e-12,
-    );
-  }
-  TestValidator.predicate(
-    "parallel",
-    near(p(0, 0, 0), p(1, 0, 0), p(0, 1, 0), p(1, 1, 0), 1),
-  );
-  TestValidator.predicate(
-    "skew",
-    near(p(-1, 0, 0), p(1, 0, 0), p(0, 1, 1), p(0, 1, -1), 1),
-  );
-  TestValidator.predicate(
-    "crossing",
-    near(p(-1, 0, 0), p(1, 0, 0), p(0, -1, 0), p(0, 1, 0), 0),
-  );
-  TestValidator.predicate(
-    "collinear gap",
-    near(p(0, 0, 0), p(1, 0, 0), p(3, 0, 0), p(4, 0, 0), 2),
-  );
-  const origin: IAutoMovieVector3 = p(0, 0, 0);
-  TestValidator.predicate(
-    "collapsed on a segment",
-    near(origin, origin, p(-1, 0, 0), p(1, 0, 0), 0),
-  );
-  TestValidator.predicate(
-    "collapsed clear of a segment",
-    near(p(0, 2, 0), p(0, 2, 0), p(-1, 0, 0), p(1, 0, 0), 2),
-  );
+  verify();
 }

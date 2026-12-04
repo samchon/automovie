@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError } from "../../internal/predicates";
+import { test_engine_math_cofactor_jacobian as verify } from "../../../../../packages/engine/src/math/test_engine_math_cofactor_jacobian.test";
 
 /**
  * `cofactorJacobian` returns det(J) and the cofactor matrix det(J) *
@@ -26,92 +23,5 @@ import { throwsError } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Diagonal cofactors are pairwise scale products. The quarter turn and shear give explicit cofactors and a zero tangent dot product. Positive representable determinants distinguish rejected orientation or arithmetic from the admitted raw overflow of one cofactor.
  */
 export function test_engine_math_cofactor_jacobian(): void {
-  const identity = AutoMovieEngineMath.cofactorJacobian([
-    1, 0, 0, 0, 1, 0, 0, 0, 1,
-  ]);
-  TestValidator.equals("identity determinant", identity.determinant, 1);
-  TestValidator.equals(
-    "identity cofactor",
-    identity.matrix,
-    [1, 0, 0, 0, 1, 0, 0, 0, 1],
-  );
-  const scale = AutoMovieEngineMath.cofactorJacobian([
-    2, 0, 0, 0, 3, 0, 0, 0, 4,
-  ]);
-  TestValidator.equals("scale determinant", scale.determinant, 24);
-  TestValidator.equals(
-    "scale cofactor",
-    scale.matrix,
-    [12, 0, 0, 0, 8, 0, 0, 0, 6],
-  );
-  TestValidator.predicate(
-    "reflection",
-    throwsError(() =>
-      AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0, -1]),
-    ),
-  );
-  TestValidator.predicate(
-    "short",
-    throwsError(() =>
-      AutoMovieEngineMath.cofactorJacobian([1, 0, 0, 0, 1, 0, 0, 0]),
-    ),
-  );
-  const turn: number[] = [0, -1, 0, 1, 0, 0, 0, 0, 1];
-  TestValidator.equals(
-    "turn",
-    AutoMovieEngineMath.cofactorJacobian(turn).matrix,
-    turn,
-  );
-  const shear: number[] = [1, 2, 0, 0, 1, 0, 0, 0, 1];
-  const sheared = AutoMovieEngineMath.cofactorJacobian(shear);
-  TestValidator.equals("shear determinant", sheared.determinant, 1);
-  TestValidator.equals(
-    "shear cofactor",
-    sheared.matrix,
-    [1, 0, 0, -2, 1, 0, 0, 0, 1],
-  );
-  TestValidator.equals(
-    "tangent stays orthogonal",
-    2 * sheared.matrix[0]! + sheared.matrix[3]!,
-    0,
-  );
-  const unit: number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  const result = AutoMovieEngineMath.cofactorJacobian(unit);
-  TestValidator.predicate("owned storage", result.matrix !== unit);
-  result.matrix[0] = 99;
-  TestValidator.equals(
-    "recovers",
-    AutoMovieEngineMath.cofactorJacobian(unit).matrix,
-    unit,
-  );
-  for (const input of [
-    [1, 0, 0, 0, 0, 0, 0, 0, 1],
-    [1e-200, 0, 0, 0, 1e-200, 0, 0, 0, 1e-200],
-    [1e308, 0, 0, 0, 1e308, 0, 0, 0, 1e308],
-  ])
-    TestValidator.predicate(
-      "refused",
-      throwsError(
-        () => AutoMovieEngineMath.cofactorJacobian(input),
-        ["local surface orientation"],
-      ),
-    );
-  TestValidator.predicate(
-    "nine entries",
-    throwsError(
-      () => AutoMovieEngineMath.cofactorJacobian([...unit, 0]),
-      ["nine row-major"],
-    ),
-  );
-  TestValidator.equals(
-    "raw cofactor overflow",
-    AutoMovieEngineMath.cofactorJacobian([1e308, 0, 0, 0, 1e-308, 0, 0, 0, 1e308])
-      .matrix[4],
-    Infinity,
-  );
-  for (const input of [[], unit.slice(0, 8)])
-    TestValidator.predicate(
-      "short",
-      throwsError(() => AutoMovieEngineMath.cofactorJacobian(input), ["nine row-major"]),
-    );
+  verify();
 }

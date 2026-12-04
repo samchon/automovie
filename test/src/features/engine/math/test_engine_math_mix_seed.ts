@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_mix_seed as verify } from "../../../../../packages/engine/src/math/test_engine_math_mix_seed.test";
 
 /**
  * `mixSeed` folds a safe-integer seed and a salt into a 32-bit state.
@@ -16,19 +15,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The documented word shifts and products modulo 2^32 give 2856422185 for seed 12345 and salt 7. Comparing with the seed plus 2^32 catches a mix that truncates the high word.
  */
 export function test_engine_math_mix_seed(): void {
-  const base: number = AutoMovieEngineMath.mixSeed(12345, 7);
-  TestValidator.equals("pure", AutoMovieEngineMath.mixSeed(12345, 7), base);
-  TestValidator.equals("value", base, 2856422185);
-  TestValidator.predicate(
-    "salt",
-    AutoMovieEngineMath.mixSeed(12345, 8) !== base,
-  );
-  TestValidator.predicate(
-    "seed",
-    AutoMovieEngineMath.mixSeed(12346, 7) !== base,
-  );
-  TestValidator.predicate(
-    "high word",
-    AutoMovieEngineMath.mixSeed(12345 + 2 ** 32, 7) !== base,
-  );
+  verify();
 }

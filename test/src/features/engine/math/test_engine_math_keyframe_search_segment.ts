@@ -1,5 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_keyframe_search_segment as verify } from "../../../../../packages/engine/src/math/test_engine_math_keyframe_search_segment.test";
 
 /**
  * `AutoMovieEngineKeyframeSearch.prepareSegment` owns the exact-key bias that clip,
@@ -18,26 +17,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The adjacent key pairs give the enumerated segment indices, with only the interior ties differing by policy.
  */
 export function test_engine_math_keyframe_search_segment(): void {
-  const keys: readonly number[] = [0, 1, 2, 3];
-  const timeAt: (index: number) => number = (index: number): number =>
-    keys[index]!;
-  const preceding: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
-      keys.length,
-      timeAt,
-      "previous",
-    );
-  const following: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(keys.length, timeAt, "next");
-  const times: readonly number[] = [-1, 0, 1, 1.5, 2, 3, 5];
-  TestValidator.equals(
-    "an exact interior key ends the preceding segment",
-    times.map((t: number): number => preceding(t)),
-    [0, 0, 0, 1, 1, 2, 2],
-  );
-  TestValidator.equals(
-    "an exact interior key starts the following segment",
-    times.map((t: number): number => following(t)),
-    [0, 0, 1, 1, 2, 2, 2],
-  );
+  verify();
 }

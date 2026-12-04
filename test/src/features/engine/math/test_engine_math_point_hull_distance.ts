@@ -1,8 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/predicates";
+import { test_engine_math_point_hull_distance as verify } from "../../../../../packages/engine/src/math/test_engine_math_point_hull_distance.test";
 
 /**
  * `preparePointHullDistance` gives the distance to a convex hull on the XZ
@@ -21,19 +17,5 @@ import { nclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations Inside has zero distance. The perpendicular edge gap is one and the corner displacement (3, 4) has length five. The empty hull gives infinity and a single vertex reduces to point distance.
  */
 export function test_engine_math_point_hull_distance(): void {
-  function p(x: number, z: number): IAutoMovieVector3 {
-    return { x, y: 0, z };
-  }
-  const square: IAutoMovieVector3[] = [p(0, 0), p(1, 0), p(1, 1), p(0, 1)];
-  const squareDistance: (point: IAutoMovieVector3) => number =
-    AutoMovieEngineMath.preparePointHullDistance(square);
-  const emptyDistance: (point: IAutoMovieVector3) => number =
-    AutoMovieEngineMath.preparePointHullDistance([]);
-  const vertexDistance: (point: IAutoMovieVector3) => number =
-    AutoMovieEngineMath.preparePointHullDistance([p(0, 0)]);
-  TestValidator.equals("inside", squareDistance(p(0.5, 0.5)), 0);
-  TestValidator.predicate("edge", nclose(squareDistance(p(2, 0.5)), 1, 1e-12));
-  TestValidator.predicate("corner", nclose(squareDistance(p(4, 5)), 5, 1e-12));
-  TestValidator.equals("empty", emptyDistance(p(0, 0)), Infinity);
-  TestValidator.predicate("vertex", nclose(vertexDistance(p(3, 4)), 5, 1e-12));
+  verify();
 }

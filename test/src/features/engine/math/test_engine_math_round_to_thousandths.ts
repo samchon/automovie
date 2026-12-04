@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_round_to_thousandths as verify } from "../../../../../packages/engine/src/math/test_engine_math_round_to_thousandths.test";
 
 /**
  * `roundToThousandths` quotes a number at three decimals.
@@ -14,20 +13,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The inputs 1.2344 and 1.2346 are on opposite sides of the rounding midpoint. Integers already have three-decimal precision. The largest finite value has no fractional part to round.
  */
 export function test_engine_math_round_to_thousandths(): void {
-  TestValidator.equals(
-    "down",
-    AutoMovieEngineMath.roundToThousandths(1.2344),
-    1.234,
-  );
-  TestValidator.equals(
-    "up",
-    AutoMovieEngineMath.roundToThousandths(1.2346),
-    1.235,
-  );
-  TestValidator.equals("whole", AutoMovieEngineMath.roundToThousandths(2), 2);
-  TestValidator.equals(
-    "largest",
-    AutoMovieEngineMath.roundToThousandths(Number.MAX_VALUE),
-    Number.MAX_VALUE,
-  );
+  verify();
 }

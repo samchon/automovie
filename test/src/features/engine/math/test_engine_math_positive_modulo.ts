@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_positive_modulo as verify } from "../../../../../packages/engine/src/math/test_engine_math_positive_modulo.test";
 
 /**
  * `positiveModulo` wraps a value into the half-open period [0, period), so a
@@ -17,11 +16,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Subtracting whole turns gives 10.5, 359 and zero in the ordinary cases. Adding 360 to -1e-20 rounds to 360, so the half-open range requires zero.
  */
 export function test_engine_math_positive_modulo(): void {
-  TestValidator.equals(
-    "values wrap into [0, 360)",
-    [370.5, -1, 720, -360, -1e-20].map((value: number): number =>
-      AutoMovieEngineMath.positiveModulo(value, 360),
-    ),
-    [10.5, 359, 0, 0, 0],
-  );
+  verify();
 }

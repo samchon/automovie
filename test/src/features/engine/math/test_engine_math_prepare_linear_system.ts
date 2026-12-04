@@ -1,7 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
+import { test_engine_math_prepare_linear_system as verify } from "../../../../../packages/engine/src/math/test_engine_math_prepare_linear_system.test";
 
 /**
  * `prepareLinearSystem` factors a square matrix once with partial pivoting and
@@ -24,67 +21,5 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations Substitution gives (0.8, 1.4) and (0, 1) for the two systems. The swap matrix exchanges the components. Dependent rows are singular, and dividing by the small diagonal pivots yields (1, 2).
  */
 export function test_engine_math_prepare_linear_system(): void {
-  function close(
-    actual: readonly number[] | null,
-    expected: readonly number[],
-  ): boolean {
-    return (
-      actual !== null &&
-      actual.length === expected.length &&
-      actual.every((value: number, index: number): boolean =>
-        nclose(value, expected[index]!, 1e-12),
-      )
-    );
-  }
-  const rows: number[][] = [
-    [2, 1],
-    [1, 3],
-  ];
-  const solver: ((right: readonly number[]) => number[]) | null =
-    AutoMovieEngineMath.prepareLinearSystem(rows);
-  TestValidator.predicate(
-    "the prepared solver and solve agree on every right-hand side",
-    solver !== null &&
-      close(solver([3, 5]), [0.8, 1.4]) &&
-      close(solver([1, 3]), [0, 1]) &&
-      close(AutoMovieEngineMath.solveLinearSystem(rows, [3, 5]), [0.8, 1.4]),
-  );
-  const swapped: number[][] = [
-    [0, 1],
-    [1, 0],
-  ];
-  TestValidator.predicate(
-    "a zero leading entry is pivoted",
-    close(
-      AutoMovieEngineMath.prepareLinearSystem(swapped)?.([2, 3]) ?? null,
-      [3, 2],
-    ) && close(AutoMovieEngineMath.solveLinearSystem(swapped, [2, 3]), [3, 2]),
-  );
-  const dependent: number[][] = [
-    [1, 2],
-    [2, 4],
-  ];
-  TestValidator.equals(
-    "dependent rows are singular",
-    [
-      AutoMovieEngineMath.prepareLinearSystem(dependent),
-      AutoMovieEngineMath.solveLinearSystem(dependent, [1, 2]),
-    ],
-    [null, null],
-  );
-  TestValidator.predicate(
-    "the pivot threshold is relative to the matrix's scale",
-    close(
-      AutoMovieEngineMath.prepareLinearSystem([
-        [1e-20, 0],
-        [0, 2e-20],
-      ])?.([1e-20, 4e-20]) ?? null,
-      [1, 2],
-    ),
-  );
-  TestValidator.equals(
-    "the empty system solves to the empty vector",
-    AutoMovieEngineMath.prepareLinearSystem([])?.([]) ?? null,
-    [],
-  );
+  verify();
 }

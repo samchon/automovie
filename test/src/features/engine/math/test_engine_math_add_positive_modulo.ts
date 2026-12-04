@@ -1,5 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import { TestValidator } from "@nestia/e2e";
+import { test_engine_math_add_positive_modulo as verify } from "../../../../../packages/engine/src/math/test_engine_math_add_positive_modulo.test";
 
 /**
  * `addPositiveModulo` adds an offset on a cyclic domain of a given period.
@@ -15,19 +14,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The expected residues are 370 minus 360, 365 minus 360, and negative ten plus 360. Whole-period and negative cases distinguish ordinary addition from cyclic addition.
  */
 export function test_engine_math_add_positive_modulo(): void {
-  TestValidator.equals(
-    "wrap",
-    AutoMovieEngineMath.addPositiveModulo(350, 20, 360),
-    10,
-  );
-  TestValidator.equals(
-    "whole period",
-    AutoMovieEngineMath.addPositiveModulo(5, 360, 360),
-    5,
-  );
-  TestValidator.equals(
-    "negative",
-    AutoMovieEngineMath.addPositiveModulo(-10, 0, 360),
-    350,
-  );
+  verify();
 }

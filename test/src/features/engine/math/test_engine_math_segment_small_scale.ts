@@ -1,11 +1,4 @@
-import { AutoMovieEngineMath } from "@automovie/engine";
-import type {
-  IAutoMovieClosestSegmentPoints,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose, vclose } from "../../internal/predicates";
+import { test_engine_math_segment_small_scale as verify } from "../../../../../packages/engine/src/math/test_engine_math_segment_small_scale.test";
 
 /**
  * The closest-pair helpers keep micrometre-scale geometry: a dimensionless
@@ -26,43 +19,5 @@ import { nclose, vclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations The perpendicular midpoint witnesses are one micrometre apart. The smaller test point is the exact midpoint of a 1e-10-metre segment, so distance is zero and projection is unchanged. Fixed tolerances distinguish collapse from rounding.
  */
 export function test_engine_math_segment_small_scale(): void {
-  const a: IAutoMovieVector3 = { x: -5e-6, y: 0, z: 0 };
-  const b: IAutoMovieVector3 = { x: 5e-6, y: 0, z: 0 };
-  const c: IAutoMovieVector3 = { x: 0, y: -5e-6, z: 1e-6 };
-  const d: IAutoMovieVector3 = { x: 0, y: 5e-6, z: 1e-6 };
-  const pair: IAutoMovieClosestSegmentPoints = AutoMovieEngineMath.closestPointsBetweenSegments(
-    a,
-    b,
-    c,
-    d,
-  );
-  TestValidator.predicate("pair gap", nclose(pair.distance, 1e-6, 1e-15));
-  TestValidator.predicate(
-    "distance gap",
-    nclose(AutoMovieEngineMath.segmentSegmentDistance(a, b, c, d), 1e-6, 1e-15),
-  );
-  TestValidator.predicate(
-    "witnesses",
-    vclose(pair.pointA, { x: 0, y: 0, z: 0 }, 1e-15) &&
-      vclose(pair.pointB, { x: 0, y: 0, z: 1e-6 }, 1e-15),
-  );
-  const start: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const end: IAutoMovieVector3 = { x: 1e-10, y: 0, z: 0 };
-  const middle: IAutoMovieVector3 = { x: 5e-11, y: 0, z: 0 };
-  TestValidator.predicate(
-    "tiny segment interior",
-    nclose(
-      AutoMovieEngineMath.preparePointSegmentDistance(start, end)(middle),
-      0,
-      1e-25,
-    ),
-  );
-  TestValidator.predicate(
-    "tiny segment projection",
-    vclose(
-      AutoMovieEngineMath.prepareClosestPointOnSegmentXZ(start, end)(middle),
-      middle,
-      1e-25,
-    ),
-  );
+  verify();
 }
