@@ -13,7 +13,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import type * as THREE from "three";
 
-import { AutoMovieInspectorTransition } from "../../../../../packages/viewer/src/inspector/internal/AutoMovieInspectorTransition";
+import { AutoMovieInspectorTransition } from "../../../../../packages/viewer/src/internal/inspection/AutoMovieInspectorTransition";
 import { createRecordedFilmSubject } from "../../internal/createRecordedFilmSubject";
 import { filmResponseRendererFields } from "../../internal/filmResponseRendererFields";
 import { nclose } from "../../internal/nclose";

@@ -1,7 +1,7 @@
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
-import { createViewerDisplayPublication } from "../../../../../packages/viewer/src/display/internal/createViewerDisplayPublication";
+import { createViewerDisplayPublication } from "../../../../../packages/viewer/src/internal/display/createViewerDisplayPublication";
 
 /**
  * A staged candidate cannot start a newer-generation save before activation.

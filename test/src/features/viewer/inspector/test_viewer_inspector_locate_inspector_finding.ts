@@ -5,7 +5,7 @@ import {
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
-import { locateInspectorFinding } from "../../../../../packages/viewer/src/inspector/internal/locateInspectorFinding";
+import { locateInspectorFinding } from "../../../../../packages/viewer/src/internal/inspection/locateInspectorFinding";
 
 /**
  * A finding moves the inspector to its witness second with the drawn owners of

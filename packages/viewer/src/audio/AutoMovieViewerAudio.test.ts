@@ -104,4 +104,23 @@ describe("AutoMovieViewerAudio.planPlayback", (): void => {
       /Unknown audio asset x/,
     );
   });
+
+  test("uses only authored asset lengths, including a deliberately named prototype key", (): void => {
+    const cues = [{ asset: "toString", seconds: 0, gain: 1 }];
+    assert.throws(
+      () => AutoMovieViewerAudio.planPlayback({
+        cues, seconds: 0, rate: 1, lengths: {},
+      }),
+      /Unknown audio asset toString/,
+    );
+    assert.deepEqual(
+      AutoMovieViewerAudio.planPlayback({
+        cues, seconds: 0, rate: 1, lengths: { toString: 2 },
+      }),
+      [{
+        asset: "toString", delay: 0, offset: 0, duration: 2, gain: 1,
+        pan: 0, playbackRate: 1,
+      }],
+    );
+  });
 });

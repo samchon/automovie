@@ -7,7 +7,7 @@ import {
 } from "@automovie/viewer";
 import { TestValidator } from "@nestia/e2e";
 
-import { locateInspectorFinding } from "../../../../../packages/viewer/src/inspector/internal/locateInspectorFinding";
+import { locateInspectorFinding } from "../../../../../packages/viewer/src/internal/inspection/locateInspectorFinding";
 
 /**
  * Showing a finding during playback leaves the request, the playhead and the

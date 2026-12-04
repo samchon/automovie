@@ -6,7 +6,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { describeInspectorPicks } from "../../../../../packages/viewer/src/inspector/internal/describeInspectorPicks";
+import { describeInspectorPicks } from "../../../../../packages/viewer/src/internal/inspection/describeInspectorPicks";
 import { InspectorMountRecording } from "../../internal/InspectorMountRecording";
 
 /**

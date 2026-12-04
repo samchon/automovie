@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { createViewerCameraState } from "../../../../../packages/viewer/src/display/internal/createViewerCameraState";
+import { createViewerCameraState } from "../../../../../packages/viewer/src/internal/display/createViewerCameraState";
 import { nclose } from "../../internal/predicates";
 
 /**

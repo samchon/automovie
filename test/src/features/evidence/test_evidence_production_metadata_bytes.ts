@@ -4,7 +4,7 @@ import path from "node:path";
 
 import {
   verifyEvidenceMetadataRewrite,
-} from "../../../../packages/evidence/src/narrative/internal/verifyEvidenceMetadataRewrite";
+} from "../../../../packages/evidence/src/internal/metadata/verifyEvidenceMetadataRewrite";
 import { ProductionWorkflowFixture } from "../internal/ProductionWorkflowFixture";
 
 /**

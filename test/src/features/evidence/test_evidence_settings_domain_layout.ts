@@ -4,9 +4,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { createSettingsFiles } from "../../../../packages/evidence/src/narrative/internal/createSettingsFiles";
-import { readSettingsFiles } from "../../../../packages/evidence/src/narrative/internal/readSettingsFiles";
-import { validateSettingsOutline } from "../../../../packages/evidence/src/narrative/internal/validateSettingsOutline";
+import { createSettingsFiles } from "../../../../packages/evidence/src/internal/manuscript/createSettingsFiles";
+import { readSettingsFiles } from "../../../../packages/evidence/src/internal/manuscript/readSettingsFiles";
+import { validateSettingsOutline } from "../../../../packages/evidence/src/internal/manuscript/validateSettingsOutline";
 
 /**
  * Narrative evidence reads the scaffold's settings layout,

@@ -14,8 +14,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import type { IProductionConfigProps } from "../../../../packages/evidence/src/narrative/internal/IProductionConfigProps";
-import { createGraphConfig } from "../../../../packages/evidence/src/narrative/internal/createGraphConfig";
+import type { IProductionConfigProps } from "../../../../packages/evidence/src/internal/configuration/IProductionConfigProps";
+import { createGraphConfig } from "../../../../packages/evidence/src/internal/configuration/createGraphConfig";
 
 /** Temporary authored documents for portable production graph tests. */
 export class ProductionWorkflowFixture {

@@ -1,4 +1,7 @@
 import type { IAutoMovieViewerAudioCue } from "./IAutoMovieViewerAudioCue";
+import { planAudioPlayback } from "../internal/playback/planAudioPlayback";
+import { playAudioCues } from "../internal/playback/playAudioCues";
+
 
 /** Owns the Viewer audio planning and Web Audio playback operations. */
 export namespace AutoMovieViewerAudio {
@@ -61,29 +64,7 @@ export namespace AutoMovieViewerAudio {
   export function planPlayback(
     request: AutoMovieViewerAudio.IPlanPlaybackRequest,
   ): AutoMovieViewerAudio.IStart[] {
-    const { cues, seconds, rate, lengths } = request;
-    if (rate <= 0) throw new Error("Invalid audio playback instant or rate");
-    const starts: AutoMovieViewerAudio.IStart[] = [];
-    for (const cue of cues) {
-      const speed: number = cue.rate ?? 1;
-      const offset: number = cue.offsetSeconds ?? 0;
-      const length: number | undefined = lengths[cue.asset];
-      if (length === undefined)
-        throw new Error(`Unknown audio asset ${cue.asset}`);
-      const duration: number = cue.durationSeconds ?? (length - offset) / speed;
-      const elapsed: number = Math.max(0, seconds - cue.seconds);
-      if (elapsed >= duration) continue;
-      starts.push({
-        asset: cue.asset,
-        delay: Math.max(0, cue.seconds - seconds) / rate,
-        offset: offset + elapsed * speed,
-        duration: (duration - elapsed) / rate,
-        gain: cue.gain,
-        pan: cue.pan ?? 0,
-        playbackRate: speed * rate,
-      });
-    }
-    return starts;
+    return planAudioPlayback(request);
   }
 
   /**
@@ -97,50 +78,6 @@ export namespace AutoMovieViewerAudio {
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,
   ): AutoMovieViewerAudio.IStop {
-    const { context, decoded, cues, seconds, rate } = request;
-    const lengths: Record<string, number> = Object.fromEntries(
-      Object.entries(decoded).map(
-        ([id, buffer]: [string, AudioBuffer]): [string, number] => [
-          id,
-          buffer.duration,
-        ],
-      ),
-    );
-    const now: number = context.currentTime;
-    const sources: AudioBufferSourceNode[] = [];
-    for (const start of AutoMovieViewerAudio.planPlayback({
-      cues,
-      seconds,
-      rate,
-      lengths,
-    })) {
-      const source: AudioBufferSourceNode = context.createBufferSource();
-      source.buffer = decoded[start.asset]!;
-      source.playbackRate.value = start.playbackRate;
-      const gain: GainNode = context.createGain();
-      gain.gain.value = start.gain;
-      const panner: StereoPannerNode = context.createStereoPanner();
-      panner.pan.value = start.pan;
-      source.connect(gain).connect(panner).connect(context.destination);
-      source.start(
-        now + start.delay,
-        start.offset,
-        start.duration * start.playbackRate,
-      );
-      sources.push(source);
-    }
-    let stopped: boolean = false;
-    return (): void => {
-      if (stopped) return;
-      stopped = true;
-      for (const source of sources) {
-        try {
-          source.stop();
-        } catch {
-          // A source that already ended has nothing to stop.
-        }
-        source.disconnect();
-      }
-    };
+    return playAudioCues(request);
   }
 }

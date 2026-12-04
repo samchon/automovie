@@ -30,16 +30,16 @@ import { AutoMovieViewerInspectorPlayhead } from "./AutoMovieViewerInspectorPlay
 import type { IAutoMovieViewerInspectorProps } from "./IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "./IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorState } from "./IAutoMovieViewerInspectorState";
-import { describeInspectorPicks } from "./internal/describeInspectorPicks";
-import { InspectorDiagnosticsPanel } from "./internal/panels/InspectorDiagnosticsPanel";
-import { InspectorMarksPanel } from "./internal/panels/InspectorMarksPanel";
-import { InspectorMotionTrailPanel } from "./internal/panels/InspectorMotionTrailPanel";
-import { InspectorPickPanel } from "./internal/panels/InspectorPickPanel";
-import { InspectorRequestPanel } from "./internal/panels/InspectorRequestPanel";
-import { InspectorSelectionPanel } from "./internal/panels/InspectorSelectionPanel";
-import { InspectorShadePanel } from "./internal/panels/InspectorShadePanel";
-import { InspectorTimePanel } from "./internal/panels/InspectorTimePanel";
-import { InspectorViewPanel } from "./internal/panels/InspectorViewPanel";
+import { describeInspectorPicks } from "../internal/inspection/describeInspectorPicks";
+import { InspectorDiagnosticsPanel } from "../internal/inspection-ui/panels/InspectorDiagnosticsPanel";
+import { InspectorMarksPanel } from "../internal/inspection-ui/panels/InspectorMarksPanel";
+import { InspectorMotionTrailPanel } from "../internal/inspection-ui/panels/InspectorMotionTrailPanel";
+import { InspectorPickPanel } from "../internal/inspection-ui/panels/InspectorPickPanel";
+import { InspectorRequestPanel } from "../internal/inspection-ui/panels/InspectorRequestPanel";
+import { InspectorSelectionPanel } from "../internal/inspection-ui/panels/InspectorSelectionPanel";
+import { InspectorShadePanel } from "../internal/inspection-ui/panels/InspectorShadePanel";
+import { InspectorTimePanel } from "../internal/inspection-ui/panels/InspectorTimePanel";
+import { InspectorViewPanel } from "../internal/inspection-ui/panels/InspectorViewPanel";
 
 /**
  * The inspection page as a React component: one canvas showing a subject
