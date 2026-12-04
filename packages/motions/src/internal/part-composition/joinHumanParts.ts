@@ -24,18 +24,20 @@ export function joinHumanParts(
     wields = part.wields;
     if (wields !== undefined) break;
   }
+  // Keep the first insertion in order, as in Gaffer's indexed
+  // TweakPlug::applyElementwiseTweak (904ac737).
+  const names: Set<string> = new Set();
   return {
     tracks: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["tracks"] =>
         part.tracks,
     ),
-    inputs: inputs.filter(
-      (input: IAutoMovieMotionHumanPreparedInput, i: number): boolean =>
-        inputs.findIndex(
-          (first: IAutoMovieMotionHumanPreparedInput): boolean =>
-            first.name === input.name,
-        ) === i,
-    ),
+    inputs: inputs.filter((input: IAutoMovieMotionHumanPreparedInput): boolean => {
+      const name: string = input.name;
+      if (names.has(name)) return false;
+      names.add(name);
+      return true;
+    }),
     events: parts.flatMap(
       (part: IAutoMovieMotionHumanPreparedPart): IAutoMovieMotionHumanPreparedPart["events"] =>
         part.events,

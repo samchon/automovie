@@ -8,12 +8,13 @@ import { admitHumanBases } from "../action-admission/admitHumanBases";
 import { admitHumanClaims } from "../action-admission/admitHumanClaims";
 import { admitHumanFlights } from "../action-admission/admitHumanFlights";
 import { admitHumanForces } from "../action-admission/admitHumanForces";
-import { admitHumanInputs } from "./admitHumanInputs";
 import { admitHumanLimits } from "../action-admission/admitHumanLimits";
 import { admitHumanModifiers } from "../action-admission/admitHumanModifiers";
 import { admitHumanTools } from "../action-admission/admitHumanTools";
 import { admitHumanWeaponModifiers } from "../action-admission/admitHumanWeaponModifiers";
 import { admitHumanWeapons } from "../action-admission/admitHumanWeapons";
+import { partName } from "../action-preparation/partName";
+import { prepareAdmitHumanInputs } from "./admitHumanInputs";
 
 /** Check composition-wide conflicts before each part's input, weapon and force checks. */
 export function admitHumanParts(
@@ -33,14 +34,14 @@ export function admitHumanParts(
   admitHumanTools(parts);
   admitHumanFlights(props.base, props.parts);
   admitHumanLimits(parts);
+  const admitInputs: ReturnType<typeof prepareAdmitHumanInputs> =
+    prepareAdmitHumanInputs();
+  const earlier: IAutoMovieMotionHumanPreparedPart[] = [];
   parts.forEach((part: IAutoMovieMotionHumanPreparedPart, i: number): void => {
-    const name: string = i === 0 ? "base" : `parts[${i - 1}]`;
-    const earlier: readonly IAutoMovieMotionHumanPreparedPart[] = parts.slice(
-      0,
-      i,
-    );
-    admitHumanInputs(name, part, earlier);
+    const name: string = partName(i);
+    admitInputs(name, part);
     admitHumanWeapons(name, part, earlier);
     admitHumanForces(name, part, context.subject, props.phases.end);
+    earlier.push(part);
   });
 }

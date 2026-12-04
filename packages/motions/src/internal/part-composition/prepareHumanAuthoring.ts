@@ -29,9 +29,15 @@ export function prepareHumanAuthoring(
     props.base,
     ...props.parts,
   ]);
-  const added: IAutoMovieMotionHumanPreparedPart = joinHumanParts(
-    props.parts,
-  );
+  const added: Pick<
+    IAutoMovieMotionHumanPreparedPart,
+    "tracks" | "events" | "contacts" | "variations"
+  > = {
+    tracks: joined.tracks.slice(props.base.tracks.length),
+    events: joined.events.slice(props.base.events.length),
+    contacts: joined.contacts.slice(props.base.contacts.length),
+    variations: joined.variations.slice(props.base.variations.length),
+  };
   const phased: readonly IAutoMovieMotionEvent[] = props.phases.events();
   const events: readonly IAutoMovieMotionEvent[] = [
     ...phased,

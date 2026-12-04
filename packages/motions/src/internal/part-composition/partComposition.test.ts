@@ -1,13 +1,16 @@
 import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
+  IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanInputs } from "./admitHumanInputs";
+import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
 import { prepareHumanAuthoring } from "./prepareHumanAuthoring";
@@ -40,20 +43,7 @@ test("orders the three track ranks and binds first authored references", () => {
     slot: 42,
   } satisfies IAutoMovieMotionHumanPreparedTrack;
   const unknown = { ...goal, of: "missing" };
-  const root = {
-    start: 0,
-    end: 1,
-    type: "root",
-    input: "partner",
-    position: trunk.angles,
-    rotation: {
-      times: [0, 1],
-      width: 4,
-      degree: 0,
-      coefficients: [0, 0, 0],
-      origins: [0, 0, 0, 1],
-    },
-  } satisfies IAutoMovieMotionHumanPreparedTrack;
+  const root = rootTrack("partner");
   const detached = { ...root, input: "missing" };
   const ordered = orderHumanTracks(
     [goal, stage, arm, root, trunk, base, unknown, entered, closing, detached],
@@ -92,6 +82,101 @@ test("keeps the first record when separately authored parts share one of 32 inpu
   const joined = joinHumanParts([base, added]);
   assert.deepEqual(joined.inputs, first);
   assert.equal(joined.inputs[25], first[25]);
+});
+
+test("indexes each of 32 input names once per consuming stage", () => {
+  let reads: number = 0;
+  const inputs: IAutoMovieMotionHumanPreparedInput[] = Array.from(
+    { length: 32 },
+    (_: unknown, i: number): IAutoMovieMotionHumanPreparedInput => ({
+      get name(): string {
+        ++reads;
+        return `mark-${i}`;
+      },
+      target: { type: "root", entity: "partner" },
+    }),
+  );
+  const parts = inputs.map((each) => prepareHumanPart({ inputs: [each] }));
+  admitHumanParts(
+    { subject: "actor" },
+    { base: parts[0]!, parts: parts.slice(1), phases: { end: 1 } },
+  );
+  const admit: number = reads;
+  reads = 0;
+  const joined = joinHumanParts(parts);
+  const join: number = reads;
+  reads = 0;
+  const roots = inputs.map((_, i) => rootTrack(`mark-${31 - i}`));
+  const ordered = orderHumanTracks(roots, joined.inputs);
+  const bind: number = reads;
+  reads = 0;
+  orderHumanTracks([posture("base", false)], joined.inputs);
+  const unused: number = reads;
+  reads = 0;
+  orderHumanTracks([rootTrack("mark-0")], joined.inputs);
+
+  assert.deepEqual([admit, join, bind, unused, reads], [32, 32, 32, 0, 1]);
+  assert.deepEqual(joined.inputs, inputs);
+  assert.deepEqual(
+    ordered,
+    roots.map((root, i) => ({ ...root, source: 31 - i })),
+  );
+});
+
+test("joins the names present after collecting live track fields", () => {
+  const renamed = input("before");
+  const partner = input("after");
+  const part = {
+    ...prepareHumanPart({ inputs: [renamed] }),
+    get tracks(): readonly IAutoMovieMotionHumanPreparedTrack[] {
+      renamed.name = "after";
+      return [];
+    },
+  };
+  const added = prepareHumanPart({ inputs: [partner] });
+  const joined = joinHumanParts([part, added]);
+  assert.equal(joined.inputs.length, 1);
+  assert.equal(joined.inputs[0], renamed);
+});
+
+test("binds from names after the phase callback while keeping the joined input order", () => {
+  const first = input("before");
+  const second = input("shared");
+  const changed = posture("before", false);
+  const root = rootTrack("shared");
+  const old = rootTrack("before");
+  const goal = {
+    type: "goals",
+    start: 0,
+    end: 1,
+    of: "shared",
+    slot: 99,
+  } satisfies IAutoMovieMotionHumanPreparedTrack;
+  const prepared = prepareHumanAuthoring(
+    { subject: "actor" },
+    {
+      base: prepareHumanPart({ inputs: [first], tracks: [changed, root, old] }),
+      parts: [prepareHumanPart({ inputs: [second], tracks: [goal] })],
+      phases: {
+        end: 2,
+        events: () => {
+          first.name = "shared";
+          changed.name = "shared";
+          return [];
+        },
+      },
+    },
+  );
+
+  assert.equal(prepared.inputs.length, 2);
+  assert.equal(prepared.inputs[0], first);
+  assert.equal(prepared.inputs[1], second);
+  assert.deepEqual(prepared.tracks, [
+    { ...changed, slot: 0 },
+    { ...root, source: 0 },
+    { ...old, source: -1 },
+    { ...goal, slot: 0 },
+  ]);
 });
 
 test("keeps phase, base and added data in their authored order", () => {
@@ -155,14 +240,28 @@ test("keeps phase, base and added data in their authored order", () => {
   assert.equal(motion.decisive, phase.name);
 });
 
-test("refuses the first conflicting input before that part's force or decisive event", () => {
+test("retains input, weapon, force and decisive-event refusal order", () => {
   const phases = { end: 2, events: () => [{ name: "act", time: 0 }] };
-  const base = prepareHumanPart({ inputs: [input("partner"), input("prop")] });
+  const weapon: IAutoMovieMotionHumanPreparedWeapon = {
+    id: "arm",
+    bone: "leftHand",
+    tip: { x: 0, y: 0.1, z: 0 },
+    tail: { x: 0, y: 0, z: 0 },
+    radius: 0.05,
+    start: 0,
+    end: 1,
+    speed: 1,
+  };
+  const base = prepareHumanPart({
+    inputs: [input("partner"), input("prop")],
+    weapons: [weapon],
+  });
   const equivalent = { ...input("partner"), delay: 0 };
   const conflict = { ...input("prop"), delay: 0.25 };
   const valid = prepareHumanPart({ inputs: [equivalent] });
   const invalid = prepareHumanPart({
     inputs: [equivalent, conflict, input("partner", "other")],
+    weapons: [weapon],
     forces: [
       {
         kind: "sustained",
@@ -185,6 +284,36 @@ test("refuses the first conflicting input before that part's force or decisive e
       kind: "parameter",
       axis: "parts[1].inputs[1].name",
       value: "prop",
+    },
+  );
+  assert.throws(
+    () =>
+      admitHumanParts(
+        { subject: "actor" },
+        { phases, base, parts: [{ ...valid, weapons: [weapon] }, invalid] },
+      ),
+    {
+      name: "HumanRefusal",
+      kind: "parameter",
+      axis: "parts[0].weapons[0].id",
+      value: "arm",
+    },
+  );
+  assert.throws(
+    () =>
+      admitHumanParts(
+        { subject: "actor" },
+        {
+          phases,
+          base,
+          parts: [{ ...invalid, inputs: [equivalent], weapons: [] }],
+        },
+      ),
+    {
+      name: "HumanRefusal",
+      kind: "parameter",
+      axis: "parts[0].forces[0]",
+      value: { from: 0, to: 3 },
     },
   );
   assert.throws(
@@ -275,6 +404,23 @@ function input(
   entity = "partner",
 ): IAutoMovieMotionHumanPreparedInput {
   return { name, target: { type: "root", entity } };
+}
+
+function rootTrack(input: string): IAutoMovieMotionHumanPreparedRoot {
+  return {
+    start: 0,
+    end: 1,
+    type: "root",
+    input,
+    position: { times: [0, 1], width: 3, degree: 0, coefficients: [0, 0, 0] },
+    rotation: {
+      times: [0, 1],
+      width: 4,
+      degree: 0,
+      coefficients: [0, 0, 0],
+      origins: [0, 0, 0, 1],
+    },
+  };
 }
 
 function posture(

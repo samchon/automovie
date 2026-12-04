@@ -16,10 +16,17 @@ export function orderHumanTracks(
       rank: rankHumanTrack(track),
     }),
   );
-  const names: readonly string[] = tracks.flatMap(
-    (track: IAutoMovieMotionHumanPreparedTrack): string[] =>
-      track.type === "posture" ? [track.name] : [],
-  );
+  const slots: Map<string, number> = new Map();
+  let slot: number = 0;
+  tracks.forEach((track: IAutoMovieMotionHumanPreparedTrack): void => {
+    if (track.type === "posture") {
+      const name: string = track.name;
+      if (!slots.has(name)) slots.set(name, slot);
+      ++slot;
+    }
+  });
+  let sources: Map<string, number> | undefined;
+  let nextInput: number = 0;
   return [0, 1, 2].flatMap(
     (rank: number): IAutoMovieMotionHumanPreparedTrack[] =>
       ranked
@@ -29,18 +36,28 @@ export function orderHumanTracks(
             "input" in track && track.input !== undefined
               ? {
                   ...track,
-                  source: inputs.findIndex(
-                    (input: IAutoMovieMotionHumanPreparedInput): boolean =>
-                      input.name === track.input,
-                  ),
+                  source: inputSlot(track.input),
                 }
               : track.type === "posture"
-                ? { ...track, slot: names.indexOf(track.name) }
+                ? { ...track, slot: slots.get(track.name) ?? -1 }
                 : track.type === "goals"
-                  ? { ...track, slot: names.indexOf(track.of) }
+                  ? { ...track, slot: slots.get(track.of) ?? -1 }
                   : track,
         ),
   );
+
+  function inputSlot(name: string): number {
+    const first: Map<string, number> = (sources ??= new Map());
+    const found: number | undefined = first.get(name);
+    if (found !== undefined) return found;
+    while (nextInput < inputs.length) {
+      const index: number = nextInput++;
+      const key: string = inputs[index]!.name;
+      if (!first.has(key)) first.set(key, index);
+      if (key === name) return index;
+    }
+    return -1;
+  }
 }
 
 interface IRanked {
