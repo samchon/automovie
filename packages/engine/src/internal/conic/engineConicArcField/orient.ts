@@ -1,0 +1,16 @@
+import type { IAutoMovieAlgebra, IAutoMovieConicArcField } from "@automovie/interface";
+
+export function orient<T>(
+  ops: IAutoMovieAlgebra<T>,
+  geometry: IAutoMovieConicArcField.IGeometry<T>,
+  reverse: boolean,
+): IAutoMovieConicArcField.IGeometry<T> {
+  if (!reverse) return geometry;
+  return {
+    point: [geometry.point[1], geometry.point[0]],
+    tangent: [
+      ops.subtract(ops.constant(0), geometry.tangent[1]),
+      ops.subtract(ops.constant(0), geometry.tangent[0]),
+    ],
+  };
+}

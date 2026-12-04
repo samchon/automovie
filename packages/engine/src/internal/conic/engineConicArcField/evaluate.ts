@@ -1,0 +1,26 @@
+import type { IAutoMovieAlgebra, IAutoMovieConicArcField } from "@automovie/interface";
+
+import { norm } from "./norm";
+import { velocity } from "./velocity";
+import { pointBasis } from "./pointBasis";
+import { restorePoint } from "./restorePoint";
+import type { Basis } from "./Basis";
+
+export function evaluate<T>(
+  ops: IAutoMovieAlgebra<T>,
+  a: T,
+  b: T,
+  w: T,
+  t: T,
+): IAutoMovieConicArcField.IGeometry<T> {
+  const basis: Basis<T> = pointBasis(ops, a, b, w, t);
+  const speed: readonly [T, T] = velocity(ops, basis.a, basis.b, w, t);
+  const length: T = norm(ops, speed[0], speed[1]);
+  return {
+    point: restorePoint(ops, basis),
+    tangent: [
+      ops.divide(ops.subtract(ops.constant(0), speed[0]), length),
+      ops.divide(speed[1], length),
+    ],
+  };
+}

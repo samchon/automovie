@@ -1,0 +1,24 @@
+import type { IAutoMovieViewHermite } from "@automovie/interface";
+
+import { interval } from "./interval";
+
+export function derivative(
+  curve: IAutoMovieViewHermite.ICurve,
+  x: number,
+): [number, number] {
+  const last: number = curve.xs.length - 1;
+  if (x < curve.xs[0]!) return [curve.first[0]!, 0];
+  if (x > curve.xs[last]!) return [curve.first[last]!, 0];
+  const k: number = interval(curve.xs, x);
+  if (x === curve.xs[k]!) return [curve.first[k]!, curve.second[k]!];
+  if (x === curve.xs[last]!) return [curve.first[last]!, curve.second[last]!];
+  const h: number = curve.xs[k + 1]! - curve.xs[k]!;
+  const t: number = (x - curve.xs[k]!) / h;
+  const c: readonly number[] = curve.coefficients[k]!;
+  return [
+    (c[0]! +
+      t * (2 * c[1]! + t * (3 * c[2]! + t * (4 * c[3]! + t * 5 * c[4]!)))) /
+      h,
+    (2 * c[1]! + t * (6 * c[2]! + t * (12 * c[3]! + t * 20 * c[4]!))) / h / h,
+  ];
+}

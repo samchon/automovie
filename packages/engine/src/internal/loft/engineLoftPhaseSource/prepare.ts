@@ -1,0 +1,72 @@
+import type { IAutoMovieLoftPhaseSource, IAutoMovieResult, IAutoMovieViewConic } from "@automovie/interface";
+import { AutoMovieEngineSeamStation } from "../../../geometry/AutoMovieEngineSeamStation";
+
+import { finiteWeights } from "./finiteWeights";
+
+export function prepare(
+  coordinates: readonly number[],
+  curves: readonly IAutoMovieViewConic.ICurve[],
+): IAutoMovieResult<IAutoMovieLoftPhaseSource.ISource> {
+  const knots: number[] = [...coordinates];
+  const n: number = knots.length;
+  if (
+    n < 2 ||
+    curves.length !== n ||
+    !knots.every((value: number, i: number): boolean => {
+      if (i === 0) return true;
+      const width: number = value - knots[i - 1]!;
+      // The upper bound detects overflow of this code's own subtraction,
+      // not an invalid input.
+      return width > 0 && width < Infinity;
+    })
+  )
+    return {
+      success: false,
+      reason:
+        "native phase source needs matching curves and at least two increasing coordinates of representable width",
+    };
+  for (const curve of curves) {
+    if (curve.failure !== null || curve.quarters.length !== 4)
+      return {
+        success: false,
+        reason: `native phase source is not admitted: ${curve.failure ?? "four quarters required"}`,
+      };
+    if (
+      !curve.quarters.every(
+        (quarter: IAutoMovieViewConic.IQuarter): boolean =>
+          quarter.extents.length === 2 &&
+          quarter.extents[0] > 0 &&
+          quarter.extents[1] > 0 &&
+          quarter.shoulder > 0 &&
+          quarter.shoulder < 1,
+      )
+    )
+      return {
+        success: false,
+        reason: "native phase source has malformed quarter data",
+      };
+  }
+  const identity: number[][] = knots.map((_: number, i: number): number[] =>
+    Array.from({ length: n }, (_unused: unknown, j: number): number =>
+      i === j ? 1 : 0,
+    ),
+  );
+  const curvatures: number[][] = AutoMovieEngineSeamStation.curvatures(
+    knots,
+    identity,
+  );
+  const slopes: number[][] = AutoMovieEngineSeamStation.slopes(
+    knots,
+    identity,
+    curvatures,
+  );
+  if (!slopes.every(finiteWeights) || !curvatures.every(finiteWeights))
+    return {
+      success: false,
+      reason: "native phase source has no cardinal station derivatives",
+    };
+  return {
+    success: true,
+    value: { coordinates: knots, curves: [...curves], slopes, curvatures },
+  };
+}

@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
-import { readBasisQuaternion } from "../internal/rotation/readBasisQuaternion";
+import * as implementation from "../internal/surface-frame/engineLoftFrame";
 
 /**
  * Section planes of a chain: where each harmonic section lies in the world.
@@ -49,7 +49,7 @@ import { readBasisQuaternion } from "../internal/rotation/readBasisQuaternion";
 export namespace AutoMovieEngineLoftFrame {
   /** Horizontal frame at a world height in mm: the default of an unframed layer. */
   export function horizontal(y: number): IAutoMovieLoftSectionFrame {
-    return { origin: [0, y, 0], u: [1, 0, 0], v: [0, 0, 1] };
+    return implementation.horizontal(y);
   }
 
   /**
@@ -61,11 +61,7 @@ export namespace AutoMovieEngineLoftFrame {
   export function normal(
     frame: IAutoMovieLoftSectionFrame,
   ): [number, number, number] {
-    return [
-      frame.v[1] * frame.u[2] - frame.v[2] * frame.u[1],
-      frame.v[2] * frame.u[0] - frame.v[0] * frame.u[2],
-      frame.v[0] * frame.u[1] - frame.v[1] * frame.u[0],
-    ];
+    return implementation.normal(frame);
   }
 
   /** World point of planar coordinates x/z in mm, preserving the supplied basis. */
@@ -74,11 +70,7 @@ export namespace AutoMovieEngineLoftFrame {
     x: number,
     z: number,
   ): [number, number, number] {
-    return [
-      frame.origin[0] + x * frame.u[0] + z * frame.v[0],
-      frame.origin[1] + x * frame.u[1] + z * frame.v[1],
-      frame.origin[2] + x * frame.u[2] + z * frame.v[2],
-    ];
+    return implementation.place(frame, x, z);
   }
 
   /**
@@ -92,12 +84,7 @@ export namespace AutoMovieEngineLoftFrame {
     frame: IAutoMovieLoftSectionFrame,
     p: readonly [number, number, number],
   ): [number, number] {
-    const d: [number, number, number] = [
-      p[0] - frame.origin[0],
-      p[1] - frame.origin[1],
-      p[2] - frame.origin[2],
-    ];
-    return [dot(d, frame.u), dot(d, frame.v)];
+    return implementation.local(frame, p);
   }
 
   /**
@@ -121,55 +108,7 @@ export namespace AutoMovieEngineLoftFrame {
     wa?: readonly [number, number, number],
     wb?: readonly [number, number, number],
   ): IAutoMovieLoftSectionFrame {
-    // Cubic Hermite origin.
-    const h00: number = 2 * t ** 3 - 3 * t ** 2 + 1;
-    const h10: number = t ** 3 - 2 * t ** 2 + t;
-    const h01: number = -2 * t ** 3 + 3 * t ** 2;
-    const h11: number = t ** 3 - t ** 2;
-    const origin: [number, number, number] = [0, 1, 2].map(
-      (k: number): number =>
-        h00 * a.origin[k]! + h10 * ta[k]! + h01 * b.origin[k]! + h11 * tb[k]!,
-    ) as [number, number, number];
-
-    // Identical orientations without turning need no rotation; this keeps
-    // horizontal chains bit-for-bit on their axes.
-    function still(w: readonly [number, number, number] | undefined): boolean {
-      return (
-        w !== undefined &&
-        Math.abs(w[0]) + Math.abs(w[1]) + Math.abs(w[2]) < 1e-12
-      );
-    }
-    if (
-      same(a.u, b.u) &&
-      same(a.v, b.v) &&
-      ((wa === undefined && wb === undefined) || (still(wa) && still(wb)))
-    )
-      return { origin, u: a.u, v: a.v };
-
-    // R(t) = Ra exp([h(t)]x), h a cubic Hermite curve in the rotation
-    // vectors of a's body frame: h(0) = 0, h(1) = phi = log(Ra^T Rb), and
-    // dR/dt = R [Jr(h) h']x with Jr the right Jacobian of exp, so the end
-    // derivatives that give body angular velocities Ra^T wa at a and
-    // Rb^T wb at b are h'(0) = Ra^T wa and h'(1) = Jr(phi)^-1 Rb^T wb. With
-    // both velocities phi (slerp's), h(t) = t phi, which is slerp.
-    const Ra: number[][] = matrix(a);
-    const Rb: number[][] = matrix(b);
-    const phi: [number, number, number] = logarithm(
-      multiply(transpose(Ra), Rb),
-    );
-    const da: [number, number, number] =
-      wa === undefined ? phi : apply(transpose(Ra), wa);
-    const db: [number, number, number] =
-      wb === undefined ? phi : inverseJacobian(phi, apply(transpose(Rb), wb));
-    const h: [number, number, number] = [0, 1, 2].map(
-      (k: number): number => h10 * da[k]! + h01 * phi[k]! + h11 * db[k]!,
-    ) as [number, number, number];
-    const R: number[][] = multiply(Ra, exponential(h));
-    return {
-      origin,
-      u: [R[0]![0]!, R[1]![0]!, R[2]![0]!],
-      v: [R[0]![2]!, R[1]![2]!, R[2]![2]!],
-    };
+    return implementation.interpolate(a, b, ta, tb, t, wa, wb);
   }
 
   /**
@@ -185,187 +124,6 @@ export namespace AutoMovieEngineLoftFrame {
     b: IAutoMovieLoftSectionFrame,
     span: number,
   ): [number, number, number] {
-    const Ra: number[][] = matrix(a);
-    const phi: [number, number, number] = logarithm(
-      multiply(transpose(Ra), matrix(b)),
-    );
-    const w: [number, number, number] = apply(Ra, phi);
-    return [w[0] / span, w[1] / span, w[2] / span];
-  }
-
-  /*
-   * Rotation matrix of a frame: columns u, w = v x u, v (images of +X, +Y, +Z).
-   */
-  function matrix(frame: IAutoMovieLoftSectionFrame): number[][] {
-    const u: [number, number, number] = frame.u;
-    const v: [number, number, number] = frame.v;
-    const w: [number, number, number] = [
-      v[1] * u[2] - v[2] * u[1],
-      v[2] * u[0] - v[0] * u[2],
-      v[0] * u[1] - v[1] * u[0],
-    ];
-    return [
-      [u[0], w[0], v[0]],
-      [u[1], w[1], v[1]],
-      [u[2], w[2], v[2]],
-    ];
-  }
-
-  /*
-   * Transpose of a 3x3 matrix.
-   */
-  function transpose(m: number[][]): number[][] {
-    return [0, 1, 2].map((i: number): number[] =>
-      [0, 1, 2].map((j: number): number => m[j]![i]!),
-    );
-  }
-
-  /*
-   * Product of two 3x3 matrices.
-   */
-  function multiply(a: number[][], b: number[][]): number[][] {
-    return [0, 1, 2].map((i: number): number[] =>
-      [0, 1, 2].map(
-        (j: number): number =>
-          a[i]![0]! * b[0]![j]! + a[i]![1]! * b[1]![j]! + a[i]![2]! * b[2]![j]!,
-      ),
-    );
-  }
-
-  /*
-   * A 3x3 matrix applied to a vector.
-   */
-  function apply(
-    m: number[][],
-    x: readonly [number, number, number],
-  ): [number, number, number] {
-    return [0, 1, 2].map(
-      (i: number): number =>
-        m[i]![0]! * x[0] + m[i]![1]! * x[1] + m[i]![2]! * x[2],
-    ) as [number, number, number];
-  }
-
-  /*
-   * Cross product.
-   */
-  function cross(
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): [number, number, number] {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
-  }
-
-  /*
-   * Rotation vector (axis times angle, angle in [0, pi]) of a rotation matrix.
-   */
-  function logarithm(m: number[][]): [number, number, number] {
-    // Through the unit quaternion, which stays accurate for small angles.
-    const q: [number, number, number, number] = readBasisQuaternion(
-      m[0]![0]!,
-      m[1]![0]!,
-      m[2]![0]!,
-      m[0]![1]!,
-      m[1]![1]!,
-      m[2]![1]!,
-      m[0]![2]!,
-      m[1]![2]!,
-      m[2]![2]!,
-      scalarFirstQuaternion,
-      undefined,
-    );
-    const sign: number = q[0]! < 0 ? -1 : 1;
-    const x: number = sign * q[1]!;
-    const y: number = sign * q[2]!;
-    const z: number = sign * q[3]!;
-    const s: number = Math.hypot(x, y, z);
-    if (s < 1e-15) return [2 * x, 2 * y, 2 * z];
-    const angle: number = 2 * Math.atan2(s, sign * q[0]!);
-    return [(x / s) * angle, (y / s) * angle, (z / s) * angle];
-  }
-
-  /*
-   * Rotation matrix of a rotation vector (Rodrigues' formula).
-   */
-  function exponential(p: readonly [number, number, number]): number[][] {
-    const angle: number = Math.hypot(p[0], p[1], p[2]);
-    // sin(a)/a and (1 - cos(a))/a^2, by series near zero.
-    const A: number =
-      angle < 1e-6 ? 1 - angle ** 2 / 6 : Math.sin(angle) / angle;
-    const B: number =
-      angle < 1e-6 ? 0.5 - angle ** 2 / 24 : (1 - Math.cos(angle)) / angle ** 2;
-    const [x, y, z] = p;
-    const K: number[][] = [
-      [0, -z, y],
-      [z, 0, -x],
-      [-y, x, 0],
-    ];
-    const K2: number[][] = multiply(K, K);
-    return [0, 1, 2].map((i: number): number[] =>
-      [0, 1, 2].map(
-        (j: number): number =>
-          (i === j ? 1 : 0) + A * K[i]![j]! + B * K2[i]![j]!,
-      ),
-    );
-  }
-
-  /*
-   * Inverse right Jacobian of the rotation exponential at `p`, applied to x.
-   * The expression is `x + (p x x) / 2 + c p x (p x x)` with `c = 1/a^2 - (1 +
-   * cos a) / (2 a sin a)`.
-   */
-  function inverseJacobian(
-    p: readonly [number, number, number],
-    x: readonly [number, number, number],
-  ): [number, number, number] {
-    const angle: number = Math.hypot(p[0], p[1], p[2]);
-    const c: number =
-      angle < 1e-4
-        ? 1 / 12 + angle ** 2 / 720
-        : 1 / angle ** 2 -
-          (1 + Math.cos(angle)) / (2 * angle * Math.sin(angle));
-    const px: [number, number, number] = cross(p, x);
-    const ppx: [number, number, number] = cross(p, px);
-    return [0, 1, 2].map(
-      (k: number): number => x[k]! + px[k]! / 2 + c * ppx[k]!,
-    ) as [number, number, number];
-  }
-
-  /*
-   * Dot product.
-   */
-  function dot(
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  }
-
-  /*
-   * Whether two unit vectors are equal to rounding.
-   */
-  function same(
-    a: readonly [number, number, number],
-    b: readonly [number, number, number],
-  ): boolean {
-    return (
-      Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <
-      1e-12
-    );
-  }
-
-  /*
-   * Store the logarithm's raw quaternion in scalar-first order.
-   */
-  function scalarFirstQuaternion(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-  ): [number, number, number, number] {
-    return [w, x, y, z];
+    return implementation.rate(a, b, span);
   }
 }
