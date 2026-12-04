@@ -5,8 +5,21 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { requireHumanEntryBase } from "../internal/action-entry/requireHumanEntryBase";
+import {
+  requireHumanEntryPlanted,
+} from "../internal/action-entry/requireHumanEntryPlanted";
+import { readHumanEntrySupport } from "../internal/action-entry/readHumanEntrySupport";
+import {
+  readHumanEntryHoldingHands,
+} from "../internal/action-entry/readHumanEntryHoldingHands";
+import { requireHumanEntryHeld } from "../internal/action-entry/requireHumanEntryHeld";
+import {
+  requireHumanEntryFreeHand,
+} from "../internal/action-entry/requireHumanEntryFreeHand";
+import {
+  requireHumanEntryPartner,
+} from "../internal/action-entry/requireHumanEntryPartner";
 
 /**
  * Admit the state a performer enters an action in: the base it is on, the feet
@@ -40,16 +53,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     kinds: readonly IAutoMovieMotionHumanBase.Kind[],
   ): IAutoMovieMotionHumanBase {
-    const entered: IAutoMovieMotionHumanBase = context.entry.base;
-    if (kinds.includes(entered.kind)) return entered;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: entered.kind,
-      feasible: { kind: "alternatives", values: kinds },
-      reason: `the act starts ${kinds.join(" or ")}, and the body enters it ${entered.kind}`,
-      fix: `end the preceding action ${kinds.join(" or ")}`,
-    });
+    return requireHumanEntryBase(context, kinds);
   }
 
   /**
@@ -62,26 +66,9 @@ export namespace AutoMovieMotionHumanEntry {
    */
   export function planted(
     context: IAutoMovieMotionHumanActionContext,
-    sides: readonly AutoMovieHumanSide[] = ["left", "right"],
+    sides: readonly AutoMovieHumanSide[] | undefined = undefined,
   ): void {
-    const off: AutoMovieHumanSide[] = sides.filter(
-      (side: AutoMovieHumanSide): boolean =>
-        side === "left"
-          ? !context.entry.feet.left.planted
-          : !context.entry.feet.right.planted,
-    );
-    if (off.length === 0) return;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "base",
-      axis: "base",
-      value: off,
-      feasible: {
-        kind: "alternatives",
-        values: [`${sides.join(" and ")} planted`],
-      },
-      reason: `the ${off.join(" and ")} foot bears nothing as the act starts`,
-      fix: `plant the ${off.join(" and ")} foot before the act`,
-    });
+    return requireHumanEntryPlanted(context, sides);
   }
 
   /**
@@ -96,12 +83,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     part: IAutoMovieMotionHumanContactWindow["part"],
   ): IAutoMovieMotionHumanEntryState.ISupport | null {
-    return (
-      context.entry.supports.find(
-        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-          contact.part === part,
-      ) ?? null
-    );
+    return readHumanEntrySupport(context, part);
   }
 
   /**
@@ -115,10 +97,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     prop: string,
   ): readonly AutoMovieHumanSide[] {
-    return [
-      ...(context.entry.holds.left === prop ? (["left"] as const) : []),
-      ...(context.entry.holds.right === prop ? (["right"] as const) : []),
-    ];
+    return readHumanEntryHoldingHands(context, prop);
   }
 
   /**
@@ -136,29 +115,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IHeld,
   ): AutoMovieHumanSide {
-    const left: boolean = context.entry.holds.left === props.prop;
-    const right: boolean = context.entry.holds.right === props.prop;
-    const side: AutoMovieHumanSide | undefined =
-      right && props.side !== "left"
-        ? "right"
-        : left && props.side !== "right"
-          ? "left"
-          : undefined;
-    if (side !== undefined) return side;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: props.axis,
-      value: props.prop,
-      feasible: {
-        kind: "alternatives",
-        values: Object.values(context.entry.holds),
-      },
-      reason:
-        props.side === undefined
-          ? `no hand holds ${props.prop} as the act starts`
-          : `the ${props.side} hand does not hold ${props.prop} as the act starts`,
-      fix: `take ${props.prop} up in the ${props.side ?? "left or right"} hand before the act`,
-    });
+    return requireHumanEntryHeld(context, props);
   }
 
   /**
@@ -175,25 +132,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IFree,
   ): AutoMovieHumanSide {
-    const prop: string | undefined =
-      props.side === "left"
-        ? context.entry.holds.left
-        : context.entry.holds.right;
-    const borne: IAutoMovieMotionHumanEntryState.ISupport | null = support(
-      context,
-      `${props.side}Hand`,
-    );
-    if (prop === undefined && borne === null) return props.side;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: props.axis,
-      value: prop ?? `${props.side}Hand`,
-      reason:
-        prop === undefined
-          ? `the ${props.side} hand bears on a support as the act starts`
-          : `the ${props.side} hand holds ${prop} as the act starts`,
-      fix: `release the ${props.side} hand before the act, or use the other hand`,
-    });
+    return requireHumanEntryFreeHand(context, props);
   }
 
   /**
@@ -209,18 +148,7 @@ export namespace AutoMovieMotionHumanEntry {
     context: IAutoMovieMotionHumanActionContext,
     props: AutoMovieMotionHumanEntry.IPartner,
   ): string {
-    if (props.partner !== undefined && props.partner !== context.subject)
-      return props.partner;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: props.axis,
-      value: props.partner ?? null,
-      reason:
-        props.partner === undefined
-          ? "the act needs another performer, and none is named"
-          : `${context.subject} cannot act with itself`,
-      fix: `set ${props.axis} to another performer`,
-    });
+    return requireHumanEntryPartner(context, props);
   }
 
   /** A prop a hand must hold (`held`). */
