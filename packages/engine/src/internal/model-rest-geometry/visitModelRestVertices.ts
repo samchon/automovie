@@ -9,7 +9,7 @@ import type {
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineBeat } from "../AutoMovieEngineBeat";
+import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 import { skeletonRestFrames } from "./skeletonRestFrames";
 
 /**

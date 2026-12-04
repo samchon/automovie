@@ -1,5 +1,5 @@
 import {
-  IAutoMovieVector3,
+  type IAutoMovieVector3,
   type IAutoMovieHeightSurface,
   type IAutoMoviePropSupportFace,
 } from "@automovie/interface";
@@ -9,9 +9,10 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/index";
 import { readSurfaceGround } from "../../space/internal/readSurfaceGround";
-import { modelRestParts } from "./modelRestParts";
+import type { IModelRestFaces } from "./IModelRestFaces";
+import type { IModelRestPart } from "./IModelRestPart";
 
-/*
+/**
  * The faces a staged model offers to rest things on and to hang things from,
  * read from its realized part triangles.
  *
@@ -42,10 +43,10 @@ import { modelRestParts } from "./modelRestParts";
  * on a small face.
  */
 export function modelRestFaces(
-  parts: readonly modelRestParts.IPart[],
+  parts: readonly IModelRestPart[],
   matrix: readonly number[],
   tolerance: number,
-): modelRestFaces.IFaces {
+): IModelRestFaces {
   const upward: IAutoMoviePropSupportFace[] = [];
   const downward: IAutoMoviePropSupportFace[] = [];
   const mirrored: boolean = determinant(matrix) < 0;
@@ -98,53 +99,33 @@ export function modelRestFaces(
   return { upward, downward };
 }
 
-/*
- * The record modelRestFaces returns.
- */
-export namespace modelRestFaces {
-  /*
-   * The upward and downward faces of one staged model, each in face order.
-   */
-  export interface IFaces {
-    /*
-     * Faces a piece can rest on: their outward normals point up.
-     */
-    upward: IAutoMoviePropSupportFace[];
-
-    /*
-     * Faces a piece can hang from: their outward normals point down.
-     */
-    downward: IAutoMoviePropSupportFace[];
-  }
-}
-
-/*
+/**
  * The least world-Y component of a unit normal that makes a face a top, and its
  * negative an underside.
  */
 const STEEPNESS: number = 0.95;
 
-/*
+/**
  * One placed triangle with its outward unit normal and plane offset.
  */
 interface ITriangle {
-  /*
+  /**
    * Outward unit normal in world.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The plane's signed distance from the world origin along the normal.
    */
   offset: number;
 
-  /*
+  /**
    * The triangle's three vertices in world metres.
    */
   vertices: IAutoMovieVector3[];
 }
 
-/*
+/**
  * One part's triangles of one orientation grouped into coplanar faces, in face
  * order.
  */
@@ -217,48 +198,48 @@ function partFaces(
     .map((entry: IOrderedFace): IAutoMoviePropSupportFace => entry.face);
 }
 
-/*
+/**
  * One coplanar group: the plane its first triangle seeded and every vertex
  * that joined it.
  */
 interface IGroup {
-  /*
+  /**
    * The seed triangle's outward unit normal.
    */
   normal: IAutoMovieVector3;
 
-  /*
+  /**
    * The seed triangle's plane offset.
    */
   offset: number;
 
-  /*
+  /**
    * Every vertex of the group's triangles in world metres.
    */
   points: IAutoMovieVector3[];
 }
 
-/*
+/**
  * One face with the keys it is ordered by.
  */
 interface IOrderedFace {
-  /*
+  /**
    * The hull's first vertex.
    */
   first: IAutoMovieVector3;
 
-  /*
+  /**
    * The face's height at that vertex.
    */
   level: number;
 
-  /*
+  /**
    * The face.
    */
   face: IAutoMoviePropSupportFace;
 }
 
-/*
+/**
  * Order triangles by plane offset, then normal, then vertex coordinates.
  */
 function compareTriangles(a: ITriangle, b: ITriangle): number {
@@ -277,7 +258,7 @@ function compareTriangles(a: ITriangle, b: ITriangle): number {
   return keys.find((key: number): boolean => key !== 0) ?? 0;
 }
 
-/*
+/**
  * The determinant of a column-major affine matrix's linear part; negative when
  * it mirrors.
  */

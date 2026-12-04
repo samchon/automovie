@@ -6,7 +6,7 @@ import type {
 import { measureRestVertices } from "./measureRestVertices";
 import { visitModelRestVertices } from "./visitModelRestVertices";
 
-/* Measure a model directly as its rest vertices are placed. */
+/** Measure a model directly as its rest vertices are placed. */
 export function modelRestExtent(
   model: IAutoMovieModel,
 ): IAutoMovieComputeModelRestExtent.IResult {

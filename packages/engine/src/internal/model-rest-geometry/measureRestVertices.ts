@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/* Read a model-space box from placed vertices, or null when none are read. */
+/** Read a model-space box from placed vertices, or null when none are read. */
 export function measureRestVertices(
   read: (visit: (point: IAutoMovieVector3) => void) => void,
 ): IAutoMovieComputeModelRestExtent.IResult {
