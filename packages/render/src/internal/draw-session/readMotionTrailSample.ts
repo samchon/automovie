@@ -10,7 +10,7 @@ import { AUTOMOVIE_PLACED_FRAME_TOLERANCE } from "../collision-inspection/AUTOMO
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import { isAffineMatrix } from "../collision-inspection/isAffineMatrix";
 import { readNativeRigidFrame } from "../collision-inspection/readNativeRigidFrame";
-import type { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
+import type { IInspectionTrailRead } from "../diagnostic-overlays/sampleInspectionTrails";
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 
 /* Read optional source facts and the selected native node without another pose solve. */
@@ -21,7 +21,7 @@ export function readMotionTrailSample(
   evidence:
     | (IAutoMovieRenderMotionTrailSource.IObservation & Partial<IRouteAdmission>)
     | undefined,
-): sampleInspectionTrails.IRead {
+): IInspectionTrailRead {
   const offered: IAutoMovieInspectionTrail.IAuthoredRoute | undefined =
     evidence?.route;
   const admission: IRouteAdmission[typeof ROUTE_ADMISSION] | undefined =
@@ -92,13 +92,11 @@ interface IRouteAdmission {
   readonly [ROUTE_ADMISSION]: IAdmittedRoute;
 }
 
-export namespace readMotionTrailSample {
-  /* Bind admission to a fixed descriptor supplied by its producer. */
-  export function prepareRoute(
-    route: IAutoMovieInspectionTrail.IAuthoredRoute,
-  ): IRouteAdmission {
-    return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
-  }
+/* Bind admission to a fixed descriptor supplied by its producer. */
+export function prepareMotionTrailRoute(
+  route: IAutoMovieInspectionTrail.IAuthoredRoute,
+): IRouteAdmission {
+  return { route, [ROUTE_ADMISSION]: { route, valid: admitsRoute(route) } };
 }
 
 function admitsRoute(route: IAutoMovieInspectionTrail.IAuthoredRoute): boolean {

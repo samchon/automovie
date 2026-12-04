@@ -73,7 +73,7 @@ export async function sampleInspectionTrails(
         continue;
       }
       at.setFromMatrixPosition(track.object.matrixWorld);
-      const reading: sampleInspectionTrails.IRead | undefined = props.inspect?.(
+      const reading: IInspectionTrailRead | undefined = props.inspect?.(
         track.path,
         track.object,
         at,
@@ -139,15 +139,13 @@ export async function sampleInspectionTrails(
   );
 }
 
-export namespace sampleInspectionTrails {
-  /* The result owns numeric evidence and borrows the current support identity. */
-  export interface IRead {
-    route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined;
-    supportFrame: THREE.Object3D | undefined;
-    supportAnchor?: IAutoMovieVector3;
-    compatibleRemount?: IAutoMovieRenderMotionTrailSource.ICompatibleRemount;
-    sample: IAutoMovieInspectionTrail.ISample;
-  }
+/* The result owns numeric evidence and borrows the current support identity. */
+export interface IInspectionTrailRead {
+  route: IAutoMovieInspectionTrail.IAuthoredRoute | undefined;
+  supportFrame: THREE.Object3D | undefined;
+  supportAnchor?: IAutoMovieVector3;
+  compatibleRemount?: IAutoMovieRenderMotionTrailSource.ICompatibleRemount;
+  sample: IAutoMovieInspectionTrail.ISample;
 }
 
 const MAXIMUM_TRACKS: number = 64;
@@ -157,8 +155,8 @@ const STILL: number = 1e-6;
 function compatibleRemount(
   positions: readonly number[],
   origin: THREE.Vector3,
-  previous: sampleInspectionTrails.IRead | undefined,
-  current: sampleInspectionTrails.IRead | undefined,
+  previous: IInspectionTrailRead | undefined,
+  current: IInspectionTrailRead | undefined,
 ): boolean {
   const k: number = positions.length - 3;
   const before = previous?.sample.support;
@@ -250,22 +248,19 @@ interface ITrack {
   active: ISegment | undefined;
   parents: readonly THREE.Object3D[];
   placed: THREE.Object3D | undefined;
-  previous: sampleInspectionTrails.IRead | undefined;
+  previous: IInspectionTrailRead | undefined;
   segments: ISegment[];
 }
 
 interface ISegment {
   times: number[];
   positions: number[];
-  motion?: ISegment.IMotion;
+  motion?: IInspectionTrailSegmentMotion;
 }
 
-/** Named shapes of `ISegment`. */
-namespace ISegment {
-  export interface IMotion {
-    route?: IAutoMovieInspectionTrail.IAuthoredRoute;
-    samples: IAutoMovieInspectionTrail.ISample[];
-  }
+export interface IInspectionTrailSegmentMotion {
+  route?: IAutoMovieInspectionTrail.IAuthoredRoute;
+  samples: IAutoMovieInspectionTrail.ISample[];
 }
 
 function stillPlacedAtPath(
@@ -319,5 +314,5 @@ interface ISampleInspectionTrailsProps {
     path: string,
     object: THREE.Object3D,
     origin: THREE.Vector3,
-  ) => sampleInspectionTrails.IRead;
+  ) => IInspectionTrailRead;
 }

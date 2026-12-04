@@ -28,7 +28,7 @@ import { guidePassFramePattern } from "../internal/capture-guides/guidePassFrame
 import { AutoMovieRenderPicture } from "../picture/AutoMovieRenderPicture";
 import { AutoMovieRenderInspectionMarks } from "../scene/AutoMovieRenderInspectionMarks";
 import { AutoMovieRenderScrub } from "../timing/AutoMovieRenderScrub";
-import { AutoMovieControlChannelWriter } from "./controlChannel/AutoMovieControlChannelWriter";
+import { AutoMovieControlChannelWriter } from "../internal/delivery-verification/AutoMovieControlChannelWriter";
 import { planDeliveredCut } from "../internal/delivery-verification/planDeliveredCut";
 
 /*

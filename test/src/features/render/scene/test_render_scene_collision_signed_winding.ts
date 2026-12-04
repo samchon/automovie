@@ -4,7 +4,12 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readCollisionTopology } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
+import {
+  readCollisionTopology,
+  prepareLazyCollisionSurface,
+  readCollisionRayWinding,
+  readCrossingCollisionTriangles,
+} from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
 
 /**
  * Inspect a witness inside nested directed shells.
@@ -100,7 +105,7 @@ function winding(
   const topology = readCollisionTopology(geometry);
   if (topology === null || !topology.closed)
     throw new Error("Fixture needs an admitted drawn solid.");
-  const posed = readCollisionTopology.lazySurface(
+  const posed = prepareLazyCollisionSurface(
     { posedVertices: topology.positions.count },
     topology,
     (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
@@ -110,16 +115,16 @@ function winding(
     throw new Error("Fixture pose exceeded its vertex allowance.");
   TestValidator.equals(
     "a first vertex does not prepare a segment hierarchy",
-    readCollisionTopology.rayWinding(posed.surface, point),
+    readCollisionRayWinding(posed.surface, point),
     undefined,
   );
-  readCollisionTopology.crossingTriangles(
+  readCrossingCollisionTriangles(
     posed.surface,
     new THREE.Vector3(-4, 0.25, 0.375),
     new THREE.Vector3(4, 0.25, 0.375),
     0,
   );
-  return readCollisionTopology.rayWinding(posed.surface, point);
+  return readCollisionRayWinding(posed.surface, point);
 }
 
 function shellGeometry(

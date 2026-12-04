@@ -1,7 +1,11 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { findCollisionWitness } from "./findCollisionWitness";
+import {
+  findCollisionWitness,
+  type CollisionWitnessOutcome,
+  type IFindCollisionWitnessProps,
+} from "./findCollisionWitness";
 
 /*
  * Resolve one candidate pair of the Engine layer search into evidence.
@@ -18,8 +22,8 @@ import { findCollisionWitness } from "./findCollisionWitness";
  * Returns: The resolution of the pair.
  */
 export function resolveCollisionHit(
-  props: resolveCollisionHit.IProps,
-): resolveCollisionHit.IResolution {
+  props: IResolveCollisionHitProps,
+): CollisionHitResolution {
   const { hit } = props;
   if (hit.status === "permitted") return { success: true, type: "permitted" };
   if (hit.status === "candidate" && hit.basis === "displayed")
@@ -33,7 +37,7 @@ export function resolveCollisionHit(
           point: hit.point!,
           separation: hit.separation!,
         };
-  const named: findCollisionWitness.IProps["allowance"] = allowanceLaw(
+  const named: IFindCollisionWitnessProps["allowance"] = allowanceLaw(
     props.allowances,
     props.seconds,
     hit,
@@ -58,52 +62,50 @@ export function resolveCollisionHit(
 /*
  * Inputs and resolutions of one candidate pair.
  */
-export namespace resolveCollisionHit {
+/*
+ * One hit and the frame state that decides it.
+ */
+export interface IResolveCollisionHitProps {
   /*
-   * One hit and the frame state that decides it.
+   * The Engine search's observation of the pair.
    */
-  export interface IProps {
-    /*
-     * The Engine search's observation of the pair.
-     */
-    readonly hit: IAutoMovieSceneCollision.IFinding;
-    /*
-     * Lazy drawn surfaces by part.
-     */
-    readonly surfaces: AutoMovieRenderInspectionGeometry.IResult["surfaces"];
-    /*
-     * Memoized solid of a part.
-     */
-    readonly solidOf: findCollisionWitness.IProps["solidOf"];
-    /*
-     * The layer's named windows.
-     */
-    readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
-    /*
-     * Layer-local seconds of the placement.
-     */
-    readonly seconds: number;
-    /*
-     * How far, metres, the pair may pass into each other and rest in contact:
-     * the give of the jointed body owning both parts
-     * (`collectCollisionParts.give`), zero for any other pair.
-     */
-    readonly give: number;
-    /*
-     * Comparisons and triangle visits the observation may still spend.
-     */
-    readonly budget: findCollisionWitness.IProps["budget"];
-  }
-
+  readonly hit: IAutoMovieSceneCollision.IFinding;
   /*
-   * A permitted pair, or the witness search's outcome.
+   * Lazy drawn surfaces by part.
    */
-  export type IResolution = IPermitted | findCollisionWitness.IOutcome;
+  readonly surfaces: AutoMovieRenderInspectionGeometry.IResult["surfaces"];
+  /*
+   * Memoized solid of a part.
+   */
+  readonly solidOf: IFindCollisionWitnessProps["solidOf"];
+  /*
+   * The layer's named windows.
+   */
+  readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[];
+  /*
+   * Layer-local seconds of the placement.
+   */
+  readonly seconds: number;
+  /*
+   * How far, metres, the pair may pass into each other and rest in contact:
+   * the give of the jointed body owning both parts
+   * (`collectCollisionParts.give`), zero for any other pair.
+   */
+  readonly give: number;
+  /*
+   * Comparisons and triangle visits the observation may still spend.
+   */
+  readonly budget: IFindCollisionWitnessProps["budget"];
+}
 
-  export interface IPermitted {
-    readonly success: true;
-    readonly type: "permitted";
-  }
+/*
+ * A permitted pair, or the witness search's outcome.
+ */
+export type CollisionHitResolution = IPermittedCollisionHit | CollisionWitnessOutcome;
+
+export interface IPermittedCollisionHit {
+  readonly success: true;
+  readonly type: "permitted";
 }
 
 /*
@@ -116,7 +118,7 @@ function allowanceLaw(
   allowances: readonly IAutoMovieSceneCollision.IAllowance[],
   seconds: number,
   pair: Pick<IAutoMovieSceneCollision.IFinding, "first" | "second">,
-): findCollisionWitness.IProps["allowance"] {
+): IFindCollisionWitnessProps["allowance"] {
   const active: IAutoMovieSceneCollision.IAllowance[] = allowances.filter(
     (entry: IAutoMovieSceneCollision.IAllowance): boolean =>
       seconds >= entry.startSeconds &&

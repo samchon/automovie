@@ -8,8 +8,17 @@ import type {
 import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import { frameInspectionRay } from "./frameInspectionRay";
-import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
+import {
+  frameInspectionRay,
+  type IInspectionFrameRay,
+} from "./frameInspectionRay";
+import {
+  snapshotInspectionSurfaces,
+  type IInspectionSurface,
+  type InspectionSurfacesResult,
+  isInspectionTriangleDrawn,
+  isOpaqueInspectionMaterial,
+} from "../collision-inspection/snapshotInspectionSurfaces";
 
 /*
  * Report every drawn surface under one point of a camera's frame, nearest
@@ -30,10 +39,10 @@ import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInsp
  * lower bone index winning a tie.
  */
 export function pickInspection(
-  props: pickInspection.IProps,
+  props: IPickInspectionProps,
 ): IAutoMovieInspectionPick {
-  const { scene, camera, point }: pickInspection.IProps = props;
-  const ray: frameInspectionRay.IRay | null = frameInspectionRay(
+  const { scene, camera, point }: IPickInspectionProps = props;
+  const ray: IInspectionFrameRay | null = frameInspectionRay(
     camera,
     2 * point.u - 1,
     1 - 2 * point.v,
@@ -44,7 +53,7 @@ export function pickInspection(
     new THREE.Vector3(...ray.origin),
     new THREE.Vector3(...ray.direction),
   );
-  const snapshot: snapshotInspectionSurfaces.IResult =
+  const snapshot: InspectionSurfacesResult =
     snapshotInspectionSurfaces({
       scene,
       camera,
@@ -72,7 +81,7 @@ export function pickInspection(
       excluded.add(hit.triangle);
       // A triangle culled from this side is not drawn at the point.
       if (
-        !snapshotInspectionSurfaces.drawn(surface, hit.triangle, ray.direction)
+        !isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)
       )
         continue;
       if (
@@ -92,7 +101,7 @@ export function pickInspection(
           bone: boneAt(surface, hit.triangle, at),
           material: material.name === "" ? null : material.name,
           materialType: material.type,
-          opaque: snapshotInspectionSurfaces.opaque(material),
+          opaque: isOpaqueInspectionMaterial(material),
           depth: ray.depth(at),
           point: { x: at.x, y: at.y, z: at.z },
         },
@@ -117,26 +126,24 @@ export function pickInspection(
 /*
  * Types of the pick query.
  */
-export namespace pickInspection {
+/*
+ * The settled scene, the camera the frame is drawn through and the point.
+ */
+export interface IPickInspectionProps {
   /*
-   * The settled scene, the camera the frame is drawn through and the point.
+   * The settled scene, before inspection overlays are installed.
    */
-  export interface IProps {
-    /*
-     * The settled scene, before inspection overlays are installed.
-     */
-    scene: THREE.Scene;
+  scene: THREE.Scene;
 
-    /*
-     * The camera the frame is drawn through, with current matrices.
-     */
-    camera: THREE.Camera;
+  /*
+   * The camera the frame is drawn through, with current matrices.
+   */
+  camera: THREE.Camera;
 
-    /*
-     * The point, as fractions of the frame from its top-left corner.
-     */
-    point: IAutoMovieInspectionPickPoint;
-  }
+  /*
+   * The point, as fractions of the frame from its top-left corner.
+   */
+  point: IAutoMovieInspectionPickPoint;
 }
 
 /*
@@ -144,7 +151,7 @@ export namespace pickInspection {
  * skin.
  */
 function boneAt(
-  surface: snapshotInspectionSurfaces.ISurface,
+  surface: IInspectionSurface,
   triangle: number,
   point: THREE.Vector3,
 ): IAutoMovieInspectionPickHit.IBone | null {

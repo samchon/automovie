@@ -4,8 +4,11 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
-import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
-import { readDrawnRanges } from "./readDrawnRanges";
+import { supportsStockDisplayedSurface } from "../displayed-geometry/readDisplayedBox";
+import {
+  readDrawnRanges,
+  type IDrawnMaterialRange,
+} from "./readDrawnRanges";
 
 /*
  * Check a required subject's drawn surface against the sides of the delivered
@@ -28,7 +31,7 @@ import { readDrawnRanges } from "./readDrawnRanges";
  */
 export function measureCameraFrameEdgeSurface(
   props: IProps,
-): measureCameraFrameEdgeSurface.IResult {
+): CameraFrameEdgeSurface {
   const { meshes, sides, near, projection, triangleBudget }: IProps = props;
   if (triangleBudget < 0)
     return {
@@ -54,7 +57,7 @@ export function measureCameraFrameEdgeSurface(
     if (local === null || local.isEmpty()) continue;
     world.copy(local).applyMatrix4(mesh.matrixWorld);
     if (innermost(world, near) <= 0) continue;
-    const ranges: readDrawnRanges.IRange[] = readDrawnRanges(mesh);
+    const ranges: IDrawnMaterialRange[] = readDrawnRanges(mesh);
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget)
@@ -91,7 +94,7 @@ export function measureCameraFrameEdgeSurface(
     for (const range of ranges) {
       const opaque: boolean =
         AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
-        readDisplayedBox.supportsStockSurface(range.material);
+        supportsStockDisplayedSurface(range.material);
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
@@ -132,76 +135,74 @@ export function measureCameraFrameEdgeSurface(
 /*
  * Outcomes of one frame-edge surface check.
  */
-export namespace measureCameraFrameEdgeSurface {
+/*
+ * The subject's drawn surface against the sides of the frame.
+ */
+export type CameraFrameEdgeSurface =
+  | IMeasuredCameraFrameEdge
+  | INoCameraFrameEdge
+  | IDeferredCameraFrameEdge
+  | IUnsupportedCameraFrameEdge;
+
+export interface IMeasuredCameraFrameEdge {
   /*
-   * The subject's drawn surface against the sides of the frame.
+   * Some drawn surface beyond the near plane lies outside a side plane.
    */
-  export type IResult =
-    | measureCameraFrameEdgeSurface.IMeasured
-    | measureCameraFrameEdgeSurface.INone
-    | measureCameraFrameEdgeSurface.IDeferred
-    | measureCameraFrameEdgeSurface.IUnsupported;
+  success: true;
+  type: "cut";
+  /*
+   * Drawn triangles examined.
+   */
+  triangles: number;
+  /*
+   * Whether a cut vertex lies on an opaque stock surface; false means the
+   * cut part may be invisible anyway.
+   */
+  opaque: boolean;
+  /*
+   * Projected area inside the frame over the whole projected area, in [0,
+   * 1]; absent when the surface projects to no area.
+   */
+  fraction?: number;
+}
 
-  export interface IMeasured {
-    /*
-     * Some drawn surface beyond the near plane lies outside a side plane.
-     */
-    success: true;
-    type: "cut";
-    /*
-     * Drawn triangles examined.
-     */
-    triangles: number;
-    /*
-     * Whether a cut vertex lies on an opaque stock surface; false means the
-     * cut part may be invisible anyway.
-     */
-    opaque: boolean;
-    /*
-     * Projected area inside the frame over the whole projected area, in [0,
-     * 1]; absent when the surface projects to no area.
-     */
-    fraction?: number;
-  }
+export interface INoCameraFrameEdge {
+  /*
+   * Every examined triangle beyond the near plane stays inside the four
+   * side planes.
+   */
+  success: true;
+  type: "clear";
+  /*
+   * Drawn triangles examined.
+   */
+  triangles: number;
+}
 
-  export interface INone {
-    /*
-     * Every examined triangle beyond the near plane stays inside the four
-     * side planes.
-     */
-    success: true;
-    type: "clear";
-    /*
-     * Drawn triangles examined.
-     */
-    triangles: number;
-  }
+export interface IDeferredCameraFrameEdge {
+  /*
+   * The drawn triangles exceed the caller's budget; a larger budget
+   * completes the check.
+   */
+  success: false;
+  type: "over-budget";
+  /*
+   * How far the budget fell short.
+   */
+  reason: string;
+}
 
-  export interface IDeferred {
-    /*
-     * The drawn triangles exceed the caller's budget; a larger budget
-     * completes the check.
-     */
-    success: false;
-    type: "over-budget";
-    /*
-     * How far the budget fell short.
-     */
-    reason: string;
-  }
-
-  export interface IUnsupported {
-    /*
-     * The surface cannot be checked: an unreadable drawable or an invalid
-     * budget.
-     */
-    success: false;
-    type: "unmeasured";
-    /*
-     * Why the check cannot run.
-     */
-    reason: string;
-  }
+export interface IUnsupportedCameraFrameEdge {
+  /*
+   * The surface cannot be checked: an unreadable drawable or an invalid
+   * budget.
+   */
+  success: false;
+  type: "unmeasured";
+  /*
+   * Why the check cannot run.
+   */
+  reason: string;
 }
 
 /*
@@ -292,7 +293,7 @@ interface IProps {
 
 interface IMeasureCameraFrameEdgeSurfaceSelectedItem {
   mesh: Mesh;
-  ranges: readDrawnRanges.IRange[];
+  ranges: IDrawnMaterialRange[];
   slack: number;
 }
 

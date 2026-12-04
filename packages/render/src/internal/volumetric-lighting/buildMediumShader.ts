@@ -1,4 +1,7 @@
-import type { collectMediumLights } from "./collectMediumLights";
+import type {
+  IMediumLight,
+  IMediumLightShadow,
+} from "./collectMediumLights";
 
 /*
  * The GLSL ES 3.00 fragment program that marches a participating medium over
@@ -44,7 +47,7 @@ import type { collectMediumLights } from "./collectMediumLights";
  */
 export function buildMediumShader(
   lights: readonly Pick<
-    collectMediumLights.ILight,
+    IMediumLight,
     "kind" | "shadow"
   >[],
 ): string {
@@ -52,7 +55,7 @@ export function buildMediumShader(
   const terms: string[] = [];
   lights.forEach(
     (
-      light: Pick<collectMediumLights.ILight, "kind" | "shadow">,
+      light: Pick<IMediumLight, "kind" | "shadow">,
       i: number,
     ): void => {
       uniforms.push(
@@ -167,11 +170,11 @@ ${terms.join("\n")}
  * declaring the uniforms it reads; 1 for a light without a drawn shadow.
  */
 function shadowTest(
-  light: Pick<collectMediumLights.ILight, "kind" | "shadow">,
+  light: Pick<IMediumLight, "kind" | "shadow">,
   i: number,
   uniforms: string[],
 ): string {
-  const shadow: collectMediumLights.IShadow | null = light.shadow;
+  const shadow: IMediumLightShadow | null = light.shadow;
   if (shadow === null) return "1.0";
   uniforms.push(`uniform float uBias${i};`);
   if (shadow.kind === "point") {

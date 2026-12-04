@@ -7,8 +7,19 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { findCollisionWitness } from "./findCollisionWitness";
-import { readCollisionTopology } from "./readCollisionTopology";
+import {
+  findCollisionWitness,
+  type CollisionWitnessOutcome,
+  type IFindCollisionWitnessProps,
+  prepareCollisionSolidLookup,
+} from "./findCollisionWitness";
+import {
+  readCollisionTopology,
+  type ICollisionSurfaceBudget,
+  type ICollisionTopology,
+  prepareLazyCollisionSurface,
+  readCollisionWorldBox,
+} from "./readCollisionTopology";
 
 /*
  * The pairs of a built rigid assembly's parts that touch in the built pose, by
@@ -31,7 +42,7 @@ import { readCollisionTopology } from "./readCollisionTopology";
 export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
 ): ReadonlySet<string> {
-  const budget: readCollisionTopology.ILazySurfaceBudget = {
+  const budget: ICollisionSurfaceBudget = {
     posedVertices: Number.MAX_SAFE_INTEGER,
   };
   const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
@@ -41,10 +52,10 @@ export function readAssemblyContacts(
   for (const { part, built: placement } of built.parts) {
     if (!(part instanceof THREE.Mesh) || part.constructor !== THREE.Mesh)
       continue;
-    const topology: readCollisionTopology.ITopology | null =
+    const topology: ICollisionTopology | null =
       readCollisionTopology(part.geometry);
     if (topology === null || !topology.closed) continue;
-    const box: IAutoMovieSubjectBox = readCollisionTopology.worldBox(
+    const box: IAutoMovieSubjectBox = readCollisionWorldBox(
       topology.bounds,
       placement,
     );
@@ -53,7 +64,7 @@ export function readAssemblyContacts(
       geometry: { kind: "envelope", bounds: box },
     });
     surfaces.set(part.uuid, {
-      read: readCollisionTopology.lazySurface(
+      read: prepareLazyCollisionSurface(
         budget,
         topology,
         (vertex: number, target: THREE.Vector3): THREE.Vector3 =>
@@ -65,8 +76,8 @@ export function readAssemblyContacts(
     });
     boxes.push({ id: part.uuid, box: grown(box) });
   }
-  const solidOf: findCollisionWitness.IProps["solidOf"] =
-    findCollisionWitness.createSolidLookup(parts, surfaces);
+  const solidOf: IFindCollisionWitnessProps["solidOf"] =
+    prepareCollisionSolidLookup(parts, surfaces);
   const found: Set<string> = new Set();
   for (let i: number = 0; i < boxes.length; ++i)
     for (let j: number = i + 1; j < boxes.length; ++j) {
@@ -77,7 +88,7 @@ export function readAssemblyContacts(
         )
       )
         continue;
-      const outcome: findCollisionWitness.IOutcome = findCollisionWitness({
+      const outcome: CollisionWitnessOutcome = findCollisionWitness({
         pair: { first: boxes[i]!.id, second: boxes[j]!.id },
         surfaces,
         solidOf,

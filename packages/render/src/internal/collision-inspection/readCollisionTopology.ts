@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import type { collectCollisionParts } from "./collectCollisionParts";
+import type { CollisionSurfaceRead } from "./collectCollisionParts";
 import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
 
 /*
@@ -18,7 +18,7 @@ import { prepareCollisionWindingRay } from "./prepareCollisionWindingRay";
  */
 export function readCollisionTopology(
   geometry: THREE.BufferGeometry,
-): readCollisionTopology.ITopology | null {
+): ICollisionTopology | null {
   const positions:
     | THREE.BufferAttribute
     | THREE.InterleavedBufferAttribute
@@ -80,7 +80,7 @@ interface ITopologyInput {
  */
 interface IPreparedTopology {
   readonly input: ITopologyInput;
-  readonly topology: readCollisionTopology.ITopology | null;
+  readonly topology: ICollisionTopology | null;
 }
 
 const TOPOLOGY: unique symbol = Symbol("automovieCollisionTopology");
@@ -92,7 +92,7 @@ const POSED_WINDING: unique symbol = Symbol("automovieCollisionPosedWinding");
 
 type IReadTopology = (
   input: ITopologyInput,
-) => readCollisionTopology.ITopology | null;
+) => ICollisionTopology | null;
 
 type IDrawnEdges = readonly (readonly [number, number])[];
 
@@ -113,192 +113,190 @@ interface IBoundGeometry extends THREE.BufferGeometry {
  * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every
  * collision source.
  */
-export namespace readCollisionTopology {
-  /* Attach a stock geometry's reader without extracting triangles until used. */
-  export function bindGeometry(geometry: IBoundGeometry): void {
-    if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
-      return;
-    let current: IPreparedTopology | undefined;
-    const read: IReadTopology = (input: ITopologyInput): ITopology | null => {
-      const before: ITopologyInput | undefined = current?.input;
-      if (
-        before === undefined ||
-        before.positions !== input.positions ||
-        before.positionArray !== input.positionArray ||
-        before.positionsVersion !== input.positionsVersion ||
-        before.positionStride !== input.positionStride ||
-        before.positionOffset !== input.positionOffset ||
-        before.positionCount !== input.positionCount ||
-        before.positionItemSize !== input.positionItemSize ||
-        before.positionNormalized !== input.positionNormalized ||
-        before.index !== input.index ||
-        before.indexArray !== input.indexArray ||
-        before.indexVersion !== input.indexVersion ||
-        before.indexCount !== input.indexCount ||
-        before.indexItemSize !== input.indexItemSize ||
-        before.indexNormalized !== input.indexNormalized ||
-        before.start !== input.start ||
-        before.count !== input.count
-      )
-        current = { input, topology: extract(input) };
-      return current!.topology;
-    };
-    Object.defineProperty(geometry, TOPOLOGY, { value: read });
-  }
+/* Attach a stock geometry's reader without extracting triangles until used. */
+export function bindCollisionGeometry(geometry: IBoundGeometry): void {
+  if (geometry[TOPOLOGY] !== undefined || !Object.isExtensible(geometry))
+    return;
+  let current: IPreparedTopology | undefined;
+  const read: IReadTopology = (input: ITopologyInput): ICollisionTopology | null => {
+    const before: ITopologyInput | undefined = current?.input;
+    if (
+      before === undefined ||
+      before.positions !== input.positions ||
+      before.positionArray !== input.positionArray ||
+      before.positionsVersion !== input.positionsVersion ||
+      before.positionStride !== input.positionStride ||
+      before.positionOffset !== input.positionOffset ||
+      before.positionCount !== input.positionCount ||
+      before.positionItemSize !== input.positionItemSize ||
+      before.positionNormalized !== input.positionNormalized ||
+      before.index !== input.index ||
+      before.indexArray !== input.indexArray ||
+      before.indexVersion !== input.indexVersion ||
+      before.indexCount !== input.indexCount ||
+      before.indexItemSize !== input.indexItemSize ||
+      before.indexNormalized !== input.indexNormalized ||
+      before.start !== input.start ||
+      before.count !== input.count
+    )
+      current = { input, topology: extract(input) };
+    return current!.topology;
+  };
+  Object.defineProperty(geometry, TOPOLOGY, { value: read });
+}
+
+/*
+ * The drawn triangle list of one geometry in its own space.
+ */
+export interface ICollisionTopology {
+  /*
+   * Rest positions of the geometry.
+   */
+  readonly positions:
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute;
 
   /*
-   * The drawn triangle list of one geometry in its own space.
+   * Drawn triangle vertex indices in the geometry's own index space.
    */
-  export interface ITopology {
-    /*
-     * Rest positions of the geometry.
-     */
-    readonly positions:
-      | THREE.BufferAttribute
-      | THREE.InterleavedBufferAttribute;
-
-    /*
-     * Drawn triangle vertex indices in the geometry's own index space.
-     */
-    readonly triangles: Uint32Array;
-
-    /*
-     * Rest bounds of the drawn vertices.
-     */
-    readonly bounds: THREE.Box3;
-
-    /*
-     * Every drawn edge, merged by rest position, is traversed equally in both
-     * directions.
-     */
-    readonly closed: boolean;
-  }
+  readonly triangles: Uint32Array;
 
   /*
-   * Pose a surface once, on first use, within the shared vertex allowance.
-   * Parameter budget: Posed vertices available on first read.
-   * Parameter topology: The drawn triangles to pose.
-   * Parameter pose: World position of one rest vertex.
-   * Parameter error: Pose error in world metres, read after vertex admission.
-   * Parameter labels: Owner label of each vertex, such as its dominant skin joint.
-   * Parameter admitted: An exact bound already charged this posed buffer.
-   * Returns: A memoized reader of the posed surface.
+   * Rest bounds of the drawn vertices.
    */
-  export function lazySurface(
-    budget: ILazySurfaceBudget,
-    topology: ITopology,
-    pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
-    error: number | (() => number) = 0,
-    labels?: (vertex: number) => string | undefined,
-    admitted: boolean = false,
-  ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-    return lazyPreparedSurface(
-      budget,
-      topology,
-      () => ({ pose, error: typeof error === "number" ? error : error() }),
-      labels,
-      admitted,
-    );
-  }
-
-  /* Prepare the live vertex reader and its error only after admission. */
-  export function lazyPreparedSurface(
-    budget: ILazySurfaceBudget,
-    topology: ITopology,
-    prepare: () => IPreparedSurfaceRead,
-    labels: ((vertex: number) => string | undefined) | undefined,
-    admitted: boolean,
-  ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-    let result: collectCollisionParts.ISurfaceRead | undefined;
-    return (): collectCollisionParts.ISurfaceRead => {
-      if (result !== undefined) return result;
-      if (!admitted && !admitVertices(budget, topology.positions.count))
-        return (result = { success: false, type: "budget" });
-      const { pose, error }: IPreparedSurfaceRead = prepare();
-      const surface: IPosedSurface = poseSurface(topology, pose, error, labels);
-      return (result = { success: true, surface });
-    };
-  }
-
-  /* Read the first-seen edges of the nondegenerate posed triangles. */
-  export function drawnEdges(surface: IPosedSurface): IDrawnEdges {
-    return surface[POSED_EDGES]?.() ?? buildDrawnEdges(surface.triangles);
-  }
-
-  /**
-   * Read the integer winding of a certified posed cycle.
-   *
-   * @param surface The admitted world surface.
-   * @param point The search point in world metres.
-   * @returns The degree, or undefined for an unprepared or ambiguous query.
-   */
-  export function rayWinding(
-    surface: IPosedSurface,
-    point: THREE.Vector3,
-  ): number | undefined {
-    return surface[POSED_WINDING]?.()?.(point);
-  }
-
-  /** Borrow the drawn triangles whose boxes overlap a padded segment box. */
-  export function crossingTriangles(
-    surface: IPosedSurface,
-    start: THREE.Vector3,
-    end: THREE.Vector3,
-    padding: number,
-  ): readonly IAutoMovieSpatialQueryEntry[] {
-    const bounds: IAutoMovieSpatialQueryEntry = queryEntry(
-      0,
-      [
-        Math.min(start.x, end.x) - padding,
-        Math.min(start.y, end.y) - padding,
-        Math.min(start.z, end.z) - padding,
-      ],
-      [
-        Math.max(start.x, end.x) + padding,
-        Math.max(start.y, end.y) + padding,
-        Math.max(start.z, end.z) + padding,
-      ],
-    );
-    // One cell retains the submitted triangle order after box screening.
-    return AutoMovieEngineGeometry.collectSpatialQueryCandidates(
-      surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
-      bounds,
-      Infinity,
-      "overlap",
-    );
-  }
-
-  /* Charge a complete posed buffer before reading any of its vertices. */
-  export function admitVertices(
-    budget: ILazySurfaceBudget,
-    count: number,
-  ): boolean {
-    if (count > budget.posedVertices) return false;
-    budget.posedVertices -= count;
-    return true;
-  }
+  readonly bounds: THREE.Box3;
 
   /*
-   * Enclose an affinely placed local box by its eight transformed corners.
-   * Parameter local: A box in the matrix's source space.
-   * Parameter matrix: The placement.
-   * Returns: The world box.
+   * Every drawn edge, merged by rest position, is traversed equally in both
+   * directions.
    */
-  export function worldBox(
-    local: THREE.Box3,
-    matrix: THREE.Matrix4,
-  ): IAutoMovieSubjectBox {
-    const box: THREE.Box3 = local.clone().applyMatrix4(matrix);
-    return {
-      min: { x: box.min.x, y: box.min.y, z: box.min.z },
-      max: { x: box.max.x, y: box.max.y, z: box.max.z },
-    };
-  }
+  readonly closed: boolean;
+}
 
-  /** The `budget` argument of `lazySurface`. */
-  export interface ILazySurfaceBudget {
-    posedVertices: number;
-  }
+/*
+ * Pose a surface once, on first use, within the shared vertex allowance.
+ * Parameter budget: Posed vertices available on first read.
+ * Parameter topology: The drawn triangles to pose.
+ * Parameter pose: World position of one rest vertex.
+ * Parameter error: Pose error in world metres, read after vertex admission.
+ * Parameter labels: Owner label of each vertex, such as its dominant skin joint.
+ * Parameter admitted: An exact bound already charged this posed buffer.
+ * Returns: A memoized reader of the posed surface.
+ */
+export function prepareLazyCollisionSurface(
+  budget: ICollisionSurfaceBudget,
+  topology: ICollisionTopology,
+  pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
+  error: number | (() => number) = 0,
+  labels?: (vertex: number) => string | undefined,
+  admitted: boolean = false,
+): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
+  return prepareLazyPosedCollisionSurface(
+    budget,
+    topology,
+    () => ({ pose, error: typeof error === "number" ? error : error() }),
+    labels,
+    admitted,
+  );
+}
+
+/* Prepare the live vertex reader and its error only after admission. */
+export function prepareLazyPosedCollisionSurface(
+  budget: ICollisionSurfaceBudget,
+  topology: ICollisionTopology,
+  prepare: () => IPreparedSurfaceRead,
+  labels: ((vertex: number) => string | undefined) | undefined,
+  admitted: boolean,
+): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
+  let result: CollisionSurfaceRead | undefined;
+  return (): CollisionSurfaceRead => {
+    if (result !== undefined) return result;
+    if (!admitted && !admitCollisionVertices(budget, topology.positions.count))
+      return (result = { success: false, type: "budget" });
+    const { pose, error }: IPreparedSurfaceRead = prepare();
+    const surface: IPosedSurface = poseSurface(topology, pose, error, labels);
+    return (result = { success: true, surface });
+  };
+}
+
+/* Read the first-seen edges of the nondegenerate posed triangles. */
+export function readDrawnCollisionEdges(surface: IPosedSurface): IDrawnEdges {
+  return surface[POSED_EDGES]?.() ?? buildDrawnEdges(surface.triangles);
+}
+
+/**
+ * Read the integer winding of a certified posed cycle.
+ *
+ * @param surface The admitted world surface.
+ * @param point The search point in world metres.
+ * @returns The degree, or undefined for an unprepared or ambiguous query.
+ */
+export function readCollisionRayWinding(
+  surface: IPosedSurface,
+  point: THREE.Vector3,
+): number | undefined {
+  return surface[POSED_WINDING]?.()?.(point);
+}
+
+/** Borrow the drawn triangles whose boxes overlap a padded segment box. */
+export function readCrossingCollisionTriangles(
+  surface: IPosedSurface,
+  start: THREE.Vector3,
+  end: THREE.Vector3,
+  padding: number,
+): readonly IAutoMovieSpatialQueryEntry[] {
+  const bounds: IAutoMovieSpatialQueryEntry = queryEntry(
+    0,
+    [
+      Math.min(start.x, end.x) - padding,
+      Math.min(start.y, end.y) - padding,
+      Math.min(start.z, end.z) - padding,
+    ],
+    [
+      Math.max(start.x, end.x) + padding,
+      Math.max(start.y, end.y) + padding,
+      Math.max(start.z, end.z) + padding,
+    ],
+  );
+  // One cell retains the submitted triangle order after box screening.
+  return AutoMovieEngineGeometry.collectSpatialQueryCandidates(
+    surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
+    bounds,
+    Infinity,
+    "overlap",
+  );
+}
+
+/* Charge a complete posed buffer before reading any of its vertices. */
+export function admitCollisionVertices(
+  budget: ICollisionSurfaceBudget,
+  count: number,
+): boolean {
+  if (count > budget.posedVertices) return false;
+  budget.posedVertices -= count;
+  return true;
+}
+
+/*
+ * Enclose an affinely placed local box by its eight transformed corners.
+ * Parameter local: A box in the matrix's source space.
+ * Parameter matrix: The placement.
+ * Returns: The world box.
+ */
+export function readCollisionWorldBox(
+  local: THREE.Box3,
+  matrix: THREE.Matrix4,
+): IAutoMovieSubjectBox {
+  const box: THREE.Box3 = local.clone().applyMatrix4(matrix);
+  return {
+    min: { x: box.min.x, y: box.min.y, z: box.min.z },
+    max: { x: box.max.x, y: box.max.y, z: box.max.z },
+  };
+}
+
+/** The `budget` argument of `lazySurface`. */
+export interface ICollisionSurfaceBudget {
+  posedVertices: number;
 }
 
 interface IPreparedSurfaceRead {
@@ -309,7 +307,7 @@ interface IPreparedSurfaceRead {
 /*
  * Read the drawn triangles of a resident geometry inside its draw range.
  */
-function extract(input: ITopologyInput): readCollisionTopology.ITopology | null {
+function extract(input: ITopologyInput): ICollisionTopology | null {
   const { positions, index }: ITopologyInput = input;
   if (positions.itemSize !== 3 || positions.normalized || positions.count <= 0)
     return null;
@@ -383,7 +381,7 @@ function isClosed(
  * Pose every vertex, keep nondegenerate drawn triangles and their vertices.
  */
 function poseSurface(
-  topology: readCollisionTopology.ITopology,
+  topology: ICollisionTopology,
   pose: (vertex: number, target: THREE.Vector3) => THREE.Vector3,
   error: number,
   labels: ((vertex: number) => string | undefined) | undefined,

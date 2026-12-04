@@ -1,8 +1,11 @@
 import { assert, test } from "../../../../../test/src/support/unit";
-import { equalOrderedScalars } from "./equalOrderedScalars";
+import {
+  equalOrderedScalars,
+  type OrderedScalar,
+} from "./equalOrderedScalars";
 
 test("compares scalar sequences by length, order and exact value", () => {
-  type Scalars = readonly equalOrderedScalars.Scalar[];
+  type Scalars = readonly OrderedScalar[];
   const cases: readonly [Scalars, Scalars, boolean][] = [
     [["left", "right"], ["left", "right"], true],
     [["left", "right"], ["right", "left"], false],

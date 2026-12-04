@@ -19,7 +19,7 @@ import * as THREE from "three";
  */
 export function readCollisionMotion(
   part: IAutoMovieSceneCollision.IPart,
-): readCollisionMotion.IPose | null {
+): ICollisionMotionPose | null {
   const geometry: IAutoMovieSceneCollision.IPart["geometry"] = part.geometry;
   if (geometry === null) return null;
   if (geometry.kind === "envelope") {
@@ -74,74 +74,65 @@ export function readCollisionMotion(
 /*
  * Feature poses and their comparison between instants.
  */
-export namespace readCollisionMotion {
+/*
+ * A part's features, world box and thickness at one instant.
+ */
+export interface ICollisionMotionPose {
   /*
-   * A part's features, world box and thickness at one instant.
+   * Feature points in world metres.
    */
-  export interface IPose {
-    /*
-     * Feature points in world metres.
-     */
-    readonly points: readonly IPosePoint[];
-    /*
-     * World bounds at the instant.
-     */
-    readonly box: IAutoMovieSubjectBox;
-    /*
-     * Smallest full extent in metres.
-     */
-    readonly thickness: number;
-  }
-
+  readonly points: readonly ICollisionMotionPoint[];
   /*
-   * The largest displacement of any feature between two instants.
-   * Parameter a: The part's earlier pose.
-   * Parameter b: Its later pose.
-   * Returns: Metres, or Infinity when the features do not correspond.
+   * World bounds at the instant.
    */
-  export function displacement(a: IPose, b: IPose): number {
-    if (a.points.length !== b.points.length) return Infinity;
-    let largest: number = 0;
-    for (let i: number = 0; i < a.points.length; ++i) {
-      const p = a.points[i]!;
-      const q = b.points[i]!;
-      largest = Math.max(largest, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z));
-    }
-    return largest;
-  }
-
+  readonly box: IAutoMovieSubjectBox;
   /*
-   * Conservative swept bounds between two instants: both world boxes, enlarged
-   * by half the largest feature displacement. A feature turning by up to half a
-   * revolution leaves its chord by at most half the chord, so the enlargement
-   * covers rigid rotation and deformation of that size.
-   * Parameter a: The earlier pose.
-   * Parameter b: The later pose.
-   * Parameter moved: The largest displacement of their corresponding features.
-   * Returns: The swept world box.
+   * Smallest full extent in metres.
    */
-  export function swept(a: IPose, b: IPose, moved: number): IAutoMovieSubjectBox {
-    const grow: number = Math.min(moved / 2, 1e9);
-    return {
-      min: {
-        x: Math.min(a.box.min.x, b.box.min.x) - grow,
-        y: Math.min(a.box.min.y, b.box.min.y) - grow,
-        z: Math.min(a.box.min.z, b.box.min.z) - grow,
-      },
-      max: {
-        x: Math.max(a.box.max.x, b.box.max.x) + grow,
-        y: Math.max(a.box.max.y, b.box.max.y) + grow,
-        z: Math.max(a.box.max.z, b.box.max.z) + grow,
-      },
-    };
-  }
+  readonly thickness: number;
+}
 
-  /** One element of `points` of `IPose`. */
-  export interface IPosePoint {
-    x: number;
-    y: number;
-    z: number;
+/** Unmatched snapshot features have infinite displacement. */
+export function measureCollisionDisplacement(
+  a: ICollisionMotionPose,
+  b: ICollisionMotionPose,
+): number {
+  if (a.points.length !== b.points.length) return Infinity;
+  let largest: number = 0;
+  for (let i: number = 0; i < a.points.length; ++i) {
+    const p = a.points[i]!;
+    const q = b.points[i]!;
+    largest = Math.max(largest, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z));
   }
+  return largest;
+}
+
+/** Half a chord of padding covers rotation up to half a turn between endpoints. */
+export function boundSweptCollision(
+  a: ICollisionMotionPose,
+  b: ICollisionMotionPose,
+  moved: number,
+): IAutoMovieSubjectBox {
+  const grow: number = Math.min(moved / 2, 1e9);
+  return {
+    min: {
+      x: Math.min(a.box.min.x, b.box.min.x) - grow,
+      y: Math.min(a.box.min.y, b.box.min.y) - grow,
+      z: Math.min(a.box.min.z, b.box.min.z) - grow,
+    },
+    max: {
+      x: Math.max(a.box.max.x, b.box.max.x) + grow,
+      y: Math.max(a.box.max.y, b.box.max.y) + grow,
+      z: Math.max(a.box.max.z, b.box.max.z) + grow,
+    },
+  };
+}
+
+/** One element of `points` of `IPose`. */
+export interface ICollisionMotionPoint {
+  x: number;
+  y: number;
+  z: number;
 }
 
 /*

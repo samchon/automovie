@@ -3,9 +3,13 @@ import * as THREE from "three";
 
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import type { readCollisionMesh } from "./readCollisionMesh";
-import { readCollisionTopology } from "./readCollisionTopology";
-import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import type { AddCollisionPart } from "./readCollisionMesh";
+import {
+  readCollisionTopology,
+  type ICollisionTopology,
+  prepareLazyCollisionSurface,
+} from "./readCollisionTopology";
+import { supportsStockDisplayedMaterial } from "../displayed-geometry/readDisplayedBox";
 
 /*
  * Read a drawn cord as enclosing capsules around consecutive solver particles,
@@ -26,7 +30,7 @@ export function readCollisionCord(
   identity: string,
   cord: AutoMovieRenderCollisionSource.ICord,
   budget: IReadCollisionCordBudget,
-  add: readCollisionMesh.IAdd,
+  add: AddCollisionPart,
 ): boolean {
   const group: IAutoMovieSceneCollision.IGroup = {
     id: identity,
@@ -81,15 +85,15 @@ export function readCollisionCord(
       radius,
     );
     if (surface === undefined) {
-      const topology: readCollisionTopology.ITopology | null =
-        readDisplayedBox.supportsStockMaterial(mesh) &&
+      const topology: ICollisionTopology | null =
+        supportsStockDisplayedMaterial(mesh) &&
         mesh.constructor === THREE.Mesh
           ? readCollisionTopology(mesh.geometry)
           : null;
       surface =
         topology === null
           ? null
-          : readCollisionTopology.lazySurface(
+          : prepareLazyCollisionSurface(
               budget,
               topology,
               (vertex: number, target: THREE.Vector3): THREE.Vector3 =>

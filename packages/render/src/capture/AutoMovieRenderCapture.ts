@@ -65,7 +65,12 @@ import { AutoMovieRenderCaptureFolder } from "./AutoMovieRenderCaptureFolder";
 import { AutoMovieRenderCapturePlanKeys } from "./AutoMovieRenderCapturePlanKeys";
 import { diffCaptureFindings } from "../internal/capture-evidence/diffCaptureFindings";
 import { markCaptureCell } from "../internal/capture-layout/markCaptureCell";
-import { openCaptureJournal } from "../internal/capture-evidence/openCaptureJournal";
+import {
+  openCaptureJournal,
+  type CaptureJournalDrawnRow,
+  type ICaptureJournal,
+  type ICaptureJournalReuse,
+} from "../internal/capture-evidence/openCaptureJournal";
 import { planCaptureFrames } from "../internal/capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../internal/capture-layout/planCaptureLayout";
 import { planVideoSceneCuts } from "../internal/encoded-media/planVideoSceneCuts";
@@ -1300,7 +1305,7 @@ export namespace AutoMovieRenderCapture {
       );
 
     // Claim every still, sheet and journal entry before the first is written.
-    const journal: openCaptureJournal.IJournal | null =
+    const journal: ICaptureJournal | null =
       props.resume === undefined
         ? null
         : openCaptureJournal(props, props.resume);
@@ -1364,7 +1369,7 @@ export namespace AutoMovieRenderCapture {
       // A proven still stands in for its draw. Writing its own bytes back keeps
       // the folder's write order, and so the record's file list, as an
       // uninterrupted run leaves it.
-      const reused: openCaptureJournal.IReused | null =
+      const reused: ICaptureJournalReuse | null =
         (await journal?.reuse(cell)) ?? null;
       if (reused !== null) {
         await folder.write(reused.row.file, reused.bytes);
@@ -1442,7 +1447,7 @@ export namespace AutoMovieRenderCapture {
                   matchInspectionPath(trail.path, pattern),
                 ),
             );
-      const row: openCaptureJournal.DrawnRow = {
+      const row: CaptureJournalDrawnRow = {
         ...fixed,
         ...place,
         success: true,

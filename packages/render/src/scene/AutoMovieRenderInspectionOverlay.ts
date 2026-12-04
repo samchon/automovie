@@ -186,18 +186,15 @@ export namespace AutoMovieRenderInspectionOverlay {
  */
 interface IKept {
   overlay: IAutoMovieRenderInspectionOverlay;
-  marks: IKept.IMark[];
+  marks: IKeptInspectionMark[];
   signature: string;
   width: number;
   height: number;
 }
 
-/** Named shapes of `IKept`. */
-namespace IKept {
-  export interface IMark {
-    mark: IAutoMovieMark;
-    color: number;
-  }
+interface IKeptInspectionMark {
+  mark: IAutoMovieMark;
+  color: number;
 }
 
 /*

@@ -5,23 +5,20 @@
  * counts, `NaN` equals `NaN` and `+0` differs from `-0`.
  */
 export function equalOrderedScalars(
-  left: readonly equalOrderedScalars.Scalar[],
-  right: readonly equalOrderedScalars.Scalar[],
+  left: readonly OrderedScalar[],
+  right: readonly OrderedScalar[],
 ): boolean {
   return (
     left.length === right.length &&
-    left.every((value: equalOrderedScalars.Scalar, at: number): boolean =>
+    left.every((value: OrderedScalar, at: number): boolean =>
       Object.is(value, right[at]),
     )
   );
 }
 
-/** Named shapes and data of `equalOrderedScalars`. */
-export namespace equalOrderedScalars {
-  /*
-   * One comparable leaf: a WAVE speaker label or a downmix matrix coefficient.
-   * Keeping records out of the leaf type keeps them out of the comparison at
-   * compile time.
-   */
-  export type Scalar = number | string;
-}
+/*
+ * One comparable leaf: a WAVE speaker label or a downmix matrix coefficient.
+ * Keeping records out of the leaf type keeps them out of the comparison at
+ * compile time.
+ */
+export type OrderedScalar = number | string;

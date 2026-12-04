@@ -15,7 +15,7 @@ import { detailNormalVertex } from "./detailNormalVertex";
 export function createDetailNormalShaderPatch(
   texture: THREE.Texture,
   scale: number,
-): createDetailNormalShaderPatch.IPatch {
+): IDetailNormalShaderPatch {
   texture.updateMatrix();
   const uniforms: ICreateDetailNormalShaderPatchUniforms = {
     detailNormalMap: { value: texture },
@@ -37,27 +37,24 @@ export function createDetailNormalShaderPatch(
   };
 }
 
-/** Named shapes and data of `createDetailNormalShaderPatch`. */
-export namespace createDetailNormalShaderPatch {
+/*
+ * One detail-normal shader edit and its program-cache contribution.
+ */
+export interface IDetailNormalShaderPatch {
   /*
-   * One detail-normal shader edit and its program-cache contribution.
+   * Stable program-cache contribution for this operation.
    */
-  export interface IPatch {
-    /*
-     * Stable program-cache contribution for this operation.
-     */
-    key: string;
+  key: string;
 
-    /*
-     * Edits the shader source and attaches the captured detail uniforms.
-     */
-    apply: (
-      shader: Pick<
-        IAutoMovieRenderMaterialShaderSource,
-        "vertexShader" | "fragmentShader" | "uniforms"
-      >,
-    ) => void;
-  }
+  /*
+   * Edits the shader source and attaches the captured detail uniforms.
+   */
+  apply: (
+    shader: Pick<
+      IAutoMovieRenderMaterialShaderSource,
+      "vertexShader" | "fragmentShader" | "uniforms"
+    >,
+  ) => void;
 }
 
 interface ICreateDetailNormalShaderPatchUniformsDetailNormalMap {

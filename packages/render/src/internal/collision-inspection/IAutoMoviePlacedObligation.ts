@@ -8,28 +8,26 @@ import type {
  * witness, or unavailable with the coverage reason.
  */
 export type IAutoMoviePlacedObligation =
-  | IAutoMoviePlacedObligation.IChecked
-  | IAutoMoviePlacedObligation.IUncovered;
+  | ICheckedPlacedObligation
+  | IUncoveredPlacedObligation;
 
 /*
  * The obligation outcome variants, selected by `status`.
  */
-export namespace IAutoMoviePlacedObligation {
-  /*
-   * Measured, with its violations and witness.
-   */
-  export interface IChecked {
-    readonly success: true;
-    readonly violations: readonly IAutoMovieConstraintViolation[];
-    readonly witness: IAutoMovieInspectionDiagnostics.IWitness;
-  }
+/*
+ * Measured, with its violations and witness.
+ */
+export interface ICheckedPlacedObligation {
+  readonly success: true;
+  readonly violations: readonly IAutoMovieConstraintViolation[];
+  readonly witness: IAutoMovieInspectionDiagnostics.IWitness;
+}
 
-  /*
-   * Unavailable, with the coverage reason.
-   */
-  export interface IUncovered {
-    readonly success: false;
-    readonly type: "unsupported" | "excluded";
-    readonly reason: string;
-  }
+/*
+ * Unavailable, with the coverage reason.
+ */
+export interface IUncoveredPlacedObligation {
+  readonly success: false;
+  readonly type: "unsupported" | "excluded";
+  readonly reason: string;
 }

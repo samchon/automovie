@@ -37,7 +37,7 @@ import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 export function openCaptureJournal(
   props: IAutoMovieRunCaptureProps,
   resume: IAutoMovieRunCaptureProps.IResume,
-): openCaptureJournal.IJournal {
+): ICaptureJournal {
   const { folder } = props;
   const identity: string = digestText(
     JSON.stringify([
@@ -53,9 +53,9 @@ export function openCaptureJournal(
     names: props.plan.cells.map(entryName),
     reuse: async (
       cell: IAutoMovieCaptureCell,
-    ): Promise<openCaptureJournal.IReused | null> => {
+    ): Promise<ICaptureJournalReuse | null> => {
       if (!resume.reuse) return null;
-      const reused: openCaptureJournal.IReused | null = await prove(
+      const reused: ICaptureJournalReuse | null = await prove(
         folder,
         cell,
         identity,
@@ -65,7 +65,7 @@ export function openCaptureJournal(
     },
     record: async (
       cell: IAutoMovieCaptureCell,
-      row: openCaptureJournal.DrawnRow,
+      row: CaptureJournalDrawnRow,
       diagnostics: IAutoMovieInspectionDiagnostics | undefined,
     ): Promise<void> => {
       const content: IContent = {
@@ -91,38 +91,36 @@ export function openCaptureJournal(
   };
 }
 
-export namespace openCaptureJournal {
-  /* What a run does with its journal. */
-  export interface IJournal {
-    /* Every entry name, claimed with the stills. */
-    names: string[];
+/* What a run does with its journal. */
+export interface ICaptureJournal {
+  /* Every entry name, claimed with the stills. */
+  names: string[];
 
-    /* The cell's proven still, or null when it must be drawn. */
-    reuse(cell: IAutoMovieCaptureCell): Promise<IReused | null>;
+  /* The cell's proven still, or null when it must be drawn. */
+  reuse(cell: IAutoMovieCaptureCell): Promise<ICaptureJournalReuse | null>;
 
-    /* Journal a still just written. */
-    record(
-      cell: IAutoMovieCaptureCell,
-      row: DrawnRow,
-      diagnostics: IAutoMovieInspectionDiagnostics | undefined,
-    ): Promise<void>;
+  /* Journal a still just written. */
+  record(
+    cell: IAutoMovieCaptureCell,
+    row: CaptureJournalDrawnRow,
+    diagnostics: IAutoMovieInspectionDiagnostics | undefined,
+  ): Promise<void>;
 
-    /* Remove every entry before the complete record. */
-    clear(): Promise<void>;
-  }
-
-  /* A reused still: its bytes, decoded pixels, row and diagnostics. */
-  export interface IReused {
-    bytes: Uint8Array;
-    picture: IAutoMovieRasterImage;
-    row: DrawnRow;
-    diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-  }
-
-  /* The row of a drawn still. */
-  export type DrawnRow = IAutoMovieCaptureCellRecord.ICellMetadata &
-    IAutoMovieCaptureCellRecord.IDrawn;
+  /* Remove every entry before the complete record. */
+  clear(): Promise<void>;
 }
+
+/* A reused still: its bytes, decoded pixels, row and diagnostics. */
+export interface ICaptureJournalReuse {
+  bytes: Uint8Array;
+  picture: IAutoMovieRasterImage;
+  row: CaptureJournalDrawnRow;
+  diagnostics: IAutoMovieInspectionDiagnostics | undefined;
+}
+
+/* The row of a drawn still. */
+export type CaptureJournalDrawnRow = IAutoMovieCaptureCellRecord.ICellMetadata &
+  IAutoMovieCaptureCellRecord.IDrawn;
 
 /* The journal format; a change makes every older entry foreign. */
 const VERSION: string = "automovie-capture-resume-1";
@@ -136,7 +134,7 @@ interface IEntry {
 
 /* What a reused still restores. */
 interface IContent {
-  row: openCaptureJournal.DrawnRow;
+  row: CaptureJournalDrawnRow;
   diagnostics?: IAutoMovieInspectionDiagnostics;
 }
 
@@ -166,7 +164,7 @@ async function prove(
   folder: IAutoMovieCaptureFolder,
   cell: IAutoMovieCaptureCell,
   identity: string,
-): Promise<openCaptureJournal.IReused | null> {
+): Promise<ICaptureJournalReuse | null> {
   const file: string = `${cell.name}.png`;
   const text: Uint8Array | null = await readStored(folder, entryName(cell));
   if (text === null) return null;
@@ -177,7 +175,7 @@ async function prove(
   const { entry } = sealed;
   if (sealed.seal !== digestText(JSON.stringify(entry))) return null;
   const content: IContent = restoreNumbers(entry.content, entry.numbers);
-  const row: openCaptureJournal.DrawnRow = content.row;
+  const row: CaptureJournalDrawnRow = content.row;
   if (
     entry.identity !== identity ||
     row.index !== cell.index ||

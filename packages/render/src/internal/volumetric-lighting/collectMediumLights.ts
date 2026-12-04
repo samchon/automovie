@@ -24,9 +24,9 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 export function collectMediumLights(
   scene: THREE.Scene,
   shadows: boolean,
-): collectMediumLights.ILight[] {
+): IMediumLight[] {
   scene.updateMatrixWorld();
-  const lights: collectMediumLights.ILight[] = [];
+  const lights: IMediumLight[] = [];
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (!AutoMovieRenderThreeKind.isLight(object)) return;
     const color: THREE.Vector3 = new THREE.Vector3(
@@ -37,7 +37,7 @@ export function collectMediumLights(
     const position: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
       object.matrixWorld,
     );
-    const base: Omit<collectMediumLights.ILight, "kind"> = {
+    const base: Omit<IMediumLight, "kind"> = {
       color,
       position,
       direction: new THREE.Vector3(0, 0, -1),
@@ -96,92 +96,90 @@ export function collectMediumLights(
 /*
  * The records `collectMediumLights` returns.
  */
-export namespace collectMediumLights {
+/*
+ * One light as the medium's march reads it, in world metres.
+ */
+export interface IMediumLight {
   /*
-   * One light as the medium's march reads it, in world metres.
+   * The light's kind.
    */
-  export interface ILight {
-    /*
-     * The light's kind.
-     */
-    kind: "directional" | "point" | "spot" | "area";
-
-    /*
-     * Linear colour times intensity, per channel.
-     */
-    color: THREE.Vector3;
-
-    /*
-     * World position; a panel's centre.
-     */
-    position: THREE.Vector3;
-
-    /*
-     * Unit direction of travel of a directional or spot light, a panel's front.
-     */
-    direction: THREE.Vector3;
-
-    /*
-     * Point or spot cutoff distance in metres; zero is unbounded.
-     */
-    range: number;
-
-    /*
-     * Cosine of a spot light's cone half-angle; −1 for other kinds.
-     */
-    cone: number;
-
-    /*
-     * A panel's half extent along its width, world metres.
-     */
-    across: THREE.Vector3;
-
-    /*
-     * A panel's half extent along its height, world metres.
-     */
-    up: THREE.Vector3;
-
-    /*
-     * The shadow the march tests, or null.
-     */
-    shadow: IShadow | null;
-  }
+  kind: "directional" | "point" | "spot" | "area";
 
   /*
-   * A drawn shadow map and how to read it.
+   * Linear colour times intensity, per channel.
    */
-  export interface IShadow {
-    /*
-     * `"pcf"`: a compare-mode depth map; `"vsm"`: a variance moments map;
-     * `"basic"`: a plain depth map; `"point"`: a compare-mode depth cube.
-     */
-    kind: "pcf" | "vsm" | "basic" | "point";
+  color: THREE.Vector3;
 
-    /*
-     * The texture to sample.
-     */
-    map: THREE.Texture;
+  /*
+   * World position; a panel's centre.
+   */
+  position: THREE.Vector3;
 
-    /*
-     * World to shadow-map texture coordinates, for the flat kinds.
-     */
-    matrix: THREE.Matrix4;
+  /*
+   * Unit direction of travel of a directional or spot light, a panel's front.
+   */
+  direction: THREE.Vector3;
 
-    /*
-     * The light's depth bias.
-     */
-    bias: number;
+  /*
+   * Point or spot cutoff distance in metres; zero is unbounded.
+   */
+  range: number;
 
-    /*
-     * The shadow camera's near clip, metres.
-     */
-    near: number;
+  /*
+   * Cosine of a spot light's cone half-angle; −1 for other kinds.
+   */
+  cone: number;
 
-    /*
-     * The shadow camera's far clip, metres.
-     */
-    far: number;
-  }
+  /*
+   * A panel's half extent along its width, world metres.
+   */
+  across: THREE.Vector3;
+
+  /*
+   * A panel's half extent along its height, world metres.
+   */
+  up: THREE.Vector3;
+
+  /*
+   * The shadow the march tests, or null.
+   */
+  shadow: IMediumLightShadow | null;
+}
+
+/*
+ * A drawn shadow map and how to read it.
+ */
+export interface IMediumLightShadow {
+  /*
+   * `"pcf"`: a compare-mode depth map; `"vsm"`: a variance moments map;
+   * `"basic"`: a plain depth map; `"point"`: a compare-mode depth cube.
+   */
+  kind: "pcf" | "vsm" | "basic" | "point";
+
+  /*
+   * The texture to sample.
+   */
+  map: THREE.Texture;
+
+  /*
+   * World to shadow-map texture coordinates, for the flat kinds.
+   */
+  matrix: THREE.Matrix4;
+
+  /*
+   * The light's depth bias.
+   */
+  bias: number;
+
+  /*
+   * The shadow camera's near clip, metres.
+   */
+  near: number;
+
+  /*
+   * The shadow camera's far clip, metres.
+   */
+  far: number;
 }
 
 /*
@@ -189,7 +187,7 @@ export namespace collectMediumLights {
  */
 function flatShadow(
   light: THREE.DirectionalLight | THREE.SpotLight,
-): collectMediumLights.IShadow | null {
+): IMediumLightShadow | null {
   const map: THREE.RenderTarget | null = light.castShadow
     ? light.shadow.map
     : null;
@@ -218,7 +216,7 @@ function flatShadow(
  */
 function cubeShadow(
   light: THREE.PointLight,
-): collectMediumLights.IShadow | null {
+): IMediumLightShadow | null {
   const map: THREE.RenderTarget | null = light.castShadow
     ? light.shadow.map
     : null;

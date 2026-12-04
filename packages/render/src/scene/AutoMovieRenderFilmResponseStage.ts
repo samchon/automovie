@@ -11,7 +11,11 @@ import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmRespons
 import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFilmResponseRenderer";
 import { AutoMovieFilmSampleSum } from "../internal/film-compositing/AutoMovieFilmSampleSum";
-import { allocateFilmTargets } from "../internal/film-compositing/allocateFilmTargets";
+import {
+  allocateFilmTargets,
+  type IFilmKernelTargets,
+  type IFilmTargets,
+} from "../internal/film-compositing/allocateFilmTargets";
 import { collectFilmOverlays } from "../internal/film-compositing/collectFilmOverlays";
 import { filmCurveIndex } from "../internal/film-compositing/filmCurveIndex";
 import { freeFilmOverlayLayer } from "../internal/film-compositing/freeFilmOverlayLayer";
@@ -103,7 +107,7 @@ export class AutoMovieRenderFilmResponseStage {
    * The targets of the current raster, or null before the first draw with
    * optics.
    */
-  private targets_: allocateFilmTargets.ITargets | null = null;
+  private targets_: IFilmTargets | null = null;
 
   /*
    * The full-frame quad every pass of the stage draws, carrying the pass's
@@ -262,7 +266,7 @@ export class AutoMovieRenderFilmResponseStage {
       renderer.render(scene, camera);
       return;
     }
-    const targets: allocateFilmTargets.ITargets = this.prepare(
+    const targets: IFilmTargets = this.prepare(
       props.width,
       props.height,
       optics,
@@ -364,7 +368,7 @@ export class AutoMovieRenderFilmResponseStage {
     width: number,
     height: number,
     optics: IAutoMovieFilmOptics,
-  ): allocateFilmTargets.ITargets {
+  ): IFilmTargets {
     if (
       this.targets_ === null ||
       this.targets_.width !== width ||
@@ -373,7 +377,7 @@ export class AutoMovieRenderFilmResponseStage {
       this.release();
       this.targets_ = allocateFilmTargets(width, height);
     }
-    const targets: allocateFilmTargets.ITargets = this.targets_;
+    const targets: IFilmTargets = this.targets_;
     const uniforms: Record<string, THREE.IUniform> = this.final_.uniforms;
     const m: number[] =
       AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix(optics);
@@ -393,7 +397,7 @@ export class AutoMovieRenderFilmResponseStage {
     uniforms.uCurve!.value = filmCurveIndex(optics.toneMapping);
     uniforms.uGlareStrength!.value = optics.glare?.strength ?? 0;
     targets.kernels.forEach(
-      (kernel: allocateFilmTargets.IKernelTargets, index: number): void => {
+      (kernel: IFilmKernelTargets, index: number): void => {
         uniforms[`tGlare${index}`]!.value = kernel.output.texture;
       },
     );
@@ -419,7 +423,7 @@ export class AutoMovieRenderFilmResponseStage {
    */
   private glare(
     renderer: IAutoMovieRenderFilmResponseRenderer,
-    targets: allocateFilmTargets.ITargets,
+    targets: IFilmTargets,
   ): void {
     const quad: THREE.Mesh<THREE.PlaneGeometry, THREE.RawShaderMaterial> =
       this.quad_;

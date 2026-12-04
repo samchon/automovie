@@ -521,15 +521,12 @@ interface IRange {
   frameStart: number;
   frameEndExclusive: number;
   frames: IAutoMovieProductionRenderFrame[];
-  sources: Array<IRange.ISource>;
+  sources: Array<IFilmRangeSource>;
 }
 
-/** Named shapes of `IRange`. */
-namespace IRange {
-  export interface ISource {
-    shot: string;
-    digest: string;
-  }
+interface IFilmRangeSource {
+  shot: string;
+  digest: string;
 }
 
 /*

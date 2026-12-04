@@ -7,7 +7,10 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 import { FILM_MEDIUM_DITHER_STEP } from "./filmMediumDitherStep";
 import { buildMediumShader } from "./buildMediumShader";
-import { collectMediumLights } from "./collectMediumLights";
+import {
+  collectMediumLights,
+  type IMediumLight,
+} from "./collectMediumLights";
 import { readSceneMedium } from "./readSceneMedium";
 
 /*
@@ -82,17 +85,17 @@ export class AutoMovieFilmMediumPass {
    * March the scene's medium over `linear`, in place, when the scene carries
    * one; the renderer's target is restored before returning or throwing.
    */
-  public apply(props: AutoMovieFilmMediumPass.IApplyProps): void {
+  public apply(props: IFilmMediumPassProps): void {
     const medium: IAutoMovieMedium | null = readSceneMedium(props.scene);
     if (medium === null) return;
     const { renderer, linear, camera }: typeof props = props;
-    const lights: collectMediumLights.ILight[] = collectMediumLights(
+    const lights: IMediumLight[] = collectMediumLights(
       props.scene,
       renderer.shadowMap.enabled === true,
     );
     const signature: string = lights
       .map(
-        (light: collectMediumLights.ILight): string =>
+        (light: IMediumLight): string =>
           `${light.kind}:${light.shadow?.kind ?? "none"}`,
       )
       .join(",");
@@ -116,7 +119,7 @@ export class AutoMovieFilmMediumPass {
       uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
       uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
     };
-    lights.forEach((light: collectMediumLights.ILight, i: number): void => {
+    lights.forEach((light: IMediumLight, i: number): void => {
       uniforms[`uColor${i}`] = { value: light.color };
       uniforms[`uPosition${i}`] = { value: light.position };
       uniforms[`uDirection${i}`] = { value: light.direction };
@@ -209,39 +212,36 @@ export class AutoMovieFilmMediumPass {
   }
 }
 
-/** Named shapes of `AutoMovieFilmMediumPass`. */
-export namespace AutoMovieFilmMediumPass {
-  /** The `props` argument of `AutoMovieFilmMediumPass.apply`. */
-  export interface IApplyProps {
-    /*
-     * The renderer, whose shadow maps the scene's render just drew.
-     */
-    renderer: IAutoMovieRenderFilmResponseRenderer;
+/** The `props` argument of `AutoMovieFilmMediumPass.apply`. */
+export interface IFilmMediumPassProps {
+  /*
+   * The renderer, whose shadow maps the scene's render just drew.
+   */
+  renderer: IAutoMovieRenderFilmResponseRenderer;
 
-    /*
-     * The scene, carrying its medium.
-     */
-    scene: THREE.Scene;
+  /*
+   * The scene, carrying its medium.
+   */
+  scene: THREE.Scene;
 
-    /*
-     * The camera the linear target was drawn through.
-     */
-    camera: THREE.Camera;
+  /*
+   * The camera the linear target was drawn through.
+   */
+  camera: THREE.Camera;
 
-    /*
-     * The linear target with its depth texture.
-     */
-    linear: THREE.WebGLRenderTarget;
+  /*
+   * The linear target with its depth texture.
+   */
+  linear: THREE.WebGLRenderTarget;
 
-    /*
-     * The accumulation sample index, 0 for a single draw.
-     */
-    index: number;
+  /*
+   * The accumulation sample index, 0 for a single draw.
+   */
+  index: number;
 
-    /*
-     * How the picture's alpha is kept; absent marches an opaque picture, as
-     * `buildMediumShader` states for each.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }
+  /*
+   * How the picture's alpha is kept; absent marches an opaque picture, as
+   * `buildMediumShader` states for each.
+   */
+  alpha?: AutoMovieRenderFilmAlpha;
 }

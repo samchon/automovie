@@ -13,9 +13,18 @@ import { isFormationCycleMaterial } from "../formation-instancing/isFormationCyc
 import { readFormationCycleMatrix } from "../formation-instancing/readFormationCycleMatrix";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 import { sampleFormationCycleMatrix } from "../formation-instancing/sampleFormationCycleMatrix";
-import type { readCollisionMesh } from "./readCollisionMesh";
-import { readCollisionTopology } from "./readCollisionTopology";
-import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import type { AddCollisionPart } from "./readCollisionMesh";
+import {
+  readCollisionTopology,
+  type ICollisionTopology,
+  prepareLazyCollisionSurface,
+  readCollisionWorldBox,
+} from "./readCollisionTopology";
+import {
+  placeDisplayedBox,
+  readRigidDisplayedBox,
+  supportsStockDisplayedSurface,
+} from "../displayed-geometry/readDisplayedBox";
 
 /*
  * Read each drawn instance of a batch, named by the generator's slot when it
@@ -35,7 +44,7 @@ export function readCollisionInstances(
   mesh: THREE.InstancedMesh,
   identity: string,
   budget: IReadCollisionInstancesBudget,
-  add: readCollisionMesh.IAdd,
+  add: AddCollisionPart,
 ): boolean {
   const source: AutoMovieRenderCollisionSource.IInstances | undefined =
     AutoMovieRenderCollisionSource.instances(mesh);
@@ -73,11 +82,11 @@ export function readCollisionInstances(
     );
     if (cycle === undefined) {
       if (localBox === undefined)
-        localBox = readDisplayedBox.readRigidBox(mesh.geometry);
+        localBox = readRigidDisplayedBox(mesh.geometry);
       const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
         localBox === null
           ? null
-          : readDisplayedBox.place(id, localBox, placement);
+          : placeDisplayedBox(id, localBox, placement);
       if (box !== null) {
         add({
           ...owner,
@@ -87,7 +96,7 @@ export function readCollisionInstances(
       }
     }
     if (surface === undefined) {
-      const topology: readCollisionTopology.ITopology | null =
+      const topology: ICollisionTopology | null =
         readCollisionTopology(mesh.geometry);
       const local: THREE.Box3 | null =
         topology === null
@@ -99,7 +108,7 @@ export function readCollisionInstances(
     }
     const { topology, local }: IInstanceSurface = surface;
     const bounds: IAutoMovieSubjectBox | null =
-      local === null ? null : readCollisionTopology.worldBox(local, placement);
+      local === null ? null : readCollisionWorldBox(local, placement);
     if (topology === null || bounds === null) {
       add({ ...owner, geometry: null }, undefined, "no-displayed-geometry");
       continue;
@@ -124,7 +133,7 @@ export function readCollisionInstances(
     add(
       { ...owner, geometry: { kind: "envelope", bounds } },
       {
-        read: readCollisionTopology.lazySurface(
+        read: prepareLazyCollisionSurface(
           budget,
           topology,
           pose,
@@ -137,7 +146,7 @@ export function readCollisionInstances(
 }
 
 interface IInstanceSurface {
-  readonly topology: readCollisionTopology.ITopology | null;
+  readonly topology: ICollisionTopology | null;
   readonly local: THREE.Box3 | null;
 }
 
@@ -151,7 +160,7 @@ function admits(mesh: THREE.InstancedMesh, cyclic: boolean): boolean {
   const materials: THREE.Material[] = [mesh.material].flat();
   return (
     materials.length !== 0 &&
-    materials.every(readDisplayedBox.supportsStockSurface) &&
+    materials.every(supportsStockDisplayedSurface) &&
     materials.every((material: THREE.Material): boolean =>
       cyclic
         ? isFormationCycleMaterial(material) &&
@@ -173,7 +182,7 @@ function cyclePose(
   index: number,
   instance: THREE.Matrix4,
   placement: THREE.Matrix4,
-  topology: readCollisionTopology.ITopology,
+  topology: ICollisionTopology,
   cycle: IAutoMovieRenderFormationCycle,
   take: IAutoMovieRenderFormationCycleTake,
 ): ((vertex: number, target: THREE.Vector3) => THREE.Vector3) | null {
@@ -216,7 +225,7 @@ function cyclePose(
  */
 function cycleBounds(
   geometry: THREE.BufferGeometry,
-  topology: readCollisionTopology.ITopology,
+  topology: ICollisionTopology,
   cycle: IAutoMovieRenderFormationCycle,
   take: IAutoMovieRenderFormationCycleTake,
 ): THREE.Box3 | null {

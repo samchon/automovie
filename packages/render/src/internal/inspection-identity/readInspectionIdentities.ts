@@ -23,7 +23,7 @@ import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
  */
 export function readInspectionIdentities(
   root: THREE.Object3D,
-): readInspectionIdentities.IIdentities {
+): IInspectionIdentities {
   const objects: Map<THREE.Object3D, string> = new Map();
   const names: Map<THREE.Object3D, string> = new Map();
   const aliases: Map<string, string> = new Map();
@@ -50,18 +50,16 @@ export function readInspectionIdentities(
   return { objects, aliases };
 }
 
-export namespace readInspectionIdentities {
-  /* The identity paths of one scene. */
-  export interface IIdentities {
-    /* The identity path of every object at or beneath the root. */
-    objects: Map<THREE.Object3D, string>;
+/* The identity paths of one scene. */
+export interface IInspectionIdentities {
+  /* The identity path of every object at or beneath the root. */
+  objects: Map<THREE.Object3D, string>;
 
-    /*
-     * The identity path of the first object at each inspection path, kept only
-     * where the two differ.
-     */
-    aliases: Map<string, string>;
-  }
+  /*
+   * The identity path of the first object at each inspection path, kept only
+   * where the two differ.
+   */
+  aliases: Map<string, string>;
 }
 
 /*

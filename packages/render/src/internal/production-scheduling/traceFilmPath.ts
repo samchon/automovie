@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
-import { readMotionTrailSample } from "../draw-session/readMotionTrailSample";
+import { prepareMotionTrailRoute } from "../draw-session/readMotionTrailSample";
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../diagnostic-overlays/MAXIMUM_INSPECTION_TRAIL_SAMPLES";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 
@@ -30,7 +30,7 @@ export function traceFilmPath(
   const routes: readonly IRoutedWalk[] = walks.map(
     (walk: IAutoMovieRenderFilmProduction.IPathWalk): IRoutedWalk => ({
       walk,
-      evidence: readMotionTrailSample.prepareRoute({
+      evidence: prepareMotionTrailRoute({
         id: walk.id,
         points: routePoints(walk.locomotion.frames),
         requestedSpeed: walk.requestedSpeed,
@@ -71,7 +71,7 @@ export function traceFilmPath(
 
 interface IRoutedWalk {
   readonly walk: IAutoMovieRenderFilmProduction.IPathWalk;
-  readonly evidence: ReturnType<typeof readMotionTrailSample.prepareRoute>;
+  readonly evidence: ReturnType<typeof prepareMotionTrailRoute>;
 }
 
 function routePoints(

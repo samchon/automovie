@@ -49,15 +49,29 @@ import type { IAutoMovieRenderViewerSubjectPose } from "./IAutoMovieRenderViewer
 import type { IAutoMovieRenderViewerViewpoint } from "./IAutoMovieRenderViewerViewpoint";
 import { boundCameraSubject } from "../internal/camera-inspection/boundCameraSubject";
 import { crossesFrustumPlane } from "../internal/camera-inspection/crossesFrustumPlane";
-import { frameInspectionRay } from "../internal/diagnostic-overlays/frameInspectionRay";
+import {
+  frameInspectionRay,
+  type IInspectionFrameRay,
+} from "../internal/diagnostic-overlays/frameInspectionRay";
 import { listCameraSubjectMeshes } from "../internal/camera-inspection/listCameraSubjectMeshes";
 import { measureCameraFrameEdge } from "../internal/camera-inspection/measureCameraFrameEdge";
-import { measureCameraFrameEdgeSurface } from "../internal/camera-inspection/measureCameraFrameEdgeSurface";
+import {
+  measureCameraFrameEdgeSurface,
+  type CameraFrameEdgeSurface,
+} from "../internal/camera-inspection/measureCameraFrameEdgeSurface";
 import { measureCameraNearClip } from "../internal/camera-inspection/measureCameraNearClip";
-import { measureCameraOcclusionPixels } from "../internal/camera-inspection/measureCameraOcclusionPixels";
+import {
+  measureCameraOcclusionPixels,
+  type ICameraOcclusionPixelMeasurement,
+} from "../internal/camera-inspection/measureCameraOcclusionPixels";
 import { readInspectionView } from "../internal/inspection-identity/readInspectionView";
 import { sampleCameraOcclusion } from "../internal/camera-inspection/sampleCameraOcclusion";
-import { snapshotInspectionSurfaces } from "../internal/collision-inspection/snapshotInspectionSurfaces";
+import {
+  snapshotInspectionSurfaces,
+  type IInspectionSurface,
+  type InspectionSurfacesResult,
+  isInspectionTriangleDrawn,
+} from "../internal/collision-inspection/snapshotInspectionSurfaces";
 import { frameViewerSubject } from "../internal/camera-inspection/frameViewerSubject";
 
 /*
@@ -418,7 +432,7 @@ export namespace AutoMovieRenderInspectionCamera {
     const view: THREE.Matrix4 = camera.matrixWorldInverse;
     scene.updateMatrixWorld();
     camera.updateMatrixWorld();
-    const snapshot: snapshotInspectionSurfaces.IResult =
+    const snapshot: InspectionSurfacesResult =
       snapshotInspectionSurfaces({
         scene,
         camera,
@@ -458,7 +472,7 @@ export namespace AutoMovieRenderInspectionCamera {
     for (let row: number = 0; row < NEAR_SURFACE_GRID; ++row)
       for (let column: number = 0; column < NEAR_SURFACE_GRID; ++column) {
         ++rays;
-        const ray: frameInspectionRay.IRay | null = frameInspectionRay(
+        const ray: IInspectionFrameRay | null = frameInspectionRay(
           camera,
           ((column + 0.5) / NEAR_SURFACE_GRID) * 2 - 1,
           1 - ((row + 0.5) / NEAR_SURFACE_GRID) * 2,
@@ -471,7 +485,7 @@ export namespace AutoMovieRenderInspectionCamera {
         );
         if (reach < 0) continue;
         let first: IAutoMovieMeshRayHit | null = null;
-        let owner: snapshotInspectionSurfaces.ISurface | null = null;
+        let owner: IInspectionSurface | null = null;
         for (const surface of snapshot.value.surfaces) {
           const hit: IAutoMovieMeshRayHit | null = drawnHit(
             surface,
@@ -854,7 +868,7 @@ export namespace AutoMovieRenderInspectionCamera {
         target !== undefined &&
         maxOcclusionRatio !== undefined
       ) {
-        const attempt: measureCameraOcclusionPixels.IResult =
+        const attempt: ICameraOcclusionPixelMeasurement =
           measureCameraOcclusionPixels({
             ...raster,
             scene: sample.scene,
@@ -1074,7 +1088,7 @@ export namespace AutoMovieRenderInspectionCamera {
   }
   /** Outcome of one camera frame-edge surface check. */
   export type IFrameEdgeSurfaceResult =
-    measureCameraFrameEdgeSurface.IResult;
+    CameraFrameEdgeSurface;
   /**
    * Check a required subject's drawn surface against the sides of the delivered
    * frame, under the caller's triangle budget.
@@ -1679,8 +1693,8 @@ export namespace AutoMovieRenderInspectionCamera {
  * ray's side, such as a one-sided wall seen from behind.
  */
 function drawnHit(
-  surface: snapshotInspectionSurfaces.ISurface,
-  ray: frameInspectionRay.IRay,
+  surface: IInspectionSurface,
+  ray: IInspectionFrameRay,
   maximum: number,
 ): IAutoMovieMeshRayHit | null {
   let excluded: Set<number> | null = null;
@@ -1694,7 +1708,7 @@ function drawnHit(
     );
     if (
       hit === null ||
-      snapshotInspectionSurfaces.drawn(surface, hit.triangle, ray.direction)
+      isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)
     )
       return hit;
     (excluded ??= new Set<number>()).add(hit.triangle);
@@ -1946,7 +1960,7 @@ type IRow = Pick<
 function reportPixels(
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   path: string,
-  attempt: Extract<measureCameraOcclusionPixels.IResult, { success: true }>,
+  attempt: Extract<ICameraOcclusionPixelMeasurement, { success: true }>,
   maxOcclusionRatio: number,
   grade: IAutoMovieCameraInspection.Framing,
 ): void {

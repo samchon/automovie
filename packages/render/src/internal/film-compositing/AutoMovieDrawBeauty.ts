@@ -78,9 +78,9 @@ export class AutoMovieDrawBeauty {
    * after the last sample.
    */
   public async sample(
-    props: AutoMovieDrawBeauty.ILayer,
+    props: IDrawBeautyLayer,
   ): Promise<IAutoMovieFilmOptics | undefined> {
-    const { scene, seconds }: AutoMovieDrawBeauty.ILayer = props;
+    const { scene, seconds }: IDrawBeautyLayer = props;
     await props.seek(seconds);
     const optics: IAutoMovieFilmOptics | undefined = scene.optics?.(seconds);
     if (optics?.samples === undefined) return undefined;
@@ -128,7 +128,7 @@ export class AutoMovieDrawBeauty {
    * frame of `sampled`, or one sample of the subject's optics and shading at
    * `seconds`.
    */
-  public draw(props: AutoMovieDrawBeauty.IDrawProps): void {
+  public draw(props: IDrawBeautyProps): void {
     const { scene, sampled }: Parameters<AutoMovieDrawBeauty["draw"]>[0] =
       props;
     const renderer: THREE.WebGLRenderer = this.renderer;
@@ -175,7 +175,7 @@ export class AutoMovieDrawBeauty {
   /*
    * Draw the `graphics` plate of the placed scene onto the canvas.
    */
-  public plate(props: AutoMovieDrawBeauty.IPlateProps): void {
+  public plate(props: IDrawBeautyPlateProps): void {
     const optics: IAutoMovieFilmOptics | undefined = props.scene.optics?.(
       props.seconds,
     );
@@ -264,100 +264,98 @@ export class AutoMovieDrawBeauty {
 /*
  * Types of `AutoMovieDrawBeauty`.
  */
-export namespace AutoMovieDrawBeauty {
+/*
+ * One layer of a film picture, as `sample` places and accumulates it.
+ */
+export interface IDrawBeautyLayer {
   /*
-   * One layer of a film picture, as `sample` places and accumulates it.
+   * The created subject.
    */
-  export interface ILayer {
-    /*
-     * The created subject.
-     */
-    scene: IAutoMovieRenderDrawScene<never>;
+  scene: IAutoMovieRenderDrawScene<never>;
 
-    /*
-     * The drawn second.
-     */
-    seconds: number;
+  /*
+   * The drawn second.
+   */
+  seconds: number;
 
-    /*
-     * Drawn raster width in pixels.
-     */
-    width: number;
+  /*
+   * Drawn raster width in pixels.
+   */
+  width: number;
 
-    /*
-     * Drawn raster height in pixels.
-     */
-    height: number;
+  /*
+   * Drawn raster height in pixels.
+   */
+  height: number;
 
-    /*
-     * Place the layer at an output second: the drawn one or a sample's.
-     */
-    seek: (seconds: number) => Promise<void>;
+  /*
+   * Place the layer at an output second: the drawn one or a sample's.
+   */
+  seek: (seconds: number) => Promise<void>;
 
-    /*
-     * The drawing camera at an output second, after `seek` to it.
-     */
-    camera: (seconds: number) => THREE.Camera;
+  /*
+   * The drawing camera at an output second, after `seek` to it.
+   */
+  camera: (seconds: number) => THREE.Camera;
 
-    /*
-     * How the picture's alpha is kept; absent draws it opaque.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }
+  /*
+   * How the picture's alpha is kept; absent draws it opaque.
+   */
+  alpha?: AutoMovieRenderFilmAlpha;
+}
 
-  export interface IDrawProps {
-    /*
-     * The created subject, placed at the layer.
-     */
-    scene: IAutoMovieRenderDrawScene<never>;
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-    /*
-     * Drawn raster width in pixels.
-     */
-    width: number;
-    /*
-     * Drawn raster height in pixels.
-     */
-    height: number;
-    /*
-     * The optics `sample` accumulated with, or undefined for one sample.
-     */
-    sampled: IAutoMovieFilmOptics | undefined;
-    /*
-     * How the picture's alpha is kept; absent draws it opaque.
-     */
-    alpha?: AutoMovieRenderFilmAlpha;
-  }
+export interface IDrawBeautyProps {
+  /*
+   * The created subject, placed at the layer.
+   */
+  scene: IAutoMovieRenderDrawScene<never>;
+  /*
+   * The camera drawn through.
+   */
+  camera: THREE.Camera;
+  /*
+   * The drawn second.
+   */
+  seconds: number;
+  /*
+   * Drawn raster width in pixels.
+   */
+  width: number;
+  /*
+   * Drawn raster height in pixels.
+   */
+  height: number;
+  /*
+   * The optics `sample` accumulated with, or undefined for one sample.
+   */
+  sampled: IAutoMovieFilmOptics | undefined;
+  /*
+   * How the picture's alpha is kept; absent draws it opaque.
+   */
+  alpha?: AutoMovieRenderFilmAlpha;
+}
 
-  export interface IPlateProps {
-    /*
-     * The created subject, placed at the drawn second.
-     */
-    scene: IAutoMovieRenderDrawScene<never>;
-    /*
-     * The camera drawn through.
-     */
-    camera: THREE.Camera;
-    /*
-     * The drawn second.
-     */
-    seconds: number;
-    /*
-     * Drawn raster width in pixels.
-     */
-    width: number;
-    /*
-     * Drawn raster height in pixels.
-     */
-    height: number;
-  }
+export interface IDrawBeautyPlateProps {
+  /*
+   * The created subject, placed at the drawn second.
+   */
+  scene: IAutoMovieRenderDrawScene<never>;
+  /*
+   * The camera drawn through.
+   */
+  camera: THREE.Camera;
+  /*
+   * The drawn second.
+   */
+  seconds: number;
+  /*
+   * Drawn raster width in pixels.
+   */
+  width: number;
+  /*
+   * Drawn raster height in pixels.
+   */
+  height: number;
 }
 
 interface IAutoMovieDrawBeautyAroundSample {

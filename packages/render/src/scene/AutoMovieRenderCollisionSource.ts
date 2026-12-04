@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import { readAssemblyContacts } from "../internal/collision-inspection/readAssemblyContacts";
-import { readCollisionTopology } from "../internal/collision-inspection/readCollisionTopology";
+import { bindCollisionGeometry } from "../internal/collision-inspection/readCollisionTopology";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it
@@ -48,7 +48,7 @@ export namespace AutoMovieRenderCollisionSource {
     mesh: THREE.InstancedMesh,
     source: IInstances,
   ): void {
-    readCollisionTopology.bindGeometry(mesh.geometry);
+    bindCollisionGeometry(mesh.geometry);
     mesh.userData[KEY] = { kind: "instances", source };
   }
 
@@ -82,7 +82,7 @@ export namespace AutoMovieRenderCollisionSource {
     const members: IBoundAssemblyPart[] = [];
     for (const part of parts) {
       if (AutoMovieRenderThreeKind.isMesh(part))
-        readCollisionTopology.bindGeometry(part.geometry);
+        bindCollisionGeometry(part.geometry);
       const placement: THREE.Matrix4 = inverse.clone().multiply(
         part.matrixWorld,
       );
@@ -309,7 +309,7 @@ export namespace AutoMovieRenderCollisionSource {
     };
     for (const part of body.parts)
       if (AutoMovieRenderThreeKind.isMesh(part))
-        readCollisionTopology.bindGeometry(part.geometry);
+        bindCollisionGeometry(part.geometry);
     root.userData[JOINTED] = record;
   }
 
@@ -477,17 +477,14 @@ interface IAssemblyPart {
 /*
  * This module's own tagged record on a drawn object.
  */
-type IRecord = IRecord.IRecordInstances | IRecord.IRecordCord;
+type IRecord = ICollisionSourceInstances | ICollisionSourceCord;
 
-/** Named shapes of `IRecord`. */
-namespace IRecord {
-  export interface IRecordInstances {
-    kind: "instances";
-    source: AutoMovieRenderCollisionSource.IInstances;
-  }
+interface ICollisionSourceInstances {
+  kind: "instances";
+  source: AutoMovieRenderCollisionSource.IInstances;
+}
 
-  export interface IRecordCord {
-    kind: "cord";
-    source: AutoMovieRenderCollisionSource.ICord;
-  }
+interface ICollisionSourceCord {
+  kind: "cord";
+  source: AutoMovieRenderCollisionSource.ICord;
 }

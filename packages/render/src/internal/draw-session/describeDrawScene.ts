@@ -11,7 +11,10 @@ import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspec
 import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
-import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import {
+  readInspectionIdentities,
+  type IInspectionIdentities,
+} from "../inspection-identity/readInspectionIdentities";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /*
@@ -45,7 +48,7 @@ export function describeDrawScene(
   const entries: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
     scene.scene,
   );
-  const identities: readInspectionIdentities.IIdentities =
+  const identities: IInspectionIdentities =
     readInspectionIdentities(scene.scene);
   for (const entry of entries) {
     const box: THREE.Box3 = new THREE.Box3().setFromObject(entry.object);

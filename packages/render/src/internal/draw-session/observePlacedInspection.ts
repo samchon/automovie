@@ -2,7 +2,10 @@ import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { IReuseDrawInspection } from "./IReuseDrawInspection";
+import type {
+  IReuseDrawInspection,
+  IStoredDrawInspection,
+} from "./IReuseDrawInspection";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
 
@@ -35,7 +38,7 @@ export function observePlacedInspection(
     stockDrawInspectors.get(subject) === subject.inspectPlaced
   ) {
     key = inspectionKey(subject, seconds, mode, auditRaster, byShot, reuse.placed);
-    const previous: IReuseDrawInspection.IPacket | undefined = reuse.previous;
+    const previous: IStoredDrawInspection | undefined = reuse.previous;
     if (
       previous !== undefined &&
       key.every((value, index): boolean => Object.is(value, previous.key[index]))
@@ -84,7 +87,7 @@ export function observePlacedInspection(
   return diagnostics;
 }
 
-type InspectionKey = IReuseDrawInspection.IPacket["key"];
+type InspectionKey = IStoredDrawInspection["key"];
 
 /** Read the delivery state before the observer can make temporary placements. */
 function inspectionKey(

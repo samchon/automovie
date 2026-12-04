@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
-import { guidePassFramePattern } from "../../internal/capture-guides/guidePassFramePattern";
+import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { controlConvention } from "../../internal/encoded-media/controlConvention";
+import { controlConvention } from "../encoded-media/controlConvention";
 
 /*
  * Writes a render's control channels frame by frame and collects what
@@ -57,7 +57,7 @@ export class AutoMovieControlChannelWriter {
   /*
    * Take the admitted passes, their folder and the host's file writer.
    */
-  public constructor(props: AutoMovieControlChannelWriter.IConstructProps) {
+  public constructor(props: IControlChannelWriterProps) {
     this.passes = props.passes;
     this.frameDir = props.frameDir;
     this.write = props.write;
@@ -154,25 +154,22 @@ export class AutoMovieControlChannelWriter {
   }
 }
 
-/** Named shapes of `AutoMovieControlChannelWriter`. */
-export namespace AutoMovieControlChannelWriter {
-  /** The `props` argument of the constructor. */
-  export interface IConstructProps {
-    /*
-     * Admitted control passes, in request order.
-     */
-    passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
+/** The `props` argument of the constructor. */
+export interface IControlChannelWriterProps {
+  /*
+   * Admitted control passes, in request order.
+   */
+  passes: readonly Exclude<AutoMovieGuidePass, "beauty">[];
 
-    /*
-     * Folder the frame files are written into.
-     */
-    frameDir: string;
+  /*
+   * Folder the frame files are written into.
+   */
+  frameDir: string;
 
-    /*
-     * Store one file whole.
-     */
-    write: (path: string, data: Uint8Array) => Promise<void>;
-  }
+  /*
+   * Store one file whole.
+   */
+  write: (path: string, data: Uint8Array) => Promise<void>;
 }
 
 /*

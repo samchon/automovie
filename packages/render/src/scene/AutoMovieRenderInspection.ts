@@ -68,10 +68,20 @@ import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "../internal/diagnostic-overlay
 import { admitInspectionPatterns } from "../internal/inspection-identity/admitInspectionPatterns";
 import { applyInspectionShadeImplementation } from "../internal/diagnostic-overlays/applyInspectionShadeImplementation";
 import { buildInspectionMarks } from "../internal/diagnostic-overlays/buildInspectionMarks";
-import { collectCollisionParts } from "../internal/collision-inspection/collectCollisionParts";
+import {
+  type ICollisionPartSurface,
+  readCollisionAllowance,
+} from "../internal/collision-inspection/collectCollisionParts";
 import { createCollisionFinding } from "../internal/collision-inspection/createCollisionFinding";
-import { createInspectionUnderlay } from "../internal/diagnostic-overlays/createInspectionUnderlay";
-import { findCollisionWitness } from "../internal/collision-inspection/findCollisionWitness";
+import {
+  createInspectionUnderlay,
+  type IInspectionUnderlay,
+} from "../internal/diagnostic-overlays/createInspectionUnderlay";
+import {
+  type CollisionSolidResult,
+  type IFindCollisionWitnessProps,
+  prepareCollisionSolidLookup,
+} from "../internal/collision-inspection/findCollisionWitness";
 import { identifyInspectionPath } from "../internal/inspection-identity/identifyInspectionPath";
 import { inspectNativePlacement } from "../internal/collision-inspection/inspectNativePlacement";
 import { legendInspectionMarks } from "../internal/diagnostic-overlays/legendInspectionMarks";
@@ -82,11 +92,25 @@ import { measurePlacedObligation } from "../internal/collision-inspection/measur
 import { observeRendererFrameImplementation } from "../internal/inspection-identity/observeRendererFrameImplementation";
 import { observeSweptCollision } from "../internal/collision-inspection/observeSweptCollision";
 import { pickInspection } from "../internal/diagnostic-overlays/pickInspection";
-import { placeInspectionUnderlay } from "../internal/diagnostic-overlays/placeInspectionUnderlay";
-import { readCollisionMesh } from "../internal/collision-inspection/readCollisionMesh";
-import { readCollisionMotion } from "../internal/collision-inspection/readCollisionMotion";
-import { readInspectionIdentities } from "../internal/inspection-identity/readInspectionIdentities";
-import { resolveCollisionHit } from "../internal/collision-inspection/resolveCollisionHit";
+import {
+  placeInspectionUnderlay,
+  type IInspectionUnderlayPlacement,
+} from "../internal/diagnostic-overlays/placeInspectionUnderlay";
+import { COLLISION_BOUND_BUDGET_REASON } from "../internal/collision-inspection/readCollisionMesh";
+import {
+  readCollisionMotion,
+  boundSweptCollision,
+  type ICollisionMotionPose,
+  measureCollisionDisplacement,
+} from "../internal/collision-inspection/readCollisionMotion";
+import {
+  readInspectionIdentities,
+  type IInspectionIdentities,
+} from "../internal/inspection-identity/readInspectionIdentities";
+import {
+  resolveCollisionHit,
+  type CollisionHitResolution,
+} from "../internal/collision-inspection/resolveCollisionHit";
 import { resolveInspectionColors } from "../internal/diagnostic-overlays/resolveInspectionColors";
 import { sampleInspectionTrails } from "../internal/diagnostic-overlays/sampleInspectionTrails";
 import { applySectionPlanes } from "../internal/render-modes/applySectionPlanes";
@@ -1128,7 +1152,7 @@ export namespace AutoMovieRenderInspection {
     // An object is matched by its inspection path or by its identity path, and a
     // path without an object, such as a mark's, by the identity its leading
     // object path gives it.
-    const identities: readInspectionIdentities.IIdentities =
+    const identities: IInspectionIdentities =
       readInspectionIdentities(scene);
     function identityOf(object: THREE.Object3D): string {
       return identities.objects.get(object)!;
@@ -1158,7 +1182,7 @@ export namespace AutoMovieRenderInspection {
       throw new Error(
         `Inspection underlay "${request.underlay.name}" names no reference image of the subject; the references available are ${Object.keys(props.references ?? {}).join(", ") || "none"}`,
       );
-    const underlayPlacement: placeInspectionUnderlay.IPlacement | null =
+    const underlayPlacement: IInspectionUnderlayPlacement | null =
       request.underlay === null || underlayTexture === null
         ? null
         : placeInspectionUnderlay(request.underlay, {
@@ -1399,7 +1423,7 @@ export namespace AutoMovieRenderInspection {
         underlayTexture !== null &&
         underlayPlacement !== null
       ) {
-        const plane: createInspectionUnderlay.IResult = createInspectionUnderlay(
+        const plane: IInspectionUnderlay = createInspectionUnderlay(
           request.underlay,
           underlayPlacement,
           underlayTexture,
@@ -2196,12 +2220,12 @@ function observeLayer(
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
     AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
-  let readSolid: findCollisionWitness.IProps["solidOf"] | undefined;
-  function solidOf(id: string): findCollisionWitness.ISolidResult {
+  let readSolid: IFindCollisionWitnessProps["solidOf"] | undefined;
+  function solidOf(id: string): CollisionSolidResult {
     if (readSolid === undefined) {
       const byId: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
       for (const part of collected.parts) byId.set(part.id, part);
-      readSolid = findCollisionWitness.createSolidLookup(
+      readSolid = prepareCollisionSolidLookup(
         byId,
         collected.surfaces,
       );
@@ -2227,7 +2251,7 @@ function observeLayer(
   const layerLimit: string | undefined = collected.truncated
     ? "part-limit"
     : collected.boundsDeferred
-      ? readCollisionMesh.BOUND_BUDGET_REASON
+      ? COLLISION_BOUND_BUDGET_REASON
       : result.budgetExhausted
         ? "comparison-limit"
         : undefined;
@@ -2240,7 +2264,7 @@ function observeLayer(
     const reason: string = collected.reasons.get(id) ?? "no-displayed-geometry";
     report(
       key("part", id),
-      reason === readCollisionMesh.BOUND_BUDGET_REASON
+      reason === COLLISION_BOUND_BUDGET_REASON
         ? "deferred"
         : "unsupported",
       reason,
@@ -2272,13 +2296,13 @@ function observeLayer(
     const paths = [hit.first, hit.second];
     const identity: string = key("frame", ...paths);
     const location = { paths, basis: "static" as const };
-    const outcome: resolveCollisionHit.IResolution = resolveCollisionHit({
+    const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: collected.surfaces,
       solidOf,
       allowances: layer.allowances ?? [],
       seconds: layer.localSeconds,
-      give: collectCollisionParts.give(collected, hit.first, hit.second),
+      give: readCollisionAllowance(collected, hit.first, hit.second),
       budget,
     });
     if (outcome.success && outcome.type === "permitted") {
@@ -2341,7 +2365,7 @@ function observeLayer(
     parts: collected.parts,
     exclusions: collected.exclusions,
     give: (first: string, second: string): number =>
-      collectCollisionParts.give(collected, first, second),
+      readCollisionAllowance(collected, first, second),
     budget,
     key,
     report,
@@ -2368,35 +2392,32 @@ interface ILayerState {
   readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[] | undefined;
   readonly collected: AutoMovieRenderInspectionGeometry.IResult;
   readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;
-  readonly motion: ReadonlyMap<string, readCollisionMotion.IPose>;
-  readonly solidOf: findCollisionWitness.IProps["solidOf"];
+  readonly motion: ReadonlyMap<string, ICollisionMotionPose>;
+  readonly solidOf: IFindCollisionWitnessProps["solidOf"];
   readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
 }
 
 /*
  * Result of bisecting one pair's span.
  */
-type IOutcome = IOutcome.IClear | IOutcome.ILimit | IOutcome.IWitness;
+type IOutcome = IClearCollisionCheck | ICollisionCheckLimit | ICollisionCheckWitness;
 
-/** Named shapes of `IOutcome`. */
-namespace IOutcome {
-  export interface IWitness {
-    kind: "witness";
-    seconds: number;
-    from: number;
-    to: number;
-    point: IAutoMovieVector3;
-    separation: number;
-  }
+interface ICollisionCheckWitness {
+  kind: "witness";
+  seconds: number;
+  from: number;
+  to: number;
+  point: IAutoMovieVector3;
+  separation: number;
+}
 
-  export interface IClear {
-    kind: "clear";
-  }
+interface IClearCollisionCheck {
+  kind: "clear";
+}
 
-  export interface ILimit {
-    kind: "limit";
-    reason: string;
-  }
+interface ICollisionCheckLimit {
+  kind: "limit";
+  reason: string;
 }
 
 /*
@@ -2415,11 +2436,11 @@ function readInstant(
     const collected: AutoMovieRenderInspectionGeometry.IResult =
       AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
-    const motion: Map<string, readCollisionMotion.IPose> = new Map();
+    const motion: Map<string, ICollisionMotionPose> = new Map();
     for (const part of collected.parts) {
       parts.set(part.id, part);
       if (readMotion) {
-        const pose: readCollisionMotion.IPose | null = readCollisionMotion(
+        const pose: ICollisionMotionPose | null = readCollisionMotion(
           part,
         );
         if (pose !== null) motion.set(part.id, pose);
@@ -2434,7 +2455,7 @@ function readInstant(
       collected,
       parts,
       motion,
-      solidOf: findCollisionWitness.createSolidLookup(
+      solidOf: prepareCollisionSolidLookup(
         parts,
         collected.surfaces,
       ),
@@ -2458,15 +2479,15 @@ function* candidates(
 ): Generator<readonly [string, string] | "budget", void> {
   const swept: ICandidatesSweptItem[] = [];
   for (const [id, end] of last.motion) {
-    const begin: readCollisionMotion.IPose | undefined = first.motion.get(id);
+    const begin: ICollisionMotionPose | undefined = first.motion.get(id);
     if (begin === undefined) continue;
     const group: IAutoMovieSceneCollision.IGroup | undefined = last.parts.get(
       id,
     )?.group;
-    const moved: number = readCollisionMotion.displacement(begin, end);
+    const moved: number = measureCollisionDisplacement(begin, end);
     swept.push({
       id,
-      box: readCollisionMotion.swept(begin, end, moved),
+      box: boundSweptCollision(begin, end, moved),
       moved,
       thickness: end.thickness,
       ...(group === undefined ? {} : { group: `${group.kind}:${group.id}` }),
@@ -2550,39 +2571,36 @@ function needsSplit(
   const b0 = first?.motion.get(pair.b);
   const b1 = last?.motion.get(pair.b);
   if (!a0 || !a1 || !b0 || !b1) return false;
-  const aMoved: number = readCollisionMotion.displacement(a0, a1);
-  const bMoved: number = readCollisionMotion.displacement(b0, b1);
+  const aMoved: number = measureCollisionDisplacement(a0, a1);
+  const bMoved: number = measureCollisionDisplacement(b0, b1);
   return (
     aMoved + bMoved >= Math.min(a1.thickness, b1.thickness) / 2 &&
     AutoMovieEngineGeometry.subjectBoxesOverlap(
-      readCollisionMotion.swept(a0, a1, aMoved),
-      readCollisionMotion.swept(b0, b1, bMoved),
+      boundSweptCollision(a0, a1, aMoved),
+      boundSweptCollision(b0, b1, bMoved),
     )
   );
 }
 
 /* The outcome of resolving one pair at its actual placed instant. */
 type IAtOutcome =
-  | IAtOutcome.IAtOutcomeClear
-  | IAtOutcome.IAtOutcomeLimit
-  | IAtOutcome.IAtOutcomeWitness;
+  | IClearPlacedCollision
+  | IPlacedCollisionLimit
+  | IPlacedCollisionWitness;
 
-/** Named shapes of `IAtOutcome`. */
-namespace IAtOutcome {
-  export interface IAtOutcomeWitness {
-    kind: "witness";
-    point: IAutoMovieVector3;
-    separation: number;
-  }
+interface IPlacedCollisionWitness {
+  kind: "witness";
+  point: IAutoMovieVector3;
+  separation: number;
+}
 
-  export interface IAtOutcomeClear {
-    kind: "clear";
-  }
+interface IClearPlacedCollision {
+  kind: "clear";
+}
 
-  export interface IAtOutcomeLimit {
-    kind: "limit";
-    reason: string;
-  }
+interface IPlacedCollisionLimit {
+  kind: "limit";
+  reason: string;
 }
 
 /* Resolve the saved broad pair, replaying only when it needs a drawn surface. */
@@ -2598,8 +2616,8 @@ function witnessAt(
   if (first === undefined || second === undefined || state.collected.truncated)
     return { kind: "limit", reason: "motion-part-unavailable" };
   if (
-    state.collected.reasons.get(a) === readCollisionMesh.BOUND_BUDGET_REASON ||
-    state.collected.reasons.get(b) === readCollisionMesh.BOUND_BUDGET_REASON
+    state.collected.reasons.get(a) === COLLISION_BOUND_BUDGET_REASON ||
+    state.collected.reasons.get(b) === COLLISION_BOUND_BUDGET_REASON
   )
     return { kind: "limit", reason: "motion-posed-vertex-limit" };
   const result: IAutoMovieSceneCollision.IResult =
@@ -2631,13 +2649,13 @@ function witnessAt(
       // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
       if (replay !== state) return witnessAt(replay, a, b, budget, exact);
     }
-    const outcome: resolveCollisionHit.IResolution = resolveCollisionHit({
+    const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: state.collected.surfaces,
       solidOf: state.solidOf,
       allowances: state.allowances ?? [],
       seconds: state.localSeconds,
-      give: collectCollisionParts.give(state.collected, a, b),
+      give: readCollisionAllowance(state.collected, a, b),
       budget,
     });
     if (outcome.success && outcome.type === "witness")
@@ -2664,10 +2682,10 @@ function witnessAt(
 /*
  * Whether a part's drawn surface reads the same at any later placement: it has
  * none, or its surface was snapshotted at collection
- * (`collectCollisionParts.IPartSurface.snapshot`).
+ * (`ICollisionPartSurface.snapshot`).
  */
 function snapshot(state: ILayerState, part: string): boolean {
-  const surface: collectCollisionParts.IPartSurface | undefined =
+  const surface: ICollisionPartSurface | undefined =
     state.collected.surfaces.get(part);
   return surface === undefined || surface.snapshot === true;
 }
@@ -2784,7 +2802,7 @@ function surfaceLegend(
  */
 function underlayLegend(
   request: IAutoMovieInspectionRequest,
-  placement: placeInspectionUnderlay.IPlacement | null,
+  placement: IInspectionUnderlayPlacement | null,
 ): IAutoMovieInspectionLegendEntry[] {
   if (request.underlay === null || placement === null) return [];
   const degrees: number = Number(

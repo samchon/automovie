@@ -10,7 +10,12 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearest } from "../semantic-mask/nearest";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
-import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
+import {
+  renderCameraOcclusionMasks,
+  type ICameraOcclusionDrawable,
+  type ICameraOcclusionDrawRange,
+  type ICameraOcclusionRegion,
+} from "./renderCameraOcclusionMasks";
 
 /*
  * Measure target-only and composited pixel occupancy for an admitted Draw
@@ -30,11 +35,11 @@ import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
  */
 export function measureCameraOcclusionPixels(
   props: IProps,
-): measureCameraOcclusionPixels.IResult {
+): ICameraOcclusionPixelMeasurement {
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
   const sampleHeight: number = height * factor;
-  function unsupported(reason: string): measureCameraOcclusionPixels.IResult {
+  function unsupported(reason: string): ICameraOcclusionPixelMeasurement {
     return {
       success: false,
       reason,
@@ -123,11 +128,11 @@ export function measureCameraOcclusionPixels(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
-  const subjects: renderCameraOcclusionMasks.IRange = {
+  const subjects: ICameraOcclusionDrawRange = {
     min: new THREE.Vector3(Infinity, Infinity, Infinity),
     max: new THREE.Vector3(-Infinity, -Infinity, -Infinity),
   };
-  const drawables: renderCameraOcclusionMasks.IDrawable[] = [];
+  const drawables: ICameraOcclusionDrawable[] = [];
   let reason: string | undefined;
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (reason !== undefined || !object.layers.test(camera.layers)) return;
@@ -159,7 +164,7 @@ export function measureCameraOcclusionPixels(
     const bounds: THREE.Box3 = new THREE.Box3()
       .setFromBufferAttribute(position)
       .applyMatrix4(object.matrixWorld);
-    const range: renderCameraOcclusionMasks.IRange | undefined = projectRange(
+    const range: ICameraOcclusionDrawRange | undefined = projectRange(
       bounds,
       projection,
     );
@@ -184,7 +189,7 @@ export function measureCameraOcclusionPixels(
   if (subjects.min.x === Infinity)
     return unsupported("no admitted required drawable");
 
-  const region: renderCameraOcclusionMasks.IRegion | undefined = subjectRegion(
+  const region: ICameraOcclusionRegion | undefined = subjectRegion(
     subjects,
     sampleWidth,
     sampleHeight,
@@ -234,9 +239,7 @@ export function measureCameraOcclusionPixels(
 /*
  * Outcomes of one delivery pixel audit.
  */
-export namespace measureCameraOcclusionPixels {
-  export type IResult = AutoMovieRenderInspectionCamera.PlacedPixelMeasurement;
-}
+export type ICameraOcclusionPixelMeasurement = AutoMovieRenderInspectionCamera.PlacedPixelMeasurement;
 
 /*
  * Bounds the native samples the subject's projected box can reach, widened by
@@ -244,11 +247,11 @@ export namespace measureCameraOcclusionPixels {
  * whole delivered pixels. Undefined when the box misses the raster.
  */
 function subjectRegion(
-  subjects: renderCameraOcclusionMasks.IRange,
+  subjects: ICameraOcclusionDrawRange,
   sampleWidth: number,
   sampleHeight: number,
   factor: 1 | 2,
-): renderCameraOcclusionMasks.IRegion | undefined {
+): ICameraOcclusionRegion | undefined {
   function span(
     min: number,
     max: number,
@@ -342,7 +345,7 @@ function nativeOpaqueMaterial(material: THREE.Material): boolean {
 function projectRange(
   bounds: THREE.Box3,
   projection: THREE.Matrix4,
-): renderCameraOcclusionMasks.IRange | undefined {
+): ICameraOcclusionDrawRange | undefined {
   if (bounds.isEmpty()) return undefined;
   const min: THREE.Vector3 = new THREE.Vector3(Infinity, Infinity, Infinity);
   const max: THREE.Vector3 = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
@@ -368,7 +371,7 @@ function projectRange(
 function projectNearClippedRange(
   bounds: THREE.Box3,
   projection: THREE.Matrix4,
-): renderCameraOcclusionMasks.IRange | undefined {
+): ICameraOcclusionDrawRange | undefined {
   const corners: THREE.Vector4[] = [];
   const distances: number[] = [];
   for (const x of [bounds.min.x, bounds.max.x])

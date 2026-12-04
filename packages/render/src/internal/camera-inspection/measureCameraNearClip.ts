@@ -14,8 +14,11 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
-import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
-import { readDrawnRanges } from "./readDrawnRanges";
+import { supportsStockDisplayedSurface } from "../displayed-geometry/readDisplayedBox";
+import {
+  readDrawnRanges,
+  type IDrawnMaterialRange,
+} from "./readDrawnRanges";
 
 /*
  * Measure how far a required subject's drawn surface reaches in front of the
@@ -98,7 +101,7 @@ export function measureCameraNearClip(
     if (local === null || local.isEmpty()) continue;
     world.copy(local).applyMatrix4(mesh.matrixWorld);
     if (excluded(world)) continue;
-    const ranges: readDrawnRanges.IRange[] = readDrawnRanges(mesh);
+    const ranges: IDrawnMaterialRange[] = readDrawnRanges(mesh);
     for (const range of ranges)
       triangles += Math.floor((range.end - range.start) / 3);
     if (triangles > triangleBudget)
@@ -133,7 +136,7 @@ export function measureCameraNearClip(
     for (const range of ranges) {
       const opaque: boolean =
         AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
-        readDisplayedBox.supportsStockSurface(range.material);
+        supportsStockDisplayedSurface(range.material);
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {
           const vertex: number = index === null ? i + k : index.getX(i + k);
@@ -210,7 +213,7 @@ function flip(plane: Plane): Plane {
 
 interface IMeasureCameraNearClipSelectedItem {
   mesh: Mesh;
-  ranges: readDrawnRanges.IRange[];
+  ranges: IDrawnMaterialRange[];
   slack: number;
 }
 

@@ -12,7 +12,13 @@ import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderInspectionMeasured } from "./IAutoMovieRenderInspectionMeasured";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerSubjectBounds } from "./IAutoMovieRenderViewerSubjectBounds";
-import { collectCollisionParts as collectCollisionPartsImplementation } from "../internal/collision-inspection/collectCollisionParts";
+import {
+  collectCollisionParts as collectCollisionPartsImplementation,
+  type ICollectedCollisionParts,
+  type ICollisionPartLayer,
+  type ICollisionPartSurface,
+  type ICollisionSurface,
+} from "../internal/collision-inspection/collectCollisionParts";
 
 /** Public operations for Auto Movie Render Inspection Geometry. */
 export namespace AutoMovieRenderInspectionGeometry {
@@ -26,13 +32,13 @@ export namespace AutoMovieRenderInspectionGeometry {
     choose: (path: string) => boolean;
   }
   /** One source-owned layer, after its exact placement and world-matrix update. */
-  export type ILayer = collectCollisionPartsImplementation.ILayer;
+  export type ILayer = ICollisionPartLayer;
   /** Drawn world surface of one part. */
-  export type ISurface = collectCollisionPartsImplementation.ISurface;
+  export type ISurface = ICollisionSurface;
   /** A lazily posed surface and the part of it a collision part owns. */
-  export type IPartSurface = collectCollisionPartsImplementation.IPartSurface;
+  export type IPartSurface = ICollisionPartSurface;
   /** Parts, their drawn surfaces and collection coverage. */
-  export type IResult = collectCollisionPartsImplementation.IResult;
+  export type IResult = ICollectedCollisionParts;
 
   /**
    * Measure the world-space bounds of what the scene currently draws.

@@ -19,7 +19,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
  */
 export function readDrawnRanges(
   mesh: Mesh,
-): readDrawnRanges.IRange[] {
+): IDrawnMaterialRange[] {
   const position: BufferAttribute | InterleavedBufferAttribute =
     mesh.geometry.getAttribute("position");
   const total: number = mesh.geometry.index?.count ?? position.count;
@@ -30,7 +30,7 @@ export function readDrawnRanges(
     return material.visible && start < end ? [{ start, end, material }] : [];
 
   // Three draws a multi-material mesh only through its groups.
-  const ranges: readDrawnRanges.IRange[] = [];
+  const ranges: IDrawnMaterialRange[] = [];
   for (const group of mesh.geometry.groups) {
     const chosen: Material | undefined = material[group.materialIndex ?? 0];
     const from: number = Math.max(start, group.start);
@@ -44,24 +44,22 @@ export function readDrawnRanges(
 /*
  * Types of the drawn ranges.
  */
-export namespace readDrawnRanges {
+/*
+ * One drawn index range of a mesh and the material it is drawn with.
+ */
+export interface IDrawnMaterialRange {
   /*
-   * One drawn index range of a mesh and the material it is drawn with.
+   * First index or vertex, inclusive.
    */
-  export interface IRange {
-    /*
-     * First index or vertex, inclusive.
-     */
-    start: number;
+  start: number;
 
-    /*
-     * Last index or vertex, exclusive.
-     */
-    end: number;
+  /*
+   * Last index or vertex, exclusive.
+   */
+  end: number;
 
-    /*
-     * Material Three binds for the range.
-     */
-    material: Material;
-  }
+  /*
+   * Material Three binds for the range.
+   */
+  material: Material;
 }

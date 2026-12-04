@@ -8,8 +8,20 @@ import * as THREE from "three";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import { readCollisionTopology } from "./readCollisionTopology";
-import { readDisplayedBox } from "../displayed-geometry/readDisplayedBox";
+import {
+  readCollisionTopology,
+  admitCollisionVertices,
+  type ICollisionTopology,
+  prepareLazyCollisionSurface,
+  prepareLazyPosedCollisionSurface,
+  readCollisionWorldBox,
+} from "./readCollisionTopology";
+import {
+  placeDisplayedBox,
+  readRigidDisplayedGeometry,
+  readSkinnedDisplayEnvelope,
+  supportsStockDisplayedMaterial,
+} from "../displayed-geometry/readDisplayedBox";
 
 /*
  * Read one ordinary drawn mesh: an exact box, a closed static surface or a
@@ -30,12 +42,12 @@ export function readCollisionMesh(
   mesh: THREE.Mesh,
   identity: Omit<IAutoMovieSceneCollision.IPart, "geometry">,
   budget: IReadCollisionMeshBudget,
-  add: readCollisionMesh.IAdd,
+  add: AddCollisionPart,
 ): void {
   function withoutGeometry(reason: string): void {
     return add({ ...identity, geometry: null }, undefined, reason);
   }
-  if (!readDisplayedBox.supportsStockMaterial(mesh))
+  if (!supportsStockDisplayedMaterial(mesh))
     return withoutGeometry("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return withoutGeometry("morph-targets");
@@ -44,20 +56,20 @@ export function readCollisionMesh(
   if (skin === undefined && mesh.constructor !== THREE.Mesh)
     return withoutGeometry("custom-mesh");
   if (skin !== undefined) {
-    const topology: readCollisionTopology.ITopology | null =
+    const topology: ICollisionTopology | null =
       readCollisionTopology(mesh.geometry);
     if (topology === null) return withoutGeometry("no-displayed-geometry");
     let admitted: boolean = false;
     const bounds: IAutoMovieSubjectBox | "budget" | null =
-      readDisplayedBox.skinEnvelope(skin, (): boolean => {
-        admitted = readCollisionTopology.admitVertices(
+      readSkinnedDisplayEnvelope(skin, (): boolean => {
+        admitted = admitCollisionVertices(
           budget,
           topology.positions.count,
         );
         return admitted;
       });
     if (bounds === "budget")
-      return withoutGeometry(readCollisionMesh.BOUND_BUDGET_REASON);
+      return withoutGeometry(COLLISION_BOUND_BUDGET_REASON);
     if (bounds === null) return withoutGeometry("no-displayed-geometry");
     return add(
       { ...identity, geometry: { kind: "envelope", bounds } },
@@ -68,7 +80,7 @@ export function readCollisionMesh(
   // copied here, so a lazy read poses it where it stood at collection even
   // after the scene has been placed at another instant.
   const world: THREE.Matrix4 = mesh.matrixWorld.clone();
-  const { topology, localBox } = readDisplayedBox.readRigidGeometry(
+  const { topology, localBox } = readRigidDisplayedGeometry(
     mesh.geometry,
   );
   function placed(vertex: number, target: THREE.Vector3): THREE.Vector3 {
@@ -79,7 +91,7 @@ export function readCollisionMesh(
   const box: IAutoMoviePreparePhysicalGeometry.ICollider | null =
     localBox === null
       ? null
-      : readDisplayedBox.place(identity.id, localBox, world);
+      : placeDisplayedBox(identity.id, localBox, world);
   if (box !== null)
     return add(
       {
@@ -89,13 +101,13 @@ export function readCollisionMesh(
       topology === null
         ? undefined
         : {
-            read: readCollisionTopology.lazySurface(budget, topology, placed),
+            read: prepareLazyCollisionSurface(budget, topology, placed),
             snapshot: true,
           },
     );
   if (topology === null) return withoutGeometry("no-displayed-geometry");
   if (!topology.closed) return withoutGeometry("open-surface");
-  const bounds: IAutoMovieSubjectBox | null = readCollisionTopology.worldBox(
+  const bounds: IAutoMovieSubjectBox | null = readCollisionWorldBox(
     topology.bounds,
     world,
   );
@@ -103,7 +115,7 @@ export function readCollisionMesh(
   add(
     { ...identity, geometry: { kind: "envelope", bounds } },
     {
-      read: readCollisionTopology.lazySurface(budget, topology, placed),
+      read: prepareLazyCollisionSurface(budget, topology, placed),
       snapshot: true,
     },
   );
@@ -112,30 +124,28 @@ export function readCollisionMesh(
 /*
  * The callback shape every collision source reports parts through.
  */
-export namespace readCollisionMesh {
-  /* An exact skin bound would exceed the posed-vertex allowance. */
-  export const BOUND_BUDGET_REASON: string = "posed-vertex-limit";
+/* An exact skin bound would exceed the posed-vertex allowance. */
+export const COLLISION_BOUND_BUDGET_REASON: string = "posed-vertex-limit";
 
-  /*
-   * Receives one part, its optional lazy surface and why geometry is missing.
-   */
-  export type IAdd = (
-    part: IAutoMovieSceneCollision.IPart,
-    surface?: AutoMovieRenderInspectionGeometry.IPartSurface,
-    reason?: string,
-  ) => void;
-}
+/*
+ * Receives one part, its optional lazy surface and why geometry is missing.
+ */
+export type AddCollisionPart = (
+  part: IAutoMovieSceneCollision.IPart,
+  surface?: AutoMovieRenderInspectionGeometry.IPartSurface,
+  reason?: string,
+) => void;
 
 /*
  * Read a stock skin's drawn surface under the same admission as its exact bound.
  */
 function readSkin(
   mesh: AutoMovieRenderSkinnedMesh,
-  topology: readCollisionTopology.ITopology,
+  topology: ICollisionTopology,
   budget: IReadCollisionMeshBudget,
   admitted: boolean,
 ): AutoMovieRenderInspectionGeometry.IPartSurface["read"] {
-  return readCollisionTopology.lazyPreparedSurface(
+  return prepareLazyPosedCollisionSurface(
     budget,
     topology,
     () => {

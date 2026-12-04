@@ -24,9 +24,9 @@ import type {
  */
 export function placeInspectionUnderlay(
   underlay: IAutoMovieInspectionUnderlay,
-  size: placeInspectionUnderlay.ISize,
-): placeInspectionUnderlay.IPlacement {
-  const { width, height }: placeInspectionUnderlay.ISize = size;
+  size: IInspectionUnderlaySize,
+): IInspectionUnderlayPlacement {
+  const { width, height }: IInspectionUnderlaySize = size;
   if (width <= 0 || height <= 0)
     throw new Error(
       `Inspection underlay "${underlay.name}" has a texture of ${width} x ${height} pixels; a reference image needs its pixels loaded before it is laid`,
@@ -82,51 +82,49 @@ export function placeInspectionUnderlay(
 /*
  * Types of the underlay placement.
  */
-export namespace placeInspectionUnderlay {
+/*
+ * The texture's size in pixels.
+ */
+export interface IInspectionUnderlaySize {
   /*
-   * The texture's size in pixels.
+   * Pixels across.
    */
-  export interface ISize {
-    /*
-     * Pixels across.
-     */
-    width: number;
-
-    /*
-     * Pixels down.
-     */
-    height: number;
-  }
+  width: number;
 
   /*
-   * Where the image lies on the floor.
+   * Pixels down.
    */
-  export interface IPlacement {
-    /*
-     * The image's width on the floor, metres, along its turned x.
-     */
-    width: number;
+  height: number;
+}
 
-    /*
-     * The image's height on the floor, metres, along its turned z.
-     */
-    depth: number;
+/*
+ * Where the image lies on the floor.
+ */
+export interface IInspectionUnderlayPlacement {
+  /*
+   * The image's width on the floor, metres, along its turned x.
+   */
+  width: number;
 
-    /*
-     * Floor point under the image's centre, world metres.
-     */
-    centre: IAutoMovieInspectionGrid.IFloorPoint;
+  /*
+   * The image's height on the floor, metres, along its turned z.
+   */
+  depth: number;
 
-    /*
-     * Turn from x toward z in the top view, radians in (-π, π].
-     */
-    turn: number;
+  /*
+   * Floor point under the image's centre, world metres.
+   */
+  centre: IAutoMovieInspectionGrid.IFloorPoint;
 
-    /*
-     * Metres of floor per image pixel.
-     */
-    metresPerPixel: number;
-  }
+  /*
+   * Turn from x toward z in the top view, radians in (-π, π].
+   */
+  turn: number;
+
+  /*
+   * Metres of floor per image pixel.
+   */
+  metresPerPixel: number;
 }
 
 /*

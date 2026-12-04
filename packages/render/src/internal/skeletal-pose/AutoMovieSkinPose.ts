@@ -42,7 +42,7 @@ export class AutoMovieSkinPose {
   private skin: ISkin | null = null;
   private restPosition: IPosition | null = null;
   private readonly rest: THREE.Sphere = new THREE.Sphere();
-  private paletteMethod: AutoMovieSkinPose.IMesh["method"] | null = null;
+  private paletteMethod: ISkinPoseMesh["method"] | null = null;
   private paletteSkeleton: THREE.Skeleton | null = null;
   private palettePending: boolean = true;
   private palette: Float64Array = new Float64Array(0);
@@ -56,7 +56,7 @@ export class AutoMovieSkinPose {
   /*
    * Parameter mesh: The skinned mesh this pose belongs to.
    */
-  public constructor(private readonly mesh: AutoMovieSkinPose.IMesh) {}
+  public constructor(private readonly mesh: ISkinPoseMesh) {}
 
   /*
    * Mark the key for checking at the next query.
@@ -82,7 +82,7 @@ export class AutoMovieSkinPose {
    * matrices explicitly. Repeated point queries follow the writer's revision.
    */
   public evaluate(checkMatrices: boolean = false): void {
-    const mesh: AutoMovieSkinPose.IMesh = this.mesh;
+    const mesh: ISkinPoseMesh = this.mesh;
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const { indices, weights, used }: ISkin = this.prepareSkin();
     if (
@@ -252,7 +252,7 @@ export class AutoMovieSkinPose {
    * rotations too far apart), and the caller takes the exact sphere.
    */
   public enclose(sphere: THREE.Sphere): boolean {
-    const mesh: AutoMovieSkinPose.IMesh = this.mesh;
+    const mesh: ISkinPoseMesh = this.mesh;
     const geometry: THREE.BufferGeometry = mesh.geometry;
     const position: Attribute = geometry.attributes.position!;
     if (position.count === 0) {
@@ -407,7 +407,7 @@ export class AutoMovieSkinPose {
    * for both modes, since skin and skeleton may move in different frames.
    */
   private refreshPalette(used: Int32Array): void {
-    const mesh: AutoMovieSkinPose.IMesh = this.mesh;
+    const mesh: ISkinPoseMesh = this.mesh;
     const skeleton: THREE.Skeleton = mesh.skeleton;
     const size: number = skeleton.bones.length * SKIN_JOINT_STRIDE;
     const reset: boolean =
@@ -469,7 +469,7 @@ export class AutoMovieSkinPose {
    * Parameter offset: Start of the joint's entry.
    */
   public static joint(
-    mesh: AutoMovieSkinPose.IMesh,
+    mesh: ISkinPoseMesh,
     j: number,
     out: Float64Array,
     offset: number,
@@ -508,23 +508,21 @@ export class AutoMovieSkinPose {
   }
 }
 
-export namespace AutoMovieSkinPose {
+/*
+ * What a pose reads from its mesh.
+ */
+export interface ISkinPoseMesh extends Pick<
+  THREE.SkinnedMesh,
+  | "geometry"
+  | "skeleton"
+  | "morphTargetInfluences"
+  | "bindMatrix"
+  | "bindMatrixInverse"
+> {
   /*
-   * What a pose reads from its mesh.
+   * Blend the shader draws this skin with.
    */
-  export interface IMesh extends Pick<
-    THREE.SkinnedMesh,
-    | "geometry"
-    | "skeleton"
-    | "morphTargetInfluences"
-    | "bindMatrix"
-    | "bindMatrixInverse"
-  > {
-    /*
-     * Blend the shader draws this skin with.
-     */
-    method: NonNullable<IAutoMovieMeshSkin["method"]>;
-  }
+  method: NonNullable<IAutoMovieMeshSkin["method"]>;
 }
 
 /*

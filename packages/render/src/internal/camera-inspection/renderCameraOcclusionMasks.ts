@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
-import type { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
+import type { ICameraOcclusionPixelMeasurement } from "./measureCameraOcclusionPixels";
 
 /*
  * Paint the admitted binary variant of the scene in a depth-matched scratch
@@ -19,7 +19,7 @@ import type { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixel
  */
 export function renderCameraOcclusionMasks(
   props: IProps,
-): measureCameraOcclusionPixels.IResult {
+): ICameraOcclusionPixelMeasurement {
   const {
     renderer,
     scene,
@@ -69,7 +69,7 @@ export function renderCameraOcclusionMasks(
     (): void => white.dispose(),
     (): void => black.dispose(),
   ];
-  let result: measureCameraOcclusionPixels.IResult;
+  let result: ICameraOcclusionPixelMeasurement;
   try {
     result = draw();
   } catch (error: unknown) {
@@ -82,7 +82,7 @@ export function renderCameraOcclusionMasks(
    * Reads one indistinguishable-depth output raster without changing the
    * camera.
    */
-  function draw(): measureCameraOcclusionPixels.IResult {
+  function draw(): ICameraOcclusionPixelMeasurement {
     renderer.setRenderTarget(renderTarget);
     if (
       context.checkFramebufferStatus(context.FRAMEBUFFER) !==
@@ -158,76 +158,74 @@ export function renderCameraOcclusionMasks(
 /*
  * Types shared between the pixel audit's admission and its mask rendering.
  */
-export namespace renderCameraOcclusionMasks {
+/*
+ * Native sample rectangle of the delivery raster, origin at the bottom left.
+ */
+export interface ICameraOcclusionRegion {
   /*
-   * Native sample rectangle of the delivery raster, origin at the bottom left.
+   * Left edge in native samples.
    */
-  export interface IRegion {
-    /*
-     * Left edge in native samples.
-     */
-    x: number;
-
-    /*
-     * Bottom edge in native samples.
-     */
-    y: number;
-
-    /*
-     * Width in native samples.
-     */
-    width: number;
-
-    /*
-     * Height in native samples.
-     */
-    height: number;
-  }
+  x: number;
 
   /*
-   * Conservative clip-space interval of a drawable's world envelope.
+   * Bottom edge in native samples.
    */
-  export interface IRange {
-    /*
-     * Left, bottom and near extents in divided clip coordinates.
-     */
-    min: THREE.Vector3;
-
-    /*
-     * Right, top and far extents in divided clip coordinates.
-     */
-    max: THREE.Vector3;
-  }
+  y: number;
 
   /*
-   * Borrowed drawable state and its admitted semantic membership.
+   * Width in native samples.
    */
-  export interface IDrawable {
-    /*
-     * Original ordinary rigid mesh.
-     */
-    mesh: THREE.Mesh;
+  width: number;
 
-    /*
-     * Original unswapped material.
-     */
-    material: THREE.Material;
+  /*
+   * Height in native samples.
+   */
+  height: number;
+}
 
-    /*
-     * Original layer mask, including all non-camera layers.
-     */
-    layers: number;
+/*
+ * Conservative clip-space interval of a drawable's world envelope.
+ */
+export interface ICameraOcclusionDrawRange {
+  /*
+   * Left, bottom and near extents in divided clip coordinates.
+   */
+  min: THREE.Vector3;
 
-    /*
-     * Membership in the exact source semantic identity.
-     */
-    required: boolean;
+  /*
+   * Right, top and far extents in divided clip coordinates.
+   */
+  max: THREE.Vector3;
+}
 
-    /*
-     * Projected interval of the enclosing world box.
-     */
-    range: IRange;
-  }
+/*
+ * Borrowed drawable state and its admitted semantic membership.
+ */
+export interface ICameraOcclusionDrawable {
+  /*
+   * Original ordinary rigid mesh.
+   */
+  mesh: THREE.Mesh;
+
+  /*
+   * Original unswapped material.
+   */
+  material: THREE.Material;
+
+  /*
+   * Original layer mask, including all non-camera layers.
+   */
+  layers: number;
+
+  /*
+   * Membership in the exact source semantic identity.
+   */
+  required: boolean;
+
+  /*
+   * Projected interval of the enclosing world box.
+   */
+  range: ICameraOcclusionDrawRange;
 }
 
 /*
@@ -262,7 +260,7 @@ interface IProps {
   /*
    * Native sample rectangle the subject can reach.
    */
-  region: renderCameraOcclusionMasks.IRegion;
+  region: ICameraOcclusionRegion;
 
   /*
    * Native Draw samples along a side of each delivered pixel.
@@ -277,7 +275,7 @@ interface IProps {
   /*
    * Every admitted drawable of the delivery scene.
    */
-  drawables: readonly renderCameraOcclusionMasks.IDrawable[];
+  drawables: readonly ICameraOcclusionDrawable[];
 
   /*
    * One isolated pass, or a second composite pass when a blocker may cover the

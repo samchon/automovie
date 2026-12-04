@@ -353,19 +353,16 @@ export class AutoMovieDisplayCompositor {
    * uniforms and the saved display can upload, even for a one-layer fade, so
    * their conservative resident closure contains three copies.
    */
-  public describeTextureResidency(): AutoMovieDisplayCompositor.IDescribeTextureResidencyResult {
+  public describeTextureResidency(): IDisplayTextureResidency {
     return { width: this.width, height: this.height, copies: 3 };
   }
 }
 
-/** Named shapes of `AutoMovieDisplayCompositor`. */
-export namespace AutoMovieDisplayCompositor {
-  /** The result of `AutoMovieDisplayCompositor.describeTextureResidency`. */
-  export interface IDescribeTextureResidencyResult {
-    width: number;
-    height: number;
-    copies: 3;
-  }
+/** The result of `AutoMovieDisplayCompositor.describeTextureResidency`. */
+export interface IDisplayTextureResidency {
+  width: number;
+  height: number;
+  copies: 3;
 }
 
 interface IAutoMovieDisplayCompositorPrimary {

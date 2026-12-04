@@ -5,16 +5,14 @@ import type {
 
 /** The settled inputs and packet retention for an adjacent draw call. */
 export interface IReuseDrawInspection {
-  readonly previous: IReuseDrawInspection.IPacket | undefined;
+  readonly previous: IStoredDrawInspection | undefined;
   readonly placed: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null;
   beforeRestore(): void;
-  remember(packet: IReuseDrawInspection.IPacket): void;
+  remember(packet: IStoredDrawInspection): void;
 }
 
-export namespace IReuseDrawInspection {
-  /** A detached packet and the settled inputs that produced it. */
-  export interface IPacket {
-    readonly key: readonly (object | number | string | boolean | undefined)[];
-    readonly diagnostics: IAutoMovieInspectionDiagnostics;
-  }
+/** A detached packet and the settled inputs that produced it. */
+export interface IStoredDrawInspection {
+  readonly key: readonly (object | number | string | boolean | undefined)[];
+  readonly diagnostics: IAutoMovieInspectionDiagnostics;
 }

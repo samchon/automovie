@@ -9,7 +9,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderGeometryPhysicalVertices } from "../../scene/AutoMovieRenderGeometryPhysicalVertices";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { readCollisionTopology } from "../collision-inspection/readCollisionTopology";
+import { bindCollisionGeometry } from "../collision-inspection/readCollisionTopology";
 
 /*
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
@@ -51,7 +51,7 @@ export function buildGeometry(
           new THREE.Float32BufferAttribute(t.normals, 3),
         );
         geo.setIndex(t.indices);
-        readCollisionTopology.bindGeometry(geo);
+        bindCollisionGeometry(geo);
         return geo;
       }
       let mesh: IAutoMovieMesh;
@@ -140,7 +140,7 @@ export function buildGeometry(
         mesh.physicalVertices,
       );
       AutoMovieRenderGeometryPhysicalVertices.read(geo);
-      readCollisionTopology.bindGeometry(geo);
+      bindCollisionGeometry(geo);
       return geo;
     },
   );

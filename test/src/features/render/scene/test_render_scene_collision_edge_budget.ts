@@ -4,7 +4,7 @@ import { AutoMovieRenderInspection } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import * as THREE from "three";
 
-import { readCollisionTopology } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
+import { bindCollisionGeometry } from "../../../../../packages/render/src/internal/collision-inspection/readCollisionTopology";
 
 /**
  * An edge witness between closed drawn surfaces needs triangle work for both
@@ -38,8 +38,8 @@ export async function test_render_scene_collision_edge_budget(): Promise<void> {
   thin.name = "thin";
   thick.name = "thick";
   thick.rotation.z = Math.PI / 2;
-  readCollisionTopology.bindGeometry(thin.geometry);
-  readCollisionTopology.bindGeometry(thick.geometry);
+  bindCollisionGeometry(thin.geometry);
+  bindCollisionGeometry(thick.geometry);
   root.add(thin, thick);
   root.updateMatrixWorld(true);
 
