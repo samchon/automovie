@@ -23,8 +23,8 @@ import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
 import type { IHumanForceExchangeStance } from "./IHumanForceExchangeStance";
 import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn";
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
-import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
+import { prepareHumanForceExchangeSite } from "../../internal/force-exchange/prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeStance } from "../../internal/force-exchange/prepareHumanForceExchangeStance";
 import { prepareHumanTrunkPoseAbout } from "../../internal/trunk-pose/prepareHumanTrunkPoseAbout";
 
 /*

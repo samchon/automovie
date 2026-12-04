@@ -9,8 +9,8 @@ import type {
 
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
+import { prepareHumanForceExchangeSite } from "../../internal/force-exchange/prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeStance } from "../../internal/force-exchange/prepareHumanForceExchangeStance";
 
 /*
  * A throw's entry (tsukuri): how far the thrower's root moves so its

@@ -26,11 +26,11 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
-import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
-import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
+import type { IHumanForceExchangeSwing } from "../../internal/force-exchange/IHumanForceExchangeSwing";
+import type { IHumanForceExchangeSwingState } from "../../internal/force-exchange/IHumanForceExchangeSwingState";
 import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
-import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
-import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
+import { prepareHumanForceExchangeSite } from "../../internal/force-exchange/prepareHumanForceExchangeSite";
+import { prepareHumanForceExchangeSwing } from "../../internal/force-exchange/prepareHumanForceExchangeSwing";
 
 /*
  * A drawn body's throw over a thrower's fulcrum from its break.
