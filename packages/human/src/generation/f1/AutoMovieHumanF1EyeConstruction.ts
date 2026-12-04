@@ -132,6 +132,11 @@ const UPPER_APEX_STATION_MM: number = -5;
 const LOWER_APEX_STATION_MM: number = 2;
 const CHAMBER_ALLOWANCE_MM: number = 1;
 const CHAMBER_BLEND_MM: number = 1.6;
+// The lower margin turns inward near (12.7, -8.0) mm in the canthal
+// section through the globe centre. Carry that radius into the pocket
+// from its deeper wall, where the globe still needs the full clearance.
+const LOWER_CHAMBER_RADIUS_MM: number = 14.95;
+const LOWER_CHAMBER_TAPER_MM = { start: 7.5, end: 12.5 };
 const BORE_SHOULDER = { minimum: 0.045, allowance: 0.035 };
 const LID_RIM_CHORD_M: number = 0.00032;
 const FISSURE: readonly [station: number, upper: number, span: number][] = [
@@ -202,6 +207,8 @@ function globeAnterior(
 function orbitalSections(inner: Vec, outer: Vec): Section[] {
   const chamber: number = GLOBE_DIAMETER_MM / 2 + CHAMBER_ALLOWANCE_MM;
   const smooth = AutoMovieEngineEnvelope.prepareSmoother();
+  const lowerTaper: number =
+    LOWER_CHAMBER_TAPER_MM.end - LOWER_CHAMBER_TAPER_MM.start;
   const scale: number =
     GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
   const anterior: (radius: number) => number = globeAnterior(
@@ -235,6 +242,13 @@ function orbitalSections(inner: Vec, outer: Vec): Section[] {
       );
     };
     const radius: number = Math.sqrt(Math.max(0, chamber ** 2 - station ** 2));
+    const lowerSupport: number =
+      chamber -
+      (chamber - LOWER_CHAMBER_RADIUS_MM) *
+        smooth((station - LOWER_CHAMBER_TAPER_MM.start) / lowerTaper);
+    const lowerRadius: number = Math.sqrt(
+      Math.max(0, lowerSupport ** 2 - station ** 2),
+    );
     const opening: number = mix(1);
     const rim: number = Math.max(
       0,
@@ -260,20 +274,30 @@ function orbitalSections(inner: Vec, outer: Vec): Section[] {
     const medialSpan: number = canthal(1);
     const lateral: number = outer[2] * lateralSpan;
     const medial: number = -inner[2] * medialSpan;
-    const span = (reach: number): number =>
-      radius === 0 || reach === 0
-        ? Math.max(radius, reach)
-        : AutoMovieHumanHeadMath.softMax(radius, reach, CHAMBER_BLEND_MM);
+    const span = (reach: number, chamberRadius: number = radius): number =>
+      chamberRadius === 0 || reach === 0
+        ? Math.max(chamberRadius, reach)
+        : AutoMovieHumanHeadMath.softMax(
+            chamberRadius,
+            reach,
+            CHAMBER_BLEND_MM,
+          );
     const contact = (reach: number, place: number, gain: number): number =>
       place * gain * smooth((reach - radius) / CHAMBER_BLEND_MM);
-    const shoulder = (vertical: number, breadth: number): number => {
+    const shoulder = (
+      vertical: number,
+      breadth: number,
+      verticalRadius: number = radius,
+    ): number => {
       const ellipse: number = AutoMovieEngineViewSection.ELLIPSE;
       if (!(radius > 0 && vertical > 0 && breadth > 0)) return ellipse;
-      const a: number = span(vertical);
+      const a: number = span(vertical, verticalRadius);
       const b: number = span(breadth);
       const diagonal: number = Math.hypot(a, b);
       const fissure: number = diagonal / Math.hypot(a / vertical, b / breadth);
-      const support: number = (2 * Math.max(radius, fissure)) / diagonal - 1;
+      const chamberDiagonal: number = (radius + verticalRadius) / 2;
+      const support: number =
+        (2 * Math.max(chamberDiagonal, fissure)) / diagonal - 1;
       return Math.min(
         ellipse,
         Math.max(BORE_SHOULDER.minimum, support + BORE_SHOULDER.allowance),
@@ -282,7 +306,7 @@ function orbitalSections(inner: Vec, outer: Vec): Section[] {
     return {
       station,
       upper: span(upper),
-      lower: span(lower),
+      lower: span(lower, lowerRadius),
       lateral: span(lateral),
       medial: span(medial),
       contacts: [
@@ -293,9 +317,9 @@ function orbitalSections(inner: Vec, outer: Vec): Section[] {
       ],
       shoulders: [
         shoulder(upper, lateral),
-        shoulder(lower, lateral),
+        shoulder(lower, lateral, lowerRadius),
         shoulder(upper, medial),
-        shoulder(lower, medial),
+        shoulder(lower, medial, lowerRadius),
       ],
     };
   });
