@@ -1,0 +1,15 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { basket } from "./TrayConstruction";
+
+import { AutoMovieArchetypeCarryBasket } from "../../props/AutoMovieArchetypeCarryBasket";
+
+export function createCarryBasketArchetype(
+  params: AutoMovieArchetypeCarryBasket.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeCarryBasket.Affordance,
+  AutoMovieArchetypeCarryBasket.Dimension
+> {
+  return basket(params, seed);
+}

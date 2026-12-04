@@ -1,0 +1,17 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { buildCartConstruction } from "./buildCartConstruction";
+
+import { buildCartRickshaw } from "./buildCartRickshaw";
+
+import { AutoMovieArchetypeRickshaw } from "../../vehicles/AutoMovieArchetypeRickshaw";
+
+export function createRickshawArchetype(
+  params: AutoMovieArchetypeRickshaw.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeRickshaw.Affordance,
+  AutoMovieArchetypeRickshaw.Dimension
+> {
+  return buildCartConstruction("rickshaw", params, seed, buildCartRickshaw);
+}

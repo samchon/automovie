@@ -1,0 +1,92 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+
+import * as EquineHarness from "./EquineHarness";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+
+import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+
+export function linesCartArchetype(
+  cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
+  held?: AutoMovieArchetypeCart.Held,
+): AutoMovieArchetypeRide.ILine[] {
+  if (
+    !cart.affordances.some(
+      (a: { id: string }): boolean => a.id === "leftLine",
+    )
+  )
+    throw new AutoMovieArchetypeRefusal({
+      kind: "parameter",
+      archetype: "cart",
+      axis: "kind",
+      value: cart.name,
+      feasible: { kind: "alternatives", values: ["cart"] },
+      reason: `the ${cart.name} has no single tree and no driving lines`,
+      fix: "draw a cart kind built for a horse in harness",
+    });
+  const spread: number = AutoMovieArchetypeEquine.rig(cart.dimensions).draft
+    .x;
+  function ball(part: string): AutoMovieArchetypeSpan.IEnd {
+    return {
+      type: "part",
+      part,
+      at: { x: 0, y: 0, z: 0 },
+    };
+  }
+  const traces: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+    ([side, sign]: readonly [
+      "left" | "right",
+      number,
+    ]): AutoMovieArchetypeRide.ILine => ({
+      id: `trace-${side}`,
+      radius: AutoMovieArchetypeCart.TRACE,
+      points: [
+        { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
+        {
+          type: "trailer",
+          trailer: {
+            type: "part",
+            part: "single-tree",
+            at: { x: 0, y: sign * spread, z: 0 },
+          },
+        },
+      ],
+    }),
+  );
+  const driving: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+    ([side]: readonly [
+      "left" | "right",
+      number,
+    ]): AutoMovieArchetypeRide.ILine => ({
+      id: `line-${side}`,
+      radius: AutoMovieArchetypeCart.LINE / 2,
+      points: [
+        { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
+        { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },
+        { type: "leader", leader: ball(EquineHarness.ENDS.terret[side]) },
+        held === undefined
+          ? {
+              type: "trailer",
+              trailer: {
+                type: "affordance",
+                affordance: `${side}LineEnd`,
+              },
+            }
+          : {
+              type: "held",
+              held: (seconds: number): IAutoMovieVector3 =>
+                held(side, seconds),
+            },
+      ],
+    }),
+  );
+  return [...traces, ...driving];
+}

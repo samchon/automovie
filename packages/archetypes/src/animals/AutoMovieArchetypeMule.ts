@@ -1,8 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import * as MuleRecipe from "../internal/quadruped-anatomy/MuleRecipe";
+
+import { createMuleArchetype } from "../internal/quadruped-anatomy/createMuleArchetype";
+import { profileMuleArchetype } from "../internal/quadruped-anatomy/profileMuleArchetype";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
@@ -32,32 +34,13 @@ export namespace AutoMovieArchetypeMule {
    *   (the height is the sex's own, so fixing it is refused).
    */
   export function create(
-    params: AutoMovieArchetypeMule.IParams = {},
+    params: AutoMovieArchetypeMule.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        MuleRecipe.ARCHETYPE,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        params,
-      );
-    const sex: AutoMovieArchetypeDrawSession.IModel<
-      AutoMovieArchetypeMule.Sex,
-      AutoMovieArchetypeEquine.Dimension
-    > = draw.model<AutoMovieArchetypeMule.Sex>(
-      "sex",
-      params.sex,
-      MuleRecipe.MEASURES,
-    );
-    return AutoMovieArchetypeEquine.equid(
-      MuleRecipe.profile(sex.figures, sex.name!),
-      params,
-      draw,
-    );
+    return createMuleArchetype(params, seed);
   }
 
   /** The producer's name. */
@@ -111,8 +94,8 @@ export namespace AutoMovieArchetypeMule {
     figures: Readonly<
       Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>
     >,
-    sex: Sex = "female",
+    sex: Sex | undefined = undefined,
   ): AutoMovieArchetypeEquine.IProfile {
-    return MuleRecipe.profile(figures, sex);
+    return profileMuleArchetype(figures, sex);
   }
 }

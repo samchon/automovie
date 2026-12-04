@@ -1,0 +1,82 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { AutoMovieArchetypeRelayBaton } from "../../sport/AutoMovieArchetypeRelayBaton";
+
+export function createRelayBatonArchetype(
+  params: AutoMovieArchetypeRelayBaton.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeRelayBaton.Affordance,
+  AutoMovieArchetypeRelayBaton.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension>(
+      "relayBaton",
+      AutoMovieArchetypeRelayBaton.UNITS,
+      seed,
+      params,
+    );
+  const d: Record<AutoMovieArchetypeRelayBaton.Dimension, number> =
+    draw.dimensions(AutoMovieArchetypeRelayBaton.BANDS);
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeRelayBaton.Affordance,
+    AutoMovieArchetypeRelayBaton.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "aluminium",
+    id: params.id,
+    name: "relay baton",
+    draw,
+  });
+  builder.rod(
+    "tube",
+    d.diameter / 2,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0, d.length, 0),
+    { color: "#d4a017" },
+  );
+  builder.affordance({
+    id: "grip",
+    kind: "handle",
+    symmetry: "round",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, d.length / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, -1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
+    extent: null,
+    grip: "power",
+    aperture: d.diameter,
+    length: d.length,
+  });
+  builder.affordance({
+    id: "front",
+    kind: "surface",
+    direction: "along",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, d.length, 0),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "back",
+    kind: "surface",
+    direction: "along",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, -1, 0),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+  });
+  return builder.build(d.mass);
+}

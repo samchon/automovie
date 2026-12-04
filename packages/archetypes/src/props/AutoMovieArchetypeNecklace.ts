@@ -1,9 +1,5 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -12,6 +8,8 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeNecklaceData } from "../internal/wearable-geometry/AutoMovieArchetypeNecklaceData";
+
+import { depthNecklaceArchetype } from "../internal/handheld-accessories/depthNecklaceArchetype";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
@@ -292,18 +290,7 @@ export namespace AutoMovieArchetypeNecklace {
    * @returns The half-depth in metres, with a minimum of `b`.
    */
   export function depth(length: number, b: number): number {
-    function perimeter(a: number): number {
-      return AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b);
-    }
-    if (length <= perimeter(b)) return b;
-    let lo: number = b;
-    let hi: number = length;
-    for (let i: number = 0; i < 60; ++i) {
-      const mid: number = (lo + hi) / 2;
-      if (perimeter(mid) < length) lo = mid;
-      else hi = mid;
-    }
-    return (lo + hi) / 2;
+    return depthNecklaceArchetype(length, b);
   }
 }
 

@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HATCH, BILCO } from "../internal/building-openings/AutoMovieArchetypeHatchData";
+import { BILCO } from "../internal/building-openings/AutoMovieArchetypeHatchData";
+
+import { createHatchArchetype } from "../internal/building-openings/createHatchArchetype";
 
 /**
  * Constructs a steel roof hatch with a hinged cover, underside push site and
@@ -27,159 +25,13 @@ export namespace AutoMovieArchetypeHatch {
    * @throws {AutoMovieArchetypeRefusal} If a fixed mass is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeHatch.IParams = {},
+    params: AutoMovieArchetypeHatch.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeHatch.Affordance,
     AutoMovieArchetypeHatch.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension>(
-        "hatch",
-        AutoMovieArchetypeHatch.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeHatch.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeHatch.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeHatch.Affordance,
-      AutoMovieArchetypeHatch.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: "roof hatch",
-      draw,
-    });
-    const red: string = "#8c3b22";
-    const outerX: number =
-      HATCH.length +
-      2 * HATCH.wall;
-    for (const [id, z] of [
-      [
-        "curb-ladder",
-        HATCH.width / 2 +
-          HATCH.wall / 2,
-      ],
-      [
-        "curb-hinge",
-        -(
-          HATCH.width / 2 +
-          HATCH.wall / 2
-        ),
-      ],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieEngineVector3.create(
-          outerX,
-          HATCH.curb,
-          HATCH.wall,
-        ),
-        AutoMovieEngineVector3.create(
-          0,
-          HATCH.curb / 2,
-          z,
-        ),
-        { color: red },
-      );
-    for (const [id, x] of [
-      [
-        "curb-left",
-        HATCH.length / 2 +
-          HATCH.wall / 2,
-      ],
-      [
-        "curb-right",
-        -(
-          HATCH.length / 2 +
-          HATCH.wall / 2
-        ),
-      ],
-    ] as const)
-      builder.box(
-        id,
-        AutoMovieEngineVector3.create(
-          HATCH.wall,
-          HATCH.curb,
-          HATCH.width,
-        ),
-        AutoMovieEngineVector3.create(
-          x,
-          HATCH.curb / 2,
-          0,
-        ),
-        { color: red },
-      );
-    builder.box(
-      "cover",
-      AutoMovieEngineVector3.create(
-        outerX,
-        HATCH.cover,
-        HATCH.width +
-          2 * HATCH.wall,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        HATCH.curb +
-          HATCH.cover / 2,
-        0,
-      ),
-      { color: red },
-    );
-    builder.affordance({
-      id: "hinge",
-      kind: "hinge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          HATCH.curb,
-          -(
-            HATCH.width / 2 +
-            HATCH.wall
-          ),
-        ),
-        AutoMovieEngineVector3.create(-1, 0, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-      ),
-      extent: null,
-      travel: HATCH.swing,
-      parts: ["cover"],
-    });
-    builder.affordance({
-      id: "push",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          HATCH.curb,
-          0,
-        ),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: HATCH.length,
-      depth: HATCH.width,
-      rides: "hinge",
-    });
-    builder.affordance({
-      id: "opening",
-      kind: "aperture",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          HATCH.curb,
-          HATCH.width / 2,
-        ),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: HATCH.length,
-      height: HATCH.width,
-    });
-    return builder.build(d.mass);
+    return createHatchArchetype(params, seed);
   }
 
   /** Cover `hinge`, its moving underside `push`, and fixed roof `opening`. */

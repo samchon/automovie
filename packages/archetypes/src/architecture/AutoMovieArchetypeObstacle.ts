@@ -8,6 +8,8 @@ import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 import { OBSTACLE_BANDS } from "./constants/OBSTACLE_BANDS";
 import { obstacle } from "../internal/mounted-fixtures/FixtureDraw";
 
+import { createObstacleArchetype } from "../internal/mounted-fixtures/createObstacleArchetype";
+
 /**
  * Creates a deterministic obstacle fixture and exposes its construction
  * parameters.
@@ -30,8 +32,7 @@ export namespace AutoMovieArchetypeObstacle {
     AutoMovieArchetypeObstacle.Affordance,
     AutoMovieArchetypeObstacle.Dimension
   > {
-    const kind: AutoMovieArchetypeObstacle.Kind = params.kind;
-    return AutoMovieArchetypeObstacle.PRODUCERS[kind](params, seed);
+    return createObstacleArchetype(params, seed);
   }
 
   /**

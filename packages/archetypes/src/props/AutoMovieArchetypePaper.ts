@@ -1,8 +1,6 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { prepare, addPanelContacts } from "../internal/handheld-accessories/StationeryDraw";
+
+import { createPaperArchetype } from "../internal/handheld-accessories/createPaperArchetype";
 
 /** Constructs a loose sheet or a map with a hinged panel. */
 export namespace AutoMovieArchetypePaper {
@@ -71,94 +69,13 @@ export namespace AutoMovieArchetypePaper {
    * own dimension bands and contact geometry.
    */
   export function create(
-    params: AutoMovieArchetypePaper.IParams = {},
+    params: AutoMovieArchetypePaper.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePaper.Affordance,
     AutoMovieArchetypePaper.Dimension
   > {
-    const format: AutoMovieArchetypePaper.Format =
-      params.format === undefined ? "sheet" : params.format;
-
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof prepare<
-        "grip" | "face" | "fold" | "fold-edge" | "support-grip"
-      >
-    > = prepare<
-      "grip" | "face" | "fold" | "fold-edge" | "support-grip"
-    >(format === "sheet" ? "paper" : "map", params, seed);
-    const width: number = d.width!;
-    const length: number = d.length!;
-    const thick: number = d.thickness!;
-    const folded: boolean = format === "foldedMap";
-    const baseThickness: number = folded ? thick / 2 : thick;
-
-    builder.box(
-      folded ? "map" : "sheet",
-      AutoMovieEngineVector3.create(width, baseThickness, length),
-      AutoMovieEngineVector3.create(0, baseThickness / 2, 0),
-      { color: "#f4f2ec" },
-    );
-    if (folded) {
-      // The crease runs between the folded layers, so both rest on the same plane when unfolded.
-      const panelHeight: number = baseThickness * 1.5;
-      builder.box(
-        "panel",
-        AutoMovieEngineVector3.create(width, baseThickness, length),
-        AutoMovieEngineVector3.create(0, panelHeight, 0),
-        { color: "#e4e2cd" },
-      );
-      builder.affordance({
-        id: "fold",
-        kind: "hinge",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(width / 2, baseThickness, 0),
-          AutoMovieEngineVector3.create(0, 0, -1),
-          AutoMovieEngineVector3.create(-1, 0, 0),
-        ),
-        extent: null,
-        travel: 180,
-        parts: ["panel"],
-      });
-      builder.affordance({
-        id: "support-grip",
-        kind: "handle",
-        symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(0, baseThickness / 2, length / 2),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "precision",
-        aperture: baseThickness,
-        length: width,
-      });
-      builder.affordance({
-        id: "fold-edge",
-        kind: "handle",
-        symmetry: "none",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(-width / 2, panelHeight, 0),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        grip: "precision",
-        aperture: baseThickness,
-        rides: "fold",
-      });
-    }
-    addPanelContacts(
-      builder,
-      { width, length, thick },
-      folded ? 0 : 0.02,
-      folded ? "fold" : undefined,
-    );
-    return builder.build(d.mass!);
+    return createPaperArchetype(params, seed);
   }
 
   /* Authorable settings, formats and contact types for the paper producer. */

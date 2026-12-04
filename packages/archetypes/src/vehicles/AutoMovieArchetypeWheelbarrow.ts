@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
-import { buildCartWheelbarrow } from "../internal/wheeled-carriages/buildCartWheelbarrow";
+
+import { createWheelbarrowArchetype } from "../internal/wheeled-carriages/createWheelbarrowArchetype";
 
 /** Canonical producer and authoring contract for Wheelbarrow. */
 export namespace AutoMovieArchetypeWheelbarrow {
@@ -20,18 +20,13 @@ export namespace AutoMovieArchetypeWheelbarrow {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeWheelbarrow.IParams = {},
+    params: AutoMovieArchetypeWheelbarrow.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWheelbarrow.Affordance,
     AutoMovieArchetypeWheelbarrow.Dimension
   > {
-    return buildCartConstruction(
-      "wheelbarrow",
-      params,
-      seed,
-      buildCartWheelbarrow,
-    );
+    return createWheelbarrowArchetype(params, seed);
   }
 
   /**

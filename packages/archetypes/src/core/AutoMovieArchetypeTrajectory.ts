@@ -1,19 +1,17 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieMotionTrajectoryStraight,
   IAutoMovieMotionTrajectoryTurn,
   IAutoMovieTransform,
 } from "@automovie/interface";
-
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
 import { plan as archetypeTrajectoryLegsPlan } from "../internal/trajectory/ArchetypeTrajectoryLegs";
 import { plan as archetypeTrajectoryTimedPlan } from "../internal/trajectory/ArchetypeTrajectoryTimed";
+
+import { leanTrajectoryArchetype } from "../internal/trajectory/leanTrajectoryArchetype";
+import { bankedTrajectoryArchetype } from "../internal/trajectory/bankedTrajectoryArchetype";
+import { admitLeanTrajectoryArchetype } from "../internal/trajectory/admitLeanTrajectoryArchetype";
+import { admitRadiusTrajectoryArchetype } from "../internal/trajectory/admitRadiusTrajectoryArchetype";
+import { admitSteeringTrajectoryArchetype } from "../internal/trajectory/admitSteeringTrajectoryArchetype";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight
@@ -198,12 +196,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   vehicle's right. Zero on a straight leg.
    */
   export function lean(state: IState): number {
-    const balance: number =
-      Math.atan(
-        (state.speed * state.speed * state.curvature) /
-          AutoMovieEngineGravity.STANDARD,
-      ) / AutoMovieArchetypeUnits.DEGREE;
-    return state.reverse ? -balance : balance;
+    return leanTrajectoryArchetype(state);
   }
 
   /**
@@ -216,18 +209,7 @@ export namespace AutoMovieArchetypeTrajectory {
    *   leaned.
    */
   export function banked(state: IState, degrees: number): IAutoMovieTransform {
-    return {
-      translation: { ...state.placement.translation },
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
-          state.placement.rotation,
-          AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(
-            -degrees,
-          ),
-        ),
-      ),
-      scale: { ...AutoMovieArchetypeFrame.UNIT },
-    };
+    return bankedTrajectoryArchetype(state, degrees);
   }
 
   /**
@@ -249,42 +231,7 @@ export namespace AutoMovieArchetypeTrajectory {
     trajectory: ITrajectory | IPlan,
     limit: number,
   ): void {
-    const planned: IPlan =
-      trajectory.kind === "plan" ? trajectory : plan(archetype, trajectory);
-    const tangent: number = Math.tan(limit * AutoMovieArchetypeUnits.DEGREE);
-    for (const bend of planned.bends) {
-      const least: number =
-        (bend.speed * bend.speed) / (AutoMovieEngineGravity.STANDARD * tangent);
-      if (bend.radius >= least) continue;
-
-      // At the cruising speed the turn is what an author widens; at a mark or a timed sample, the speed is what they lower.
-      if (bend.speedField === "trajectory.cruise")
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype,
-          axis: bend.radiusField,
-          value: bend.radius,
-          feasible: { kind: "range", minimum: least, maximum: null, unit: "m" },
-          reason: `a ${bend.radius} m turn at ${bend.speed} m/s leans the ${archetype} past ${limit} degrees`,
-          fix: "widen the turn or lower the cruising speed",
-        });
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: bend.speedField,
-        value: bend.speed,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: Math.sqrt(
-            AutoMovieEngineGravity.STANDARD * tangent * bend.radius,
-          ),
-          unit: "m/s",
-        },
-        reason: `a ${bend.radius} m bend at ${bend.speed} m/s at ${bend.time} s leans the ${archetype} past ${limit} degrees`,
-        fix: "lower the speed there or widen the bend",
-      });
-    }
+    return admitLeanTrajectoryArchetype(archetype, trajectory, limit);
   }
 
   /**
@@ -306,17 +253,7 @@ export namespace AutoMovieArchetypeTrajectory {
     least: number,
     reason: string,
   ): void {
-    for (const bend of planned.bends)
-      if (bend.radius < least)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "parameter",
-          archetype,
-          axis: bend.radiusField,
-          value: bend.radius,
-          feasible: { kind: "range", minimum: least, maximum: null, unit: "m" },
-          reason: `a ${bend.radius} m ${bend.radiusField.startsWith("samples") ? `bend at ${bend.time} s` : "turn"} ${reason}`,
-          fix: "widen the turn to at least the least radius",
-        });
+    return admitRadiusTrajectoryArchetype(archetype, planned, least, reason);
   }
 
   /**
@@ -364,33 +301,7 @@ export namespace AutoMovieArchetypeTrajectory {
     bound: number,
     reason: string,
   ): void {
-    const step: IAutoMovieMotionTrajectory.IStep | undefined = planned.steps[0];
-    if (step !== undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: step.field,
-        value: { before: step.before, after: step.after },
-        feasible: null,
-        reason: `the curvature jumps from ${step.before} to ${step.after} 1/m at ${step.time} s, which ${reason}`,
-        fix: "give the trajectory a transition, or join the legs with a clothoid",
-      });
-    for (const easement of planned.easements) {
-      const rate: number = Math.abs(easement.curvatureRate) * easement.fastest;
-      if (rate <= bound) continue;
-      // The curvature change is fixed by the legs, so the stretch must lengthen in proportion to the rate; an inserted easement is half its transition.
-      const share: number = easement.field === "trajectory.transition" ? 2 : 1;
-      const least: number = (share * easement.span * rate) / bound;
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: easement.field,
-        value: share * easement.span,
-        feasible: { kind: "range", minimum: least, maximum: null, unit: "m" },
-        reason: `a ${easement.span} m clothoid at ${easement.fastest} m/s turns the curvature at ${rate} 1/(m s), which ${reason}`,
-        fix: "lengthen the clothoid or the transition, or slow down there",
-      });
-    }
+    return admitSteeringTrajectoryArchetype(archetype, planned, bound, reason);
   }
 
   /**

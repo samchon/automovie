@@ -1,10 +1,8 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+
+import { createRunnerSledArchetype } from "../internal/sport-implements/createRunnerSledArchetype";
 
 /** Constructs the recreational runner sled a seated rider rides downhill. */
 export namespace AutoMovieArchetypeRunnerSled {
@@ -25,108 +23,10 @@ export namespace AutoMovieArchetypeRunnerSled {
    * @throws {AutoMovieArchetypeRefusal} For a model Paricon does not list.
    */
   export function create(
-    params: IParams = {},
+    params: IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const draw: AutoMovieArchetypeDrawSession<Dimension> =
-      new AutoMovieArchetypeDrawSession<Dimension>("runnerSled", UNITS, seed);
-    const model: AutoMovieArchetypeDrawSession.IModel<Model, Dimension> =
-      draw.model<Model>("model", params.model, MODELS);
-    const length: number = model.figures.length!;
-    const width: number = model.figures.width!;
-    const height: number = model.figures.height!;
-    const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material: "wood",
-        id: params.id,
-        name: `runner sled ${model.name}`,
-        draw,
-      });
-    const rear: number = -length / 2;
-    const front: number = length / 2 - NOSE;
-    const gauge: number = width / 2 - INSET;
-    const underside: number = height - DECK;
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      const x: number = sign * gauge;
-      builder.box(
-        `${side}Runner`,
-        AutoMovieEngineVector3.create(RUNNER, RUNNER_HEIGHT, front - rear),
-        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, (front + rear) / 2),
-        { color: "#b3261e", surface: "steel" },
-      );
-      builder.rod(
-        `${side}Curl`,
-        RUNNER / 2,
-        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, front),
-        AutoMovieEngineVector3.create(x, underside, length / 2),
-        { color: "#b3261e" },
-      );
-      for (const share of [0.15, 0.5, 0.85])
-        builder.box(
-          `${side}Knee${Math.round(share * 100)}`,
-          AutoMovieEngineVector3.create(
-            RUNNER,
-            underside - RUNNER_HEIGHT,
-            KNEE,
-          ),
-          AutoMovieEngineVector3.create(
-            x,
-            (RUNNER_HEIGHT + underside) / 2,
-            rear + share * (front - rear),
-          ),
-          { color: "#b3261e" },
-        );
-    }
-    builder.box(
-      "deck",
-      AutoMovieEngineVector3.create(width, DECK, front - rear),
-      AutoMovieEngineVector3.create(
-        0,
-        underside + DECK / 2,
-        (front + rear) / 2,
-      ),
-      { color: "#d8b98a", surface: "wood" },
-    );
-    builder.box(
-      "steeringBar",
-      AutoMovieEngineVector3.create(width, DECK, BAR),
-      AutoMovieEngineVector3.create(
-        0,
-        underside + DECK / 2,
-        length / 2 - BAR / 2,
-      ),
-      { color: "#d8b98a", surface: "wood" },
-    );
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, (front + rear) / 2),
-      ),
-      extent: null,
-      width,
-      depth: front - rear,
-    });
-    for (const [id, sign] of [
-      ["leftRail", 1],
-      ["rightRail", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
-            (sign * width) / 2,
-            height,
-            rear + SEAT,
-          ),
-        ),
-        extent: null,
-      });
-    return builder.build(model.figures.mass!);
+    return createRunnerSledArchetype(params, seed);
   }
 
   /**

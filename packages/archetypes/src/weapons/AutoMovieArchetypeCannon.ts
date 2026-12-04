@@ -1,24 +1,17 @@
-import type {
-  IAutoMovieMotionProp,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
 import { FIELD_GUN } from "./constants/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
-import * as CannonPieces from "../internal/stage-mechanisms/CannonPieces";
-import { buildFieldGun } from "../internal/stage-mechanisms/buildFieldGun";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
 import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
+
+import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
+import { launchCannonArchetype } from "../internal/stage-mechanisms/launchCannonArchetype";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -68,42 +61,7 @@ export namespace AutoMovieArchetypeCannon {
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
-        "cannon",
-        AutoMovieArchetypeCannon.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeCannon.Kind = params.kind;
-    // A mortar is one of the manual's two whole; the guns have one read gun each, their bands.
-    draw.model<AutoMovieArchetypeCannon.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeCannon.MODELS[kind],
-    );
-    draw.dimensions(
-      AutoMovieArchetypeCannon.BANDS[kind],
-      AutoMovieArchetypeCannon.BANDS,
-    );
-    const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = {
-      ...draw.values,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeCannon.Affordance,
-      AutoMovieArchetypeCannon.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
-    else if (kind === "navalGun") CannonPieces.naval(builder, d);
-    else if (kind === "mortar") CannonPieces.mortar(builder, d);
-    else CannonPieces.swivel(builder, d);
-    return builder.build(d.mass!);
+    return createCannonArchetype(params, seed);
   }
 
   /**
@@ -463,63 +421,9 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function launch(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-    state: Readonly<Partial<Record<Affordance, number>>> = {},
+    state: Readonly<Partial<Record<Affordance, number>>> | undefined = undefined,
   ): ILaunch {
-    const speed: number | undefined = gun.dimensions.muzzleVelocity;
-    if (speed === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "kind",
-        value: gun.name,
-        feasible: { kind: "alternatives", values: ["fieldGun", "navalGun"] },
-        reason: `the ${gun.name} publishes no muzzle velocity`,
-        fix: "launch from a field gun or a naval gun",
-      });
-    if (speed <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "muzzleVelocity",
-        value: speed,
-        feasible: null,
-        reason: "launch velocity must be positive",
-        fix: "supply a recorded positive muzzle velocity in metres per second",
-      });
-    const calibre: number | undefined = gun.dimensions.ball;
-    const bore: number | undefined = gun.dimensions.bore;
-    if (calibre === undefined || calibre <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "ball",
-        value: calibre,
-        feasible: null,
-        reason:
-          "launch needs a known positive shot diameter, not a bore diameter",
-        fix: "supply the recorded shot diameter in metres",
-      });
-    if (bore !== undefined && bore <= calibre)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "bore",
-        value: bore,
-        feasible: null,
-        reason: "the declared bore must be wider than the shot",
-        fix: "use a shot and bore with their recorded positive windage",
-      });
-    const posed: AutoMovieArchetype<
-      AutoMovieArchetypeCannon.Affordance,
-      AutoMovieArchetypeCannon.Dimension
-    > = Object.keys(state).length === 0 ? gun : gun.articulate(state);
-    const muzzle: IAutoMovieTransform = posed.affordance("muzzle").frame;
-    return {
-      origin: { ...muzzle.translation },
-      direction: AutoMovieArchetypeFrame.axis(muzzle, "y"),
-      speed,
-      calibre,
-    };
+    return launchCannonArchetype(gun, state);
   }
 
   /**

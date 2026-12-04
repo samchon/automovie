@@ -1,8 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import {
-  fullFace,
-  type IParams as IHandheldDeviceParams,
-} from "../internal/handheld-electronics/HandheldDevice";
+import { type IParams as IHandheldDeviceParams } from "../internal/handheld-electronics/HandheldDevice";
+
+import { createRadioArchetype } from "../internal/handheld-electronics/createRadioArchetype";
 
 /**
  * Constructs an upright two-way radio with a front speaker surface and
@@ -22,19 +21,13 @@ export namespace AutoMovieArchetypeRadio {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeRadio.IParams = {},
+    params: AutoMovieArchetypeRadio.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRadio.Affordance,
     AutoMovieArchetypeRadio.Dimension
   > {
-    return fullFace(
-      "walkieTalkie",
-      "walkie-talkie",
-      params,
-      seed,
-      "speaker",
-    );
+    return createRadioArchetype(params, seed);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRadio}. */

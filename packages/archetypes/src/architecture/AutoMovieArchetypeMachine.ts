@@ -8,6 +8,8 @@ import {
   BANDS as SERVICE_CABINET_BANDS,
 } from "../internal/cabinet-and-appliance/ServiceCabinet";
 
+import { createMachineArchetype } from "../internal/mounted-fixtures/createMachineArchetype";
+
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {
   /**
@@ -27,10 +29,7 @@ export namespace AutoMovieArchetypeMachine {
     AutoMovieArchetypeMachine.Affordance,
     AutoMovieArchetypeMachine.Dimension
   > {
-    const kind: AutoMovieArchetypeMachine.Kind = params.kind;
-
-    // Saved recipes may state any model. The canonical draw checks it against this kind's table.
-    return AutoMovieArchetypeMachine.PRODUCERS[kind](params, seed);
+    return createMachineArchetype(params, seed);
   }
 
   /**

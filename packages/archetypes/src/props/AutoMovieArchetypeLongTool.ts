@@ -11,6 +11,8 @@ import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStage
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
 import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
 
+import { createLongToolArchetype } from "../internal/hand-tool-geometry/createLongToolArchetype";
+
 /** Constructs the long tool archetype from its recipe. */
 export namespace AutoMovieArchetypeLongTool {
   /**
@@ -31,10 +33,7 @@ export namespace AutoMovieArchetypeLongTool {
     AutoMovieArchetypeLongTool.Affordance,
     AutoMovieArchetypeLongTool.Dimension
   > {
-    const kind: AutoMovieArchetypeLongTool.Kind = params.kind;
-
-    // The saved input spans every variant. The selected producer checks its original recipe.
-    return AutoMovieArchetypeLongTool.PRODUCERS[kind](params, seed);
+    return createLongToolArchetype(params, seed);
   }
 
   /* Compatibility tables and types for saved long implement recipes. */

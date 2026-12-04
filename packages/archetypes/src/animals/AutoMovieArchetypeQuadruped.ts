@@ -24,6 +24,9 @@ import type { ICued, ICue } from "../internal/quadruped-gait/QuadrupedTimedCues"
 import type { Affordance as createCohortQuadrupedAffordance } from "../internal/quadruped-placement/createCohortQuadruped";
 import { rideQuadruped } from "../internal/quadruped-placement/rideQuadruped";
 
+import { createQuadrupedArchetype } from "../internal/quadruped-anatomy/createQuadrupedArchetype";
+import { speciesQuadrupedArchetype } from "../internal/quadruped-anatomy/speciesQuadrupedArchetype";
+
 /**
  * Constructs the quadruped archetype from its recipe.
  *
@@ -60,19 +63,7 @@ export namespace AutoMovieArchetypeQuadruped {
     AutoMovieArchetypeQuadruped.Affordance,
     AutoMovieArchetypeQuadruped.Dimension
   > {
-    params.kind;
-    if (params.kind === "dog")
-      return AutoMovieArchetypeDog.create(params, seed);
-    if (params.kind === "cat")
-      return AutoMovieArchetypeCat.create(params, seed);
-    if (params.kind === "ox") return AutoMovieArchetypeOx.create(params, seed);
-    if (params.kind === "camel")
-      return AutoMovieArchetypeCamel.create(params, seed);
-    if (params.kind === "deer")
-      return AutoMovieArchetypeDeer.create(params, seed);
-    if (params.kind === "horse")
-      return AutoMovieArchetypeHorse.create(params, seed);
-    return AutoMovieArchetypeQuadruped.PRODUCERS[params.kind](params, seed);
+    return createQuadrupedArchetype(params, seed);
   }
   /**
    * The animal species `create` builds, each by its own producer.
@@ -315,7 +306,7 @@ export namespace AutoMovieArchetypeQuadruped {
    * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
    */
   export function species(animal: ISpeciesAnimal): ISpecies {
-    return record(animal).species;
+    return speciesQuadrupedArchetype(animal);
   }
 
   /**

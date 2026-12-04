@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { create as instrumentBuildCreate } from "../internal/instrument-construction/InstrumentBuild";
-import { bugle } from "../internal/percussion-geometry/MarchingConstruction";
+
+import { createBugleArchetype } from "../internal/instrument-construction/createBugleArchetype";
 
 /** Public operations for Auto Movie Archetype Bugle. */
 export namespace AutoMovieArchetypeBugle {
@@ -20,19 +20,13 @@ export namespace AutoMovieArchetypeBugle {
    *   cannot be realized.
    */
   export function create(
-    params: AutoMovieArchetypeBugle.IParams = {},
+    params: AutoMovieArchetypeBugle.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBugle.Affordance,
     AutoMovieArchetypeBugle.Dimension
   > {
-    return instrumentBuildCreate<AutoMovieArchetypeBugle.Affordance>(
-      "bugle",
-      "bugle",
-      params,
-      seed,
-      bugle,
-    );
+    return createBugleArchetype(params, seed);
   }
 
   /**

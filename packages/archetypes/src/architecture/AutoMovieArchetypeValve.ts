@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ValveRecipe } from "../internal/plumbing-fixtures/ValveRecipe";
-import { createValve } from "../internal/plumbing-fixtures/createValve";
+
+import { createValveArchetype } from "../internal/plumbing-fixtures/createValveArchetype";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {
@@ -29,13 +30,13 @@ export namespace AutoMovieArchetypeValve {
    *   a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeValve.IParams = {},
+    params: AutoMovieArchetypeValve.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeValve.Affordance,
     AutoMovieArchetypeValve.Dimension
   > {
-    return createValve(params, seed);
+    return createValveArchetype(params, seed);
   }
 
   /**

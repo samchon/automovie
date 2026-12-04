@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ClimbingRopeRecipe } from "../internal/suspended-apparatus/ClimbingRopeRecipe";
-import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";
+
+import { createClimbingRopeArchetype } from "../internal/suspended-apparatus/createClimbingRopeArchetype";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
 export namespace AutoMovieArchetypeClimbingRope {
@@ -24,13 +25,13 @@ export namespace AutoMovieArchetypeClimbingRope {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeClimbingRope.IParams = {},
+    params: AutoMovieArchetypeClimbingRope.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeClimbingRope.Affordance,
     AutoMovieArchetypeClimbingRope.Dimension
   > {
-    return createClimbingRope(params, seed);
+    return createClimbingRopeArchetype(params, seed);
   }
 
   /**

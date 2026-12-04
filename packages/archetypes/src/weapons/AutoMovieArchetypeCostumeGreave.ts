@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { ArmourLimb } from "../internal/costume-fittings/ArmourLimb";
-import { CostumeConstruction } from "../internal/costume-fittings/CostumeConstruction";
+
+import { createCostumeGreaveArchetype } from "../internal/costume-fittings/createCostumeGreaveArchetype";
 
 /** Public operations for Auto Movie Archetype Costume Greave. */
 export namespace AutoMovieArchetypeCostumeGreave {
@@ -19,13 +19,13 @@ export namespace AutoMovieArchetypeCostumeGreave {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeCostumeGreave.IParams = {},
+    params: AutoMovieArchetypeCostumeGreave.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCostumeGreave.Affordance,
     AutoMovieArchetypeCostumeGreave.Dimension
   > {
-    return CostumeConstruction("greave", params, seed, ArmourLimb);
+    return createCostumeGreaveArchetype(params, seed);
   }
 
   /**

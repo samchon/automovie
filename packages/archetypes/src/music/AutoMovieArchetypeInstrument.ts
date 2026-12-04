@@ -8,9 +8,11 @@ import {
   UNITS as INSTRUMENT_BUILD_UNITS,
   BANDS as INSTRUMENT_BUILD_BANDS,
 } from "../internal/instrument-construction/InstrumentBuild";
-import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
-import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
-import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
+
+import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
+import { createCymbalInstrumentArchetype } from "../internal/percussion-geometry/createCymbalInstrumentArchetype";
+import { createDrumstickInstrumentArchetype } from "../internal/percussion-geometry/createDrumstickInstrumentArchetype";
+import { createViolinBowInstrumentArchetype } from "../internal/stringed-instruments/createViolinBowInstrumentArchetype";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -31,8 +33,7 @@ export namespace AutoMovieArchetypeInstrument {
     AutoMovieArchetypeInstrument.Affordance,
     AutoMovieArchetypeInstrument.Dimension
   > {
-    const kind: AutoMovieArchetypeInstrument.Kind = params.kind;
-    return AutoMovieArchetypeInstrument.PRODUCERS[kind](params, seed);
+    return createInstrumentArchetype(params, seed);
   }
 
   /**
@@ -49,9 +50,9 @@ export namespace AutoMovieArchetypeInstrument {
    *   local −Z and `bell` at the raised center.
    */
   export function createCymbal(
-    params: ICreateCymbalParams = {},
+    params: ICreateCymbalParams | undefined = undefined,
   ): AutoMovieArchetype<"edge" | "bell", never> {
-    return createCymbalImplementation(params);
+    return createCymbalInstrumentArchetype(params);
   }
 
   /**
@@ -67,9 +68,9 @@ export namespace AutoMovieArchetypeInstrument {
    * @returns A rigid wooden stick with `grip` and `face` contacts.
    */
   export function createDrumstick(
-    params: ICreateDrumstickParams = {},
+    params: ICreateDrumstickParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "face", never> {
-    return createDrumstickImplementation(params);
+    return createDrumstickInstrumentArchetype(params);
   }
 
   /**
@@ -86,9 +87,9 @@ export namespace AutoMovieArchetypeInstrument {
    * @returns A bow with grip, hairFrog and hairTip affordances.
    */
   export function createViolinBow(
-    params: ICreateViolinBowParams = {},
+    params: ICreateViolinBowParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
-    return createViolinBowImplementation(params);
+    return createViolinBowInstrumentArchetype(params);
   }
 
   /**

@@ -8,6 +8,8 @@ import {
   BANDS as STICK_BUILD_BANDS,
 } from "../internal/sport-implements/StickBuild";
 
+import { createStickArchetype } from "../internal/sport-implements/createStickArchetype";
+
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {
   /**
@@ -27,8 +29,7 @@ export namespace AutoMovieArchetypeStick {
     AutoMovieArchetypeStick.Affordance,
     AutoMovieArchetypeStick.Dimension
   > {
-    const kind: AutoMovieArchetypeStick.Kind = params.kind;
-    return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
+    return createStickArchetype(params, seed);
   }
 
   /**

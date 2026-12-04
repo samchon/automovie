@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { bookcase } from "../internal/storage-mechanisms/StorageMechanisms";
+
+import { createBookcaseArchetype } from "../internal/storage-mechanisms/createBookcaseArchetype";
 
 /** Constructs an open bookcase with individually addressable shelves. */
 export namespace AutoMovieArchetypeBookcase {
@@ -24,13 +25,13 @@ export namespace AutoMovieArchetypeBookcase {
    *   the bookcase's bands.
    */
   export function create(
-    params: AutoMovieArchetypeBookcase.IParams = {},
+    params: AutoMovieArchetypeBookcase.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBookcase.Affordance,
     AutoMovieArchetypeBookcase.Dimension
   > {
-    return bookcase(params, seed);
+    return createBookcaseArchetype(params, seed);
   }
 
   /* The authorable settings and local contact IDs of {@link AutoMovieArchetypeBookcase}. */

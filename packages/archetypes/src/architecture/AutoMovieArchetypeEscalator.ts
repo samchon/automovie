@@ -1,13 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -17,7 +13,11 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEscalatorData } from "../internal/passenger-conveyance/AutoMovieArchetypeEscalatorData";
 import "../internal/passenger-conveyance/createEscalatorConstants";
-import { rideEscalator } from "../internal/passenger-conveyance/rideEscalator";
+
+import { profileEscalatorArchetype } from "../internal/passenger-conveyance/profileEscalatorArchetype";
+import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
+import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
+import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction
@@ -436,37 +436,7 @@ export namespace AutoMovieArchetypeEscalator {
   export function profile(
     escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): IProfile {
-    const d: Readonly<Partial<Record<Dimension, number>>> =
-      escalator.dimensions;
-    const angle: number = d.incline! * AutoMovieEngineQuaternion.DEG2RAD;
-    const curves: number =
-      (d.lowerRadius! + d.upperRadius!) * (1 - Math.cos(angle));
-    const straight: number = (d.rise! - curves) / Math.sin(angle);
-    if (straight <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "escalator",
-        axis: "rise",
-        value: d.rise!,
-        feasible: { kind: "range", minimum: curves, maximum: null, unit: "m" },
-        reason:
-          "the rise does not leave a straight run between the transition curves",
-        fix: "give a rise above the two transitions' combined height",
-      });
-    const flat: number = d.level! * AutoMovieArchetypeEscalatorData.PITCH;
-    return {
-      pitch: AutoMovieArchetypeEscalatorData.PITCH,
-      angle,
-      flat,
-      lower: d.lowerRadius!,
-      upper: d.upperRadius!,
-      straight,
-      length: 2 * flat + (d.lowerRadius! + d.upperRadius!) * angle + straight,
-      rise: d.rise!,
-      speed: d.speed!,
-      handrail: d.handrail!,
-      rail: d.width! / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET,
-    };
+    return profileEscalatorArchetype(escalator);
   }
 
   /**
@@ -480,43 +450,7 @@ export namespace AutoMovieArchetypeEscalator {
    * @returns The tread's top centre, metres.
    */
   export function station(band: IProfile, s: number): IAutoMovieVector3 {
-    const { flat, lower, upper, straight, angle }: IProfile = band;
-    const s1: number = flat;
-    const s2: number = s1 + lower * angle;
-    const s3: number = s2 + straight;
-    const s4: number = s3 + upper * angle;
-    if (s < 0) return { x: 0, y: s, z: 0 };
-    if (s <= s1) return { x: 0, y: 0, z: s };
-    if (s <= s2) {
-      const phi: number = (s - s1) / lower;
-      return {
-        x: 0,
-        y: lower * (1 - Math.cos(phi)),
-        z: s1 + lower * Math.sin(phi),
-      };
-    }
-    const z2: number = s1 + lower * Math.sin(angle);
-    const y2: number = lower * (1 - Math.cos(angle));
-    if (s <= s3)
-      return {
-        x: 0,
-        y: y2 + (s - s2) * Math.sin(angle),
-        z: z2 + (s - s2) * Math.cos(angle),
-      };
-    const z3: number = z2 + straight * Math.cos(angle);
-    const y3: number = y2 + straight * Math.sin(angle);
-    if (s <= s4) {
-      const phi: number = (s - s3) / upper;
-      return {
-        x: 0,
-        y: y3 + upper * (Math.cos(angle - phi) - Math.cos(angle)),
-        z: z3 + upper * (Math.sin(angle) - Math.sin(angle - phi)),
-      };
-    }
-    const end: number = s4 + flat;
-    const top: number = z3 + upper * Math.sin(angle);
-    if (s <= end) return { x: 0, y: band.rise, z: top + (s - s4) };
-    return { x: 0, y: band.rise - (s - end), z: top + flat };
+    return stationEscalatorArchetype(band, s);
   }
 
   /**
@@ -532,71 +466,7 @@ export namespace AutoMovieArchetypeEscalator {
   export function tread(
     escalator: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): AutoMovieArchetype<TreadAffordance, TreadDimension> {
-    const width: number = escalator.dimensions.width!;
-    const handrail: number = escalator.dimensions.handrail!;
-    const draw: AutoMovieArchetypeDrawSession<TreadDimension> =
-      new AutoMovieArchetypeDrawSession(
-        "escalatorTread",
-        { width: "m", depth: "m", mass: "kg" },
-        undefined,
-        {},
-      );
-    draw.derive("width", width);
-    draw.derive("depth", AutoMovieArchetypeEscalatorData.PITCH);
-    draw.derive("mass", 15);
-    const builder: AutoMovieArchetypeBuilder<TreadAffordance, TreadDimension> =
-      new AutoMovieArchetypeBuilder({
-        name: "escalator tread",
-        material: "aluminium",
-        draw,
-      });
-    builder.box(
-      "tread",
-      AutoMovieEngineVector3.create(
-        width,
-        AutoMovieArchetypeEscalatorData.PLATE,
-        AutoMovieArchetypeEscalatorData.PITCH,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        -AutoMovieArchetypeEscalatorData.PLATE / 2,
-        0,
-      ),
-      { color: "#3a3f46" },
-    );
-    builder.affordance({
-      id: "tread",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: AutoMovieArchetypeEscalatorData.PITCH,
-    });
-
-    // The handrails run at the step band's speed (EN 115-1), so the grip
-    // point above a tread keeps its offset from it.
-    for (const side of [-1, 1] as const)
-      builder.affordance({
-        id: side < 0 ? "rightRail" : "leftRail",
-        kind: "handle",
-        symmetry: "round",
-        grip: "power",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
-            side * (width / 2 + AutoMovieArchetypeEscalatorData.RAIL_OFFSET),
-            handrail,
-            0,
-          ),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        length: AutoMovieArchetypeEscalatorData.PITCH,
-        aperture: 0.08,
-      });
-    return builder.build(15);
+    return treadEscalatorArchetype(escalator);
   }
 
   /* The escalator's ride and its contract. */
@@ -625,13 +495,7 @@ export namespace AutoMovieArchetypeEscalator {
     placement: IAutoMovieTransform,
     direction: AutoMovieArchetypeEscalator.RideDirection,
   ): AutoMovieArchetypeEscalator.IRideResult {
-    return rideEscalator(
-      escalator,
-      placement,
-      direction,
-      AutoMovieArchetypeEscalator.profile,
-      AutoMovieArchetypeEscalator.station,
-    );
+    return rideEscalatorArchetype(escalator, placement, direction);
   }
 
   /** The running direction. */

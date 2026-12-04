@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
-import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+
+import { createStageWormArchetype } from "../internal/hand-tool-geometry/createStageWormArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Worm. */
 export namespace AutoMovieArchetypeStageWorm {
@@ -19,30 +20,13 @@ export namespace AutoMovieArchetypeStageWorm {
     params: Pick<
       IParams,
       "id" | "length" | "shaftDiameter" | "mass"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageWorm.Affordance,
     AutoMovieArchetypeStageWorm.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof prepare<AutoMovieArchetypeStageWorm.Affordance>
-    > = prepare<AutoMovieArchetypeStageWorm.Affordance>(
-      "worm",
-      params,
-      seed,
-    );
-    FIELD_IMPLEMENTS.build(
-      builder,
-      "worm",
-      d.length!,
-      d.shaftDiameter! / 2,
-      d.mass!,
-    );
-    return builder.build(d.mass!);
+    return createStageWormArchetype(params, seed);
   }
 
   /**

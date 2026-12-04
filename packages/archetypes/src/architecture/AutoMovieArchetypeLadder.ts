@@ -1,15 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeLadderData } from "../internal/building-access/AutoMovieArchetypeLadderData";
+
+import { createLadderArchetype } from "../internal/building-access/createLadderArchetype";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */
 export namespace AutoMovieArchetypeLadder {
@@ -36,136 +31,7 @@ export namespace AutoMovieArchetypeLadder {
     AutoMovieArchetypeLadder.Affordance,
     AutoMovieArchetypeLadder.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension>(
-        "ladder",
-        AutoMovieArchetypeLadder.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeLadder.Kind = params.kind;
-    const requested: number = params.rungs ?? 10;
-    const rungNumbers: number[] = Array.from(
-      { length: Math.min(requested, AutoMovieArchetypeLadder.RUNGS) },
-      (_: unknown, index: number): number => index + 1,
-    );
-    const rungs: number = rungNumbers.length;
-    if (rungs < 2 || rungs !== requested)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "ladder",
-        axis: "rungs",
-        value: requested,
-        feasible: {
-          kind: "range",
-          minimum: 2,
-          maximum: AutoMovieArchetypeLadder.RUNGS,
-          unit: "",
-        },
-        reason: `a ladder has 2 to ${AutoMovieArchetypeLadder.RUNGS} rungs, not ${requested}`,
-        fix: "give a whole number of rungs",
-      });
-    const d: Record<AutoMovieArchetypeLadder.Dimension, number> =
-      draw.dimensions(
-        AutoMovieArchetypeLadder.BANDS[kind],
-        AutoMovieArchetypeLadder.BANDS,
-      );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeLadder.Affordance,
-      AutoMovieArchetypeLadder.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "aluminium",
-      id: params.id,
-      name: `${kind} ladder`,
-      draw,
-    });
-
-    // The ladder's own line: up, tilted back toward the wall at -Z by the pitch from the floor.
-    const pitch: number = d.pitch * AutoMovieArchetypeUnits.DEGREE;
-    const along: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      Math.sin(pitch),
-      -Math.cos(pitch),
-    );
-    const out: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      Math.cos(pitch),
-      Math.sin(pitch),
-    );
-    const length: number = (rungs + 1) * d.spacing;
-    const radius: number = d.rungDiameter / 2;
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      const foot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        sign * (d.width / 2 + radius),
-        0,
-        0,
-      );
-      builder.rod(
-        `rail-${side}`,
-        radius,
-        foot,
-        AutoMovieEngineVector3.add(
-          foot,
-          AutoMovieEngineVector3.scale(along, length),
-        ),
-        { color: "#b9bcc0" },
-      );
-      builder.affordance({
-        id: `${side}Rail`,
-        kind: "bar",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.add(
-            foot,
-            AutoMovieEngineVector3.scale(along, length / 2),
-          ),
-          out,
-          along,
-        ),
-        extent: null,
-        grip: "power",
-        aperture: 2 * radius,
-        length,
-      });
-    }
-    for (const k of rungNumbers) {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        along,
-        k * d.spacing,
-      );
-      builder.rod(
-        `rung-${k}`,
-        radius,
-        AutoMovieEngineVector3.add(
-          at,
-          AutoMovieEngineVector3.create(-d.width / 2, 0, 0),
-        ),
-        AutoMovieEngineVector3.add(
-          at,
-          AutoMovieEngineVector3.create(d.width / 2, 0, 0),
-        ),
-        { color: "#b9bcc0" },
-      );
-      builder.affordance({
-        id: `rung${k}`,
-        kind: "bar",
-        materialPart: `rung-${k}`,
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.facing(
-          at,
-          out,
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: 2 * radius,
-        length: d.width,
-      });
-    }
-    return builder.build(d.mass * rungs);
+    return createLadderArchetype(params, seed);
   }
 
   /** `fixed` selects vertical rails. `leaning` tilts the rails toward `-Z`. */

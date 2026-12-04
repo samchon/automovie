@@ -1,5 +1,4 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -7,6 +6,8 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRoundaboutData } from "../internal/playground-mechanisms/AutoMovieArchetypeRoundaboutData";
+
+import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -25,53 +26,13 @@ export namespace AutoMovieArchetypeRoundabout {
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeRoundabout.IParams = {},
+    params: AutoMovieArchetypeRoundabout.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRoundabout.Affordance,
     AutoMovieArchetypeRoundabout.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "roundabout",
-        AutoMovieArchetypeRoundabout.UNITS,
-        seed,
-        params,
-      );
-    const {
-      radius,
-      height,
-      mass,
-    }: Record<AutoMovieArchetypeRoundabout.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeRoundabout.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeRoundabout.Affordance,
-      AutoMovieArchetypeRoundabout.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "roundabout",
-      material: "steel",
-      draw,
-    });
-    builder.rod(
-      "spindle",
-      0.06,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, height - 0.03, 0),
-      { color: "#555555" },
-    );
-    builder.affordance({
-      id: "ground",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: 2 * radius + 2,
-      depth: 2 * radius + 2,
-    });
-    return builder.build(mass);
+    return createRoundaboutArchetype(params, seed);
   }
 
   /* The roundabout's dimensions and its rotating disc. */

@@ -1,5 +1,4 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
@@ -7,12 +6,12 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import { AutoMovieArchetypeEquineStance } from "./AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
-import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuadrupedLateralRest";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { of } from "../internal/quadruped-placement/QuadrupedCarriage";
+
+import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/restedEquineLibertyArchetype";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as
@@ -133,14 +132,7 @@ export namespace AutoMovieArchetypeEquineLiberty {
     placement: IAutoMovieTransform,
     rest: AutoMovieArchetypeEquineLibertyCue.Rest,
   ): AutoMovieArchetypeQuadrupedRestPlan.IParams {
-    const carriers: ReturnType<typeof of> =
-      of(animal, AutoMovieArchetypeQuadruped.species(animal));
-    return {
-      ...rest,
-      floorY: -placement.translation.y,
-      parts: carriers.parts,
-      contacts: carriers.contacts,
-    };
+    return restedEquineLibertyArchetype<Id, D>(animal, placement, rest);
   }
 }
 

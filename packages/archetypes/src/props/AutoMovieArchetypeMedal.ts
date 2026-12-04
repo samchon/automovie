@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMedalData } from "../internal/wearable-geometry/AutoMovieArchetypeMedalData";
+
+import { createMedalArchetype } from "../internal/wearable-geometry/createMedalArchetype";
 
 /** Constructs a hanging ribbon medal with a ribbon pinch and rear disc socket. */
 export namespace AutoMovieArchetypeMedal {
@@ -24,73 +22,13 @@ export namespace AutoMovieArchetypeMedal {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeMedal.IParams = {},
+    params: AutoMovieArchetypeMedal.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMedal.Affordance,
     AutoMovieArchetypeMedal.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMedal.Dimension>(
-        "medal",
-        AutoMovieArchetypeMedal.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeMedal.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeMedal.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeMedal.Affordance,
-      AutoMovieArchetypeMedal.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: "medal",
-      draw,
-    });
-    const thick: number = 0.008;
-    builder.box(
-      "ribbon",
-      AutoMovieEngineVector3.create(0.035, d.ribbon, 0.002),
-      AutoMovieEngineVector3.create(0, -d.ribbon / 2, 0),
-      {
-        color: "#1f4fa3",
-      },
-    );
-    builder.rod(
-      "disc",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, -d.ribbon - d.diameter / 2, -thick / 2),
-      AutoMovieEngineVector3.create(0, -d.ribbon - d.diameter / 2, thick / 2),
-      { color: "#c9a227" },
-    );
-    builder.affordance({
-      id: "hold",
-      kind: "handle",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0.02 - d.ribbon, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "lateral",
-      aperture: 0.002,
-    });
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          -d.ribbon - d.diameter / 2,
-          -thick / 2,
-        ),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createMedalArchetype(params, seed);
   }
 
   /** Pinch `hold` on the ribbon above the disc and rear disc `wear` socket. */

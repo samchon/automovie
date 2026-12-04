@@ -1,7 +1,9 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
-
-import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeMaterialData } from "../internal/physical-properties/AutoMovieArchetypeMaterialData";
+
+import { admitMaterialArchetype } from "../internal/physical-properties/admitMaterialArchetype";
+import { restitutionMaterialArchetype } from "../internal/physical-properties/restitutionMaterialArchetype";
+import { frictionMaterialArchetype } from "../internal/physical-properties/frictionMaterialArchetype";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.
@@ -216,23 +218,7 @@ export namespace AutoMovieArchetypeMaterial {
    *   unrecognized.
    */
   export function admit(material: Kind | undefined, archetype: string): Kind {
-    if (
-      material !== undefined &&
-      AutoMovieArchetypeMaterialData.KINDS.includes(material)
-    )
-      return material;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "material",
-      value: material,
-      feasible: {
-        kind: "alternatives",
-        values: [...AutoMovieArchetypeMaterialData.KINDS],
-      },
-      reason: "a body needs an explicitly declared physical material",
-      fix: "declare the body's physical material; use composite for an actually mixed construction",
-    });
+    return admitMaterialArchetype(material, archetype);
   }
 
   /**
@@ -294,17 +280,7 @@ export namespace AutoMovieArchetypeMaterial {
     explicit: number | undefined,
     archetype: string,
   ): number | null {
-    if (explicit === undefined) return null;
-    if (explicit >= 0 && explicit <= 1) return explicit;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "restitution",
-      value: explicit,
-      feasible: { kind: "range", minimum: 0, maximum: 1, unit: "" },
-      reason: `normal restitution for ${material} must be a ratio from zero through one`,
-      fix: "give a measured or explicitly authored normal restitution in that interval",
-    });
+    return restitutionMaterialArchetype(material, explicit, archetype);
   }
 
   /**
@@ -317,18 +293,7 @@ export namespace AutoMovieArchetypeMaterial {
    * @throws {AutoMovieArchetypeRefusal} When the catalogue lacks that pair.
    */
   export function friction(a: Kind, b: Kind, archetype: string): IFriction {
-    const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
-    const row: IFriction | undefined = FRICTION[key];
-    if (row !== undefined) return row;
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype,
-      axis: "friction",
-      value: key,
-      feasible: { kind: "alternatives", values: Object.keys(FRICTION) },
-      reason: `no source read here measured the friction of ${a} on ${b}`,
-      fix: "declare surfaces whose pair a source measured, or read a source for this pair and add its row",
-    });
+    return frictionMaterialArchetype(a, b, archetype);
   }
 
   // Freeze nested ranges and rows as well as the catalogue itself: these

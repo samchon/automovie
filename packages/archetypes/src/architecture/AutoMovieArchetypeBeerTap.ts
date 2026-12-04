@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BeerTapRecipe } from "../internal/plumbing-fixtures/BeerTapRecipe";
-import { createBeerTap } from "../internal/plumbing-fixtures/createBeerTap";
+
+import { createBeerTapArchetype } from "../internal/plumbing-fixtures/createBeerTapArchetype";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -27,13 +28,13 @@ export namespace AutoMovieArchetypeBeerTap {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeBeerTap.IParams = {},
+    params: AutoMovieArchetypeBeerTap.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBeerTap.Affordance,
     AutoMovieArchetypeBeerTap.Dimension
   > {
-    return createBeerTap(params, seed);
+    return createBeerTapArchetype(params, seed);
   }
 
   /**

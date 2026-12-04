@@ -1,12 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeLongGun } from "./AutoMovieArchetypeLongGun";
+
+import { REFERENCEStageBayonetArchetype } from "../internal/stage-prop-geometry/REFERENCEStageBayonetArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Bayonet. */
 export namespace AutoMovieArchetypeStageBayonet {
@@ -209,12 +210,7 @@ export namespace AutoMovieArchetypeStageBayonet {
    * @returns A fresh musket input for standalone bayonet inspection.
    */
   export function REFERENCE(): Readonly<IParams> {
-    return {
-      gun: AutoMovieArchetypeLongGun.create({
-        kind: "musket",
-        id: "bayonet-reference-musket",
-      }),
-    };
+    return REFERENCEStageBayonetArchetype();
   }
 }
 

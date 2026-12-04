@@ -1,12 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSpringboardData } from "../internal/balance-apparatus/AutoMovieArchetypeSpringboardData";
+
+import { createSpringboardArchetype } from "../internal/training-apparatus/createSpringboardArchetype";
 
 /** Constructs the springboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSpringboard {
@@ -25,48 +23,13 @@ export namespace AutoMovieArchetypeSpringboard {
    * @throws {AutoMovieArchetypeRefusal} For a fixed figure outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSpringboard.IParams = {},
+    params: AutoMovieArchetypeSpringboard.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSpringboard.Affordance,
     AutoMovieArchetypeSpringboard.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension>(
-        "springboard",
-        AutoMovieArchetypeSpringboard.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeSpringboard.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeSpringboard.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSpringboard.Affordance,
-      AutoMovieArchetypeSpringboard.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "wood",
-      id: params.id,
-      name: "springboard",
-      draw,
-    });
-    builder.box(
-      "board",
-      AutoMovieEngineVector3.create(d.width, d.height, d.length),
-      AutoMovieEngineVector3.create(0, d.height / 2, 0),
-      { color: "#c9b48a" },
-    );
-    builder.affordance({
-      id: "surface",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-      ),
-      extent: null,
-      width: d.width,
-      depth: d.length,
-    });
-    return builder.build(d.mass);
+    return createSpringboardArchetype(params, seed);
   }
 
   /** The affordance ids: `surface`, the board's top. */

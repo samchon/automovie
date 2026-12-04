@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { StiltRecipe } from "../internal/balance-apparatus/StiltRecipe";
-import { createStilt } from "../internal/balance-apparatus/createStilt";
+
+import { createStiltArchetype } from "../internal/balance-apparatus/createStiltArchetype";
 
 /** Public operations for Auto Movie Archetype Stilt. */
 export namespace AutoMovieArchetypeStilt {
@@ -21,13 +22,13 @@ export namespace AutoMovieArchetypeStilt {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeStilt.IParams = {},
+    params: AutoMovieArchetypeStilt.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStilt.Affordance,
     AutoMovieArchetypeStilt.Dimension
   > {
-    return createStilt(params, seed);
+    return createStiltArchetype(params, seed);
   }
 
   /** The pole's radius, metres. An estimate, not read at a source. */

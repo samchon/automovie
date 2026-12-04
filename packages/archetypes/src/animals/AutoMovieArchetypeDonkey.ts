@@ -1,6 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
@@ -11,6 +10,8 @@ import {
 } from "../internal/equine-body-placement/EquineSegments";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import { AutoMovieArchetypeDonkeyData } from "../internal/quadruped-anatomy/AutoMovieArchetypeDonkeyData";
+
+import { createDonkeyArchetype } from "../internal/quadruped-anatomy/createDonkeyArchetype";
 
 /**
  * Constructs the donkey archetype from its recipe, with its constants and
@@ -44,22 +45,13 @@ export namespace AutoMovieArchetypeDonkey {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeEquine.IParams = {},
+    params: AutoMovieArchetypeEquine.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    return AutoMovieArchetypeEquine.equid(
-      AutoMovieArchetypeDonkey.PROFILE,
-      params,
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        AutoMovieArchetypeDonkey.ARCHETYPE,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        params,
-      ),
-    );
+    return createDonkeyArchetype(params, seed);
   }
   /** The producer's name. */
   export const ARCHETYPE: string = "donkey";

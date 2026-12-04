@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
-import * as ServiceCabinet from "../internal/cabinet-and-appliance/ServiceCabinet";
+
+import { createVendingMachineArchetype } from "../internal/cabinet-and-appliance/createVendingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Vending Machine. */
 export namespace AutoMovieArchetypeVendingMachine {
@@ -20,22 +21,13 @@ export namespace AutoMovieArchetypeVendingMachine {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeVendingMachine.IParams = {},
+    params: AutoMovieArchetypeVendingMachine.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeVendingMachine.Affordance,
     AutoMovieArchetypeVendingMachine.Dimension
   > {
-    const cabinet: ServiceCabinet.ICabinet<AutoMovieArchetypeVendingMachine.Affordance> =
-      ServiceCabinet.begin(
-        "vendingMachine",
-        "vending machine",
-        "#b3202a",
-        params,
-        seed,
-      );
-    ServiceCabinet.faces(cabinet);
-    return cabinet.builder.build(cabinet.mass);
+    return createVendingMachineArchetype(params, seed);
   }
 
   /**

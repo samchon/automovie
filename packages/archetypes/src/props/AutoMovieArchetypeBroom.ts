@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
 
+import { createBroomArchetype } from "../internal/hand-tool-geometry/createBroomArchetype";
+
 /** Public operations for Auto Movie Archetype Broom. */
 export namespace AutoMovieArchetypeBroom {
   /**
@@ -18,36 +20,13 @@ export namespace AutoMovieArchetypeBroom {
     params: Pick<
       LongImplementDraw.IParams,
       "id" | "length" | "shaftDiameter" | "mass"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBroom.Affordance,
     AutoMovieArchetypeBroom.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof LongImplementDraw.prepare<AutoMovieArchetypeBroom.Affordance>
-    > = LongImplementDraw.prepare<AutoMovieArchetypeBroom.Affordance>(
-      "broom",
-      params,
-      seed,
-    );
-    const radius: number = d.shaftDiameter! / 2;
-
-    LongImplementDraw.groundTool(
-      builder,
-      {
-        width: LongImplementDraw.HEAD_WIDTH,
-        height: 0.08,
-        depth: 0.05,
-        color: "#c9a24a",
-        density: 1,
-      },
-      { radius, top: d.length! },
-    );
-    return builder.build(d.mass!);
+    return createBroomArchetype(params, seed);
   }
 
   /**

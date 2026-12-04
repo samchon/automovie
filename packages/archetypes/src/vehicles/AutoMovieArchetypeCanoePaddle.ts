@@ -1,13 +1,12 @@
 import "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCanoePaddleData } from "../internal/watercraft-geometry/AutoMovieArchetypeCanoePaddleData";
-import * as PaddleBlade from "../internal/watercraft-geometry/PaddleBlade";
+
+import { createCanoePaddleArchetype } from "../internal/watercraft-geometry/createCanoePaddleArchetype";
 
 /** Constructs the canoe paddle archetype from its recipe. */
 export namespace AutoMovieArchetypeCanoePaddle {
@@ -26,83 +25,13 @@ export namespace AutoMovieArchetypeCanoePaddle {
    *   figure.
    */
   export function create(
-    params: AutoMovieArchetypeCanoePaddle.IParams = {},
+    params: AutoMovieArchetypeCanoePaddle.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCanoePaddle.Affordance,
     AutoMovieArchetypeCanoePaddle.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCanoePaddle.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "canoePaddle",
-        AutoMovieArchetypeCanoePaddle.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeCanoePaddle.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeCanoePaddle.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeCanoePaddle.Affordance,
-      AutoMovieArchetypeCanoePaddle.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      name: "canoe paddle",
-      material: "wood",
-      id: params.id,
-      draw,
-    });
-    const half: number = d.length / 2;
-    const shoulder: number = -half + d.bladeLength;
-    const diameter: number = 0.031;
-    const top: number = half - 0.017;
-    const handleSpan: number = 0.11;
-    const wood: string = "#b7854d";
-    builder.rod(
-      "shaft",
-      diameter / 2,
-      AutoMovieArchetypeCanoePaddleData.v(shoulder, 0, 0),
-      AutoMovieArchetypeCanoePaddleData.v(top, 0, 0),
-      {
-        color: wood,
-      },
-    );
-    builder.rod(
-      "top-grip",
-      0.017,
-      AutoMovieArchetypeCanoePaddleData.v(top, 0, -handleSpan / 2),
-      AutoMovieArchetypeCanoePaddleData.v(top, 0, handleSpan / 2),
-      {
-        color: "#5d3c25",
-      },
-    );
-    PaddleBlade.draw(
-      builder,
-      "blade",
-      shoulder,
-      -1,
-      d.bladeLength,
-      d.bladeWidth,
-      0.003,
-      wood,
-    );
-    PaddleBlade.grip(
-      builder,
-      "shaftGrip",
-      AutoMovieArchetypeCanoePaddleData.v(shoulder + 0.24, 0, 0),
-      AutoMovieArchetypeCanoePaddleData.v(1, 0, 0),
-      diameter,
-      0.14,
-    );
-    PaddleBlade.grip(
-      builder,
-      "topGrip",
-      AutoMovieArchetypeCanoePaddleData.v(top, 0, 0),
-      AutoMovieArchetypeCanoePaddleData.v(0, 0, 1),
-      0.034,
-      handleSpan,
-      AutoMovieArchetypeCanoePaddleData.v(1, 0, 0),
-    );
-    PaddleBlade.tip(builder, "bladeTip", -half, -1, d.bladeWidth);
-    return builder.build(d.mass);
+    return createCanoePaddleArchetype(params, seed);
   }
 
   /* Shaft and blade dimensions and three contact ids of the single-bladed paddle. */

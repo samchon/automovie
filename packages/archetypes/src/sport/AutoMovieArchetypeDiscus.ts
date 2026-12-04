@@ -1,11 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { band } from "../internal/sport-implements/AutoMovieArchetypeDiscusData";
+
+import { createDiscusArchetype } from "../internal/sport-implements/createDiscusArchetype";
 
 /** Canonical producer and authoring contract for Discus. */
 export namespace AutoMovieArchetypeDiscus {
@@ -125,55 +123,6 @@ export namespace AutoMovieArchetypeDiscus {
     AutoMovieArchetypeDiscus.Affordance,
     AutoMovieArchetypeDiscus.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension>(
-        "discus",
-        AutoMovieArchetypeDiscus.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeDiscus.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeDiscus.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeDiscus.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeDiscus.Affordance,
-      AutoMovieArchetypeDiscus.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: `${kind}'s discus`,
-      draw,
-    });
-    builder.rod(
-      "disc",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.thickness, 0),
-      { color: "#8a8d91" },
-    );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.thickness / 2, 0),
-      ),
-      extent: null,
-      grip: "hook",
-      aperture: d.thickness,
-    });
-    builder.affordance({
-      id: "rim",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.thickness, d.diameter / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: d.diameter / 4,
-    });
-    return builder.build(d.mass);
+    return createDiscusArchetype(params, seed);
   }
 }

@@ -1,17 +1,14 @@
-import type {
-  IAutoMovieVehicle,
-  IAutoMovieVehicleHull,
-} from "@automovie/interface";
-
+import type { IAutoMovieVehicle, IAutoMovieVehicleHull } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
-import * as BoatOars from "../internal/watercraft-geometry/BoatOars";
 import * as BoatRecipe from "../internal/watercraft-geometry/BoatRecipe";
+
+import { createBoatArchetype } from "../internal/seeded-parameters/createBoatArchetype";
+import { vehicleBoatArchetype } from "../internal/watercraft-geometry/vehicleBoatArchetype";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -41,51 +38,7 @@ export namespace AutoMovieArchetypeBoat {
     AutoMovieArchetypeBoat.Affordance,
     AutoMovieArchetypeBoat.Dimension
   > {
-    const kind: AutoMovieArchetypeBoat.Kind = params.kind;
-    // The selected producer validates its options from the saved parameter union.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeBoat.Kind,
-        (
-          params: AutoMovieArchetypeBoat.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeBoat.Affordance,
-          AutoMovieArchetypeBoat.Dimension
-        >
-      >
-    > = {
-      rowboat: (p, s) =>
-        AutoMovieArchetypeRowboat.create(
-          {
-            ...p,
-            model: admitVariantOption("boat", "model", p.model, [
-              "thamesSkiff",
-              "whitehallSkiff",
-              "whitehall17",
-            ] as const),
-          },
-          s,
-        ),
-      canoe: (p, s) =>
-        AutoMovieArchetypeCanoe.create(
-          {
-            ...p,
-            model: admitVariantOption("boat", "model", p.model, [
-              "prospector16",
-              "discovery169",
-              "spiritII",
-              "minnesotaII",
-            ] as const),
-          },
-          s,
-        ),
-      launch: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypePullingBoat.create(rest, s),
-    };
-    return variants[kind](params, seed);
+    return createBoatArchetype(params, seed);
   }
 
   /** The canonical factories for saved kinds, read after the catalogue loads. */
@@ -372,44 +325,7 @@ export namespace AutoMovieArchetypeBoat {
   export function vehicle(
     boat: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleHull<Affordance> {
-    const d: Readonly<Partial<Record<Dimension, number>>> = boat.dimensions;
-    const half: number = d.length! / 2;
-    const beam: number = d.beam! / 2;
-    const hull: IAutoMovieVehicleHull<Affordance> = {
-      type: "hull",
-      samples: [
-        { x: 0, y: 0, z: half },
-        { x: 0, y: 0, z: -half },
-        { x: beam, y: 0, z: 0 },
-        { x: -beam, y: 0, z: 0 },
-      ],
-    };
-    if (
-      boat.affordances.every(
-        (site: { id: string }): boolean => site.id !== "leftOarlock",
-      )
-    )
-      return hull;
-    const g: BoatOars.IGeometry = BoatOars.geometry(d);
-    return {
-      ...hull,
-      oars: {
-        sweep: ["leftOarlock", "rightOarlock"],
-        lift: ["leftOar", "rightOar"],
-        stroke: BoatRecipe.STROKE,
-        catch: BoatOars.ARC.catch,
-        finish: BoatOars.ARC.finish,
-        touch: g.touch,
-        clear: g.clear,
-        slip: { ...SLIP },
-        rhythm: {
-          slope: BoatRecipe.RHYTHM.slope,
-          intercept: BoatRecipe.RHYTHM.intercept,
-          minimum: BoatRecipe.RATES[0],
-          maximum: BoatRecipe.RATES[1],
-        },
-      },
-    };
+    return vehicleBoatArchetype(boat);
   }
 
   /**

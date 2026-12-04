@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartChariot } from "../internal/wheeled-carriages/buildCartChariot";
-import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
+
+import { createChariotArchetype } from "../internal/wheeled-carriages/createChariotArchetype";
 
 /** Canonical producer and authoring contract for Chariot. */
 export namespace AutoMovieArchetypeChariot {
@@ -20,13 +20,13 @@ export namespace AutoMovieArchetypeChariot {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeChariot.IParams = {},
+    params: AutoMovieArchetypeChariot.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeChariot.Affordance,
     AutoMovieArchetypeChariot.Dimension
   > {
-    return buildCartConstruction("chariot", params, seed, buildCartChariot);
+    return createChariotArchetype(params, seed);
   }
 
   /**

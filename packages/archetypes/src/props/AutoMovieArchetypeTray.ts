@@ -1,10 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
 import { TrayRecipe } from "../internal/tableware-geometry/TrayRecipe";
+
+import { createTrayArchetype } from "../internal/seeded-parameters/createTrayArchetype";
 
 /** Constructs the tray archetype from its recipe. */
 export namespace AutoMovieArchetypeTray {
@@ -27,48 +28,7 @@ export namespace AutoMovieArchetypeTray {
     AutoMovieArchetypeTray.Affordance,
     AutoMovieArchetypeTray.Dimension
   > {
-    const kind: AutoMovieArchetypeTray.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeTray.Kind,
-        (
-          params: AutoMovieArchetypeTray.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeTray.Affordance,
-          AutoMovieArchetypeTray.Dimension
-        >
-      >
-    > = {
-      tray: (p, s) =>
-        AutoMovieArchetypeServingTray.create(
-          {
-            ...p,
-            model: admitVariantOption("tray", "model", p.model, [
-              "smorling",
-              "grilltider",
-              "smula",
-            ] as const),
-          },
-          s,
-        ),
-      basket: (p, s) =>
-        AutoMovieArchetypeCarryBasket.create(
-          {
-            ...p,
-            model: admitVariantOption("tray", "model", p.model, [
-              "risatorp25",
-              "risatorp42",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createTrayArchetype(params, seed);
   }
 
   /** Each saved selector's named producer. */

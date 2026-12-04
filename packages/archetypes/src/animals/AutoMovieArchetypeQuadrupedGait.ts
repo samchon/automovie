@@ -1,9 +1,14 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
-
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
+
+import { ofQuadrupedGaitArchetype } from "../internal/quadruped-gait/ofQuadrupedGaitArchetype";
+import { scaleQuadrupedGaitArchetype } from "../internal/quadruped-gait/scaleQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQuadrupedGaitArchetype";
+import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
+import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species
@@ -131,18 +136,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   lists the automatic gait alternatives.
    */
   export function of(species: ClockSource, gait: Gait): IGait {
-    const found: IGait | undefined = species.table.gaits[gait];
-    if (found === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: species.archetype,
-        axis: "gait",
-        value: gait,
-        feasible: { kind: "alternatives", values: [...species.table.order] },
-        reason: `a ${species.archetype} has no declared ${gait}`,
-        fix: "name one of its gaits",
-      });
-    return found;
+    return ofQuadrupedGaitArchetype(species, gait);
   }
 
   /**
@@ -155,8 +149,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
    *   based on withers height.
    */
   export function scale(species: ClockSource, withers: number): number {
-    if (species.table.scaling === "absolute") return 1;
-    return Math.sqrt(withers / species.table.reference);
+    return scaleQuadrupedGaitArchetype(species, withers);
   }
 
   /**
@@ -172,14 +165,9 @@ export namespace AutoMovieArchetypeQuadrupedGait {
   export function range(
     species: ClockSource,
     gait: Gait,
-    withers: number = species.table.reference,
+    withers: number | undefined = undefined,
   ): IRangeResult {
-    const rows: readonly IAutoMovieGaitTable.IRow[] = of(species, gait).rows;
-    const by: number = scale(species, withers);
-    return {
-      minimum: rows[0]!.speed * by,
-      maximum: rows[rows.length - 1]!.speed * by,
-    };
+    return rangeQuadrupedGaitArchetype(species, gait, withers);
   }
 
   /**
@@ -205,10 +193,10 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     species: ClockSource,
     gait: Gait,
     speed: number,
-    tempo: number = 0,
-    withers: number = species.table.reference,
+    tempo: number | undefined = undefined,
+    withers: number | undefined = undefined,
   ): ITiming {
-    return prepareTiming(species, gait, tempo, withers)(speed);
+    return timingQuadrupedGaitArchetype(species, gait, speed, tempo, withers);
   }
 
   /** Bind an admitted gait table and height to read stride timing by speed. */
@@ -335,21 +323,7 @@ export namespace AutoMovieArchetypeQuadrupedGait {
     stride: IStride,
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): number {
-    const phases: Readonly<
-      Record<AutoMovieArchetypeQuadrupedBody.Limb, number>
-    > = of(species, stride.gait).phases;
-    if (stride.lead === "left" || !LEADED.includes(stride.gait))
-      return phases[limb];
-    const mirror: AutoMovieArchetypeQuadrupedBody.Limb =
-      limb === "leftFore"
-        ? "rightFore"
-        : limb === "rightFore"
-          ? "leftFore"
-          : limb === "leftHind"
-            ? "rightHind"
-            : "leftHind";
-    const shifted: number = phases[mirror] - phases.rightFore;
-    return shifted < 0 ? shifted + 1 : shifted;
+    return phaseQuadrupedGaitArchetype(species, stride, limb);
   }
 
   /** The result of `range`. */

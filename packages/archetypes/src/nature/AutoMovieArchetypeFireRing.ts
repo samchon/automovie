@@ -1,13 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeFireRingData } from "../internal/outdoor-structures/AutoMovieArchetypeFireRingData";
+
+import { createFireRingArchetype } from "../internal/outdoor-structures/createFireRingArchetype";
 
 /** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
 export namespace AutoMovieArchetypeFireRing {
@@ -35,73 +33,7 @@ export namespace AutoMovieArchetypeFireRing {
     AutoMovieArchetypeFireRing.Affordance,
     AutoMovieArchetypeFireRing.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension>(
-        "fireRing",
-        AutoMovieArchetypeFireRing.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeFireRing.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeFireRing.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeFireRing.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeFireRing.Affordance,
-      AutoMovieArchetypeFireRing.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "steel",
-      id: params.id,
-      name: "fire ring",
-      draw,
-    });
-
-    // Each plate's outer face is tangent to the outside circle, so the ring measures the read diameter across opposite plates.
-    const outside: number = d.diameter / 2;
-    const chord: number =
-      2 * outside * Math.tan(Math.PI / AutoMovieArchetypeFireRing.SEGMENTS);
-    const middle: number = outside - d.wall / 2;
-    for (let k: number = 0; k < AutoMovieArchetypeFireRing.SEGMENTS; ++k) {
-      const angle: number =
-        (2 * Math.PI * k) / AutoMovieArchetypeFireRing.SEGMENTS;
-      builder.box(
-        `plate${k}`,
-        AutoMovieEngineVector3.create(chord, d.height, d.wall),
-        AutoMovieEngineVector3.create(
-          middle * Math.sin(angle),
-          d.height / 2,
-          middle * Math.cos(angle),
-        ),
-        {
-          color: "#3a3a3a",
-          surface: "steel",
-          rotation: {
-            x: 0,
-            y: Math.sin(angle / 2),
-            z: 0,
-            w: Math.cos(angle / 2),
-          },
-        },
-      );
-    }
-    builder.affordance({
-      id: "rim",
-      kind: "ledge",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, middle),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "fire",
-      kind: "socket",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createFireRingArchetype(params, seed);
   }
 
   /** The kinds: `campground`, a 30 in campground fire ring. */

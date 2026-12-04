@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
 
+import { createRemoteArchetype } from "../internal/handheld-electronics/createRemoteArchetype";
+
 /** Constructs an upright remote with two grasp frames and a front thumb contact. */
 export namespace AutoMovieArchetypeRemote {
   /**
@@ -16,39 +18,13 @@ export namespace AutoMovieArchetypeRemote {
    *   is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeRemote.IParams = {},
+    params: AutoMovieArchetypeRemote.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRemote.Affordance,
     AutoMovieArchetypeRemote.Dimension
   > {
-    const {
-      builder,
-      size,
-    }: ReturnType<
-      typeof HandheldDevice.draw<AutoMovieArchetypeRemote.Affordance>
-    > = HandheldDevice.draw<AutoMovieArchetypeRemote.Affordance>(
-      "remote",
-      "remote control",
-      params,
-      seed,
-    );
-    const {
-      width,
-      height,
-      thickness: depth,
-    }: Record<HandheldDevice.Dimension, number> = size;
-    HandheldDevice.caseBody(builder, width, height, depth);
-    for (const affordance of HandheldDevice.smallGrips(width, height, depth))
-      builder.affordance(affordance);
-
-    builder.affordance({
-      id: "button",
-      kind: "button",
-      frame: HandheldDevice.front(height * 0.75, depth),
-      extent: null,
-    });
-    return builder.build(size.mass);
+    return createRemoteArchetype(params, seed);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeRemote}. */

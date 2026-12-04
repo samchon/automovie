@@ -4,12 +4,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../core/index";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
@@ -18,6 +16,9 @@ import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
 import { ArmourRecipe } from "../internal/costume-fittings/ArmourRecipe";
 import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
+
+import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
+import { boneArmourArchetype } from "../internal/costume-fittings/boneArmourArchetype";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -203,126 +204,7 @@ export namespace AutoMovieArchetypeArmour {
     params: AutoMovieArchetypeArmour.IParams,
     seed?: number,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const kind: AutoMovieArchetypeArmour.Kind = params.kind;
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeArmour.Kind,
-        (
-          params: AutoMovieArchetypeArmour.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<Affordance, Dimension>
-      >
-    > = {
-      openHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "openHelmet",
-            model: admitVariantOption("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      closedHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "closedHelmet",
-            model: admitVariantOption("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      brimmedHelmet: (p, s) =>
-        AutoMovieArchetypeCostumeHelmet.create(
-          {
-            ...p,
-            kind: "brimmedHelmet",
-            model: admitVariantOption("armour", "model", p.model, [
-              "met26453",
-              "met25388",
-              "met23232",
-              "met26508",
-              "met26512",
-              "met21972",
-            ] as const),
-          },
-          s,
-        ),
-      cuirass: (p, s) =>
-        AutoMovieArchetypeCostumeCuirass.create(
-          {
-            ...p,
-            model: admitVariantOption("armour", "model", p.model, [
-              "met22359",
-              "met23084",
-            ] as const),
-          },
-          s,
-        ),
-      mail: (p, s) =>
-        AutoMovieArchetypeCostumeMail.create(
-          {
-            ...p,
-            model: admitVariantOption("armour", "model", p.model, [
-              "met34324",
-              "met22415",
-              "met633538",
-              "met27635",
-            ] as const),
-          },
-          s,
-        ),
-      gauntlet: (p, s) =>
-        AutoMovieArchetypeCostumeGauntlet.create(
-          {
-            ...p,
-            model: admitVariantOption("armour", "model", p.model, [
-              "met23255",
-              "met23256",
-              "met23199",
-            ] as const),
-          },
-          s,
-        ),
-      vambrace: (p, s) =>
-        AutoMovieArchetypeCostumeVambrace.create(
-          {
-            ...p,
-            model: admitVariantOption("armour", "model", p.model, [
-              "met24896",
-              "met35850",
-            ] as const),
-          },
-          s,
-        ),
-      greave: (p, s) =>
-        AutoMovieArchetypeCostumeGreave.create(
-          {
-            ...p,
-            model: admitVariantOption("armour", "model", p.model, [
-              "met22970",
-              "met22276",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createArmourArchetype(params, seed);
   }
 
   /**
@@ -469,18 +351,8 @@ export namespace AutoMovieArchetypeArmour {
    */
   export function bone(
     kind: Kind,
-    side: "left" | "right" = "left",
+    side: "left" | "right" | undefined = undefined,
   ): AutoMovieHumanoidBone {
-    if (
-      kind === "openHelmet" ||
-      kind === "closedHelmet" ||
-      kind === "brimmedHelmet"
-    )
-      return "head";
-    if (kind === "cuirass" || kind === "mail") return "chest";
-    if (kind === "gauntlet") return side === "left" ? "leftHand" : "rightHand";
-    if (kind === "vambrace")
-      return side === "left" ? "leftLowerArm" : "rightLowerArm";
-    return side === "left" ? "leftLowerLeg" : "rightLowerLeg";
+    return boneArmourArchetype(kind, side);
   }
 }

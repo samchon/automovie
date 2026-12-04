@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeStageFencingProp } from "./AutoMovieArchetypeStageFencingProp";
 import { AutoMovieArchetypeStagePracticeSwordProp } from "./AutoMovieArchetypeStagePracticeSwordProp";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
+
+import { createStageBladePropArchetype } from "../internal/seeded-parameters/createStageBladePropArchetype";
 
 /** Constructs the stage blade prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageBladeProp {
@@ -28,28 +29,7 @@ export namespace AutoMovieArchetypeStageBladeProp {
     AutoMovieArchetypeStageBladeProp.Affordance,
     AutoMovieArchetypeStageBladeProp.Dimension
   > {
-    const kind: AutoMovieArchetypeStageBladeProp.Kind = params.kind;
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeStageBladeProp.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeStageBladeProp.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeStageBladeProp.Affordance,
-            AutoMovieArchetypeStageBladeProp.Dimension
-          >
-        >
-      >
-    > = {
-      foil: { build: AutoMovieArchetypeStageFencingProp.create },
-      epee: { build: AutoMovieArchetypeStageFencingProp.create },
-      sabre: { build: AutoMovieArchetypeStageFencingProp.create },
-      shinai: { build: AutoMovieArchetypeStagePracticeSwordProp.create },
-      longsword: { build: AutoMovieArchetypeStageTwoHandedSwordProp.create },
-    };
-    return variants[kind].build(params, seed);
+    return createStageBladePropArchetype(params, seed);
   }
 
   /* Authoring controls for the padded blade silhouette. */

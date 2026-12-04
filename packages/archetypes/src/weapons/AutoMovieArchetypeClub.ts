@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
 import * as ClubBuild from "../internal/stage-prop-geometry/ClubBuild";
+
+import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {
@@ -23,49 +24,7 @@ export namespace AutoMovieArchetypeClub {
     AutoMovieArchetypeClub.Affordance,
     AutoMovieArchetypeClub.Dimension
   > {
-    const kind: AutoMovieArchetypeClub.Kind = params.kind;
-
-    // The stored input can carry any former choice. The selected draw admits only its own profile.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeClub.Kind,
-        (
-          params: AutoMovieArchetypeClub.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeClub.Affordance,
-          AutoMovieArchetypeClub.Dimension
-        >
-      >
-    > = {
-      bat: (p, s) =>
-        AutoMovieArchetypeBaseballBat.create(
-          {
-            ...p,
-            model: admitVariantOption("club", "model", p.model, [
-              "s154",
-              "s155",
-              "t153",
-              "t156",
-            ] as const),
-          },
-          s,
-        ),
-      baton: (p, s) =>
-        AutoMovieArchetypePracticeBaton.create(
-          {
-            ...p,
-            model: admitVariantOption("club", "model", p.model, [
-              "mp24",
-              "mp26",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createClubArchetype(params, seed);
   }
 
   /**

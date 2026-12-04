@@ -1,5 +1,7 @@
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 
+import { measurementRestitutionArchetype } from "../internal/physical-properties/measurementRestitutionArchetype";
+
 /**
  * Provides restitution measurements with their specimen, surface and speed.
  *
@@ -84,13 +86,6 @@ export namespace AutoMovieArchetypeRestitution {
     against: AutoMovieArchetypeMaterial.Kind,
     speed: number,
   ): IMeasurement | null {
-    return (
-      MEASUREMENTS.find(
-        (row: IMeasurement): boolean =>
-          row.material === material &&
-          row.against === against &&
-          Object.is(row.speed, speed),
-      ) ?? null
-    );
+    return measurementRestitutionArchetype(material, against, speed);
   }
 }

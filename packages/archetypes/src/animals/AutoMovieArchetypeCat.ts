@@ -1,10 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { CatBody, REFERENCE } from "../internal/quadruped-anatomy/CatBody";
-import {
-  createCohortQuadruped,
-  type Affordance,
-} from "../internal/quadruped-placement/createCohortQuadruped";
+import { type Affordance } from "../internal/quadruped-placement/createCohortQuadruped";
+
+import { createCatArchetype } from "../internal/quadruped-anatomy/createCatArchetype";
 
 /** Public operations for Auto Movie Archetype Cat. */
 export namespace AutoMovieArchetypeCat {
@@ -22,23 +20,13 @@ export namespace AutoMovieArchetypeCat {
    * @throws {AutoMovieArchetypeRefusal} For unsupported mass or timing values.
    */
   export function create(
-    params: AutoMovieArchetypeCat.IParams = {},
+    params: AutoMovieArchetypeCat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
-    return createCohortQuadruped({
-      kind: "cat",
-      name: (): string => "adult domestic cat prototype",
-      names: ["adult"],
-      choices: ["adult"],
-      reference: "adult",
-      references: { adult: REFERENCE },
-      body: CatBody,
-      params: { id: params.id, mass: params.mass, tempo: params.tempo },
-      seed,
-    });
+    return createCatArchetype(params, seed);
   }
 
   /** Optional independently authored instance data. */

@@ -1,0 +1,47 @@
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import * as SiegeArm from "./SiegeArm";
+
+import { SiegeEngineRecipe } from "./SiegeEngineRecipe";
+
+import { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
+
+export function createSiegeEngineArchetype(
+  params: AutoMovieArchetypeSiegeEngine.IParams,
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeSiegeEngine.Affordance,
+  AutoMovieArchetypeSiegeEngine.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSiegeEngine.Dimension>(
+      "siegeEngine",
+      SiegeEngineRecipe.UNITS,
+      seed,
+      params,
+    );
+  const kind: AutoMovieArchetypeSiegeEngine.Kind = params.kind;
+  draw.dimensions(SiegeEngineRecipe.BANDS[kind], SiegeEngineRecipe.BANDS);
+  // The arm's rise past level: released from its cocked travel it swings through its rest, the long end straight up, and as far again, energy being kept.
+  draw.derive("reach", 2 * SiegeArm.REST + draw.values.cocked!);
+  const d: Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>> =
+    {
+      ...draw.values,
+    };
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeSiegeEngine.Affordance,
+    AutoMovieArchetypeSiegeEngine.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    acoustic: "wood",
+    id: params.id,
+    name: kind,
+    draw,
+  });
+  SiegeArm.lay(builder, d, kind === "trebuchet");
+  return builder.build(d.mass!);
+}

@@ -9,11 +9,13 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
+
+import { surfaceSeaArchetype } from "../internal/trajectory/surfaceSeaArchetype";
+import { floatSeaArchetype } from "../internal/trajectory/floatSeaArchetype";
 
 /**
  * A seeded swell: the sea surface as a sum of sinusoids drawn from a measured
@@ -274,9 +276,7 @@ export namespace AutoMovieArchetypeSea {
    * @returns The surface then.
    */
   export function surface(sea: ISea, t: number): IAutoMovieMotionGround {
-    return {
-      height: (x: number, z: number): number => sea.elevation(x, z, t),
-    };
+    return surfaceSeaArchetype(sea, t);
   }
 
   /** How a floating root moves on the sea at a second. */
@@ -365,32 +365,7 @@ export namespace AutoMovieArchetypeSea {
     ride: AutoMovieArchetypeRide.IRide<Id, Dimension>,
     sea: ISea,
   ): AutoMovieArchetypeRide.IRide<Id, Dimension> {
-    function at(
-      t: number,
-    ): AutoMovieArchetypeRide.ISample<Id, Dimension> {
-      const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-        ride.at(t);
-      const placement: IAutoMovieTransform = floated(sea, sample.placement, t);
-      return {
-        ...sample,
-        placement,
-        trajectory: { ...sample.trajectory, placement },
-      };
-    }
-    return {
-      plan: ride.plan,
-      duration: ride.duration,
-      instants: ride.instants,
-      at,
-      frame: (id: Id, t: number): IAutoMovieTransform => {
-        const sample: AutoMovieArchetypeRide.ISample<Id, Dimension> =
-          at(t);
-        return AutoMovieArchetypeFrame.compose(
-          sample.placement,
-          sample.archetype.affordance(id).frame,
-        );
-      },
-    };
+    return floatSeaArchetype<Id, Dimension>(ride, sea);
   }
 
   /** The result of `ISea.slope`. */

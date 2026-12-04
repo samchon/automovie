@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ScenicBasketRecipe } from "../internal/container-geometry/ScenicBasketRecipe";
-import { baskets } from "../internal/container-geometry/ScenicContainerConstruction";
 import { type IParams as IcreateScenicContainerParams } from "../internal/container-geometry/createScenicContainer";
+
+import { createScenicBasketArchetype } from "../internal/container-geometry/createScenicBasketArchetype";
 
 /** Constructs a lidded coil basket or an open, flared fish basket. */
 export namespace AutoMovieArchetypeScenicBasket {
@@ -27,7 +28,7 @@ export namespace AutoMovieArchetypeScenicBasket {
     AutoMovieArchetypeScenicBasket.Affordance,
     AutoMovieArchetypeScenicBasket.Dimension
   > {
-    return baskets(params.kind, params, seed);
+    return createScenicBasketArchetype(params, seed);
   }
 
   /** Selects a closed `coilBasket` with a lid or an open `woodenFishBasket`. */

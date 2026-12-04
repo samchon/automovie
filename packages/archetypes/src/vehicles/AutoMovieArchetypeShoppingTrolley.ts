@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
-import { buildCartTrolley } from "../internal/wheeled-carriages/buildCartTrolley";
+
+import { createShoppingTrolleyArchetype } from "../internal/wheeled-carriages/createShoppingTrolleyArchetype";
 
 /** Canonical producer and authoring contract for Shopping Trolley. */
 export namespace AutoMovieArchetypeShoppingTrolley {
@@ -20,13 +20,13 @@ export namespace AutoMovieArchetypeShoppingTrolley {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeShoppingTrolley.IParams = {},
+    params: AutoMovieArchetypeShoppingTrolley.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShoppingTrolley.Affordance,
     AutoMovieArchetypeShoppingTrolley.Dimension
   > {
-    return buildCartConstruction("trolley", params, seed, buildCartTrolley);
+    return createShoppingTrolleyArchetype(params, seed);
   }
 
   /**

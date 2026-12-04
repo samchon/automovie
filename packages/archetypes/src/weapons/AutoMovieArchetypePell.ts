@@ -1,11 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { PellRecipe } from "../internal/stage-prop-geometry/PellRecipe";
+
+import { createPellArchetype } from "../internal/stage-prop-geometry/createPellArchetype";
 
 /** Public operations for Auto Movie Archetype Pell. */
 export namespace AutoMovieArchetypePell {
@@ -24,61 +22,13 @@ export namespace AutoMovieArchetypePell {
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypePell.IParams = {},
+    params: AutoMovieArchetypePell.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePell.Affordance,
     AutoMovieArchetypePell.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension>(
-        "pell",
-        PellRecipe.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypePell.Dimension, number> = draw.dimensions(
-      PellRecipe.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePell.Affordance,
-      AutoMovieArchetypePell.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "wood",
-      id: params.id,
-      name: "pell",
-      draw,
-    });
-    builder.rod(
-      "post",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.height, 0),
-      {
-        color: "#a9825a",
-      },
-    );
-    builder.affordance({
-      id: "target",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height / 2, d.diameter / 2),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.diameter,
-      depth: d.height,
-    });
-    builder.affordance({
-      id: "top",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createPellArchetype(params, seed);
   }
 
   /**

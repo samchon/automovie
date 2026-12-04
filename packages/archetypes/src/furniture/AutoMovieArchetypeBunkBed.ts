@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { bunk } from "../internal/bed-geometry/BedConstruction";
+
+import { createBunkBedArchetype } from "../internal/bed-geometry/createBunkBedArchetype";
 
 /** Constructs two stacked mattress surfaces with fixed upper guards. */
 export namespace AutoMovieArchetypeBunkBed {
@@ -16,13 +17,13 @@ export namespace AutoMovieArchetypeBunkBed {
    * @throws {AutoMovieArchetypeRefusal} If a fixed setting is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeBunkBed.IParams = {},
+    params: AutoMovieArchetypeBunkBed.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBunkBed.Affordance,
     AutoMovieArchetypeBunkBed.Dimension
   > {
-    return bunk(params, seed);
+    return createBunkBedArchetype(params, seed);
   }
 
   /**

@@ -1,18 +1,17 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import * as ArchetypeMassArithmetic from "../internal/physical-properties/ArchetypeMassArithmetic";
 import { ArchetypeMassLocal } from "../internal/physical-properties/ArchetypeMassLocal";
 import * as ArchetypeMassRecord from "../internal/physical-properties/ArchetypeMassRecord";
+
+import { visualOnlyMassArchetype } from "../internal/physical-properties/visualOnlyMassArchetype";
+import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";
 
 /**
  * The mass properties of primitive or convex-cell parts under one total mass.
@@ -364,14 +363,7 @@ export namespace AutoMovieArchetypeMass {
    * @returns The refusal to throw.
    */
   export function visualOnly(archetype: string): AutoMovieArchetypeRefusal {
-    return new AutoMovieArchetypeRefusal({
-      archetype,
-      kind: "parameter",
-      axis: "body",
-      value: null,
-      reason: "a visual-only model has no moment of inertia",
-      fix: "select a model with physical mass properties",
-    });
+    return visualOnlyMassArchetype(archetype);
   }
 
   /**
@@ -391,48 +383,7 @@ export namespace AutoMovieArchetypeMass {
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): number {
-    ArchetypeMassRecord.admit(properties);
-    const scale: number = Math.max(
-      Math.abs(direction.x),
-      Math.abs(direction.y),
-      Math.abs(direction.z),
-    );
-    if (scale <= 0)
-      throw new Error("A moment needs a point and nonzero line direction");
-    const scaled: IAutoMovieVector3 = {
-      x: direction.x / scale,
-      y: direction.y / scale,
-      z: direction.z / scale,
-    };
-    const length: number = Math.hypot(scaled.x, scaled.y, scaled.z);
-    const n: IAutoMovieVector3 = {
-      x: scaled.x / length,
-      y: scaled.y / length,
-      z: scaled.z / length,
-    };
-    const i: IInertia = properties.inertia;
-    const central: number = ArchetypeMassArithmetic.sum([
-      ArchetypeMassArithmetic.product(i.xx, n.x, n.x),
-      ArchetypeMassArithmetic.product(i.yy, n.y, n.y),
-      ArchetypeMassArithmetic.product(i.zz, n.z, n.z),
-      ArchetypeMassArithmetic.product(2, i.xy, n.x, n.y),
-      ArchetypeMassArithmetic.product(2, i.xz, n.x, n.z),
-      ArchetypeMassArithmetic.product(2, i.yz, n.y, n.z),
-    ]);
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      properties.centerOfMass,
-      through,
-    );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(offset, n);
-    const result: number = ArchetypeMassArithmetic.sum([
-      central,
-      ArchetypeMassArithmetic.product(properties.mass, across.x, across.x),
-      ArchetypeMassArithmetic.product(properties.mass, across.y, across.y),
-      ArchetypeMassArithmetic.product(properties.mass, across.z, across.z),
-    ]);
-    if (result < 0)
-      throw new Error("A line moment must have nonnegative inertia");
-    return result;
+    return aboutMassArchetype(properties, through, direction);
   }
 
   /* The solids' weights, normalized before they are summed. */

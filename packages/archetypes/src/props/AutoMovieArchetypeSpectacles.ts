@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
+
+import { createSpectaclesArchetype } from "../internal/wearable-geometry/createSpectaclesArchetype";
 
 /** Constructs spectacles with a front bridge pinch and rear nose socket. */
 export namespace AutoMovieArchetypeSpectacles {
@@ -24,79 +23,13 @@ export namespace AutoMovieArchetypeSpectacles {
     params: Pick<
       WornPropDraw.IParams,
       "id" | "width" | "depth" | "height" | "mass"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSpectacles.Affordance,
     AutoMovieArchetypeSpectacles.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>
-    > = WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>(
-      "spectacles",
-      params,
-      seed,
-    );
-
-    // The front standing on its lenses' bottom edge, the temples back from its ends.
-    builder.box(
-      "front",
-      AutoMovieEngineVector3.create(d.width, d.height, WornPropDraw.THIN),
-      AutoMovieEngineVector3.create(0, d.height / 2, 0),
-      {
-        color: "#1d1f22",
-      },
-    );
-    for (const [id, sign] of [
-      ["leftTemple", 1],
-      ["rightTemple", -1],
-    ] as const)
-      builder.rod(
-        id,
-        WornPropDraw.THIN / 2,
-        AutoMovieEngineVector3.create(
-          (sign * (d.width - WornPropDraw.THIN)) / 2,
-          d.height * 0.7,
-          -WornPropDraw.THIN / 2,
-        ),
-        AutoMovieEngineVector3.create(
-          (sign * (d.width - WornPropDraw.THIN)) / 2,
-          d.height * 0.7,
-          -d.depth,
-        ),
-        { color: "#1d1f22" },
-      );
-    builder.affordance({
-      id: "hold",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: WornPropDraw.THIN,
-    });
-    builder.affordance({
-      id: "wear",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          d.height * 0.4,
-          -WornPropDraw.THIN / 2,
-        ),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createSpectaclesArchetype(params, seed);
   }
 
   /** Forward bridge `hold` and rearward nose `wear` socket. */

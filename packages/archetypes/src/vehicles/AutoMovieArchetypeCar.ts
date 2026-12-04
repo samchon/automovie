@@ -1,5 +1,4 @@
 import type { IAutoMovieVehicleAckermann } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -12,6 +11,8 @@ import * as CarCabin from "../internal/road-vehicle-geometry/CarCabin";
 import type { CarDimension } from "../internal/road-vehicle-geometry/CarDimension";
 import { build } from "../internal/road-vehicle-geometry/CarRear";
 import * as CarRecipe from "../internal/road-vehicle-geometry/CarRecipe";
+
+import { vehicleCarArchetype } from "../internal/road-vehicle-geometry/vehicleCarArchetype";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {
@@ -330,25 +331,7 @@ export namespace AutoMovieArchetypeCar {
   export function vehicle(
     car: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleAckermann<Affordance> {
-    const radius: number = car.dimensions.wheelDiameter! / 2;
-    return {
-      type: "ackermann",
-      wheelbase: car.dimensions.wheelbase!,
-      track: Math.abs(
-        car.affordance("frontLeftWheel").frame.translation.x -
-          car.affordance("frontRightWheel").frame.translation.x,
-      ),
-      rear: car.dimensions.wheelbase! / 2,
-      column: "wheel",
-      ratio: car.dimensions.steeringRatio!,
-      lock: car.dimensions.lockTurns! * 180,
-      wheels: [
-        { spin: "frontLeftSpin", steer: "frontLeftWheel", radius },
-        { spin: "frontRightSpin", steer: "frontRightWheel", radius },
-        { spin: "rearLeftSpin", radius },
-        { spin: "rearRightSpin", radius },
-      ],
-    };
+    return vehicleCarArchetype(car);
   }
 
   /**

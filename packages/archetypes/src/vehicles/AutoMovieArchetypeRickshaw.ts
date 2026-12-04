@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
-import { buildCartRickshaw } from "../internal/wheeled-carriages/buildCartRickshaw";
+
+import { createRickshawArchetype } from "../internal/wheeled-carriages/createRickshawArchetype";
 
 /** Canonical producer and authoring contract for Rickshaw. */
 export namespace AutoMovieArchetypeRickshaw {
@@ -20,13 +20,13 @@ export namespace AutoMovieArchetypeRickshaw {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeRickshaw.IParams = {},
+    params: AutoMovieArchetypeRickshaw.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRickshaw.Affordance,
     AutoMovieArchetypeRickshaw.Dimension
   > {
-    return buildCartConstruction("rickshaw", params, seed, buildCartRickshaw);
+    return createRickshawArchetype(params, seed);
   }
 
   /**

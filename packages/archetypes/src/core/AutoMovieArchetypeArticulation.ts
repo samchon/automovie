@@ -9,10 +9,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { prepareArchetypeArticulationState } from "../internal/articulated-placement/prepareArchetypeArticulationState";
+
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.
@@ -160,10 +161,7 @@ export namespace AutoMovieArchetypeArticulation {
   export function travels<Id extends string>(
     state: Partial<Record<Id, number>>,
   ): Map<string, number> {
-    const inputs: Map<string, number> = new Map();
-    for (const [id, value] of Object.entries<number | undefined>(state))
-      if (value !== undefined) inputs.set(id, value);
-    return inputs;
+    return travelsArticulationArchetype<Id>(state);
   }
   /**
    * One admitted travel state, whose contact frames can be evaluated

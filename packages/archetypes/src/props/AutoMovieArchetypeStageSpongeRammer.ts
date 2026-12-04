@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
-import { type IParams, prepare } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+
+import { createStageSpongeRammerArchetype } from "../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Sponge Rammer. */
 export namespace AutoMovieArchetypeStageSpongeRammer {
@@ -19,31 +20,13 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
     params: Pick<
       IParams,
       "id" | "length" | "shaftDiameter" | "mass"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageSpongeRammer.Affordance,
     AutoMovieArchetypeStageSpongeRammer.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof prepare<AutoMovieArchetypeStageSpongeRammer.Affordance>
-    > =
-      prepare<AutoMovieArchetypeStageSpongeRammer.Affordance>(
-        "spongeRammer",
-        params,
-        seed,
-      );
-    FIELD_IMPLEMENTS.build(
-      builder,
-      "spongeRammer",
-      d.length!,
-      d.shaftDiameter! / 2,
-      d.mass!,
-    );
-    return builder.build(d.mass!);
+    return createStageSpongeRammerArchetype(params, seed);
   }
 
   /**

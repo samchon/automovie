@@ -1,0 +1,15 @@
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { openCrate } from "./ScenicContainerConstruction";
+
+import { AutoMovieArchetypeMoldedCrate } from "../../props/AutoMovieArchetypeMoldedCrate";
+
+export function createMoldedCrateArchetype(
+  params: AutoMovieArchetypeMoldedCrate.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeMoldedCrate.Affordance,
+  AutoMovieArchetypeMoldedCrate.Dimension
+> {
+  return openCrate(params, seed);
+}

@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { wick } from "../internal/practical-lighting/PracticalLightConstruction";
+
+import { createFireTorchArchetype } from "../internal/practical-lighting/createFireTorchArchetype";
 
 /** Constructs a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {
@@ -18,13 +19,13 @@ export namespace AutoMovieArchetypeFireTorch {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeFireTorch.IParams = {},
+    params: AutoMovieArchetypeFireTorch.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeFireTorch.Affordance,
     AutoMovieArchetypeFireTorch.Dimension
   > {
-    return wick("fireTorch", params, seed);
+    return createFireTorchArchetype(params, seed);
   }
 
   /**

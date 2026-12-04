@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { installed, sanitary } from "../internal/mounted-fixtures/FixtureDraw";
-import { washbasin } from "../internal/plumbing-fixtures/SanitaryConstruction";
+
+import { createWashbasinArchetype } from "../internal/mounted-fixtures/createWashbasinArchetype";
 
 /** Public operations for Auto Movie Archetype Washbasin. */
 export namespace AutoMovieArchetypeWashbasin {
@@ -20,25 +18,13 @@ export namespace AutoMovieArchetypeWashbasin {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeWashbasin.IParams = {},
+    params: AutoMovieArchetypeWashbasin.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWashbasin.Affordance,
     AutoMovieArchetypeWashbasin.Dimension
   > {
-    return installed<
-      AutoMovieArchetypeWashbasin.Affordance,
-      AutoMovieArchetypeSanitary.Dimension
-    >(
-      "sanitary",
-      "washbasin",
-      sanitary,
-      SANITARY_BANDS.washbasin,
-      SANITARY_BANDS,
-      params,
-      seed,
-      washbasin,
-    );
+    return createWashbasinArchetype(params, seed);
   }
 
   /**

@@ -6,7 +6,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
@@ -17,6 +16,9 @@ import type {
   ITowedRide as IArchetypeTowedGeometryTowedRide,
 } from "../internal/towing-geometry/ArchetypeTowedGeometry";
 import * as ArchetypeTowing from "../internal/towing-geometry/ArchetypeTowing";
+
+import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
+import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of
@@ -258,51 +260,9 @@ export namespace AutoMovieArchetypeRide {
       state: AutoMovieArchetypeTrajectory.IState,
       t: number,
     ) => IPose<Id, D>,
-    instants: readonly IAlongInstant[] = [],
+    instants: readonly IAlongInstant[] | undefined = undefined,
   ): IRide<Id, D> {
-    const plan: AutoMovieArchetypeTrajectory.IPlan =
-      trajectory.kind === "plan"
-        ? trajectory
-        : AutoMovieArchetypeTrajectory.plan(archetype.archetype, trajectory);
-    function read(t: number): IReading<Id, D> {
-      const state: AutoMovieArchetypeTrajectory.IState = plan.at(t);
-      const posed: IPose<Id, D> | undefined = pose?.(state, t);
-      const placement: IAutoMovieTransform = posed?.placement ?? state.placement;
-      // The posed model is read only when the caller first reads it, and
-      // once: a caller of the placement or the trajectory alone poses nothing.
-      let model: AutoMovieArchetype<Id, D> | undefined;
-      const sample: ISample<Id, D> = {
-        get archetype(): AutoMovieArchetype<Id, D> {
-          model ??= posed?.archetype ?? archetype;
-          return model;
-        },
-        placement,
-        trajectory: state,
-      };
-      return { sample, frame };
-
-      function frame(id: Id): IAutoMovieTransform {
-        const rest: IAutoMovieAffordance = archetype.affordance(id);
-        return AutoMovieArchetypeFrame.compose(
-          placement,
-          posed === undefined
-            ? rest.frame
-            : (posed.frame?.(id) ?? sample.archetype.affordance(id).frame),
-        );
-      }
-    }
-    const ride: IRide<Id, D> = {
-      plan,
-      duration: plan.end,
-      instants: [...plan.instants, ...instants].sort(
-        (p: { time: number }, q: { time: number }): number =>
-          p.time - q.time,
-      ),
-      at: (t: number): ISample<Id, D> => read(t).sample,
-      read,
-      frame: (id: Id, t: number): IAutoMovieTransform => read(t).frame(id),
-    };
-    return ride;
+    return alongRideArchetype<Id, D>(archetype, trajectory, pose, instants);
   }
 
   /**
@@ -318,32 +278,9 @@ export namespace AutoMovieArchetypeRide {
       t: number,
       contact?: Id,
     ) => Partial<Record<Id, number>>,
-    options: IArticulatedOptions = {},
+    options: IArticulatedOptions | undefined = undefined,
   ): IRide<Id, D> {
-    const site: ReturnType<typeof model.prepareArticulateSite> =
-      model.prepareArticulateSite();
-    return along(
-      model,
-      plan,
-      (
-        state: AutoMovieArchetypeTrajectory.IState,
-        t: number,
-      ): IPose<Id, D> => {
-        return {
-          get archetype(): typeof model {
-            return model.articulate(read(state, t));
-          },
-          placement: options.placement?.(state, t) ?? state.placement,
-          ...(site === undefined
-            ? {}
-            : {
-                frame: (id: Id): IAutoMovieTransform | undefined =>
-                  site(id, read(state, t, id))?.frame,
-              }),
-        };
-      },
-      options.instants,
-    );
+    return articulatedRideArchetype<Id, D>(model, plan, read, options);
   }
 
   /**

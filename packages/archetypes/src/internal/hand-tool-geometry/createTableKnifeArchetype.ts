@@ -1,0 +1,59 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import * as HandToolDraw from "./HandToolDraw";
+
+import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
+
+export function createTableKnifeArchetype(
+  params: AutoMovieArchetypeTableKnife.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeTableKnife.Affordance,
+  AutoMovieArchetypeTableKnife.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: ReturnType<
+    typeof HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>
+  > = HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>(
+    "knife",
+    params,
+    seed,
+  );
+  const length: number = d.length!;
+  const radius: number = d.gripDiameter! / 2;
+
+  const handle: number = length - d.blade!;
+  HandToolDraw.handle(builder, handle, radius, { precision: true });
+
+  // The blade beyond the handle, its spine toward -Z and its edge toward +Z.
+  const width: number = d.bladeWidth!;
+  builder.box(
+    "blade",
+    AutoMovieEngineVector3.create(
+      width * HandToolDraw.KNIFE_THICKNESS,
+      d.blade!,
+      width,
+    ),
+    AutoMovieEngineVector3.create(0, handle + d.blade! / 2, 0),
+    { color: "#b9bcc0" },
+  );
+  builder.affordance({
+    id: "face",
+    kind: "ledge",
+    direction: "normal",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, handle + d.blade! / 2, width / 2),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
+    ),
+    extent: null,
+    length: d.blade!,
+  });
+  return builder.build(d.mass!);
+}

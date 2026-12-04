@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createHalter } from "../internal/equine-equipment/createHalter";
+
+import { createHalterArchetype } from "../internal/equine-equipment/createHalterArchetype";
 
 /** Public operations for Auto Movie Archetype Halter. */
 export namespace AutoMovieArchetypeHalter {
@@ -25,9 +26,9 @@ export namespace AutoMovieArchetypeHalter {
    */
   export function create(
     head: AutoMovieArchetypeHalter.IHead,
-    params: AutoMovieArchetypeHalter.IParams = {},
+    params: AutoMovieArchetypeHalter.IParams | undefined = undefined,
   ): AutoMovieArchetype<AutoMovieArchetypeHalter.Affordance, never> {
-    return createHalter(head, params);
+    return createHalterArchetype(head, params);
   }
 
   /**

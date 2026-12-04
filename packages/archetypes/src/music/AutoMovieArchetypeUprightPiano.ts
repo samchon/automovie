@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { create as instrumentBuildCreate } from "../internal/instrument-construction/InstrumentBuild";
-import { uprightPiano } from "../internal/keyboard-mechanisms/KeyboardConstruction";
+
+import { createUprightPianoArchetype } from "../internal/instrument-construction/createUprightPianoArchetype";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {
@@ -21,19 +21,13 @@ export namespace AutoMovieArchetypeUprightPiano {
    *   cannot be realized.
    */
   export function create(
-    params: AutoMovieArchetypeUprightPiano.IParams = {},
+    params: AutoMovieArchetypeUprightPiano.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeUprightPiano.Affordance,
     AutoMovieArchetypeUprightPiano.Dimension
   > {
-    return instrumentBuildCreate<AutoMovieArchetypeUprightPiano.Affordance>(
-      "uprightPiano",
-      "upright piano",
-      params,
-      seed,
-      uprightPiano,
-    );
+    return createUprightPianoArchetype(params, seed);
   }
 
   /**

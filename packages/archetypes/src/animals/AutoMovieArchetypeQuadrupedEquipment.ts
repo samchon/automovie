@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import {
@@ -8,6 +7,8 @@ import {
   pack as quadrupedEquipmentBearingPack,
 } from "../internal/quadruped-equipment/QuadrupedEquipmentBearing";
 import { QuadrupedEquipmentPlan } from "../internal/quadruped-equipment/QuadrupedEquipmentPlan";
+
+import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension
@@ -185,9 +186,9 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     rig: AutoMovieArchetypeQuadrupedBody.IRig,
     params: IParams,
     archetype: string,
-    spheres: readonly ISphere[] = [],
+    spheres: readonly ISphere[] | undefined = undefined,
   ): void {
-    prepare(rig, params, archetype, spheres).emit(builder);
+    return layQuadrupedEquipmentArchetype(builder, rig, params, archetype, spheres);
   }
 
   /**

@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { openCrate } from "../internal/container-geometry/ScenicContainerConstruction";
 import { type IParams as IcreateScenicContainerParams } from "../internal/container-geometry/createScenicContainer";
+
+import { createMoldedCrateArchetype } from "../internal/container-geometry/createMoldedCrateArchetype";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed
@@ -21,13 +22,13 @@ export namespace AutoMovieArchetypeMoldedCrate {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeMoldedCrate.IParams = {},
+    params: AutoMovieArchetypeMoldedCrate.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMoldedCrate.Affordance,
     AutoMovieArchetypeMoldedCrate.Dimension
   > {
-    return openCrate(params, seed);
+    return createMoldedCrateArchetype(params, seed);
   }
 
   /**

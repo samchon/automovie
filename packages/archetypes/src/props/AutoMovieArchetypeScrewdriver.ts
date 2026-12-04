@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
+
+import { createScrewdriverArchetype } from "../internal/hand-tool-geometry/createScrewdriverArchetype";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
 export namespace AutoMovieArchetypeScrewdriver {
@@ -23,45 +22,13 @@ export namespace AutoMovieArchetypeScrewdriver {
     params: Pick<
       HandToolDraw.IParams,
       "id" | "length" | "gripDiameter" | "mass" | "blade"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeScrewdriver.Affordance,
     AutoMovieArchetypeScrewdriver.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>
-    > = HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>(
-      "screwdriver",
-      params,
-      seed,
-    );
-    const length: number = d.length!;
-    const radius: number = d.gripDiameter! / 2;
-
-    const handle: number = length - d.blade!;
-    HandToolDraw.handle(builder, handle, radius, { round: true });
-
-    builder.rod(
-      "shank",
-      0.003,
-      AutoMovieEngineVector3.create(0, handle, 0),
-      AutoMovieEngineVector3.create(0, length, 0),
-      { color: "#b9bcc0", density: 11 },
-    );
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, length, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass!);
+    return createScrewdriverArchetype(params, seed);
   }
 
   /** Round power `grip` and axial `face` at the positive-Y shank tip. */

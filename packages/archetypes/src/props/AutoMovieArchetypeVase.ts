@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { vase } from "../internal/container-geometry/VesselConstruction";
+
+import { createVaseArchetype } from "../internal/container-geometry/createVaseArchetype";
 
 /** Constructs an upright glass vase with a body grasp and supported interior. */
 export namespace AutoMovieArchetypeVase {
@@ -18,13 +19,13 @@ export namespace AutoMovieArchetypeVase {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeVase.IParams = {},
+    params: AutoMovieArchetypeVase.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeVase.Affordance,
     AutoMovieArchetypeVase.Dimension
   > {
-    return vase(params, seed);
+    return createVaseArchetype(params, seed);
   }
   /**
    * Outside width and rim height in metres, and recorded packed mass in

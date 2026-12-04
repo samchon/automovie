@@ -1,0 +1,65 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { type IParams, prepare } from "./StationeryDraw";
+
+import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
+
+export function createPenArchetype(
+  params: Pick<
+    IParams,
+    "id" | "length" | "thickness" | "mass"
+  > = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypePen.Affordance,
+  AutoMovieArchetypePen.Dimension
+> {
+  const {
+    builder,
+    d,
+  }: ReturnType<
+    typeof prepare<AutoMovieArchetypePen.Affordance>
+  > = prepare<AutoMovieArchetypePen.Affordance>(
+    "pen",
+    params,
+    seed,
+  );
+  const length: number = d.length!;
+  const thick: number = d.thickness!;
+
+  builder.rod(
+    "barrel",
+    thick / 2,
+    AutoMovieEngineVector3.create(0, thick / 2, 0),
+    AutoMovieEngineVector3.create(0, thick / 2, length),
+    { color: "#2a4d8f" },
+  );
+  builder.affordance({
+    id: "grip",
+    kind: "handle",
+    symmetry: "round",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, thick / 2, length - 0.03),
+      AutoMovieEngineVector3.create(0, 1, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+    ),
+    extent: null,
+    grip: "precision",
+    aperture: thick,
+  });
+  builder.affordance({
+    id: "face",
+    kind: "surface",
+    direction: "along",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, thick / 2, length),
+      AutoMovieEngineVector3.create(0, 0, 1),
+    ),
+    extent: null,
+  });
+  return builder.build(d.mass!);
+}

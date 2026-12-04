@@ -9,6 +9,8 @@ import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePri
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
 import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
 
+import { createToolArchetype } from "../internal/hand-tool-geometry/createToolArchetype";
+
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {
   /**
@@ -29,10 +31,7 @@ export namespace AutoMovieArchetypeTool {
     AutoMovieArchetypeTool.Affordance,
     AutoMovieArchetypeTool.Dimension
   > {
-    const kind: AutoMovieArchetypeTool.Kind = params.kind;
-
-    // The saved input spans every variant. The selected producer checks its original recipe.
-    return AutoMovieArchetypeTool.PRODUCERS[kind](params, seed);
+    return createToolArchetype(params, seed);
   }
 
   /* Compatibility tables and types for saved tool recipes. */

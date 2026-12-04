@@ -1,12 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
 import { AutoMovieArchetypeVesselData } from "../internal/container-geometry/AutoMovieArchetypeVesselData";
+
+import { createVesselArchetype } from "../internal/seeded-parameters/createVesselArchetype";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
@@ -29,54 +30,7 @@ export namespace AutoMovieArchetypeVessel {
     AutoMovieArchetypeVessel.Affordance,
     AutoMovieArchetypeVessel.Dimension
   > {
-    const kind: AutoMovieArchetypeVessel.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeVessel.Kind,
-        (
-          params: AutoMovieArchetypeVessel.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeVessel.Affordance,
-          AutoMovieArchetypeVessel.Dimension
-        >
-      >
-    > = {
-      bowl: (p, s) =>
-        AutoMovieArchetypeBowl.create(
-          {
-            ...p,
-            model: admitVariantOption("vessel", "model", p.model, [
-              "ikea365",
-              "sunnyDay18",
-              "sunnyDayCereal",
-            ] as const),
-          },
-          s,
-        ),
-      ashtray: (p, s) =>
-        AutoMovieArchetypeAshtray.create(
-          {
-            ...p,
-            model: admitVariantOption("vessel", "model", p.model, [
-              "nachtmann",
-              "harris",
-            ] as const),
-          },
-          s,
-        ),
-      saucepan: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeCookingPot.create({ ...rest, kind: "saucepan" }, s),
-      stockpot: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeCookingPot.create({ ...rest, kind: "stockpot" }, s),
-      vase: ({ model: _model, ...rest }, s) =>
-        AutoMovieArchetypeVase.create(rest, s),
-    };
-    return variants[kind](params, seed);
+    return createVesselArchetype(params, seed);
   }
 
   /** The existing named factory signatures for each saved vessel selector. */

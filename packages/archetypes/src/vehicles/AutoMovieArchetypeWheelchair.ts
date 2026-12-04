@@ -1,9 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieVector3,
-  IAutoMovieVehicleDifferential,
-} from "@automovie/interface";
-
+import type { IAutoMovieVector3, IAutoMovieVehicleDifferential } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -11,6 +7,8 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import * as WheelchairRecipe from "../internal/wheeled-carriages/WheelchairRecipe";
+
+import { vehicleWheelchairArchetype } from "../internal/vehicle-structures/vehicleWheelchairArchetype";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -560,15 +558,7 @@ export namespace AutoMovieArchetypeWheelchair {
   export function vehicle(
     chair: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleDifferential<Affordance> {
-    const radius: number = chair.dimensions.wheelDiameter! / 2;
-    return {
-      type: "differential",
-      rear: 0 - chair.affordance("leftSpin").frame.translation.z,
-      wheels: [
-        { spin: "leftSpin", radius },
-        { spin: "rightSpin", radius },
-      ],
-    };
+    return vehicleWheelchairArchetype(chair);
   }
 
   /**

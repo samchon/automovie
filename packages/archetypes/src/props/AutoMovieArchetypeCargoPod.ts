@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { mountedPod } from "../internal/container-geometry/ScenicContainerConstruction";
 import type { IParams as IcreateScenicContainerParams } from "../internal/container-geometry/createScenicContainer";
+
+import { createCargoPodArchetype } from "../internal/container-geometry/createCargoPodArchetype";
 
 /**
  * Constructs a faceted cargo pod with a supported cap and a lower mounting
@@ -21,13 +22,13 @@ export namespace AutoMovieArchetypeCargoPod {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeCargoPod.IParams = {},
+    params: AutoMovieArchetypeCargoPod.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCargoPod.Affordance,
     AutoMovieArchetypeCargoPod.Dimension
   > {
-    return mountedPod(params, seed);
+    return createCargoPodArchetype(params, seed);
   }
 
   /* The authorable settings and local contact IDs of {@link AutoMovieArchetypeCargoPod}. */

@@ -1,21 +1,21 @@
 import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
-  IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
+
+import { tailEquineBankArchetype } from "../internal/equine-body-placement/tailEquineBankArchetype";
+import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/prepareGoalEquineBankArchetype";
+import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -276,33 +276,7 @@ export namespace AutoMovieArchetypeEquineBank {
    * @throws {RangeError} When the model has no tail bar.
    */
   export function tail(parts: readonly IAutoMovieModelPart[]): ITail {
-    const bar: IAutoMovieModelPart | undefined = parts.find(
-      (part: IAutoMovieModelPart): boolean => part.id === "tail",
-    );
-    const geometry: IAutoMovieModelPart["geometry"] | undefined = bar?.geometry;
-    if (
-      bar?.transform === undefined ||
-      bar.transform === null ||
-      geometry?.type !== "primitive" ||
-      (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
-    )
-      throw new RangeError("A bank slide needs the model's tail bar");
-    const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      bar.transform.rotation,
-      { x: 0, y: geometry.shape.height / 2, z: 0 },
-    );
-    const top: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      bar.transform.translation,
-      half,
-    );
-    const bottom: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      bar.transform.translation,
-      half,
-    );
-    return {
-      end: top.y < bottom.y ? top : bottom,
-      radius: geometry.shape.radius,
-    };
+    return tailEquineBankArchetype(parts);
   }
 
   /**
@@ -328,58 +302,7 @@ export namespace AutoMovieArchetypeEquineBank {
     goal: IGoal,
     placement: IAutoMovieTransform,
   ) => IGoal {
-    const share: (t: number) => number = prepareShare(windows);
-    const tucked: number = neutral.z + TUCK * (attachment.y - neutral.y);
-    return (
-      t: number,
-      goal: IGoal,
-      placement: IAutoMovieTransform,
-    ): IGoal => {
-      const amount: number = share(t);
-      if (amount === 0 || footing === undefined) return goal;
-      const from: number = goal.x ?? neutral.x;
-      const x: number = from + (neutral.x - from) * amount;
-      const z: number = goal.z + (tucked - goal.z) * amount;
-      const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-        placement.rotation,
-      );
-      const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
-        footing.landing(
-          AutoMovieEngineVector3.add(
-            placement.translation,
-            AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-              x,
-              y: neutral.y,
-              z,
-            }),
-          ),
-          placement.rotation,
-        );
-      return {
-        ...goal,
-        x,
-        z,
-        orientation: AutoMovieEngineQuaternion.prepareSlerp(
-          goal.orientation ?? AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.multiply(inverse, landing.rotation),
-        )(amount),
-        surface: {
-          point: AutoMovieEngineQuaternion.rotateVector(
-            inverse,
-            AutoMovieEngineVector3.subtract(
-              landing.point,
-              placement.translation,
-            ),
-          ),
-          normal: AutoMovieEngineQuaternion.rotateVector(
-            inverse,
-            landing.normal,
-          ),
-        },
-        lift: (1 - amount) * goal.lift,
-        fold: (1 - amount) * goal.fold + amount * HOCK,
-      };
-    };
+    return prepareGoalEquineBankArchetype(windows, neutral, attachment, footing);
   }
 
   /**
@@ -394,17 +317,7 @@ export namespace AutoMovieArchetypeEquineBank {
   export function prepareStep(
     windows: readonly IWindow[],
   ): (t: number, goal: IGoal) => IGoal {
-    const share: (t: number) => number = prepareShare(windows);
-    return (t: number, goal: IGoal): IGoal => {
-      const amount: number = share(t);
-      return amount === 0
-        ? goal
-        : {
-            ...goal,
-            lift: goal.lift * (1 + STEP * amount),
-            fold: goal.fold * (1 + STEP * amount),
-          };
-    };
+    return prepareStepEquineBankArchetype(windows);
   }
 
   /*

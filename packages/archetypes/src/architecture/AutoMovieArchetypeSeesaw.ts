@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieTransform } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -9,6 +8,8 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSeesawData } from "../internal/playground-mechanisms/AutoMovieArchetypeSeesawData";
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
+
+import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {
@@ -28,52 +29,13 @@ export namespace AutoMovieArchetypeSeesaw {
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeSeesaw.IParams = {},
+    params: AutoMovieArchetypeSeesaw.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSeesaw.Affordance,
     AutoMovieArchetypeSeesaw.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSeesaw.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "seesaw",
-        AutoMovieArchetypeSeesaw.UNITS,
-        seed,
-        params,
-      );
-    const {
-      pivot,
-      length,
-      mass,
-    }: Record<AutoMovieArchetypeSeesaw.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeSeesaw.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSeesaw.Affordance,
-      AutoMovieArchetypeSeesaw.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "seesaw",
-      material: "steel",
-      draw,
-    });
-    builder.box(
-      "post",
-      AutoMovieEngineVector3.create(0.2, pivot, 0.2),
-      AutoMovieEngineVector3.create(0, pivot / 2, 0),
-      { color: "#c1121f" },
-    );
-    builder.affordance({
-      id: "ground",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: 1,
-      depth: length,
-    });
-    return builder.build(mass);
+    return createSeesawArchetype(params, seed);
   }
 
   /* The seesaw's dimensions and its rocking beam. */

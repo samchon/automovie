@@ -11,6 +11,8 @@ import {
   ESTIMATES as SANITARY_CONSTRUCTION_ESTIMATES,
 } from "../internal/plumbing-fixtures/SanitaryConstruction";
 
+import { createSanitaryArchetype } from "../internal/mounted-fixtures/createSanitaryArchetype";
+
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
   /**
@@ -30,8 +32,7 @@ export namespace AutoMovieArchetypeSanitary {
     AutoMovieArchetypeSanitary.Affordance,
     AutoMovieArchetypeSanitary.Dimension
   > {
-    const kind: AutoMovieArchetypeSanitary.Kind = params.kind;
-    return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
+    return createSanitaryArchetype(params, seed);
   }
 
   /**

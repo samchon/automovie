@@ -4,15 +4,15 @@ import {
   type IAutoMovieFurnishingPiece,
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
-
-import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
 import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
-import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
 import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
 import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
+
+import { bedroomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/bedroomKitEnvironmentFurnishingArchetype";
+import { livingRoomKitEnvironmentFurnishingArchetype } from "../internal/room-furnishing/livingRoomKitEnvironmentFurnishingArchetype";
 
 /** Public operations for Auto Movie Environment Furnishing. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {
@@ -190,10 +190,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function bedroomKit(
     params: IBedroomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createBedroomKit(
-      params,
-      AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP,
-    );
+    return bedroomKitEnvironmentFurnishingArchetype(params);
   }
 
   /**
@@ -288,10 +285,7 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   export function livingRoomKit(
     params: ILivingRoomKitParams,
   ): IAutoMovieEnvironmentModule {
-    return createLivingRoomKit(
-      params,
-      AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP,
-    );
+    return livingRoomKitEnvironmentFurnishingArchetype(params);
   }
 
   /** Types of the cafe kit producer. */

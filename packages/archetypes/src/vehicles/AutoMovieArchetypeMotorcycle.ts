@@ -1,9 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieVector3,
-  IAutoMovieVehicleTwoWheel,
-} from "@automovie/interface";
-
+import type { IAutoMovieVector3, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
@@ -12,6 +8,8 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMotorcycleData } from "../internal/road-vehicle-geometry/AutoMovieArchetypeMotorcycleData";
+
+import { vehicleMotorcycleArchetype } from "../internal/vehicle-structures/vehicleMotorcycleArchetype";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -519,19 +517,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   export function vehicle(
     machine: AutoMovieArchetype<Affordance, Dimension>,
   ): IAutoMovieVehicleTwoWheel<Affordance> {
-    const d: Readonly<Partial<Record<Dimension, number>>> = machine.dimensions;
-    return {
-      type: "two-wheel",
-      wheelbase: d.wheelbase!,
-      rear: d.wheelbase! / 2,
-      caster:
-        Math.atan2(
-          FORK.back,
-          d.seatHeight! + FORK.rise - d.frontWheelDiameter! / 2,
-        ) / AutoMovieArchetypeUnits.DEGREE,
-      lean: LEAN,
-      wheels: [],
-    };
+    return vehicleMotorcycleArchetype(machine);
   }
 
   /** The seat's size, the shape of `SEAT`. */

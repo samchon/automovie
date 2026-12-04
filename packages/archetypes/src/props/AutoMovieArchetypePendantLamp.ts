@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { pendant } from "../internal/practical-lighting/PracticalLightConstruction";
+
+import { createPendantLampArchetype } from "../internal/practical-lighting/createPendantLampArchetype";
 
 /** Constructs a suspended lamp with a ceiling hook and downward shade socket. */
 export namespace AutoMovieArchetypePendantLamp {
@@ -18,13 +19,13 @@ export namespace AutoMovieArchetypePendantLamp {
    * @throws {AutoMovieArchetypeRefusal} If a fixed value is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypePendantLamp.IParams = {},
+    params: AutoMovieArchetypePendantLamp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePendantLamp.Affordance,
     AutoMovieArchetypePendantLamp.Dimension
   > {
-    return pendant(params, seed);
+    return createPendantLampArchetype(params, seed);
   }
 
   /** Cord drop, shade height and shade diameter in metres. Mass is in kilograms. */

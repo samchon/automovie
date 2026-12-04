@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { poseArchetypeSpanGrips } from "../internal/articulated-placement/poseArchetypeSpanGrips";
 import { prepareResolveArchetypeSpanParts } from "../internal/articulated-placement/prepareResolveArchetypeSpanParts";
+
+import { locateSpanArchetype } from "../internal/articulated-placement/locateSpanArchetype";
+import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a
@@ -129,45 +129,7 @@ export namespace AutoMovieArchetypeSpan {
     parts: readonly IAutoMovieModelPart[],
     affordances: readonly IAutoMovieAffordance[],
   ): IAutoMovieVector3 {
-    if (end.affordance !== undefined) {
-      const found: IAutoMovieAffordance | undefined = affordances.find(
-        (a: IAutoMovieAffordance): boolean => a.id === end.affordance,
-      );
-      if (found === undefined)
-        throw new AutoMovieArchetypeRefusal({
-          kind: "affordance",
-          archetype,
-          axis: "span",
-          value: end.affordance,
-          feasible: {
-            kind: "alternatives",
-            values: affordances.map((a: IAutoMovieAffordance): string => a.id),
-          },
-          reason: `a span ends at "${end.affordance}", which the model does not declare`,
-          fix: "end the span at an affordance the model declares",
-        });
-      return { ...found.frame.translation };
-    }
-    const part: IAutoMovieModelPart | undefined = parts.find(
-      (p: IAutoMovieModelPart): boolean => p.id === end.part,
-    );
-    if (part === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype,
-        axis: "span",
-        value: end.part,
-        feasible: {
-          kind: "alternatives",
-          values: parts.map((p: IAutoMovieModelPart): string => p.id),
-        },
-        reason: `a span ends on the part "${end.part}", which the model does not have`,
-        fix: "end the span on a part the model has",
-      });
-    return AutoMovieArchetypeFrame.point(
-      part.transform ?? AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-      end.at,
-    );
+    return locateSpanArchetype(archetype, end, parts, affordances);
   }
 
   /**
@@ -304,29 +266,7 @@ export namespace AutoMovieArchetypeSpan {
     spans: readonly ISpan[],
     rest: readonly IAutoMovieModelPart[],
   ): (parts: IAutoMovieModelPart[], affordances: IAutoMovieAffordance[]) => IPose {
-    if (spans.length === 0) return (parts, affordances) => ({ parts, affordances });
-    try {
-      const resolve = prepareResolveArchetypeSpanParts(archetype, spans, rest);
-      return (parts, affordances) => {
-        const resolved = resolve(parts, (span, current) =>
-          state(archetype, span, current, affordances),
-        );
-        return {
-          parts: resolved.parts,
-          affordances: poseArchetypeSpanGrips(
-            archetype,
-            spans,
-            resolved.states,
-            affordances,
-          ),
-        };
-      };
-    } catch (error) {
-      // An invalid declaration still refuses after the articulation was read.
-      return () => {
-        throw error;
-      };
-    }
+    return preparePoseSpanArchetype(archetype, spans, rest);
   }
 
   /*

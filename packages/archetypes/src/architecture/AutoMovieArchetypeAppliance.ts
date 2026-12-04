@@ -7,6 +7,8 @@ import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMac
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
 import { appliance } from "../internal/mounted-fixtures/FixtureDraw";
 
+import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
+
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {
   /**
@@ -26,8 +28,7 @@ export namespace AutoMovieArchetypeAppliance {
     AutoMovieArchetypeAppliance.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   > {
-    const kind: AutoMovieArchetypeAppliance.Kind = params.kind;
-    return AutoMovieArchetypeAppliance.PRODUCERS[kind](params, seed);
+    return createApplianceArchetype(params, seed);
   }
 
   /**

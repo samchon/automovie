@@ -11,7 +11,6 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
@@ -21,6 +20,8 @@ import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import * as EquineHarness from "../internal/equine-equipment/EquineHarness";
+
+import { leanEquineDraggedLoadArchetype } from "../internal/equine-body-placement/leanEquineDraggedLoadArchetype";
 
 /** Operations and parameter types for a load dragged by a harnessed equine. */
 export namespace AutoMovieArchetypeEquineDraggedLoad {
@@ -348,8 +349,7 @@ export namespace AutoMovieArchetypeEquineDraggedLoad {
     draught: number,
     capacity: number,
   ): AutoMovieArchetypeQuadruped.RideLean {
-    const share: number = Math.min(1, Math.max(0, draught / capacity));
-    return (): number => LEAN * share;
+    return leanEquineDraggedLoadArchetype(draught, capacity);
   }
 
   /** A headland interval the plough is lifted over, film seconds. */

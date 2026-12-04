@@ -1,10 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
 import * as GoalBuild from "../internal/field-and-court/GoalBuild";
+
+import { createGoalArchetype } from "../internal/seeded-parameters/createGoalArchetype";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {
@@ -25,33 +26,7 @@ export namespace AutoMovieArchetypeGoal {
     AutoMovieArchetypeGoal.Affordance,
     AutoMovieArchetypeGoal.Dimension
   > {
-    const kind: AutoMovieArchetypeGoal.Kind = params.kind;
-
-    // The stored input can carry any former choice. The selected draw admits only its own profile.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeGoal.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeGoal.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeGoal.Affordance,
-            AutoMovieArchetypeGoal.Dimension
-          >
-        >
-      >
-    > = {
-      footballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      fieldHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      iceHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      lacrosseGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      handballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      basketballHoop: { build: AutoMovieArchetypeBasketballHoop.create },
-      volleyballNet: { build: AutoMovieArchetypeVolleyballNet.create },
-      tennisNet: { build: AutoMovieArchetypeTennisNet.create },
-    };
-    return variants[kind].build(params, seed);
+    return createGoalArchetype(params, seed);
   }
 
   /* The goal's companion types, names and bands. */

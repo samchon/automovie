@@ -1,0 +1,87 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+
+export function createParallelBarsArchetype(
+  params: AutoMovieArchetypeParallelBars.IParams,
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeParallelBars.Affordance,
+  AutoMovieArchetypeParallelBars.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension> =
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension>(
+      "parallelBars",
+      AutoMovieArchetypeParallelBars.UNITS,
+      seed,
+      params,
+    );
+  const kind: AutoMovieArchetypeParallelBars.Kind = params.kind;
+  const d: Partial<Record<AutoMovieArchetypeParallelBars.Dimension, number>> =
+    draw.dimensions(
+      AutoMovieArchetypeParallelBars.BANDS[kind],
+      AutoMovieArchetypeParallelBars.BANDS,
+    );
+  const half: number = d.length! / 2;
+  const height: number = d.height!;
+  const slim: number = d.diameter! / 2;
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeParallelBars.Affordance,
+    AutoMovieArchetypeParallelBars.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    material: "composite",
+    acoustic: kind === "dipStation" ? "metal" : "wood",
+    id: params.id,
+    name: kind === "dipStation" ? "dip station" : "parallel bars",
+    draw,
+  });
+  for (const side of [1, -1] as const) {
+    const name: string = side === 1 ? "left" : "right";
+    const x: number = (side * d.spacing!) / 2;
+    builder.rod(
+      `bar-${name}`,
+      slim,
+      AutoMovieEngineVector3.create(x, height, -half),
+      AutoMovieEngineVector3.create(x, height, half),
+      { color: "#c9a36b" },
+    );
+    for (const end of [1, -1] as const)
+      builder.rod(
+        `upright-${name}-${end === 1 ? "front" : "back"}`,
+        AutoMovieArchetypeParallelBars.UPRIGHT,
+        AutoMovieEngineVector3.create(
+          x,
+          0,
+          end * half * AutoMovieArchetypeParallelBars.SET,
+        ),
+        AutoMovieEngineVector3.create(
+          x,
+          height - slim,
+          end * half * AutoMovieArchetypeParallelBars.SET,
+        ),
+        { color: "#5a5f66" },
+      );
+    builder.affordance({
+      id: side === 1 ? "barLeft" : "barRight",
+      kind: "bar",
+      symmetry: "round",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(x, height, 0),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
+      extent: null,
+      length: d.length!,
+      aperture: d.diameter!,
+    });
+  }
+  return builder.build(d.mass!);
+}

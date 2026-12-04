@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstruction } from "../internal/stage-prop-geometry/StageBladeConstruction";
+
+import { createStageTwoHandedSwordPropArchetype } from "../internal/stage-prop-geometry/createStageTwoHandedSwordPropArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Two Handed Sword Prop. */
 export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
@@ -20,27 +19,13 @@ export namespace AutoMovieArchetypeStageTwoHandedSwordProp {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams = {},
+    params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageTwoHandedSwordProp.Affordance,
     AutoMovieArchetypeStageTwoHandedSwordProp.Dimension
   > {
-    return StageBladeConstruction(
-      "longsword",
-      params,
-      seed,
-      true,
-      (builder, { gripLength, guardRadius, guardDepth }) => {
-        builder.rod(
-          "guard",
-          guardDepth,
-          AutoMovieEngineVector3.create(-guardRadius, gripLength, 0),
-          AutoMovieEngineVector3.create(guardRadius, gripLength, 0),
-          { color: "#6f6687", round: true },
-        );
-      },
-    );
+    return createStageTwoHandedSwordPropArchetype(params, seed);
   }
 
   /**

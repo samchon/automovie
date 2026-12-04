@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
-import { buildCartLimber } from "../internal/wheeled-carriages/buildCartLimber";
+
+import { createLimberArchetype } from "../internal/wheeled-carriages/createLimberArchetype";
 
 /** Canonical producer and authoring contract for Limber. */
 export namespace AutoMovieArchetypeLimber {
@@ -20,13 +20,13 @@ export namespace AutoMovieArchetypeLimber {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeLimber.IParams = {},
+    params: AutoMovieArchetypeLimber.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeLimber.Affordance,
     AutoMovieArchetypeLimber.Dimension
   > {
-    return buildCartConstruction("limber", params, seed, buildCartLimber);
+    return createLimberArchetype(params, seed);
   }
 
   /**

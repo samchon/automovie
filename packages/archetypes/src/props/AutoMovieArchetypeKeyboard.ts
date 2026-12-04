@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
 import * as KeyboardHardware from "../internal/handheld-electronics/KeyboardHardware";
 import { KeyboardRecipe } from "../internal/handheld-electronics/KeyboardRecipe";
-import { createLaptop } from "../internal/handheld-electronics/createLaptop";
+
+import { createKeyboardArchetype } from "../internal/seeded-parameters/createKeyboardArchetype";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -24,47 +24,7 @@ export namespace AutoMovieArchetypeKeyboard {
     AutoMovieArchetypeKeyboard.Affordance,
     AutoMovieArchetypeKeyboard.Dimension
   > {
-    const kind: AutoMovieArchetypeKeyboard.Kind = params.kind;
-
-    // The saved model union is wider than each producer's model table.
-    // The saved input spans every variant, so each variant narrows its own kind
-    // and model against the lists it makes before it draws.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeKeyboard.Kind,
-        (
-          params: AutoMovieArchetypeKeyboard.IParams,
-          seed?: number,
-        ) => AutoMovieArchetype<
-          AutoMovieArchetypeKeyboard.Affordance,
-          AutoMovieArchetypeKeyboard.Dimension
-        >
-      >
-    > = {
-      keyboard: (p, s) =>
-        AutoMovieArchetypeDesktopKeyboard.create(
-          {
-            ...p,
-            model: admitVariantOption("keyboard", "model", p.model, [
-              "numericKeypad",
-              "touchId",
-            ] as const),
-          },
-          s,
-        ),
-      laptop: (p, s) =>
-        createLaptop(
-          {
-            ...p,
-            model: admitVariantOption("keyboard", "model", p.model, [
-              "air13",
-              "air15",
-            ] as const),
-          },
-          s,
-        ),
-    };
-    return variants[kind](params, seed);
+    return createKeyboardArchetype(params, seed);
   }
 
   /**

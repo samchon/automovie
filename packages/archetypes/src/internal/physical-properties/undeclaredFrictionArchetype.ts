@@ -1,0 +1,18 @@
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+
+export function undeclaredFrictionArchetype(
+  archetype: string,
+  owner: string,
+  part: string,
+  surfaces: Readonly<Record<string, unknown>>,
+): AutoMovieArchetypeRefusal {
+  return new AutoMovieArchetypeRefusal({
+    kind: "parameter",
+    archetype,
+    axis: "surface",
+    value: part,
+    feasible: { kind: "alternatives", values: Object.keys(surfaces) },
+    reason: `${owner} declares no surface for its part "${part}"`,
+    fix: "name a part whose surface the producer declares",
+  });
+}

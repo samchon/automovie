@@ -6,6 +6,8 @@ import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionSta
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
 import { MobilityAidRecipe } from "../internal/mobility-aid-geometry/MobilityAidRecipe";
 
+import { createMobilityAidArchetype } from "../internal/mobility-aid-geometry/createMobilityAidArchetype";
+
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {
   /**
@@ -27,10 +29,7 @@ export namespace AutoMovieArchetypeMobilityAid {
     AutoMovieArchetypeMobilityAid.Affordance,
     AutoMovieArchetypeMobilityAid.Dimension
   > {
-    const kind: AutoMovieArchetypeMobilityAid.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    return AutoMovieArchetypeMobilityAid.PRODUCERS[kind](params, seed);
+    return createMobilityAidArchetype(params, seed);
   }
 
   /** Each saved selector's named producer. */

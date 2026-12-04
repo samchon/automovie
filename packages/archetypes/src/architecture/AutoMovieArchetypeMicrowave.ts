@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { microwave } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
+
+import { createMicrowaveArchetype } from "../internal/cabinet-and-appliance/createMicrowaveArchetype";
 
 /** Public operations for Auto Movie Archetype Microwave. */
 export namespace AutoMovieArchetypeMicrowave {
@@ -22,25 +20,13 @@ export namespace AutoMovieArchetypeMicrowave {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeMicrowave.IParams = {},
+    params: AutoMovieArchetypeMicrowave.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMicrowave.Affordance,
     AutoMovieArchetypeMicrowave.Dimension
   > {
-    return installed<
-      AutoMovieArchetypeMicrowave.Affordance,
-      AutoMovieArchetypeAppliance.Dimension
-    >(
-      "appliance",
-      "microwave",
-      appliance,
-      APPLIANCE_BANDS.microwave,
-      APPLIANCE_BANDS,
-      params,
-      seed,
-      microwave,
-    );
+    return createMicrowaveArchetype(params, seed);
   }
 
   /**

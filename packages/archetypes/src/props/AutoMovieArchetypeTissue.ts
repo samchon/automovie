@@ -1,8 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { type IParams, prepare } from "../internal/handheld-accessories/GroomingPropDraw";
+import { type IParams } from "../internal/handheld-accessories/GroomingPropDraw";
+
+import { createTissueArchetype } from "../internal/handheld-accessories/createTissueArchetype";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {
@@ -23,55 +22,13 @@ export namespace AutoMovieArchetypeTissue {
     params: Pick<
       IParams,
       "id" | "length" | "width" | "mass" | "thickness"
-    > = {},
+    > | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTissue.Affordance,
     AutoMovieArchetypeTissue.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof prepare<AutoMovieArchetypeTissue.Affordance>
-    > = prepare<AutoMovieArchetypeTissue.Affordance>(
-      "tissue",
-      params,
-      seed,
-    );
-    const length: number = d.length!;
-    const width: number = d.width!;
-    const thick: number = d.thickness ?? width;
-
-    builder.box(
-      "sheet",
-      AutoMovieEngineVector3.create(width, thick, length),
-      AutoMovieEngineVector3.create(0, thick / 2, 0),
-      { color: "#f6f4f0" },
-    );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, thick / 2, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: thick,
-    });
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, thick, 0),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    return builder.build(d.mass!);
+    return createTissueArchetype(params, seed);
   }
 
   /** Centred precision `grip` through the thickness and upward wiping `face`. */

@@ -1,12 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import {
-  StageCarrierConstruction,
-  facingWearer,
-} from "../internal/stage-prop-geometry/StageCarrierConstruction";
+
+import { createStageHolsterArchetype } from "../internal/stage-prop-geometry/createStageHolsterArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Holster. */
 export namespace AutoMovieArchetypeStageHolster {
@@ -25,44 +20,13 @@ export namespace AutoMovieArchetypeStageHolster {
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStageHolster.IParams = {},
+    params: AutoMovieArchetypeStageHolster.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageHolster.Affordance,
     AutoMovieArchetypeStageHolster.Dimension
   > {
-    return StageCarrierConstruction("holster", params, seed, (builder, d) => {
-      builder.box(
-        "loop",
-        AutoMovieEngineVector3.create(0.01, 0.06, 0.06),
-        AutoMovieEngineVector3.create(0, 0, 0),
-        {
-          color: "#2c2f33",
-        },
-      );
-      builder.box(
-        "pouch",
-        AutoMovieEngineVector3.create(0.04, d.depth!, 0.07),
-        AutoMovieEngineVector3.create(0.025, d.ride! - d.depth! / 2, 0),
-        { color: "#2c2f33" },
-      );
-      builder.affordance({
-        id: "socket",
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0.025, d.ride!, 0),
-        ),
-        extent: null,
-      });
-      builder.affordance({
-        id: "belt",
-        kind: "hook",
-        frame: facingWearer(
-          AutoMovieEngineVector3.create(0, 0, 0),
-        ),
-        extent: null,
-      });
-    });
+    return createStageHolsterArchetype(params, seed);
   }
 
   /**

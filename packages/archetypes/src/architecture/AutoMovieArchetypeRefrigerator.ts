@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { refrigerator } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
+
+import { createRefrigeratorArchetype } from "../internal/cabinet-and-appliance/createRefrigeratorArchetype";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
 export namespace AutoMovieArchetypeRefrigerator {
@@ -21,25 +19,13 @@ export namespace AutoMovieArchetypeRefrigerator {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeRefrigerator.IParams = {},
+    params: AutoMovieArchetypeRefrigerator.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeRefrigerator.Affordance,
     AutoMovieArchetypeRefrigerator.Dimension
   > {
-    return installed<
-      AutoMovieArchetypeRefrigerator.Affordance,
-      AutoMovieArchetypeAppliance.Dimension
-    >(
-      "appliance",
-      "fridge-freezer",
-      appliance,
-      APPLIANCE_BANDS.refrigerator,
-      APPLIANCE_BANDS,
-      params,
-      seed,
-      refrigerator,
-    );
+    return createRefrigeratorArchetype(params, seed);
   }
 
   /**

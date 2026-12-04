@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { cane } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
+
+import { createCaneArchetype } from "../internal/mobility-aid-geometry/createCaneArchetype";
 
 /** Public operations for Auto Movie Archetype Cane. */
 export namespace AutoMovieArchetypeCane {
@@ -17,13 +18,13 @@ export namespace AutoMovieArchetypeCane {
    *   admit.
    */
   export function create(
-    params: AutoMovieArchetypeCane.IParams = {},
+    params: AutoMovieArchetypeCane.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCane.Affordance,
     AutoMovieArchetypeCane.Dimension
   > {
-    return cane(params, seed);
+    return createCaneArchetype(params, seed);
   }
 
   /**

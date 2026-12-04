@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { installed, sanitary } from "../internal/mounted-fixtures/FixtureDraw";
-import { shower } from "../internal/plumbing-fixtures/SanitaryConstruction";
+
+import { createShowerArchetype } from "../internal/mounted-fixtures/createShowerArchetype";
 
 /** Public operations for Auto Movie Archetype Shower. */
 export namespace AutoMovieArchetypeShower {
@@ -22,25 +20,13 @@ export namespace AutoMovieArchetypeShower {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeShower.IParams = {},
+    params: AutoMovieArchetypeShower.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShower.Affordance,
     AutoMovieArchetypeShower.Dimension
   > {
-    return installed<
-      AutoMovieArchetypeShower.Affordance,
-      AutoMovieArchetypeSanitary.Dimension
-    >(
-      "sanitary",
-      "transfer shower",
-      sanitary,
-      SANITARY_BANDS.shower,
-      SANITARY_BANDS,
-      params,
-      seed,
-      shower,
-    );
+    return createShowerArchetype(params, seed);
   }
 
   /**

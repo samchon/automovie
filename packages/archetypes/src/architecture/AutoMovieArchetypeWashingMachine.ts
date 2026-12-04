@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { washingMachine } from "../internal/cabinet-and-appliance/ApplianceConstruction";
-import { installed, appliance } from "../internal/mounted-fixtures/FixtureDraw";
+
+import { createWashingMachineArchetype } from "../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -24,25 +22,13 @@ export namespace AutoMovieArchetypeWashingMachine {
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeWashingMachine.IParams = {},
+    params: AutoMovieArchetypeWashingMachine.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWashingMachine.Affordance,
     AutoMovieArchetypeWashingMachine.Dimension
   > {
-    return installed<
-      AutoMovieArchetypeWashingMachine.Affordance,
-      AutoMovieArchetypeAppliance.Dimension
-    >(
-      "appliance",
-      "washing machine",
-      appliance,
-      APPLIANCE_BANDS.washingMachine,
-      APPLIANCE_BANDS,
-      params,
-      seed,
-      washingMachine,
-    );
+    return createWashingMachineArchetype(params, seed);
   }
 
   /**

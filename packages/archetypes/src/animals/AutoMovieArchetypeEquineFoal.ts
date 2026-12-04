@@ -1,13 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
@@ -22,6 +18,8 @@ import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRe
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { after, type ICue } from "../internal/equine-body-placement/EquineRecumbency";
 import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
+
+import { sucklingEquineFoalArchetype } from "../internal/equine-body-placement/sucklingEquineFoalArchetype";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
@@ -170,19 +168,7 @@ export namespace AutoMovieArchetypeEquineFoal {
     mare: AutoMovieArchetypeRide.IRide<Id, D>,
     window: AutoMovieArchetypeEquineExpressionCue.IWindow,
   ): AutoMovieArchetypeEquineExpressionCue.IReach {
-    return {
-      kind: "reach",
-      act: "suckle",
-      gap: 0,
-      ...window,
-      target: {
-        kind: "track",
-        at: (t: number): IAutoMovieVector3 => udder(mare.at(t)),
-      },
-      around: {
-        at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> => mare.at(t),
-      },
-    };
+    return sucklingEquineFoalArchetype<Id, D>(mare, window);
   }
 
   /**
