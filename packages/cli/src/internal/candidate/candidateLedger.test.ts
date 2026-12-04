@@ -4,11 +4,9 @@ import { describe, test } from "node:test";
 import type { IAutoMovieCliCandidateChange } from "../../candidate/IAutoMovieCliCandidateChange";
 import type { IAutoMovieCliCandidateRate } from "../../candidate/IAutoMovieCliCandidateRate";
 import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
-import {
-  rateCandidates,
-  readCandidateOutcome,
-  updateCandidateRecord,
-} from "./candidateLedger";
+import { rateCandidates } from "./rateCandidates";
+import { readCandidateOutcome } from "./readCandidateOutcome";
+import { updateCandidateRecord } from "./updateCandidateRecord";
 
 const OUTPUT: string = "harbor--s01";
 const OPENED: string = "2026-04-01T00:00:00.000Z";

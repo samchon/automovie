@@ -6,7 +6,9 @@ import type { IAutoMovieCliCandidateChange } from "../../candidate/IAutoMovieCli
 import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCliCandidateRecord";
 import { readErrorCode } from "../file/readErrorCode";
 import type { ICandidateCommand } from "./ICandidateCommand";
-import { readCandidateOutcome, rateCandidates, updateCandidateRecord } from "./candidateLedger";
+import { rateCandidates } from "./rateCandidates";
+import { readCandidateOutcome } from "./readCandidateOutcome";
+import { updateCandidateRecord } from "./updateCandidateRecord";
 import { readCandidateCommand } from "./readCandidateCommand";
 import { readCandidateFile } from "./readCandidateFile";
 

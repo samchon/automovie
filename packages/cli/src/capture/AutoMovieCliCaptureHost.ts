@@ -1,7 +1,5 @@
 import type {
-  IAutoMovieCaptureCell,
   IAutoMovieCaptureCompleteRecord,
-  IAutoMovieCaptureDrawing,
   IAutoMovieCaptureFolderOpenProps,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
@@ -16,19 +14,14 @@ import type {
   AutoMovieRenderDrawSession,
   IAutoMovieRenderDrawActivity,
 } from "@automovie/render";
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import type * as Playwright from "playwright-core";
-
-import { AutoMovieCliPage } from "../page/AutoMovieCliPage";
-import { readPageTimeout } from "../internal/page/readPageTimeout";
-import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
-import { AutoMovieCliCapture } from "./AutoMovieCliCapture";
 import type { AutoMovieCliCaptureBackend } from "./AutoMovieCliCaptureBackend";
 import type { IAutoMovieCliCaptureHostInput } from "./IAutoMovieCliCaptureHostInput";
 import type { IAutoMovieCliCaptureSessionInput } from "./IAutoMovieCliCaptureSessionInput";
-import type { IAutoMovieCliChromium } from "./IAutoMovieCliChromium";
-import { beginCaptureStage } from "../internal/capture/beginCaptureStage";
+import type { IOpenedCaptureHost } from "../internal/capture/IOpenedCaptureHost";
+import { capturePreparedSession } from "../internal/capture/capturePreparedSession";
+import { closeCaptureHost } from "../internal/capture/closeCaptureHost";
+import { openCaptureHost } from "../internal/capture/openCaptureHost";
+import { openCaptureSession } from "../internal/capture/openCaptureSession";
 
 /**
  * The Node host that draws a production's subjects in headless Chromium: one
@@ -75,41 +68,9 @@ export class AutoMovieCliCaptureHost {
    */
   public readonly backend: string;
 
-  /*
-   * The production's root folder.
-   */
-  private readonly root: string;
-
-  /*
-   * Per-call milliseconds for page navigation, draw-function readiness, subject
-   * creation and drawing.
-   */
-  private readonly timeout: number;
-
-  /*
-   * The launched browser.
-   */
-  private readonly browser: IAutoMovieCliChromium.IBrowser;
-
-  /*
-   * The served draw page.
-   */
-  private readonly page: IServedDrawPage;
-
-  /* The optional capture activity sink. */
-  private readonly observe: AutoMovieCliCaptureHost.Observer | undefined;
-
-  /*
-   * Hold opened resources; `open` acquires them.
-   */
-  private constructor(props: IOpenedCaptureHost) {
-    this.render = props.render;
-    this.backend = props.backend;
-    this.root = props.root;
-    this.timeout = props.timeout;
-    this.browser = props.browser;
-    this.page = props.page;
-    this.observe = props.observe;
+  private constructor(private readonly state: IOpenedCaptureHost) {
+    this.render = state.render;
+    this.backend = state.backend;
   }
 
   /**
@@ -124,53 +85,7 @@ export class AutoMovieCliCaptureHost {
   public static async open(
     props: AutoMovieCliCaptureHost.OpenProps,
   ): Promise<AutoMovieCliCaptureHost> {
-    const { observe } = props;
-    const timeout: number = readPageTimeout(props.timeout);
-
-    const render: AutoMovieCliCaptureHost.IRender =
-      AutoMovieCliProduction.loadModule<AutoMovieCliCaptureHost.IRender>(
-        props.root,
-        "@automovie/render",
-      );
-    const chromium: IAutoMovieCliChromium = AutoMovieCliProduction.loadModule<
-      typeof Playwright
-    >(props.root, "playwright-core").chromium;
-
-    // Vite's CommonJS entry warns once per load; the command loads it on purpose.
-    process.env.VITE_CJS_IGNORE_WARNING = "true";
-    const page: IServedDrawPage = await AutoMovieCliPage.serveDrawPage({
-      root: props.root,
-      module: props.module,
-      vite: AutoMovieCliProduction.loadModule(props.root, "vite"),
-      ...(observe === undefined
-        ? {}
-        : { begin: beginCaptureStage.bind(undefined, observe) }),
-    });
-    try {
-      const launchedChromium: (() => void) | undefined = beginCaptureStage(
-        observe,
-        "chromium-launch",
-      );
-      const launched: Awaited<ReturnType<typeof AutoMovieCliCapture.launchChromium>> =
-        await AutoMovieCliCapture.launchChromium({
-          chromium,
-          backend: props.backend,
-          env: props.env,
-        });
-      launchedChromium?.();
-      return new AutoMovieCliCaptureHost({
-        render,
-        backend: launched.backend,
-        root: props.root,
-        timeout,
-        browser: launched.browser,
-        page,
-        observe,
-      });
-    } catch (error) {
-      await page.close();
-      throw error;
-    }
+    return new AutoMovieCliCaptureHost(await openCaptureHost(props));
   }
 
   /**
@@ -186,52 +101,7 @@ export class AutoMovieCliCaptureHost {
   public async session(
     props: IAutoMovieCliCaptureSessionInput,
   ): Promise<AutoMovieRenderDrawSession> {
-    const openedPage: (() => void) | undefined = beginCaptureStage(
-      this.observe,
-      "browser-new-page",
-    );
-    const page: Awaited<ReturnType<IAutoMovieCliChromium.IBrowser["newPage"]>> =
-      await this.browser.newPage();
-    const observe: IAutoMovieCliCaptureSessionInput["observe"] =
-      props.observe ?? this.observe;
-
-    // A module can fail before installing the draw port, leaving only a timeout.
-    // Forward its original browser error while the failed page is still alive.
-    const failed: Promise<never> = new Promise((_resolve, reject): void => {
-      page.on?.("pageerror", (error: Error): void => {
-        console.error("Draw page error:", error.stack ?? error.message);
-        reject(
-          new Error(
-            `The draw page at ${this.page.url} failed during initialization`,
-            { cause: error },
-          ),
-        );
-      });
-    });
-    page.on?.(
-      "console",
-      (message: { type(): string; text(): string }): void => {
-        if (message.type() === "error")
-          console.error("Draw page console:", message.text());
-      },
-    );
-    try {
-      openedPage?.();
-      return await Promise.race([
-        this.render.AutoMovieRenderDrawSession.open({
-          page,
-          url: this.page.url,
-          props: { subject: props.subject, props: props.props },
-          backend: this.backend,
-          timeout: this.timeout,
-          ...(observe === undefined ? {} : { observe }),
-        }),
-        failed,
-      ]);
-    } catch (error) {
-      await page.close();
-      throw error;
-    }
+    return openCaptureSession(this.state, props);
   }
 
   /**
@@ -255,85 +125,16 @@ export class AutoMovieCliCaptureHost {
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
   ): Promise<IAutoMovieCaptureCompleteRecord> {
-    const { render } = this;
     const session: AutoMovieRenderDrawSession = await this.session({
       subject: props.request.subject,
       props: props.props,
     });
-    try {
-      const root: string = path.resolve(
-        this.root,
-        props.out ?? path.join("media", "capture", session.subject.name),
-      );
-      props.admitFolder?.(root);
-
-      // A film with a sound list speaks in its stills as in its delivered
-      // frames: the same lines on the same clock give the same mouths.
-      const { sound, fps, durationSeconds } = session.subject;
-      if (sound !== undefined) {
-        const [numerator, denominator]: readonly [number, number] =
-          render.AutoMovieRenderVideo.frameRate(fps);
-        const frameRate: IAutoMovieProductionFrameRate = {
-          numerator,
-          denominator,
-        };
-        await session.speak(
-          render.AutoMovieRenderAudio.planDialogueMouths({
-            lines: await render.AutoMovieRenderAudio.admitDialogue({
-              sound,
-              frameRate,
-              totalFrames: Math.round(durationSeconds * fps),
-              read: (file: string): Promise<Uint8Array> =>
-                fs.readFile(path.resolve(this.root, file)),
-            }),
-            speakers: sound.speakers,
-            frameRate,
-          }),
-        );
-      }
-      const plan: IAutoMovieCapturePlan = render.AutoMovieRenderCapture.plan({
-        request: props.request,
-        subject: session.subject,
-        cuts: [],
-      });
-      const folder: AutoMovieRenderCaptureFolder =
-        await render.AutoMovieRenderCaptureFolder.open({
-          storage: props.storage ?? fs,
-          root,
-          round: props.request.round,
-          compare: props.request.compare,
-          ...(props.resume?.reuse === true ? { resume: true } : {}),
-        });
-      const completed: (() => void) | undefined = beginCaptureStage(
-        this.observe,
-        "capture-run",
-      );
-      const record: IAutoMovieCaptureCompleteRecord =
-        await render.AutoMovieRenderCapture.run({
-          plan,
-          draw: (
-            cell: IAutoMovieCaptureCell,
-          ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
-          folder,
-          revision: AutoMovieCliProduction.readRevision(this.root),
-          match: "cell",
-          ...(props.section === undefined ? {} : { section: props.section }),
-          ...(props.resume === undefined ? {} : { resume: props.resume }),
-        });
-      completed?.();
-      return record;
-    } finally {
-      await session.close();
-    }
+    return capturePreparedSession(this.state, session, props);
   }
 
   /** End the browser, stop the server and delete the built page. */
   public async close(): Promise<void> {
-    try {
-      await this.browser.close();
-    } finally {
-      await this.page.close();
-    }
+    return closeCaptureHost(this.state);
   }
 }
 
@@ -515,19 +316,4 @@ export namespace AutoMovieCliCaptureHost {
      */
     frameRate(fps: number): readonly [number, number];
   }
-}
-
-interface IOpenedCaptureHost {
-  render: AutoMovieCliCaptureHost.IRender;
-  backend: string;
-  root: string;
-  timeout: number;
-  browser: IAutoMovieCliChromium.IBrowser;
-  page: IServedDrawPage;
-  observe: AutoMovieCliCaptureHost.Observer | undefined;
-}
-
-interface IServedDrawPage {
-  url: string;
-  close: () => Promise<void>;
 }

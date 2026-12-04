@@ -1,17 +1,13 @@
-import type {
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieLoudnessMeter,
-  IAutoMovieProductionVideoProfile,
-} from "@automovie/interface";
-
-import { readMp4DeliveryProbe, type IReadDeliveryProbeResult } from "../internal/delivery/mp4/readMp4DeliveryProbe";
+import type { IAutoMovieProductionVideoProfile, IAutoMovieLoudnessMeter, IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import type { IReadDeliveryProbeResult } from "../internal/delivery/mp4/IReadDeliveryProbeResult";
+import { readMp4DeliveryProbe } from "../internal/delivery/mp4/readMp4DeliveryProbe";
 import { readMp4File } from "../internal/delivery/mp4/readMp4File";
-import { planDeliveryDecode } from "../internal/delivery/planDeliveryDecode";
-import { readDeliveryDecode } from "../internal/delivery/readDeliveryDecode";
-import { runDeliveryAudioDecode } from "../internal/delivery/runDeliveryAudioDecode";
 import { runDeliveryReferenceDecode } from "../internal/delivery/runDeliveryReferenceDecode";
-import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
+import type { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 import type { IAutoMovieCliDeliveryReferenceDecode } from "./IAutoMovieCliDeliveryReferenceDecode";
+import type { Expected } from "../internal/delivery/Expected";
+import type { Thresholds } from "../internal/delivery/Thresholds";
+import { decodeDelivery } from "../internal/delivery/decodeDelivery";
 
 /** Node CLI delivery file probes and FFmpeg decode evidence. */
 export namespace AutoMovieCliDelivery {
@@ -34,38 +30,10 @@ export namespace AutoMovieCliDelivery {
     artifact: string,
     expected: Expected,
     thresholds: Thresholds,
-    run: typeof runFfmpeg = runFfmpeg,
+    run: typeof runFfmpeg | undefined = undefined,
     meter?: (channels: 1 | 2) => IAutoMovieLoudnessMeter,
   ): Promise<IAutoMovieDeliveryContentAudit.IProps["streams"]> {
-    try {
-      const log = await run(
-        binary,
-        planDeliveryDecode(artifact, expected.frameRate, thresholds),
-      );
-      const decoded = await readDeliveryDecode(log, expected);
-      const audio =
-        decoded.audioIndex === undefined
-          ? decoded.audio
-          : await runDeliveryAudioDecode(
-              binary,
-              artifact,
-              decoded.audioIndex,
-              thresholds.silence,
-              run,
-              meter,
-            );
-      return { video: decoded.video, audio };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      return {
-        video: { success: false, type: "uncovered", reason },
-        audio: {
-          success: false,
-          type: "uncovered",
-          reason: "The delivery input stream listing was incomplete",
-        },
-      };
-    }
+    return decodeDelivery(binary, artifact, expected, thresholds, run, meter);
   }
 
   /** Decodes the picture and soundtrack inputs used to encode a delivery. */
@@ -74,7 +42,7 @@ export namespace AutoMovieCliDelivery {
     encoder: readonly string[],
     expected: Expected,
     thresholds: Thresholds,
-    run: typeof runFfmpeg = runFfmpeg,
+    run: typeof runFfmpeg | undefined = undefined,
   ): Promise<IAutoMovieCliDeliveryReferenceDecode> {
     return runDeliveryReferenceDecode(
       binary,
@@ -85,8 +53,3 @@ export namespace AutoMovieCliDelivery {
     );
   }
 }
-type Expected = Pick<
-  IAutoMovieDeliveryContentAudit.IProps["expected"],
-  "frameCount" | "frameRate"
->;
-type Thresholds = IAutoMovieDeliveryContentAudit.IProps["thresholds"];

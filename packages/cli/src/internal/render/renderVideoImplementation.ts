@@ -22,7 +22,8 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readErrorCode } from "../file/readErrorCode";
 import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
-import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
+import { releaseRenderOutput } from "./releaseRenderOutput";
+import { reserveRenderOutput } from "./reserveRenderOutput";
 import { auditAlphaSamples } from "./auditAlphaSamples";
 import { listReleaseFindings } from "./listReleaseFindings";
 import { openRenderCheckpoint } from "./openRenderCheckpoint";
@@ -183,7 +184,7 @@ export async function renderVideoImplementation(
   try {
     await fs.mkdir(out, { recursive: true });
     staging = await fs.mkdtemp(path.join(out, ".render-"));
-    reservationTicket = await AutoMovieRenderOutputReservation.reserve(
+    reservationTicket = await reserveRenderOutput(
       staging,
       reservation,
       out,
@@ -479,7 +480,7 @@ export async function renderVideoImplementation(
       ...(reservationTicket === undefined
         ? []
         : [
-            AutoMovieRenderOutputReservation.release(
+            releaseRenderOutput(
               reservation,
               reservationTicket,
             ),

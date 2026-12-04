@@ -1,9 +1,5 @@
-import * as net from "node:net";
-import * as path from "node:path";
-import { promisify } from "node:util";
-
-import { AutoMovieCliProductionPage } from "../production/AutoMovieCliProductionPage";
-import { planPageBuildOptions } from "../internal/page/planPageBuildOptions";
+import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
+import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieCliPage {
@@ -12,16 +8,7 @@ export namespace AutoMovieCliPage {
    * of asking. The server listens with strictPort, so a race fails at startup.
    */
   export function findFreePort(): Promise<number> {
-    return new Promise<number>(
-      (resolve: (port: number) => void, reject: (error: Error) => void): void => {
-        const server: net.Server = net.createServer();
-        server.once("error", reject);
-        server.listen(0, "127.0.0.1", (): void => {
-          const address: net.AddressInfo = server.address() as net.AddressInfo;
-          server.close((): void => resolve(address.port));
-        });
-      },
-    );
+    return findAvailableLoopbackPort();
   }
 
   /** Input for serving a subject draw page. */
@@ -77,89 +64,6 @@ export namespace AutoMovieCliPage {
   export async function serveDrawPage(
     props: AutoMovieCliPage.IServeDrawPageInput,
   ): Promise<AutoMovieCliPage.IServeDrawPageHandle> {
-    const vite: IVite = props.vite as IVite;
-
-    // The generated page, in a scratch folder of this process.
-    const page: ReturnType<typeof AutoMovieCliProductionPage.writeModulePage> =
-      AutoMovieCliProductionPage.writeModulePage({
-        root: props.root,
-        module: props.module,
-        kind: "draw",
-        title: "draw",
-        body: "",
-        script: (specifier: string): string =>
-          `import { AutoMovieRenderDraw } from "@automovie/render";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieRenderDraw.installAutoMovieDraw(subjects);\n`,
-      });
-    const scratch: string = page.folder;
-    const remove: () => void = page.remove;
-
-    try {
-      // The production's configuration, with the generated page as the only input.
-      const outDir: string = path.join(scratch, "dist");
-      const built: (() => void) | undefined = props.begin?.("vite-build");
-      await vite.build({
-        ...AutoMovieCliProductionPage.planViteConfig(page),
-        base: "./",
-        build: {
-          outDir,
-          emptyOutDir: true,
-          ...planPageBuildOptions(),
-          reportCompressedSize: false,
-          chunkSizeWarningLimit: Number.MAX_SAFE_INTEGER,
-          rollupOptions: { input: path.join(scratch, "index.html") },
-        },
-      });
-      built?.();
-
-      const served: (() => void) | undefined = props.begin?.("vite-preview");
-      const port: number = await AutoMovieCliPage.findFreePort();
-      const server: Awaited<ReturnType<IVite["preview"]>> = await vite.preview({
-        root: scratch,
-        configFile: false,
-        base: "./",
-        logLevel: "warn",
-        clearScreen: false,
-        build: { outDir },
-        preview: { host: "127.0.0.1", port, strictPort: true, open: false },
-      });
-      served?.();
-      return {
-        url: `http://127.0.0.1:${port}/index.html`,
-        close: async (): Promise<void> => {
-          await promisify((done: (error?: Error) => void): void =>
-            server.httpServer.close(done),
-          )();
-          remove();
-        },
-      };
-    } catch (error) {
-      remove();
-      throw error;
-    }
-  }
-}
-
-/*
- * The part of the production's `vite` the capture host calls, declared
- * structurally so the command loads the production's own Vite at run time.
- */
-interface IVite {
-  build(config: object): Promise<unknown>;
-  preview(config: object): Promise<IVite.IPreviewResult>;
-}
-
-/** Named shapes of `IVite`. */
-namespace IVite {
-  export interface IPreviewResult {
-    resolvedUrls: IVite.IPreviewResultResolvedUrls | null;
-    httpServer: IVite.IPreviewResultHttpServer;
-  }
-
-  export interface IPreviewResultResolvedUrls {
-    local: string[];
-  }
-
-  export interface IPreviewResultHttpServer {
-    close(callback: (error?: Error) => void): void;
+    return serveProductionDrawPage(props);
   }
 }

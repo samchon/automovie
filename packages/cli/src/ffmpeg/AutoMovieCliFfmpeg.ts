@@ -13,8 +13,7 @@ export class AutoMovieCliFfmpeg {
   public static run(
     binary: string,
     args: readonly string[],
-    accept: (code: number | null) => boolean = (code: number | null): boolean =>
-      code === 0,
+    accept: ((code: number | null) => boolean) | undefined = undefined,
     output?: AutoMovieCliFfmpeg.IOutput,
   ): Promise<string> {
     return runFfmpeg(binary, args, accept, output);

@@ -4,7 +4,7 @@ import { isBuiltin } from "node:module";
 import path from "node:path";
 
 import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
-import { hashMotionTakeFile } from "./hashMotionTakeFile";
+import { hashFile } from "../file/hashFile";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
 
 /**
@@ -71,7 +71,7 @@ export async function collectMotionTakeFiles(
       "read",
     );
     canonical.set(reference, location);
-    files.push({ path: reference, sha256: await hashMotionTakeFile(location) });
+    files.push({ path: reference, sha256: await hashFile(location) });
   }
   // Use the measured graph's local edges at runtime. Native imports then read
   // the same files for extensionless spellings and project TypeScript aliases.

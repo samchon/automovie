@@ -11,7 +11,8 @@ import * as path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
-import { AutoMovieRenderOutputReservation } from "./AutoMovieRenderOutputReservation";
+import { releaseRenderOutput } from "./releaseRenderOutput";
+import { reserveRenderOutput } from "./reserveRenderOutput";
 
 /* One render owns the checkpoint directory until its session closes. */
 export async function openRenderCheckpoint(
@@ -55,14 +56,14 @@ export async function openRenderCheckpoint(
     } finally {
       try {
         if (ticket !== undefined)
-          await AutoMovieRenderOutputReservation.release(lock, ticket);
+          await releaseRenderOutput(lock, ticket);
       } finally {
         await fs.rm(staging, { recursive: true });
       }
     }
   }
   try {
-    ticket = await AutoMovieRenderOutputReservation.reserve(
+    ticket = await reserveRenderOutput(
       staging,
       lock,
       directory,
