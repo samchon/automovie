@@ -27,10 +27,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
-import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
-import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
-import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
+import { prepareHumanGroupArticulation } from "../../perform/internal/prepareHumanGroupArticulation";
+import { prepareHumanGroupTranslation } from "../../perform/internal/prepareHumanGroupTranslation";
+import { prepareHumanGroupTravel } from "../../perform/internal/prepareHumanGroupTravel";
+import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(
@@ -138,19 +138,10 @@ export function prepareHumanGroupContacts(
         bSite: posed.get(edge.b.subject)!.pose.site(edge.b),
       }));
       const participants = [...posed];
-      const ordinals: Map<string, number> = new Map(
-        participants.map(([subject], index) => [subject, index]),
+      const pairs = indexGroupContactPairs(
+        participants.map(([subject]): string => subject),
+        placed,
       );
-      const pairs: Map<number, IPlacedEdge[]>[] = participants.map(() => new Map());
-      for (const edge of placed) {
-        const i: number = ordinals.get(edge.a.subject)!;
-        const j: number = ordinals.get(edge.b.subject)!;
-        const row: Map<number, IPlacedEdge[]> = pairs[Math.min(i, j)]!;
-        const column: number = Math.max(i, j);
-        const pair: IPlacedEdge[] = row.get(column) ?? [];
-        if (pair.length === 0) row.set(column, pair);
-        pair.push(edge);
-      }
       for (const [i, [a, left]] of participants.entries()) {
         const row: ReadonlyMap<number, readonly IPlacedEdge[]> = pairs[i]!;
         for (let j = i + 1; j < participants.length; ++j) {
@@ -194,6 +185,27 @@ export function prepareHumanGroupContacts(
       });
     }
   };
+}
+
+/** Index declared links by unordered cast slots and retain declaration order. */
+export function indexGroupContactPairs<Link extends IGroupContactLink>(
+  subjects: readonly string[],
+  edges: readonly Link[],
+): readonly ReadonlyMap<number, readonly Link[]>[] {
+  const ordinals: Map<string, number> = new Map(
+    subjects.map((subject, index) => [subject, index]),
+  );
+  const pairs: Map<number, Link[]>[] = subjects.map(() => new Map());
+  for (const edge of edges) {
+    const i: number = ordinals.get(edge.a.subject)!;
+    const j: number = ordinals.get(edge.b.subject)!;
+    const row: Map<number, Link[]> = pairs[Math.min(i, j)]!;
+    const column: number = Math.max(i, j);
+    const pair: Link[] = row.get(column) ?? [];
+    if (pair.length === 0) row.set(column, pair);
+    pair.push(edge);
+  }
+  return pairs;
 }
 
 function endpoint(
@@ -435,7 +447,7 @@ function prepareGroupPose(
         regions.set(endpoint.region, site);
         return site;
       },
-      ranges: () => ranges ??= shapeRanges(shapes),
+      ranges: () => ranges ??= prepareGroupContactShapeRanges(shapes),
     };
     poses.set(shown, current);
     return current;
@@ -510,7 +522,7 @@ function admitPhases(
 ): void {
   const posed: boolean = left.articulation !== undefined || right.articulation !== undefined;
   if (!posed && left.translation.keys.length === 0 && right.translation.keys.length === 0) {
-    pairMargin(axis, a, left.pose, b, right.pose, edges, undefined, first);
+    readGroupContactMargin(axis, a, left.pose, b, right.pose, edges, undefined, first);
     return;
   }
   const boundaries: number[] = [
@@ -528,7 +540,7 @@ function admitPhases(
       ...edges.flatMap(({ start, end }): number[] => [start, end]),
     ]),
   ].sort((x, y): number => x - y);
-  const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = phaseEdges(edges);
+  const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = prepareGroupContactPhases(edges);
   let previous: readonly IPlacedEdge[] | undefined;
   let closing: IMargin | undefined;
   for (let i: number = 1; i < boundaries.length; ++i) {
@@ -578,13 +590,13 @@ function admitPhases(
             bSite: (edge.b.subject === a ? lhs : rhs).site(edge.b),
           }),
         );
-        return pairMargin(axis, a, lhs, b, rhs, shown, undefined, time);
+        return readGroupContactMargin(axis, a, lhs, b, rhs, shown, undefined, time);
       }
       const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         right.translation.offset(time),
         left.translation.offset(time),
       );
-      return pairMargin(
+      return readGroupContactMargin(
         axis,
         a,
         left.pose,
@@ -632,27 +644,27 @@ function admitPhases(
   }
 }
 
-/** Advance links at their exact boundaries and retain declaration order. */
-function phaseEdges(
-  edges: readonly IPlacedEdge[],
-): (start: number, end: number) => readonly IPlacedEdge[] {
+/** Advance through successive phase windows in time order. */
+export function prepareGroupContactPhases<Link extends IIndexedContactWindow>(
+  edges: readonly Link[],
+): (start: number, end: number) => readonly Link[] {
   if (edges.length === 0) return () => NO_EDGES;
   if (edges.length === 1) {
-    const edge: IPlacedEdge = edges[0]!;
+    const edge: Link = edges[0]!;
     return (start, end) => edge.start <= start && end <= edge.end ? edges : NO_EDGES;
   }
-  const openings: Map<number, IPlacedEdge[]> = new Map();
+  const openings: Map<number, Link[]> = new Map();
   const closings: Set<number> = new Set();
   for (const edge of edges) {
-    const opened: IPlacedEdge[] = openings.get(edge.start) ?? [];
+    const opened: Link[] = openings.get(edge.start) ?? [];
     if (opened.length === 0) openings.set(edge.start, opened);
     opened.push(edge);
     closings.add(edge.end);
   }
-  let active: readonly IPlacedEdge[] = NO_EDGES;
+  let active: readonly Link[] = NO_EDGES;
   return (start) => {
     if (closings.has(start)) active = active.filter((edge) => start < edge.end);
-    const opened: readonly IPlacedEdge[] | undefined = openings.get(start);
+    const opened: readonly Link[] | undefined = openings.get(start);
     if (opened !== undefined)
       active = [...active, ...opened].sort((a, b) => a.index - b.index);
     return active;
@@ -660,7 +672,7 @@ function phaseEdges(
 }
 
 /** The least remaining allowance for all clearances and active contacts. */
-function pairMargin(
+export function readGroupContactMargin(
   axis: string,
   a: string,
   left: IGroupPose,
@@ -791,7 +803,9 @@ function pairMargin(
 }
 
 /** Keep adjacent shapes together so a bound cannot reorder material witnesses. */
-function shapeRanges(shapes: readonly IShape[]): readonly IShapeRange[] {
+export function prepareGroupContactShapeRanges(
+  shapes: readonly Pick<IShape, "bounds">[],
+): readonly IShapeRange[] {
   const ranges: IShapeRange[] = [];
   for (let start: number = 0; start < shapes.length; start += SHAPES_PER_RANGE) {
     const end: number = Math.min(start + SHAPES_PER_RANGE, shapes.length);
@@ -880,6 +894,15 @@ interface IEdge extends IAutoMovieMotionHumanPerformance.IGroupContact {
   b: IEndpoint;
 }
 
+interface IGroupContactLink {
+  a: { subject: string };
+  b: { subject: string };
+}
+
+interface IIndexedContactWindow extends IAutoMovieMotionInterval {
+  index: number;
+}
+
 interface IPlacedEdge extends IEdge {
   index: number;
   aSite: ISite;
@@ -942,7 +965,7 @@ interface IShapeQuery {
 type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
 type IShapeBounds = IAutoMoviePhysicalShapeBounds.IResult;
 
-const NO_EDGES: readonly IPlacedEdge[] = [];
+const NO_EDGES: readonly never[] = [];
 const SHAPES_PER_RANGE: number = 4;
 const ZERO_SPEED: ISpeed = { distance: 0, angle: 0 };
 const ANGULAR_REFINEMENT: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180);
