@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFlightDiveLineup } from "./prepareHumanFlightDiveLineup";
 import { prepareHumanFlightFeetFirstWaterEntry } from "./prepareHumanFlightFeetFirstWaterEntry";

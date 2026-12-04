@@ -32,7 +32,7 @@ import {
   prepareHumanTrunkPoseHingeWithin,
 } from "../../compose/internal/prepareHumanTrunkPoseHingeWithin";
 import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

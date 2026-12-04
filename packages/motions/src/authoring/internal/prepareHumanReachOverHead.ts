@@ -6,7 +6,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanCustody } from "../AutoMovieMotionHumanCustody";

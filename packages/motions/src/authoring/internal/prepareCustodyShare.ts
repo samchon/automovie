@@ -36,7 +36,7 @@ import type {
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";

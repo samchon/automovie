@@ -47,7 +47,7 @@ import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";
 import { humanChannelCovers } from "../../compose/internal/humanChannelCovers";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { findHumanContactLimb } from "../../compose/prepared/findHumanContactLimb";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";

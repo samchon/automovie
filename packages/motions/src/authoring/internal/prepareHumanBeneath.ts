@@ -8,7 +8,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";

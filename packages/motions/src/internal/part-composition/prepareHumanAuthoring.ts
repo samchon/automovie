@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { admitHumanParts } from "./admitHumanParts";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
 import { releaseHumanContacts } from "../../compose/prepared/releaseHumanContacts";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

@@ -28,7 +28,7 @@ import type {
 
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { HUMAN_KEY_FINEST } from "../../compose/prepared/HUMAN_KEY_FINEST";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { placeHumanKeys } from "../../compose/prepared/placeHumanKeys";
 import { polynomialThroughReads } from "../../compose/prepared/polynomialThroughReads";
 import {

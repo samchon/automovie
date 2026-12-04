@@ -28,7 +28,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanBaseAfter } from "../../law/internal/prepareHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";

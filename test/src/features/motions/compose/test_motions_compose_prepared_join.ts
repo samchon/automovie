@@ -5,7 +5,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { admitHumanInputs } from "../../../../../packages/motions/src/internal/part-composition/admitHumanInputs";
-import { joinHumanParts } from "../../../../../packages/motions/src/compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../../../../packages/motions/src/internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
 
 /**

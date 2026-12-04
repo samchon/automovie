@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { WALK_FROUDE } from "../../compose/locomotion/WALK_FROUDE";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanShuffle } from "../../compose/prepared/prepareHumanShuffle";
 import { retimeHumanPart } from "../../compose/prepared/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

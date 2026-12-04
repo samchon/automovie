@@ -66,7 +66,7 @@ import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCusto
 import { prepareHumanCustodyRebound } from "../compose/internal/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../compose/internal/prepareHumanCustodyReboundBall";
 import { prepareHumanHeldPoint } from "../compose/internal/prepareHumanHeldPoint";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanLevelTrack } from "../compose/prepared/prepareHumanLevelTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

@@ -35,7 +35,7 @@ import type {
 
 import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../compose/prepared/prepareHumanLimbTrack";

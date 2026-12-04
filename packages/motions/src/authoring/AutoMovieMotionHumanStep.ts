@@ -53,7 +53,7 @@ import { walkLongestStep } from "../compose/locomotion/walkLongestStep";
 import { walkWalking } from "../compose/locomotion/walkWalking";
 import type { IHumanLegKey } from "../compose/prepared/IHumanLegKey";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanLegTrack } from "../compose/prepared/prepareHumanLegTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

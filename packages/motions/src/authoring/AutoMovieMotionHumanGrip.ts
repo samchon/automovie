@@ -64,7 +64,7 @@ import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCusto
 import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripClearance";
 import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";

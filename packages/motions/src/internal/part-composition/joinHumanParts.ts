@@ -3,16 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-/*
- * Several parts as one, in order: each list concatenated, so a later part's
- * tracks lie over an earlier one's, as ozz-animation's blending job layers
- * them (ozz-animation 744eb9d, `include/ozz/animation/runtime/blending_job.h`).
- *
- * Inputs are shared by name: parts that read one input name the same frame,
- * which is kept once, and one tool is wielded (`admitHumanParts` refuses two
- * frames under one name and two tools). The body ends on the last part's
- * `ends`.
- */
+/** Layer the parts in order, keeping the first input per name and the last declared base. */
 export function joinHumanParts(
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionHumanPreparedPart {

@@ -8,7 +8,7 @@ import type {
 import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { admitHumanInputs } from "./admitHumanInputs";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
 import { prepareHumanAuthoring } from "./prepareHumanAuthoring";
 

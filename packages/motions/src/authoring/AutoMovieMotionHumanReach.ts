@@ -91,7 +91,7 @@ import { trajectoryArmGoal } from "../compose/internal/trajectoryArmGoal";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../compose/prepared/IHumanLimbTrackKeys";
 import type { IHumanPlan } from "../compose/prepared/IHumanPlan";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { polynomialThroughReads } from "../compose/prepared/polynomialThroughReads";
 import { prepareHumanAimTrack } from "../compose/prepared/prepareHumanAimTrack";

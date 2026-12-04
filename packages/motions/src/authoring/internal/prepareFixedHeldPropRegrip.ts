@@ -23,7 +23,7 @@ import { humanRegripShifted } from "../../compose/internal/humanRegripShifted";
 import { humanRegripSite } from "../../compose/internal/humanRegripSite";
 import { humanRegripStill } from "../../compose/internal/humanRegripStill";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
-import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

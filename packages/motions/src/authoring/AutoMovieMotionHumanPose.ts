@@ -42,7 +42,7 @@ import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
 import type { IHumanGoalKey } from "../compose/prepared/IHumanGoalKey";
 import type { IHumanTrackKeys } from "../compose/prepared/IHumanTrackKeys";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { prepareHumanGoalTracks } from "../compose/prepared/prepareHumanGoalTracks";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

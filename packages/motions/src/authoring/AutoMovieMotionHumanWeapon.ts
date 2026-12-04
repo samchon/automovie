@@ -34,7 +34,7 @@ import { humanWeaponDefenceDecide } from "../compose/internal/humanWeaponDefence
 import { humanWeaponGirthArmRadii } from "../compose/internal/humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "../compose/internal/humanWeaponGirthLegRadii";
 import { humanWeaponSegments } from "../compose/internal/humanWeaponSegments";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";

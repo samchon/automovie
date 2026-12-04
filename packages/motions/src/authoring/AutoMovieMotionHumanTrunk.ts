@@ -84,7 +84,7 @@ import { prepareHumanTrunkPoseTip } from "../compose/internal/prepareHumanTrunkP
 import { prepareHumanTrunkPoseTwist } from "../compose/internal/prepareHumanTrunkPoseTwist";
 import { prepareHumanTrunkPoseTwistRoom } from "../compose/internal/prepareHumanTrunkPoseTwistRoom";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanJointChange } from "../compose/prepared/prepareHumanJointChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

@@ -30,7 +30,7 @@ import { prepareHumanForceExchangePartner } from "../compose/internal/prepareHum
 import { prepareHumanForceExchangeThrown } from "../compose/internal/prepareHumanForceExchangeThrown";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import type { IHumanPathKey } from "../compose/prepared/IHumanPathKey";
-import { joinHumanParts } from "../compose/prepared/joinHumanParts";
+import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { placeHumanKeys } from "../compose/prepared/placeHumanKeys";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";

@@ -13,7 +13,7 @@ import {
 import { HUMAN_KEY_FINEST } from "./HUMAN_KEY_FINEST";
 import type { IHumanClearance } from "./IHumanClearance";
 import type { IHumanLimbCertificate } from "./IHumanLimbCertificate";
-import { joinHumanParts } from "./joinHumanParts";
+import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareMeasureHumanClearance } from "./prepareMeasureHumanClearance";
 import { prepareUnresolvedHumanSpanTravel } from "./prepareUnresolvedHumanSpanTravel";
