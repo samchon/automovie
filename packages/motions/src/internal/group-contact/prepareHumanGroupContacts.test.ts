@@ -3,11 +3,12 @@ import {
   AutoMovieEnginePhysics,
 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanPreparedCurve,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   indexGroupContactPairs,
@@ -15,6 +16,8 @@ import {
   prepareGroupContactShapeRanges,
   readGroupContactMargin,
 } from "./prepareHumanGroupContacts";
+import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
+import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
 
 test("indexes opposite endpoint orders in the same cast pair", () => {
   const links = [
@@ -91,6 +94,30 @@ test("keeps the nearest gap and reports the first penetrating sphere", () => {
       return true;
     },
   );
+});
+
+test("bounds relative translation without counting shared velocity", () => {
+  const linear = (x: number): IAutoMovieMotionHumanPreparedCurve => ({
+    times: [1, 3],
+    width: 3,
+    degree: 1,
+    coefficients: [x, 2, 0, 0, 0, 0],
+  });
+  const left = prepareHumanGroupTranslation(linear(4), 2);
+  const movingWith = prepareHumanGroupTranslation(linear(11), 2);
+  const held = prepareHumanGroupTranslation(undefined, 2);
+  const window = { start: 2, end: 3 };
+
+  assert.deepEqual(left.offset(1.5), { x: -1, y: 0, z: 0 });
+  assert.deepEqual(left.offset(4), { x: 2, y: 0, z: 0 });
+  assert.deepEqual(left.offset(0), { x: -2, y: 0, z: 0 });
+
+  const shared = prepareHumanGroupTravel(left, movingWith, window);
+  assert.equal(shared?.travel(2, 2.5), 0);
+  const againstHeld = prepareHumanGroupTravel(left, held, window);
+  const travel: number | undefined = againstHeld?.travel(2, 2.5);
+  // At two metres per second over half a second, the bound allows rounding up.
+  assert.ok(travel !== undefined && 1 <= travel && travel < 1 + 1e-12);
 });
 
 type IGroupPose = Parameters<typeof readGroupContactMargin>[2];

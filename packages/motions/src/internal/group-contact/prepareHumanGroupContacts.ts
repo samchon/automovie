@@ -27,10 +27,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanPostureRawTranslated } from "../../posture/internal/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanGroupArticulation } from "../../perform/internal/prepareHumanGroupArticulation";
-import { prepareHumanGroupTranslation } from "../../perform/internal/prepareHumanGroupTranslation";
-import { prepareHumanGroupTravel } from "../../perform/internal/prepareHumanGroupTravel";
 import { prepareReadHumanFrame } from "../../perform/internal/prepareReadHumanFrame";
+import { prepareHumanGroupArticulation } from "./prepareHumanGroupArticulation";
+import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
+import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
 
 /** Stage the planar placement and bind the final display admission of each group. */
 export function prepareHumanGroupContacts(
