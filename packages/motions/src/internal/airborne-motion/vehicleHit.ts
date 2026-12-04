@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanVehicleHit,
 } from "@automovie/interface";
-import { planVehicleHit } from "../../reaction/internal/planVehicleHit";
+import { planVehicleHit } from "../human-reaction/vehicle-contact/planVehicleHit";
 
 /*
  * A pedestrian and a moving car: struck and thrown along one of the frontal

@@ -1,5 +1,6 @@
 import {
-  AutoMovieEngineRigidTransform, AutoMovieEngineBoneIndex,
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineBoneIndex,
   AutoMovieEngineGravity,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionSampling,
@@ -20,45 +21,24 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
+import { createHumanPostureRotation } from "../../../posture/internal/createHumanPostureRotation";
+import { humanPostureHeading } from "../../../posture/internal/humanPostureHeading";
+import { prepareHumanShapeBlend } from "../../../posture/internal/prepareHumanShapeBlend";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
+import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
+import { prepareStuntFallOffset } from "../fall/stunt-fall-pose/prepareStuntFallOffset";
+import { prepareStuntFallLowest } from "../fall/stunt-fall-pose/prepareStuntFallLowest";
+import { VEHICLE_FRONT_CONTACT_STEP } from "./vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
+import { VEHICLE_FRONT_VELOCITY_STEP } from "./vehicle-front/VEHICLE_FRONT_VELOCITY_STEP";
+import type { IVehicleFront } from "./vehicle-front/IVehicleFront";
+import { readVehicleFront } from "./vehicle-front/readVehicleFront";
+import { readVehicleFrontWorldPoint } from "./vehicle-front/readVehicleFrontWorldPoint";
+import { prepareVehicleFrontVelocity } from "./vehicle-front/prepareVehicleFrontVelocity";
+import { readVehicleFrontContact } from "./vehicle-front/readVehicleFrontContact";
+import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontContact";
 
-import { LIE_DOWN_POSES } from "../../internal/floor-support/recovery/LIE_DOWN_POSES";
-import { createHumanPostureRotation } from "../../posture/internal/createHumanPostureRotation";
-import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import {
-  prepareStuntFallOffset,
-} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallOffset";
-import {
-  prepareStuntFallLowest,
-} from "../../internal/human-reaction/fall/stunt-fall-pose/prepareStuntFallLowest";
-import {
-  VEHICLE_FRONT_CONTACT_STEP,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
-import {
-  VEHICLE_FRONT_VELOCITY_STEP,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/VEHICLE_FRONT_VELOCITY_STEP";
-import type {
-  IVehicleFront,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/IVehicleFront";
-import {
-  readVehicleFront,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFront";
-import {
-  readVehicleFrontWorldPoint,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFrontWorldPoint";
-import {
-  prepareVehicleFrontVelocity,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/prepareVehicleFrontVelocity";
-import {
-  readVehicleFrontContact,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/readVehicleFrontContact";
-import {
-  refuseVehicleFrontContact,
-} from "../../internal/human-reaction/vehicle-contact/vehicle-front/refuseVehicleFrontContact";
-
-/*
+/**
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the
  * car's leading face reaches the legs on its own trajectory
  * (`vehicleFront.contact`); the trajectory class follows Ravani, Brougham and
@@ -505,6 +485,7 @@ const SLIDE: number = 0.66;
  * or the roof (provisional).
  */
 const VAULT: number = 0.5;
+
 /*
  * The angle above the road a forward-projected body leaves at, degrees
  * (provisional: a shallow launch inside the small angles Searle's throw model
