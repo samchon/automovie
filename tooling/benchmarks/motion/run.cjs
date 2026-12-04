@@ -429,7 +429,7 @@ function measureStagedCrowd(specification, representation, source) {
     const read = staged.preparePerformer(subject).prepareBones(["head"]);
     const rotation = (time) => read(time)[engine.AutoMovieEngineBoneIndex.head].worldRotation;
     const angle = engine.AutoMovieEngineQuaternion.angle(rotation(0), rotation(4.5));
-    assert.ok(angle > 0.004, `Expected the certified head to turn for ${subject}`);
+    assert.ok(Math.abs(angle - 0.8 * Math.PI / 180) <= 1e-8, `Unexpected certified head turn for ${subject}: ${angle}`);
     minimumHeadTurn = Math.min(minimumHeadTurn, angle);
   }
   for (const time of [...edges, ...expectedWindows.map(({ start, end }) => (start + end) / 2)]) {
@@ -476,6 +476,11 @@ function measureStagedCrowd(specification, representation, source) {
   if (representation === "instanced") {
     verifyStagedFormations(specification, source);
     const refusal = measure(() => stagedCrowd.verifyStagedCrowdRefusal(fixture.value, specification.duration));
+    assert.equal(refusal.value.time, 4.5);
+    assert.deepEqual(
+      [refusal.value.first, refusal.value.second].map(({ subject, bone }) => ({ subject, bone })),
+      [{ subject: "contact-0-0", bone: "hips" }, { subject: "contact-0-2", bone: "hips" }],
+    );
     print("contact-refusal", {
       count: specification.count, groupMaterial: specification.groupMaterial,
       timing: refusal.timing, witness: refusal.value,
@@ -526,7 +531,7 @@ function verifyStagedFormations(specification, source) {
   }
 }
 
-async function playStagedCrowds(specifications, representations, density, trace) {
+async function playStagedCrowds(specifications, representations, { density, trace, onlyView }) {
   const { build } = fromRunner("esbuild");
   const { chromium } = fromWebsite("playwright-core");
   const bundle = await build({
@@ -539,22 +544,25 @@ async function playStagedCrowds(specifications, representations, density, trace)
   });
   const browser = await chromium.launch({ channel: "chrome", headless: false });
   try {
-    for (const { count, seed, duration, groupMaterial } of specifications) {
+    for (const { count, seed, groupMaterial } of specifications) {
       for (const representation of representations) {
-        for (const view of ["wide", "moving"]) {
+        for (const view of onlyView === undefined ? ["wide", "moving"] : [onlyView]) {
           const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
           try {
-            await page.setContent("<!doctype html><title>Staged crowd benchmark</title><canvas style='display:block;width:1920px;height:1080px'></canvas>");
+            await page.setContent("<!doctype html><title>Staged crowd benchmark</title><body style='margin:0;overflow:hidden'><canvas style='display:block;width:1920px;height:1080px'></canvas></body>");
             await page.addScriptTag({ content: bundle.outputFiles[0].text });
             const evaluate = () => page.evaluate(
               (options) => globalThis.playStagedCrowdBenchmark(options),
-              { count, seed, density, groupMaterial, representation, view, frames: Math.round(duration * fps) + 1, warmup: 120 },
+              { count, seed, density, groupMaterial, representation, view, warmup: 120 },
             );
             const input = { workload: "staged-crowd", count, seed, density, groupMaterial, representation, view, browser: browser.version() };
-            print("browser", { ...input, ...await evaluate() });
+            if (!trace || onlyView === undefined) print("browser", { ...input, ...await evaluate() });
             if (trace) {
               const { measurePresentation } = require("./presentation.cjs");
-              print("browser-presentation", { ...input, ...await measurePresentation(page, evaluate) });
+              const { playback, ...presentation } = await measurePresentation(page, evaluate);
+              if (onlyView !== undefined) print("browser", { ...input, traced: true, ...playback });
+              const { renderer, softwareRenderer } = playback;
+              print("browser-presentation", { ...input, renderer, softwareRenderer, ...presentation });
             }
           } finally {
             await page.close();
@@ -576,6 +584,7 @@ async function main() {
     "group-material": { type: "string", default: "canonical" },
     representation: { type: "string", default: "both" },
     browser: { type: "boolean", default: false },
+    "browser-only": { type: "string" },
     "presentation-trace": { type: "boolean", default: false },
     "owner-counts": { type: "boolean", default: false },
   } });
@@ -584,9 +593,12 @@ async function main() {
   assert(["sparse", "dense"].includes(values.density), "Expected sparse or dense contact density");
   assert(["canonical", "markers"].includes(values["group-material"]), "Expected canonical or marker contact material");
   assert(["individual", "instanced", "both"].includes(values.representation), "Unknown crowd representation");
-  assert(!values.browser || workload === "staged-crowd", "Browser measurement applies to the staged crowd");
-  assert(!values["presentation-trace"] || values.browser, "Presentation tracing requires --browser");
-  assert(!values.browser || root === benchmarkRoot, "The browser benchmark requires the fixture and browser bundle in the same checkout");
+  const onlyView = values["browser-only"];
+  assert(onlyView === undefined || ["wide", "moving"].includes(onlyView), "Expected a wide or moving browser view");
+  const browser = values.browser || onlyView !== undefined;
+  assert(!browser || workload === "staged-crowd", "Browser measurement applies to the staged crowd");
+  assert(!values["presentation-trace"] || browser, "Presentation tracing requires browser playback");
+  assert(!browser || root === benchmarkRoot, "The browser benchmark requires the fixture and browser bundle in the same checkout");
   const seed = Number(values.seed);
   assert(/^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff, "Expected an unsigned 32-bit seed");
   const populations = workload === "formations" || workload === "staged-crowd";
@@ -596,6 +608,14 @@ async function main() {
     return value;
   });
   assert(values.actors === undefined || workload === "humans" || populations, "Actor counts apply to humans and formations");
+  if (onlyView !== undefined) {
+    const inputs = counts.map((count) => ({ count, seed, groupMaterial: values["group-material"] }));
+    const representations = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
+    await playStagedCrowds(inputs, representations, {
+      density: values.density, trace: values["presentation-trace"], onlyView,
+    });
+    return;
+  }
   assert(!values["owner-counts"] || ["office", "office-40", "monkey", "selective-set-down"].includes(workload), "No owner probes are defined for this workload");
   const diagnostics = values["owner-counts"]
     ? require("./ownerCounters.cjs").prepareOwnerCounters(workload)
@@ -653,7 +673,9 @@ async function runWorkload(values, workload, seed, counts, observe) {
           console.error(error);
         }
       }
-    if (values.browser) await playStagedCrowds(specifications, representations, values.density, values["presentation-trace"]);
+    if (values.browser) await playStagedCrowds(specifications, representations, {
+      density: values.density, trace: values["presentation-trace"],
+    });
   } else if (workload === "formations") {
     for (const count of counts) measureFormation(count, seed, source.engine, source.render, source.archetypes, source.THREE);
   } else if (workload === "wardrobe") {

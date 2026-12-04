@@ -23,7 +23,6 @@ interface IOptions {
   groupMaterial: GroupMaterial;
   representation: Representation;
   view: View;
-  frames: number;
   warmup: number;
 }
 
@@ -48,6 +47,7 @@ async function play(options: IOptions) {
 
   const started = performance.now();
   const spec = specifyStagedCrowd(options.count, options.seed, options.density, options.groupMaterial);
+  const frames = Math.round(spec.duration * 60) + 1;
   const contact = prepareStagedCrowdBodies(spec);
   const fixtureReady = performance.now();
   const { performance: staged, people, groupPeople } = buildStagedCrowdPerformance(spec, options.representation, contact);
@@ -114,7 +114,7 @@ async function play(options: IOptions) {
           collectQueries(context);
           const sample = measureStarted === undefined
             ? frame - 1
-            : Math.min(options.frames - 1, Math.floor((entered - measureStarted) * 60 / 1000));
+            : Math.min(frames - 1, Math.floor((entered - measureStarted) * 60 / 1000));
           if (measuring && sample === lastInput) return true;
           if (measuring) {
             skippedInputs += sample - lastInput - 1;
@@ -201,7 +201,7 @@ async function play(options: IOptions) {
             dirtyMatrices.push(dirtyBytes);
             phaseSamples.push(shown);
           }
-          if (measuring && sample === options.frames - 1) {
+          if (measuring && sample === frames - 1) {
             performance.mark("automovie.stagedCrowd.end");
             resolve();
           }
@@ -226,7 +226,7 @@ async function play(options: IOptions) {
       displayBindingMs: built - prepared,
       viewport: [canvas.width, canvas.height],
       playbackMs: measureStarted === undefined ? null : previous! - measureStarted,
-      authoredInputs: options.frames,
+      authoredInputs: frames,
       renderedInputs: poses.length,
       skippedInputs,
       minimumFramedNamedActors: minimumFramed,
@@ -237,6 +237,9 @@ async function play(options: IOptions) {
       formationPlacementCullMs: percentiles(formationUpdates),
       cpuSubmissionMs: percentiles(submissions),
       gpuMs: measuredGpu(gpu.map(({ ms }) => ms)),
+      timerQuerySupported: timer !== null,
+      timerDisjoint: disjointQueries,
+      gpuTimerSamples: gpu.length,
       drawCalls: range(drawCalls),
       triangles: range(triangles),
       visibleNear: range(near),

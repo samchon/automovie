@@ -1,22 +1,25 @@
 const prefix = "automovie.stagedCrowd.";
+const displayEvent = "Display::FrameDisplayed";
 
 async function measurePresentation(page, play) {
   const client = await page.context().newCDPSession(page);
   const events = [];
   client.on("Tracing.dataCollected", ({ value }) => {
     for (const event of value)
-      if (event.name === "PipelineReporter" || event.name?.startsWith(prefix)) events.push(event);
+      if (event.name === "PipelineReporter" || event.name === displayEvent || event.name?.startsWith(prefix))
+        events.push(event);
   });
   const finished = new Promise((resolve) => client.once("Tracing.tracingComplete", resolve));
   try {
     await client.send("Tracing.start", {
       transferMode: "ReportEvents",
-      traceConfig: { includedCategories: ["blink.user_timing", "cc", "benchmark"] },
+      traceConfig: { includedCategories: [
+        "blink.user_timing", "cc", "benchmark", "viz", "disabled-by-default-display.framedisplayed",
+      ] },
     });
-    let renderer;
-    let softwareRenderer;
+    let playback;
     try {
-      ({ renderer, softwareRenderer } = await play());
+      playback = await play();
       await page.evaluate(() => new Promise((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))),
       ));
@@ -25,7 +28,7 @@ async function measurePresentation(page, play) {
       const { dataLossOccurred } = await finished;
       if (dataLossOccurred) events.length = 0;
     }
-    return { renderer, softwareRenderer, ...reportedPresentation(events) };
+    return { playback, ...reportedPresentation(events) };
   } finally {
     await client.detach();
   }
@@ -57,10 +60,31 @@ function reportedPresentation(events) {
   if (trees.size !== 1)
     return { available: false, reason: "missing or ambiguous compositor layer tree" };
   const result = summarize(frames);
-  if (result.completePresentations < 2)
-    return { available: false, reason: "fewer than two complete Viz presentation timestamps", ...result };
+  const last = Math.max(until.ts, ...frames.map(({ ended }) => ended ?? until.ts));
+  const displayed = events.filter(({ name, ts }) => name === displayEvent && from.ts <= ts && ts <= last);
+  const displayTracks = new Set(displayed.map(({ pid, tid }) => `${pid}:${tid}`));
+  const displayTimes = new Set(displayed.map(({ ts }) => ts));
+  const completeTimes = frames.flatMap(({ report, ended }) =>
+    report.state === "STATE_PRESENTED_ALL" && report.display_trace_id !== undefined && Number.isFinite(ended)
+      ? [ended] : [],
+  );
+  const matchedDisplayTimestamps = new Set(completeTimes.filter((time) => displayTimes.has(time))).size;
+  const evidence = {
+    layerTree: [...trees][0],
+    observedVizDisplayTimestamps: displayTimes.size,
+    matchedDisplayTimestamps,
+    ...result,
+  };
+  // Chrome traces the Viz driver's feedback timestamp on Display::FrameDisplayed.
+  // A renderer reporter on its own can have duplicate or incomplete feedback.
+  if (displayTracks.size !== 1 || result.duplicatePresentationTimestamps !== 0 ||
+      matchedDisplayTimestamps < 2 || matchedDisplayTimestamps !== result.completePresentations)
+    return {
+      ...evidence, available: false, presentationIntervalsMs: null,
+      reason: "no uniquely matched renderer and Viz presentation timeline",
+    };
   return {
-    available: true, layerTree: [...trees][0], ...result,
+    ...evidence, available: true,
     phases: boundaries.map(({ name, ts }, i) => ({
       phase: Number(name.slice((prefix + "phase.").length)),
       ...summarize(frames.filter(({ started }) => ts <= started && started < (boundaries[i + 1]?.ts ?? until.ts))),
@@ -92,6 +116,7 @@ function summarize(frames) {
   const intervals = times.slice(1).map((time, i) => (time - times[i]) / 1000).sort((a, b) => a - b);
   return {
     completePresentations: times.length, partialReports: partial, droppedReports: dropped, unpairedReports: unpaired,
+    duplicatePresentationTimestamps: times.length - new Set(times).size,
     presentationIntervalsMs: intervals.length === 0 ? null : {
       p50Ms: intervals[Math.ceil(intervals.length * 0.5) - 1],
       p95Ms: intervals[Math.ceil(intervals.length * 0.95) - 1],
