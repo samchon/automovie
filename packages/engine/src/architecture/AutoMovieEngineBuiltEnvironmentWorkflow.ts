@@ -52,7 +52,7 @@ import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";

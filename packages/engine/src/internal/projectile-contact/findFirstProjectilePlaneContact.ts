@@ -21,8 +21,8 @@ import {
   maxMotionKeyFraction,
   absMotionKeyFraction,
   sqrtMotionKeyFraction,
+  type IMotionKeyFraction,
 } from "../exact-polynomials/motionKeyFraction";
-import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 
 /**
  * Find the first contact of a prepared point or sphere with fixed planes.

@@ -1,5 +1,6 @@
 import type {
   IAutoMovieIntegrateAirborneRotation,
+  IAutoMovieMotionTrajectoryPartition,
   IAutoMovieQuaternion,
   IAutoMovieSolveAirborneTakeoff,
   IAutoMovieVector3,
@@ -8,7 +9,6 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionAirborneRotation } from "../../AutoMovieEngineMotionAirborneRotation";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
-import type { IAutoMovieMotionTrajectoryPartition } from "@automovie/interface";
 
 import { prepareMotionTrajectoryPartition } from "../../../internal/motion-trajectory/partition/prepareMotionTrajectoryPartition";
 import { isNativeAirborneHistory } from "../../../internal/airborne-motion/isNativeAirborneHistory";

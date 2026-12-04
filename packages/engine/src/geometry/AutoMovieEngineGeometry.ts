@@ -113,7 +113,7 @@ import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSeg
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";

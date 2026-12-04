@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineWorld } from "../../space/AutoMovieEngineWorld";
-import { readSurfaceGround } from "../surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../surface-ground/readSurfaceGround";
 import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
 
 /*

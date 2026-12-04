@@ -21,7 +21,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
-import { readSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
+import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {
