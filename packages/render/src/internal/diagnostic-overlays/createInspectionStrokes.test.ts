@@ -1,4 +1,4 @@
-import { compileMaterialShaderSource } from "../../../../../test/src/features/internal/compileMaterialShaderSource";
+import { compileMaterialShaderSource } from "../../../../../test/src/support/render/compileMaterialShaderSource";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { createInspectionStrokes } from "./createInspectionStrokes";
 
