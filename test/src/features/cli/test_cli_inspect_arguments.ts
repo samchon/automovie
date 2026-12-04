@@ -1,0 +1,186 @@
+import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import { AutoMovieRenderCapture } from "@automovie/render";
+import { TestValidator } from "@nestia/e2e";
+import {
+  AutoMovieCliCommand,
+  AutoMovieCliInspect,
+  type AutoMovieCliInspectTypes,
+} from "automovie";
+
+/**
+ * `automovie inspect` keeps its tokens for the production's request reader,
+ * takes `--module` and `--port` for itself, refuses what it cannot serve, and
+ * prints an address whose query reads back to the request it was given.
+ *
+ * Scenarios:
+ *
+ * 1. `inspect` keeps every token after it, in order, including none.
+ * 2. The command's own options are taken out of the read options, with the port as
+ *    a number and the props file as its path, and every other option, such as
+ *    `at` and `views`, is left for the request reader; every name in
+ *    `AutoMovieCliInspect.OPTIONS` is taken and an unlisted one is not.
+ * 3. A missing `--module`, an empty `--module`, `--port` or `--props`, and a port
+ *    of 0, 65536, 1.5 or text are refused naming the option.
+ * 4. The request left by the command, read by the plan reader, written by its
+ *    writer and joined into the address, reads back from the address's query to
+ *    an equal request, special characters included; the request that asks for
+ *    nothing is the base address alone.
+ *
+ * @evidence contracts/development/common.md#meaningful-documentation Describes token forwarding, command-only options, port and module refusals, and the browser query round trip.
+ * @evidence contracts/development/testing.md#behavioral-verification Calls the exported command reader, option splitter and address writer, then uses the production request reader to check the decoded URL. Verifies the port boundaries, missing fields, forwarded options and bare address.
+ * @evidence contracts/development/testing.md#independent-expectations Uses the explicit accepted range 1–65,535 and literal invalid ports, modules and props. Compares the request decoded from an independent URL with the request read from the original tokens, including special characters.
+ */
+export function test_cli_inspect_arguments(): void {
+  // 1. The command keeps its tokens.
+  TestValidator.equals(
+    "inspect keeps its tokens",
+    AutoMovieCliCommand.readArguments([
+      "inspect",
+      "--module",
+      "src/subjects.ts",
+      "--at",
+      "1.5",
+      "--views",
+      "front;top",
+    ]),
+    {
+      command: "inspect",
+      args: [
+        "--module",
+        "src/subjects.ts",
+        "--at",
+        "1.5",
+        "--views",
+        "front;top",
+      ],
+    },
+  );
+  TestValidator.equals(
+    "inspect without tokens",
+    AutoMovieCliCommand.readArguments(["inspect"]),
+    { command: "inspect", args: [] },
+  );
+
+  // 2. The command's own options.
+  function read(...args: string[]): AutoMovieCliInspectTypes.HostOptions {
+    return AutoMovieCliInspect.readHostOptions(
+      AutoMovieRenderCapture.readArguments(args),
+    );
+  }
+  const options: AutoMovieCliInspectTypes.HostOptions = read(
+    "--module",
+    "src/subjects.ts",
+    "--port",
+    "5174",
+    "--at",
+    "1.5",
+    "--views",
+    "front;top",
+  );
+  TestValidator.equals(
+    "module and port",
+    [options.module, options.port],
+    ["src/subjects.ts", 5174],
+  );
+  TestValidator.equals(
+    "the rest is the request",
+    [...options.request.entries()],
+    [
+      ["at", "1.5"],
+      ["views", "front;top"],
+    ],
+  );
+  TestValidator.equals(
+    "no port or props is null",
+    [read("--module", "m.ts").port, read("--module", "m.ts").props],
+    [null, null],
+  );
+  TestValidator.equals(
+    "props is its file",
+    read("--module", "m.ts", "--props", "case.json").props,
+    "case.json",
+  );
+  const every: Map<string, string> = new Map<string, string>([
+    ...AutoMovieCliInspect.OPTIONS.map((key: string): [string, string] => [
+      key,
+      key === "port" ? "8080" : "value",
+    ]),
+    ["subject", "s"],
+  ]);
+  TestValidator.equals(
+    "every listed option is taken",
+    [...AutoMovieCliInspect.readHostOptions(every).request.keys()],
+    ["subject"],
+  );
+
+  // 3. Refusals name the option.
+  const refusals: [args: string[], option: string][] = [
+    [["--at", "1"], "--module"],
+    [["--module="], "--module"],
+    [["--module", "m.ts", "--port="], "--port"],
+    [["--module", "m.ts", "--props="], "--props"],
+    ...["0", "65536", "1.5", "abc"].map((port: string): [string[], string] => [
+      ["--module", "m.ts", "--port", port],
+      "--port",
+    ]),
+  ];
+  for (const [args, option] of refusals) {
+    let message: string = "";
+    try {
+      read(...args);
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    TestValidator.predicate(
+      `${args.join(" ")} is refused naming ${option}`,
+      message.includes(option),
+    );
+  }
+  TestValidator.equals(
+    "the port's ends are accepted",
+    [
+      read("--module", "m", "--port", "1").port,
+      read("--module", "m", "--port", "65535").port,
+    ],
+    [1, 65535],
+  );
+
+  // 4. The printed address reads back to the request.
+  const base: string = "http://127.0.0.1:5174/";
+  const requested: IAutoMovieCapturePlanRequest =
+    AutoMovieRenderCapture.parsePlanRequest(
+      read(
+        "--module",
+        "m.ts",
+        "--subject",
+        "a&b c",
+        "--parts",
+        "hero/**",
+        "--color",
+        "hero/arm=ff8800",
+        "--views",
+        "front@ortho;0,1.6,4:0,1,0",
+        "--at",
+        "0.5,1.25",
+      ).request,
+    );
+  const url: string = AutoMovieCliInspect.formatUrl(
+    base,
+    AutoMovieRenderCapture.formatPlanRequest(requested),
+  );
+  TestValidator.equals(
+    "the address reads back",
+    AutoMovieRenderCapture.parsePlanRequest(new URL(url).searchParams),
+    requested,
+  );
+  TestValidator.equals(
+    "the empty request is the base address",
+    AutoMovieCliInspect.formatUrl(
+      base,
+      AutoMovieRenderCapture.formatPlanRequest(
+        AutoMovieRenderCapture.parsePlanRequest(new Map()),
+      ),
+    ),
+    base,
+  );
+}
