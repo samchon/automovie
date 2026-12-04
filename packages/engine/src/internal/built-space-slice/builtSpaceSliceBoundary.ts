@@ -1,12 +1,13 @@
-import {
+import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";
+import { builtSpaceContainmentSlack } from "../../architecture/internal/builtSpaceContainmentSlack";
+import type { IBuiltSpaceSliceSegment } from "./IBuiltSpaceSliceSegment";
 
-/*
+/**
  * The plan boundary of one logical space's stated volume cut at one height:
  * the segments where its section at `height` meets what lies outside it.
  *
@@ -33,8 +34,8 @@ import { builtSpaceContainmentSlack } from "./builtSpaceContainmentSlack";
 export function builtSpaceSliceBoundary(
   space: IAutoMovieBuiltSpace,
   height: number,
-  window: builtSpaceSliceBoundary.IWindow,
-): builtSpaceSliceBoundary.ISegment[] {
+  window: ISliceWindow,
+): IBuiltSpaceSliceSegment[] {
   if (space.shell !== undefined) return shellSection(space, height);
   const sections: ISection[] = space.cells
     .map((cell: IAutoMovieConvexSpaceCell): ISection | null =>
@@ -43,7 +44,7 @@ export function builtSpaceSliceBoundary(
     .filter(
       (section: ISection | null): section is ISection => section !== null,
     );
-  const segments: builtSpaceSliceBoundary.ISegment[] = [];
+  const segments: IBuiltSpaceSliceSegment[] = [];
   sections.forEach((section: ISection, index: number): void => {
     for (const line of section.lines) {
       const edge: IInterval | null = clipLine(line, section.lines, window);
@@ -65,39 +66,19 @@ export function builtSpaceSliceBoundary(
   return segments;
 }
 
-/*
- * The plan box and the segment record builtSpaceSliceBoundary uses.
+/**
+ * A plan box in world metres; Y is ignored.
  */
-export namespace builtSpaceSliceBoundary {
+interface ISliceWindow {
   /*
-   * A plan box in world metres; Y is ignored.
+   * The least corner.
    */
-  export interface IWindow {
-    /*
-     * The least corner.
-     */
-    min: IAutoMovieVector3;
-
-    /*
-     * The greatest corner.
-     */
-    max: IAutoMovieVector3;
-  }
+  min: IAutoMovieVector3;
 
   /*
-   * One boundary segment at the cut height, in world metres.
+   * The greatest corner.
    */
-  export interface ISegment {
-    /*
-     * One end.
-     */
-    from: IAutoMovieVector3;
-
-    /*
-     * The other end, equal to `from` for a point.
-     */
-    to: IAutoMovieVector3;
-  }
+  max: IAutoMovieVector3;
 }
 
 /*
@@ -204,7 +185,7 @@ function cellSection(
 function clipLine(
   line: ILine,
   lines: readonly ILine[],
-  window: builtSpaceSliceBoundary.IWindow,
+  window: ISliceWindow,
 ): IInterval | null {
   let interval: IInterval | null = clipInterval(
     line,
@@ -321,9 +302,9 @@ function pointAt(line: ILine, s: number, height: number): IAutoMovieVector3 {
 function shellSection(
   space: IAutoMovieBuiltSpace,
   height: number,
-): builtSpaceSliceBoundary.ISegment[] {
+): IBuiltSpaceSliceSegment[] {
   const shell: NonNullable<IAutoMovieBuiltSpace["shell"]> = space.shell!;
-  const segments: builtSpaceSliceBoundary.ISegment[] = [];
+  const segments: IBuiltSpaceSliceSegment[] = [];
   for (let face: number = 0; face + 2 < shell.triangles.length; face += 3) {
     const corners: (IAutoMovieVector3 | undefined)[] = [0, 1, 2].map(
       (corner: number): IAutoMovieVector3 | undefined =>

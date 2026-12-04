@@ -6,7 +6,8 @@ import {
 
 import { AutoMovieEngineBuiltEnvironment } from "../AutoMovieEngineBuiltEnvironment";
 import { ObservationGeometry } from "./ObservationGeometry";
-import { builtSpaceSliceBoundary } from "./builtSpaceSliceBoundary";
+import type { IBuiltSpaceSliceSegment } from "../../internal/built-space-slice/IBuiltSpaceSliceSegment";
+import { builtSpaceSliceBoundary } from "../../internal/built-space-slice/builtSpaceSliceBoundary";
 
 /*
  * The placeable eye nearest `from` on the level segment from `from` toward
@@ -54,7 +55,7 @@ export function observationEye(
     };
   }
   const end: IAutoMovieVector3 = at(reach);
-  const boundary: builtSpaceSliceBoundary.ISegment[] = builtSpaceSliceBoundary(
+  const boundary: IBuiltSpaceSliceSegment[] = builtSpaceSliceBoundary(
     props.space,
     height,
     {
@@ -76,7 +77,7 @@ export function observationEye(
     0,
     reach,
     ...boundary.flatMap(
-      (segment: builtSpaceSliceBoundary.ISegment): number[] => {
+      (segment: IBuiltSpaceSliceSegment): number[] => {
         const t: number | null = crossing(from, direction, segment);
         return t !== null && t > 0 && t < reach ? [t] : [];
       },
@@ -97,7 +98,7 @@ export function observationEye(
   // The open intervals too near the boundary or an obstacle.
   const blocked: IInterval[] = [
     ...boundary.map(
-      (segment: builtSpaceSliceBoundary.ISegment): IInterval | null =>
+      (segment: IBuiltSpaceSliceSegment): IInterval | null =>
         capsule(from, direction, segment.from, segment.to, ObservationGeometry.BoundaryClearanceMeters),
     ),
     ...(props.obstacles ?? [])
@@ -189,7 +190,7 @@ interface IInterval {
 function crossing(
   from: IAutoMovieVector3,
   direction: IAutoMovieVector3,
-  segment: builtSpaceSliceBoundary.ISegment,
+  segment: IBuiltSpaceSliceSegment,
 ): number | null {
   const ex: number = segment.to.x - segment.from.x;
   const ez: number = segment.to.z - segment.from.z;
