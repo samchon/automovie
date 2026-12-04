@@ -199,11 +199,14 @@ export namespace AutoMovieHumanRootMerge {
     partFace: string;
 
     /**
-     * The blend's greatest chord on each side of the crossing, mm, at the child's phases
+     * The blend's greatest chord on the child, mm, at the child's phases
      * `2 pi k / n`: wide where the child runs on from its parent, as over a
      * knuckle, narrow in a web.
      */
     chords: readonly number[];
+
+    /** Parent chords in the same units and phase convention, defaulting to `chords`. */
+    hostChords?: readonly number[];
 
     /** The child's size against the one the chords are stated for (`size`). */
     scale: number;
@@ -230,13 +233,13 @@ export namespace AutoMovieHumanRootMerge {
 
   /** One child merged onto its parent. */
   export function merge(props: IMerge): IAutoMovieConstructionJoin {
-    const n: number = props.chords.length;
-    const chords: number[] = props.chords.map(
-      (_: number, k: number): number =>
-        (props.scale * props.chords[props.mirrored ? (n - k) % n : k]!) / 1000,
-    );
-    const width: IAutoMovieConstructionWidth =
-      props.share === undefined
+    function widthOf(values: readonly number[]): IAutoMovieConstructionWidth {
+      const n: number = values.length;
+      const chords: number[] = values.map(
+        (_: number, k: number): number =>
+          (props.scale * values[props.mirrored ? (n - k) % n : k]!) / 1000,
+      );
+      return props.share === undefined
         ? { type: "chords", values: chords, clock: "phase" }
         : {
             type: "curvature",
@@ -246,6 +249,8 @@ export namespace AutoMovieHumanRootMerge {
             clock: "phase",
             end: null,
           };
+    }
+    const width = widthOf(props.chords);
     return {
       type: "join",
       kind: "merge",
@@ -267,7 +272,8 @@ export namespace AutoMovieHumanRootMerge {
         ? { type: "arc", rail: "station" }
         : { type: "phase" },
       partWidth: width,
-      hostWidth: width,
+      hostWidth:
+        props.hostChords === undefined ? width : widthOf(props.hostChords),
       continuity: "G2",
       count: props.columns ?? COLUMNS,
       rows: props.rows ?? ROWS,

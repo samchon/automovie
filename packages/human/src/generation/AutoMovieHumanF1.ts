@@ -2652,6 +2652,7 @@ export namespace AutoMovieHumanF1 {
         part: arm.node,
         partFace: arm.face,
         chords: AutoMovieHumanF1ArmRoot.chords,
+        hostChords: AutoMovieHumanF1ArmRoot.hostChords,
         scale:
           AutoMovieHumanRootMerge.size(placed.body.arm) /
           AutoMovieHumanRootMerge.size(stored(placed.body.arm.name)),
@@ -2668,16 +2669,25 @@ export namespace AutoMovieHumanF1 {
       };
     }
 
-    if (neutralShoulder !== undefined)
+    function shoulderFill(
+      face: string,
+      side: 1 | -1,
+    ): IAutoMovieConstructionFill {
+      const { stationShare, phase, radiusMm } = AutoMovieHumanF1ArmRoot.foldFill;
       return {
-        root: attachArm(
-          trunkLeaf(),
-          armLeaf(neutralShoulder),
-          neutralShoulder,
-        ),
-        sources,
-        fills: [],
+        anchor: { face: "root." + face, stationShare, phase: side * phase },
+        radius: radiusMm / 1000,
       };
+    }
+
+    if (neutralShoulder !== undefined) {
+      const arm = armLeaf(neutralShoulder);
+      return {
+        root: attachArm(trunkLeaf(), arm, neutralShoulder),
+        sources,
+        fills: [shoulderFill(arm.face, neutralShoulder)],
+      };
+    }
 
     // A limb with its digits: the limb closes as a dome and each digit, carried back into it, is merged onto it
     // (`AutoMovieHumanRootMerge`, `AutoMovieHumanF1DigitRoots`) before the limb is attached to the trunk, so the engine traces each digit
@@ -2797,12 +2807,14 @@ export namespace AutoMovieHumanF1 {
         },
       ],
     };
+    const shoulderFills: IAutoMovieConstructionFill[] = [];
     for (const side of [1, -1] as const) {
       const arm: { node: IAutoMovieConstructionNode; face: string } = limb(
         "arm",
         side,
       );
       root = attachArm(root, arm, side);
+      shoulderFills.push(shoulderFill(arm.face, side));
       // The ear: its first ring is joined to the head by a band across which the two skins run on.
       const ear: IAutoMovieHumanConicLoft.IFamily =
         side > 0 ? placed.body.ear : twin(placed.body.ear);
@@ -2983,7 +2995,7 @@ export namespace AutoMovieHumanF1 {
         };
       },
     );
-    return { root, sources, fills };
+    return { root, sources, fills: [...fills, ...shoulderFills] };
   }
 
   /**

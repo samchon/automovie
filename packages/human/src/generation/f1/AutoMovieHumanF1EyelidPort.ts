@@ -32,6 +32,20 @@ const F1_CANTHAL_SPAN_MM = 33.00157785415647;
 // ESTIMATE. Raise the lower arc where the exposed globe extends below F1's
 // resting margin. The two canthi lie outside this angular span.
 const LOWER_MARGIN = { start: 3.55, end: 6.11, riseMm: 1.06 };
+// Fit the skin-side upper margin in sagittal sections. The lateral side rises
+// and the medial side descends, with the adjustment fading toward the canthi.
+const UPPER_MARGIN = {
+  start: 0.1,
+  startFalloff: 0.23,
+  end: 3.03,
+  endFalloff: 0.37,
+  heightMm: -0.26156,
+  harmonics: [
+    [2.91094, -0.01195],
+    [-0.76311, -1.71712],
+    [-0.75199, 0.73894],
+  ] as const,
+};
 
 /* F1's measured fissure, projected in the head's frontal plane about the
  * globe. Each harmonic holds the cosine and sine terms of height and span
@@ -81,14 +95,18 @@ export namespace AutoMovieHumanF1EyelidPort {
     const scale = span / F1_CANTHAL_SPAN_MM;
     const seed = placed.station(trunk.name, 812);
     const lowerMarginWidth = LOWER_MARGIN.end - LOWER_MARGIN.start;
+    const smooth = AutoMovieEngineEnvelope.prepareSmoother();
     const located = Array.from({ length: RIM_SAMPLES }, (_, i) => {
       const angle = (2 * Math.PI * i) / RIM_SAMPLES;
       const target: V2 = [...RIM_CENTRE];
+      let upperHeight = UPPER_MARGIN.heightMm;
       for (const [j, [yc, ys, zc, zs]] of RIM_HARMONICS.entries()) {
         const c = Math.cos((j + 1) * angle);
         const s = Math.sin((j + 1) * angle);
         target[0] += yc * c + ys * s;
         target[1] += zc * c + zs * s;
+        const upper = UPPER_MARGIN.harmonics[j];
+        if (upper !== undefined) upperHeight += upper[0] * c + upper[1] * s;
       }
       const measured = project(
         surface,
@@ -100,14 +118,18 @@ export namespace AutoMovieHumanF1EyelidPort {
         1,
         Math.max(0, (angle - LOWER_MARGIN.start) / lowerMarginWidth),
       );
-      const rise = LOWER_MARGIN.riseMm * (4 * lowerShare * (1 - lowerShare)) ** 3;
+      const height =
+        LOWER_MARGIN.riseMm * (4 * lowerShare * (1 - lowerShare)) ** 3 +
+        upperHeight *
+          smooth((angle - UPPER_MARGIN.start) / UPPER_MARGIN.startFalloff) *
+          smooth((UPPER_MARGIN.end - angle) / UPPER_MARGIN.endFalloff);
       const rim =
-        rise === 0
+        height === 0
           ? measured.chart
           : project(
               surface,
               frontal,
-              [(target[0] + rise) * scale, target[1] * scale],
+              [(target[0] + height) * scale, target[1] * scale],
               measured.chart[0],
             ).chart;
       return { measured, rim };
@@ -144,12 +166,13 @@ export namespace AutoMovieHumanF1EyelidPort {
     const medial = Frame.toLocal(eye, inner)[0];
     const lateral = Frame.toLocal(eye, outer)[0];
     const setback = RAIL_SETBACK_MM * scale;
-    const medialBlend = AutoMovieEngineEnvelope.prepareSmoother();
     const advance = around((angle) =>
-      MEDIAL_RAIL.advanceMm * scale * medialBlend(
-        (MEDIAL_RAIL.reach - Math.abs(angle - MEDIAL_RAIL.angle)) /
-          MEDIAL_RAIL.falloff,
-      ),
+      MEDIAL_RAIL.advanceMm *
+        scale *
+        smooth(
+          (MEDIAL_RAIL.reach - Math.abs(angle - MEDIAL_RAIL.angle)) /
+            MEDIAL_RAIL.falloff,
+        ),
     );
     const bandProfiles = profiles();
 
@@ -270,9 +293,9 @@ function profiles(): IAutoMovieConstructionBandProfile[] {
       transition: 0.27,
       knots: [[0.24, -0.000136], [0.48, -0.0003264], [0.71, -0.0001836]],
     },
-    // Round the middle of the medial band into the shallow orbital rail.
+    // Round the medial band after the upper margin turns into the orbital rail.
     {
-      start: 4.17,
+      start: 4.48,
       end: 4.65,
       transition: 0.34,
       knots: [

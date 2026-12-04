@@ -49,17 +49,8 @@ export namespace AutoMovieHumanF1EyeConstruction {
   export function globes(
     placed: IAutoMovieHumanF1.IAssembly,
   ): IAutoMovieViewPart[] {
-    const eye: IAutoMovieHumanSegmentFrame = frame(placed);
-    const origin: Vec = eye.origin;
-    const head: IAutoMovieHumanSegmentFrame | undefined =
-      placed.frames.get("head");
-    if (head === undefined)
-      throw new Error("F1 needs its head frame for the globes' neutral gaze");
-    const gaze: IAutoMovieHumanSegmentFrame = { origin, axes: head.axes };
-    const globe = AutoMovieHumanEyeGlobe.derive();
+    const gaze = gazeFrame(placed);
     const { radial, limbusRadius } = AutoMovieHumanEyeGlobe.dimensions;
-    const scale: number = GLOBE_DIAMETER_MM / (2 * radial);
-    const anterior: (radius: number) => number = globeAnterior(globe);
     const visibleCap = AutoMovieEngineEnvelope.prepareSmoother();
     const angles: number[] = [
       ...Array.from({ length: 25 }, (_, i): number => (Math.PI * i) / 24),
@@ -71,17 +62,18 @@ export namespace AutoMovieHumanF1EyeConstruction {
       const r: number =
         angle === 0 || angle === Math.PI ? 0 : radial * Math.sin(angle);
       const depth: number =
-        angle <= Math.PI / 2 ? anterior(r) : globe.axial * Math.cos(angle);
-      const reach: number = r * scale;
+        angle <= Math.PI / 2 ? anterior(r) : GLOBE.axial * Math.cos(angle);
+      const reach: number = r * GLOBE_SCALE;
       const radiusShare: number = r / radial;
       // F1's corneal apex and posterior pole lie 0.237 and 1.410 mm
       // behind the biometric profile. Both fits share the 1.2 mm equator offset.
       const equatorOffset: number = 1.2;
       const recession: number =
         angle <= Math.PI / 2
-          ? 0.237 + (equatorOffset - 0.237) * radiusShare ** 6
+          ? APEX_RECESSION_MM +
+            (equatorOffset - APEX_RECESSION_MM) * radiusShare ** 6
           : 1.410 - (1.410 - equatorOffset) * radiusShare ** 2;
-      const depthMm: number = depth * scale - recession;
+      const depthMm: number = depth * GLOBE_SCALE - recession;
       return {
         station:
           depthMm + VISIBLE_CAP_ADVANCE_MM * visibleCap(depthMm / CAP_BLEND_MM),
@@ -92,8 +84,19 @@ export namespace AutoMovieHumanF1EyeConstruction {
       };
     });
     return [
-      loft("eye.globe", gaze, origin, 1, shape),
-      loft("eye.globe.mirror", gaze, origin, -1, shape),
+      loft("eye.globe", gaze, gaze.origin, 1, shape),
+      loft("eye.globe.mirror", gaze, gaze.origin, -1, shape),
+    ];
+  }
+
+  /** The positive-side corneal apex and lens datum in the assembly frame, mm. */
+  export function chamberLandmarks(
+    placed: IAutoMovieHumanF1.IAssembly,
+  ): readonly [apex: Vec, lens: Vec] {
+    const gaze = gazeFrame(placed);
+    return [
+      Frame.toWorld(gaze, [CORNEAL_APEX_MM, 0, 0]),
+      Frame.toWorld(gaze, [CHAMBER_DATUM_MM, 0, 0]),
     ];
   }
 }
@@ -122,12 +125,22 @@ interface Section {
 
 // Transverse bounding extent of F1's positive-side globe in the head frame, mm.
 const GLOBE_DIAMETER_MM: number = 29.955;
+const GLOBE = AutoMovieHumanEyeGlobe.derive();
+const GLOBE_SCALE =
+  GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
+const APEX_RECESSION_MM: number = 0.237;
 // Topographical transition between the cornea and sclera, in the biometric model.
 const LIMBAL_WIDTH_MM: number = 1.5;
+const anterior = globeAnterior(GLOBE);
 // The visible F1 eye surface sits ahead of the buried globe. Advance the
 // anterior cap within the clearance of the fitted lid margins.
 const VISIBLE_CAP_ADVANCE_MM: number = 0.76;
 const CAP_BLEND_MM: number = 5;
+const CORNEAL_APEX_MM =
+  GLOBE.apex * GLOBE_SCALE - APEX_RECESSION_MM + VISIBLE_CAP_ADVANCE_MM;
+const CHAMBER_DATUM_MM =
+  CORNEAL_APEX_MM -
+  AutoMovieHumanEyeGlobe.dimensions.anteriorChamberDepth * GLOBE_SCALE;
 const LOWER_REACH_MM: number = 8.0;
 const UPPER_REACH_MM: number = 3.8;
 // F1 margin apex stations in the canthal frame, measured along its +Z axis.
@@ -213,12 +226,8 @@ function orbitalSections(inner: Vec, outer: Vec): Section[] {
   const smooth = AutoMovieEngineEnvelope.prepareSmoother();
   const lowerTaper: number =
     LOWER_CHAMBER_TAPER_MM.end - LOWER_CHAMBER_TAPER_MM.start;
-  const scale: number =
-    GLOBE_DIAMETER_MM / (2 * AutoMovieHumanEyeGlobe.dimensions.radial);
-  const anterior: (radius: number) => number = globeAnterior(
-    AutoMovieHumanEyeGlobe.derive(),
-  );
-  const contactDepth: number = scale * anterior(UPPER_REACH_MM / scale);
+  const contactDepth: number =
+    GLOBE_SCALE * anterior(UPPER_REACH_MM / GLOBE_SCALE);
   const marginDepth: number = AutoMovieHumanF1FacePriors.LID_MARGIN_UPPER_MM;
   const stations: number[] = [
     ...new Set([
@@ -338,6 +347,15 @@ function frame(
   return eye;
 }
 
+function gazeFrame(
+  placed: IAutoMovieHumanF1.IAssembly,
+): IAutoMovieHumanSegmentFrame {
+  const head = placed.frames.get("head");
+  if (head === undefined)
+    throw new Error("F1 needs its head frame for the globes' neutral gaze");
+  return { origin: frame(placed).origin, axes: head.axes };
+}
+
 function loft(
   name: string,
   eye: IAutoMovieHumanSegmentFrame,
@@ -403,6 +421,8 @@ function loft(
           },
     pole: "both",
     order: 32,
-    samples: 128,
+    // The canthal pocket needs finer angular chords where the curved lid rail
+    // cuts across its rings. The globe has regular uncut rings.
+    samples: touches === undefined ? 128 : 192,
   };
 }
