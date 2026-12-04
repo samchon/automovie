@@ -1,4 +1,7 @@
-import { AutoMovieEngineViewLoft } from "@automovie/engine";
+import {
+  AutoMovieEngineEnvelope,
+  AutoMovieEngineViewLoft,
+} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple as V2,
   AutoMovieVector3Tuple as V3,
@@ -18,6 +21,13 @@ const RIM_SAMPLES = 64;
 // The depth fitted to F1's pocket leaves the retained rail inside the lid
 // and room for the seated globe through the transition.
 const RAIL_SETBACK_MM = 3.35;
+// Turn the pocket rail toward F1's shallow medial corner.
+const MEDIAL_RAIL = {
+  angle: 4.52,
+  reach: 0.92,
+  falloff: 0.55,
+  advanceMm: 0.75,
+};
 const F1_CANTHAL_SPAN_MM = 33.00157785415647;
 
 /* F1's measured fissure, projected in the head's frontal plane about the
@@ -113,6 +123,14 @@ export namespace AutoMovieHumanF1EyelidPort {
     const medial = Frame.toLocal(eye, inner)[0];
     const lateral = Frame.toLocal(eye, outer)[0];
     const setback = RAIL_SETBACK_MM * scale;
+    const medialBlend = AutoMovieEngineEnvelope.prepareSmoother();
+    const advance = around((angle) =>
+      MEDIAL_RAIL.advanceMm * scale * medialBlend(
+        (MEDIAL_RAIL.reach - Math.abs(angle - MEDIAL_RAIL.angle)) /
+          MEDIAL_RAIL.falloff,
+      ),
+    );
+    const bandProfiles = profiles();
 
     let root = host;
     for (const [index, pocket] of pockets.entries()) {
@@ -120,7 +138,7 @@ export namespace AutoMovieHumanF1EyelidPort {
       // The final source station is the closing pole. The rail is measured
       // into the part from the last regular station.
       const end = pocket.stations.at(-2)!;
-      const rails = around((angle) => {
+      const rails = around((angle, column) => {
         const c = side * Math.cos(angle);
         const s = Math.sin(angle);
         const station =
@@ -128,7 +146,7 @@ export namespace AutoMovieHumanF1EyelidPort {
             (lateral + medial) * s ** 2 +
             (lower - upper) * c ** 3 +
             (lateral - medial) * s ** 3) / 2;
-        return (end - station + setback) / 1000;
+        return (end - station + setback - advance[column]!) / 1000;
       });
       const port: IAutoMovieConstructionPort = {
         type: "port",
@@ -148,7 +166,7 @@ export namespace AutoMovieHumanF1EyelidPort {
         partEnd: "top",
         rail: rails[0]!,
         rails,
-        profiles: profiles(),
+        profiles: bandProfiles,
         count: COLUMNS,
         rows: 18,
       };
@@ -158,9 +176,9 @@ export namespace AutoMovieHumanF1EyelidPort {
   }
 }
 
-function around(read: (angle: number) => number): number[] {
+function around(read: (angle: number, column: number) => number): number[] {
   return Array.from({ length: COLUMNS }, (_, k) =>
-    read((2 * Math.PI * k) / COLUMNS),
+    read((2 * Math.PI * k) / COLUMNS, k),
   );
 }
 
@@ -229,7 +247,19 @@ function profiles(): IAutoMovieConstructionBandProfile[] {
       start: 3.59,
       end: 4.01,
       transition: 0.27,
-      knots: [[0.24, -0.0002], [0.48, -0.00048], [0.71, -0.00027]],
+      knots: [[0.24, -0.000136], [0.48, -0.0003264], [0.71, -0.0001836]],
+    },
+    // Round the middle of the medial band into the shallow orbital rail.
+    {
+      start: 4.17,
+      end: 4.65,
+      transition: 0.34,
+      knots: [
+        [0.18, -0.0000768],
+        [0.37, -0.0003712],
+        [0.57, -0.00064],
+        [0.75, -0.0004416],
+      ],
     },
     // ESTIMATE. The anterior rolls cover about 0.5 mm more of the globe at
     // the middle of each lid, within the measured orbital clearance.
