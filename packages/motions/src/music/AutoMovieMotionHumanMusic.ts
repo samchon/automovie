@@ -1,29 +1,13 @@
 import type {
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBowViolinParams,
   IAutoMovieMotionHumanConduct,
-  IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
-
+import { prepareHumanConduct } from "../internal/conducting/prepareHumanConduct";
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanInstrumentStroke,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-  AutoMovieMotionHumanTrace,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
-import { AutoMovieMotionHumanObject } from "../perform";
+  prepareHumanBowViolin,
+} from "../internal/bowed-string-motion/prepareHumanBowViolin";
 
 /** Conducting and bowed-string action templates. */
 export namespace AutoMovieMotionHumanMusic {
@@ -51,46 +35,7 @@ export namespace AutoMovieMotionHumanMusic {
   export function conduct(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanConduct.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { baton, meter }: IAutoMovieMotionHumanConduct.IParams = context.params;
-    const { phases, side, path, ratios }: AutoMovieMotionHumanInstrumentStroke.IBeatFigurePlan =
-      AutoMovieMotionHumanInstrumentStroke.beatFigure(context, {
-        ...context.params,
-        ictuses: FIGURES[meter],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.along(context, {
-          phases,
-          start: "start",
-          end: "end",
-          effector: { type: "held", prop: baton, site: "tip" },
-          frame: { type: "root" },
-          path,
-          ratios,
-        }),
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: baton,
-          sides: [side],
-          start: "start",
-          end: "end",
-        }),
-      ],
-      family: "conduct",
-      decisive: "strokeStart",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "any",
-            window: { start: "strokeEnd", end: 1 },
-            blend: "deliberate",
-            keep: ["grip"],
-          },
-        ],
-      }),
-    });
+    return prepareHumanConduct(context);
   }
 
   /**
@@ -120,199 +65,6 @@ export namespace AutoMovieMotionHumanMusic {
   export function bowViolin(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBowViolinParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      bow,
-      violin,
-      string,
-      direction,
-    }: IAutoMovieMotionHumanBowViolinParams = context.params;
-    AutoMovieMotionHumanEntry.held(context, {
-      prop: bow,
-      side: "right",
-      axis: "bow",
-    });
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "bow holders",
-      AutoMovieMotionHumanEntry.holding(context, bow).length,
-      1,
-      1,
-      "hands",
-    );
-    const stroke: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "duration",
-      context.params.duration ?? 1,
-      0,
-      "s",
-    );
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, {
-        prop: violin,
-        kind: "fixture",
-      }),
-      "violin",
-    );
-    const frame: IAutoMovieMotionFrameTargetSite & { entity: string } = {
-      type: "site",
-      entity: violin,
-      site: string,
-    };
-    const { ready, contact, approach: travel, path }: AutoMovieMotionHumanInstrumentStroke.IBowHairPlan =
-      AutoMovieMotionHumanInstrumentStroke.bowHair(context, {
-        bow,
-        string: frame,
-        tilt: BOW_TILT[string],
-        sounding: -0.4,
-        travel: BOW_TRAVEL[direction ?? "down"],
-        clearance: 0.035,
-      });
-    const phases: IAutoMovieMotionHumanPhases<BowInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "approach",
-            length: {
-              type: "aimed",
-              reach: travel,
-              target: 0.03,
-            },
-            event: false,
-          },
-          { name: "ready", length: 0.2, fixed: true },
-          { name: "contact", length: stroke, fixed: true },
-          { name: "lift", length: { type: "range", range: BOW_LIFT } },
-        ],
-      });
-    const effector: IAutoMovieMotionHumanEffectorHeld = {
-      type: "held",
-      prop: bow,
-      site: "hairFrog",
-    };
-    const elbow: IAutoMovieMotionHumanReach.IElbow = { type: "forearmLevel" };
-    const base: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanBase.entered(
-      context,
-      { phases },
-    );
-    const approach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
-      context,
-      {
-        phases,
-        side: "right",
-        elbow,
-        recourse: [],
-        stages: [
-          {
-            type: "goal",
-            start: "ready",
-            touch: true,
-            goal: {
-              effector,
-              target: ready,
-              align: "contact",
-              freedom: { type: "fixed" },
-            },
-          },
-          {
-            type: "goal",
-            start: "contact",
-            touch: true,
-            goal: {
-              effector,
-              target: contact,
-              align: "contact",
-              freedom: { type: "fixed" },
-            },
-          },
-        ],
-      },
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        approach,
-        AutoMovieMotionHumanTrace.along(
-          AutoMovieMotionHumanAuthoring.over(context, [base, approach]),
-          {
-            phases,
-            start: "contact",
-            end: "end",
-            effector,
-            frame,
-            path,
-            ratios: [0, phases.linear("contact", "end")(phases.time("lift")), 1],
-            elbow,
-          },
-        ),
-        AutoMovieMotionHumanCustody.carry(context, {
-          phases,
-          prop: bow,
-          sides: ["right"],
-          start: "start",
-          end: "end",
-        }),
-      ],
-      family: "bowViolin",
-      decisive: "contact",
-      overlay: true,
-    });
+    return prepareHumanBowViolin(context);
   }
 }
-
-/** Rudolf's beat order with provisional distances from the figure's centre. */
-const FIGURES: Readonly<
-  Record<
-    IAutoMovieMotionHumanConduct.Meter,
-    AutoMovieMotionHumanInstrumentStroke.IBeatFigure["ictuses"]
-  >
-> = {
-  "2/4": [
-    { inward: 0, up: -1 },
-    { inward: -0.2, up: -0.4 },
-  ],
-  "3/4": [
-    { inward: 0, up: -1 },
-    { inward: -1, up: -0.6 },
-    { inward: -0.3, up: -0.2 },
-  ],
-  "4/4": [
-    { inward: 0, up: -1 },
-    { inward: 1, up: -0.6 },
-    { inward: -1, up: -0.6 },
-    { inward: -0.3, up: -0.2 },
-  ],
-};
-
-/** Named instants of the bow's approach, sound and lift. */
-type BowInstant = "start" | "approach" | "ready" | "contact" | "lift" | "end";
-
-/** Provisional local tilt in degrees for each outer string. */
-const BOW_TILT: Readonly<
-  Record<IAutoMovieMotionHumanBowViolinParams["string"], number>
-> = {
-  string1: -12,
-  string4: 12,
-};
-
-/** Provisional frog-to-tip shares swept in each stroke direction. */
-const BOW_TRAVEL: Readonly<
-  Record<
-    NonNullable<IAutoMovieMotionHumanBowViolinParams["direction"]>,
-    AutoMovieMotionHumanInstrumentStroke.IBowHair["travel"]
-  >
-> = {
-  down: [0.18, 0.42],
-  up: [0.42, 0.18],
-};
-
-/** Provisional proficiency range for lifting the bow clear. */
-const BOW_LIFT: IAutoMovieMotionHumanVariation.IRange = {
-  key: "bowViolin.lift",
-  novice: 0.4,
-  elite: 0.3,
-  unit: "s",
-  axis: "speed",
-  source: {
-    type: "provisional",
-    missing: "the time to lift the bow clear after a stroke by violin proficiency",
-  },
-};
