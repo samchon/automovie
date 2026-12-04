@@ -16,7 +16,7 @@ Use a pure unit test for each independently verifiable contract. Call the smalle
 
 Keep cases independent and repeatable. Use the fewest cases that distinguish outcomes, boundaries, refusals and regressions. Group equivalent variants in a table. Keep each assertion that catches a distinct defect.
 
-Keep in-memory compositions with the package that owns the result. Put checks that require a real host, cross-package interaction or installed SDK in the repository's `integration/` tree. Group those checks in owner or workflow subdirectories and run them separately from unit checks.
+Keep in-memory compositions with the package that owns the result. Put checks that require a real host, cross-package interaction or an installed SDK in dedicated integration suites. Group them by owning workflow and run them separately from unit checks.
 
 ### Cases
 
@@ -54,7 +54,7 @@ Reproduce the defect at the owning entry point. For added or changed regression 
 
 Run only affected cases locally from PowerShell. Select unit files or test names with `pnpm test:unit`. Use Node's built-in TypeScript support when it can load the suite. Use the existing esbuild path when the suite needs additional transformation or module resolution.
 
-During migration, select affected legacy or central integration scenarios with `pnpm test:esbuild --include <terms>`. Each term matches a substring of the legacy ID. Record the selected cases, the behavior exercised and the results.
+During migration, select affected legacy or existing integration scenarios with `pnpm test:esbuild --include <terms>`. Each term matches a substring of the legacy ID. Record the selected cases, the behavior exercised and the results.
 
 Run the full suite in CI. Use CI's native scenario runner for cases that rely on source-relative filenames or computed imports. When type checking fails, CI still runs the esbuild fallback and keeps the check failed. Use `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.
 
