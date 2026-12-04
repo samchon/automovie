@@ -6,7 +6,7 @@ import type {
 
 import { coverBreach } from "./coverBreach";
 import { coverPeek } from "./coverPeek";
-import { coverTravel } from "./coverTravel";
+import { coverSidle, coverWindow } from "./coverTravel";
 
 /*
  * Prepare a cover move by its kind: a peek past a wall's end, a sidle along its
@@ -24,9 +24,9 @@ export function planCover(
     case "peek":
       return coverPeek(context, p);
     case "sidle":
-      return coverTravel.sidle(context, p);
+      return coverSidle(context, p);
     case "window":
-      return coverTravel.window(context, p);
+      return coverWindow(context, p);
     case "breach":
       return coverBreach(context, p);
   }

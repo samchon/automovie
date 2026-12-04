@@ -18,7 +18,7 @@ import type {
 
 import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
 import { kick } from "../../striking/internal/kick";
-import { coverWall } from "./coverWall";
+import { refuseCoverWall } from "./coverWall";
 
 /*
  * Breach a closed hinged door: a push kick with the ball of the foot at the
@@ -44,7 +44,7 @@ export function coverBreach(
     );
   }
   if (reader.prop.hasArticulations !== true || find("push") === undefined)
-    throw coverWall.refusal(
+    throw refuseCoverWall(
       "door",
       p.door,
       "the door has no hinged leaf with a push handle",
@@ -67,7 +67,7 @@ export function coverBreach(
       opens,
     ) >= 0
   )
-    throw coverWall.refusal(
+    throw refuseCoverWall(
       "door",
       p.door,
       "the door opens toward the performer; breach it from its push side",

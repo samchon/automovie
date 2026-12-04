@@ -6,8 +6,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Admit the three transfer phases and prepare the pure distance trajectory.
  */
 export function spacecraftGlideClock(
-  props: spacecraftGlideClock.IPhases,
-): spacecraftGlideClock.IClock {
+  props: IGlidePhases,
+): IGlideClock {
   const { ramp, coast } = props;
   const catchAt: number = ramp + coast;
   const end: number = catchAt + ramp;
@@ -24,12 +24,12 @@ export function spacecraftGlideClock(
   return {
     catchAt,
     end,
-    prepare: (distance: number): spacecraftGlideClock.ITrajectory => {
+    prepare: (distance: number): IGlideTrajectory => {
       const speed: number = distance / catchAt;
       const rampDistance: number = 0.5 * speed * ramp;
       return {
         rampDistance,
-        sample: (t: number): spacecraftGlideClock.ISample => {
+        sample: (t: number): IGlideSample => {
           const time: number = Math.max(0, Math.min(end, t));
           const ratio: number = Math.max(
             0,
@@ -56,72 +56,70 @@ export function spacecraftGlideClock(
 /*
  * Timing and sampled motion of an admitted cabin transfer.
  */
-export namespace spacecraftGlideClock {
+/*
+ * Author-provided durations of a ramp and of the coast between ramps.
+ */
+export type IGlidePhases = Pick<
+  IAutoMovieMotionHumanSpacecraftGlide,
+  "ramp" | "coast"
+>;
+
+/*
+ * Phase boundaries before the rail centres are placed.
+ */
+export interface IGlideClock {
   /*
-   * Author-provided durations of a ramp and of the coast between ramps.
+   * Time the arrival handrail is caught, seconds.
    */
-  export type IPhases = Pick<
-    IAutoMovieMotionHumanSpacecraftGlide,
-    "ramp" | "coast"
-  >;
-
-  /*
-   * Phase boundaries before the rail centres are placed.
-   */
-  export interface IClock {
-    /*
-     * Time the arrival handrail is caught, seconds.
-     */
-    catchAt: number;
-
-    /*
-     * Transfer end, seconds since its start.
-     */
-    end: number;
-
-    /*
-     * Prepare travel for the placed rails' separation in metres.
-     */
-    prepare(distance: number): ITrajectory;
-  }
+  catchAt: number;
 
   /*
-   * Preparation shared by reach admission and time sampling.
+   * Transfer end, seconds since its start.
    */
-  export interface ITrajectory {
-    /*
-     * Distance covered over each push or brake ramp, metres.
-     */
-    rampDistance: number;
-
-    /*
-     * Read the pure path at the specified action second.
-     */
-    sample(t: number): ISample;
-  }
+  end: number;
 
   /*
-   * One analytic position on the transfer's clock.
+   * Prepare travel for the placed rails' separation in metres.
    */
-  export interface ISample {
-    /*
-     * Read time clamped to the transfer, seconds.
-     */
-    time: number;
+  prepare(distance: number): IGlideTrajectory;
+}
 
-    /*
-     * The ratio through the coast alone, held at its ends.
-     */
-    ratio: number;
+/*
+ * Preparation shared by reach admission and time sampling.
+ */
+export interface IGlideTrajectory {
+  /*
+   * Distance covered over each push or brake ramp, metres.
+   */
+  rampDistance: number;
 
-    /*
-     * Root displacement from departure, metres.
-     */
-    travel: number;
+  /*
+   * Read the pure path at the specified action second.
+   */
+  sample(t: number): IGlideSample;
+}
 
-    /*
-     * Symmetric opening share with zero slope at both rail contacts.
-     */
-    open: number;
-  }
+/*
+ * One analytic position on the transfer's clock.
+ */
+export interface IGlideSample {
+  /*
+   * Read time clamped to the transfer, seconds.
+   */
+  time: number;
+
+  /*
+   * The ratio through the coast alone, held at its ends.
+   */
+  ratio: number;
+
+  /*
+   * Root displacement from departure, metres.
+   */
+  travel: number;
+
+  /*
+   * Symmetric opening share with zero slope at both rail contacts.
+   */
+  open: number;
 }

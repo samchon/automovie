@@ -1,4 +1,4 @@
-import { planCover } from "../../cover/internal/planCover";
+import { planCover } from "../../internal/cover/planCover";
 
 /*
  * Moving in cover along staged walls and doors: a corner peek, a wall sidle, a

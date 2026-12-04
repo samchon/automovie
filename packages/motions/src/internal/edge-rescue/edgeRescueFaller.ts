@@ -20,7 +20,7 @@ import { lieDownPoses } from "../../compose/floor/lieDownPoses";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import { edgeRescueScene } from "./edgeRescueScene";
+import type { IEdgeRescueScene } from "./edgeRescueScene";
 
 /*
  * The faller's part in an edge rescue, closed form over the shared scene:
@@ -38,7 +38,7 @@ import { edgeRescueScene } from "./edgeRescueScene";
 export function edgeRescueFaller(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,
   p: IAutoMovieMotionHumanEdgeRescue.IParams,
-  scene: edgeRescueScene.IScene,
+  scene: IEdgeRescueScene,
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const g: number = AutoMovieEngineGravity.STANDARD;

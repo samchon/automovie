@@ -7,7 +7,7 @@ import type {
 
 import { edgeRescueFaller } from "./edgeRescueFaller";
 import { edgeRescueRescuer } from "./edgeRescueRescuer";
-import { edgeRescueScene } from "./edgeRescueScene";
+import { type IEdgeRescueScene, prepareEdgeRescueScene } from "./edgeRescueScene";
 
 /*
  * Plan one role of an edge rescue. Both roles prepare the same scene from the
@@ -27,7 +27,7 @@ export function planEdgeRescue(
     p.role === "rescuer" ? context.body : partner;
   const faller: IAutoMovieMotionHumanBody =
     p.role === "faller" ? context.body : partner;
-  const scene: edgeRescueScene.IScene = edgeRescueScene.prepare(
+  const scene: IEdgeRescueScene = prepareEdgeRescueScene(
     context,
     p,
     rescuer,

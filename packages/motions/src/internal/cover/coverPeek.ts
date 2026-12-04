@@ -20,7 +20,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { coverWall } from "./coverWall";
+import { type ICoverFace, readCoverWall, refuseCoverWall } from "./coverWall";
 
 /*
  * A quick peek past a wall's end: from the standing entry the body above the
@@ -52,7 +52,7 @@ export function coverPeek(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCover.IParams>,
   p: IAutoMovieMotionHumanCoverPeek,
 ): IAutoMovieMotionHumanPrepared {
-  const face: coverWall.IFace = coverWall.read(context, p.wall, p.face);
+  const face: ICoverFace = readCoverWall(context, p.wall, p.face);
   const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     face.axis,
     p.side === "left" ? -1 : 1,
@@ -74,7 +74,7 @@ export function coverPeek(
   }
   for (const toes of ["leftToes", "rightToes"])
     if (past(entered(toes).position) >= 0)
-      throw coverWall.refusal(
+      throw refuseCoverWall(
         "side",
         p.side,
         "a foot is already past the wall's end",
@@ -99,7 +99,7 @@ export function coverPeek(
   )(0.5);
   const shift: number = exposure - past(head);
   if (shift <= 0)
-    throw coverWall.refusal(
+    throw refuseCoverWall(
       "side",
       p.side,
       "the head is already past the wall's end",

@@ -25,8 +25,8 @@ import {
   prepareAlignHumanHandSurface,
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
-import { SpacecraftGlideData } from "./SpacecraftGlideData";
-import { spacecraftGlideClock } from "./spacecraftGlideClock";
+import { ANGLE, COSINE, LENGTH, SINE } from "./SpacecraftGlideData";
+import { type IGlideClock, type IGlideTrajectory, spacecraftGlideClock } from "./spacecraftGlideClock";
 
 /*
  * An opt-in law for one coast inside a stationary spacecraft. NASA-STD-3001
@@ -54,7 +54,7 @@ function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSpacecraftGlide>,
 ): IAutoMovieMotionHumanActionPlan {
   const p: IAutoMovieMotionHumanSpacecraftGlide = context.params;
-  const clock: spacecraftGlideClock.IClock = spacecraftGlideClock(p);
+  const clock: IGlideClock = spacecraftGlideClock(p);
   const { catchAt, end } = clock;
 
   const craft: IAutoMovieMotionHumanPropReader = context.prop(p.spacecraft);
@@ -107,14 +107,14 @@ function plan(
     z: 0,
   });
   if (
-    distance <= SpacecraftGlideData.LENGTH ||
-    Math.abs(direction.y) > SpacecraftGlideData.SINE ||
+    distance <= LENGTH ||
+    Math.abs(direction.y) > SINE ||
     Math.abs(AutoMovieEngineVector3.dot(direction, along)) <
-      SpacecraftGlideData.COSINE ||
+      COSINE ||
     AutoMovieEngineVector3.dot(inward, arrivalInward) <
-      SpacecraftGlideData.COSINE ||
+      COSINE ||
     Math.abs(AutoMovieEngineVector3.dot(arrivalAlong, along)) <
-      SpacecraftGlideData.COSINE
+      COSINE
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -128,12 +128,12 @@ function plan(
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   if (
     entry.rotation !== undefined ||
-    Math.abs(entry.pitch) > SpacecraftGlideData.ANGLE ||
-    Math.abs(entry.roll) > SpacecraftGlideData.ANGLE ||
+    Math.abs(entry.pitch) > ANGLE ||
+    Math.abs(entry.roll) > ANGLE ||
     AutoMovieEngineVector3.length(context.entry.velocity.linear) >
-      SpacecraftGlideData.LENGTH ||
+      LENGTH ||
     AutoMovieEngineVector3.length(context.entry.velocity.angular) >
-      (SpacecraftGlideData.ANGLE * Math.PI) / 180
+      (ANGLE * Math.PI) / 180
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
@@ -143,7 +143,7 @@ function plan(
         "the staged push starts upright and at rest with the hand at the departure rail",
       fix: "place the performer upright beside the departure rail before the start of this clip",
     });
-  const trajectory: spacecraftGlideClock.ITrajectory = clock.prepare(distance);
+  const trajectory: IGlideTrajectory = clock.prepare(distance);
   const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
     context.body,
     p.hand,
@@ -183,7 +183,7 @@ function plan(
   );
   const armLength: number =
     context.body.measure.upperArm + context.body.measure.forearm;
-  if (reach > armLength + SpacecraftGlideData.LENGTH)
+  if (reach > armLength + LENGTH)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "entry",

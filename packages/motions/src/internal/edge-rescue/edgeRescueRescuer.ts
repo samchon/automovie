@@ -26,7 +26,7 @@ import { planSupport } from "../../compose/locomotion/planSupport";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import { edgeRescueScene } from "./edgeRescueScene";
+import type { IEdgeRescueScene } from "./edgeRescueScene";
 
 /*
  * The rescuer's part in an edge rescue on the shared support law: from
@@ -45,7 +45,7 @@ import { edgeRescueScene } from "./edgeRescueScene";
 export function edgeRescueRescuer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,
   p: IAutoMovieMotionHumanEdgeRescue.IParams,
-  scene: edgeRescueScene.IScene,
+  scene: IEdgeRescueScene,
 ): IAutoMovieMotionHumanActionPlan {
   const measure: IAutoMovieMotionHumanActionContext["body"]["measure"] =
     context.body.measure;
