@@ -29,7 +29,7 @@ import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
-import { prepareHumanMaterialContactFloorBones } from "../../posture/internal/prepareHumanMaterialContactFloor";
+import { prepareHumanMaterialContactFloorBones } from "../../posture/internal/prepareHumanMaterialContactFloorBones";
 import { prepareHumanMaterialContactIntervals } from "../../posture/internal/prepareHumanMaterialContactIntervals";
 import { prepareHumanMaterialContactWorld } from "../../posture/internal/prepareHumanMaterialContactWorld";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";
