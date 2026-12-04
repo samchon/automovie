@@ -939,6 +939,9 @@ export namespace AutoMovieHumanF1 {
   // The lip roll crosses the trunk's level rings obliquely. At 1 mm it
   // breaks the contact line into steps in the matched face captures.
   const TRUNK_MOUTH_LAYERS: [number, number, number] = [723, 757, 0.32];
+  // The lid margins cross the loft's level rings. Finer layers resolve the
+  // outer skin's slope where it joins the narrow orbital rim.
+  const TRUNK_LID_LAYERS: [number, number, number] = [785, 829, 0.36];
   const TRUNK_PHASE: number = 0.016;
 
   /**
@@ -2278,6 +2281,7 @@ export namespace AutoMovieHumanF1 {
     const faceLayers: [number, number, number][] = [
       TRUNK_FACE_LAYERS,
       TRUNK_MOUTH_LAYERS,
+      TRUNK_LID_LAYERS,
     ].map(([start, end, step]): [number, number, number] => [
       placed.station(placed.body.trunk.name, start),
       placed.station(placed.body.trunk.name, end),
