@@ -124,27 +124,41 @@ export function prepareHumanGroupContacts(
         const read: (time: number) => IGroupPose = prepareGroupPose(
           axis,
           person,
+          segment,
           sites,
         );
         const pose: IGroupPose = read(first);
         posed.set(subject, { segment, pose, translation, articulation, read });
         records.set(segment, { start: first, end: last, contacts: [] });
       }
-      const placed: IPlacedEdge[] = edges.map((edge) => ({
+      const placed: IPlacedEdge[] = edges.map((edge, index) => ({
         ...edge,
-        aSite: edge.a.point(posed.get(edge.a.subject)!.pose.bones),
-        bSite: edge.b.point(posed.get(edge.b.subject)!.pose.bones),
+        index,
+        aSite: posed.get(edge.a.subject)!.pose.site(edge.a),
+        bSite: posed.get(edge.b.subject)!.pose.site(edge.b),
       }));
       const participants = [...posed];
-      for (const [i, [a, left]] of participants.entries())
+      const ordinals: Map<string, number> = new Map(
+        participants.map(([subject], index) => [subject, index]),
+      );
+      const pairs: Map<number, IPlacedEdge[]>[] = participants.map(() => new Map());
+      for (const edge of placed) {
+        const i: number = ordinals.get(edge.a.subject)!;
+        const j: number = ordinals.get(edge.b.subject)!;
+        const row: Map<number, IPlacedEdge[]> = pairs[Math.min(i, j)]!;
+        const column: number = Math.max(i, j);
+        const pair: IPlacedEdge[] = row.get(column) ?? [];
+        if (pair.length === 0) row.set(column, pair);
+        pair.push(edge);
+      }
+      for (const [i, [a, left]] of participants.entries()) {
+        const row: ReadonlyMap<number, readonly IPlacedEdge[]> = pairs[i]!;
         for (let j = i + 1; j < participants.length; ++j) {
           const [b, right] = participants[j]!;
-          const pair = placed.filter((edge) =>
-            (edge.a.subject === a && edge.b.subject === b) ||
-            (edge.a.subject === b && edge.b.subject === a),
-          );
+          const pair: readonly IPlacedEdge[] = row.get(j) ?? NO_EDGES;
           admitPhases(axis, a, left, b, right, pair, first, last);
         }
+      }
       for (const edge of placed) {
         const { a, b, start, end } = edge;
         append(posed.get(a.subject)!.segment, a, b, start, end);
@@ -347,13 +361,28 @@ function admitArticulation(
   );
   if (!articulation.success)
     throw refuse(axis, person.performer.subject, articulation.reason);
-  return articulation;
+  const speeds: Map<number, Map<number, ISpeed | undefined>> = new Map();
+  return {
+    ...articulation,
+    speed(window): ISpeed | undefined {
+      const { start, end } = window;
+      let ends: Map<number, ISpeed | undefined> | undefined = speeds.get(start);
+      if (ends === undefined) {
+        ends = new Map();
+        speeds.set(start, ends);
+      }
+      // Only this placed role's articulation and its exact window enter the bound.
+      if (!ends.has(end)) ends.set(end, articulation.speed(window));
+      return ends.get(end);
+    },
+  };
 }
 
 /** Use the displayed pose and reuse shape bindings through preparation. */
 function prepareGroupPose(
   axis: string,
   person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
   sites: readonly IEndpoint[],
 ): (time: number) => IGroupPose {
   const { body, subject } = person.performer;
@@ -375,9 +404,14 @@ function prepareGroupPose(
     for (const shape of shapes)
       if (!queries.has(shape))
         queries.set(shape, { shape, bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape) });
+  const last: number = person.segments.at(-1)?.end ?? Infinity;
+  const representative: (t: number) => number = segment.composed.representative;
   const poses: Map<number, IGroupPose> = new Map();
   return (time): IGroupPose => {
-    const prior: IGroupPose | undefined = poses.get(time);
+    // The admitted span owns each read. Its representative is the display's
+    // actual time when the film second lies inside the reader's clamp.
+    const shown: number = time <= last ? representative(time) : time;
+    const prior: IGroupPose | undefined = poses.get(shown);
     if (prior !== undefined) return prior;
     const bones: IAutoMovieResolvedBones = resolve(frame(time).pose);
     const colliders = place(bones);
@@ -389,8 +423,21 @@ function prepareGroupPose(
         return { bone, pose, query, bounds: query.bounds(pose) };
       }),
     );
-    const current: IGroupPose = { bones, shapes };
-    poses.set(time, current);
+    let regions: Map<IEndpoint["region"], ISite> | undefined;
+    let ranges: readonly IShapeRange[] | undefined;
+    const current: IGroupPose = {
+      shapes,
+      site(endpoint): ISite {
+        regions ??= new Map();
+        const prior: ISite | undefined = regions.get(endpoint.region);
+        if (prior !== undefined) return prior;
+        const site: ISite = endpoint.point(bones);
+        regions.set(endpoint.region, site);
+        return site;
+      },
+      ranges: () => ranges ??= shapeRanges(shapes),
+    };
+    poses.set(shown, current);
     return current;
   };
 }
@@ -481,12 +528,13 @@ function admitPhases(
       ...edges.flatMap(({ start, end }): number[] => [start, end]),
     ]),
   ].sort((x, y): number => x - y);
+  const activeAt: (start: number, end: number) => readonly IPlacedEdge[] = phaseEdges(edges);
+  let previous: readonly IPlacedEdge[] | undefined;
+  let closing: IMargin | undefined;
   for (let i: number = 1; i < boundaries.length; ++i) {
     const start: number = boundaries[i - 1]!;
     const end: number = boundaries[i]!;
-    const active: readonly IPlacedEdge[] = edges.filter(
-      (edge): boolean => edge.start <= start && end <= edge.end,
-    );
+    const active: readonly IPlacedEdge[] = activeAt(start, end);
     const window: IAutoMovieMotionInterval = { start, end };
     const l: ISpeed | undefined = left.articulation === undefined
       ? ZERO_SPEED
@@ -514,9 +562,10 @@ function admitPhases(
         );
     if (travel === undefined || angular === undefined)
       throw refuse(axis, { a, b, start, end }, "the displayed paths have no finite relative travel bound");
-    const margin: IMargin = read(start);
-    read(end);
+    const margin: IMargin = previous === active ? closing! : read(start);
+    closing = read(end);
     certify(travel, angular, start, end, margin);
+    previous = active;
 
     function read(time: number): IMargin {
       if (posed) {
@@ -525,8 +574,8 @@ function admitPhases(
         const shown: IPlacedEdge[] = active.map(
           (edge): IPlacedEdge => ({
             ...edge,
-            aSite: edge.a.point(edge.a.subject === a ? lhs.bones : rhs.bones),
-            bSite: edge.b.point(edge.b.subject === a ? lhs.bones : rhs.bones),
+            aSite: (edge.a.subject === a ? lhs : rhs).site(edge.a),
+            bSite: (edge.b.subject === a ? lhs : rhs).site(edge.b),
           }),
         );
         return pairMargin(axis, a, lhs, b, rhs, shown, undefined, time);
@@ -583,6 +632,33 @@ function admitPhases(
   }
 }
 
+/** Advance links at their exact boundaries and retain declaration order. */
+function phaseEdges(
+  edges: readonly IPlacedEdge[],
+): (start: number, end: number) => readonly IPlacedEdge[] {
+  if (edges.length === 0) return () => NO_EDGES;
+  if (edges.length === 1) {
+    const edge: IPlacedEdge = edges[0]!;
+    return (start, end) => edge.start <= start && end <= edge.end ? edges : NO_EDGES;
+  }
+  const openings: Map<number, IPlacedEdge[]> = new Map();
+  const closings: Set<number> = new Set();
+  for (const edge of edges) {
+    const opened: IPlacedEdge[] = openings.get(edge.start) ?? [];
+    if (opened.length === 0) openings.set(edge.start, opened);
+    opened.push(edge);
+    closings.add(edge.end);
+  }
+  let active: readonly IPlacedEdge[] = NO_EDGES;
+  return (start) => {
+    if (closings.has(start)) active = active.filter((edge) => start < edge.end);
+    const opened: readonly IPlacedEdge[] | undefined = openings.get(start);
+    if (opened !== undefined)
+      active = [...active, ...opened].sort((a, b) => a.index - b.index);
+    return active;
+  };
+}
+
 /** The least remaining allowance for all clearances and active contacts. */
 function pairMargin(
   axis: string,
@@ -599,18 +675,74 @@ function pairMargin(
   let margin: number = Infinity;
   let facing: number = Infinity;
   const material = new Map<IPlacedEdge, number>();
-  for (const x of left.shapes)
-    for (const y of right.shapes) {
-      const yBounds: IAutoMoviePhysicalShapeBounds.IResult = offset === undefined
+  const shifted: (IShapeBounds | undefined)[] = [];
+  const ranges: readonly IShapeRange[] = right.shapes.length < 2 * SHAPES_PER_RANGE
+    ? []
+    : right.ranges();
+  const placedRanges: readonly IShapeRange[] = offset === undefined
+    ? ranges
+    : ranges.map(({ start, end, bounds }) => ({
+        start,
+        end,
+        bounds: bounds === undefined ? undefined : finiteBounds(translateBounds(bounds, offset)),
+      }));
+  const separation: number = edges.length === 0 ? 0 : site;
+  for (const x of left.shapes) {
+    if (placedRanges.length === 0) readRange(x, 0, right.shapes.length);
+    else for (const { start, end, bounds } of placedRanges) {
+      if (bounds !== undefined) {
+        const lower: number = axisGap(x.bounds, bounds);
+        // A union's axis gap bounds every leaf gap from below, also after
+        // translating both extrema by the same offset. Every skipped leaf
+        // would take the separated branch and leave the minimum as it is.
+        if (lower > separation && lower + skin >= margin) continue;
+      }
+      readRange(x, start, end);
+    }
+  }
+  for (const edge of edges) {
+    const { aSite, bSite } = edge;
+    const [p, q]: readonly [ISite, ISite] = edge.b.subject === b
+      ? [aSite, bSite]
+      : [bSite, aSite];
+    const distance: number = AutoMovieEngineVector3.distance(
+      p.point,
+      offset === undefined
+        ? q.point
+        : AutoMovieEngineVector3.add(q.point, offset),
+    );
+    const dot: number = AutoMovieEngineVector3.dot(p.normal, q.normal);
+    if (
+      !Number.isFinite(distance) ||
+      distance > site ||
+      !(dot < 0)
+    )
+      throw refuse(
+        axis, { a, b, time, distance }, "the displayed contact points must coincide and face each other",
+      );
+    const held: number | undefined = material.get(edge);
+    if (held === undefined)
+      throw refuse(
+        axis, { a, b, time }, "the named regions have no corresponding material contact",
+      );
+    margin = Math.min(margin, held, site - distance);
+    if (offset === undefined)
+      // The change of the dot of two unit normals is bounded by their total
+      // angle travelled. Use that margin without taking an inverse cosine.
+      facing = Math.min(facing, AutoMovieEngineMath.adjacentFloat64(-dot, false));
+  }
+  return { distance: margin, angle: facing };
+
+  function readRange(x: IShape, start: number, end: number): void {
+    for (let i: number = start; i < end; ++i) {
+      const y: IShape = right.shapes[i]!;
+      const yBounds: IShapeBounds = offset === undefined
         ? y.bounds
-        : {
-            min: AutoMovieEngineVector3.add(y.bounds.min, offset),
-            max: AutoMovieEngineVector3.add(y.bounds.max, offset),
-          };
+        : shifted[i] ??= translateBounds(y.bounds, offset);
       const gap: number = axisGap(x.bounds, yBounds);
-      const matching: readonly IPlacedEdge[] = gap <= site
+      const matching: readonly IPlacedEdge[] = gap <= site && edges.length !== 0
         ? edges.filter((edge): boolean => matches(edge, x, y))
-        : [];
+        : NO_EDGES;
       if (gap > 0 && matching.length === 0) {
         margin = Math.min(margin, gap + skin);
         continue;
@@ -649,44 +781,58 @@ function pairMargin(
             material.set(edge, Math.max(material.get(edge) ?? 0, site - distance));
         }
     }
-  for (const edge of edges) {
-    const { aSite, bSite } = edge;
-    const [p, q]: readonly [ISite, ISite] = edge.b.subject === b
-      ? [aSite, bSite]
-      : [bSite, aSite];
-    const distance: number = AutoMovieEngineVector3.distance(
-      p.point,
-      offset === undefined
-        ? q.point
-        : AutoMovieEngineVector3.add(q.point, offset),
-    );
-    const dot: number = AutoMovieEngineVector3.dot(p.normal, q.normal);
-    if (
-      !Number.isFinite(distance) ||
-      distance > site ||
-      !(dot < 0)
-    )
-      throw refuse(
-        axis, { a, b, time, distance }, "the displayed contact points must coincide and face each other",
-      );
-    const held: number | undefined = material.get(edge);
-    if (held === undefined)
-      throw refuse(
-        axis, { a, b, time }, "the named regions have no corresponding material contact",
-      );
-    margin = Math.min(margin, held, site - distance);
-    if (offset === undefined)
-      // The change of the dot of two unit normals is bounded by their total
-      // angle travelled. Use that margin without taking an inverse cosine.
-      facing = Math.min(facing, AutoMovieEngineMath.adjacentFloat64(-dot, false));
   }
-  return { distance: margin, angle: facing };
 
   function matches(edge: IEdge, x: IShape, y: IShape): boolean {
     return edge.a.subject === a
       ? edge.a.bone === x.bone && edge.b.bone === y.bone
       : edge.b.bone === x.bone && edge.a.bone === y.bone;
   }
+}
+
+/** Keep adjacent shapes together so a bound cannot reorder material witnesses. */
+function shapeRanges(shapes: readonly IShape[]): readonly IShapeRange[] {
+  const ranges: IShapeRange[] = [];
+  for (let start: number = 0; start < shapes.length; start += SHAPES_PER_RANGE) {
+    const end: number = Math.min(start + SHAPES_PER_RANGE, shapes.length);
+    let bounds: IShapeBounds | undefined = end - start > 1
+      ? finiteBounds(shapes[start]!.bounds)
+      : undefined;
+    for (let i: number = start + 1; i < end && bounds !== undefined; ++i) {
+      const next: IShapeBounds | undefined = finiteBounds(shapes[i]!.bounds);
+      bounds = next === undefined ? undefined : {
+        min: {
+          x: Math.min(bounds.min.x, next.min.x),
+          y: Math.min(bounds.min.y, next.min.y),
+          z: Math.min(bounds.min.z, next.min.z),
+        },
+        max: {
+          x: Math.max(bounds.max.x, next.max.x),
+          y: Math.max(bounds.max.y, next.max.y),
+          z: Math.max(bounds.max.z, next.max.z),
+        },
+      };
+    }
+    ranges.push({ start, end, bounds });
+  }
+  return ranges;
+}
+
+function translateBounds(bounds: IShapeBounds, offset: IAutoMovieVector3): IShapeBounds {
+  return {
+    min: AutoMovieEngineVector3.add(bounds.min, offset),
+    max: AutoMovieEngineVector3.add(bounds.max, offset),
+  };
+}
+
+/** Leave indeterminate or inverted extrema to the original leaf reads. */
+function finiteBounds(bounds: IShapeBounds): IShapeBounds | undefined {
+  const { min, max } = bounds;
+  return -Infinity < min.x && min.x <= max.x && max.x < Infinity &&
+    -Infinity < min.y && min.y <= max.y && max.y < Infinity &&
+    -Infinity < min.z && min.z <= max.z && max.z < Infinity
+    ? bounds
+    : undefined;
 }
 
 function onSurface(
@@ -735,6 +881,7 @@ interface IEdge extends IAutoMovieMotionHumanPerformance.IGroupContact {
 }
 
 interface IPlacedEdge extends IEdge {
+  index: number;
   aSite: ISite;
   bSite: ISite;
 }
@@ -758,8 +905,9 @@ interface IPlaced {
 }
 
 interface IGroupPose {
-  bones: IAutoMovieResolvedBones;
   shapes: readonly IShape[];
+  site: (endpoint: IEndpoint) => ISite;
+  ranges: () => readonly IShapeRange[];
 }
 
 type ITranslation = ReturnType<typeof prepareHumanGroupTranslation>;
@@ -779,6 +927,12 @@ interface IShape {
   bounds: IAutoMoviePhysicalShapeBounds.IResult;
 }
 
+interface IShapeRange {
+  start: number;
+  end: number;
+  bounds: IShapeBounds | undefined;
+}
+
 interface IShapeQuery {
   shape: IAutoMoviePhysicalShape;
   bounds: (pose: IAutoMovieRigidTransform) => IAutoMoviePhysicalShapeBounds.IResult;
@@ -786,6 +940,9 @@ interface IShapeQuery {
 }
 
 type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
+type IShapeBounds = IAutoMoviePhysicalShapeBounds.IResult;
 
+const NO_EDGES: readonly IPlacedEdge[] = [];
+const SHAPES_PER_RANGE: number = 4;
 const ZERO_SPEED: ISpeed = { distance: 0, angle: 0 };
 const ANGULAR_REFINEMENT: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180);
