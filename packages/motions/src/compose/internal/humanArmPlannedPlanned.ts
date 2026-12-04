@@ -13,7 +13,12 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM
 import { HumanArmSeed } from "../../posture/internal/HumanArmSeed";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryRetime } from "../../posture/internal/HumanArmTrajectoryRetime";
+import type {
+  IHumanArmTrajectoryTiming,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryTiming";
+import {
+  prepareHumanArmTrajectoryTiming,
+} from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
@@ -295,7 +300,7 @@ export function humanArmPlannedPlanned(
     // The trajectory is admitted where it is laid admitted, or where its
     // reading misses no term but its speed past the model's tolerance
     // (`IEvaluation.placement`) and the planner's own retime along its path
-    // (TOPP-RA, `HumanArmTrajectoryRetime.timing`) gives it that pace within
+    // (TOPP-RA, `prepareHumanArmTrajectoryTiming`) gives it that pace within
     // its span, as the solve retimes such a trajectory in place
     // (`planHumanArmTrajectory`). A speed the span cannot give is the
     // choice's to find elsewhere, not a replan's to stretch.
@@ -311,8 +316,8 @@ export function humanArmPlannedPlanned(
       )
         return false;
       const context: (typeof laid.read)["context"] = laid.read.context;
-      const timing: HumanArmTrajectoryRetime.ITiming =
-        HumanArmTrajectoryRetime.prepareTiming(context)(laid.read.x);
+      const timing: IHumanArmTrajectoryTiming =
+        prepareHumanArmTrajectoryTiming(context)(laid.read.x);
       return (
         timing.status === "ok" &&
         timing.timed.times[timing.timed.times.length - 1]! <=

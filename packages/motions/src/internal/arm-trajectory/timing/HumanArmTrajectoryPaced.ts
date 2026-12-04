@@ -1,8 +1,13 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryRetime } from "../../../posture/internal/HumanArmTrajectoryRetime";
-import { HumanArmTrajectoryStretch } from "../../../posture/internal/HumanArmTrajectoryStretch";
+import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
+import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
+import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
+import { optimiseHumanArmTrajectoryStretch } from "./optimiseHumanArmTrajectoryStretch";
+import type { IHumanArmTrajectoryStretchContext } from "./IHumanArmTrajectoryStretchContext";
+import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStretchAdmitted";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 
@@ -12,7 +17,7 @@ import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
  * (each probe's pace unbounded), and, where that path meets every other term,
  * the span it needs at the law's pace, `readHumanArmPaceSlower` of its played frames,
  * refused for its duration with the path handed on (`IMirrorTold.state`) so the
- * law re-times its action (TOPP-RA, `HumanArmTrajectoryRetime`) and the replan
+ * law re-times its action (TOPP-RA, `prepareHumanArmTrajectoryTiming`) and the replan
  * starts from it: the same path over a longer span moves within the bound
  * (Hollerbach and Flash 1982, Biol Cybern 44:67). None where the path misses
  * another term without the bound too: the refusal is then the region's.
@@ -22,8 +27,8 @@ import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
  * not what binds.
  */
 export function HumanArmTrajectoryPaced(
-  grid: HumanArmTrajectoryStretch.IGrid,
-  refused: HumanArmTrajectoryStretch.ISolved,
+  grid: IHumanArmTrajectoryStretchGrid,
+  refused: IHumanArmTrajectoryStretchSolution,
 ): IPaced | undefined {
   function free(c: HumanArmTrajectoryModel.IContext): HumanArmTrajectoryModel.IContext {
     return {
@@ -31,10 +36,10 @@ export function HumanArmTrajectoryPaced(
       speed: (): number => Infinity,
     };
   }
-  const loose: HumanArmTrajectoryStretch.ISolved = HumanArmTrajectoryStretch.optimise(
+  const loose: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
     {
       ...grid,
-      contextOf: (...args: Parameters<HumanArmTrajectoryStretch.ContextOf>): HumanArmTrajectoryModel.IContext =>
+      contextOf: (...args: Parameters<IHumanArmTrajectoryStretchContext>): HumanArmTrajectoryModel.IContext =>
         free(grid.contextOf(...args)),
       fine: free(grid.fine),
     },
@@ -43,11 +48,11 @@ export function HumanArmTrajectoryPaced(
     undefined,
     refused.pinned,
   );
-  if (!HumanArmTrajectoryStretch.met(loose)) return undefined;
+  if (!isHumanArmTrajectoryStretchAdmitted(loose)) return undefined;
   const at: readonly number[] = loose.context.times;
   const span: number = at[at.length - 1]! - at[0]!;
-  const timing: HumanArmTrajectoryRetime.ITiming =
-    HumanArmTrajectoryRetime.prepareTiming(grid.fine)(loose.played.x);
+  const timing: IHumanArmTrajectoryTiming =
+    prepareHumanArmTrajectoryTiming(grid.fine)(loose.played.x);
   const least: number =
     timing.status === "ok" ? timing.timed.times.at(-1)! : Infinity;
   return {

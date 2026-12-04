@@ -16,8 +16,48 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPaced } from "../../internal/arm-trajectory/timing/HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
-import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
+import type {
+  IHumanArmTrajectoryTransports,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryTransports";
+import {
+  prepareHumanArmTrajectoryTransports,
+} from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryTransports";
+import {
+  prepareSnapHumanArmTrajectory,
+} from "../../internal/arm-trajectory/timing/prepareSnapHumanArmTrajectory";
+import type {
+  IReadHumanArmTrajectoryStretch,
+} from "../../internal/arm-trajectory/timing/IReadHumanArmTrajectoryStretch";
+import type {
+  IHumanArmTrajectoryStretchContext,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchContext";
+import type {
+  IHumanArmTrajectoryStretchGrid,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchGrid";
+import type {
+  IHumanArmTrajectoryStretchKnots,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchKnots";
+import {
+  prepareKnottedHumanArmTrajectoryContext,
+} from "../../internal/arm-trajectory/timing/prepareKnottedHumanArmTrajectoryContext";
+import type {
+  IHumanArmTrajectoryStretchSolution,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryStretchSolution";
+import {
+  placeHumanArmTrajectoryKnots,
+} from "../../internal/arm-trajectory/timing/placeHumanArmTrajectoryKnots";
+import {
+  isHumanArmTrajectoryStretchAdmitted,
+} from "../../internal/arm-trajectory/timing/isHumanArmTrajectoryStretchAdmitted";
+import {
+  readHumanArmTrajectoryStretchPlayback,
+} from "../../internal/arm-trajectory/timing/readHumanArmTrajectoryStretchPlayback";
+import {
+  optimiseHumanArmTrajectoryStretch,
+} from "../../internal/arm-trajectory/timing/optimiseHumanArmTrajectoryStretch";
+import {
+  readHumanArmTrajectoryStretchRefusal,
+} from "../../internal/arm-trajectory/timing/readHumanArmTrajectoryStretchRefusal";
 import type { IHumanArmTrajectoryReading } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryReading";
 import { closeHumanArmPaceDuration } from "../../internal/arm-trajectory/timing/closeHumanArmPaceDuration";
 import { isHumanArmMirrorLeftFirst } from "../../internal/arm-trajectory/solver/isHumanArmMirrorLeftFirst";
@@ -69,21 +109,21 @@ export function planHumanArmTrajectory(
   const grid: readonly number[] =
     trajectory?.read.context.times ??
     readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
-  const snap = HumanArmTrajectoryStretch.prepareSnap(grid);
+  const snap = prepareSnapHumanArmTrajectory(grid);
   const snapped: number[] = snap(times);
   const first: HumanArmTrajectory.IProblem = read(
     snapped.map((g: number): number => grid[g]!),
   );
   const flip: boolean = isHumanArmMirrorLeftFirst(first);
   told.flip = flip;
-  const reading: HumanArmTrajectoryStretch.Reading = flip
+  const reading: IReadHumanArmTrajectoryStretch = flip
     ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
         mirrorHumanArmTrajectory(read(t))
     : read;
   const problem: HumanArmTrajectory.IProblem = flip
     ? mirrorHumanArmTrajectory(first)
     : first;
-  const contextOf: HumanArmTrajectoryStretch.ContextOf =
+  const contextOf: IHumanArmTrajectoryStretchContext =
     trajectory?.read.of ??
     prepareHumanArmTrajectoryContext(
       problem.body,
@@ -92,16 +132,16 @@ export function planHumanArmTrajectory(
       ),
     );
   const fine: HumanArmTrajectoryModel.IContext = trajectory?.read.context ?? contextOf(reading(grid));
-  const whole: HumanArmTrajectoryStretch.IGrid = {
+  const whole: IHumanArmTrajectoryStretchGrid = {
     reading,
     contextOf,
     grid,
     fine,
   };
-  const initial: HumanArmTrajectoryStretch.IKnots = {
+  const initial: IHumanArmTrajectoryStretchKnots = {
     knots: snapped,
     problem,
-    context: HumanArmTrajectoryStretch.knotted(whole, snapped, problem),
+    context: prepareKnottedHumanArmTrajectoryContext(whole, snapped, problem),
   };
   // The span's first instant is fixed: the arm the trajectory leaves from, as
   // the action is entered, which no solve moves. A rest inside a body is
@@ -118,7 +158,7 @@ export function planHumanArmTrajectory(
 
   // A laid trajectory whose worst term is its speed has the transports its
   // reading fails retimed along their own paths (TOPP-RA,
-  // `HumanArmTrajectoryRetime.transports`): each transport's least duration
+  // `prepareHumanArmTrajectoryTransports`): each transport's least duration
   // within every joint's velocity limit and the law's own pace, its time map
   // slowed to its span where the span holds it, the holds kept at their
   // instants (a held site moves with the clock), and the trajectory read again in
@@ -133,7 +173,7 @@ export function planHumanArmTrajectory(
     trajectory.read.evaluation !== undefined
   ) {
     const span: number = fine.times[fine.n - 1]! - fine.times[0]!;
-    const retimed: HumanArmTrajectoryRetime.ITransports = HumanArmTrajectoryRetime.prepareTransports(fine)(
+    const retimed: IHumanArmTrajectoryTransports = prepareHumanArmTrajectoryTransports(fine)(
       trajectory.read.x,
       trajectory.read.evaluation.failing,
     );
@@ -263,9 +303,9 @@ export function planHumanArmTrajectory(
   // An earlier plan's solution of this action, read on its own knots as it
   // stands, is the plan where the model admits it there and on the frame
   // grid.
-  let earlier: HumanArmTrajectoryStretch.ISolved | undefined;
+  let earlier: IHumanArmTrajectoryStretchSolution | undefined;
   if (warm !== undefined && warm.x.length === problem.arms.length) {
-    const knotted: HumanArmTrajectoryStretch.IKnots = HumanArmTrajectoryStretch.on(
+    const knotted: IHumanArmTrajectoryStretchKnots = placeHumanArmTrajectoryKnots(
       whole,
       snap(warm.times),
     );
@@ -301,7 +341,7 @@ export function planHumanArmTrajectory(
       penalty: warm.penalty,
       played,
     };
-    if (HumanArmTrajectoryStretch.met(earlier)) return HumanArmTrajectoryStretch.played(earlier);
+    if (isHumanArmTrajectoryStretchAdmitted(earlier)) return readHumanArmTrajectoryStretchPlayback(earlier);
   }
 
   // Bound the repair from the authored trajectory. A tracking attempt can move
@@ -323,7 +363,7 @@ export function planHumanArmTrajectory(
   // Establish feasible hold positions before planning a route. The earlier
   // iterate or the laid trajectory supplies seeds for the hold's IK; RRT-Connect
   // supplies the initial route when there is no earlier iterate.
-  const from: HumanArmTrajectoryStretch.IKnots = earlier ?? initial;
+  const from: IHumanArmTrajectoryStretchKnots = earlier ?? initial;
   const laid: number[][][] | undefined =
     trajectory === undefined
       ? undefined
@@ -334,7 +374,7 @@ export function planHumanArmTrajectory(
   )(earlier?.x ?? laid);
   const seed: number[][][] =
     earlier?.x ?? HumanArmSeed.prepareSeed(from.context, fine)(pinned);
-  const solved: HumanArmTrajectoryStretch.ISolved = HumanArmTrajectoryStretch.optimise(
+  const solved: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
     whole,
     from,
     seed,
@@ -342,7 +382,7 @@ export function planHumanArmTrajectory(
     pinned,
     evaluate,
   );
-  if (!HumanArmTrajectoryStretch.met(solved)) {
+  if (!isHumanArmTrajectoryStretchAdmitted(solved)) {
     const paceOnly: boolean =
       solved.played.evaluation.placement.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE &&
       solved.played.evaluation.worst.axis === "duration";
@@ -354,11 +394,11 @@ export function planHumanArmTrajectory(
       told.state = paced.state;
       throw paced.refusal;
     }
-    const { refusal, state } = HumanArmTrajectoryStretch.refused(whole, solved);
+    const { refusal, state } = readHumanArmTrajectoryStretchRefusal(whole, solved);
     if (state !== undefined) told.state = state;
     throw refusal;
   }
-  return HumanArmTrajectoryStretch.played(solved);
+  return readHumanArmTrajectoryStretchPlayback(solved);
 }
 
 /*
