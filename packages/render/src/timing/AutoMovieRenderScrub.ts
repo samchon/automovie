@@ -1,6 +1,6 @@
 import type { IAutoMoviePlanViewerFrameTimesRequest } from "@automovie/interface";
 
-import { countEncodedFrames } from "./internal/countEncodedFrames";
+import { countEncodedFrames } from "../internal/encoded-timing/countEncodedFrames";
 
 /** Public operations for Auto Movie Render Scrub. */
 export namespace AutoMovieRenderScrub {

@@ -10,7 +10,7 @@ import type { IAutoMovieRenderScenePassRenderer } from "./IAutoMovieRenderSceneP
 import { applyRenderMode } from "./internal/applyRenderMode";
 import { applyRendererEnvironment } from "./internal/applyRendererEnvironment";
 import { restoreRenderModeState } from "./internal/restoreRenderModeState";
-import { readSceneMedium } from "./medium/internal/readSceneMedium";
+import { readSceneMedium } from "../internal/volumetric-lighting/readSceneMedium";
 
 /** Public operations for Auto Movie Render Scene Pass. */
 export namespace AutoMovieRenderScenePass {

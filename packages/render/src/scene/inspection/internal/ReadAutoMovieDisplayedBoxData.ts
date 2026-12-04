@@ -1,6 +1,6 @@
 import type { IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 
-import { createDualQuaternionSkinningShaderPatch } from "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
+import { createDualQuaternionSkinningShaderPatch } from "../../../internal/skeletal-pose/createDualQuaternionSkinningShaderPatch";
 
 export namespace ReadAutoMovieDisplayedBoxData {
   /*

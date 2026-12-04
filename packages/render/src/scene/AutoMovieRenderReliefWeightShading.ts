@@ -2,7 +2,7 @@ import type * as THREE from "three";
 
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { createReliefWeightShaderPatch } from "./reliefWeightShading/internal/createReliefWeightShaderPatch";
+import { createReliefWeightShaderPatch } from "../internal/surface-shaders/createReliefWeightShaderPatch";
 
 /** Public operations for Auto Movie Render Relief Weight Shading. */
 export namespace AutoMovieRenderReliefWeightShading {

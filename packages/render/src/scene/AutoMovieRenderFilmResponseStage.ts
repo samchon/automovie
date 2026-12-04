@@ -11,14 +11,14 @@ import { AutoMovieRenderFilmResponseShaders } from "./AutoMovieRenderFilmRespons
 import type { IAutoMovieRenderFilmGlareKernel } from "./IAutoMovieRenderFilmGlareKernel";
 import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFilmResponseRenderer";
 import { AutoMovieFilmSampleSum } from "./filmResponse/AutoMovieFilmSampleSum";
-import { allocateFilmTargets } from "./filmResponse/internal/allocateFilmTargets";
-import { collectFilmOverlays } from "./filmResponse/internal/collectFilmOverlays";
-import { filmCurveIndex } from "./filmResponse/internal/filmCurveIndex";
-import { freeFilmOverlayLayer } from "./filmResponse/internal/freeFilmOverlayLayer";
-import { planFilmGlareImplementation } from "./filmResponse/internal/planFilmGlareImplementation";
-import { resolveFilmBeautyCompositionImplementation } from "./filmResponse/internal/resolveFilmBeautyCompositionImplementation";
+import { allocateFilmTargets } from "../internal/film-compositing/allocateFilmTargets";
+import { collectFilmOverlays } from "../internal/film-compositing/collectFilmOverlays";
+import { filmCurveIndex } from "../internal/film-compositing/filmCurveIndex";
+import { freeFilmOverlayLayer } from "../internal/film-compositing/freeFilmOverlayLayer";
+import { planFilmGlareImplementation } from "../internal/film-compositing/planFilmGlareImplementation";
+import { resolveFilmBeautyCompositionImplementation } from "../internal/film-compositing/resolveFilmBeautyCompositionImplementation";
 import { AutoMovieFilmMediumPass } from "./medium/AutoMovieFilmMediumPass";
-import { readSceneMedium } from "./medium/internal/readSceneMedium";
+import { readSceneMedium } from "../internal/volumetric-lighting/readSceneMedium";
 
 /**
  * The beauty stage of a directly rendered film: draw a scene's linear light

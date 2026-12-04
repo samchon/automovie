@@ -4,9 +4,9 @@ import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialOverlayShading } from "./IAutoMovieRenderMaterialOverlayShading";
 import type { IAutoMovieRenderMaterialOverlayShape } from "./IAutoMovieRenderMaterialOverlayShape";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { getOverlayFlatNormal } from "./materialOverlayShading/internal/getOverlayFlatNormal";
-import { materialOverlayFragment } from "./materialOverlayShading/internal/materialOverlayFragment";
-import { materialOverlayVertex } from "./materialOverlayShading/internal/materialOverlayVertex";
+import { getOverlayFlatNormal } from "../internal/surface-shaders/getOverlayFlatNormal";
+import { materialOverlayFragment } from "../internal/surface-shaders/materialOverlayFragment";
+import { materialOverlayVertex } from "../internal/surface-shaders/materialOverlayVertex";
 
 /** Public operations for Auto Movie Render Material Overlay Shading. */
 export namespace AutoMovieRenderMaterialOverlayShading {

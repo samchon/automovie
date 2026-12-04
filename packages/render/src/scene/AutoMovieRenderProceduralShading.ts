@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import { AutoMovieRenderProceduralNoiseGlsl } from "./AutoMovieRenderProceduralNoiseGlsl";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { proceduralPatternGlsl } from "./proceduralShading/internal/proceduralPatternGlsl";
+import { proceduralPatternGlsl } from "../internal/surface-shaders/proceduralPatternGlsl";
 
 /** Public operations for Auto Movie Render Procedural Shading. */
 export namespace AutoMovieRenderProceduralShading {

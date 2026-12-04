@@ -8,7 +8,7 @@ import * as THREE from "three";
 import type { AutoMovieRenderSkinnedMesh } from "../../AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../IAutoMovieRenderMaterialShaderPatch";
-import "../../dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
+import "../../../internal/skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { readMaterialShaderPatches } from "../../internal/readMaterialShaderPatches";
 import { ReadAutoMovieDisplayedBoxData } from "./ReadAutoMovieDisplayedBoxData";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";

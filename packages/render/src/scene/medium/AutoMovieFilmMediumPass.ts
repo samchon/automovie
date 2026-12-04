@@ -5,10 +5,10 @@ import type { AutoMovieRenderFilmAlpha } from "../AutoMovieRenderFilmAlpha";
 import { AutoMovieRenderFilmResponseShaders } from "../AutoMovieRenderFilmResponseShaders";
 import { AutoMovieRenderThreeKind } from "../AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../IAutoMovieRenderFilmResponseRenderer";
-import { AutoMovieFilmMediumPassData } from "./internal/AutoMovieFilmMediumPassData";
-import { buildMediumShader } from "./internal/buildMediumShader";
-import { collectMediumLights } from "./internal/collectMediumLights";
-import { readSceneMedium } from "./internal/readSceneMedium";
+import { FILM_MEDIUM_DITHER_STEP } from "../../internal/volumetric-lighting/filmMediumDitherStep";
+import { buildMediumShader } from "../../internal/volumetric-lighting/buildMediumShader";
+import { collectMediumLights } from "../../internal/volumetric-lighting/collectMediumLights";
+import { readSceneMedium } from "../../internal/volumetric-lighting/readSceneMedium";
 
 /*
  * The film response stage's participating-medium pass: march the scene's
@@ -113,7 +113,7 @@ export class AutoMovieFilmMediumPass {
       uScattering: { value: medium.scattering },
       uExtinction: { value: medium.scattering + medium.absorption },
       uAnisotropy: { value: medium.anisotropy },
-      uShift: { value: (props.index * AutoMovieFilmMediumPassData.GOLDEN) % 1 },
+      uShift: { value: (props.index * FILM_MEDIUM_DITHER_STEP) % 1 },
       uMatte: { value: props.alpha === "coverage" ? 1 : 0 },
     };
     lights.forEach((light: collectMediumLights.ILight, i: number): void => {

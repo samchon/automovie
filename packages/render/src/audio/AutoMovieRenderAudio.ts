@@ -8,11 +8,11 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { admitFilmDialogue } from "./internal/admitFilmDialogue";
-import { encodeWavPcm16 } from "./internal/encodeWavPcm16";
-import { measureDialogueLipSync } from "./internal/measureDialogueLipSync";
-import { mixFilmSound } from "./internal/mixFilmSound";
-import { planDialogueMouths } from "./internal/planDialogueMouths";
+import { admitFilmDialogue } from "../internal/dialogue-audio/admitFilmDialogue";
+import { encodeWavPcm16 } from "../internal/dialogue-audio/encodeWavPcm16";
+import { measureDialogueLipSync } from "../internal/dialogue-audio/measureDialogueLipSync";
+import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
+import { planDialogueMouths } from "../internal/dialogue-audio/planDialogueMouths";
 
 /** Render's film audio admission, planning and encoding operations. */
 export class AutoMovieRenderAudio {

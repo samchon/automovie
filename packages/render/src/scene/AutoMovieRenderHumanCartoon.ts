@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { mountHumanCartoonFace } from "./human-polygon/internal/mountHumanCartoonFace";
+import { mountHumanCartoonFace } from "../internal/polygon-body/mountHumanCartoonFace";
 import { createClosedSphereGeometry } from "./internal/createClosedSphereGeometry";
 
 /**

@@ -17,7 +17,7 @@ import * as THREE from "three";
 import type { IAutoMovieRenderFlamesObject } from "./IAutoMovieRenderFlamesObject";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareFlamesProps } from "./IAutoMovieRenderPrepareFlamesProps";
-import { createFlameMaterial } from "./flame/internal/createFlameMaterial";
+import { createFlameMaterial } from "../internal/surface-shaders/createFlameMaterial";
 import { readBufferAttribute } from "./internal/readBufferAttribute";
 
 /** Public operations for Auto Movie Render Flame. */

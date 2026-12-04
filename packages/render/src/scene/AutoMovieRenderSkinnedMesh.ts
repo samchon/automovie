@@ -1,9 +1,12 @@
 import type { IAutoMovieMeshSkin } from "@automovie/interface";
 import * as THREE from "three";
 
+import { AutoMovieSkinPose } from "../internal/skeletal-pose/AutoMovieSkinPose";
+import {
+  SKIN_JOINT_STRIDE,
+  blendDualSkinVertex,
+} from "../internal/skeletal-pose/skinVertexBlend";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
-import { AutoMovieSkinBlend } from "./internal/AutoMovieSkinBlend";
-import { AutoMovieSkinPose } from "./internal/AutoMovieSkinPose";
 import { readBufferAttribute } from "./internal/readBufferAttribute";
 
 /**
@@ -190,16 +193,16 @@ export class AutoMovieRenderSkinnedMesh<
         this,
         _index.getComponent(k),
         SINGLE,
-        k * AutoMovieSkinBlend.STRIDE,
+        k * SKIN_JOINT_STRIDE,
       );
     const point: boolean =
       !AutoMovieRenderThreeKind.isVector4(target) || target.w !== 0;
-    AutoMovieSkinBlend.dual(
+    blendDualSkinVertex(
       SINGLE,
       0,
-      AutoMovieSkinBlend.STRIDE,
-      2 * AutoMovieSkinBlend.STRIDE,
-      3 * AutoMovieSkinBlend.STRIDE,
+      SKIN_JOINT_STRIDE,
+      2 * SKIN_JOINT_STRIDE,
+      3 * SKIN_JOINT_STRIDE,
       _weight.x,
       _weight.y,
       _weight.z,
@@ -305,7 +308,7 @@ interface IAutoMovieRenderSkinnedVertexRead {
 /*
  * The four joints of one uncached vertex query.
  */
-const SINGLE: Float64Array = new Float64Array(4 * AutoMovieSkinBlend.STRIDE);
+const SINGLE: Float64Array = new Float64Array(4 * SKIN_JOINT_STRIDE);
 
 /*
  * One uncached query's result.

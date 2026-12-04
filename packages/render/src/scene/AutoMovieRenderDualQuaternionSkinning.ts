@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
-import { createDualQuaternionSkinningShaderPatch } from "./dualQuaternionSkinning/internal/createDualQuaternionSkinningShaderPatch";
+import { createDualQuaternionSkinningShaderPatch } from "../internal/skeletal-pose/createDualQuaternionSkinningShaderPatch";
 
 /** Public operations for Auto Movie Render Dual Quaternion Skinning. */
 export namespace AutoMovieRenderDualQuaternionSkinning {

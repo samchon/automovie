@@ -15,8 +15,8 @@ import { Quaternion, Vector3 } from "three";
 
 import { AutoMovieRenderCollisionSource } from "./AutoMovieRenderCollisionSource";
 import { AutoMovieRenderHumanCartoon } from "./AutoMovieRenderHumanCartoon";
-import { buildHumanPolygon } from "./human-polygon/internal/buildHumanPolygon";
-import { declareHumanPolygonFace } from "./human-polygon/internal/declareHumanPolygonFace";
+import { buildHumanPolygon } from "../internal/polygon-body/buildHumanPolygon";
+import { declareHumanPolygonFace } from "../internal/polygon-body/declareHumanPolygonFace";
 
 /**
  * Actual Three drawing handles for the original polygon mannequin. Inputs use

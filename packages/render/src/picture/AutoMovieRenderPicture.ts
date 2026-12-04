@@ -5,9 +5,9 @@ import type {
   IAutoMovieRasterPoint,
 } from "@automovie/interface";
 
-import { compareRastersImplementation } from "./internal/compareRastersImplementation";
-import { crcPngChunk } from "./internal/crcPngChunk";
-import { stampRasterLabelImplementation } from "./internal/stampRasterLabelImplementation";
+import { compareRastersImplementation } from "../internal/raster-processing/compareRastersImplementation";
+import { crcPngChunk } from "../internal/raster-processing/crcPngChunk";
+import { stampRasterLabelImplementation } from "../internal/raster-processing/stampRasterLabelImplementation";
 
 /*
  * The eight bytes every PNG file starts with.

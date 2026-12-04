@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "../AutoMovieRenderFilmResponseShaders";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../IAutoMovieRenderFilmResponseRenderer";
-import { collectFilmOverlays } from "./internal/collectFilmOverlays";
+import { collectFilmOverlays } from "../../internal/film-compositing/collectFilmOverlays";
 
 /*
  * The running sum of one second's sub-frame samples, which the film response

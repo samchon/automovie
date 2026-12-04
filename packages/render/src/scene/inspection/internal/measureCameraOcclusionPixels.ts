@@ -7,8 +7,8 @@ import * as THREE from "three";
 import type { AutoMovieRenderInspectionCamera } from "../../AutoMovieRenderInspectionCamera";
 import { AutoMovieRenderSemanticMask } from "../../AutoMovieRenderSemanticMask";
 import { AutoMovieRenderThreeKind } from "../../AutoMovieRenderThreeKind";
-import { maskRoots } from "../../semanticMask/internal/maskRoots";
-import { nearest } from "../../semanticMask/internal/nearest";
+import { maskRoots } from "../../../internal/semantic-mask/maskRoots";
+import { nearest } from "../../../internal/semantic-mask/nearest";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
 

@@ -25,7 +25,7 @@ import type { IAutoMovieRenderFormationCycleTake } from "./IAutoMovieRenderForma
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
 import { formationCycleCadence } from "./internal/formationCycleCadence";
 import { formationCycleStride } from "./internal/formationCycleStride";
-import { prepareApplyPose } from "./internal/prepareApplyPose";
+import { prepareApplyPose } from "../internal/skeletal-pose/prepareApplyPose";
 
 // A member's own radius comes out of the instance matrix it already carries,
 // which is stated relative to the unit's origin: the pivot a turning cue turns

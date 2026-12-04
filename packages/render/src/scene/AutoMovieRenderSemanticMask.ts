@@ -15,9 +15,9 @@ import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormation
 import type { IAutoMovieRenderSemanticMaskHandle } from "./IAutoMovieRenderSemanticMaskHandle";
 import { restoreRenderModeState } from "./internal/restoreRenderModeState";
 import { SCENE_MASK_KEY } from "./semanticMask/SCENE_MASK_KEY";
-import { maskRoots } from "./semanticMask/internal/maskRoots";
-import { nearest } from "./semanticMask/internal/nearest";
-import { unresolvedOf } from "./semanticMask/internal/unresolvedOf";
+import { maskRoots } from "../internal/semantic-mask/maskRoots";
+import { nearest } from "../internal/semantic-mask/nearest";
+import { unresolvedOf } from "../internal/semantic-mask/unresolvedOf";
 
 /*
  * Prefix of the viewer group name a compiled instance set is built under.

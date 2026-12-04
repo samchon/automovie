@@ -10,7 +10,7 @@ import {
   Points,
 } from "three";
 
-import { applySampledObjectMotion } from "../../../../../packages/render/src/scene/internal/applySampledObjectMotion";
+import { applySampledObjectMotion } from "../../../../../packages/render/src/internal/skeletal-pose/applySampledObjectMotion";
 import { nclose, vclose } from "../../internal/predicates";
 
 /**

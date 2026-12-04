@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { AutoMovieRenderDetailNormalTarget } from "./AutoMovieRenderDetailNormalTarget";
 import { AutoMovieRenderMaterial } from "./AutoMovieRenderMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "./IAutoMovieRenderMaterialShaderSource";
-import { createDetailNormalShaderPatch } from "./detailNormalShading/internal/createDetailNormalShaderPatch";
+import { createDetailNormalShaderPatch } from "../internal/surface-shaders/createDetailNormalShaderPatch";
 
 /** Public operations for Auto Movie Render Detail Normal Shading. */
 export namespace AutoMovieRenderDetailNormalShading {

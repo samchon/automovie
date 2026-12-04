@@ -5,7 +5,7 @@ import type {
   IAutoMovieCaptureWindow,
 } from "@automovie/interface";
 
-import { countEncodedFrames } from "../../timing/internal/countEncodedFrames";
+import { countEncodedFrames } from "../../internal/encoded-timing/countEncodedFrames";
 
 /*
  * Plan the instants a capture draws, for a drawn scene and for a video file

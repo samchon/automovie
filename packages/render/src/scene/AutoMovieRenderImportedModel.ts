@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderImportedModelOptions } from "./IAutoMovieRenderImportedModelOptions";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { mapImportedHumanoidBones } from "./importedModel/internal/mapImportedHumanoidBones";
-import { AUTOMOVIE_HUMANOID_BONE_SLOTS } from "./internal/AUTOMOVIE_HUMANOID_BONE_SLOTS";
+import { mapImportedHumanoidBones } from "../internal/skeletal-pose/mapImportedHumanoidBones";
+import { AUTOMOVIE_HUMANOID_BONE_SLOTS } from "../internal/skeletal-pose/AUTOMOVIE_HUMANOID_BONE_SLOTS";
 
 /** Public operations for adopting host-loaded render models. */
 export namespace AutoMovieRenderImportedModel {

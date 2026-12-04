@@ -9,7 +9,7 @@ import { type IAutoMovieRenderModelObject } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
-import { prepareApplyPose } from "../../../../../packages/render/src/scene/internal/prepareApplyPose";
+import { prepareApplyPose } from "../../../../../packages/render/src/internal/skeletal-pose/prepareApplyPose";
 import { qclose, vclose } from "../../internal/predicates";
 
 /** Pose root and staged translations are copied, exactly in these coordinates. */

@@ -22,10 +22,10 @@ import { AutoMovieRenderSkinnedMesh } from "./AutoMovieRenderSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "./AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderExpressionReadiness } from "./IAutoMovieRenderExpressionReadiness";
 import type { IAutoMovieRenderModelObject } from "./IAutoMovieRenderModelObject";
-import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "./internal/AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
-import { applySampledObjectMotion } from "./internal/applySampledObjectMotion";
+import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "../internal/skeletal-pose/AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
+import { applySampledObjectMotion } from "../internal/skeletal-pose/applySampledObjectMotion";
 import { readOccludedPoints } from "./internal/readOccludedPoints";
-import { visemeChannelWeights } from "./internal/visemeChannelWeights";
+import { visemeChannelWeights } from "../internal/skeletal-pose/visemeChannelWeights";
 
 // The names a VRM-style expression sink receives.
 const SINK: ReadonlySet<string> = new Set([

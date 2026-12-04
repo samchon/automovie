@@ -27,15 +27,15 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { screenplaySceneSlug } from "../screenplay/internal/screenplaySceneSlug";
+import { screenplaySceneSlug } from "../internal/screenplay-layout/screenplaySceneSlug";
 import { shotBeat } from "../shotBeat";
 import { AutoMovieRenderScrub } from "../timing/AutoMovieRenderScrub";
-import { canonicalizeCaptionText } from "./internal/canonicalizeCaptionText";
-import { captionLanguageComparisonKey } from "./internal/captionLanguageComparisonKey";
-import { serializeWebVttCueTextImplementation } from "./internal/serializeWebVttCueTextImplementation";
-import { serializeWebVttSingleLineTextImplementation } from "./internal/serializeWebVttSingleLineTextImplementation";
-import { webVttCaptionLanguage } from "./internal/webVttCaptionLanguage";
-import { webVttTime } from "./internal/webVttTime";
+import { canonicalizeCaptionText } from "../internal/caption-text/canonicalizeCaptionText";
+import { captionLanguageComparisonKey } from "../internal/caption-text/captionLanguageComparisonKey";
+import { serializeWebVttCueTextImplementation } from "../internal/caption-text/serializeWebVttCueTextImplementation";
+import { serializeWebVttSingleLineTextImplementation } from "../internal/caption-text/serializeWebVttSingleLineTextImplementation";
+import { webVttCaptionLanguage } from "../internal/caption-text/webVttCaptionLanguage";
+import { webVttTime } from "../internal/caption-text/webVttTime";
 
 const GRANDFATHERED_LANGUAGE_TAGS: ReadonlySet<string> = new Set([
   "art-lojban",
