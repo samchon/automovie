@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanRope } from "../../../../../packages/motions/src/lexicon/internal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/HumanRope";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
@@ -100,7 +100,7 @@ export async function test_motions_rope_swing(): Promise<void> {
     },
   ];
   function swing(seed: string): IAutoMovieMotionHumanPrepared {
-    return HumanRope.rope(
+    return humanRopeRope(
       motionActionContext(body, params, { at, props, seed }),
     );
   }

@@ -1,0 +1,1 @@
+export { humanWallRunWallRun } from "./humanWallRunWallRun";

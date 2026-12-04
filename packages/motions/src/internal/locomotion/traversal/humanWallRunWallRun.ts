@@ -2,8 +2,7 @@ import type {
   IAutoMovieMotionHumanTemplate,
   IAutoMovieMotionHumanWallRun,
 } from "@automovie/interface";
-
-import { wallRunHumanWallRun } from "../../terrain/internal/wallRunHumanWallRun";
+import { wallRunHumanWallRun } from "../../../terrain/internal/wallRunHumanWallRun";
 
 /*
  * Using a wall's face as a brief foot support: a wall step, or a run up the
@@ -12,11 +11,9 @@ import { wallRunHumanWallRun } from "../../terrain/internal/wallRunHumanWallRun"
  * `jump` with a backward somersault. Register `HumanWallRun.wallRun` to use
  * it.
  */
-export namespace HumanWallRun {
-  /*
-   * Step on or run up a named wall's face. It cancels no other action and
-   * leaves no channel to overlays.
-   */
-  export const wallRun: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanWallRun.IParams> =
-    wallRunHumanWallRun;
-}
+/*
+ * Step on or run up a named wall's face. It cancels no other action and
+ * leaves no channel to overlays.
+ */
+export const humanWallRunWallRun: IAutoMovieMotionHumanTemplate<IAutoMovieMotionHumanWallRun.IParams> =
+  wallRunHumanWallRun;
