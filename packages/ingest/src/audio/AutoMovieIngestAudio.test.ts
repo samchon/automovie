@@ -6,7 +6,7 @@ import type {
 import {
   createDialogueReceiptFixture,
 } from "../../../../test/src/features/internal/createDialogueReceiptFixture";
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieIngestAudio } from "../index";

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePlaneFrame,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import {
   assert,
   describe,

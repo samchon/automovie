@@ -4,7 +4,7 @@ import type {
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import {
   recoveryStereoChart as chart,
 } from "../../../../test/src/support/recovery/recoveryStereoChart";
