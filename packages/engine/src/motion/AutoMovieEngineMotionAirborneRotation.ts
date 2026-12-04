@@ -20,7 +20,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { AutoMovieEnginePhysics } from "../physics/AutoMovieEnginePhysics";
-import { physicalInertiaFactor } from "../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
+import { preparePhysicalInertiaFactor } from "../internal/physical-inertia/preparePhysicalInertiaFactor";
 import { AutoMovieEngineMotionSampling } from "./AutoMovieEngineMotionSampling";
 import { AutoMovieEngineMotionTrajectory } from "./AutoMovieEngineMotionTrajectory";
 import { AutoMovieEngineMotionTrajectoryFailure } from "./AutoMovieEngineMotionTrajectoryFailure";
@@ -161,8 +162,8 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       )
     )
       return undefined;
-    const factor: physicalInertiaFactor.IPrepared | null =
-      physicalInertiaFactor(matrix);
+    const factor: IPreparedPhysicalInertiaFactor | null =
+      preparePhysicalInertiaFactor(matrix);
     const inertia: IAutoMoviePrincipalTensorFrame =
       AutoMovieEnginePhysics.physicalPrincipalAxes(matrix);
     return constantAirborneFactor.declareConstantAirborneFactor(
@@ -414,14 +415,14 @@ export namespace AutoMovieEngineMotionAirborneRotation {
       const after: number = k === last ? 0 : (times[k + 1]! - times[k]!) / 3;
       if (
         (k > 0 &&
-          physicalInertiaFactor(
+          preparePhysicalInertiaFactor(
             symmetricTensor(
               (i: number): number =>
                 values[row + i]! + before * slopes[row + i]!,
             ),
           ) === null) ||
         (k < last &&
-          physicalInertiaFactor(
+          preparePhysicalInertiaFactor(
             symmetricTensor(
               (i: number): number => values[row + i]! + after * slopes[row + i]!,
             ),
@@ -464,7 +465,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
     return (
       instant: IAutoMovieIntegrateAirborneRotation.IInstant,
     ): IAutoMovieVector3 => {
-      const factor: physicalInertiaFactor.IPrepared | undefined =
+      const factor: IPreparedPhysicalInertiaFactor | undefined =
         airborneInstantFactor(instant);
       const carried: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         carriedMomentum,
@@ -574,7 +575,7 @@ export namespace AutoMovieEngineMotionAirborneRotation {
 
           // Owned unobserved tensors need no principal axes. A public or foreign
           // instant keeps its original mutable-principal semantics.
-          const factor: physicalInertiaFactor.IPrepared | undefined =
+          const factor: IPreparedPhysicalInertiaFactor | undefined =
             airborneInstantFactor(instant);
           const solve: (vector: IAutoMovieVector3) => IAutoMovieVector3 =
             factor === undefined

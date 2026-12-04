@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
-import { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
+import { preparePhysicalInertiaFactor } from "../../../internal/physical-inertia/preparePhysicalInertiaFactor";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
@@ -18,7 +19,7 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 export function AirborneShapeInertia(
   matrix: number[][],
   relative: IAutoMovieVector3,
-  factor: physicalInertiaFactor.IPrepared | null = physicalInertiaFactor(
+  factor: IPreparedPhysicalInertiaFactor | null = preparePhysicalInertiaFactor(
     matrix,
   ),
 ): IAirborneOwnedInstant {

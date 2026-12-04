@@ -1,4 +1,4 @@
-import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /*
@@ -7,6 +7,6 @@ import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
  */
 export function airborneInstantFactor(
   instant: IAirborneOwnedInstant,
-): physicalInertiaFactor.IPrepared | undefined {
+): IPreparedPhysicalInertiaFactor | undefined {
   return instant.factor;
 }

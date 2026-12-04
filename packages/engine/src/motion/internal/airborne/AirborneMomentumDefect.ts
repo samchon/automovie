@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { AutoMovieEngineMotionTrajectoryFailure } from "../../AutoMovieEngineMotionTrajectoryFailure";
 import { airborneInstantFactor } from "./airborneInstantFactor";
 
@@ -353,7 +353,7 @@ export namespace AirborneMomentumDefect {
     ): number => {
       const instant: IAutoMovieIntegrateAirborneRotation.IInstant =
         history(t);
-      const factor: physicalInertiaFactor.IPrepared | undefined =
+      const factor: IPreparedPhysicalInertiaFactor | undefined =
         airborneInstantFactor(instant);
       const relative: IAutoMovieVector3 = instant.relative;
 

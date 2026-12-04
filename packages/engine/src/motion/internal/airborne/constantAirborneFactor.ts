@@ -1,6 +1,6 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
-import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
 
 /*
@@ -11,7 +11,7 @@ export function constantAirborneFactor(
   history: IAirborneNativeHistory,
   start: number,
   end: number,
-): physicalInertiaFactor.IPrepared | undefined {
+): IPreparedPhysicalInertiaFactor | undefined {
   const constant: IConstantFactor | undefined =
     Object.getOwnPropertyDescriptor(history, "constant")?.value;
   if (
@@ -28,7 +28,7 @@ export namespace constantAirborneFactor {
   /* Attach the fixed tensor and its covered seconds to their exact reader. */
   export function declareConstantAirborneFactor(
     history: IAirborneNativeHistory,
-    factor: physicalInertiaFactor.IPrepared | null,
+    factor: IPreparedPhysicalInertiaFactor | null,
     span: IAirborneNativeHistory["span"],
   ): IAirborneNativeHistory {
     const constant: IConstantFactor | undefined =
@@ -45,6 +45,6 @@ export namespace constantAirborneFactor {
   }
 }
 
-interface IConstantFactor extends physicalInertiaFactor.IPrepared {
+interface IConstantFactor extends IPreparedPhysicalInertiaFactor {
   readonly producer: IAutoMovieIntegrateAirborneRotation.IHistory;
 }

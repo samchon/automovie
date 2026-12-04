@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IPreparedPhysicalInertiaFactor } from "./IPreparedPhysicalInertiaFactor";
+
 /*
  * Factor a symmetric positive-definite inertia tensor without choosing axes.
  *
@@ -13,9 +15,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * path. Solves and products use the tensor's frame and units, with fresh
  * outputs.
  */
-export function physicalInertiaFactor(
+export function preparePhysicalInertiaFactor(
   tensor: readonly (readonly number[])[],
-): physicalInertiaFactor.IPrepared | null {
+): IPreparedPhysicalInertiaFactor | null {
   const xx: number = tensor[0]![0]!;
   const xy: number = tensor[0]![1]!;
   const xz: number = tensor[0]![2]!;
@@ -89,28 +91,4 @@ export function physicalInertiaFactor(
     solve,
     apply,
   };
-}
-
-/*
- * Operations over one copied symmetric physical tensor in a fixed frame.
- */
-export namespace physicalInertiaFactor {
-  /*
-   * Fixed-frame tensor operations using the factory's copied upper triangle.
-   * All outputs are fresh; the borrowed input vector is neither changed nor
-   * retained.
-   */
-  export interface IPrepared {
-    /*
-     * Solve A*x=vector in the common frame, with output units divided by
-     * inertia.
-     */
-    solve(vector: IAutoMovieVector3): IAutoMovieVector3;
-
-    /*
-     * Apply A*vector in the common frame, with output units multiplied by
-     * inertia.
-     */
-    apply(vector: IAutoMovieVector3): IAutoMovieVector3;
-  }
 }

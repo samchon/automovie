@@ -10,7 +10,7 @@ import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSol
 import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
-import type { physicalInertiaFactor } from "../../../physics/internal/physicalInertiaFactor";
+import type { IPreparedPhysicalInertiaFactor } from "../../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import { AutoMovieEngineMotionAirborneTakeoff } from "../../AutoMovieEngineMotionAirborneTakeoff";
 import { AutoMovieEngineMotionTrajectory } from "../../AutoMovieEngineMotionTrajectory";
 import { airborneInstantFactor } from "./airborneInstantFactor";
@@ -90,7 +90,7 @@ export function AirborneTakeoffLinear(
     const instant: IAutoMovieIntegrateAirborneRotation.IInstant = props.history(
       t,
     );
-    const factor: physicalInertiaFactor.IPrepared | undefined =
+    const factor: IPreparedPhysicalInertiaFactor | undefined =
       airborneInstantFactor(instant);
     if (factor !== undefined) {
       const columns: IAutoMovieVector3[] = intoBasis.map(
