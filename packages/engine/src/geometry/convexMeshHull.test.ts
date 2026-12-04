@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMeshTopology, IAutoMovieVector3 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import { assert, test } from "../../../../test/src/support/unit.ts";
 

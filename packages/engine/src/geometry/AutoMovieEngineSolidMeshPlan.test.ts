@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidMeshPlan,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineSolidMeshPlan bridges neighboring solid chart cycles without leaving unmatched edges", (): void => {

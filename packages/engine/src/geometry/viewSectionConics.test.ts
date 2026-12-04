@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMoviePolarSector, IAutoMovieViewSection } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import {
   assert,
   describe,

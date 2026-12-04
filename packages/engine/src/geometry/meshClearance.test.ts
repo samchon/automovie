@@ -5,7 +5,7 @@ import type {
   IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import {
   assert,

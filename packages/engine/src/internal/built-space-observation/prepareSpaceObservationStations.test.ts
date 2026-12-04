@@ -7,7 +7,7 @@ import type {
 
 import { canonicalBoxCell } from "../../../../../test/src/features/internal/canonicalBoxCell";
 import { canonicalOriginTransform } from "../../../../../test/src/features/internal/canonicalOriginTransform";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareSpaceObservationStations } from "./prepareSpaceObservationStations";

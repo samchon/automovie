@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { enumerateConvexCellVertices } from "./enumerateConvexCellVertices";
 

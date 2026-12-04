@@ -4,7 +4,7 @@ import type {
   IAutoMovieMillimeterMesh,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
