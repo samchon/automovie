@@ -15,7 +15,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
-import { StrikingSupport } from "../../striking/internal/StrikingSupport";
+import { prepareStrikingSupportGoal } from "../striking-held/prepareStrikingSupportGoal";
 import { type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
 import { TRAJECTORY_PRECISION_STROKE_GRASP } from "./trajectoryPrecisionStroke";
@@ -60,10 +60,10 @@ export function preparePrecisionStrokeFormsContact(
     StrikingHeldGoal.prepare(props, stroke.tool, 0);
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(props.body, props.side);
-  const supportGoal: ReturnType<typeof StrikingSupport.prepareGoal> | undefined =
+  const supportGoal: ReturnType<typeof prepareStrikingSupportGoal> | undefined =
     stroke.support === null
       ? undefined
-      : StrikingSupport.prepareGoal(props.body, stroke.tool);
+      : prepareStrikingSupportGoal(props.body, stroke.tool);
   const standAt: ReturnType<typeof prepareStandPosture> = prepareStandPosture(
     props.body,
   );

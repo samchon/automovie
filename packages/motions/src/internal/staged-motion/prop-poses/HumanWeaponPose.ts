@@ -25,7 +25,7 @@ import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
-import { StrikingSupport } from "../../../striking/internal/StrikingSupport";
+import { prepareStrikingSupportPosture } from "../../striking-held/prepareStrikingSupportPosture";
 import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
 import { humanFirearmReadyPose } from "./HumanFirearmReady";
 import { prepareHumanMountedPresentationTurn } from "../../rider-placement/equestrian/HumanMountedPresentation";
@@ -141,8 +141,8 @@ export function HumanWeaponPose(
   // the previous support goal here makes that old hand an obstacle to a
   // feasible two-handed presentation.
   const holding = prepareHumanWeaponHeldSupported(context, s);
-  const supportAt: ReturnType<typeof StrikingSupport.preparePosture> =
-    StrikingSupport.preparePosture(context.body, s.tool);
+  const supportAt: ReturnType<typeof prepareStrikingSupportPosture> =
+    prepareStrikingSupportPosture(context.body, s.tool);
   const supported = (
     frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   ): IAutoMovieMotionHumanPosture =>

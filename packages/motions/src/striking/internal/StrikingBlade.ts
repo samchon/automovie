@@ -39,7 +39,7 @@ import { prepareStrikingBladePath } from "../../internal/striking-blade/prepareS
 import { prepareTracedStrikingBlade } from "../../internal/striking-blade/prepareTracedStrikingBlade";
 import { StrikingHeld } from "./StrikingHeld";
 import { StrikingHeldGoal } from "./StrikingHeldGoal";
-import { StrikingSupport } from "./StrikingSupport";
+import { prepareStrikingSupportGoal } from "../../internal/striking-held/prepareStrikingSupportGoal";
 
 /*
  * The stroke of a held tool, shared by every blade and firearm action: the tool
@@ -212,9 +212,9 @@ export namespace StrikingBlade {
     const support: IAutoMovieMotionHumanStrikingBlade.ISupport | null =
       stroke.support;
     const supportAt:
-      | ReturnType<typeof StrikingSupport.prepareGoal>
+      | ReturnType<typeof prepareStrikingSupportGoal>
       | undefined =
-      support === null ? undefined : StrikingSupport.prepareGoal(body, tool);
+      support === null ? undefined : prepareStrikingSupportGoal(body, tool);
     const turn: number = stroke.turn ?? 0;
     const turnedBy: ReturnType<typeof prepareTurned> = prepareTurned(turn);
     const strokeAt: number = clock.time("stroke");
