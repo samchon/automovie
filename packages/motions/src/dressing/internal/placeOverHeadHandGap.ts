@@ -30,7 +30,7 @@ import {
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HumanWornItem } from "./HumanWornItem";
+import { wornItemPoint } from "../../internal/worn-prop/wornItemPoint";
 import type { placeOverHeadPath } from "./placeOverHeadPath";
 
 /*
@@ -103,11 +103,11 @@ export function placeOverHeadHandGap(
     props.grasping(ORIGIN),
   );
   const carried: readonly IAutoMovieVector3[] = holding.map((point) =>
-    HumanWornItem.point(heldAt, point),
+    wornItemPoint(heldAt, point),
   );
   const assisted: readonly IAutoMovieVector3[] = [
     ...carried,
-    ...grasping.map((point) => HumanWornItem.point(assistedAt, point)),
+    ...grasping.map((point) => wornItemPoint(assistedAt, point)),
   ];
   // Each grip shape's bounds and whether it clasps the wear socket, with its
   // distance to each of the partner's shapes prepared once, in their order.
@@ -239,7 +239,7 @@ function nearest(
 ): number {
   let result: number = Infinity;
   for (const point of points) {
-    const at: IAutoMovieVector3 = HumanWornItem.point(frame, point);
+    const at: IAutoMovieVector3 = wornItemPoint(frame, point);
     for (const { min, max, distance } of distances) {
       // Godot culls shape casts with world boxes before solving contacts. Here
       // the largest signed face distance bounds the shape's signed distance,
@@ -340,7 +340,7 @@ function probes(
         body.tangle.parts[i]!;
       return model.probes.map(
         (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          HumanWornItem.point(local, point),
+          wornItemPoint(local, point),
       );
     },
   );

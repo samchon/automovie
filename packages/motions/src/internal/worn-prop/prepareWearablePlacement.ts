@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieQuaternion,
@@ -21,84 +20,25 @@ import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";
 
-/*
- * Where a wearable sits once worn: its `wear` socket on the body region it goes
- * onto, the socket's `+Y` toward the body (into the region, against the
- * region's outward normal), and the thing turned so its front faces the way the
- * body faces (`AutoMovieArchetypeWearable.create`'s contacts: a hat's crown
- * inside on the head's crown, a pair of spectacles' bridge on the nose's bridge).
- */
-export namespace HumanWorn {
-  /*
-   * A wearable's site on a posture, read once and tried at many turns.
-   * Parameter body: The body.
-   * Parameter prop: The wearable.
-   * Parameter region: The region it goes onto.
-   * Returns: For the posture whose region receives the wearable, `frame`, the
-   * wearable's world frame at a turn about the region's normal, degrees; `point`,
-   * a copy of the region's world point, metres.
-   * When the wearable declares no `wear` socket.
-   */
-  export function prepareSite(
-    body: IAutoMovieMotionHumanBody,
-    prop: IAutoMovieMotionHumanProp,
-    region: AutoMovieHumanoidRegion,
-  ): (posture: IAutoMovieMotionHumanPosture) => IPrepareSiteResult {
-    const wear: IAutoMovieAffordance = socketOf(prop);
-    const align: ReturnType<typeof alignment> = alignment(wear);
-    const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
-    const trunk: ReturnType<typeof prepareHumanTrunkRegion> =
-      prepareHumanTrunkRegion({ body, region });
-    return (posture: IAutoMovieMotionHumanPosture): IPrepareSiteResult => {
-      const at: IAutoMovieMotionHumanTrunk.IRegionResult = trunk(posture);
-      const aligned: IAutoMovieQuaternion = align(at, posture.yaw);
-      function frame(turn: number): IAutoMovieRigidTransform {
-        return place(at, aligned, turn);
-      }
-      return { frame, point: (): IAutoMovieVector3 => ({ ...at.point }) };
-    };
-  }
-
-  /*
-   * A wearable's frame on a posture that changes from call to call, such as the
-   * stroke that carries it onto the head.
-   * Parameter body: The body.
-   * Parameter prop: The wearable.
-   * Parameter region: The region it goes onto.
-   * Returns: For a posture, a turn in degrees and an optional pose workspace,
-   * the wearable's world frame.
-   * When the wearable declares no `wear` socket.
-   */
-  export function prepareMoving(
-    body: IAutoMovieMotionHumanBody,
-    prop: IAutoMovieMotionHumanProp,
-    region: AutoMovieHumanoidRegion,
-  ): (
-    posture: IAutoMovieMotionHumanPosture,
-    turn: number,
-  ) => IAutoMovieRigidTransform {
-    const wear: IAutoMovieAffordance = socketOf(prop);
-    const align: ReturnType<typeof alignment> = alignment(wear);
-    const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
-    const trunk: ReturnType<typeof prepareHumanTrunkRegion> =
-      prepareHumanTrunkRegion({ body, region });
-    return (
-      posture: IAutoMovieMotionHumanPosture,
-      turn: number,
-    ): IAutoMovieRigidTransform => {
-      const at: IAutoMovieMotionHumanTrunk.IRegionResult = trunk(posture);
-      return place(at, align(at, posture.yaw), turn);
-    };
-  }
+/** Bind the wear socket to the body region before posing the wearable. */
+export function prepareWearablePlacement(
+  body: IAutoMovieMotionHumanBody,
+  prop: IAutoMovieMotionHumanProp,
+  region: AutoMovieHumanoidRegion,
+): IPreparedWearablePlacement {
+  const wear: IAutoMovieAffordance = socketOf(prop);
+  const align: ReturnType<typeof alignment> = alignment(wear);
+  const place: ReturnType<typeof preparePlaced> = preparePlaced(wear);
+  const trunk: ReturnType<typeof prepareHumanTrunkRegion> =
+    prepareHumanTrunkRegion({ body, region });
+  return { align, place, trunk };
 }
 
-/*
- * The record of `IPrepareSiteResult`'s site.
- */
-type IPrepareSiteResult = {
-  frame: (turn: number) => IAutoMovieRigidTransform;
-  point: () => IAutoMovieVector3;
-};
+interface IPreparedWearablePlacement {
+  align: ReturnType<typeof alignment>;
+  place: ReturnType<typeof preparePlaced>;
+  trunk: ReturnType<typeof prepareHumanTrunkRegion>;
+}
 
 /*
  * The wearable's `wear` socket, or the refusal naming the contacts it does

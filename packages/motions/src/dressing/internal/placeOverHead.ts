@@ -39,7 +39,8 @@ import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
-import { HumanWornItem } from "./HumanWornItem";
+import { prepareWornItemHolding } from "../../internal/worn-prop/prepareWornItemHolding";
+import { prepareWornItemGrasping } from "../../internal/worn-prop/prepareWornItemGrasping";
 import { PlaceOverHeadData } from "./PlaceOverHeadData";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
 import { placeOverHeadLean } from "./placeOverHeadLean";
@@ -232,14 +233,14 @@ function planPlaceOverHead(
 
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   // Like Godot AnimationMixer's track cache, bind fixed targets before sampling.
-  const holding: ReturnType<ReturnType<typeof HumanWornItem.prepareHolding>> =
-    HumanWornItem.prepareHolding(
+  const holding: ReturnType<ReturnType<typeof prepareWornItemHolding>> =
+    prepareWornItemHolding(
       body,
       side,
       held,
     )(AutoMovieMotionHumanBend.prepareHang(body, side)(entry));
-  const grasping: ReturnType<ReturnType<typeof HumanWornItem.prepareGrasping>> =
-    HumanWornItem.prepareGrasping(
+  const grasping: ReturnType<ReturnType<typeof prepareWornItemGrasping>> =
+    prepareWornItemGrasping(
       body,
       other,
       taken,

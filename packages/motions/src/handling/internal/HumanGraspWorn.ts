@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanWorn } from "../../dressing/internal/HumanWorn";
+import { prepareWearableSite } from "../../internal/worn-prop/prepareWearableSite";
 import { humanFreedomChoiceChosen } from "../../posture/internal/humanFreedomChoiceChosen";
 import { humanFreedomChoiceTurns } from "../../posture/internal/humanFreedomChoiceTurns";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -30,7 +30,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 /*
  * The key pose a grasp taken to wear a thing must also hold
  * (`HumanGraspUse.IUse`, line `worn`): the thing's whole frame where it is worn
- * on the performer's own region (`HumanWorn.prepareSite`, the one `dress` puts it
+ * on the performer's own region (`prepareWearableSite`, the one `dress` puts it
  * at), the hand following rigidly from the candidate grasp, so the grasp is
  * judged at the very pose it is put on in.
  */
@@ -58,8 +58,8 @@ export namespace HumanGraspWorn {
     const { context, held, world, tip, at, site }: typeof props = props;
     const hand: number = AutoMovieEngineBoneIndex[`${props.side}Hand`];
     const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const wearing: ReturnType<ReturnType<typeof HumanWorn.prepareSite>> =
-      HumanWorn.prepareSite(context.body, held.prop, at)(posture);
+    const wearing: ReturnType<ReturnType<typeof prepareWearableSite>> =
+      prepareWearableSite(context.body, held.prop, at)(posture);
     // A turn's elbow is left to the body (`HumanPosture.IGoal.elbow`): the
     // fit takes the least hand error, then the least strain, in its own
     // sweep; the hanging arm's place is only where no place is legal.

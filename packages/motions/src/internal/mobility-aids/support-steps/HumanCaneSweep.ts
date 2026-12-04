@@ -31,7 +31,7 @@ import { humanHeldGrip } from "../../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
-import { HumanWornItem } from "../../../dressing/internal/HumanWornItem";
+import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
@@ -68,7 +68,7 @@ import {
  * comes from the wrist side to side and never from rolling it (Guide Dogs UK,
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
- * the hand that holds it is placed for that frame (`HumanWornItem.prepareHolding`) and
+ * the hand that holds it is placed for that frame (`prepareWornItemHolding`) and
  * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
@@ -106,7 +106,7 @@ export const HumanCaneSweep: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
  * comes from the wrist side to side and never from rolling it (Guide Dogs UK,
  * "Touch technique with your long cane": "All the movement should be from your
  * wrist. It should be a side-to-side movement rather than a rolling movement");
- * the hand that holds it is placed for that frame (`HumanWornItem.prepareHolding`) and
+ * the hand that holds it is placed for that frame (`prepareWornItemHolding`) and
  * laid as one trajectory (`trajectoryArmGoal`), under a grip window on the cane that
  * keeps it in the hand and a hold that leaves it there; the hand it drives
  * keeps that hold's grip, the fingers it held the cane with as the sweep was
@@ -307,8 +307,8 @@ function planHumanCaneSweep(
   const hold: IAutoMovieMotionPropHold = humanHeldHold(context, held);
   const grip: IAutoMovieMotionHumanPosture["joints"] = hold.fingers ?? {};
 
-  const holding: ReturnType<typeof HumanWornItem.prepareHolding> =
-    HumanWornItem.prepareHolding(body, side, held);
+  const holding: ReturnType<typeof prepareWornItemHolding> =
+    prepareWornItemHolding(body, side, held);
   const elbow: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side, 0.2);
   const place: ReturnType<typeof HumanHand.preparePlace> =
