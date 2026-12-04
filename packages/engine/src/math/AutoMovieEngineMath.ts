@@ -1649,7 +1649,6 @@ export namespace AutoMovieEngineMath {
           const constant: Float64Array = new Float64Array(size);
           const direction: Float64Array = new Float64Array(size);
           return {
-            rhs: new Float64Array(size),
             refactor: (h: Float64Array): boolean => {
               y.fill(0);
               return refactor(factor, h, y, pivotSum);
@@ -2329,11 +2328,7 @@ export namespace AutoMovieEngineMath {
     data: QuadraticData,
     state: IAutoMovieQuadraticState,
   ): IAutoMovieMeasureQuadraticState.IResult {
-    return measureQuadraticIterate(
-      data,
-      state,
-      new Float64Array(state.x.length),
-    );
+    return measureQuadraticIterate(data, state, createQuadraticResiduals(data));
   }
 
   /**
@@ -4437,11 +4432,16 @@ export namespace AutoMovieEngineMath {
     shiftInterior(state.s, data.equalities);
     shiftInterior(state.z, data.equalities);
     let iterations: number = 0;
-    const px: Float64Array = new Float64Array(state.x.length);
+    // Clarabel.rs b6aa042, core/solver.rs keeps residuals, both step buffers
+    // and the recovery iterate live for the solve. Public calls own their
+    // own destinations, and no matrix, residual or direction crosses solves.
+    const residuals: IQuadraticResiduals = createQuadraticResiduals(data);
+    let step: IQuadraticStepWorkspace | undefined;
     let reading: IAutoMovieMeasureQuadraticState.IResult =
-      measureQuadraticIterate(data, state, px);
+      measureQuadraticIterate(data, state, residuals);
     let previous: IAutoMovieQuadraticState | undefined;
-    let prior: IAutoMovieMeasureQuadraticState.IResult | undefined;
+    let prior: IQuadraticProgress | undefined;
+    let restored: IQuadraticProgress | undefined;
     while (status === 0) {
       status = interiorConvergence(reading, false);
       if (status !== 0) break;
@@ -4464,7 +4464,7 @@ export namespace AutoMovieEngineMath {
         state.z.set(previous.z);
         state.tau = previous.tau;
         state.kappa = previous.kappa;
-        reading = prior;
+        restored = prior;
         status = 10;
         break;
       }
@@ -4493,13 +4493,16 @@ export namespace AutoMovieEngineMath {
       }
       const mu: number =
         (reading.sz + state.tau * state.kappa) / (data.m - data.equalities + 1);
+      const work: IQuadraticStepWorkspace =
+        (step ??= createQuadraticStepWorkspace(data));
       let schur: IQuadraticStepSchur | undefined;
       const prepareSchur = (): IQuadraticStepSchur =>
         (schur ??= prepareQuadraticStepSchur(
           data,
           state,
           constant,
-          data.edges?.length ? px : undefined,
+          data.edges?.length ? residuals.px : undefined,
+          work,
         ));
       const affine: IAutoMovieQuadraticState | undefined =
         solveQuadraticStepWithSchur(
@@ -4512,8 +4515,7 @@ export namespace AutoMovieEngineMath {
           mu,
           1,
           prepareSchur,
-          undefined,
-          iterationFactor?.rhs,
+          work,
         );
       if (affine === undefined) {
         status = 9;
@@ -4536,8 +4538,8 @@ export namespace AutoMovieEngineMath {
           mu,
           iterations === 1 ? affineLength : 1,
           prepareSchur,
+          work,
           affine,
-          iterationFactor?.rhs,
         );
       if (combined === undefined) {
         status = 9;
@@ -4549,13 +4551,12 @@ export namespace AutoMovieEngineMath {
         status = 10;
         break;
       }
-      previous = {
-        x: state.x.slice(),
-        s: state.s.slice(),
-        z: state.z.slice(),
-        tau: state.tau,
-        kappa: state.kappa,
-      };
+      previous ??= createQuadraticDirection(data);
+      previous.x.set(state.x);
+      previous.s.set(state.s);
+      previous.z.set(state.z);
+      previous.tau = state.tau;
+      previous.kappa = state.kappa;
       prior = reading;
       advanceInterior(state.x, combined.x, length, applied);
       advanceInterior(state.s, combined.s, length, applied);
@@ -4573,10 +4574,11 @@ export namespace AutoMovieEngineMath {
         combined.kappa,
       );
       state.kappa = applied[0]! + applied[1]!;
-      reading = measureQuadraticIterate(data, state, px);
+      reading = measureQuadraticIterate(data, state, residuals);
     }
+    const progress: IQuadraticProgress = restored ?? reading;
     if (status === 7 || status === 9 || status === 10)
-      status = interiorConvergence(reading, true) || status;
+      status = interiorConvergence(progress, true) || status;
     const infeasible: boolean =
       status === 2 || status === 3 || status === 5 || status === 6;
     const divisor: number = infeasible ? state.kappa : state.tau;
@@ -4603,10 +4605,10 @@ export namespace AutoMovieEngineMath {
       iterations,
       primal,
       dual,
-      primalResidual: reading.primalResidual,
-      dualResidual: reading.dualResidual,
-      objective: infeasible ? NaN : reading.objective,
-      dualObjective: infeasible ? NaN : reading.dualObjective,
+      primalResidual: progress.primalResidual,
+      dualResidual: progress.dualResidual,
+      objective: infeasible ? NaN : progress.objective,
+      dualObjective: infeasible ? NaN : progress.dualObjective,
     };
   }
 
@@ -4785,6 +4787,7 @@ export namespace AutoMovieEngineMath {
     damping: number,
     affine?: IAutoMovieQuadraticState,
   ): IAutoMovieQuadraticState | undefined {
+    const work: IQuadraticStepWorkspace = createQuadraticStepWorkspace(data);
     return solveQuadraticStepWithSchur(
       data,
       state,
@@ -4800,7 +4803,9 @@ export namespace AutoMovieEngineMath {
           state,
           constant,
           data.edges?.length ? multiplyHessian(data, state.x) : undefined,
+          work,
         ),
+      work,
       affine,
     );
   }
@@ -5212,10 +5217,10 @@ export namespace AutoMovieEngineMath {
   function measureQuadraticIterate(
     data: QuadraticData,
     state: IAutoMovieQuadraticState,
-    px: Float64Array,
+    { gradient, constraints, rx, rz, px, dots, metrics }: IQuadraticResiduals,
   ): IAutoMovieMeasureQuadraticState.IResult {
-    const gradient: Float64Array = new Float64Array(2 * data.n);
-    const constraints: Float64Array = new Float64Array(2 * data.m);
+    gradient.fill(0);
+    constraints.fill(0);
     for (let row: number = 0; row < data.m; row++)
       constraints[2 * row] = state.s[row]!;
     for (let column: number = 0; column < data.n; column++) {
@@ -5233,10 +5238,10 @@ export namespace AutoMovieEngineMath {
         AutoMovieEngineMath.addQuadraticProduct(constraints, row, weight, x);
       }
     }
-    const rx: Float64Array = rounded(gradient, data.n);
-    const rz: Float64Array = rounded(constraints, data.m);
+    roundQuadraticVector(gradient, rx);
+    roundQuadraticVector(constraints, rz);
     multiplyHessian(data, state.x, px, gradient);
-    const dots: Float64Array = new Float64Array(8);
+    dots.fill(0);
     for (let column: number = 0; column < data.n; column++) {
       AutoMovieEngineMath.addQuadraticProduct(
         dots,
@@ -5300,7 +5305,7 @@ export namespace AutoMovieEngineMath {
     }
 
     // Keep low parts through cancellation, not merely through each isolated dot product.
-    const metrics: Float64Array = new Float64Array(8);
+    metrics.fill(0);
     for (let part: number = 0; part < 2; part++) {
       const quadratic: number = dots[6 + part]! / state.tau / state.tau / 2;
       AutoMovieEngineMath.addQuadraticProduct(
@@ -5379,11 +5384,9 @@ export namespace AutoMovieEngineMath {
     mu: number,
     damping: number,
     prepareSchur: () => IQuadraticStepSchur,
+    { rhs, offset, pair, sum, direction }: IQuadraticStepWorkspace,
     affine?: IAutoMovieQuadraticState,
-    rhs: Float64Array = new Float64Array(data.n + data.m),
   ): IAutoMovieQuadraticState | undefined {
-    const offset: Float64Array = new Float64Array(data.m);
-    const pair: Float64Array = new Float64Array(2);
     const contraction: number = 1 - sigma;
     for (let column: number = 0; column < data.n; column++)
       rhs[column] = contraction * reading.rx[column]!;
@@ -5432,7 +5435,8 @@ export namespace AutoMovieEngineMath {
       );
     const rk: number = pair[0]! + pair[1]!;
     const { normalizedHessian, denominator } = prepareSchur();
-    const numerator: Float64Array = new Float64Array(2);
+    const numerator: Float64Array = sum;
+    numerator.fill(0);
     AutoMovieEngineMath.addQuadraticProduct(
       numerator,
       0,
@@ -5466,9 +5470,8 @@ export namespace AutoMovieEngineMath {
     pair[1] = 0;
     AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.kappa, tau);
     const kappa: number = -(pair[0]! + pair[1]!) / state.tau;
-    const x: Float64Array = new Float64Array(data.n);
-    const z: Float64Array = new Float64Array(data.m);
-    const s: Float64Array = new Float64Array(data.m);
+    // All affine components have now been read into the combined RHS.
+    const { x, z, s }: IAutoMovieQuadraticState = direction;
     for (let column: number = 0; column < data.n; column++) {
       pair[0] = variable[column]!;
       pair[1] = 0;
@@ -5498,7 +5501,9 @@ export namespace AutoMovieEngineMath {
       }
     }
 
-    return { x, z, s, tau, kappa };
+    direction.tau = tau;
+    direction.kappa = kappa;
+    return direction;
   }
 
   /** Maximum supported pinned elastica parameter, `1 - 2^-40`. */
@@ -6054,12 +6059,69 @@ interface IQuadraticSolveWorkspace {
   second: Float64Array;
 }
 
+/** Solve-local residuals and compensated accumulation slots. */
+interface IQuadraticResiduals {
+  gradient: Float64Array;
+  constraints: Float64Array;
+  rx: Float64Array;
+  rz: Float64Array;
+  px: Float64Array;
+  dots: Float64Array;
+  metrics: Float64Array;
+}
+
+function createQuadraticResiduals({ n, m }: QuadraticData): IQuadraticResiduals {
+  return {
+    gradient: new Float64Array(2 * n),
+    constraints: new Float64Array(2 * m),
+    rx: new Float64Array(n),
+    rz: new Float64Array(m),
+    px: new Float64Array(n),
+    dots: new Float64Array(8),
+    metrics: new Float64Array(8),
+  };
+}
+
+/** Termination reads only scalar diagnostics when restoring the old iterate. */
+type IQuadraticProgress = Omit<IAutoMovieMeasureQuadraticState.IResult, "rx" | "rz">;
+
+/** Storage for one solve's affine and combined steps. */
+interface IQuadraticStepWorkspace {
+  rhs: Float64Array;
+  offset: Float64Array;
+  pair: Float64Array;
+  sum: Float64Array;
+  normalizedHessian: Float64Array;
+  direction: IAutoMovieQuadraticState;
+}
+
+function createQuadraticStepWorkspace(data: QuadraticData): IQuadraticStepWorkspace {
+  const { n, m } = data;
+  return {
+    rhs: new Float64Array(n + m),
+    offset: new Float64Array(m),
+    pair: new Float64Array(2),
+    sum: new Float64Array(2),
+    normalizedHessian: new Float64Array(n),
+    direction: createQuadraticDirection(data),
+  };
+}
+
+function createQuadraticDirection({ n, m }: QuadraticData): IAutoMovieQuadraticState {
+  return {
+    x: new Float64Array(n),
+    s: new Float64Array(m),
+    z: new Float64Array(m),
+    tau: 0,
+    kappa: 0,
+  };
+}
+
 /** Produce the solution in the original coordinate order. */
 type QuadraticFactorSolve = (rhs: Float64Array) => Float64Array | undefined;
 
 /** One interior solve's rebuilt factor and two Newton destinations. */
 interface IQuadraticIterationFactor {
-  rhs: Float64Array;
   refactor(h: Float64Array): boolean;
   solveConstant: QuadraticFactorSolve;
   solve: QuadraticFactorSolve;
@@ -6211,11 +6273,9 @@ function rigidScale(
  * Round each twofold component only where the vector API needs one binary64
  * value.
  */
-function rounded(values: Float64Array, count: number): Float64Array {
-  return Float64Array.from(
-    { length: count },
-    (_: unknown, at: number): number => values[2 * at]! + values[2 * at + 1]!,
-  );
+function roundQuadraticVector(values: Float64Array, into: Float64Array): void {
+  for (let at: number = 0; at < into.length; at++)
+    into[at] = values[2 * at]! + values[2 * at + 1]!;
 }
 
 /*
@@ -6871,7 +6931,7 @@ function interiorStepLength(
  * Full and reduced thresholds keep feasible optima separate from certificates.
  */
 function interiorConvergence(
-  reading: IAutoMovieMeasureQuadraticState.IResult,
+  reading: IQuadraticProgress,
   reduced: boolean,
 ): number {
   const gap: number = reduced ? 5e-5 : 1e-9;
@@ -6967,9 +7027,9 @@ function prepareQuadraticStepSchur(
   state: IAutoMovieQuadraticState,
   constant: Float64Array,
   px: Float64Array | undefined,
+  { normalizedHessian, sum }: IQuadraticStepWorkspace,
 ): IQuadraticStepSchur {
-  const normalizedHessian: Float64Array = new Float64Array(data.n);
-  const sum: Float64Array = new Float64Array(2);
+  sum.fill(0);
   AutoMovieEngineMath.addQuadraticProduct(sum, 0, state.kappa / state.tau, 1);
   for (let column: number = 0; column < data.n; column++) {
     const xi: number = state.x[column]! / state.tau;
