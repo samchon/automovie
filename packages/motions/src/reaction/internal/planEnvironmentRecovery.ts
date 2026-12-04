@@ -1,7 +1,4 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -26,7 +23,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
@@ -34,8 +30,21 @@ import { HumanLoad } from "../../perform/internal/HumanLoad";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { environmentRailCatch } from "./environmentRailCatch";
-import { environmentRecoveryCue } from "./environmentRecoveryCue";
+import {
+  environmentRailCatch,
+} from "../../internal/human-reaction/environment/environmentRailCatch";
+import type {
+  IEnvironmentRecoveryCue,
+} from "../../internal/human-reaction/environment/environment-recovery-cue/IEnvironmentRecoveryCue";
+import {
+  readEnvironmentTripCue,
+} from "../../internal/human-reaction/environment/environment-recovery-cue/readEnvironmentTripCue";
+import {
+  readEnvironmentSlipCue,
+} from "../../internal/human-reaction/environment/environment-recovery-cue/readEnvironmentSlipCue";
+import {
+  refuseEnvironmentRecoveryCue,
+} from "../../internal/human-reaction/environment/environment-recovery-cue/refuseEnvironmentRecoveryCue";
 import { perturb } from "./perturb";
 
 /*
@@ -66,19 +75,19 @@ export function planEnvironmentRecovery(
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[side];
   if (entry.from?.family !== "walk" && entry.from?.name !== "walk")
-    throw environmentRecoveryCue.refuse(
+    throw refuseEnvironmentRecoveryCue(
       "cut",
       asked.kind,
       "the named hazard interrupts an authored walk",
     );
   if (!entry.feet[other].planted)
-    throw environmentRecoveryCue.refuse(
+    throw refuseEnvironmentRecoveryCue(
       "foot",
       side,
       "the remaining foot has no bearing phase at this cue",
     );
 
-  const cue: environmentRecoveryCue.ICue =
+  const cue: IEnvironmentRecoveryCue =
     asked.kind === "trip" ? trip(context, asked) : slip(context, asked);
   const released: IAutoMovieMotionHumanEntryState = {
     ...entry,
@@ -97,7 +106,7 @@ export function planEnvironmentRecovery(
   let reacted: IAutoMovieMotionHumanPrepared;
   if (asked.outcome === "rail") {
     if (asked.rail === undefined)
-      throw environmentRecoveryCue.refuse(
+      throw refuseEnvironmentRecoveryCue(
         "rail",
         null,
         "a braced recovery needs a named rail",
@@ -112,7 +121,7 @@ export function planEnvironmentRecovery(
     };
   } else {
     if (asked.rail !== undefined)
-      throw environmentRecoveryCue.refuse(
+      throw refuseEnvironmentRecoveryCue(
         "rail",
         asked.rail.point,
         "a rail belongs to the rail-supported outcome",
@@ -240,7 +249,7 @@ const GLIDE: number = 0.09;
 function trip(
   context: IAutoMovieMotionHumanActionContext,
   asked: IAutoMovieMotionHumanEnvironmentRecoveryTrip,
-): environmentRecoveryCue.ICue {
+): IEnvironmentRecoveryCue {
   const foot: IAutoMovieMotionHumanEntryState.IFoot =
     context.entry.feet[asked.foot];
   const reader: IAutoMovieMotionHumanPropReader = context.prop(asked.obstacle);
@@ -252,7 +261,7 @@ function trip(
     reader.prop.hasArticulations === true ||
     !reader.prop.shapes?.length
   )
-    throw environmentRecoveryCue.refuse(
+    throw refuseEnvironmentRecoveryCue(
       "obstacle",
       asked.obstacle,
       "the swinging foot needs a fixed shaped obstruction",
@@ -274,7 +283,7 @@ function trip(
   const heading: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
-  return environmentRecoveryCue.trip(
+  return readEnvironmentTripCue(
     asked.obstacle,
     nearest,
     foot.velocity.x * heading.x + foot.velocity.z * heading.z,
@@ -288,7 +297,7 @@ function trip(
 function slip(
   context: IAutoMovieMotionHumanActionContext,
   asked: IAutoMovieMotionHumanEnvironmentRecoverySlip,
-): environmentRecoveryCue.ICue {
+): IEnvironmentRecoveryCue {
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const foot: IAutoMovieMotionHumanEntryState.IFoot = entry.feet[asked.foot];
   const surface: IAutoMovieMotionHumanContactWindow.ISupport =
@@ -303,7 +312,7 @@ function slip(
       ? surface.kind !== "ground"
       : surface.kind !== "prop" || surface.subject !== asked.support)
   )
-    throw environmentRecoveryCue.refuse(
+    throw refuseEnvironmentRecoveryCue(
       "support",
       asked.support ?? "floor",
       "the selected foot does not bear on the supplied surface with a feasible coefficient",
@@ -317,7 +326,7 @@ function slip(
     entry.acceleration,
     carrier.acceleration,
   );
-  return environmentRecoveryCue.slip(
+  return readEnvironmentSlipCue(
     asked.support ?? "floor",
     relative,
     AutoMovieEngineVector3.subtract(foot.velocity, carrier.velocity),

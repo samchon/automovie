@@ -20,16 +20,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
+import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
+import { planSupport } from "../../../compose/locomotion/planSupport";
+import { prepareStandPosture } from "../../../compose/locomotion/prepareStandPosture";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
+import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
-import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES";
-import { planSupport } from "../../compose/locomotion/planSupport";
-import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-
-/*
+/**
  * Brace a hand on a named rail after a lost foot: the hand closes on the bar's
  * nearest point to the shoulder while the remaining foot bears, the lost foot
  * comes down `STEP` foot lengths along the trip, and the hand lets go into an

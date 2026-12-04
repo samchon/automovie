@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanEntryState,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare the height of the floor a fall lands on: the surface under the
  * entry's planted feet, read from the lower planted ankle less the body's
  * ankle height, so a fall on a raised deck or stage rests on that deck rather
