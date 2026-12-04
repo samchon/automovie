@@ -22,7 +22,7 @@ Keep in-memory compositions with the package that owns the result. Put checks th
 
 Put each unit suite beside its source as `<Owner>.test.ts` or `<behavior>.test.ts`. Use `node:test` with `describe` to group related cases and `test` or `it` to register them. Name suites after their operation and cases after the behavior they verify.
 
-Omit legacy `@evidence` tags, Evidence predicates, mandatory headers such as `Scenarios:`, and announcement boilerplate from new or reinterpreted unit tests. Use comments only for a non-obvious derivation of an independent expectation, a unit of measure or a fixture choice. Keep existing Evidence requirements for product declarations and for real integration checks that already use Evidence. [Contracts](../contracts/SKILL.md)
+Comment when the derivation of an independent expectation, a unit of measure or a fixture choice needs explanation.
 
 When migrating, identify the contract each legacy case observes and exercise it at the smallest owning operation. Combine equivalent cases when an independent surviving check detects the same defect. Preserve distinct outcomes, boundaries and refusals. Record each old ID in the migration verification or pull request. Give its new suite and title, or give the removal reason and the independent check that preserves the behavior.
 
