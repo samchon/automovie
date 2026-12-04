@@ -14,4 +14,6 @@ The scenarios and maintained helpers selected in `evidence.config.ts` follow the
 
 Select unit suites with repository-relative paths or `--test-name-pattern` after `pnpm test:unit`. `pnpm test:types:watch` checks both suites without emitting files. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused unit and scenario input.
 
+Run `pnpm test` from a package to scope unit discovery to that package. Pass affected paths from the package or repository root, or select a case with `--test-name-pattern`. A package with compile-only tests reports them without running them.
+
 `pnpm test` runs scenarios from source and supports cases that rely on their source `__dirname` or computed `require` paths. `pnpm test:esbuild` bundles selected scenarios into a per-process directory and skips type and lint checks. CI uses the bundled runner after a type check failure and keeps the failed status. Set `AUTOMOVIE_TEST_PROFILE=1` to report each scenario's CPU and garbage-collection time, its time per package and fixture, and its hottest functions.

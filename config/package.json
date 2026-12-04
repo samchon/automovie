@@ -2,6 +2,9 @@
   "private": true,
   "name": "@automovie/config",
   "version": "0.5.0",
+  "scripts": {
+    "test": "node --enable-source-maps ../test/unit.config.mjs --package"
+  },
   "devDependencies": {
     "@ttsc/evidence": "catalog:samchon",
     "@types/node": "catalog:utils",

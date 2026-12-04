@@ -10,6 +10,7 @@
     "#scenario-selection/skipVanishedEntries": "./src/skipVanishedEntries.ts"
   },
   "scripts": {
+    "test": "node --enable-source-maps unit.config.mjs --package",
     "build": "ttsc --noEmit",
     "start": "ttsx src/index.ts",
     "esbuild": "node esbuild.config.mts",

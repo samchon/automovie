@@ -7,6 +7,7 @@
     "automovie": "lib/bin.js"
   },
   "scripts": {
+    "test": "node --enable-source-maps ../../test/unit.config.mjs --package",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "start": "ttsx src/bin.ts",

@@ -19,10 +19,23 @@ const coverage =
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
+    package: { type: "boolean" },
     shard: { type: "string" },
     "test-name-pattern": { type: "string", multiple: true },
   },
 });
+
+const packageRoot = values.package ? process.cwd() : undefined;
+const owner =
+  packageRoot === undefined
+    ? undefined
+    : path.relative(root, packageRoot).split(path.sep).join("/");
+if (
+  owner !== undefined &&
+  (!/^(?:packages\/[^/]+|config|test|website)$/u.test(owner) ||
+    !fs.existsSync(path.join(packageRoot, "package.json")))
+)
+  throw new Error("Run --package from a workspace package directory.");
 
 const patterns = values["test-name-pattern"];
 if (patterns !== undefined) {
@@ -33,6 +46,7 @@ if (patterns !== undefined) {
       ...process.execArgv,
       ...patterns.map((pattern) => `--test-name-pattern=${pattern}`),
       process.argv[1],
+      ...(values.package ? ["--package"] : []),
       ...(values.shard === undefined ? [] : [`--shard=${values.shard}`]),
       "--",
       ...positionals,
@@ -43,22 +57,23 @@ if (patterns !== undefined) {
   process.exit(child.status ?? 1);
 }
 
+const candidates = fs
+  .globSync(
+    owner === undefined
+      ? [
+          "config/src/**/*.test.{ts,tsx}",
+          "packages/*/src/**/*.test.{ts,tsx}",
+          "test/src/**/*.test.{ts,tsx}",
+          "tooling/**/*.test.{ts,tsx}",
+        ]
+      : `${owner}/src/**/*.test.{ts,tsx}`,
+    { cwd: root },
+  )
+  .filter((file) => !path.basename(file).startsWith("test_"));
+const compileOnly = /\.types\.test\.tsx?$/u;
 const inventory = new Set(
-  fs
-    .globSync(
-      [
-        "config/src/**/*.test.{ts,tsx}",
-        "packages/*/src/**/*.test.{ts,tsx}",
-        "test/src/**/*.test.{ts,tsx}",
-        "tooling/**/*.test.{ts,tsx}",
-      ],
-      { cwd: root },
-    )
-    .filter(
-      (file) =>
-        !path.basename(file).startsWith("test_") &&
-        !/\.types\.test\.tsx?$/u.test(file),
-    )
+  candidates
+    .filter((file) => !compileOnly.test(file))
     .map((file) => path.resolve(root, file))
     .sort(),
 );
@@ -71,7 +86,14 @@ let files =
             file.startsWith(folder + path.sep),
           ),
       )
-    : [...new Set(positionals.map((file) => path.resolve(root, file)))];
+    : [
+        ...new Set(
+          positionals.map((file) => {
+            const local = path.resolve(packageRoot ?? root, file);
+            return inventory.has(local) ? local : path.resolve(root, file);
+          }),
+        ),
+      ];
 for (const file of files)
   if (!inventory.has(file))
     throw new Error(`Unknown unit test file: ${path.relative(root, file)}.`);
@@ -112,7 +134,14 @@ if (coverage?.scenarios != null) {
 }
 
 if (files.length === 0 && scenarios.size === 0) {
-  if (values.shard !== undefined)
+  const hasNameFilter = process.execArgv.some((arg) =>
+    arg.startsWith("--test-name-pattern="),
+  );
+  if (owner !== undefined && inventory.size === 0 && !hasNameFilter) {
+    const typeFiles = candidates.filter((file) => compileOnly.test(file)).length;
+    const detail = typeFiles === 0 ? "" : ` (${typeFiles} compile-only)`;
+    console.log(`No runtime unit suites in ${owner}${detail}.`);
+  } else if (values.shard !== undefined)
     console.log(`No unit files in shard ${values.shard}.`);
   else throw new Error("No tests were selected.");
 } else {
