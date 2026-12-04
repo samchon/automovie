@@ -1,19 +1,25 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMinimumJerk,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
-import { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
-import { staggerBounds } from "../../../reaction/internal/staggerBounds";
-import { staggerNearest } from "../../../reaction/internal/staggerNearest";
-import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import type { StaggerPendulum } from "./StaggerPendulum";
+import { projectStaggerVectorToFloor } from "./stagger-pendulum/projectStaggerVectorToFloor";
+import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
+import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
+import { STAGGER_SETTLING_DISTANCE } from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import { STAGGER_TRACKING_SHARE } from "./stagger-bounds/STAGGER_TRACKING_SHARE";
+import { STAGGER_TIME_STEP } from "./stagger-bounds/STAGGER_TIME_STEP";
+import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
+import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
+import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
+import type {
+  IStaggerRecoveryTrajectories,
+} from "./stagger-recover/IStaggerRecoveryTrajectories";
 
 /*
  * Prepare to close and settle a caught order.
@@ -46,12 +52,15 @@ export function prepareStaggerClose(
   pendulum: StaggerPendulum,
   righting: number,
 ): (
-  state: staggerRecover.IState,
+  state: IStaggerRecoveryState,
   stepped: AutoMovieHumanSide,
-) => staggerRecover.IRecovery | null {
-  const { STEP, STEP_TIME, TRANSFER, SETTLED, TRACKING }: typeof staggerBounds =
-    staggerBounds;
-  const flat: typeof StaggerPendulum.flat = StaggerPendulum.flat;
+) => IStaggerRecovery | null {
+  const STEP: typeof STAGGER_TIME_STEP = STAGGER_TIME_STEP;
+  const STEP_TIME: typeof STAGGER_STEP_TIME = STAGGER_STEP_TIME;
+  const TRANSFER: typeof STAGGER_TRANSFER = STAGGER_TRANSFER;
+  const SETTLED: typeof STAGGER_SETTLING_DISTANCE = STAGGER_SETTLING_DISTANCE;
+  const TRACKING: typeof STAGGER_TRACKING_SHARE = STAGGER_TRACKING_SHARE;
+  const flat: typeof projectStaggerVectorToFloor = projectStaggerVectorToFloor;
   const { centre, across, forward, entered, w }: StaggerPendulum = pendulum;
   function middle(
     feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
@@ -83,9 +92,9 @@ export function prepareStaggerClose(
   const initial: IAutoMovieMinimumJerk.IProfile = profile(0);
   const first: number = initial.ds / rate;
   return (
-    state: staggerRecover.IState,
+    state: IStaggerRecoveryState,
     stepped: AutoMovieHumanSide,
-  ): staggerRecover.IRecovery | null => {
+  ): IStaggerRecovery | null => {
     const anchor: AutoMovieHumanSide = stepped;
     const closer: AutoMovieHumanSide = anchor === "left" ? "right" : "left";
     const stance: number = AutoMovieEngineVector3.dot(
@@ -96,7 +105,7 @@ export function prepareStaggerClose(
       across,
     );
     const caughtAt: IAutoMovieVector3 = pendulum.xi(state);
-    const transferred: staggerRecover.IState = pendulum.transfer(
+    const transferred: IStaggerRecoveryState = pendulum.transfer(
       state,
       anchor,
       loading,
@@ -166,11 +175,11 @@ export function prepareStaggerClose(
     const closing: IAutoMovieMotionHumanFoot.IPlacement = closingFor(
       predicted(swingFor(closingFor(xi0))),
     );
-    const swung: staggerRecover.IState = pendulum.hold(
+    const swung: IStaggerRecoveryState = pendulum.hold(
       transferred,
       swingFor(closing),
     );
-    const steps: staggerRecover.IStep[] = [
+    const steps: IStaggerRecoveryStep[] = [
       ...swung.steps,
       {
         side: closer,
@@ -184,7 +193,7 @@ export function prepareStaggerClose(
       AutoMovieHumanSide,
       IAutoMovieMotionHumanFoot.IPlacement
     > = { ...swung.feet, [closer]: closing };
-    const closed: staggerRecover.IState = {
+    const closed: IStaggerRecoveryState = {
       feet,
       phases: swung.phases,
       steps,
@@ -218,8 +227,8 @@ export function prepareStaggerClose(
     const landed: IAutoMovieVector3 = pendulum.pressure(closed);
     const begin: IAutoMovieVector3 = pendulum.xi(closed);
     const last: number = closed.t;
-    const nearest: ReturnType<typeof staggerNearest.prepare> =
-      staggerNearest.prepare(pendulum.bearing(closed, ["left", "right"]));
+    const nearest: ReturnType<typeof prepareNearestStaggerBearing> =
+      prepareNearestStaggerBearing(pendulum.bearing(closed, ["left", "right"]));
     const settle: IAutoMovieVector3[] = [closed.s];
     const drifting: IAutoMovieVector3[] = [begin];
     const pressing: IAutoMovieVector3[] = [];
@@ -307,7 +316,7 @@ export function prepareStaggerClose(
     }
     if (!rested) return null;
     const settled: number = last + (settle.length - 1) * STEP;
-    const readers: staggerRecover.ITrajectories =
+    const readers: IStaggerRecoveryTrajectories =
       pendulum.trajectories(closed);
     const travelAt: (t: number) => IAutoMovieVector3 =
       prepareStaggerCloseTrack(settle, last, STEP);

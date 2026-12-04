@@ -7,14 +7,14 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
 import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
-import { prepareHumanArmAnglesAngles } from "../../../compose/internal/prepareHumanArmAnglesAngles";
 import {
-  prepareHumanArmJointCarry,
-} from "../../../compose/internal/prepareHumanArmJointCarry";
-import { staggerBounds } from "../../../reaction/internal/staggerBounds";
-import { staggerRecover } from "../../../reaction/internal/staggerRecover";
+  prepareHumanArmAnglesAngles,
+} from "../../../compose/internal/prepareHumanArmAnglesAngles";
+import { prepareHumanArmJointCarry } from "../../../compose/internal/prepareHumanArmJointCarry";
+import { STAGGER_ARM_ABDUCTION } from "./stagger-bounds/STAGGER_ARM_ABDUCTION";
+import { STAGGER_ARM_ONSET } from "./stagger-bounds/STAGGER_ARM_ONSET";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
 
 /*
  * A stagger's arms: both abduct from the entry's angles as balance reactions,
@@ -35,7 +35,7 @@ import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 export function prepareStaggerArms(
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,
-  recovery: staggerRecover.IRecovery,
+  recovery: IStaggerRecovery,
   duration: number,
 ): (
   carried: ((t: number) => readonly number[]) | undefined,
@@ -48,7 +48,7 @@ export function prepareStaggerArms(
     left: prepareHumanArmAnglesAngles("left")(entry.pose),
     right: prepareHumanArmAnglesAngles("right")(entry.pose),
   };
-  const onset: number = humanTimingSeconds(staggerBounds.ONSET);
+  const onset: number = humanTimingSeconds(STAGGER_ARM_ONSET);
   const end: number = recovery.steps.at(-1)!.land;
   const rising: number = swing - onset;
   const lowering: number = duration - end;
@@ -59,7 +59,7 @@ export function prepareStaggerArms(
   function raised(t: number): number {
     const rise: number = share(Math.min(1, Math.max(0, (t - onset) / rising)));
     const fall: number = share(Math.min(1, Math.max(0, (t - end) / lowering)));
-    return staggerBounds.ABDUCTION * Math.max(0, rise - fall);
+    return STAGGER_ARM_ABDUCTION * Math.max(0, rise - fall);
   }
   return (
     carried: ((t: number) => readonly number[]) | undefined,

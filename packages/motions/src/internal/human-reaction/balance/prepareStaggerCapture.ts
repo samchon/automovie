@@ -1,14 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 import { humanTimingSeconds } from "../../../compose/internal/humanTimingSeconds";
-import type { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
-import { staggerBounds } from "../../../reaction/internal/staggerBounds";
-import { staggerCaptureDistance } from "../../../reaction/internal/staggerCaptureDistance";
-import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import type { StaggerPendulum } from "./StaggerPendulum";
+import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
+import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
+import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
+import { STAGGER_LATERAL } from "./stagger-bounds/STAGGER_LATERAL";
+import { STAGGER_STEP_LENGTH } from "./stagger-bounds/STAGGER_STEP_LENGTH";
+import { STAGGER_MAX_STEPS } from "./stagger-bounds/STAGGER_MAX_STEPS";
+import { staggerCaptureDistance } from "./staggerCaptureDistance";
+import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
 
 /*
  * The N-step capture distance of a pushed body in closed form (Koolen et al.
@@ -36,13 +37,11 @@ import type { staggerRecover } from "../../../reaction/internal/staggerRecover";
 export function prepareStaggerCapture(
   pendulum: StaggerPendulum,
 ): IStaggerCaptureResult {
-  const {
-    STEP_TIME,
-    STEP_LENGTH,
-    REACTION,
-    TRANSFER,
-    STEPS,
-  }: typeof staggerBounds = staggerBounds;
+  const STEP_TIME: typeof STAGGER_STEP_TIME = STAGGER_STEP_TIME;
+  const STEP_LENGTH: typeof STAGGER_STEP_LENGTH = STAGGER_STEP_LENGTH;
+  const REACTION: typeof STAGGER_REACTION = STAGGER_REACTION;
+  const TRANSFER: typeof STAGGER_TRANSFER = STAGGER_TRANSFER;
+  const STEPS: typeof STAGGER_MAX_STEPS = STAGGER_MAX_STEPS;
   const w: number = pendulum.w;
   const body: StaggerPendulum["body"] = pendulum.body;
   const { left, right }: StaggerPendulum["entered"] = pendulum.entered;
@@ -81,7 +80,7 @@ export function prepareStaggerCapture(
   // The first step lifts off no sooner than the unloaded leg of a sideways
   // push does (`LATERAL.footOff` of the reaction and weight shift).
   const first: number =
-    Math.min(1, staggerBounds.LATERAL.footOff) *
+    Math.min(1, STAGGER_LATERAL.footOff) *
       (humanTimingSeconds(REACTION) +
         humanTimingSeconds(TRANSFER)) +
     shortest;
@@ -95,7 +94,7 @@ export function prepareStaggerCapture(
 
   // The push's own distance: its extrapolated centre of mass from the
   // nearer entry ankle, and the fewest steps whose distance covers it.
-  function offset(state: staggerRecover.IState): number {
+  function offset(state: IStaggerRecoveryState): number {
     const xi: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       pendulum.centre,
       pendulum.xi(state),
@@ -108,7 +107,7 @@ export function prepareStaggerCapture(
   return {
     distance,
     offset,
-    fewest: (state: staggerRecover.IState): number => {
+    fewest: (state: IStaggerRecoveryState): number => {
       const read: number = offset(state);
       let fewest: number = 0;
       while (fewest <= STEPS && distance(fewest) < read) fewest++;
@@ -122,6 +121,6 @@ export function prepareStaggerCapture(
  */
 type IStaggerCaptureResult = {
   distance: (steps: number) => number;
-  offset: (state: staggerRecover.IState) => number;
-  fewest: (state: staggerRecover.IState) => number;
+  offset: (state: IStaggerRecoveryState) => number;
+  fewest: (state: IStaggerRecoveryState) => number;
 };

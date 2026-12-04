@@ -2,8 +2,8 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-
-import { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
+import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
 /*
  * The feet's contact windows of a stagger: each foot is planted on the ground
@@ -15,14 +15,14 @@ import { staggerRecover } from "../../../reaction/internal/staggerRecover";
  * Returns: The plant windows, as shares of the duration, the left foot's first.
  */
 export function staggerContacts(
-  recovery: staggerRecover.IRecovery,
+  recovery: IStaggerRecovery,
   duration: number,
 ): IAutoMovieMotionHumanContactWindow[] {
   return (["left", "right"] as const).flatMap(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow[] => {
       const out: IAutoMovieMotionHumanContactWindow[] = [];
       let landed: number = 0;
-      for (const step of staggerRecover.prepareFoot(recovery.steps, side).steps) {
+      for (const step of prepareStaggerRecoveryFoot(recovery.steps, side).steps) {
         if (step.start > landed)
           out.push({
             part: `${side}Foot`,

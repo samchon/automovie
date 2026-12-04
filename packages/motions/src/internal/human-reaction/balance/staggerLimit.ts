@@ -3,12 +3,17 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { StaggerPendulum } from "../../../reaction/internal/StaggerPendulum";
+import type { StaggerPendulum } from "./StaggerPendulum";
+import { prepareStaggerPendulum } from "./stagger-pendulum/prepareStaggerPendulum";
 import { prepareStaggerCapture } from "./prepareStaggerCapture";
-import { staggerBounds } from "../../../reaction/internal/staggerBounds";
-import { staggerPendulumEntry } from "../../../reaction/internal/staggerPendulumEntry";
-import { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import { STAGGER_MAX_STEPS } from "./stagger-bounds/STAGGER_MAX_STEPS";
+import { STAGGER_SPEED_RESOLUTION } from "./stagger-bounds/STAGGER_SPEED_RESOLUTION";
+import { STAGGER_VERIFICATION_BAND } from "./stagger-bounds/STAGGER_VERIFICATION_BAND";
+import type { IStaggerPendulumEntry } from "./stagger-pendulum-entry/IStaggerPendulumEntry";
+import {
+  prepareStaggerPendulumEntry,
+} from "./stagger-pendulum-entry/prepareStaggerPendulumEntry";
+import { prepareStaggerRecovery } from "./stagger-recover/prepareStaggerRecovery";
 
 /*
  * The fastest push along a direction a body catches in `STEPS` recovery steps,
@@ -35,7 +40,7 @@ export function staggerLimit(
   entry: IAutoMovieMotionHumanActionContext["entry"],
   push: IAutoMovieVector3,
   above: number,
-  fixed: staggerPendulumEntry.IFixed = staggerPendulumEntry.prepare(
+  fixed: IStaggerPendulumEntry = prepareStaggerPendulumEntry(
     body,
     entry,
   ),
@@ -43,13 +48,13 @@ export function staggerLimit(
   // The search runs on the fixed grid of `RESOLUTION` multiples, so the
   // limit does not depend on the refused speed that asked for it: index
   // 0 (no push) is caught, and the first index at or over `above` is not.
-  const R: number = staggerBounds.RESOLUTION;
+  const R: number = STAGGER_SPEED_RESOLUTION;
 
   // Koolen's `STEPS`-step capture distance bounds the bracket: a push's
   // extrapolated centre of mass lies at least v / omega0 less the centre's
   // distance from its nearer ankle from that ankle, so no push over
   // omega0 (d_STEPS + that distance) is caught (`staggerCapture`).
-  const still: StaggerPendulum = StaggerPendulum.prepare(
+  const still: StaggerPendulum = prepareStaggerPendulum(
     body,
     entry,
     push,
@@ -65,7 +70,7 @@ export function staggerLimit(
   );
   const screened: number =
     fixed.w *
-    (prepareStaggerCapture(still).distance(staggerBounds.STEPS) + near);
+    (prepareStaggerCapture(still).distance(STAGGER_MAX_STEPS) + near);
   const top: number =
     Math.ceil(Math.min(above, screened) / R - 1e-9) +
     (screened < above ? 1 : 0);
@@ -88,10 +93,10 @@ export function staggerLimit(
     }
     return lo;
   }
-  const pendulumRecover: ReturnType<typeof staggerRecover.prepareRecover> =
-    staggerRecover.prepareRecover(body, entry, push, 1, false, fixed);
-  const wholeRecover: ReturnType<typeof staggerRecover.prepareRecover> =
-    staggerRecover.prepareRecover(body, entry, push, 1, true, fixed);
+  const pendulumRecover: ReturnType<typeof prepareStaggerRecovery> =
+    prepareStaggerRecovery(body, entry, push, 1, false, fixed);
+  const wholeRecover: ReturnType<typeof prepareStaggerRecovery> =
+    prepareStaggerRecovery(body, entry, push, 1, true, fixed);
   const pendulum: (k: number) => boolean = probe(
     (speed: number): boolean => pendulumRecover(speed) !== null,
   );
@@ -103,7 +108,7 @@ export function staggerLimit(
   // The limit stands with its band verified: every speed of the grid over
   // `VERIFIED` below it is caught too; a refused one below it moves the
   // search under it.
-  const band: number = Math.round(staggerBounds.VERIFIED / R);
+  const band: number = Math.round(STAGGER_VERIFICATION_BAND / R);
   let found: number = whole(bound) ? bound : bisect(0, bound, whole);
   for (;;) {
     let refused: number = -1;

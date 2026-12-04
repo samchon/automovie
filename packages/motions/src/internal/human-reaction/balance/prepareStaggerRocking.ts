@@ -12,14 +12,16 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareHumanTrunkPosePivot } from "../../../compose/internal/prepareHumanTrunkPosePivot";
 import { walkReachWeight } from "../../../compose/locomotion/walkReachWeight";
 import { humanFootHeading } from "../../../posture/internal/humanFootHeading";
 import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
-import type { StaggerFeet } from "../../../reaction/internal/StaggerFeet";
-import { staggerKnots } from "../../../reaction/internal/staggerKnots";
-import { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import type { StaggerFeet } from "./StaggerFeet";
+import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
+import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
+import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
+import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
 /*
  * Prepare to write the recovery's feet, knee poles and trunk on the pose that
@@ -37,7 +39,7 @@ import { staggerRecover } from "../../../reaction/internal/staggerRecover";
 export function prepareStaggerRocking(
   body: IAutoMovieMotionHumanActionContext["body"],
   entered: IAutoMovieMotionHumanActionContext["entry"],
-  recovery: staggerRecover.IRecovery,
+  recovery: IStaggerRecovery,
 ): (
   landing: readonly (IAutoMovieHumanLimbReference | undefined)[],
 ) => (frame: IFrame) => IAutoMovieMotionHumanPosture {
@@ -48,16 +50,16 @@ export function prepareStaggerRocking(
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const entryFeet: ReturnType<typeof StrikingTarget.feet> =
     StrikingTarget.feet(entered);
-  const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
-    left: staggerRecover.prepareFoot(recovery.steps, "left"),
-    right: staggerRecover.prepareFoot(recovery.steps, "right"),
+  const schedule: Record<AutoMovieHumanSide, IStaggerRecoveryFoot> = {
+    left: prepareStaggerRecoveryFoot(recovery.steps, "left"),
+    right: prepareStaggerRecoveryFoot(recovery.steps, "right"),
   };
   const poles: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof staggerKnots.prepareKneePole>
+    ReturnType<typeof prepareStaggerKneePole>
   > = {
-    left: staggerKnots.prepareKneePole(body, "left"),
-    right: staggerKnots.prepareKneePole(body, "right"),
+    left: prepareStaggerKneePole(body, "left"),
+    right: prepareStaggerKneePole(body, "right"),
   };
   const toes: Record<AutoMovieHumanSide, number> = {
     left: entry.joints.leftToes?.[0] ?? 0,
@@ -97,7 +99,7 @@ export function prepareStaggerRocking(
       // Only the knee pole can blend from the entry without moving the
       // lowest socket. The fitting branch then follows each landing key.
       const place: number | undefined = schedule[side].started(t);
-      const step: staggerRecover.IStep | undefined =
+      const step: IStaggerRecoveryStep | undefined =
         place === undefined ? undefined : recovery.steps[place];
       const bearing: boolean = scheduled[side].swing === undefined;
       const socket: IAutoMovieVector3 = stances[side].contact;

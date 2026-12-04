@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-
 import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
 import {
   prepareAssembleHumanPosture,
@@ -12,7 +11,7 @@ import { prepareFitHumanPosture } from "../../../posture/internal/prepareFitHuma
 import { prepareHumanArmSwing } from "../../../posture/internal/prepareHumanArmSwing";
 import type { IStaggerResolvedCarriage } from "./IStaggerResolvedCarriage";
 import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
-import type { staggerResolved } from "../../../reaction/internal/staggerResolved";
+import type { IStaggerResolvedReader } from "./stagger-resolved/IStaggerResolvedReader";
 
 /*
  * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
@@ -23,7 +22,7 @@ import type { staggerResolved } from "../../../reaction/internal/staggerResolved
  */
 export function prepareStaggerResolved(
   body: IAutoMovieMotionHumanBody,
-): staggerResolved.IReader {
+): IStaggerResolvedReader {
   const assemble: ReturnType<typeof prepareAssembleHumanPosture> =
     prepareAssembleHumanPosture(body);
   const fit: ReturnType<typeof prepareFitHumanPosture> =

@@ -13,7 +13,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { readHumanBone } from "../../../body/internal/readHumanBone";
 import type { IWalkFootEnd } from "../../../compose/locomotion/IWalkFootEnd";
 import type {
@@ -25,7 +24,9 @@ import type {
 import type { IWalkReachGround } from "../../../compose/locomotion/IWalkReachGround";
 import { WALK_REACH_EXTENSION } from "../../../compose/locomotion/WALK_REACH_EXTENSION";
 import { prepareWalkLegCapsules } from "../../../compose/locomotion/prepareWalkLegCapsules";
-import { prepareWalkLegClearanceExcess } from "../../../compose/locomotion/prepareWalkLegClearanceExcess";
+import {
+  prepareWalkLegClearanceExcess,
+} from "../../../compose/locomotion/prepareWalkLegClearanceExcess";
 import { prepareWalkLegTrailing } from "../../../compose/locomotion/prepareWalkLegTrailing";
 import { prepareWalkReachGround } from "../../../compose/locomotion/prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "../../../compose/locomotion/prepareWalkReachPelvis";
@@ -38,10 +39,13 @@ import { StrikingTarget } from "../../../striking/internal/StrikingTarget";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
-import { staggerBounds } from "../../../reaction/internal/staggerBounds";
-import { staggerKnots } from "../../../reaction/internal/staggerKnots";
+import { STAGGER_SETTLING_DISTANCE } from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
+import { readStaggerStandingFeet } from "./readStaggerStandingFeet";
 import { staggerLean } from "./staggerLean";
-import { staggerRecover } from "../../../reaction/internal/staggerRecover";
+import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
+import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
+import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
 /*
  * Prepare whether a stagger's legs hold its recovery at the given instants
@@ -133,10 +137,10 @@ export function prepareStaggerAdmission(
     : undefined;
   const poles: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof staggerKnots.prepareKneePole>
+    ReturnType<typeof prepareStaggerKneePole>
   > = {
-    left: staggerKnots.prepareKneePole(body, "left"),
-    right: staggerKnots.prepareKneePole(body, "right"),
+    left: prepareStaggerKneePole(body, "left"),
+    right: prepareStaggerKneePole(body, "right"),
   };
   const apart: ReturnType<typeof prepareApart> | undefined =
     clearance === undefined
@@ -165,30 +169,23 @@ export function prepareStaggerAdmission(
       walk,
       bend,
     );
-    const schedule: Record<AutoMovieHumanSide, staggerRecover.IFoot> = {
-      left: staggerRecover.prepareFoot(walk.steps, "left"),
-      right: staggerRecover.prepareFoot(walk.steps, "right"),
+    const schedule: Record<AutoMovieHumanSide, IStaggerRecoveryFoot> = {
+      left: prepareStaggerRecoveryFoot(walk.steps, "left"),
+      right: prepareStaggerRecoveryFoot(walk.steps, "right"),
     };
     const landings: readonly IStaggerDorsalPlant[] = walk.steps.map(
-      (step: staggerRecover.IStep): IStaggerDorsalPlant =>
+      (step: IStaggerRecoveryStep): IStaggerDorsalPlant =>
         dorsal.place[step.side](step.to),
     );
-    function landed(side: AutoMovieHumanSide, t: number): IStaggerDorsalPlant {
-      const place: number | undefined = schedule[side].landed(t);
-      return place === undefined ? initial[side] : landings[place]!;
-    }
     return (instants: readonly number[]): boolean => {
       for (const t of instants) {
         // The feet as the steps schedule them, a swinging foot read where it
         // left with its share, as the displayed feet are (`StaggerFeet`).
-        const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = {
-          left: { ...landed("left", t) },
-          right: { ...landed("right", t) },
-        };
+        const feet: Record<AutoMovieHumanSide, IStaggerDorsalFoot> = readStaggerStandingFeet(schedule, initial, landings, t);
         for (const side of ["left", "right"] as const) {
           const place: number | undefined = schedule[side].swinging(t);
           if (place !== undefined) {
-            const step: staggerRecover.IStep = walk.steps[place]!;
+            const step: IStaggerRecoveryStep = walk.steps[place]!;
             const ratio: number = (t - step.start) / (step.land - step.start);
             feet[side] = {
               placement: step.from,
@@ -257,7 +254,7 @@ export function prepareStaggerAdmission(
             });
             if (
               AutoMovieEngineVector3.distance(swung.ankle, foot.ankle) >
-              staggerBounds.SETTLED
+              STAGGER_SETTLING_DISTANCE
             )
               return false;
           }
@@ -321,7 +318,7 @@ export function prepareStaggerAdmission(
 function prepareApart(
   poles: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof staggerKnots.prepareKneePole>
+    ReturnType<typeof prepareStaggerKneePole>
   >,
   thigh: number,
   shank: number,
@@ -469,7 +466,7 @@ type StaggerAdmissionBendEntry = "pitch" | "roll";
  * The record of `IStaggerAdmissionWalk`'s site.
  */
 type IStaggerAdmissionWalk = {
-  steps: readonly staggerRecover.IStep[];
+  steps: readonly IStaggerRecoveryStep[];
   trajectory: (t: number) => IAutoMovieVector3;
   pressure: (t: number) => IAutoMovieVector3;
   extrapolated: (t: number) => IAutoMovieVector3;

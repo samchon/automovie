@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -31,7 +28,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
@@ -51,9 +47,19 @@ import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { AutoMovieMotionHumanReaction } from "../AutoMovieMotionHumanReaction";
 import { collapse } from "./collapse";
-import { stagger } from "./stagger";
-import { staggerBounds } from "./staggerBounds";
-import { staggerRecovery } from "./staggerRecovery";
+import {
+  STAGGER_FIRST_LANDING,
+} from "../../internal/human-reaction/balance/stagger/STAGGER_FIRST_LANDING";
+import {
+  planRecoveredStagger,
+} from "../../internal/human-reaction/balance/stagger/planRecoveredStagger";
+import {
+  STAGGER_STEP_TIME,
+} from "../../internal/human-reaction/balance/stagger-bounds/STAGGER_STEP_TIME";
+import { staggerRecovery } from "../../internal/human-reaction/balance/staggerRecovery";
+import type {
+  IAdmittedStagger,
+} from "../../internal/human-reaction/balance/stagger-recovery/IAdmittedStagger";
 
 /*
  * One perturbation law whose response follows from the forces on its performer:
@@ -144,7 +150,7 @@ export namespace perturb {
         pushedAt > 0
           ? (impulse.x * facing.x + impulse.z * facing.z) / pushedAt
           : 1;
-      return staggerBounds.STEP_TIME[
+      return STAGGER_STEP_TIME[
         ahead >= Math.SQRT1_2
           ? "forward"
           : ahead <= -Math.SQRT1_2
@@ -256,7 +262,7 @@ export namespace perturb {
     // the step's landing; past the absorb, the landing is the one `stagger`
     // lays for this push, and a push it cannot catch is a fall.
     const balanced: IAutoMovieResolveBalanceOutcome.IOutcome = decide(
-      humanTimingSeconds(stagger.LANDING),
+      humanTimingSeconds(STAGGER_FIRST_LANDING),
     );
     const magnitude: number = Math.hypot(impulse.x, impulse.z);
     const speed: number = Math.hypot(balanced.velocity.x, balanced.velocity.z);
@@ -279,12 +285,12 @@ export namespace perturb {
         entry,
         params: { target: from, speed: Math.max(speed, Number.MIN_VALUE) },
       };
-    const admitted: staggerRecovery.IAdmitted | null =
+    const admitted: IAdmittedStagger | null =
       balanced.outcome === "absorb" ? null : staggerRecovery(staggered);
     const caught: IAutoMovieMotionHumanActionPlan | null =
       admitted === null || admitted.recovery === null
         ? null
-        : stagger.recovered(staggered, admitted.recovery, admitted.fixed);
+        : planRecoveredStagger(staggered, admitted.recovery, admitted.fixed);
     const landing: IAutoMovieMotionEvent | undefined = caught?.events.find(
       (e: IAutoMovieMotionEvent): boolean => e.name === "caught",
     );

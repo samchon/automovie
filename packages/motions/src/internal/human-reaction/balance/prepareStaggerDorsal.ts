@@ -5,13 +5,12 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { walkLegDorsal } from "../../../compose/locomotion/walkLegDorsal";
 import { prepareHumanFootSole } from "../../../posture/internal/prepareHumanFootSole";
 import type { Distance } from "./Distance";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { staggerNearest } from "../../../reaction/internal/staggerNearest";
+import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
 
 /*
  * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the
@@ -52,8 +51,8 @@ export function prepareStaggerDorsal(
           (q: IAutoMovieVector3): IAutoMovieVector3 => ({ x: q.x, y: 0, z: q.z }),
         ),
       );
-      const nearest: ReturnType<typeof staggerNearest.prepare> =
-        staggerNearest.prepare(outline);
+      const nearest: ReturnType<typeof prepareNearestStaggerBearing> =
+        prepareNearestStaggerBearing(outline);
       return {
         placement,
         toes: 0,
