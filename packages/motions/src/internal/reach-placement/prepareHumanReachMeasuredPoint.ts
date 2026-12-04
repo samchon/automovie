@@ -8,7 +8,7 @@ import type {
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import {
   prepareHumanTrunkPoseTip,
 } from "../../compose/internal/prepareHumanTrunkPoseTip";

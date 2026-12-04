@@ -22,7 +22,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../../internal/reach-placement/prepareCheckHumanReach";
 import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";

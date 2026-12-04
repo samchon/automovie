@@ -27,7 +27,7 @@ import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneath";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   HUMAN_PERFORMANCE_PROP_FLIGHT,

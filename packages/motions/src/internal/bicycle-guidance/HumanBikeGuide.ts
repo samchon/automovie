@@ -28,7 +28,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanTrunkReachLower } from "../../compose/internal/prepareHumanTrunkReachLower";
 import {

@@ -58,7 +58,7 @@ import { humanTraceExtremes } from "../compose/internal/humanTraceExtremes";
 import { humanTracePlace } from "../compose/internal/humanTracePlace";
 import { humanTraceSurfaces } from "../compose/internal/humanTraceSurfaces";
 import type { IHumanTraceTimed } from "../compose/internal/IHumanTraceTimed";
-import { prepareCheckHumanReach } from "../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../internal/reach-placement/prepareCheckHumanReach";
 import {
   prepareHumanArmAnglesAngles,
 } from "../compose/internal/prepareHumanArmAnglesAngles";

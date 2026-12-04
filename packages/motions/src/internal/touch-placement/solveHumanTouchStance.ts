@@ -10,7 +10,7 @@ import type {
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanLeanInto } from "../../compose/internal/prepareHumanLeanInto";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { prepareMotionHumanTouchStanceMoves } from "./prepareMotionHumanTouchStanceMoves";

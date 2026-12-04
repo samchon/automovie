@@ -17,7 +17,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IHumanTouchStanceMoves } from "./IHumanTouchStanceMoves";
 import type { IHumanTouchStanceMovesScope } from "./IHumanTouchStanceMovesScope";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
 import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
 import { prepareHumanRiseFoot } from "../../compose/internal/prepareHumanRiseFoot";
 import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";

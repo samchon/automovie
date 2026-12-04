@@ -11,17 +11,10 @@ import type {
 
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
-import { prepareMeasureHumanReach } from "../../internal/reach-placement/prepareMeasureHumanReach";
-import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
+import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
+import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 
-/*
- * A limb's reach toward a point on a posture.
- * Parameter body: The body.
- * Parameter limb: The limb.
- * Returns: The check's reader, at the posture, whose limb goals are not read,
- * and the point the limb's end (the wrist or the ankle) is asked to take, world
- * metres.
- */
+/** Prepare a goal-independent limb reach check in world metres. */
 export function prepareCheckHumanReach(
   body: IAutoMovieMotionHumanBody,
   limb: IAutoMovieMotionHumanReach.Limb,

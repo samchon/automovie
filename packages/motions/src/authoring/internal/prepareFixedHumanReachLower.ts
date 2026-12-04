@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanAuditMotion } from "../../audit/internal/AutoMovieM
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
 import { humanTrunkPoseKneeInclineReach } from "../../compose/internal/humanTrunkPoseKneeInclineReach";
-import { prepareCheckHumanReach } from "../../compose/internal/prepareCheckHumanReach";
+import { prepareCheckHumanReach } from "../../internal/reach-placement/prepareCheckHumanReach";
 import { prepareHumanTrunkPoseKneeAngles } from "../../compose/internal/prepareHumanTrunkPoseKneeAngles";
 import { prepareHumanLegPlantTrack } from "../../internal/prepared-tracks/prepareHumanLegPlantTrack";
 import { contactWindowSocket } from "../../law/internal/contactWindowSocket";
