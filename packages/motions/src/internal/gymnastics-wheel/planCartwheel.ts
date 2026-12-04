@@ -23,7 +23,10 @@ import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlen
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
+import { prepareGymnasticsRollingWheel } from "./prepareGymnasticsRollingWheel";
+import { prepareGymnasticsWheelAngleTime } from "./prepareGymnasticsWheelAngleTime";
+import { readGymnasticsWheelContacts } from "./readGymnasticsWheelContacts";
+import { readGymnasticsWheelLaidHeight } from "./readGymnasticsWheelLaidHeight";
 import { prepareGymnasticsWheelPlants } from "./prepareGymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { CARTWHEEL_SOLVE_STEP_DEGREES } from "./CARTWHEEL_SOLVE_STEP_DEGREES";
@@ -96,7 +99,7 @@ export function planCartwheel(
     "leftFoot",
     "rightFoot",
   ])(context.entry.pose);
-  const laid: number = GymnasticsWheel.laid(body);
+  const laid: number = readGymnasticsWheelLaidHeight(body);
   // The leading side first, so the leading foot keeps the weight from the
   // stand, where both feet are level (`GymnasticsWheel.roll`'s tie rule).
   const spokes: IAutoMovieMotionHumanGymnasticsWheel.ISpoke[] = (
@@ -111,7 +114,7 @@ export function planCartwheel(
     }),
   );
   const rolling: IAutoMovieMotionHumanGymnasticsWheel.IWheel =
-    GymnasticsWheel.roll({
+    prepareGymnasticsRollingWheel({
       body,
       shaped,
       spokes,
@@ -123,13 +126,13 @@ export function planCartwheel(
     });
 
   // The seconds at which the turn reaches an angle.
-  const when: ReturnType<typeof GymnasticsWheel.prepareWhen> =
-    GymnasticsWheel.prepareWhen(360, duration);
+  const when: ReturnType<typeof prepareGymnasticsWheelAngleTime> =
+    prepareGymnasticsWheelAngleTime(360, duration);
   // The wheel bears on one spoke a row, but the cartwheel ends standing on
   // both feet: the foot that landed first stays down while the other comes
   // down beside it, so its last window runs to the end.
   const contacts: IAutoMovieMotionHumanContactWindow[] =
-    GymnasticsWheel.contacts(
+    readGymnasticsWheelContacts(
       rolling,
       spokes,
       (angle: number): number => when(angle) / duration,

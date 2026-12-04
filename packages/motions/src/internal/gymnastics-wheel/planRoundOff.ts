@@ -23,7 +23,10 @@ import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlen
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { GymnasticsWheel } from "../../sport/internal/GymnasticsWheel";
+import { prepareGymnasticsRollingWheel } from "./prepareGymnasticsRollingWheel";
+import { prepareGymnasticsWheelAngleTime } from "./prepareGymnasticsWheelAngleTime";
+import { readGymnasticsWheelContacts } from "./readGymnasticsWheelContacts";
+import { readGymnasticsWheelLaidHeight } from "./readGymnasticsWheelLaidHeight";
 import { prepareGymnasticsWheelPlants } from "./prepareGymnasticsWheelPlants";
 import { edgeGymnasticsWheelFeet } from "./edgeGymnasticsWheelFeet";
 import { CARTWHEEL_SOLVE_STEP_DEGREES } from "./CARTWHEEL_SOLVE_STEP_DEGREES";
@@ -107,7 +110,7 @@ export function planRoundOff(
     (entered[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition.y +
       entered[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition.y) /
     2;
-  const laid: number = GymnasticsWheel.laid(body);
+  const laid: number = readGymnasticsWheelLaidHeight(body);
   const ground: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "ground",
   };
@@ -121,7 +124,7 @@ export function planRoundOff(
     { bones: [`${trail}Hand`], height: laid, support: ground },
   ];
   const wheel: IAutoMovieMotionHumanGymnasticsWheel.IWheel =
-    GymnasticsWheel.roll({
+    prepareGymnasticsRollingWheel({
       body,
       shaped,
       spokes,
@@ -133,10 +136,10 @@ export function planRoundOff(
     });
 
   // The seconds at which the wheel reaches an angle.
-  const when: ReturnType<typeof GymnasticsWheel.prepareWhen> =
-    GymnasticsWheel.prepareWhen(360, duration);
+  const when: ReturnType<typeof prepareGymnasticsWheelAngleTime> =
+    prepareGymnasticsWheelAngleTime(360, duration);
   const contacts: IAutoMovieMotionHumanContactWindow[] =
-    GymnasticsWheel.contacts(
+    readGymnasticsWheelContacts(
       wheel,
       spokes,
       (angle: number): number => when(angle) / duration,

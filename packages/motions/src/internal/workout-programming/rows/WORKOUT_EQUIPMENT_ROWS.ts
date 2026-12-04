@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
-import { GymnasticsWheel } from "../../../sport/internal/GymnasticsWheel";
+import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import { prepareExerciseKeyFrom } from "../../exercise-keys/prepareExerciseKeyFrom";
 import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
@@ -106,7 +106,7 @@ export const WORKOUT_EQUIPMENT_ROWS: Readonly<
     base: "leaning",
     anchor: "bar",
     pin: ["leftHand", "rightHand"],
-    rise: GymnasticsWheel.laid,
+    rise: readGymnasticsWheelLaidHeight,
     supports: [
       { part: "leftHand", kind: "plant", prop: true },
       { part: "rightHand", kind: "plant", prop: true },

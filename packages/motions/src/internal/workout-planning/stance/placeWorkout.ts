@@ -16,7 +16,7 @@ import { humanPostureHeading } from "../../../posture/internal/humanPostureHeadi
 import { prepareHumanFloorRestHeight } from "../../../posture/internal/prepareHumanFloorRestHeight";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
-import { GymnasticsWheel } from "../../../sport/internal/GymnasticsWheel";
+import { readGymnasticsWheelLaidHeight } from "../../gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { exerciseKeyPosed } from "../../exercise-keys/exerciseKeyPosed";
 import { prepareExerciseKeyAt } from "../../exercise-keys/prepareExerciseKeyAt";
 import { prepareExerciseKeyMean } from "../../exercise-keys/prepareExerciseKeyMean";
@@ -139,7 +139,7 @@ export function placeWorkout(
       : kind.pin.every((bone: IAutoMovieMotionHumanExerciseKey.Pin): boolean =>
         bone.endsWith("Hand"),
       )
-        ? GymnasticsWheel.laid(body)
+        ? readGymnasticsWheelLaidHeight(body)
         : null;
   }
 

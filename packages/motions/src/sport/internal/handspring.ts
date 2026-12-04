@@ -33,9 +33,11 @@ import { prepareExerciseKeyMean } from "../../internal/exercise-keys/prepareExer
 import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBody } from "../../striking/internal/StrikingBody";
+import { prepareStrikingTrunkBones } from "../../internal/striking-body/prepareStrikingTrunkBones";
 import { GymnasticsFlight } from "./GymnasticsFlight";
-import { GymnasticsWheel } from "./GymnasticsWheel";
+import { prepareGymnasticsRollingWheel } from "../../internal/gymnastics-wheel/prepareGymnasticsRollingWheel";
+import { readGymnasticsWheelContacts } from "../../internal/gymnastics-wheel/readGymnasticsWheelContacts";
+import { readGymnasticsWheelLaidHeight } from "../../internal/gymnastics-wheel/readGymnasticsWheelLaidHeight";
 import { handspringKeys } from "./handspringKeys";
 import { handspringLanding } from "./handspringLanding";
 import { prepareGymnasticsPlacement } from "./prepareGymnasticsPlacement";
@@ -217,13 +219,13 @@ export namespace handspring {
       },
       {
         bones: ["leftHand", "rightHand"],
-        height: surface.height + GymnasticsWheel.laid(body),
+        height: surface.height + readGymnasticsWheelLaidHeight(body),
         support: surface.support,
       },
     ];
     const hands: number = 3;
     const wheel: IAutoMovieMotionHumanGymnasticsWheel.IWheel =
-      GymnasticsWheel.roll({
+      prepareGymnasticsRollingWheel({
         body,
         shaped,
         spokes,
@@ -252,7 +254,7 @@ export namespace handspring {
         reason: `the hands do not bear on a surface ${surface.height.toFixed(2)} m high by the release at ${RELEASE} degrees of tip`,
         fix: "lower the surface, or place the hands' support where the lunge reaches",
       });
-    const placing: IAutoMovieResolvedBones = StrikingBody.prepareTrunk(body, [
+    const placing: IAutoMovieResolvedBones = prepareStrikingTrunkBones(body, [
       "leftHand",
       "rightHand",
     ])(placedAt(down.angle));
@@ -378,7 +380,7 @@ export namespace handspring {
     });
 
     const contacts: IAutoMovieMotionHumanContactWindow[] = [
-      ...GymnasticsWheel.contacts(wheel, spokes, ratio),
+      ...readGymnasticsWheelContacts(wheel, spokes, ratio),
       ...(["leftFoot", "rightFoot"] as const).map(
         (part: OverContactsPart): IAutoMovieMotionHumanContactWindow => ({
           part,
