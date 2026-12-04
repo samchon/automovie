@@ -2,7 +2,7 @@ import type { IAccessorSource } from "./IAccessorSource";
 import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReader";
 import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
 import { accessorReader } from "./accessorReader";
-import { object } from "./object";
+import { object } from "../properties/object";
 
 /*
  * Read a non-sparse FLOAT accessor into caller-owned motion values.

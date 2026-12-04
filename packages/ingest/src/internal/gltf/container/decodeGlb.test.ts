@@ -1,5 +1,5 @@
-import { encodeGlbFixture } from "../../../../../tooling/test-runner/src/support/ingest/encodeGlbFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { encodeGlbFixture } from "../../../../../../tooling/test-runner/src/support/ingest/encodeGlbFixture";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import type { IParsedContainer } from "./IParsedContainer";
 import { decodeGlb } from "./decodeGlb";
 

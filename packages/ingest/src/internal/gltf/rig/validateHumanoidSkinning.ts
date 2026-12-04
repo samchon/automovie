@@ -1,9 +1,9 @@
-import type { IAccessorSource } from "./IAccessorSource";
-import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReader";
-import { accessorReader } from "./accessorReader";
-import { integerIndex } from "./integerIndex";
-import { object } from "./object";
-import { requiredArray } from "./requiredArray";
+import type { IAccessorSource } from "../accessor/IAccessorSource";
+import type { IExternalModelAccessorReader } from "../accessor/IExternalModelAccessorReader";
+import { accessorReader } from "../accessor/accessorReader";
+import { integerIndex } from "../properties/integerIndex";
+import { object } from "../properties/object";
+import { requiredArray } from "../properties/requiredArray";
 
 /*
  * Check complete mesh/skin bindings and collect joints actually receiving

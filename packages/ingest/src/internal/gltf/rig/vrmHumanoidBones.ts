@@ -2,10 +2,10 @@ import { AutoMovieEngineText } from "@automovie/engine";
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IHumanoidSlot } from "./IHumanoidSlot";
-import { object } from "./object";
-import { optionalObject } from "./optionalObject";
-import { requiredArray } from "./requiredArray";
-import { validNodeIndex } from "./validNodeIndex";
+import { object } from "../properties/object";
+import { optionalObject } from "../properties/optionalObject";
+import { requiredArray } from "../properties/requiredArray";
+import { validNodeIndex } from "../properties/validNodeIndex";
 
 /*
  * Read declared VRM humanoid mappings using version-specific thumb migration.

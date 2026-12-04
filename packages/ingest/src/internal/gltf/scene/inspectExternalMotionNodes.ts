@@ -1,7 +1,7 @@
 import type { IAutoMovieExternalMotionNodeInspection } from "@automovie/interface";
 
-import { numericTuple } from "./numericTuple";
-import { object } from "./object";
+import { numericTuple } from "../properties/numericTuple";
+import { object } from "../properties/object";
 
 /*
  * Read glTF motion nodes as canonical local TRS records.

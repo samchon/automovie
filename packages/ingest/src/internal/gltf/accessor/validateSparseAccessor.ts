@@ -1,9 +1,9 @@
 import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
 import { accessorElementByteLength } from "./accessorElementByteLength";
-import { integerIndex } from "./integerIndex";
-import { nonNegativeInteger } from "./nonNegativeInteger";
-import { object } from "./object";
-import { positiveInteger } from "./positiveInteger";
+import { integerIndex } from "../properties/integerIndex";
+import { nonNegativeInteger } from "../properties/nonNegativeInteger";
+import { object } from "../properties/object";
+import { positiveInteger } from "../properties/positiveInteger";
 
 /*
  * Admit sparse accessor byte ranges within validated glTF buffer views.

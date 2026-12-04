@@ -1,9 +1,9 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import { humanoidBoneOfName } from "../../internal/humanoidBoneOfName";
+import { humanoidBoneOfName } from "./humanoidBoneOfName";
 import type { IHumanoidSlot } from "./IHumanoidSlot";
-import { object } from "./object";
-import { requiredArray } from "./requiredArray";
+import { object } from "../properties/object";
+import { requiredArray } from "../properties/requiredArray";
 
 /*
  * Resolve first-claim glTF skin joints to recognized humanoid naming slots.

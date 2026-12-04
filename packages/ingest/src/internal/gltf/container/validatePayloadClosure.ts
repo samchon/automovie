@@ -1,7 +1,7 @@
 import type { AutoMovieExternalModelResourceResolver } from "@automovie/interface";
 
 import { decodeDataUri } from "./decodeDataUri";
-import { object } from "./object";
+import { object } from "../properties/object";
 
 /*
  * Bind every declared glTF buffer and image to its exact resident payload.

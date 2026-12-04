@@ -1,5 +1,5 @@
-import { object } from "./object";
-import { optionalArray } from "./optionalArray";
+import { object } from "../properties/object";
+import { optionalArray } from "../properties/optionalArray";
 
 /*
  * Establish a unique-parent acyclic glTF node forest.

@@ -2,7 +2,7 @@ import { COMPONENT_BYTES } from "./COMPONENT_BYTES";
 import type { IAccessorSource } from "./IAccessorSource";
 import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReader";
 import { accessorElementByteLength } from "./accessorElementByteLength";
-import { object } from "./object";
+import { object } from "../properties/object";
 
 /*
  * Resolve one admitted accessor's resident component reader.

@@ -1,7 +1,7 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieExternalModelResource } from "@automovie/interface";
 
-import { object } from "./object";
+import { object } from "../properties/object";
 
 /*
  * Collect exact sidecar URI identities without decoding their payloads.

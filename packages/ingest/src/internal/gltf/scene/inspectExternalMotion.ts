@@ -5,14 +5,14 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { AutoMovieIngestExternalModel } from "../AutoMovieIngestExternalModel";
-import type { IAccessorSource } from "./IAccessorSource";
-import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
+import { MOTION_INTERPRETATION_PROFILE } from "../externalModelProfiles";
+import type { IAccessorSource } from "../accessor/IAccessorSource";
+import { SHAPE_COMPONENTS } from "../accessor/SHAPE_COMPONENTS";
 import { inspectExternalMotionNodes } from "./inspectExternalMotionNodes";
-import { integerIndex } from "./integerIndex";
-import { object } from "./object";
-import { readMotionAccessor } from "./readMotionAccessor";
-import { requiredArray } from "./requiredArray";
+import { integerIndex } from "../properties/integerIndex";
+import { object } from "../properties/object";
+import { readMotionAccessor } from "../accessor/readMotionAccessor";
+import { requiredArray } from "../properties/requiredArray";
 
 /*
  * Normalize glTF animation samplers into deterministic node tracks.
@@ -185,7 +185,7 @@ export function inspectExternalMotion(
   return {
     path: props.path,
     byteLength: props.byteLength,
-    interpretation: AutoMovieIngestExternalModel.motionInterpretationProfile,
+    interpretation: MOTION_INTERPRETATION_PROFILE,
     nodes,
     nodeIds,
     takes,
