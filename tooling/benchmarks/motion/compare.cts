@@ -38,11 +38,12 @@ interface IExitStatus {
 
 interface IObservation {
   [key: string]: unknown;
-  stage: "result" | "formation-witness" | "contact-refusal";
+  stage: "result" | "formation-witness" | "contact-refusal" |
+    "office-acceptance" | "office-refusal";
   count?: number;
   representation?: string;
   groupMaterial?: string;
-  job?: object;
+  job?: { id: string; index: number };
   inputHash?: string;
   outputHash?: string;
   cueHash?: string;
@@ -58,6 +59,7 @@ interface ITrial {
   repeat: number;
   observed: IObservation[];
   ok: boolean;
+  officeBaselineRefusal: IObservation | undefined;
 }
 
 type Row = Record<ArmName, ITrialObservation[]>;
@@ -70,6 +72,14 @@ interface IPairedTimes {
 const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd";
 const benchmark = path.join(__dirname, "run.cts");
 const head = path.resolve(__dirname, "../../..");
+
+// The 0.5.0 release contains the Office take and does not register its first
+// missing action. There is no completed baseline performance for this input.
+const officeRelease = {
+  revision: "a35966edab9d59618ed28b94f7141858bd259398",
+  inputHash: "514ca7484dc5214fc28191ffee47bd6777ebf8b929621956f7329525e9af5e1d",
+  action: "rubEyes",
+};
 
 function record(fields: object): void {
   process.stdout.write(JSON.stringify(fields) + "\n");
@@ -107,12 +117,64 @@ async function run(arm: IArm, workload: Workload, args: readonly string[], seed:
   }
   const status = await exit;
   record({ type: "exit", ...trial, ...status });
-  return { arm: arm.name, repeat, observed, ok: status.code === 0 && observed.some(({ stage }) => stage === "result") };
+  const result = observed.find(({ stage }) => stage === "result");
+  const acceptsOffice = workload !== "office" || args.includes("--owner-counts") ||
+    observed.some((item) => item.stage === "office-acceptance" &&
+      item.inputHash === result?.inputHash && item.judgment === null &&
+      typeof item.outputHash === "string");
+  const officeBaselineRefusal = arm.name === "base" && workload === "office" &&
+    arm.revision === officeRelease.revision && status.code === 1 && result === undefined
+    ? observed.find((item) => item.stage === "office-refusal" &&
+      item.inputHash === officeRelease.inputHash && item.kind === "missing-action" &&
+      item.action === officeRelease.action)
+    : undefined;
+  return {
+    arm: arm.name, repeat, observed,
+    ok: status.code === 0 && resultCoverage(workload, args, observed) && acceptsOffice,
+    officeBaselineRefusal,
+  };
+}
+
+function resultCoverage(workload: Workload, args: readonly string[], observed: readonly IObservation[]): boolean {
+  const results = observed.filter(({ stage }) => stage === "result");
+  const digest = (value: unknown): boolean => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+  if (!results.every(({ inputHash, outputHash }) => digest(inputHash) && digest(outputHash))) return false;
+  if (workload === "wardrobe")
+    return results.length !== 0 && results.every(({ job }, index) =>
+      job?.id === "wardrobe-change" && job.index === index);
+  if (workload === "humans" || workload === "formations" || workload === "staged-crowd") {
+    const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
+    if (workload !== "staged-crowd")
+      return results.length === counts.length && counts.every((count) => results.some((row) => row.count === count));
+    const representations = args[args.indexOf("--representation") + 1] === "both"
+      ? ["individual", "instanced"] : ["instanced"];
+    return results.length === counts.length * representations.length && counts.every((count) =>
+      representations.every((representation) => results.some((row) => row.count === count &&
+        row.representation === representation && digest(row.cueHash))));
+  }
+  return results.length === 1;
 }
 
 function isObservation(value: unknown): value is IObservation {
   if (typeof value !== "object" || value === null || !("stage" in value)) return false;
-  return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal";
+  return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal" ||
+    value.stage === "office-acceptance" || value.stage === "office-refusal";
+}
+
+function accepted(workload: Workload, args: readonly string[], trials: readonly ITrial[]): boolean {
+  return trials.every((trial) => {
+    if (trial.ok) return true;
+    const refusal = trial.officeBaselineRefusal;
+    if (refusal === undefined || !trials.some((candidate) =>
+      candidate.arm === "head" && candidate.repeat === trial.repeat && candidate.ok &&
+      candidate.observed.some((item) => item.stage === "result" && item.inputHash === refusal.inputHash),
+    )) return false;
+    record({
+      type: "baseline-refusal", workload, args, repeat: trial.repeat,
+      revision: officeRelease.revision, result: refusal,
+    });
+    return true;
+  });
 }
 
 function rowKey({ stage, count, representation, groupMaterial, job }: IObservation): string {
@@ -214,12 +276,14 @@ async function main(): Promise<void> {
           trials.push(await run(arm, workload, args, values.seed, repeat));
       }
       compare(workload, args, trials);
-      succeeded &&= trials.every(({ ok }) => ok);
-      if (values["owner-counts"] && ["office", "office-40", "selective-set-down", "monkey"].includes(workload))
-        for (const arm of arms) {
-          const diagnostic = await run(arm, workload, [...args, "--owner-counts"], values.seed, 0);
-          succeeded &&= diagnostic.ok;
-        }
+      succeeded = accepted(workload, args, trials) && succeeded;
+      if (values["owner-counts"] && ["office", "office-40", "selective-set-down", "monkey"].includes(workload)) {
+        const diagnosticArgs = [...args, "--owner-counts"];
+        const diagnostics = [];
+        for (const arm of arms)
+          diagnostics.push(await run(arm, workload, diagnosticArgs, values.seed, 0));
+        succeeded = accepted(workload, diagnosticArgs, diagnostics) && succeeded;
+      }
     }
   record({ type: "complete", succeeded });
   if (!succeeded) process.exitCode = 1;

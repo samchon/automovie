@@ -341,8 +341,8 @@ function heroInput(count: number, seed: number): IPlaygroundComposition {
   };
 }
 
-function measureComposition(composition: IPlaygroundComposition, workload: string, seed: number, source: IHumanSource): void {
-  measureHuman(composition, workload, seed, source, () => source.PlaygroundPerformance.build(composition).performance);
+function measureComposition(composition: IPlaygroundComposition, workload: string, seed: number, source: IHumanSource, inputHash?: string): void {
+  measureHuman(composition, workload, seed, source, () => source.PlaygroundPerformance.build(composition).performance, inputHash);
 }
 
 function measureHuman(
@@ -351,9 +351,9 @@ function measureHuman(
   seed: number,
   { engine, PlaygroundBodies }: Pick<IHumanSource, "engine" | "PlaygroundBodies">,
   prepare: () => Motions.AutoMovieMotionHumanPerformance,
+  inputHash: string = hash(JSON.stringify(composition)),
 ): void {
   const count = composition.performers.length;
-  const inputHash = hash(JSON.stringify(composition));
   print("start", { workload, count, inputHash });
   const bodies = new Set(composition.performers.map(({ body }) => body));
   const fixture = measure(() => {
@@ -508,17 +508,23 @@ function measureFormation(count: number, seed: number, { engine, render, archety
   }
 }
 
-function measureWardrobe(checkSceneTakes: typeof import("../../../website/build/checkSceneTakes").checkSceneTakes): boolean {
+function measureGallery(
+  workload: "office" | "wardrobe",
+  checkSceneTakes: typeof import("../../../website/build/checkSceneTakes").checkSceneTakes,
+  takes: readonly {
+    job: checkSceneTakes.ITakeJob;
+    composition: IMeasured<IPlaygroundComposition>;
+    inputHash?: string;
+  }[],
+): boolean {
   const { TakeCompute }: typeof import("../../../website/src/takes/package/TakeCompute") = fromWebsite("./src/takes/package/TakeCompute.ts");
   const { BakedTake }: typeof import("../../../website/src/baked/BakedTake") = fromWebsite("./src/baked/BakedTake.ts");
   const { sceneChecks }: typeof import("../../../website/build/sceneChecks") = fromWebsite("./build/sceneChecks.ts");
   const { SCENE_FPS }: typeof import("../../../website/src/scenes/SCENE_FPS") = fromWebsite("./src/scenes/SCENE_FPS.ts");
   let accepted = true;
-  for (const job of checkSceneTakes.list(["wardrobe-change"])) {
-    const composition = measure(() => checkSceneTakes.compose(job));
-    const inputHash = hash(JSON.stringify(composition.value));
-    print("start", {
-      workload: "wardrobe", job, inputHash, sceneSeed: composition.value.seed,
+  for (const { job, composition, inputHash = hash(JSON.stringify(composition.value)) } of takes) {
+    print(workload === "office" ? "gallery-start" : "start", {
+      workload, job, inputHash, sceneSeed: composition.value.seed,
     });
     let observed: { preparationMs: number; samplingMs: number; packingMs: number } | null = null;
     let built: Motions.AutoMovieMotionHumanPerformance | undefined;
@@ -530,14 +536,40 @@ function measureWardrobe(checkSceneTakes: typeof import("../../../website/build/
     const encoded = measure(() => "track" in result ? BakedTake.encode(result) : undefined);
     const verdict = measure(() => sceneChecks.judge(job, checkSceneTakes.admit(job, composition.value, result, built, encoded.value)));
     if (verdict.value !== null) accepted = false;
-    print("result", {
-      workload: "wardrobe", job, inputHash, fps: SCENE_FPS,
+    const outputHash = encoded.value === undefined ? undefined : hash(encoded.value);
+    print(workload === "office" ? "office-acceptance" : "result", {
+      workload, job, inputHash, fps: SCENE_FPS,
       compose: composition.timing, take: take.timing, observed, encode: encoded.timing,
       verify: verdict.timing, judgment: verdict.value,
-      result: encoded.value === undefined || !("track" in result) ? result : { hash: hash(encoded.value), duration: result.duration, frames: result.track.frames },
+      outputHash,
+      result: !("track" in result) ? result : { hash: outputHash, duration: result.duration, frames: result.track.frames },
     });
   }
   return accepted;
+}
+
+function measureOffice(
+  source: IHumanSource,
+  checkSceneTakes: NonNullable<IHumanSource["checkSceneTakes"]>,
+  seed: number,
+  verifyGallery: boolean,
+): boolean {
+  const job = checkSceneTakes.list(["office"])[0]!;
+  const composition = measure(() => checkSceneTakes.compose(job));
+  const inputHash = hash(JSON.stringify(composition.value));
+  try {
+    measureComposition(composition.value, "office", seed, source, inputHash);
+  } catch (error: unknown) {
+    const { PlaygroundChain }: typeof import("../../../website/src/playground/package/PlaygroundChain") =
+      fromWebsite("./src/playground/package/PlaygroundChain.ts");
+    if (!(error instanceof PlaygroundChain.MissingAction)) throw error;
+    print("office-refusal", {
+      job, inputHash,
+      kind: "missing-action", action: error.action, reason: error.message,
+    });
+    return false;
+  }
+  return !verifyGallery || measureGallery("office", checkSceneTakes, [{ job, composition, inputHash }]);
 }
 
 function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
@@ -844,13 +876,19 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
   } else if (source.kind === "office-control") {
     measureOfficeControl(seed, source);
   } else if (source.checkSceneTakes !== undefined) {
+    const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
     if (workload === "wardrobe") {
-      if (!measureWardrobe(source.checkSceneTakes)) process.exitCode = 1;
+      const takes = takeSource.list(["wardrobe-change"]).map((job) => ({
+        job, composition: measure(() => takeSource.compose(job)),
+      }));
+      if (!measureGallery("wardrobe", takeSource, takes)) process.exitCode = 1;
+    } else if (workload === "office") {
+      if (!measureOffice(source, takeSource, seed, observe === undefined))
+        process.exitCode = 1;
     } else {
       // The published contact take exercises a clasp across a supported seat change.
-      const scene = workload === "contact" ? "supported-chair-to-bed" : "office";
-      const job = source.checkSceneTakes.list([scene])[0];
-      measureComposition(source.checkSceneTakes.compose(job), workload, seed, source);
+      const job = takeSource.list(["supported-chair-to-bed"])[0]!;
+      measureComposition(takeSource.compose(job), workload, seed, source);
     }
   } else {
     for (const count of counts) measureComposition(heroInput(count, seed), workload, seed, source);
