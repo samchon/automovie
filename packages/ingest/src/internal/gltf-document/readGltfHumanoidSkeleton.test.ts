@@ -123,3 +123,35 @@ test("refuses revisiting an unmapped ancestor and maps its acyclic twin", (): vo
     [["hips", null]],
   );
 });
+
+void test("maps an imported spine chain and arm to their nearest mapped parents", () => {
+  const document = new Document();
+  const hips = document.createNode("pelvis");
+  const spine = document.createNode("spine_01");
+  const chest = document.createNode("spine_02");
+  const upper = document.createNode("spine_03");
+  const helper = document.createNode("extra brace");
+  const arm = document.createNode("mixamorig:Left-arm");
+  const inherited = document.createNode("constructor");
+  hips.addChild(spine).addChild(inherited);
+  spine.addChild(chest);
+  chest.addChild(upper);
+  upper.addChild(helper);
+  helper.addChild(arm);
+  document.createScene().addChild(hips);
+  document.createSkin().addJoint(arm).addJoint(hips).addJoint(spine)
+    .addJoint(helper).addJoint(chest).addJoint(inherited).addJoint(upper);
+
+  const skeleton = readGltfHumanoidSkeleton(document, "rig");
+  assert.ok(skeleton);
+  assert.deepEqual(
+    skeleton.bones.map(({ bone, parent }) => [bone, parent]),
+    [
+      ["leftUpperArm", "upperChest"],
+      ["hips", null],
+      ["spine", "hips"],
+      ["chest", "spine"],
+      ["upperChest", "chest"],
+    ],
+  );
+});

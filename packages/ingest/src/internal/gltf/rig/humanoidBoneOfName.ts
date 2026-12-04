@@ -1,7 +1,7 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-/*
- * Resolve an imported joint name to the humanoid slot its rig convention means.
+/**
+ * Resolve a glTF joint name through the supported humanoid aliases.
  *
  * The name is lowercased, a leading `mixamorig` prefix (with or without its
  * colon) is removed, and whitespace, `_`, `.`, `:`, `|` and `-` are dropped, so
@@ -10,8 +10,8 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
  * Mixamo, VRM-style slot names (`leftUpperArm`), and Unreal mannequin spine
  * chains (`spine_01` to `spine_03`). Fingers, eyes and jaw have no alias, so a
  * hand rig maps only to its hand slot.
- * Parameter name: Joint node name exactly as the source declares it.
- * Returns: The slot, or `undefined` when no convention in the table names it.
+ * @param name Joint node name exactly as the source declares it.
+ * @returns The slot, or `undefined` when no convention in the table names it.
  */
 export function humanoidBoneOfName(
   name: string,
