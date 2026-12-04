@@ -7,6 +7,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -46,7 +47,7 @@ export function prepareQuadrupedFootingClearance(
         y: 1,
         z: -plane.slope.z,
       });
-      const rotation: IAutoMovieQuaternion = turn(normal, UP);
+      const rotation: IAutoMovieQuaternion = rotateBetweenUnitDirections(normal, UP);
       return {
         x: plane.x,
         z: plane.z,
@@ -123,21 +124,3 @@ const SIDES: readonly IAutoMovieTransform[] = [
   translation: { x: 0, y: 0, z: 0 },
   scale: AutoMovieArchetypeFrame.UNIT,
 }));
-
-/*
- * The rotation taking one unit direction to another.
- */
-function turn(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-    (Math.atan2(
-      AutoMovieEngineVector3.length(axis),
-      AutoMovieEngineVector3.dot(from, to),
-    ) *
-      180) /
-      Math.PI,
-  );
-}

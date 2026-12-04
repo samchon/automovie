@@ -1,4 +1,5 @@
 import { describeArchetypeFeasibility } from "../internal/seeded-parameters/describeArchetypeFeasibility";
+import { formatArchetypeRefusal } from "../internal/seeded-parameters/formatArchetypeRefusal";
 
 /**
  * Reports why an archetype could not accept a requested value or contact.
@@ -38,13 +39,7 @@ export class AutoMovieArchetypeRefusal extends Error {
   public constructor(props: AutoMovieArchetypeRefusal.IProps) {
     const feasible: AutoMovieArchetypeRefusal.Feasible | null =
       props.feasible ?? null;
-    super(
-      `${props.archetype} ${props.axis}: ${props.reason}${
-        feasible === null
-          ? ""
-          : `; feasible: ${AutoMovieArchetypeRefusal.describe(feasible)}`
-      }; fix: ${props.fix}`,
-    );
+    super(formatArchetypeRefusal(props, feasible));
     this.name = "AutoMovieArchetypeRefusal";
     this.kind = props.kind;
     this.archetype = props.archetype;

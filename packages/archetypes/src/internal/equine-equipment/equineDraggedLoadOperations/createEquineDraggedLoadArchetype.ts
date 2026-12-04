@@ -20,6 +20,7 @@ import { type AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchety
 import { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMovieArchetypeQuadrupedFooting";
 import * as EquineHarness from "../EquineHarness";
 import { AutoMovieArchetypeEquineDraggedLoad } from "../../../animals/AutoMovieArchetypeEquineDraggedLoad";
+import { rotateBetweenUnitDirections } from "../../articulated-placement/rotateBetweenUnitDirections";
 
 export function createEquineDraggedLoadArchetype(
   ride: AutoMovieArchetypeRide.IRide<
@@ -195,7 +196,7 @@ export function createEquineDraggedLoadArchetype(
         plane.normal.y;
     const sink: number = depth - (depth + lift) * lifted(t);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      turn(UP, plane.normal),
+      rotateBetweenUnitDirections(UP, plane.normal),
       heading((yaw * 180) / Math.PI),
     );
     const target: IAutoMovieVector3 = {
@@ -291,21 +292,3 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * Half the central-difference interval of the pull point's velocity, seconds.
  */
 const HALF: number = 5e-4;
-
-/*
- * The rotation taking one unit direction to another.
- */
-function turn(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-    (Math.atan2(
-      AutoMovieEngineVector3.length(axis),
-      AutoMovieEngineVector3.dot(from, to),
-    ) *
-      180) /
-      Math.PI,
-  );
-}

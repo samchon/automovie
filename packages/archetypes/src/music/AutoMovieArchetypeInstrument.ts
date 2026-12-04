@@ -11,8 +11,8 @@ import {
 
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
 import { createCymbalInstrumentArchetype } from "../internal/percussion-geometry/createCymbalInstrumentArchetype";
-import { createDrumstickInstrumentArchetype } from "../internal/percussion-geometry/createDrumstickInstrumentArchetype";
-import { createViolinBowInstrumentArchetype } from "../internal/stringed-instruments/createViolinBowInstrumentArchetype";
+import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
+import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {
@@ -70,7 +70,7 @@ export namespace AutoMovieArchetypeInstrument {
   export function createDrumstick(
     params: ICreateDrumstickParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "face", never> {
-    return createDrumstickInstrumentArchetype(params);
+    return createDrumstickImplementation(params);
   }
 
   /**
@@ -89,7 +89,7 @@ export namespace AutoMovieArchetypeInstrument {
   export function createViolinBow(
     params: ICreateViolinBowParams | undefined = undefined,
   ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
-    return createViolinBowInstrumentArchetype(params);
+    return createViolinBowImplementation(params);
   }
 
   /**

@@ -9,10 +9,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
-import { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
+import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBuilderParts } from "../internal/model-assembly/ArchetypeBuilderParts";
 import type {
@@ -23,6 +23,8 @@ import { archetypeSpanAnchor } from "../internal/articulated-placement/archetype
 import { admitBuilderFractures } from "../internal/model-assembly/admitBuilderFractures";
 import { buildArchetypeModel } from "../internal/model-assembly/buildArchetypeModel";
 import { appendArchetypeRod } from "../internal/model-assembly/appendArchetypeRod";
+import { stateSpanArchetype } from "../internal/articulated-placement/spanOperations/stateSpanArchetype";
+import { appendArchetypeConvexCell } from "../internal/model-assembly/appendArchetypeConvexCell";
 
 /**
  * What every producer assembles an archetype with: dimensioned primitives,
@@ -174,13 +176,10 @@ export class AutoMovieArchetypeBuilder<
   public convex(
     id: string,
     points: readonly IAutoMovieVector3[] | AutoMovieArchetypeConvexCell.ICell,
-    at: IAutoMovieVector3 = { x: 0, y: 0, z: 0 },
+    at: IAutoMovieVector3 | undefined = undefined,
     options?: AutoMovieArchetypeBuilder.IOptions,
   ): this {
-    const cell: AutoMovieArchetypeConvexCell.ICell =
-      "geometry" in points ? points : AutoMovieArchetypeConvexCell.of(points);
-    this.#inventory.add(id, cell.geometry, at, options?.rotation, options);
-    this.#inventory.cells.set(id, cell);
+    appendArchetypeConvexCell(this.#inventory, id, points, at, options);
     return this;
   }
 
@@ -234,7 +233,7 @@ export class AutoMovieArchetypeBuilder<
       length: length ?? null,
     };
     const endpoints: AutoMovieArchetypeSpan.IState =
-      AutoMovieArchetypeSpan.state(
+      stateSpanArchetype(
         this.#props.draw.archetype,
         span,
         this.#inventory.parts,

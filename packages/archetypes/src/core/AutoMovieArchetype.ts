@@ -9,20 +9,21 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
+import type { AutoMovieArchetypeArticulation } from "./AutoMovieArchetypeArticulation";
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeDrawSession } from "./AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFracture } from "./AutoMovieArchetypeFracture";
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
+import type { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "../internal/model-assembly/ArchetypeBody";
-import { type Reader, prepare } from "../internal/path-clearance/ArchetypeShapes";
+import type { Reader } from "../internal/path-clearance/ArchetypeShapes";
+import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
 import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
@@ -31,6 +32,8 @@ import { readModelArticulationTravel } from "../internal/articulated-placement/r
 import { resolveModelSpanState } from "../internal/articulated-placement/resolveModelSpanState";
 import { resolveModelPartFriction } from "../internal/physical-properties/resolveModelPartFriction";
 import { breakArchetypeModel } from "../internal/physical-properties/breakArchetypeModel";
+import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
+import { readArchetypeMoment } from "../internal/physical-properties/readArchetypeMoment";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride
@@ -165,7 +168,7 @@ export class AutoMovieArchetype<
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);
-    const posed = this.#pose(AutoMovieArchetypeArticulation.travels(state));
+    const posed = this.#pose(travelsArticulationArchetype(state));
     this.id = props.id;
     this.name = props.name;
     this.parts = posed.parts;
@@ -175,10 +178,7 @@ export class AutoMovieArchetype<
     this.materials = props.materials;
     this.acoustic = props.acoustic;
     this.#rest = props;
-    this.#readShapes =
-      props.properties === null
-        ? undefined
-        : (readShapes ?? prepare(props.parts, props.cells));
+    this.#readShapes = prepareArchetypeShapeReader(props, readShapes);
     this.#shapes = this.#readShapes?.(
       this.parts,
       props.parts,
@@ -492,11 +492,7 @@ export class AutoMovieArchetype<
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): number {
-    const properties: AutoMovieArchetypeMass.IProperties | null =
-      this.#rest.properties;
-    if (properties === null)
-      throw AutoMovieArchetypeMass.visualOnly(this.archetype);
-    return AutoMovieArchetypeMass.about(properties, through, direction);
+    return readArchetypeMoment(this, this.#rest.properties, through, direction);
   }
 
   /**

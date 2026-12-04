@@ -6,6 +6,7 @@ import { createArchetypeDrawState } from "../internal/seeded-parameters/createAr
 import { drawArchetypeDimensions } from "../internal/seeded-parameters/drawArchetypeDimensions";
 import { recordDerivedArchetypeDimension } from "../internal/seeded-parameters/recordDerivedArchetypeDimension";
 import { selectArchetypeCatalogueModel } from "../internal/seeded-parameters/selectArchetypeCatalogueModel";
+import { snapshotArchetypeDrawProvenance } from "../internal/seeded-parameters/snapshotArchetypeDrawProvenance";
 
 /**
  * Collects a producer's band values, selected catalogue entries and derived
@@ -59,12 +60,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
    * of recorded dimensions.
    */
   public get provenance(): AutoMovieArchetypeDrawSession.IProvenance<Dimension> {
-    return {
-      bands: { ...this.#draw.bands },
-      models: { ...this.#draw.models },
-      figures: { ...this.#draw.figures },
-      units: { ...this.#draw.given },
-    };
+    return snapshotArchetypeDrawProvenance(this.#draw);
   }
 
   /**
