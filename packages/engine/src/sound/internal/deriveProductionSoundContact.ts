@@ -10,8 +10,9 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import type { ISoundSubjectSample } from "../../internal/spatial-sound/ISoundSubjectSample";
+import type { prepareSampleSoundSubject } from "../../internal/spatial-sound/prepareSampleSoundSubject";
 import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
-import type { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class
@@ -46,7 +47,7 @@ export function deriveProductionSoundContact(
   modelSize: (model: IAutoMovieModel) => number | null,
   objects: AutoMovieEngineSequence.ISampleClipSequence,
   readers: readonly ReturnType<typeof prepareSampleSoundSubject>[],
-  currentSamples: readonly (prepareSampleSoundSubject.ISample | undefined)[],
+  currentSamples: readonly (ISoundSubjectSample | undefined)[],
 ): IAutoMovieProductionSoundEvent.IContact {
   const subjects: readonly string[] = event.subjects;
   const recorded: IAutoMovieInteractionEvent | undefined = recordedImpact(

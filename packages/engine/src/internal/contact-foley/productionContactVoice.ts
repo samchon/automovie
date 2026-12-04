@@ -3,9 +3,11 @@ import type {
   IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
-import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
+import { AUTOMOVIE_CONTACT_MODES } from "../../sound/constants/AUTOMOVIE_CONTACT_MODES";
+import type { IProductionContactMode } from "./IProductionContactMode";
+import type { IProductionContactVoice } from "./IProductionContactVoice";
 
-/*
+/**
  * The modal voice of one contact: every participant's audible modes, the
  * contact-noise burst, the amplitude its impact speed gives and how long it
  * rings.
@@ -21,7 +23,7 @@ import { AUTOMOVIE_CONTACT_MODES } from "../constants/AUTOMOVIE_CONTACT_MODES";
 export function productionContactVoice(
   contact: IAutoMovieProductionSoundEvent.IContact | undefined,
   nyquistHz: number,
-): productionContactVoice.IVoice {
+): IProductionContactVoice {
   const participants: readonly IProductionContactVoiceParticipant[] =
     contact?.participants ?? [
       {
@@ -29,7 +31,7 @@ export function productionContactVoice(
         sizeMeters: AUTOMOVIE_CONTACT_MODES.referenceSizeMeters,
       },
     ];
-  const modes: productionContactVoice.IMode[] = [];
+  const modes: IProductionContactMode[] = [];
   let burstSeconds: number = 0;
   for (const participant of participants) {
     const row: IProductionContactVoiceMaterial =
@@ -54,7 +56,7 @@ export function productionContactVoice(
     );
   }
   const slowest: number = modes.reduce(
-    (longest: number, mode: productionContactVoice.IMode): number =>
+    (longest: number, mode: IProductionContactMode): number =>
       Math.max(longest, mode.decaySeconds),
     burstSeconds,
   );
@@ -66,71 +68,6 @@ export function productionContactVoice(
       AUTOMOVIE_CONTACT_MODES.referenceSpeed,
     seconds: Math.log(1000) * slowest,
   };
-}
-
-export namespace productionContactVoice {
-  /*
-   * A contact's synthesis inputs, derived once per mixed event.
-   */
-  export interface IVoice {
-    /*
-     * Audible damped modes of every participant.
-     */
-    modes: IMode[];
-
-    /*
-     * Decay time constant in seconds of the seeded contact-noise burst: the
-     * longest participant contact duration.
-     */
-    burstSeconds: number;
-
-    /*
-     * Amplitude factor, impact speed over the reference speed.
-     */
-    level: number;
-
-    /*
-     * Duration in seconds until the slowest component has fallen by 60 dB.
-     */
-    seconds: number;
-  }
-
-  /*
-   * One damped sinusoid.
-   */
-  export interface IMode {
-    /*
-     * Frequency in Hz.
-     */
-    hz: number;
-
-    /*
-     * Amplitude decay time constant in seconds.
-     */
-    decaySeconds: number;
-
-    /*
-     * Relative amplitude.
-     */
-    gain: number;
-  }
-
-  /*
-   * The voice's unit-level value `t` seconds after the impact, from one seeded
-   * noise sample in (-1, 1). Every component carries its own decay.
-   */
-  export function productionContactTone(voice: productionContactVoice.IVoice, t: number, noise: number): number {
-    let value: number =
-      noise *
-      AUTOMOVIE_CONTACT_MODES.noiseShare *
-      Math.exp(-t / voice.burstSeconds);
-    for (const mode of voice.modes)
-      value +=
-        mode.gain *
-        Math.exp(-t / mode.decaySeconds) *
-        Math.sin(2 * Math.PI * mode.hz * t);
-    return value;
-  }
 }
 
 type IProductionContactVoiceParticipant = Pick<

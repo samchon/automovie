@@ -12,7 +12,9 @@ import type {
 
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 
-/*
+import type { ISoundSubjectSample } from "./ISoundSubjectSample";
+
+/**
  * One event subject as a sound source at a shot-local second: where its members
  * are centred, how many there are, how far they spread, which model they are
  * and whether the shot moves it.
@@ -40,7 +42,7 @@ export function prepareSampleSoundSubject(
 ): (
   t: number,
   sampled: readonly (IAutoMovieSampledChannel | undefined)[],
-) => prepareSampleSoundSubject.ISample | undefined {
+) => ISoundSubjectSample | undefined {
   const node: IAutoMovieSceneNode | undefined = compiled.scene.nodes.find(
     (candidate: IAutoMovieSceneNode): boolean => candidate.id === subject,
   );
@@ -115,45 +117,6 @@ export function prepareSampleSoundSubject(
         moving: false,
       };
   return () => result;
-}
-
-export namespace prepareSampleSoundSubject {
-  /*
-   * One subject's contribution to an event's sound source.
-   */
-  export interface ISample {
-    /*
-     * Modeled centre in the shot's world metre frame; temporary subject
-     * records may borrow it.
-     */
-    centroid: IAutoMovieVector3;
-
-    /*
-     * Equal-source member count supplied by the compiled subject.
-     */
-    count: number;
-
-    /*
-     * Modeled mean squared radius about centroid, in square metres.
-     */
-    variance: number;
-
-    /*
-     * Model id each member places.
-     */
-    model: string;
-
-    /*
-     * Largest absolute scale component a member's model is drawn at.
-     */
-    scale: number;
-
-    /*
-     * Whether the shot samples this subject's position from motion: a node
-     * translation channel already started at the second, or a formation cue.
-     */
-    moving: boolean;
-  }
 }
 
 /*

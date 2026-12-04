@@ -1,7 +1,8 @@
-import { AUTOMOVIE_TRUE_PEAK_PHASES } from "../constants/AUTOMOVIE_TRUE_PEAK_PHASES";
-import { truePeakBetween } from "./truePeakBetween";
+import { truePeakBetween } from "../../sound/internal/truePeakBetween";
+import { readPaddedTruePeakWindow } from "./readPaddedTruePeakWindow";
+import { TRUE_PEAK_TAP_COUNT } from "./TRUE_PEAK_TAP_COUNT";
 
-/*
+/**
  * Hold the true peak of an interleaved stereo master at or below a ceiling with
  * a deterministic look-ahead limiter, in place.
  *
@@ -64,28 +65,6 @@ export function limitTruePeak(props: ILimitTruePeakProps): ILimitTruePeakResult 
 }
 
 /*
- * Taps per interpolator phase.
- */
-const TAPS: number = AUTOMOVIE_TRUE_PEAK_PHASES[0]!.length;
-
-export namespace limitTruePeak {
-  /** Include the meter's interpolants for the twelve leading padded frames. */
-  export function completeMeasurement(pcm: Float32Array, peak: number): number {
-    const edge: Float64Array = new Float64Array(TAPS);
-    let largest: number = peak;
-    for (let frame: number = -TAPS / 2; frame < 0; ++frame) {
-      const first: number = frame - (TAPS / 2 - 1);
-      largest = Math.max(
-        largest,
-        paddedWindowPeak(pcm, first, 0, edge),
-        paddedWindowPeak(pcm, first, 1, edge),
-      );
-    }
-    return largest;
-  }
-}
-
-/*
  * Write each frame's peak over both channels, the sample and the interpolants
  * toward the next frame, into `peaks`, and return the largest.
  *
@@ -94,16 +73,16 @@ export namespace limitTruePeak {
  */
 function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
   const frames: number = peaks.length;
-  const edge: Float64Array = new Float64Array(TAPS);
+  const edge: Float64Array = new Float64Array(TRUE_PEAK_TAP_COUNT);
   let largest: number = 0;
   for (let frame: number = 0; frame < frames; ++frame) {
     const samplePeak: number = Math.max(
       Math.abs(pcm[frame * 2]!),
       Math.abs(pcm[frame * 2 + 1]!),
     );
-    const first: number = frame - (TAPS / 2 - 1);
+    const first: number = frame - (TRUE_PEAK_TAP_COUNT / 2 - 1);
     const peak: number =
-      first >= 0 && first + TAPS <= frames
+      first >= 0 && first + TRUE_PEAK_TAP_COUNT <= frames
         ? Math.max(
             samplePeak,
             truePeakBetween(pcm, first * 2, 2),
@@ -111,28 +90,13 @@ function framePeaks(pcm: Float32Array, peaks: Float32Array): number {
           )
         : Math.max(
             samplePeak,
-            paddedWindowPeak(pcm, first, 0, edge),
-            paddedWindowPeak(pcm, first, 1, edge),
+            readPaddedTruePeakWindow(pcm, first, 0, edge),
+            readPaddedTruePeakWindow(pcm, first, 1, edge),
           );
     peaks[frame] = peak;
     largest = Math.max(largest, peak);
   }
   return largest;
-}
-
-/* Read an interpolator window, padding the ends of the stereo master. */
-function paddedWindowPeak(
-  pcm: Float32Array,
-  first: number,
-  channel: number,
-  edge: Float64Array,
-): number {
-  const frames: number = pcm.length / 2;
-  for (let tap: number = 0; tap < TAPS; ++tap) {
-    const at: number = first + tap;
-    edge[tap] = at >= 0 && at < frames ? pcm[at * 2 + channel]! : 0;
-  }
-  return truePeakBetween(edge, 0, 1);
 }
 
 /*
