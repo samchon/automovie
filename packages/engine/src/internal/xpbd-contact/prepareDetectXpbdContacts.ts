@@ -11,7 +11,8 @@ import type { AutoMovieEnginePhysicsContactTypes } from "../../physics/AutoMovie
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { physicalShapePenetration } from "../../physics/internal/physicalShapePenetration";
+import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
+import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
@@ -156,7 +157,7 @@ function measurePolytopePair(
   a: AutoMovieEngineXpbdCollider,
   b: AutoMovieEngineXpbdCollider,
 ): IAutoMoviePhysicalShapePairContact | null {
-  const deep: physicalShapePenetration.IResult | null =
+  const deep: IPhysicalShapePenetration | null =
     physicalShapePenetration(a.support(), b.support());
   return deep === null
     ? null

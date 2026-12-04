@@ -1,141 +1,35 @@
 import type {
-  IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
+  IAutoMoviePhysicalHullFaces,
   IAutoMovieVector3,
+  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { solveClosestSegmentParameters, type IPreparedClosestSegment, prepareClosestSegment } from "../../internal/segment-geometry/solveClosestSegmentParameters";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { physicalHullFlat } from "../../internal/convex-hull/physical-hull/physicalHullFlat";
-import { physicalShapeFrame } from "./physicalShapeFrame";
-import { prepareReadPhysicalHullFacesPoint } from "../../internal/convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
-import { prepareSolveHullSegment } from "../../internal/convex-hull/physical-hull/prepareSolveHullSegment";
-import { prepareDeepestHullSegment } from "../../internal/convex-hull/physical-hull/prepareDeepestHullSegment";
-
-/*
- * Internal typed entry points for full and scalar shape proximity.
- */
-export const physicalShapeQueryImplementation: IPhysicalShapeQueryImplementation =
-  {
-    prepareFiniteFaceDistance,
-    prepareDistance,
-    prepareDistanceFromFrame,
-    prepareNearest,
-    preparePlacedQuery,
-  };
-
-function exteriorDistance(x: number, y: number, z: number): number {
-  return Math.hypot(Math.max(x, 0), Math.max(y, 0), Math.max(z, 0));
-}
-
-function prepareFiniteFaceDistance(
-  halfWidth: number,
-  halfDepth: number,
-): (point: IAutoMovieVector3) => number {
-  return (point) => exteriorDistance(
-    Math.abs(point.x) - halfWidth,
-    Math.abs(point.y),
-    Math.abs(point.z) - halfDepth,
-  );
-}
-/*
- * Form the untapered round shape's two axis endpoints.
- */
-function prepareRoundEnds(
-  halfLength: number,
-): (
-  centre: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
-  const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
-  return (centre, rotation) => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      rotation,
-      own,
-    );
-    return [
-      AutoMovieEngineVector3.subtract(centre, axis),
-      AutoMovieEngineVector3.add(centre, axis),
-    ];
-  };
-}
-
-/*
- * Full world contact reading of the shared shape-proximity computation.
- *
- * The admitted shape, its parent pose, world segment ends and optional endpoint
- * radii produce distance, surface point, normal and segment point together.
- * physicalShapeNearest selects this mode. Searched segments take their ordered
- * scalar evaluations and one final reading; world vectors are fresh.
- * Parameter shape: The fixed admitted shape geometry used by every query.
- */
-function prepareNearest(
-  shape: IAutoMoviePhysicalShape,
-  taper?: readonly [number, number],
-): (
-  pose: IAutoMovieRigidTransform,
-) => (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-) => IAutoMoviePhysicalShapeNearest.IResult {
-  const at = preparePlacedQuery(shape);
-  const widening = taper === undefined ? undefined : prepareWidening(taper);
-  return (pose) => {
-    const { nearest } = at(pose);
-    return (a, b) => nearest(a, b, widening);
-  };
-}
-
-/*
- * Signed distance alone from that same query.
- *
- * The fixed shape, its hull and any bare-round axis are prepared before the
- * parent pose, and the composed frame before the varying world segments. The
- * candidate order, the searched parameter, endpoint comparisons, distance
- * branches and numerical bounds are the contact reading's. Only unobserved
- * final contact fields are omitted.
- * Parameter shape: The fixed admitted shape geometry used by every query.
- */
-function prepareDistance(
-  shape: IAutoMoviePhysicalShape,
-): (
-  pose: IAutoMovieRigidTransform,
-) => AutoMovieEnginePhysics.ISegmentDistance {
-  const at = preparePlacedQuery(shape);
-  return (pose) => at(pose).distance;
-}
-
-/* Prepare both proximity readings over one geometry and placed shape frame. */
-function preparePlacedQuery(
-  shape: IAutoMoviePhysicalShape,
-): (pose: IAutoMovieRigidTransform) => IQuery {
-  const frameAt = physicalShapeFrame.preparePhysicalShapeFrame(shape);
-  const query = prepareQuery(shape);
-  return (pose) => query(frameAt(pose));
-}
-
-/** Prepare scalar segment readings for an already composed shape frame. */
-function prepareDistanceFromFrame(
-  shape: IAutoMoviePhysicalShape,
-): (
-  frame: physicalShapeFrame.IFrame,
-) => AutoMovieEnginePhysics.ISegmentDistance {
-  const query: ReturnType<typeof prepareQuery> = prepareQuery(shape);
-  return (frame) => query(frame).distance;
-}
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { physicalHullFlat } from "../../convex-hull/physical-hull/physicalHullFlat";
+import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepareDeepestHullSegment";
+import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
+import { prepareSolveHullSegment } from "../../convex-hull/physical-hull/prepareSolveHullSegment";
+import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import {
+  prepareClosestSegment,
+  solveClosestSegmentParameters,
+} from "../../segment-geometry/solveClosestSegmentParameters";
+import type { IPreparedClosestSegment } from "../../segment-geometry/solveClosestSegmentParameters";
+import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
+import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
+import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
+import { preparePhysicalShapeQueryWidening } from "./preparePhysicalShapeQueryWidening";
+import { readExteriorShapeDistance } from "./readExteriorShapeDistance";
 
 /*
  * The single numerical owner behind full and distance-only proximity reads.
  */
-function prepareQuery(
+export function prepareShapeLocalQuery(
   shape: IAutoMoviePhysicalShape,
-): (frame: physicalShapeFrame.IFrame) => IQuery {
+): (frame: IPhysicalShapeFrame) => IPhysicalShapeQuery {
   const radius: number | undefined =
     shape.kind === "sphere" || shape.kind === "capsule"
       ? shape.radius
@@ -147,7 +41,7 @@ function prepareQuery(
   // The segment search, its probes and the final contact share one hull.
   const hull: IAutoMoviePhysicalHullFaces.IHull | undefined =
     shape.kind === "hull"
-      ? AutoMovieEnginePhysics.physicalShapeHull(shape)
+      ? readPhysicalShapeHull(shape)
       : undefined;
   const hullSegment:
     | ((a: IAutoMovieVector3, b: IAutoMovieVector3) => number)
@@ -177,7 +71,7 @@ function prepareQuery(
     function locate(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
-      widening: Widening | undefined,
+      widening: PhysicalShapeQueryWidening | undefined,
     ): ILocated {
       const la: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         inverse,
@@ -197,7 +91,7 @@ function prepareQuery(
       function along(u: number): IAutoMovieVector3 {
         return { x: la.x + dx * u, y: la.y + dy * u, z: la.z + dz * u };
       }
-      const widened: Widening = widening ?? zeroWidening;
+      const widened: PhysicalShapeQueryWidening = widening ?? zeroWidening;
       let parameter: number = 0;
       if (!point && boxMinimum !== undefined && widening === undefined) {
         const minimum: number | undefined = boxMinimum(la, lb, along);
@@ -246,7 +140,8 @@ function prepareQuery(
               ends[1],
             ).distance - radius!
           );
-        const widening = taper === undefined ? undefined : prepareWidening(taper);
+        const widening =
+          taper === undefined ? undefined : preparePhysicalShapeQueryWidening(taper);
         const at: ILocated = locate(a, b, widening);
         return solid.distance(at.point) - at.widened;
       },
@@ -306,11 +201,26 @@ function prepareQuery(
   };
 }
 
-/** The radius along a tapered segment. */
-function prepareWidening(taper: readonly [number, number]): Widening {
-  const [from, to] = taper;
-  const change: number = to - from;
-  return (u) => from + change * u;
+/*
+ * Form the untapered round shape's two axis endpoints.
+ */
+function prepareRoundEnds(
+  halfLength: number,
+): (
+  centre: IAutoMovieVector3,
+  rotation: IAutoMovieQuaternion,
+) => readonly [IAutoMovieVector3, IAutoMovieVector3] {
+  const own: IAutoMovieVector3 = { x: 0, y: halfLength, z: 0 };
+  return (centre, rotation) => {
+    const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+      rotation,
+      own,
+    );
+    return [
+      AutoMovieEngineVector3.subtract(centre, axis),
+      AutoMovieEngineVector3.add(centre, axis),
+    ];
+  };
 }
 
 /*
@@ -478,7 +388,7 @@ function prepareBox(h: IAutoMovieVector3): ISolid {
     const qx: number = Math.abs(p.x) - h.x;
     const qy: number = Math.abs(p.y) - h.y;
     const qz: number = Math.abs(p.z) - h.z;
-    const outside: number = exteriorDistance(qx, qy, qz);
+    const outside: number = readExteriorShapeDistance(qx, qy, qz);
     const face: "x" | "y" | "z" =
       qx >= qy && qx >= qz ? "x" : qy >= qz ? "y" : "z";
     const depth: number = face === "x" ? qx : face === "y" ? qy : qz;
@@ -621,36 +531,11 @@ interface ILocated {
   widened: number;
 }
 
-/*
- * The readings of one placed shape.
- */
-interface IQuery {
-  readonly roundEnds:
-    | readonly [IAutoMovieVector3, IAutoMovieVector3]
-    | undefined;
-  distance: AutoMovieEnginePhysics.ISegmentDistance;
-  nearest(
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    widening?: Widening,
-  ): IAutoMoviePhysicalShapeNearest.IResult;
-}
-
-type Widening = (u: number) => number;
-
-function zeroWidening(): number {
-  return 0;
-}
-
-interface IPhysicalShapeQueryImplementation {
-  prepareFiniteFaceDistance: typeof prepareFiniteFaceDistance;
-  prepareDistance: typeof prepareDistance;
-  prepareDistanceFromFrame: typeof prepareDistanceFromFrame;
-  prepareNearest: typeof prepareNearest;
-  preparePlacedQuery: typeof preparePlacedQuery;
-}
-
 interface IQueryLow {
   at: number;
   value: number;
+}
+
+function zeroWidening(): number {
+  return 0;
 }

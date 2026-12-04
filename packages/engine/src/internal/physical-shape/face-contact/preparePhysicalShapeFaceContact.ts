@@ -5,25 +5,16 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineDrawing } from "../../drawing/AutoMovieEngineDrawing";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import type { AutoMovieEnginePhysicsFaceContactTypes } from "../AutoMovieEnginePhysicsFaceContactTypes";
-import type { AutoMovieEnginePhysicsGjkTypes } from "../AutoMovieEnginePhysicsGjkTypes";
-import { PhysicalShapeFaceContactImplementationData } from "./PhysicalShapeFaceContactImplementationData";
-import { physicalShapeFrame } from "./physicalShapeFrame";
-import { prepareReadShapeSupport } from "./prepareReadShapeSupport";
-
-/*
- * Internal typed runtime implementations shared by the query entry modules.
- */
-export const physicalShapeFaceContactImplementation: IPhysicalShapeFaceContactImplementation =
-  {
-    preparePhysicalShapeFaceContact,
-  };
+import { AutoMovieEngineDrawing } from "../../../drawing/AutoMovieEngineDrawing";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysicsFaceContactTypes } from "../../../physics/AutoMovieEnginePhysicsFaceContactTypes";
+import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
+import { prepareReadShapeSupport } from "../support/prepareReadShapeSupport";
+import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import { physicalShapeGjkWitness } from "../gjk/physicalShapeGjkWitness";
+import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
 
 /*
  * Prepare a face outline for repeated shape placements. The column direction
@@ -31,10 +22,10 @@ export const physicalShapeFaceContactImplementation: IPhysicalShapeFaceContactIm
  * normal. A terrain owning world-horizontal bounds can pass its local world
  * vertical instead, preserving the same boundary at every height.
  */
-function preparePhysicalShapeFaceContact(
+export function preparePhysicalShapeFaceContact(
   face: IAutoMovieRigidTransform,
   outline: readonly IAutoMovieVector3[],
-  column: IAutoMovieVector3 = PhysicalShapeFaceContactImplementationData.UP,
+  column: IAutoMovieVector3 = UP,
 ): (
   shape: AutoMovieEnginePhysicsFaceContactTypes.Shape,
 ) => (
@@ -68,14 +59,14 @@ function preparePhysicalShapeFaceContact(
     (sides) => prepareRoundPrism(sides, axis, project),
   );
   return (shape) => {
-    const frameAt: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame> =
-      physicalShapeFrame.preparePhysicalShapeFrame(shape);
+    const frameAt: ReturnType<typeof preparePhysicalShapeFrame> =
+      preparePhysicalShapeFrame(shape);
     const supportAt: ReturnType<typeof prepareSupport> = prepareSupport(shape);
     const loops: readonly (readonly IAutoMovieVector3[])[] | undefined =
       shape.kind === "box"
         ? box(shape.halfExtents)
         : shape.kind === "hull"
-          ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces.map(
+          ? readPhysicalShapeHull(shape).faces.map(
               ({ loop }) => loop,
             )
           : undefined;
@@ -147,7 +138,7 @@ function preparePhysicalShapeFaceContact(
         return prisms[piece]!(
           support,
           bottom.y,
-          support(PhysicalShapeFaceContactImplementationData.UP).y,
+          support(UP).y,
         );
       }
       let best: Contact;
@@ -171,7 +162,7 @@ function projectTangent(
 ): readonly [IAutoMovieVector3, IAutoMovieVector3] | undefined {
   const tangent: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     rotation,
-    PhysicalShapeFaceContactImplementationData.UP,
+    UP,
   );
   if (!(Math.abs(tangent.y) <= 8 * Number.EPSILON)) return undefined;
   const lowest: IAutoMovieVector3 = { ...centre, y: centre.y - capsule.radius };
@@ -537,8 +528,8 @@ function prepareRoundPrism(
       64 * Number.EPSILON * Math.max(1, Math.abs(bottom), Math.abs(top));
     function intersects(
       height: number,
-    ): AutoMovieEnginePhysics.IPhysicalShapeGjkWitnessResult {
-      return AutoMovieEnginePhysics.physicalShapeGjkWitness(
+    ): ReturnType<typeof physicalShapeGjkWitness> {
+      return physicalShapeGjkWitness(
         support,
         (direction: IAutoMovieVector3): IAutoMovieVector3 => {
           let point: IAutoMovieVector3 = sides[0]!.a;
@@ -575,6 +566,7 @@ function prepareRoundPrism(
     return { point: project(found.point), clearance: hi };
   };
 }
+
 /*
  * One boundary in the face plane and its inward normal.
  */
@@ -610,6 +602,7 @@ interface ICapsule {
   radius: number;
 }
 
-interface IPhysicalShapeFaceContactImplementation {
-  preparePhysicalShapeFaceContact: typeof preparePhysicalShapeFaceContact;
-}
+/*
+ * Face-space upward normal and height axis.
+ */
+const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

@@ -15,7 +15,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import { physicalShapeQueryImplementation } from "../../physics/internal/physicalShapeQueryImplementation";
+import { preparePhysicalShapePlacedQuery } from "../physical-shape/query/preparePhysicalShapePlacedQuery";
 import { admitProjectileShapePose } from "./admitProjectileShapePose";
 import type { IFixedRoundCollider } from "./IFixedRoundCollider";
 import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider";
@@ -84,7 +84,7 @@ export function createProjectileShapeCollider(
         };
   const still: IAutoMovieRigidTransform | undefined =
     source.type === "static" ? source.pose : undefined;
-  const queryAt = physicalShapeQueryImplementation.preparePlacedQuery(
+  const queryAt = preparePhysicalShapePlacedQuery(
     geometry,
   );
   const fixed = still === undefined ? undefined : queryAt(still);

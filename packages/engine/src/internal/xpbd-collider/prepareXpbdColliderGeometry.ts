@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
-import { preparePlaceShapeSupport } from "../../physics/internal/preparePlaceShapeSupport";
-import { prepareReadShapeSupport } from "../../physics/internal/prepareReadShapeSupport";
+import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
+import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
 
 /** Capture the shape data shared by the collider's bounds and support reads. */
 export function prepareXpbdColliderGeometry(

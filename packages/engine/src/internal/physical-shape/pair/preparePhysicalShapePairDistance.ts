@@ -1,33 +1,27 @@
 import type {
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeHull,
   IAutoMovieRigidTransform,
+  IAutoMoviePhysicalShapeHull,
   IAutoMovieVector3,
+  IAutoMoviePhysicalShapeBounds,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTransform";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../AutoMovieEnginePhysicsPairDistanceTypes";
-import { PhysicalShapePairDistanceImplementationData } from "./PhysicalShapePairDistanceImplementationData";
-import { physicalShapeBoundsImplementation } from "./physicalShapeBoundsImplementation";
-import { physicalShapeFrame } from "./physicalShapeFrame";
-import { physicalShapeQueryImplementation } from "./physicalShapeQueryImplementation";
-
-/*
- * Internal typed runtime implementations shared by the query entry modules.
- */
-export const physicalShapePairDistanceImplementation: IPhysicalShapePairDistanceImplementation =
-  {
-    preparePhysicalShapePairDistance,
-    physicalShapePairDistanceWires:
-      PhysicalShapePairDistanceImplementationData.frameOf,
-  };
+import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { AutoMovieEngineRigidTransform } from "../../../math/AutoMovieEngineRigidTransform";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { AutoMovieEnginePhysics } from "../../../physics/AutoMovieEnginePhysics";
+import type { AutoMovieEnginePhysicsPairDistanceTypes } from "../../../physics/AutoMovieEnginePhysicsPairDistanceTypes";
+import { physicalShapeBoundsImplementation } from "../../../physics/internal/physicalShapeBoundsImplementation";
+import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
+import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
+import { preparePhysicalShapeFrame } from "../frame/preparePhysicalShapeFrame";
+import { preparePhysicalShapeDistanceFromFrame } from "../query/preparePhysicalShapeDistanceFromFrame";
+import { physicalBoxEdges } from "./physicalBoxEdges";
+import { readPhysicalBoxCorner } from "./readPhysicalBoxCorner";
+import { readPhysicalShapeWires } from "./readPhysicalShapeWires";
 
 /** Bind both shapes' wires and solid readers before placement. */
-function preparePhysicalShapePairDistance(
+export function preparePhysicalShapePairDistance(
   shapeA: IAutoMoviePhysicalShape,
   shapeB: IAutoMoviePhysicalShape,
 ): (
@@ -56,7 +50,7 @@ function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
     transform: shape.transform,
     points: shape.points,
   };
-  prepared.hull = AutoMovieEnginePhysics.physicalShapeHull(prepared);
+  prepared.hull = readPhysicalShapeHull(prepared);
   return prepared;
 }
 
@@ -65,7 +59,7 @@ function bind(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {
  */
 function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
   const frame: IShapeDistance["frame"] =
-    physicalShapeFrame.preparePhysicalShapeFrame(shape);
+    preparePhysicalShapeFrame(shape);
   let wires: IShapeDistance["wires"];
   if (shape.kind === "box") {
     const half: IAutoMovieVector3 = shape.halfExtents;
@@ -73,17 +67,17 @@ function prepareShapeDistance(shape: IAutoMoviePhysicalShape): IShapeDistance {
       corners: Array.from(
         { length: 8 },
         (_: unknown, corner: number): IAutoMovieVector3 =>
-          PhysicalShapePairDistanceImplementationData.boxCorner(half, corner),
+          readPhysicalBoxCorner(half, corner),
       ),
       radius: 0,
     };
-  } else wires = PhysicalShapePairDistanceImplementationData.frameOf(shape);
+  } else wires = readPhysicalShapeWires(shape);
   return {
     frame,
     wires,
     bounds:
       physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame(shape),
-    distance: physicalShapeQueryImplementation.prepareDistanceFromFrame(shape),
+    distance: preparePhysicalShapeDistanceFromFrame(shape),
   };
 }
 
@@ -100,8 +94,8 @@ function readShapePairDistance(
   poseB: IAutoMovieRigidTransform,
   best: number,
 ): number {
-  const frameA: physicalShapeFrame.IFrame = a.frame(poseA);
-  const frameB: physicalShapeFrame.IFrame = b.frame(poseB);
+  const frameA: IPhysicalShapeFrame = a.frame(poseA);
+  const frameB: IPhysicalShapeFrame = b.frame(poseB);
   return readSide(
     b,
     a,
@@ -115,8 +109,8 @@ function readShapePairDistance(
 function readSide(
   own: IShapeDistance,
   other: IShapeDistance,
-  { centre, rotation }: physicalShapeFrame.IFrame,
-  otherFrame: physicalShapeFrame.IFrame,
+  { centre, rotation }: IPhysicalShapeFrame,
+  otherFrame: IPhysicalShapeFrame,
   found: number,
 ): number {
   const { wires }: IShapeDistance = own;
@@ -140,7 +134,7 @@ function readSide(
     other.distance(otherFrame);
   if ("corners" in wires) {
     const corners: IAutoMovieVector3[] = wires.corners.map(world);
-    for (const [a, b] of PhysicalShapePairDistanceImplementationData.BOX_EDGES)
+    for (const [a, b] of physicalBoxEdges)
       read(corners[a]!, corners[b]!);
   } else {
     for (const [a, b] of wires.segments) {
@@ -175,13 +169,13 @@ function readSide(
 const MINIMUM_NORMAL: number = 2 ** -1022;
 
 interface IShapeDistance {
-  frame: ReturnType<typeof physicalShapeFrame.preparePhysicalShapeFrame>;
+  frame: ReturnType<typeof preparePhysicalShapeFrame>;
   wires: AutoMovieEnginePhysicsPairDistanceTypes.IWires | IBoxWires;
   bounds: ReturnType<
     typeof physicalShapeBoundsImplementation.preparePhysicalShapeBoundsFromFrame
   >;
   distance: ReturnType<
-    typeof physicalShapeQueryImplementation.prepareDistanceFromFrame
+    typeof preparePhysicalShapeDistanceFromFrame
   >;
 }
 
@@ -189,9 +183,4 @@ interface IShapeDistance {
 interface IBoxWires {
   corners: readonly IAutoMovieVector3[];
   radius: 0;
-}
-
-interface IPhysicalShapePairDistanceImplementation {
-  preparePhysicalShapePairDistance: typeof preparePhysicalShapePairDistance;
-  physicalShapePairDistanceWires: typeof PhysicalShapePairDistanceImplementationData.frameOf;
 }

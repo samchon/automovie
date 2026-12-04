@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { IPhysicalShapePenetration } from "./IPhysicalShapePenetration";
 
 /*
  * How deep two overlapping convex colliders interpenetrate: the shortest
@@ -27,7 +28,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function physicalShapePenetration(
   supportA: (direction: IAutoMovieVector3) => IAutoMovieVector3,
   supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3,
-): physicalShapePenetration.IResult | null {
+): IPhysicalShapePenetration | null {
   function support(d: IAutoMovieVector3): IVertex {
     const a: IAutoMovieVector3 = supportA(d);
     const b: IAutoMovieVector3 = supportB(AutoMovieEngineVector3.scale(d, -1));
@@ -192,36 +193,6 @@ export function physicalShapePenetration(
     pointA: weigh(first.a, second.a, third.a, u, v, w),
     pointB: weigh(first.b, second.b, third.b, u, v, w),
   };
-}
-
-/*
- * Companion types of physicalShapePenetration.
- */
-export namespace physicalShapePenetration {
-  /*
-   * A penetration between two convex colliders, world metres.
-   */
-  export interface IResult {
-    /*
-     * The shortest separating translation's length, metres.
-     */
-    depth: number;
-
-    /*
-     * Its unit direction, from the first shape toward the second.
-     */
-    normal: IAutoMovieVector3;
-
-    /*
-     * The first shape's deepest point.
-     */
-    pointA: IAutoMovieVector3;
-
-    /*
-     * The second shape's deepest point.
-     */
-    pointB: IAutoMovieVector3;
-  }
 }
 
 /*

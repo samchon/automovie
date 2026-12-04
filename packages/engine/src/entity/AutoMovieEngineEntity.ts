@@ -40,7 +40,7 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalShapeRay } from "../physics/AutoMovieEnginePhysicalShapeRay";
 import { physicalShapeBoundsImplementation } from "../physics/internal/physicalShapeBoundsImplementation";
-import { physicalShapeQueryImplementation } from "../physics/internal/physicalShapeQueryImplementation";
+import { preparePhysicalShapeDistanceRead } from "../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineAffordanceArticulation } from "../validation/AutoMovieEngineAffordanceArticulation";
 import { AutoMovieEngineAffordanceValidation } from "../validation/AutoMovieEngineAffordanceValidation";
@@ -718,7 +718,7 @@ function prepareSegmentColliders(
   shapes: readonly IAutoMoviePhysicalShape[],
 ): ISegmentColliders | undefined {
   const reads: ReturnType<
-    ReturnType<typeof physicalShapeQueryImplementation.prepareDistance>
+    ReturnType<typeof preparePhysicalShapeDistanceRead>
   >[] = [];
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
@@ -742,7 +742,7 @@ function prepareSegmentColliders(
       if (axes.some((axis): boolean => bounds.min[axis] >= bounds.max[axis]))
         continue;
       reads.push(
-        physicalShapeQueryImplementation.prepareDistance(shape)(ORIGIN),
+        preparePhysicalShapeDistanceRead(shape)(ORIGIN),
       );
       for (const axis of axes) {
         min[axis] = Math.min(min[axis], bounds.min[axis]);

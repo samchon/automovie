@@ -4,19 +4,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../AutoMovieEnginePhysics";
-import { PhysicalShapeNormalImplementationData } from "./PhysicalShapeNormalImplementationData";
-
-/*
- * Internal typed runtime implementations shared by the query entry modules.
- */
-export const physicalShapeNormalImplementation: IPhysicalShapeNormalImplementation =
-  {
-    preparePhysicalShapeNormal,
-  };
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 
 /*
  * The outward unit normal of a collider at a point of its surface: a sphere's
@@ -34,7 +24,7 @@ export const physicalShapeNormalImplementation: IPhysicalShapeNormalImplementati
  * and planes are prepared once; every point retains the original radial checks,
  * plane heights, exponential weights, summation order and normalization.
  */
-function preparePhysicalShapeNormal(
+export function preparePhysicalShapeNormal(
   shape: IAutoMoviePhysicalShape,
 ): (
   frame: IAutoMovieRigidTransform,
@@ -82,10 +72,10 @@ function preparePhysicalShapeNormal(
   }
   const planes: readonly IPlane[] =
     shape.kind === "hull"
-      ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces
-      : PhysicalShapeNormalImplementationData.BOX.map(
+      ? readPhysicalShapeHull(shape).faces
+      : BOX.map(
           (
-            plane: PhysicalShapeNormalImplementationData.IBoxPlane,
+            plane: IBoxPlane,
           ): IPlane => ({
             normal: plane.normal,
             offset: shape.halfExtents[plane.axis],
@@ -115,7 +105,7 @@ function preparePhysicalShapeNormal(
       for (let k: number = 0; k < planes.length; k++) {
         const plane: IPlane = planes[k]!;
         const weight: number = Math.exp(
-          (heights[k]! - top) / PhysicalShapeNormalImplementationData.SMOOTH,
+          (heights[k]! - top) / SMOOTH,
         );
         x += plane.normal.x * weight;
         y += plane.normal.y * weight;
@@ -123,7 +113,7 @@ function preparePhysicalShapeNormal(
       }
       const sum: IAutoMovieVector3 = { x, y, z };
       return AutoMovieEngineVector3.length(sum) >
-        PhysicalShapeNormalImplementationData.BOUNDARY
+        BOUNDARY
         ? AutoMovieEngineVector3.normalize(
             AutoMovieEngineQuaternion.rotateVector(rotation, sum),
           )
@@ -143,7 +133,7 @@ function radial(
 ): IAutoMovieVector3 {
   const r: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(point, from);
   return AutoMovieEngineVector3.length(r) >
-    PhysicalShapeNormalImplementationData.BOUNDARY
+    BOUNDARY
     ? AutoMovieEngineVector3.normalize(r)
     : fallback;
 }
@@ -169,14 +159,56 @@ function prepareCentreOfShape(
   };
 }
 
-interface IPhysicalShapeNormalImplementation {
-  preparePhysicalShapeNormal: typeof preparePhysicalShapeNormal;
-}
-
 /*
  * An outward unit plane normal and its offset along it, common frame.
  */
 interface IPlane {
   normal: IAutoMovieVector3;
   offset: number;
+}
+
+/*
+ * Canonical face order: negative then positive X, Y and Z, as in the original
+ * plane construction.
+ */
+const BOX: readonly IBoxPlane[] = [
+  { axis: "x", normal: { x: -1, y: 0, z: 0 } },
+  { axis: "x", normal: { x: 1, y: 0, z: 0 } },
+  { axis: "y", normal: { x: 0, y: -1, z: 0 } },
+  { axis: "y", normal: { x: 0, y: 1, z: 0 } },
+  { axis: "z", normal: { x: 0, y: 0, z: -1 } },
+  { axis: "z", normal: { x: 0, y: 0, z: 1 } },
+];
+
+/*
+ * How wide, metres, a box's or a hull's normal blends across an edge
+ * (`physicalShapeNormal`), provisional: half the 10 mm a pressed skin gives, so
+ * a face's middle keeps its own normal (a face 30 mm off weighs e^-6 of it) and
+ * an edge turns within a fingertip's breadth.
+ */
+const SMOOTH: number = 0.005;
+
+/*
+ * Metres under which a radius or a normal has no direction.
+ */
+const BOUNDARY: number = 1e-9;
+
+/*
+ * Fixed collider geometry can lend only its invariant normal prerequisites.
+ */
+
+/*
+ * One fixed box face's unit normal and the half-extent axis that gives its
+ * offset.
+ */
+interface IBoxPlane {
+  /*
+   * The face's outward unit normal in box-local coordinates.
+   */
+  normal: IAutoMovieVector3;
+
+  /*
+   * Which current half extent supplies the plane's offset, metres.
+   */
+  axis: "x" | "y" | "z";
 }

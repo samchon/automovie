@@ -1,11 +1,8 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import type { preparePlaceShapeSupport } from "./preparePlaceShapeSupport";
+import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { IPlacedPhysicalShapeSupport } from "./IPlacedPhysicalShapeSupport";
 
 /*
  * A convex collider's support point: its world point farthest along a
@@ -24,7 +21,7 @@ import type { preparePlaceShapeSupport } from "./preparePlaceShapeSupport";
 export function prepareReadShapeSupport(
   shape: IAutoMoviePhysicalShape,
 ): (
-  placed: preparePlaceShapeSupport.IPlacedShapeSupport,
+  placed: IPlacedPhysicalShapeSupport,
 ) => (direction: IAutoMovieVector3) => IAutoMovieVector3 {
   const support: (local: IAutoMovieVector3) => IAutoMovieVector3 =
     prepareLocal(shape);
