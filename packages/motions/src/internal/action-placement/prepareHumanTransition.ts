@@ -11,13 +11,13 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
-  IAutoMoviePoseRig,
+  IAutoMoviePoseJointCodec,
   IAutoMoviePoseState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanRig } from "../body-kinematics/humanRig";
-import { prepareContinueHumanFrame } from "../../perform/internal/prepareContinueHumanFrame";
+import { prepareContinueHumanFrameWithCodec } from "../frame-composition/prepareContinueHumanFrame";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 
 /*
@@ -44,7 +44,10 @@ export function prepareHumanTransition(
   const cut: number = segment.entryTime;
   if (kind === "redirect" || blend === 0)
     return { kind, duration: blend, source, cut };
-  const rig: IAutoMoviePoseRig = humanRig(person.performer.body);
+  const codec: IAutoMoviePoseJointCodec.ICodec =
+    AutoMovieEngineKinematics.preparePoseJointCodec(
+      humanRig(person.performer.body),
+    );
   const posed: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     preparePosedHumanFrame(person.performer.body);
   const { read }: IAutoMovieMotionHumanComposed = source.composed;
@@ -53,7 +56,7 @@ export function prepareHumanTransition(
     source.entryTime,
     AutoMovieEngineMath.adjacentFloat64(cut, false),
   );
-  const left: IAutoMoviePoseState = prepareContinueHumanFrame(
+  const left: IAutoMoviePoseState = prepareContinueHumanFrameWithCodec(
     (
       t: number,
       near?: IAutoMovieMotionHumanComposed.INear,
@@ -61,13 +64,13 @@ export function prepareHumanTransition(
       read(t === cut ? outgoing : t, undefined, near),
     posed,
     "before",
-    rig,
+    codec,
   )(cut, blend).state;
-  const entered: IAutoMoviePoseState = prepareContinueHumanFrame(
+  const entered: IAutoMoviePoseState = prepareContinueHumanFrameWithCodec(
     segment.composed.leaf,
     posed,
     "after",
-    rig,
+    codec,
   )(cut, blend).state;
   const start: number = (cut - segment.offset) / segment.motion.end;
   return {
@@ -93,7 +96,7 @@ export function prepareHumanTransition(
         true,
         // Joints blend as rotations read through the displayed rig, so an arm
         // hanging at its shoulder chart's gimbal does not swing on the way.
-        AutoMovieEngineKinematics.preparePoseJointCodec(rig),
+        codec,
       ),
     ),
   };
