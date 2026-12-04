@@ -6,26 +6,21 @@ import type {
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../../motion/internal/refuseKernel";
-import { AutoMovieEngineAir } from "../AutoMovieEngineAir";
-import type { AutoMovieEngineWind } from "../AutoMovieEngineWind";
+import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import type { IPreparedWindField } from "./IPreparedWindField";
+import type { IWindSpectrum } from "./IWindSpectrum";
+import { windSpectrum } from "./windSpectrum";
 
-/** A cosine term with phase decreasing at the stated rate, radians per second. */
-interface IHarmonic {
-  amplitude: number;
-  rate: number;
-  phase: number;
-}
-
-/** The mean and relative velocity harmonics at a fixed point. */
-interface ISpectrum {
-  mean: IAutoMovieVector3;
-  harmonics: readonly IHarmonic[];
-}
-
-/** Bind the beam geometry and the wind response before sampling. */
+/**
+ * Bind the beam geometry and the wind response before sampling.
+ *
+ * The tapered cantilever and damped mode follow Habel, Kusternig and Wimmer
+ * (2009), sections 4.1, 4.2 and 5.2.
+ */
 export function prepareBranchSway(
   branch: AutoMovieEngineWind.IBranch,
-  field: prepareBranchSway.IPreparedWindField,
+  field: IPreparedWindField,
 ):
   | IAutoMovieMotionPreparationSuccess<(t: number) => AutoMovieEngineWind.IBend>
   | IAutoMovieEngineRefusal<"branch"> {
@@ -106,7 +101,7 @@ export function prepareBranchSway(
   };
   const transverse = (wind: IAutoMovieVector3): IAutoMovieVector3 =>
     Vector.addScaled(wind, direction, -Vector.dot(wind, direction));
-  const spectrum: ISpectrum | undefined = field[prepareBranchSway.windSpectrum]?.(
+  const spectrum: IWindSpectrum | undefined = field[windSpectrum]?.(
     midpoint,
   );
   if (spectrum === undefined) {
@@ -149,7 +144,7 @@ export function prepareBranchSway(
   const omega: number = Math.sqrt(
     (3 * rigidity * taper) / (mass * length ** 3),
   );
-  const modes: IHarmonic[] = spectrum.harmonics.map(({ amplitude, rate, phase }) => {
+  const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map(({ amplitude, rate, phase }) => {
     const relative: number = rate / omega;
     const inPhase: number = 1 - relative * relative;
     const outOfPhase: number = 2 * damping * relative;
@@ -169,16 +164,6 @@ export function prepareBranchSway(
       return bend(lateral, pressure, axis);
     },
   };
-}
-
-export namespace prepareBranchSway {
-  /** A private spectral reader on fields made by the wind owner. */
-  export const windSpectrum: unique symbol = Symbol("windSpectrum");
-
-  /** A public velocity field with optional prepared spectral data. */
-  export interface IPreparedWindField extends AutoMovieEngineWind.IField {
-    [prepareBranchSway.windSpectrum]?: (point: IAutoMovieVector3) => ISpectrum;
-  }
 }
 
 /** Integrate the free-tip displacement factor for a uniformly loaded cone. */
