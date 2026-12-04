@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanHeldWork,
   IAutoMovieMotionHumanHeldWorkWork,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

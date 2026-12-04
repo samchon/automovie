@@ -42,7 +42,7 @@ import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPo
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { heldDigits } from "./heldDigits";
+import { prepareHeldDigits } from "../../internal/held-prop/prepareHeldDigits";
 import { writeAdmission } from "./writeAdmission";
 import { writeWith } from "./writeWith";
 
@@ -374,7 +374,7 @@ function planWrite(
   const digits: (
     t: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
-    heldDigits(context, held, p.drive ?? [], toolDrives);
+    prepareHeldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.end,

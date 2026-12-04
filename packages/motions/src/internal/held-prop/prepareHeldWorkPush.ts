@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -22,19 +17,25 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IHeldWorkPush } from "./IHeldWorkPush";
+import type { IHeldWorkPushGrasp } from "./IHeldWorkPushGrasp";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { prepareHumanGraspRoll } from "../../handling/internal/prepareHumanGraspRoll";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { heldDigits } from "./heldDigits";
-import { pickUpPosture } from "./pickUpPosture";
-import { prepareHumanGraspRoll } from "./prepareHumanGraspRoll";
+import { prepareHeldDigitContactPosition } from "./prepareHeldDigitContactPosition";
 
 /*
  * The free hand working a contact of a prop the other hand holds still: the
@@ -67,13 +68,13 @@ import { prepareHumanGraspRoll } from "./prepareHumanGraspRoll";
  * beyond the free arm even before the body, or the holding wrist there lies
  * beyond its arm.
  */
-export function workHeldPush(
+export function prepareHeldWorkPush(
   context: IAutoMovieMotionHumanActionContext<object>,
   subject: string,
   site: string,
   side: AutoMovieHumanSide,
   drive: readonly IAutoMovieMotionHumanHeldWork.IDrive[],
-): workHeldPush.IPush {
+): IHeldWorkPush {
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const affordances: readonly IAutoMovieAffordance[] =
     context.prop(subject).prop.affordances ?? [];
@@ -116,7 +117,7 @@ export function workHeldPush(
   const end: number = pushed.to;
   // Held where it is when the free arm reaches the contact through the
   // work; otherwise first brought before the body (`presentation`).
-  const still: workHeldPush.IGrasp = grasp(
+  const still: IHeldWorkPushGrasp = grasp(
     context,
     other,
     joint,
@@ -155,7 +156,7 @@ export function workHeldPush(
           ),
         };
   }
-  const grasped: workHeldPush.IGrasp =
+  const grasped: IHeldWorkPushGrasp =
     moved === undefined
       ? still
       : grasp(context, other, joint, contact, carry(entry), start, shoulder);
@@ -256,67 +257,6 @@ export function workHeldPush(
 }
 
 /*
- * The parts workHeldPush hands its caller.
- */
-export namespace workHeldPush {
-  /*
-   * The free hand's part of the work.
-   */
-  export interface IPush {
-    /*
-     * The free wrist's travel to the contact at the start, metres.
-     */
-    travel: number;
-
-    /*
-     * The free arm under the work's clock.
-     */
-    arm: (
-      clock: IAutoMovieMotionClock,
-      drives: readonly IAutoMovieMotionPropDrive[],
-    ) => IAutoMovieMotionHumanPrimitive;
-
-    /*
-     * The free hand's bearing grip under the work's clock.
-     */
-    contact: (
-      clock: IAutoMovieMotionClock,
-    ) => IAutoMovieMotionHumanContactWindow;
-
-    /*
-     * The free hand.
-     */
-    side: AutoMovieHumanSide;
-
-    /*
-     * The holding arm bringing the prop before the body under the work's clock;
-     * none when the prop stays where it is.
-     */
-    holder: (clock: IAutoMovieMotionClock) => IAutoMovieMotionHumanPrimitive[];
-  }
-
-  /*
-   * The free hand's grip of the contact at one frame of the held prop.
-   */
-  export interface IGrasp {
-    /*
-     * The contact at a travel, world metres.
-     */
-    place: (travel: number) => IAutoMovieVector3;
-
-    /*
-     * The free wrist at a travel, world metres.
-     */
-    wrist: (travel: number) => IAutoMovieVector3;
-
-    /*
-     * The free hand's attitude, world.
-     */
-    turn: IAutoMovieQuaternion;
-  }
-}
-
-/*
  * The free hand's grip of the contact on the held prop at a frame: it closes
  * round the contact's line (its `+X`) as a power grip takes any handle
  * (`humanGraspHand`), arriving along the contact's own `-Y`, then rolls about
@@ -331,9 +271,9 @@ function grasp(
   frame: IAutoMovieRigidTransform,
   start: number,
   shoulder: IAutoMovieVector3,
-): workHeldPush.IGrasp {
-  const posed: ReturnType<typeof heldDigits.preparePosed> =
-    heldDigits.preparePosed(joint, contact);
+): IHeldWorkPushGrasp {
+  const posed: ReturnType<typeof prepareHeldDigitContactPosition> =
+    prepareHeldDigitContactPosition(joint, contact);
   function place(travel: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.add(
       frame.position,
@@ -375,6 +315,7 @@ function grasp(
     turn: grasped.rotation,
   };
 }
+
 /*
  * How a prop whose contact the free arm cannot reach is brought before the
  * body: the contact's start goes onto the performer's midline at the free
@@ -389,7 +330,7 @@ function presentation(
   context: IAutoMovieMotionHumanActionContext<object>,
   other: AutoMovieHumanSide,
   shoulder: IAutoMovieVector3,
-  still: workHeldPush.IGrasp,
+  still: IHeldWorkPushGrasp,
   start: number,
   end: number,
 ): IAutoMovieRigidTransform {

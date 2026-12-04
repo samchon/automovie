@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanDigit,
   AutoMovieHumanSide,
@@ -29,10 +24,15 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IHeldWorkPush } from "./IHeldWorkPush";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
+import { HUMAN_GRASP_TURNS } from "../../compose/internal/HUMAN_GRASP_TURNS";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
@@ -43,16 +43,17 @@ import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import { writeWith } from "../../handling/internal/writeWith";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { WorkHeldData } from "./WorkHeldData";
 import { admitHeldWork } from "./admitHeldWork";
-import { heldDigits } from "./heldDigits";
-import { pickUpPosture } from "./pickUpPosture";
-import { workHeldPush } from "./workHeldPush";
-import { writeWith } from "./writeWith";
+import { HELD_WORK_LEVEL_RIM } from "./HELD_WORK_LEVEL_RIM";
+import { HELD_WORK_MAXIMUM_TIP } from "./HELD_WORK_MAXIMUM_TIP";
+import { prepareHeldDigits } from "./prepareHeldDigits";
+import { prepareHeldWorkPush } from "./prepareHeldWorkPush";
 
 /*
  * Work a prop the hand already holds without letting go: the fingers drive its
@@ -123,9 +124,9 @@ function plan(
       : p.type === "take"
         ? taking(context, p.prop, side, p.take)
         : undefined;
-  const push: workHeldPush.IPush | undefined =
+  const push: IHeldWorkPush | undefined =
     p.type === "push"
-      ? workHeldPush(context, p.prop, p.push, side, p.drive)
+      ? prepareHeldWorkPush(context, p.prop, p.push, side, p.drive)
       : undefined;
   const tempo: number = context.tempo ?? 1;
   const clock: IAutoMovieMotionClock = motionClockPhrase({
@@ -154,7 +155,7 @@ function plan(
   const digits: (
     t: number,
   ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
-    heldDigits(context, held, p.drive ?? [], toolDrives);
+    prepareHeldDigits(context, held, p.drive ?? [], toolDrives);
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(
     context,
     clock.end,
@@ -275,10 +276,10 @@ function place(
   const rim: IAutoMovieHumanEffectorPointLimit[] =
     at.level === true
       ? [
-          { x: WorkHeldData.RIM, y: 0, z: 0 },
-          { x: -WorkHeldData.RIM, y: 0, z: 0 },
-          { x: 0, y: 0, z: WorkHeldData.RIM },
-          { x: 0, y: 0, z: -WorkHeldData.RIM },
+          { x: HELD_WORK_LEVEL_RIM, y: 0, z: 0 },
+          { x: -HELD_WORK_LEVEL_RIM, y: 0, z: 0 },
+          { x: 0, y: 0, z: HELD_WORK_LEVEL_RIM },
+          { x: 0, y: 0, z: -HELD_WORK_LEVEL_RIM },
         ].map(
           (axis: IAutoMovieVector3): IAutoMovieHumanEffectorPointLimit => ({
             contact: AutoMovieEngineVector3.add(
@@ -286,7 +287,7 @@ function place(
               AutoMovieEngineQuaternion.rotateVector(offset.rotation, axis),
             ),
             bound:
-              WorkHeldData.RIM * Math.sin((WorkHeldData.LEVEL * Math.PI) / 180),
+              HELD_WORK_LEVEL_RIM * Math.sin((HELD_WORK_MAXIMUM_TIP * Math.PI) / 180),
           }),
         )
       : [];

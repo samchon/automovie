@@ -51,7 +51,7 @@ import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
 import { retimeHumanPart } from "../internal/prepared-motion-travel/retimeHumanPart";
-import { heldDigits } from "../handling/internal/heldDigits";
+import { prepareHeldDigits } from "../internal/held-prop/prepareHeldDigits";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanFingering } from "../posture/internal/HumanFingering";
 import { HumanHand } from "../posture/internal/HumanHand";
@@ -1219,7 +1219,7 @@ export namespace AutoMovieMotionHumanHand {
     const digits: (
       t: number,
     ) => Partial<Record<AutoMovieHumanDigit, IAutoMovieHumanDigitGoal>> =
-      heldDigits(
+      prepareHeldDigits(
         context,
         held,
         [{ articulation: joint.id, to: declared, by }],
