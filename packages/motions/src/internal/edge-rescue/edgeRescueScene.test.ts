@@ -2,7 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
 import { HumanEdgeRescue } from "../../lexicon/internal/HumanEdgeRescue";
-import { type IEdgeRescueTimeline, edgeRescueTimeline } from "./edgeRescueScene";
+import type { IEdgeRescueTimeline } from "./IEdgeRescueTimeline";
+import { edgeRescueTimeline } from "./edgeRescueTimeline";
 
 const geometry: Omit<IEdgeRescueTimeline, "holds"> = {
   lip: { x: 2, y: 3, z: 5 },

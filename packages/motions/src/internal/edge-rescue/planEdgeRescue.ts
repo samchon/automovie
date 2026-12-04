@@ -7,7 +7,8 @@ import type {
 
 import { edgeRescueFaller } from "./edgeRescueFaller";
 import { edgeRescueRescuer } from "./edgeRescueRescuer";
-import { type IEdgeRescueScene, prepareEdgeRescueScene } from "./edgeRescueScene";
+import type { IEdgeRescueScene } from "./IEdgeRescueScene";
+import { prepareEdgeRescueScene } from "./prepareEdgeRescueScene";
 
 /*
  * Plan one role of an edge rescue. Both roles prepare the same scene from the

@@ -26,7 +26,7 @@ import { planSupport } from "../../compose/locomotion/planSupport";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import type { IEdgeRescueScene } from "./edgeRescueScene";
+import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
 /*
  * The rescuer's part in an edge rescue on the shared support law: from

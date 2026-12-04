@@ -20,7 +20,7 @@ import { lieDownPoses } from "../floor-support/recovery/lieDownPoses";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { stuntFallPose } from "../../reaction/internal/stuntFallPose";
-import type { IEdgeRescueScene } from "./edgeRescueScene";
+import type { IEdgeRescueScene } from "./IEdgeRescueScene";
 
 /*
  * The faller's part in an edge rescue, closed form over the shared scene:
