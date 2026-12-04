@@ -5,7 +5,7 @@ import { HumanArmTrajectoryStretch } from "../../../../../packages/motions/src/p
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 
 /**

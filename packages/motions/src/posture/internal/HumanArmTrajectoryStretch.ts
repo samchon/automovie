@@ -8,19 +8,19 @@ import { HumanArmSeed } from "./HumanArmSeed";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import type { IHumanArmTrajectoryReading } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryReading";
+import { closeHumanArmPaceDuration } from "../../internal/arm-trajectory/timing/closeHumanArmPaceDuration";
+import { isHumanArmMirrorLeftFirst } from "../../internal/arm-trajectory/solver/isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmRefusal } from "./mirrorHumanArmRefusal";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { splitHumanArmWaypoints } from "./splitHumanArmWaypoints";
-import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
+import { splitHumanArmWaypoints } from "../../internal/arm-trajectory/solver/splitHumanArmWaypoints";
+import { windowHumanArmTrajectoryContext } from "../../internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";
 
 /*
  * One stretch of an arm trajectory solved by trajectory optimisation alone:

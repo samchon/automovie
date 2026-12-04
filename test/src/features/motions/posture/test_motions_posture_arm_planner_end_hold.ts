@@ -7,7 +7,7 @@ import {
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
 import {
   windowHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/windowHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 import { nclose } from "../../internal/nclose";
 

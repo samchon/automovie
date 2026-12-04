@@ -7,8 +7,8 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 
 /*
  * Read independently prepared arms as one trajectory on its original frame

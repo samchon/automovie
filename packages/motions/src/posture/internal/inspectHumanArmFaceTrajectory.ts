@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";

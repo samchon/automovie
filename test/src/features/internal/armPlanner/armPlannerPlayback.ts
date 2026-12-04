@@ -16,7 +16,7 @@ import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/postu
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 
 /** Report distal range violations and discontinuous joints in played motion. */

@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 
 /*
  * The shoulder's articulation at coordinates. The chart is one to one up to

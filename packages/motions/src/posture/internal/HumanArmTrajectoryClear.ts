@@ -12,11 +12,11 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import type { IHumanArmClearRow } from "./IHumanArmClearRow";
-import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
-import { prepareHumanArmCarriedJacobian } from "./prepareHumanArmCarriedJacobian";
+import type { IHumanArmClearRow } from "../../internal/arm-trajectory/clearance/IHumanArmClearRow";
+import type { IHumanArmTrajectoryJacobiansJacobian } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansJacobian";
+import { prepareHumanArmCarriedJacobian } from "../../internal/arm-trajectory/solver/prepareHumanArmCarriedJacobian";
 import { prepareHumanArmSweepEnds } from "./prepareHumanArmSweepEnds";
-import { prepareHumanArmWaypointJacobian } from "./prepareHumanArmWaypointJacobian";
+import { prepareHumanArmWaypointJacobian } from "../../internal/arm-trajectory/solver/prepareHumanArmWaypointJacobian";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body

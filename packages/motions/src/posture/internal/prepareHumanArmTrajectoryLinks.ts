@@ -12,7 +12,7 @@ import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
 import { HumanArmShapes } from "./HumanArmShapes";
 import type {
   HumanArmTrajectoryLinksOwner,
-} from "./HumanArmTrajectoryLinksOwner";
+} from "../../internal/arm-trajectory/kinematics/HumanArmTrajectoryLinksOwner";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLinksLink,

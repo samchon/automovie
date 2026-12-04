@@ -14,8 +14,8 @@ import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/sr
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryPlayback";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
 import { prepareResolveHumanArmChain } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanArmChain";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";

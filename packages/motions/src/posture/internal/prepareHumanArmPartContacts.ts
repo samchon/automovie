@@ -5,7 +5,7 @@ import type {
 
 import type { HumanArmSegment } from "./HumanArmSegment";
 import type { IHumanArmPartContact } from "./IHumanArmPartContact";
-import type { IHumanArmPartOwner as IArmPart } from "./IHumanArmPartOwner";
+import type { IHumanArmPartOwner as IArmPart } from "../../internal/arm-trajectory/clearance/IHumanArmPartOwner";
 import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 
 /** Bind the arm's own-body solid constraints to the body's fixed geometry. */

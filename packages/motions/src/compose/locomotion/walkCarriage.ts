@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SWING_PHASES } from "../../posture/internal/HUMAN_ARM_SWING_PHASES";
+import { HUMAN_ARM_SWING_PHASES } from "../../internal/arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
 import { prepareHumanArmCarriage } from "../../posture/internal/prepareHumanArmCarriage";
 
 /*

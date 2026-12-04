@@ -10,10 +10,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import {
   prepareHumanArmTrajectoryInvalid,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryInvalid";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryInvalid";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -1,4 +1,4 @@
-import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HumanArmConnect } from "./HumanArmConnect";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";

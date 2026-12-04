@@ -2,7 +2,7 @@ import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryContactContinuation";
+import { HumanArmTrajectoryContactContinuation } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryLaid } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryLaid";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
 

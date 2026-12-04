@@ -1,4 +1,4 @@
-import type { HumanArmTrajectoryAllowancesReader } from "./HumanArmTrajectoryAllowancesReader";
+import type { HumanArmTrajectoryAllowancesReader } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowancesReader";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 
 /*

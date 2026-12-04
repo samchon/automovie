@@ -14,27 +14,27 @@ import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPaced } from "./HumanArmTrajectoryPaced";
+import { HumanArmTrajectoryPaced } from "../../internal/arm-trajectory/timing/HumanArmTrajectoryPaced";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectoryRetime } from "./HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "./HumanArmTrajectoryStretch";
-import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
-import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
+import type { IHumanArmTrajectoryReading } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryReading";
+import { closeHumanArmPaceDuration } from "../../internal/arm-trajectory/timing/closeHumanArmPaceDuration";
+import { isHumanArmMirrorLeftFirst } from "../../internal/arm-trajectory/solver/isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
-import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
+import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
+import { prepareNameArmTrajectoryPair } from "../../internal/arm-trajectory/solver/prepareNameArmTrajectoryPair";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTrajectoryAdmission";
-import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
+import { prepareReadHumanArmTrajectoryAdmission } from "../../internal/arm-trajectory/solver/prepareReadHumanArmTrajectoryAdmission";
+import { prepareTraceHumanArmWaypoints } from "../../internal/arm-trajectory/solver/prepareTraceHumanArmWaypoints";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
-import { windowHumanArmTrajectoryContext } from "./windowHumanArmTrajectoryContext";
+import { windowHumanArmTrajectoryContext } from "../../internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused

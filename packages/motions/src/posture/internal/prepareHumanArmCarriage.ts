@@ -9,14 +9,14 @@ import type {
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
+import { HUMAN_ARM_SWING_SPAN } from "../../internal/arm-trajectory/swing/HUMAN_ARM_SWING_SPAN";
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
-} from "./IPreparedHumanArmSwingClearance";
+} from "../../internal/arm-trajectory/swing/IPreparedHumanArmSwingClearance";
 import { humanArmSwingAbduction as abduction } from "./humanArmSwingAbduction";
 import {
   prepareHumanArmSwingClearance as prepareCleared,
-} from "./prepareHumanArmSwingClearance";
+} from "../../internal/arm-trajectory/swing/prepareHumanArmSwingClearance";
 
 /*
  * The carriage of a gait's swinging arms: for each named arm, the one

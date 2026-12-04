@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryStep";
+import { prepareHumanArmTrajectoryStep } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryStep";
 
 /**
  * The SQP's position step keeps the entry and exit, keeps each committed hold,

@@ -21,7 +21,7 @@ import { prepareHumanArmSeedStarts } from "./prepareHumanArmSeedStarts";
 import {
   prepareHumanArmTrajectoryContactCircle,
 } from "./prepareHumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 import { prepareSolveHumanArmDifferentialStep } from "./prepareSolveHumanArmDifferentialStep";

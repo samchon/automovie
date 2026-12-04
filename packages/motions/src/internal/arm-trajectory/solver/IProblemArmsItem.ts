@@ -1,0 +1,64 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmClearance,
+} from "@automovie/interface";
+
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
+/*
+ * The record of `IProblemArmsItem`'s site.
+ */
+export type IProblemArmsItem = {
+  /*
+   * The arm.
+   */
+  side: AutoMovieHumanSide;
+
+  /*
+   * The arm at the first waypoint, and the arm the allowances are read from at
+   * every waypoint but a fixed last one.
+   */
+  rest: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * The arm at the last waypoint, which the allowances there are read from when
+   * the waypoint is fixed; `rest` when absent.
+   */
+  back?: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * The arm at the last waypoint where the trajectory ends on a hold whose arm the
+   * law fixes (`HumanArmTrajectory.IArm.end`): with every arm's given, that
+   * waypoint is fixed there; none when absent.
+   */
+  end?: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * Its site at each waypoint, on the hold.
+   */
+  sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[];
+
+  /*
+   * Its segments' declared rests over the hold.
+   */
+  rests?: readonly HumanArmTrajectoryModel.IRest[];
+
+  /*
+   * Its segments that grasp one object with the other arm over the action
+   * (`HumanArmTrajectoryModel.IContext.grasped`); none when absent.
+   */
+  grasp?: readonly HumanArmTrajectoryModel.Segment[];
+
+  /*
+   * The arm the goal's own solution gives at the hold's start, whose grasping
+   * pairs' depth the closing and the parting keep
+   * (`HumanArmTrajectoryModel.IContext.grasped`); none when absent.
+   */
+  guess?: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /*
+   * The arm a still configuration is drawn to, its distance from it the
+   * objective's (`HumanArmTrajectoryModel.IContext.anchor`); none when absent.
+   */
+  anchor?: IAutoMovieMotionHumanArmClearance.IArm;
+};

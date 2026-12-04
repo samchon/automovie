@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
-import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
-import { HUMAN_ARM_TRAJECTORY_LIFT } from "./HUMAN_ARM_TRAJECTORY_LIFT";
-import { HUMAN_ARM_TRAJECTORY_PATH } from "./HUMAN_ARM_TRAJECTORY_PATH";
-import { HUMAN_ARM_TRAJECTORY_ROTATION } from "./HUMAN_ARM_TRAJECTORY_ROTATION";
-import { HUMAN_ARM_TRAJECTORY_SITE } from "./HUMAN_ARM_TRAJECTORY_SITE";
+import { HUMAN_ARM_TRAJECTORY_CHECK } from "../../internal/arm-trajectory/solver/HUMAN_ARM_TRAJECTORY_CHECK";
+import { HUMAN_ARM_TRAJECTORY_LENGTH } from "../../internal/arm-trajectory/solver/HUMAN_ARM_TRAJECTORY_LENGTH";
+import { HUMAN_ARM_TRAJECTORY_LIFT } from "../../internal/arm-trajectory/solver/HUMAN_ARM_TRAJECTORY_LIFT";
+import { HUMAN_ARM_TRAJECTORY_PATH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_PATH";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HUMAN_ARM_TRAJECTORY_SITE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -23,18 +23,18 @@ import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
-import type { IHumanArmTrajectoryJacobiansJacobian } from "./IHumanArmTrajectoryJacobiansJacobian";
-import type { IHumanArmTrajectoryJacobiansMotion } from "./IHumanArmTrajectoryJacobiansMotion";
-import type { IHumanArmTrajectorySmooth } from "./IHumanArmTrajectorySmooth";
+import type { IHumanArmTrajectoryJacobiansJacobian } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansJacobian";
+import type { IHumanArmTrajectoryJacobiansMotion } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansMotion";
+import type { IHumanArmTrajectorySmooth } from "../../internal/arm-trajectory/solver/IHumanArmTrajectorySmooth";
 import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
-import { prepareHumanArmCarriedJacobian } from "./prepareHumanArmCarriedJacobian";
-import { prepareHumanArmSmoothGradient } from "./prepareHumanArmSmoothGradient";
+import { prepareHumanArmCarriedJacobian } from "../../internal/arm-trajectory/solver/prepareHumanArmCarriedJacobian";
+import { prepareHumanArmSmoothGradient } from "../../internal/arm-trajectory/solver/prepareHumanArmSmoothGradient";
 import { prepareHumanArmSweepEnds } from "./prepareHumanArmSweepEnds";
-import { prepareHumanArmTrajectoryJacobians } from "./prepareHumanArmTrajectoryJacobians";
-import { prepareHumanArmTrajectoryLimitRows } from "./prepareHumanArmTrajectoryLimitRows";
-import { prepareHumanArmTrajectoryRanges } from "./prepareHumanArmTrajectoryRanges";
+import { prepareHumanArmTrajectoryJacobians } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryJacobians";
+import { prepareHumanArmTrajectoryLimitRows } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryLimitRows";
+import { prepareHumanArmTrajectoryRanges } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryRanges";
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
-import { readHumanArmTravelBack } from "./readHumanArmTravelBack";
+import { readHumanArmTravelBack } from "../../internal/arm-trajectory/timing/readHumanArmTravelBack";
 
 /*
  * The convex subproblem of an arms' trajectory about an iterate

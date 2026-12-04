@@ -25,7 +25,7 @@ import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHuman
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import {
   prepareSwingHumanArmTrajectory,
-} from "../../posture/internal/prepareSwingHumanArmTrajectory";
+} from "../../internal/arm-trajectory/swing/prepareSwingHumanArmTrajectory";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPlanKey } from "./ISupportPlanKey";

@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_ROTATION";
+import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryEvaluate";
+import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import {
   preparePinnedHumanArmContact,
 } from "../../../../../packages/motions/src/posture/internal/preparePinnedHumanArmContact";

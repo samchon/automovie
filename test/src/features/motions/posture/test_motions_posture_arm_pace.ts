@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { closeHumanArmPaceDuration } from "../../../../../packages/motions/src/posture/internal/closeHumanArmPaceDuration";
+import { closeHumanArmPaceDuration } from "../../../../../packages/motions/src/internal/arm-trajectory/timing/closeHumanArmPaceDuration";
 import { nclose } from "../../internal/nclose";
 
 /** One rounded division and one rounded multiplication at unit time scale. */

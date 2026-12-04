@@ -9,10 +9,10 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "./HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
-import type { IHumanArmViolation } from "./IHumanArmViolation";
-import { createHumanArmExcess } from "./createHumanArmExcess";
-import { prepareHumanArmCoordinateExcess } from "./prepareHumanArmCoordinateExcess";
-import { prepareHumanArmTrajectoryInvalid } from "./prepareHumanArmTrajectoryInvalid";
+import type { IHumanArmViolation } from "../../internal/arm-trajectory/solver/IHumanArmViolation";
+import { createHumanArmExcess } from "../../internal/arm-trajectory/solver/createHumanArmExcess";
+import { prepareHumanArmCoordinateExcess } from "../../internal/arm-trajectory/solver/prepareHumanArmCoordinateExcess";
+import { prepareHumanArmTrajectoryInvalid } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryInvalid";
 import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
 
 /*

@@ -10,7 +10,7 @@ import type {
 
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryContactContinuation } from "../../posture/internal/HumanArmTrajectoryContactContinuation";
+import { HumanArmTrajectoryContactContinuation } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
 import { HumanLimbVanishedRefusal } from "../../posture/internal/HumanLimbVanishedRefusal";
 import type { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";

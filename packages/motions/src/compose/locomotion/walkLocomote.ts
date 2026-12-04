@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareCarryHumanArmSwing,
-} from "../../posture/internal/prepareCarryHumanArmSwing";
+} from "../../internal/arm-trajectory/swing/prepareCarryHumanArmSwing";
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { motionManner } from "../internal/motionManner";
 import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";

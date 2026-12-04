@@ -28,7 +28,7 @@ import {
 } from "../../posture/internal/prepareHumanArmTrajectoryContext";
 import {
   prepareHumanArmTrajectoryInvalid,
-} from "../../posture/internal/prepareHumanArmTrajectoryInvalid";
+} from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryInvalid";
 import { preparePlaceHumanArm } from "../../posture/internal/preparePlaceHumanArm";
 import { prepareSolveHumanArmDifferentialStep } from "../../posture/internal/prepareSolveHumanArmDifferentialStep";
 import { HUMAN_ARM_PLANNED_STEP } from "./HUMAN_ARM_PLANNED_STEP";

@@ -8,7 +8,7 @@ import type {
 } from "../../posture/internal/HumanArmSwingAngles";
 import {
   prepareSwingHumanArmTrajectory,
-} from "../../posture/internal/prepareSwingHumanArmTrajectory";
+} from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
 import { JUMP_ARMS } from "./JUMP_ARMS";
 import { prepareRanged } from "./prepareRanged";
 

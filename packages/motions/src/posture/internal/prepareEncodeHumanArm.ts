@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
+import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 import { prepareReadHumanArmJointRotation } from "./prepareReadHumanArmJointRotation";
 

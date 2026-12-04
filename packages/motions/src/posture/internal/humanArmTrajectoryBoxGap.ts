@@ -1,7 +1,7 @@
 import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
 import {
   isHumanArmTrajectoryBoxSeparated as separated,
-} from "./isHumanArmTrajectoryBoxSeparated";
+} from "../../internal/arm-trajectory/clearance/isHumanArmTrajectoryBoxSeparated";
 
 /**
  * Lower bound on clearance in metres when an axis separates the boxes.
