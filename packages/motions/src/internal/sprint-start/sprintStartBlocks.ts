@@ -1,12 +1,10 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -17,24 +15,15 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
-import { SprintStartBlocksData } from "./SprintStartBlocksData";
+import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
+import { SPRINT_BLOCK_LATERAL_FRACTION } from "./SPRINT_BLOCK_LATERAL_FRACTION";
 
-/*
- * Fit the set's two foot placements to a starting block's plates.
- * Parameter context: The runner's body and entry, the action's film second and the
- * prop reader.
- * Parameter subject: The starting block's scene id.
- * Parameter preferred: The authored front foot, when named.
- * Returns: The runner's front side and both feet seated on their plates.
- * For a missing plate, a plate that does not face
- * forward and up the lane, plates not staggered across and along the lane, or
- * an authored front foot on the other side.
- */
+/** Read and admit the two placed block faces and the chosen lead foot. */
 export function sprintStartBlocks(
   context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
   subject: string,
   preferred: AutoMovieHumanSide | undefined,
-): sprintStartBlocks.IPlaced {
+): IPlacedSprintStartBlocks {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const placed: IAutoMovieRigidTransform = read.frame(context.offset);
   function refuse(reason: string): never {
@@ -77,7 +66,7 @@ export function sprintStartBlocks(
       up.y <= 0 ||
       forward <= 0 ||
       Math.abs(AutoMovieEngineVector3.dot(up, across)) >=
-        forward * SprintStartBlocksData.ACROSS
+        forward * SPRINT_BLOCK_LATERAL_FRACTION
     )
       return refuse(`the ${id} plate must face forward and upward in the lane`);
     // The face's lower edge: half its depth down the face from its
@@ -148,81 +137,22 @@ export function sprintStartBlocks(
   return { front, feet: { left: foot("left"), right: foot("right") } };
 }
 
-/*
- * The sprint start's foot placements on its blocks: a placed starting block's
- * two plates, which the athletics law reads in place of the body-scaled setting
- * when the take names a block, and the body-scaled setting's own foot in its
- * block (`scaled`).
- */
-export namespace sprintStartBlocks {
-  /*
-   * The runner's sides on a placed block.
-   */
-  export interface IPlaced {
-    /*
-     * The foot on the front plate, decided by which side of the lane the front
-     * plate sits.
-     */
-    front: AutoMovieHumanSide;
-
-    /*
-     * Each foot's world placement: the ball at the middle of its plate's lower
-     * edge and the sole on the face.
-     */
-    feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-  }
-
-  /*
-   * A foot in a body-scaled block: the ball on the floor `behind` metres behind
-   * the start line (the entry's foot length ahead of its stand, where the hands
-   * lie), the sole turned up onto a face `face` degrees from the floor.
-   * Parameter body: The body.
-   * Parameter yaw: The standing heading the foot takes.
-   * Parameter world: The set's prepared frame reader.
-   * Parameter side: The foot.
-   * Parameter face: The block face's angle from the floor, degrees.
-   * Returns: The foot placement at a distance behind the start line.
-   */
-  export function prepareScaled(
-    body: IAutoMovieMotionHumanBody,
-    yaw: number,
-    world: (point: IAutoMovieVector3) => IAutoMovieVector3,
-    side: AutoMovieHumanSide,
-    face: number,
-  ): (behind: number) => IAutoMovieMotionHumanFoot.IPlacement {
-    const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
-      prepareHumanFootPivotPlacement(body, side, {
-        type: "socket",
-        socket: "ball",
-      });
-    const x: number =
-      body.rest[
-        side === "left"
-          ? AutoMovieEngineBoneIndex.leftUpperLeg
-          : AutoMovieEngineBoneIndex.rightUpperLeg
-      ]!.x;
-    const line: number = body.measure.footLength;
-    return (behind: number): IAutoMovieMotionHumanFoot.IPlacement =>
-      pivot(world({ x, y: 0, z: line - behind }), yaw, -face);
-  }
-}
-
-/*
+/**
  * The alternatives of `OfPlatesEntry`'s site.
  */
 type OfPlatesEntry = "front" | "rear";
 
-/*
+/**
  * The alternatives of `OfPlateId`'s site.
  */
 type OfPlateId = "front" | "rear";
 
-/*
+/**
  * The alternatives of `OfContext`'s site.
  */
 type OfContext = "body" | "entry" | "prop" | "offset";
 
-/*
+/**
  * One plate face in world space.
  */
 interface IPlate {

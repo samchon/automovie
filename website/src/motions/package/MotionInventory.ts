@@ -111,7 +111,7 @@ import {
 import {
   preparePerturb,
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
-import { athletics } from "../../../../packages/motions/src/sport/internal/athletics";
+import { prepareSprintStart } from "../../../../packages/motions/src/internal/sprint-start/prepareSprintStart";
 import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 import { kick } from "../../../../packages/motions/src/internal/striking-actions/kick";
@@ -350,7 +350,7 @@ export namespace MotionInventory {
     action("actions", "closeStrike", AutoMovieMotionHumanStrike.closeStrike, "AutoMovieMotionHumanStrike.closeStrike"),
     action("actions", "climbStairs", AutoMovieMotionHumanTerrain.climbStairs, "AutoMovieMotionHumanTerrain.climbStairs"),
     action("actions", "climbLadder", climbLadder.template, "climbLadder.template"),
-    action("actions", "athletics", athletics.template, "athletics.template"),
+    action("actions", "athletics", prepareSprintStart, "athletics.template"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
     action("actions", "martialArt", martialArt.template, "martialArt.template"),
     action("actions", "dress", dress, "dress"),
@@ -385,7 +385,7 @@ export namespace MotionInventory {
     action("swim", "treadWater", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "treadWater" }),
     action("swim", "dogPaddle", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "dogPaddle" }),
     action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
-    action("athletics", "sprintStart", athletics.template, "athletics.template"),
+    action("athletics", "sprintStart", prepareSprintStart, "athletics.template"),
     action("martialArt", "karatePunches", martialArt.template, "martialArt.template", { kind: "chokuZuki" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
     action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),
