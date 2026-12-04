@@ -22,7 +22,6 @@ export namespace AutoMovieHumanNailLoop {
   /**
    * The loop of one nail.
    *
-   * @param nail The nail.
    * @param plate The plate's lofted chain.
    * @param host The digit's lofted chain, with its bed.
    * @param tip The station of the digit's tip, mm.

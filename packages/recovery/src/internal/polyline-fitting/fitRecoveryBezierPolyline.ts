@@ -12,21 +12,15 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Fits a millimetre polyline within a finite tolerance and safe-integer span
- * budget.
+ * Fits a millimetre polyline within tolerance and a span budget.
  *
- * Supply at least two finite points for an open path or three for a closed
- * path. Omit the repeated closing point. Consecutive points must differ, and
- * each corner must address an observation by its integer index. Declared
- * corners keep independent tangents. Adaptive joins share tangent direction,
- * with derivative magnitude governed by their physical span widths.
+ * Supply at least two points for an open path or three for a closed path. Omit
+ * a repeated closing point and keep neighbours distinct. Declared corners use
+ * independent tangents.
  *
- * `polylineUpperEstimateMm` bounds the evaluated correspondence to the input
- * chords in the fitted chart. A returned two-point span can exceed tolerance,
- * which sets `toleranceMet` to false. Invalid or unresolved inputs and span
- * exhaustion throw. The optional observer receives each accepted span's
- * zero-based index, inclusive source range and copied local parameters as it
- * is found, including accepted spans before a subsequent failure.
+ * A two-point span may exceed tolerance. The bound covers correspondence to
+ * source chords. The observer receives accepted spans immediately, even before
+ * a later failure.
  */
 export function fitRecoveryBezierPolyline(
   input: IAutoMoviePolylineFitInput,

@@ -78,7 +78,7 @@ import {
   scoreRecoveryCameraResiduals,
 } from "../internal/image-calibration/scoreRecoveryCameraResiduals";
 
-/** Public camera-model fitting and residual measurement operations. */
+/** Fits camera models and measures their residuals. */
 export namespace AutoMovieRecoveryCameraGeometry {
   /**
    * Fit a normalized algebraic fundamental matrix from at least eight paired

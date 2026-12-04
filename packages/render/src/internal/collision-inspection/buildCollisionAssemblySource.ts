@@ -7,13 +7,10 @@ import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
 
 /**
- * Read a built assembly's parts with each one's placement relative to the
- * root as built, whatever the parts have done since.
+ * Read original placements for a bound assembly.
  *
- * @param root A model root.
- * @returns The record (its identity changes only when the model is bound
- *   again) and each part with its built placement, or undefined when none was
- *   built or a part is no longer under the root.
+ * Preserve record identity until rebinding. Return undefined when a recorded
+ * part is missing or the root was never bound.
  */
 export function buildCollisionAssemblySource(
   root: THREE.Object3D,

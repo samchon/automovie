@@ -1,19 +1,10 @@
 import type { Accessor } from "@gltf-transform/core";
 
-/*
- * Read a parsed glTF accessor as plain numbers in the values it means.
+/**
+ * Copies resident accessor values in element order.
  *
- * A normalized integer accessor stores `round(value * max)`, which glTF allows
- * for animation outputs (rotation and weights) and, under
- * `KHR_mesh_quantization`, for positions and morph deltas. Copying its raw
- * array would hand consumers 32767 where the file means 1, so such an accessor
- * is decoded element by element through `Accessor.getElement`, which applies
- * glTF's decoding (`max(c / max, -1)` for signed and `c / max` for unsigned
- * components). Every other accessor, including non-normalized quantized
- * integers whose scale lives in the node transform, is copied verbatim.
- * Parameter accessor: Accessor whose data is resident in the parsed document.
- * Returns: A new flat array in element order, or `null` when the accessor holds
- * no array data; the caller supplies a valid accessor layout.
+ * Applies glTF integer normalization only to normalized accessors. Returns
+ * `null` when the array is absent.
  */
 export function accessorValues(accessor: Accessor): number[] | null {
   const array: ReturnType<Accessor["getArray"]> = accessor.getArray();

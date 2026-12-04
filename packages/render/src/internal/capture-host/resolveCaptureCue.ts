@@ -5,17 +5,10 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Resolve a played source event on both the shot and output clocks. The
- * subject supplies admitted occurrences from its sequence. Select an entry
- * when the same source event plays several times. Missing, ambiguous or
- * out-of-range occurrences throw with the subject and cue in the message.
+ * Resolve one played cue on the shot and output clocks.
  *
- * @param subject Named source and its played occurrences, ending at its
- *   duration.
- * @param cue Exact source identifier with an optional zero-based sequence
- *   entry.
- * @returns A copy of the selected occurrence, including actor and action
- *   identity.
+ * Use a zero-based sequence entry to disambiguate repeats. Report a missing,
+ * ambiguous or out-of-range cue by subject and id.
  */
 export function resolveCaptureCue(
   subject: Pick<

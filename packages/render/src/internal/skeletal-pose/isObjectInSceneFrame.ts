@@ -2,14 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 /**
- * Report which world points a camera frames: each point must project inside
- * the frame and the camera's depth range. Use it for the hand and face points
- * a signed handshape or facial marker needs in the delivery shot. Read
- * occlusion with {@link occluded}.
+ * Check ordered world points against frame and depth bounds.
  *
- * @param camera The delivery camera, with updated matrices.
- * @param points The world points, metres.
- * @returns One flag per point, in order.
+ * Update the camera matrices first. World points use metres.
  */
 export function isObjectInSceneFrame(
   camera: THREE.Camera,

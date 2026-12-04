@@ -5,17 +5,14 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Bound the positions reachable by a single affine chart row in millimetres.
+ * Bounds positions reachable by one affine chart row in millimetres.
  *
- * Repeated control IDs combine in input order using binary64 addition. The
- * resulting coefficients and the common box values define an exact dyadic
- * calculation. Endpoints round outward and `minimumDistanceMm` is
- * approximate. `infeasibleAtTolerance` uses the exact strict comparison for
- * this row, so equality is admitted. Joint feasibility across rows requires a
- * separate fit.
+ * Duplicate coefficients combine in binary64 input order. Bounds round outward.
+ * `minimumDistanceMm` is approximate and infeasibility uses an exact strict
+ * comparison. Joint feasibility requires a separate fit.
  *
- * @throws If the row has unordered bounds, negative control IDs, a
- *   nonpositive tolerance, or an invalid or exceeded raw-term limit.
+ * @throws On unordered bounds, negative IDs, nonpositive tolerance or an
+ * invalid or exceeded term limit.
  */
 export function computeReachableRecoveryChartBox(
   input: IAutoMovieAffineBoxBound.IInput,

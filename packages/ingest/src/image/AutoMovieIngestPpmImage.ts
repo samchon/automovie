@@ -10,17 +10,10 @@ export namespace AutoMovieIngestPpmImage {
   /**
    * Reads a binary P6 raster with maxval 255 under explicit size limits.
    *
-   * Supply the transfer convention and positive integer header and pixel
-   * budgets. The result preserves that convention and copies the interleaved
-   * samples without color conversion. The raster begins after one whitespace
-   * byte following maxval and occupies exactly three bytes per pixel.
+   * Copies samples under the supplied transfer convention. The raster follows
+   * one whitespace byte after maxval and takes exactly three bytes per pixel.
    *
-   * @param bytes Complete image bytes, borrowed for the decode.
-   * @param options Transfer convention and size limits.
-   * @returns Width and height in pixels, owned RGB bytes and the transfer
-   *   label.
-   * @throws On an unsupported header, invalid budget or incomplete or trailing
-   *   data.
+   * @throws On an unsupported header, invalid budget, or a raster length mismatch.
    */
   export function decode(
     bytes: Uint8Array,

@@ -3,17 +3,12 @@ import type { AutoMovieExternalModelResourceResolver } from "@automovie/interfac
 import { decodeDataUri } from "./decodeDataUri";
 import { object } from "../properties/object";
 
-/*
- * Bind every declared glTF buffer and image to its exact resident payload.
+/**
+ * Binds declared glTF buffers and images to resident bytes.
  *
- * The caller has admitted declared counts, lengths, views and URI shapes. Only
- * buffer zero in a GLB/VRM container may borrow BIN, with at most three pad
- * bytes; URI buffers require exact declared lengths, and views must fit
- * declared and resident extents. Each external URI entry invokes the caller
- * resolver independently, without network access here; data URIs decode locally
- * and URI images need nonempty bytes. Returned buffer references live with the
- * synchronous inspector, while image formats and sparse contents remain
- * uninspected.
+ * Only GLB/VRM buffer zero can borrow BIN, with at most three pad bytes. URI
+ * buffers must match declared lengths and views must fit. Resolves external
+ * URIs independently and requires nonempty image bytes.
  */
 export function validatePayloadClosure(
   props: IValidatePayloadClosureProps,

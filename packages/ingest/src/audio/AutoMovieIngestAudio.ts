@@ -11,20 +11,12 @@ import { admitDialogueReceipt } from "../internal/speech/admitDialogueReceipt";
 /** Decodes production audio and admits generated speech receipts. */
 export namespace AutoMovieIngestAudio {
   /**
-   * Describes the canonical source format and conversion `decodeAsset` reports
-   * for a supported WAVE declaration.
+   * Describes the metadata `decodeAsset` reports.
    *
-   * Rates are positive safe integers in Hz. The source rate must also keep the
-   * RIFF average byte rate within an unsigned 32-bit field. A legacy header
-   * yields the default speakers with no mask or SubFormat GUID, and an
-   * extensible header yields its channel mask and full SubFormat GUID.
-   *
-   * @param sourceRate Source samples per second.
-   * @param channels Source channel count.
-   * @param header Format-envelope spelling.
-   * @param encoding Sample encoding.
-   * @param outputRate Requested mono output samples per second.
-   * @returns Fresh metadata records, or `null` when a rate is unsupported.
+   * Both rates must be positive safe integers in Hz. Returns `null` if a rate
+   * is unsupported or the source byte rate exceeds RIFF's unsigned 32-bit field.
+   * Legacy headers use default speakers, while extensible headers report their
+   * channel mask and SubFormat GUID.
    */
   export function describeWaveMetadata(
     sourceRate: number,
@@ -42,15 +34,10 @@ export namespace AutoMovieIngestAudio {
   /**
    * Decodes a complete RIFF/WAVE asset to owned mono samples.
    *
-   * Accepts 16-bit PCM or 32-bit IEEE float in mono front-center or stereo
-   * front-left/front-right. Stereo channels are averaged. For a different
-   * positive integer output rate in Hz, resampling returns `round(sourceFrames
+   * Accepts 16-bit PCM or 32-bit IEEE float in front-center mono or front-left
+   * and front-right stereo. Averages stereo channels. Resampling rounds the
+   * frame count at the requested rate and keeps the original source duration.
    *
-   * - SampleRate / sourceSampleRate)` samples. Source duration remains measured
-   *   in seconds at the original rate.
-   *
-   * @param props Source bytes, a diagnostic path and the required output rate.
-   * @returns Mono samples and the measured source and conversion properties.
    * @throws On unsupported or malformed WAVE data or an invalid output rate.
    */
   export function decodeAsset(
@@ -62,17 +49,10 @@ export namespace AutoMovieIngestAudio {
   /**
    * Admits a version 7 speech receipt against a line and its WAVE bytes.
    *
-   * The matching audio must be mono IEEE float at the receipt's original rate.
-   * Admission checks the line, frame count, PCM digest, request digest and
-   * ordered phoneme intervals before resampling. The returned audio uses the
-   * requested positive integer rate in Hz. Receipt intervals retain source
-   * sample indices.
+   * Audio must be mono IEEE float at the receipt's rate. Phoneme intervals must
+   * be ordered and retain source sample indices after audio resampling.
    *
-   * @param props Line identity, resident receipt and audio bytes, and output
-   *   rate.
-   * @returns The parsed receipt and owned mono samples.
-   * @throws On invalid receipt, line or audio data, mismatched identities, or
-   *   an invalid output rate.
+   * @throws On invalid input or a mismatch in line, frame count or digest.
    */
   export function admitReceipt(
     props: IAutoMovieAdmitProductionTtsReceipt.IProps,

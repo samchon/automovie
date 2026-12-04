@@ -29,12 +29,10 @@ import {
 /** Describes and reconstructs open runs from saved section authority. */
 export namespace AutoMovieRecoveryOpenRun {
   /**
-   * Reports the saved curve names and fitting quality for an addressed run.
+   * Describes the saved fits in run-address order.
    *
-   * Each address identifies a saved section and its open arc. The result
-   * follows the address order and gives span count, missed targets and the
-   * largest millimetre estimate when all fits have qualified estimates.
-   * Negative estimates preserve the missing qualification as a diagnostic.
+   * Reports the largest estimate in millimetres when all fits qualify. A
+   * negative estimate marks missing qualification.
    */
   export function describeOpenRun(
     bundle: IAutoMovieRecoveryMeshSections,
@@ -44,13 +42,11 @@ export namespace AutoMovieRecoveryOpenRun {
   }
 
   /**
-   * Prepares ordinary continuation maps after applying analytic ownership.
+   * Prepares ordinary continuation after analytic incidence admission.
    *
-   * The sidecar must address every adjacent saved station and each open arc.
-   * Both endpoints, direction flags and orientation rows refer to the saved
-   * section order. Analytic claims remove the corresponding ordinary pairs and
-   * unresolved groups only after incidence admission. Incomplete, overlapping
-   * or invalid incidence throws.
+   * The sidecar covers every adjacent saved station and open arc in saved
+   * order. Admitted analytic claims remove their ordinary pairs and unresolved
+   * groups. Incomplete, overlapping or invalid incidence throws.
    */
   export function prepareLocalContinuation(
     bundle: IAutoMovieRecoveryMeshSections,
@@ -61,13 +57,11 @@ export namespace AutoMovieRecoveryOpenRun {
   }
 
   /**
-   * Reconstructs source-free open surfaces in metres from saved cubics.
+   * Reconstructs open surfaces in metres from saved cubics.
    *
-   * Supply complete adjacent incidence, finite positive sampling spacing in
-   * millimetres and a safe-integer vertex budget of at least four per run. Each
-   * run uses a shared normalized path phase and axial station chart.
-   * Generation errors for a valid run remain in its report. Malformed
-   * continuation admission throws before reconstruction starts.
+   * Supply complete adjacent incidence, positive sampling spacing in
+   * millimetres and at least four vertices per run. Malformed admission throws.
+   * Later generation failures remain in the run report.
    */
   export function reconstructOpen(
     bundle: IAutoMovieRecoveryMeshSections,
@@ -77,12 +71,10 @@ export namespace AutoMovieRecoveryOpenRun {
   }
 
   /**
-   * Prepares outgoing and incoming edges for ordinary open runs.
+   * Prepares bidirectional incidence for ordinary saved open runs.
    *
-   * Supply a complete saved sidecar, a positive physical tolerance and the
-   * requested quadratic or ruled operator. Each incidence is addressed by its
-   * section and arc, and retains the pair order and reversal flag. Unsupported
-   * groups remain explicit counts. Invalid admission throws.
+   * Use a complete sidecar and positive physical tolerance. Retains section and
+   * arc identity, pair order and reversal. Invalid admission throws.
    */
   export function prepareOpenRuns(
     bundle: IAutoMovieRecoveryMeshSections,

@@ -11,13 +11,11 @@ import { isRecoveryCameraArithmeticOverflow } from "./isRecoveryCameraArithmetic
 import { transformRecoveryMapPoint } from "./transformRecoveryMapPoint";
 
 /**
- * Projects a world point and returns its calibrated pixel Jacobians.
+ * Projects a world point into calibrated pixels.
  *
- * Supply the world-to-camera pose and row-major camera intrinsics. Columns of
- * the camera Jacobian describe left rotation in radians and additive
- * translation in the camera frame. Point columns describe world coordinates.
- * The result gives camera depth in the same units as the pose and point.
- * Nonpositive depth returns null. Unrepresentable arithmetic throws.
+ * Camera Jacobian columns use camera-frame left rotation in radians and
+ * additive translation. Point columns use world coordinates. Nonpositive depth
+ * returns `null` . Unrepresentable arithmetic throws.
  */
 export function projectRecoveryMapPoint(
   pose: IAutoMovieRecoveryMapPose,

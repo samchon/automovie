@@ -6,20 +6,11 @@ import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
 
 /**
- * Read a built assembly's parts grouped by the rigid motion each has made,
- * relative to the root, since it was built. Parts moved by one transform (all
- * of them when none moved) keep their built relation to each other and are
- * one rigid group, as an articulated boat's hull, cockpit, mast and fittings
- * stay one while its boom and rudder turn. This is MuJoCo's weld: bodies no
- * joint separates are one body whose geoms never collide with each other
- * (`body_weldid` in `filterBodyPair`, mujoco `da8449a`,
- * `src/engine/engine_collision_driver.c:517-523`). A part that moved alone is
- * a group of its own.
+ * Group built parts by root-relative rigid motion in original part order.
  *
- * @param root A visible object, after the frame's world-matrix update.
- * @returns The groups in the order of their first part as built, or undefined
- *   when none was built or a part is no longer under the root (a clone's
- *   parts carry new uuids).
+ * Update world matrices before reading. Missing parts invalidate the assembly.
+ * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a`,
+ * `src/engine/engine_collision_driver.c:517-523`.
  */
 export function readCollisionAssemblyGroups(
   root: THREE.Object3D,

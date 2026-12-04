@@ -1,14 +1,11 @@
 import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
 
 /**
- * Minimize a supplied sparse Gram quadratic on three original-coordinate
- * control bounds. Supply an exactly symmetric Gram matrix with nonnegative
- * diagonal, three right-hand-side axes and a positive safe attempt budget.
- * Omitted initial values start at projected zero. When supplied, initial
- * values must already be finite and feasible. Returns the best feasible
- * retained iterate and its projected-gradient measure, including when the
- * attempt cap is exhausted. Malformed data, invalid budgets and a
- * nonrepresentable Gram row norm throw.
+ * Minimizes a sparse Gram quadratic within original-coordinate bounds.
+ *
+ * Supply exact symmetry and nonnegative diagonal. Initial values must be
+ * feasible and default to projected zero. Exhaustion returns the best feasible
+ * iterate. Invalid data, budget or row norm throws.
  */
 export function solveRecoveryChartBox(
   input: IAutoMovieRecoveryChartBoxSolve.IInput,

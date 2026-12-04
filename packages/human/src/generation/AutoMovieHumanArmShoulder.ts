@@ -23,7 +23,6 @@ export namespace AutoMovieHumanArmShoulder {
    * The glenohumeral centre of a side, world millimetres.
    *
    * @param calibration Calibration holding the `upper` chain and its event.
-   * @param side Side.
    * @param acromionRadiale Acromion-radiale length, mm.
    */
   export function glenohumeral(

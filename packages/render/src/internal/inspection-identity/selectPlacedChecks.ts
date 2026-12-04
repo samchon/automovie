@@ -17,25 +17,10 @@ import type { IAutoMovieRenderSelectPlacedChecksSupportPhase } from "../../scene
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/IAutoMovieRenderSelectPlacedChecksTrack";
 
 /**
- * Select the production's declared checks active at one placed sample, for
- * `AutoMovieRenderInspection.observePlacedScene`.
+ * Select check windows and continuity at the current placement.
  *
- * A support or grip contributes its phase or window containing the sample
- * second. Custody contributes the holder its schedule allows at that second
- * and reads the actual holder from the displayed scene graph. A continuity
- * track contributes its authored record at the live shot clock and, from the
- * second output frame on, the step from the previous output frame. The cut
- * decides that step's boundary and both shot clocks, so a retime, a seam, a
- * transition, a cut and a declared break follow the playback mapping, and the
- * rate limits apply over the elapsed shot-local seconds. A step whose
- * endpoint record is itself invalid is not compared; the record check reports
- * it.
- *
- * Nothing depends on a previous call, so a sample yields the same checks
- * whether it is reached forward, backward or by a jump.
- *
- * @param props The placed sample, the output rate and the declarations.
- * @returns The observer's checks for this sample, in declaration order.
+ * Use both shot clocks across the previous output boundary. Leave invalid
+ * endpoint records to their own check. Selection does not depend on read order.
  */
 export function selectPlacedChecks(
   props: IAutoMovieRenderSelectPlacedChecksProps,

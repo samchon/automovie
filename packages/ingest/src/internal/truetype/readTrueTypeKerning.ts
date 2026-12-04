@@ -1,19 +1,11 @@
 import type { TrueTypeByteReader } from "./TrueTypeByteReader";
 
-/*
- * Read the horizontal kerning pairs of a `kern` table's format 0 subtables, by
- * glyph index (ISO/IEC 14496-22, section 5.7.4).
+/**
+ * Reads horizontal `kern` format 0 values (ISO/IEC 14496-22 §5.7.4).
  *
- * Only subtables that kern horizontally and hold kerning values, not minimum
- * values or cross-stream adjustments, contribute, since those are what advance
- * glyphs along a line. Their values add across subtables, as the format
- * specifies, unless a subtable's override bit replaces the accumulated value.
- * Subtables of other formats are skipped by their declared length.
- * Parameter reader: Bounds-checked reader over the `kern` table.
- * Returns: Adjustment in font units keyed by `left * 65536 + right` glyph
- * indices. An Apple-format table, whose 32-bit version is 1.0, contributes no
- * pairs.
- * A field lies outside the bytes.
+ * Pairs use `left * 65536 + right` keys and font units. Values add until a
+ * subtable overrides them. Apple version 1.0 contributes no pairs.
+ * Out-of-bounds fields throw.
  */
 export function readTrueTypeKerning(
   reader: TrueTypeByteReader,

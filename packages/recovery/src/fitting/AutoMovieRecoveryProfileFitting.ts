@@ -17,13 +17,12 @@ import {
 /** Fits physical scalar fields and selects saved physical intervals. */
 export namespace AutoMovieRecoveryProfileFitting {
   /**
-   * Fits aligned-ellipse centres and radii in a common cubic spline space.
+   * Fits aligned ellipse centres and radii in one cubic spline chart.
    *
-   * The millimetre samples contain the two radii followed by the two centres.
-   * Their first and last stations bound the common chart. The span count is a
-   * positive safe integer and the minimum QR diagonal ratio lies in (0, 1). The
-   * returned controls use metres. Invalid input, unsupported fit rank or
-   * nonpositive fitted radius controls throw.
+   * Each millimetre sample lists two radii followed by two centres. The first
+   * and last stations set the chart. The minimum QR diagonal ratio is in (0,
+   * 1). Returns metre controls. Invalid input, insufficient rank or nonpositive
+   * radii throw.
    */
   export function fitImageProfiles(
     samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,
@@ -34,14 +33,12 @@ export namespace AutoMovieRecoveryProfileFitting {
   }
 
   /**
-   * Fits co-charted scalar profiles in a clamped uniform cubic spline space.
+   * Fits scalar profiles in a clamped uniform cubic spline.
    *
-   * Each row supplies a finite station and the same number of finite scalar
-   * observations, in millimetres. The first and last stations define the
-   * increasing fitting interval. Supply at least three more rows than the
-   * positive safe-integer span count. The minimum QR diagonal ratio lies in (0,
-   * 1). A deficient design or unresolved fit throws. Returned intervals and
-   * Bernstein controls use metres.
+   * Use equal-width millimetre rows in increasing station order, with at least
+   * three more rows than spans. The minimum QR diagonal ratio is in (0, 1).
+   * Returns metre intervals and controls. Invalid input or an unresolved fit
+   * throws.
    */
   export function fitScalarProfiles(
     samples: IAutoMovieRecoveryScalarProfilesFitting.ISamples,
@@ -52,13 +49,11 @@ export namespace AutoMovieRecoveryProfileFitting {
   }
 
   /**
-   * Selects complete saved slabs by positive overlap with a physical window.
+   * Selects whole slabs with positive overlap in a physical window.
    *
-   * Supply at least two finite increasing levels in millimetres and a full
-   * permutation of the integer slab indices. Omitting the window selects all
-   * slabs in that order. A supplied increasing finite window retains indices
-   * whose slab intersects it with positive length. Whole-slab bounds can extend
-   * past the window. Invalid levels, ordering or window throw.
+   * Supply increasing millimetre levels and a full permutation of slab indices.
+   * With no window, retains all slabs in that order. Whole slabs may extend
+   * past the window. Invalid input throws.
    */
   export function selectScalarIntervals(
     levelsMm: readonly number[],

@@ -64,7 +64,6 @@ export namespace AutoMovieHumanHandWindow {
   /**
    * A mass's height over the skin under it, mm.
    *
-   * @param mass The mass.
    * @param size Its fixed sizes.
    * @param s Along its frame from its middle, mm.
    * @param t Across it, mm.

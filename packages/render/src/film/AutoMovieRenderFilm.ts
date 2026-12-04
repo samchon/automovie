@@ -16,11 +16,10 @@ import { planProductionJob as planProductionJobImplementation } from "../interna
 /** Public operations for Auto Movie Render Film. */
 export namespace AutoMovieRenderFilm {
   /**
-   * Wrap a named film for playback, capture and delivery through the same draw
-   * subject. Each mount owns a fresh scene. Placement and film readers share
-   * the film's closed time interval, and shot placement keeps the original
-   * shot-local second. When supplied, `readVerdicts` reads a mounted human
-   * performance once across capture and delivery samples.
+   * Expose one film as a draw subject for playback, capture and delivery.
+   *
+   * Each mount owns a fresh scene. Shot placement uses its own clock.
+   * A verdict reader runs once for the mounted performance.
    */
   export function subject<VerdictSource>(
     name: string,
@@ -33,9 +32,9 @@ export namespace AutoMovieRenderFilm {
   }
 
   /**
-   * Build the subject factory a production's `src/subjects.ts` exports. Each
-   * key selects that film in any host. The optional verdict reader applies to
-   * every film that supplies a human performance.
+   * Expose each named film through the production subject factory.
+   *
+   * Apply the verdict reader only to films that supply a human performance.
    */
   export function subjects<VerdictSource>(
     films: Readonly<Record<string, IAutoMovieRenderFilm<VerdictSource>>>,
@@ -62,31 +61,13 @@ export namespace AutoMovieRenderFilm {
   }
 
   /**
-   * Plan the content-addressed render chunks and publication tracks of one
-   * production edit at one tier.
+   * Plan a production edit's content-addressed render chunks and tracks.
    *
-   * The tier, which defaults to final, decimates the timeline by `frameStep`
-   * and projects the raster; output frames are partitioned into ranges of at
-   * most `chunkFrames`, and every feature and guide-pass deliverable gets one
-   * chunk per range, in declaration order. A feature renders `beauty`; a
-   * guide-pass deliverable renders its declared `pass`, or, for a legacy record
-   * without one, the single pass in `guidePasses`, which defaults to `pose`.
-   * Each chunk id digests the edit, effect digests, tier, frame formats, range,
-   * pass, runtime identity and the source digest of every shot the range
-   * shows.
+   * Default to the final tier. Split each moving deliverable into ranges of at
+   * most `chunkFrames`. Chunk identities bind formats, clock, range, runtime
+   * and displayed sources.
    *
-   * Throws when `chunkFrames` is not a positive safe integer; a runtime,
-   * compile or source digest is malformed or missing; the tier is inadmissible
-   * or its raster is odd; the timeline's id, frame rate or runtime differs from
-   * the production's, or its length is not a multiple of `frameStep`; the
-   * effect runtimes are not exactly the timeline's current population for this
-   * production, as an `AutoMovieEngineFilmEffectRuntimeError`; an audio asset
-   * is invalid or a cue's asset is missing or holds another sample count; or a
-   * guide pass is unknown or not single. The inputs are not changed.
-   *
-   * Current maintained callers are planner tests. This function does not
-   * execute a render, authenticate supplied runtime or source digests, or
-   * establish stored-plan currentness for an application scheduler.
+   * Refuse incompatible timeline, tier, media, pass or runtime inputs.
    */
   export function planProductionJob(
     props: IAutoMoviePlanProductionRenderJobProps,

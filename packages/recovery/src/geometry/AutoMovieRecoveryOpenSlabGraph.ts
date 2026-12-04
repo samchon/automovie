@@ -7,15 +7,12 @@ import { prepareRecoveryOpenSlabGraph } from "../internal/section-connectivity/p
 /** Observes ordinary open-arc transport between saved cuts. */
 export namespace AutoMovieRecoveryOpenSlabGraph {
   /**
-   * Prepares one immutable source for open-slab incidence queries.
+   * Prepares open-slab incidence queries over borrowed millimetre arrays.
    *
-   * Supply aligned source positions and scalar heights in millimetres with
-   * idempotent canonical addresses for exact aliases. The returned query
-   * borrows those arrays. Provide complete, ordered original face candidates
-   * and the support of every known defect or critical event in the slab.
-   * Returned ordinary pairs refer to saved arc ordinals and record reversal.
-   * Winding warnings and unsupported groups have separate outputs. The
-   * admission uses binary64 triangle tests and combinatorial incidence.
+   * Keep source arrays aligned and unchanged. Exact aliases require idempotent
+   * addresses. Supply complete ordered face candidates and supports for all
+   * known defects or critical events. Ordinary pairs retain saved arc ordinals
+   * and reversal.
    */
   export function prepare(
     source: IAutoMovieRecoveryOpenSlabGraph.ISource,

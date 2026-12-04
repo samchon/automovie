@@ -16,28 +16,11 @@ import type {
 import { admitFilmDialogue } from "./admitFilmDialogue";
 import { encodeWavPcm16 } from "./encodeWavPcm16";
 
-/*
- * Mix a film's sound list into the soundtrack its delivery encodes.
+/**
+ * Mix and master dialogue, cues and room tone as 48 kHz stereo PCM16.
  *
- * Every line's WAVE file and receipt and every cue's asset are read through
- * `read`, so render opens no file itself. `admitFilmDialogue` admits
- * each line against its receipt, decodes it at 48 kHz and places it over its
- * speech span; ingest decodes each cue's asset at 48 kHz. The sound plan takes
- * the film's clock, the lines over their spans and each cue as listed, carries
- * the room-tone beds, and engine's `AutoMovieEngineSound.renderProductionSound` mixes it, generating
- * the beds and levelling each line to the dialogue target of `loudness` (EBU R
- * 128 without one). Engine's `AutoMovieEngineSound.masterProductionSound` brings the mix to the
- * integrated target under the true-peak ceiling and refuses it when it misses
- * the tolerance. The master is encoded as a 48 kHz stereo 16-bit WAVE file, so
- * the same list and bytes give the same soundtrack bytes.
- *
- * It refuses, before reading any file, a line id or cue id that repeats; it
- * refuses a file `read` cannot supply, naming the path, so a wrong path never
- * plays a stand-in; and it passes on every refusal of admission, decoding,
- * planning and mixing, including a speech span past the film's last frame.
- * Parameter props: The sound list, the film clock and the file reader.
- * Returns: The WAVE bytes and digest, the plan, the master's analysis and each
- * admitted line.
+ * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
+ * ids within either list or a master that misses its loudness tolerance.
  */
 export async function mixFilmSound(
   props: IAutoMovieMixFilmSound.IProps,

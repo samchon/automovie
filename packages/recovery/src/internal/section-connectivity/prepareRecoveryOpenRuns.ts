@@ -7,12 +7,10 @@ import type { IRecoveryOpenRuns } from "./IRecoveryOpenRuns";
 import { prepareRecoveryLocalContinuation } from "./prepareRecoveryLocalContinuation";
 
 /**
- * Prepares outgoing and incoming edges for ordinary open runs.
+ * Prepares bidirectional incidence for ordinary saved open runs.
  *
- * Supply a complete saved sidecar, a positive physical tolerance and the
- * requested quadratic or ruled operator. Each incidence is addressed by its
- * section and arc, and retains the pair order and reversal flag. Unsupported
- * groups remain explicit counts. Invalid admission throws.
+ * Use a complete sidecar and positive physical tolerance. Keeps source section
+ * and arc identity, pair order and reversal. Invalid admission throws.
  */
 export function prepareRecoveryOpenRuns(
   bundle: IAutoMovieRecoveryMeshSections,

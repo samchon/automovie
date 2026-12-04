@@ -1,24 +1,11 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 
-/*
- * Convert mono samples from one rate to another by band-limited interpolation
- * (Smith and Gossett, "A flexible sampling-rate conversion method", ICASSP
- * 1984).
+/**
+ * Resamples mono audio by band-limited interpolation.
  *
- * Output sample `i` sits at input position `t = i × from / to` and is the sum
- * of the input samples within `ZERO_CROSSINGS` zero crossings of a
- * windowed-sinc low-pass centred on `t`. The low-pass cuts at `ROLLOFF` of the
- * lower of the two Nyquist frequencies, so upsampling leaves no spectral images
- * and downsampling folds no content back below the new Nyquist frequency. The
- * kernel is read from one fixed table by linear interpolation between its
- * entries, so equal inputs give equal samples on every platform. Samples before
- * the first and after the last input sample are zero. The output holds
- * `round(source.length × to / from)` samples, which may be zero for a short
- * source and a low target rate.
- * Parameter source: Mono input samples at `from` samples per second; only read.
- * Parameter from: Input rate, a positive safe integer.
- * Parameter to: Output rate, a positive safe integer.
- * Returns: New mono samples at `to` samples per second, rounded to Float32.
+ * Supply positive safe-integer rates in Hz. The rounded output length can be
+ * zero. Samples outside the source are zero. Uses Smith and Gossett, ICASSP
+ * 1984, "A flexible sampling-rate conversion method".
  */
 export function resampleProductionAudio(
   source: Float32Array,

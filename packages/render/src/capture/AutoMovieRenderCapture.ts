@@ -24,75 +24,36 @@ import { runVideo as runVideoInternal } from "../internal/capture-host/runVideo"
 import { assertCaptureClock } from "../internal/capture-host/assertCaptureClock";
 import { planCaptureArtifactUrl } from "../internal/capture-host/planCaptureArtifactUrl";
 
-/** Public operations for Auto Movie Render Capture. */
+/** Plan, record and compare captures. */
 export namespace AutoMovieRenderCapture {
   /**
-   * Compare the cells a capture just wrote against an earlier round's, write a
-   * difference image for every changed pair, and lay every pair on comparison
-   * sheets.
+   * Compare current and earlier stills on comparison sheets.
    *
-   * Under `cell`, two cells pair when their selection, second, view and pass
-   * agree; when both state a resolved camera and the cameras differ, the cells
-   * stay unmatched, because a view that fits itself to its subject can resolve
-   * to another camera. Under `time`, cells pair by second, pass and selection.
-   * A unique pair may have different views, as when an encoded file is compared
-   * with its drawn source. Where a key repeats, only unique equal views pair.
-   * Surplus, incompatible or ambiguous rows are reported as unmatched. A pair
-   * whose stills name the same backend is measured by
-   * `AutoMovieRenderPicture.compareRasters` at `tolerance`, and a changed pair
-   * gets `diff-<name>.png`, the newer picture dimmed with every changed pixel
-   * in magenta. A pair drawn by different or unstated backends is laid side by
-   * side without a difference image. A cell either capture failed to draw, a
-   * cell only one capture holds and a measured pair whose rasters differ are
-   * unmatched, each with the cause.
+   * Cell matching requires equal selection, time, view and pass. Compare
+   * resolved cameras when both are supplied. Time matching pairs by selection,
+   * time and pass, using equal views to disambiguate repeated keys.
    *
-   * The findings of the two rounds are compared by diffCaptureFindings, from
-   * the earlier record's diagnostics and this round's, which the caller reduces
-   * first.
-   *
-   * Each entry takes three consecutive cells of the comparison sheets, the
-   * earlier still, this capture's still and the difference image, with a marked
-   * cell where a side or the difference is missing; rows and sheets hold whole
-   * entries, laid out for `budget` and named `comparison-001.png` onwards.
+   * Write a difference image for changed pairs on the same named backend.
+   * Report failed, ambiguous, unmatched or changed cells with their causes.
+   * Compare diagnostics from the reduced findings of both rounds.
    */
   export const compareRounds: typeof compareRoundsInternal = compareRoundsInternal;
 
   /**
-   * Compare one source-authorized world root across two retained captures
-   * without drawing.
+   * Compare world-root positions in two retained captures.
    *
-   * Each side is admitted from its sealed manifest, its complete record, the
-   * manifest's source inputs and the cell's still before any position is read.
-   * Cells pair by equal native presentation time, by a named played cue on each
-   * side, or by the same phase of declared corresponding intervals. The result
-   * is the world-metre displacement of the two root samples with both
-   * witnesses, or the first missing, stale, unsupported or incomparable input.
-   *
-   * @param props Both retained sides and their correspondence.
-   * @returns The comparison or the reason it could not be made.
+   * Verify each sealed manifest, complete record, source inputs and still.
+   * Pair by native presentation time, played cue or phase of corresponding
+   * intervals. Return displacement in world metres with both witnesses.
+   * Report the first input that prevents comparison.
    */
   export const compareWorldRoots: typeof compareWorldRootsInternal = compareWorldRootsInternal;
 
   /**
-   * Write a capture plan request as the named text values
-   * `parseCapturePlanRequest` reads, so a request worked out in one host
-   * repeats in another as an address, a command line or props.
+   * Write canonical capture request values for `parsePlanRequest`.
    *
-   * Keys come in the order of `AutoMovieRenderCapturePlanKeys`, and a key whose
-   * value is the reader's absent value is left out, so the request that asks
-   * for nothing is the empty list. Numbers are written in JavaScript's shortest
-   * form that reads back to the same number, lists joined by commas and views
-   * by `;`. One pass is written through the inspection's `shade`, several
-   * through `passes` with `shade` left out. The inspection keys come last,
-   * written by `formatInspectionRequest`. For every request the reader returns,
-   * reading the written values gives an equal request.
-   *
-   * ```ts
-   * const address = new URLSearchParams(formatCapturePlanRequest(request));
-   * const command = formatCapturePlanRequest(request).flatMap(
-   *   ([key, value]) => [`--${key}`, value],
-   * );
-   * ```
+   * Omit default values and preserve numeric round trips. Write one pass as
+   * `shade` and multiple passes as `passes`.
    */
   export function formatPlanRequest(
     request: IAutoMovieCapturePlanRequest,
@@ -101,52 +62,11 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Read a capture plan request from named text values, the one reader every
-   * host maps its source onto: the page passes its address's `URLSearchParams`,
-   * the command passes the map of `readCaptureArguments`, and a component
-   * passes its props as text.
+   * Parse the shared capture grammar for the inspector and CLI.
    *
-   * A key given without a value reads as the empty string, which turns a switch
-   * on. `AutoMovieRenderCapturePlanKeys` lists every key and
-   * `formatCapturePlanRequest` writes a request back. The inspection keys are
-   * read by `parseInspectionRequest`.
-   *
-   * | Key          | Text                                                                             | Absent                   |
-   * | ------------ | -------------------------------------------------------------------------------- | ------------------------ |
-   * | `subject`    | The name of the subject to load                                                  | The host's only subject  |
-   * | `from`, `to` | Subject seconds of an even sampling, `0 <= from < to`                            | 0 and the subject's end  |
-   * | `rate`       | Stills per second of an even sampling, positive                                  | 5                        |
-   * | `at`         | Exact seconds separated by commas, instead of `from`, `to` and `rate`            | Even sampling            |
-   * | `events`     | Seconds separated by commas whose surrounding frames are drawn                   | None                     |
-   * | `cue`        | Exact id of a played source event, captured with its native neighborhood         | None                     |
-   * | `entry`      | Zero-based sequence entry selecting one repeated play of `cue`                   | A unique play            |
-   * | `window`     | Frames drawn on each side of an event or cut, a whole number                     | 3                        |
-   * | `threshold`  | The `scdet` score from 0 to 100 at which a video file's frame starts a new scene | 10                       |
-   * | `views`      | View texts of the inspection view grammar separated by `;`                       | `film`                   |
-   * | `passes`     | Shades separated by commas, instead of `shade`                                   | The inspection's `shade` |
-   * | `sweep`      | A path pattern of the units drawn alone and with their neighbours                | No sweep                 |
-   * | `margin`     | Metres between two units' boxes that still make them neighbours, with `sweep`    | 0                        |
-   * | `stages`     | `plain` or `color`: each selection drawn once per build-up stage                 | No stages                |
-   * | `longest`    | The reader's longest edge in pixels                                              | 1568                     |
-   * | `smallest`   | The smallest legible cell edge in pixels, at most `longest`                      | 200                      |
-   * | `reduction`  | `area` or `nearest`                                                              | `area`                   |
-   * | `round`      | A round name: letters, digits, `.`, `_`, `-`                                     | The unnamed capture      |
-   * | `compare`    | An earlier round's name, not `round`                                             | No comparison            |
-   * | `tolerance`  | Bytes 0 to 255 of channel difference counted as unchanged, with `compare`        | 0                        |
-   *
-   * It throws an `Error` naming the key for a key it does not know, a key given
-   * twice, `at` beside `from`, `to` or `rate`, `passes` beside `shade`,
-   * `margin` without `sweep`, `tolerance` without `compare`, and a round
-   * compared against itself; and naming the key, the text and what is accepted
-   * for a value it cannot read. A view text is checked by
-   * `parseInspectionView`; whether the subject offers that view, and whether
-   * times lie within it, is `planCapture`'s check.
-   *
-   * ```ts
-   * const request = parseCapturePlanRequest(
-   *   new URL(location.href).searchParams,
-   * );
-   * ```
+   * See `docs/capture-requests.md` for keys and defaults. Bare switches are
+   * enabled. Refuse duplicate, unknown, invalid or conflicting keys by name.
+   * Subject-specific time and view admission belongs to `plan`.
    */
   export function parsePlanRequest(
     source: IAutoMovieCaptureRequestSource,
@@ -155,53 +75,14 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Plan a capture as data before anything is drawn: check the request against
-   * what the subject offers, then list every cell, fixed by selection, time,
-   * view and pass, and lay them out for the reader budget.
+   * Admit a capture request and assign its sheet cells before drawing.
    *
-   * Cells are ordered by stage when stages are drawn, then selection, then
-   * time, then view, then pass, so the views and passes of one instant sit
-   * together and every pass of a view shares its camera. A cell's name is its
-   * second written to the millisecond (`t002.000`), its view and pass, and for
-   * a swept selection its kind and unit, with every character other than
-   * letters, digits, `_` and `-` written `_`; a cell's caption names the frame,
-   * when the second lies on one, and the second to the millisecond, as the name
-   * writes it, then the label of the subject's named instant written the same
-   * to the millisecond, which the cell also carries as label, then whichever of
-   * view, pass and selection vary in the plan, so a caption fits its cell
-   * whatever the second's digits. Times come from `planCaptureFrames` and the
-   * sheet layout from `planCaptureLayout`, with a row's group being the views
-   * times the passes.
+   * Order cells by stage, selection, time, view and pass. Name times to the
+   * millisecond and refuse name collisions. Refuse unavailable views, unmatched
+   * marks or sweeps, out-of-bounds times and invalid build-up stages.
    *
-   * Frames around cuts are planned like those around events, for a video file
-   * whose cuts were detected before planning.
-   *
-   * With `stages`, every cell above is planned once per stage of the subject's
-   * build-up, stage first, as `AutoMovieEngineBuildup.resolve` answers it: the
-   * cell carries its stage, its name ends in `stage-` and the stage id, its
-   * caption ends in `stage` and the stage label, and its request adds every
-   * part absent at the stage to `hide`, so absent parts are neither drawn nor
-   * measured. Under `color` each present part that entered at a stage also
-   * takes that stage's `AutoMovieRenderInspectionPalette.stage` colour, before
-   * the request's own `color` entries so those still win; a part standing
-   * before the first stage keeps its shade. Stage colours apply in the beauty
-   * and clay passes only, where the caption then ends with the legend of every
-   * stage so far, as label and colour name: `stage frame - foundation blue /
-   * frame orange`. A part's pattern matches a drawable by its path or by one of
-   * its `identities`, so a model or part with a display name still matches the
-   * id a lineage names it by.
-   *
-   * It throws, before anything is drawn and naming what it refuses: a subject
-   * without a name or with a raster that is not a positive whole number of
-   * pixels; a view the subject does not offer, listing those it does; a `marks`
-   * pattern that matches none of the subject's mark kinds; a sweep that matches
-   * no drawn object; times outside the subject; and two cells that would take
-   * one name. Every view text is read by `parseInspectionView`, which refuses
-   * malformed text; `film` and a fixed camera need no name. With `stages` it
-   * also throws for a subject without a build-up or without stages, for
-   * build-up parts whose patterns match no drawable path, listing them, for
-   * `color` with more stages than the palette has stage colours, and for the
-   * build-up refusals of `AutoMovieEngineBuildup.resolve`.
+   * Hide absent parts at each stage. Stage colours affect beauty and clay.
+   * Authored colour overrides take precedence.
    */
   export function plan(
     props: IAutoMovieCapturePlanProps,
@@ -210,17 +91,10 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Resolve a played source event on both the shot and output clocks. The
-   * subject supplies admitted occurrences from its sequence. Select an entry
-   * when the same source event plays several times. Missing, ambiguous or
-   * out-of-range occurrences throw with the subject and cue in the message.
+   * Resolve a played cue on the shot and output clocks.
    *
-   * @param subject Named source and its played occurrences, ending at its
-   *   duration.
-   * @param cue Exact source identifier with an optional zero-based sequence
-   *   entry.
-   * @returns A copy of the selected occurrence, including actor and action
-   *   identity.
+   * Provide a zero-based sequence entry when the cue plays more than once.
+   * Refuse missing, ambiguous or out-of-range occurrences by subject and cue.
    */
   export function resolveCue(
     subject: Pick<
@@ -253,11 +127,10 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Plan representative stills at native addresses on an exact uniform grid.
-   * Keep both endpoints and all frames in decisive intervals. Use the longest
-   * native stride at most one tenth of a second. A slower grid keeps all of its
-   * samples and reports the cadence shortfall. The plan does not certify that
-   * the caller has retained any requested image.
+   * Choose native review frames at intervals of at most 0.1 seconds.
+   *
+   * Keep both endpoints and all decisive frames. A slower grid retains every
+   * sample and reports the cadence shortfall.
    */
   export function planReviewFrames(
     props: AutoMovieRenderCapture.INativeReviewFramePlanProps,
@@ -266,30 +139,11 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Plan the FFmpeg arguments that extract exactly the given frames of a video
-   * file, the file's own pixels, as numbered PNG stills.
+   * Plan exact FFmpeg frame selection without constant-rate resampling.
    *
-   * One `select` expression names every index: a run of consecutive indices as
-   * `between(n,first,last)` and a lone index as `eq(n,index)`, joined by `+`.
-   * `-fps_mode passthrough` keeps each selected frame once with its own
-   * timestamp instead of duplicating or dropping frames to a constant rate. The
-   * k-th selected frame, counting from zero in ascending index order, is
-   * written as `<directory>/s<k>.png` with `k` padded to five digits, in 8-bit
-   * RGB.
-   *
-   * The caller may select an absolute stream index. Omitting it selects the
-   * first video stream. Enable `presentation` to retain input PTS and emit
-   * `showinfo` for the actual selected frames, in PNG order. An empty list or a
-   * frame or stream index outside the nonnegative safe integers throws.
-   *
-   * ```ts
-   * planVideoFrames({
-   *   file: "delivery.mp4",
-   *   frames: [57, 58, 59, 90],
-   *   directory: "out",
-   * });
-   * // [..., "-vf", "select='between(n,57,59)+eq(n,90)'", "-fps_mode", "passthrough", ...]
-   * ```
+   * Write 8-bit RGB stills as `s00000.png` and onward in ascending index order.
+   * Default to the first video stream. With `presentation`, report each selected
+   * frame's original PTS. Refuse an empty list or invalid frame or stream index.
    */
   export function planVideoFrames(
     props: IAutoMoviePlanVideoFramesProps,
@@ -298,23 +152,11 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Map a command line onto the named text values `parseCapturePlanRequest`
-   * reads, the command's whole share of reading a request.
+   * Read capture options from CLI arguments.
    *
-   * Each option is `--<key> <value>`, `--<key>=<value>`, or `--<key>` alone,
-   * which reads as the empty string and turns a switch on, as `?<key>` does in
-   * an address. An option takes the next argument as its value unless that
-   * argument starts with `--`, so a negative number or an axis cut such as
-   * `-x:0.2` is a value. Which keys exist is the reader's to decide.
-   *
-   * It throws for an argument that is not an option where one is expected, and
-   * for an option given twice, naming it.
-   *
-   * ```ts
-   * const request = parseCapturePlanRequest(
-   *   readCaptureArguments(process.argv.slice(2)),
-   * );
-   * ```
+   * Accept `--key value`, `--key=value` and bare `--key`. A following argument
+   * starting with `--` begins the next option. Refuse duplicate keys or stray
+   * arguments.
    */
   export function readArguments(
     argv: readonly string[],
@@ -323,99 +165,31 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * Draw a planned capture through the host's draw function and write its
-   * stills, contact sheets and record into its opened folder, so every rule of
-   * a capture runs the same in a Node host, a page and a test.
+   * Draw and write planned stills, sheets and the capture record.
    *
-   * Each cell is drawn in plan order, one at a time. A drawn still gets its
-   * labels stamped at their anchors, at a scale that keeps a label's font pixel
-   * at least one sheet pixel after the still is reduced into its cell, and is
-   * written as `<cell name>.png` with its content hash, RGB except a `graphics`
-   * still, which keeps its straight alpha as RGBA. A cell whose draw throws, or
-   * returns a picture that is not the subject's raster, is recorded with the
-   * cause and stands on the sheet as a marked cell, and the run continues.
-   * Sheets are written as `sheet-001.png` onwards as each fills. Diagnostics
-   * supplied by the drawn cells are reduced in film time for the record. A
-   * drawn cell can also retain its selected source-backed trail samples with
-   * their own exact clocks. With a `compare` round, `compareCaptureRounds`
-   * follows at `match` and diffs those findings against the earlier record's.
-   * The record comes last.
+   * Draw in plan order. Record a failed cell and continue if drawing fails or
+   * returns the wrong raster. Preserve straight alpha in graphics stills.
    *
-   * With `resume`, each drawn still gets a sealed `<cell>.resume.json` entry
-   * naming the capture's identity. With `reuse` and a folder opened with
-   * `resume`, a cell whose entry and still prove the same capture is not drawn.
-   * Any other cell is drawn. The entries are removed before the record, so a
-   * resumed folder is byte-identical to an uninterrupted one.
-   *
-   * Files are touched in the order `AutoMovieRenderCaptureFolder` states: the
-   * host opens the folder for the plan's round and compared round, which checks
-   * both before anything is deleted; every still and sheet is claimed in a
-   * `running` record before the first is written, the comparison's files are
-   * claimed before it writes, and the `complete` record is written last. It
-   * rejects a folder opened for another round, and a storage failure, leaving a
-   * record that owns every file written so far.
-   *
-   * ```ts
-   * const plan = planCapture({ request, subject, cuts: [] });
-   * const folder = await AutoMovieRenderCaptureFolder.open({
-   *   storage: fs,
-   *   root: "media/capture",
-   *   round: request.round,
-   *   compare: request.compare,
-   * });
-   * const record = await runCapture({
-   *   plan,
-   *   draw,
-   *   folder,
-   *   revision,
-   *   match: "cell",
-   * });
-   * ```
+   * Under resume and reuse, reuse only cells with verified seals and stills.
+   * Claim files in the running record before writing them. Remove resume
+   * entries before writing the complete record.
    */
   export const run: typeof runInternal = runInternal;
 
   /**
-   * Capture an encoded or generated video file as stills of its own frames: the
-   * frames around every cut the file holds and every event the request names,
-   * beside an even sampling, through the same folder, sheets, record and
-   * comparison as a drawn capture.
+   * Capture native stills around requested times and detected cuts.
    *
-   * The steps, each through the injected storage and process runner:
-   *
-   * 1. Plan the request against the file's clock with no cuts, refusing what the
-   *    file cannot give before the folder is touched.
-   * 2. Open the folder, run `planVideoSceneCuts` at `request.threshold`, read the
-   *    report with `readVideoSceneCuts` and delete it.
-   * 3. Plan again with the cuts, so every frame within `request.window` frames of
-   *    a cut is planned as an event's are.
-   * 4. Run `planVideoFrames` for the planned frames, then let `runCapture` read
-   *    each extracted still as its cell's picture, delete the extracted file
-   *    and write the still under the cell's name.
-   *
-   * Each still is captioned by its frame index and estimated sampling second.
-   * The exact decoder clock, when `extract` supplies one, keeps the source
-   * stream and rational PTS beside the estimated sampling addresses. A planned
-   * frame the file does not hold, as when the file is shorter than its stated
-   * duration, is a failed cell with the cause, and a comparison against the
-   * source's round at `time` matching reports it unmatched. The record lists
-   * the file, the threshold and every detected cut with its score, so a file
-   * with no cut records zero cuts at the threshold used.
-   *
-   * It rejects a request for played cues, views, passes, a sweep or an
-   * inspection, since a file's pixels are drawn already, and explicit seconds
-   * that fall between the file's frames.
+   * Admit the request before touching the folder. Reject played cues, views,
+   * passes, sweeps, inspection and explicit times between video frames.
+   * Record the source clock when provided by extraction. Missing frames become
+   * failed cells.
    */
   export const runVideo: typeof runVideoInternal = runVideoInternal;
 
   /**
-   * Refuse a capture page that is not ready or does not expose the commissioned
-   * clock, before any sound is prepared or pixel captured: the page must be
-   * ready, report the commissioned duration and frame rate, and count exactly
-   * `durationSeconds * fps` frames, an integer. Readiness is no visual or
-   * physical acceptance.
+   * Require a ready page with the commissioned duration and frame rate.
    *
-   * @param host Values read from the capture page.
-   * @param expected The commissioned duration and rate.
+   * The frame count must equal the integer product `durationSeconds * fps`.
    */
   export function assertClock(
     host: IAutoMovieAssertCaptureClockHost,
@@ -425,14 +199,9 @@ export namespace AutoMovieRenderCapture {
   }
 
   /**
-   * The capture URL of a local review page: the requested URL with its path and
-   * unrelated options kept, the given capture parameters set, and autoplay
-   * (`play`) removed because capture seeks each frame. Only an HTTP loopback
-   * host is admitted, so capture never drives a remote page.
+   * Set capture parameters and remove autoplay from a local review URL.
    *
-   * @param requested The review page URL.
-   * @param parameters Capture parameters to set, such as raster and range.
-   * @returns The capture URL.
+   * Accept HTTP loopback hosts. Preserve the path and unrelated options.
    */
   export function planUrl(
     requested: string,

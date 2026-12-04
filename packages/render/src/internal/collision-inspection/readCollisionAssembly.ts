@@ -2,12 +2,9 @@ import * as THREE from "three";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 
 /**
- * Read a rigid assembly whose parts all moved together since it was built, or
- * none moved.
+ * Read the built assembly if all parts still move together.
  *
- * @param root A visible object, after the frame's world-matrix update.
- * @returns The assembly's parts, or undefined when none was built, a part is
- *   missing or two parts moved relative to each other (`assemblyGroups`).
+ * Use current world matrices. Missing or independently moved parts invalidate it.
  */
 export function readCollisionAssembly(
   root: THREE.Object3D,

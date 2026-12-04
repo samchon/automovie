@@ -1,14 +1,9 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
 
 /**
- * Calculate an equality key for a recorded raster and camera projection. The
- * key includes the pixel dimensions, both applied matrices and the layer
- * mask. Use it to compare exact camera state across stored and current
- * views.
+ * Key dimensions, camera matrices and layers.
  *
- * @param identity A camera record's `projectionIdentity`, absent for an older
- *   record.
- * @returns The canonical key, or null when the record has no identity.
+ * Return null without a projection identity.
  */
 export function createInspectionProjectionKey(
   identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,

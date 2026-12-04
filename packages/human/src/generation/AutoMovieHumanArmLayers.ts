@@ -19,7 +19,6 @@ export namespace AutoMovieHumanArmLayers {
    * The chain of a side.
    *
    * @param law The arm's sections in the left frame.
-   * @param side Side.
    * @param sign 1 for the left, -1 for the right.
    * @returns The chain.
    */

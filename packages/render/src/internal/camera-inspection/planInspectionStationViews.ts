@@ -22,37 +22,10 @@ import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawVi
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 
 /**
- * Name a view for every observation station a composed environment's
- * buildings owe, so a capture or the inspector can check each interior from
- * where it must be read.
+ * Plan fixed views for observation stations with a pose.
  *
- * Every built environment, every space that states a volume and every station
- * `AutoMovieEngineBuiltEnvironment.spaceObservationStations` places gives one
- * view keyed `station/<space id>/<station id>`, such as
- * `station/hall/corner-x-minus-z-minus`. Each places the camera at the
- * station's eye looking at its target, at every second. A station with a null
- * pose has no view. The eyes are kept clear of the environment's staged
- * pieces, each measured as its model's rest extent through its staged
- * transform; the pieces lowered from a building itself, its walls, slabs and
- * doors, are not obstacles. Keys are in code-unit order.
- *
- * Merge the result into the production's `views`, letting the production's
- * own names win a clash:
- *
- * ```ts
- * const views = {
- *   ...AutoMovieRenderInspectionCamera.stationViews(environment),
- *   ...production.views,
- * };
- * ```
- *
- * @param environment The composed environment whose buildings and staged set
- *   are inspected.
- * @returns The station views by key, for {@link IResolveViewProps.views}.
- * @throws {Error} Naming the space and station, when a key is not a legal
- *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
- *   whitespace, or when two buildings owe one key because they share a space
- *   id.
+ * Order keys by code unit. Refuse duplicate or illegal station names. Keep
+ * staged-obstacle clearance when selecting station eyes.
  */
 export function planInspectionStationViews(
   environment: IAutoMovieEnvironment,

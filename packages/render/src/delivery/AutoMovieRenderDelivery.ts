@@ -53,18 +53,11 @@ export class AutoMovieRenderDelivery {
   }
 
   /**
-   * Admit a decoder's framemd5 listing against a commissioned half-open frame
-   * clock: exactly one stream-zero time base, exactly `expectedFrames` video
-   * rows, and frame `i` presenting precisely `[i / fps, (i + 1) / fps)` in that
-   * time base, checked on the exact native tick grid. Adjacent identical images
-   * are reported as holds, never rejected. Malformed rows, gaps, overlaps,
-   * reordering, excess frames and a nonzero start are refused. This proves
-   * presentation continuity of decoded bytes, not motion or quality.
+   * Verify an FFmpeg framemd5 listing against the exact presentation grid.
    *
-   * @param text Complete FFmpeg framemd5 output.
-   * @param expectedFrames Commissioned frame count, a positive safe integer.
-   * @param fps Commissioned frames per second, a positive safe integer.
-   * @returns The admitted frames and holds.
+   * Require one stream-zero time base and the commissioned frame count.
+   * Each frame must cover `[i / fps, (i + 1) / fps)` in native ticks.
+   * Report adjacent equal hashes as holds.
    */
   public static auditDecodedFrames(
     text: string,

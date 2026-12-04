@@ -5,19 +5,10 @@ import type { IPlanDrawPictureResult } from "./IPlanDrawPictureResult";
 import { planDrawLayers } from "./planDrawLayers";
 
 /**
- * Plan a picture's layers, the layer shown most (greater weight, live on a
- * tie), and the entry used for placement. Outside a transition, the shown
- * layer is null; placement uses the live entry at the second, or null when
- * there is no cut. Draw pages, capture and Viewer use this same plan so the
- * picture and its records follow the same shot.
+ * Choose the shown layer by weight, taking live on a tie.
  *
- * Throws the missing-seekShot error from planLayers when an outgoing shot
- * cannot be placed.
- *
- * @param name The subject's name, included in placement errors.
- * @param scene The subject's sequence, cut and optional seekShot.
- * @param seconds The second drawn on the playback clock.
- * @returns The transition layers, shown layer and placed entry.
+ * Use the live entry outside a transition. A required outgoing placement
+ * refuses a subject without `seekShot`.
  */
 export function planDrawPicture(
   name: string,

@@ -4,14 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Refuse a capture page that is not ready or does not expose the commissioned
- * clock, before any sound is prepared or pixel captured: the page must be
- * ready, report the commissioned duration and frame rate, and count exactly
- * `durationSeconds * fps` frames, an integer. Readiness is no visual or
- * physical acceptance.
+ * Require page readiness and the commissioned clock.
  *
- * @param host Values read from the capture page.
- * @param expected The commissioned duration and rate.
+ * Frame count must equal the integer product of duration and frame rate.
  */
 export function assertCaptureClock(
   host: IAutoMovieAssertCaptureClockHost,

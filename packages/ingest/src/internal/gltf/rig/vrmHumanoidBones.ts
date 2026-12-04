@@ -7,16 +7,12 @@ import { optionalObject } from "../properties/optionalObject";
 import { requiredArray } from "../properties/requiredArray";
 import { validNodeIndex } from "../properties/validNodeIndex";
 
-/*
- * Read declared VRM humanoid mappings using version-specific thumb migration.
+/**
+ * Reads versioned VRM humanoid slots with thumb migration.
  *
- * VRMC_vrm takes precedence when both metadata families exist and emits
- * recognized bone keys in code-unit order; VRM 0.x retains array order,
- * migrates thumb names and rejects duplicate slots. Unknown names and invalid
- * node indices throw, and absent metadata returns an empty list. VRMC_vrm is
- * interpreted with 1.0 thumb names even for 1.0-beta declarations; this pass
- * does not validate a complete VRM schema, unique target nodes or skin
- * weights.
+ * `VRMC_vrm` takes precedence and sorts keys by code unit. VRM 0.x keeps array
+ * order and refuses duplicate slots. Unknown bones or invalid indices throw.
+ * Absent metadata yields an empty list.
  */
 export function vrmHumanoidBones(
   document: Record<string, unknown>,

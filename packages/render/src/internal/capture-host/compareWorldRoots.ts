@@ -13,18 +13,11 @@ import type {
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 
 /**
- * Compare one source-authorized world root across two retained captures
- * without drawing.
+ * Compare admitted world-root witnesses without drawing.
  *
- * Each side is admitted from its sealed manifest, its complete record, the
- * manifest's source inputs and the cell's still before any position is read.
- * Cells pair by equal native presentation time, by a named played cue on each
- * side, or by the same phase of declared corresponding intervals. The result
- * is the world-metre displacement of the two root samples with both
- * witnesses, or the first missing, stale, unsupported or incomparable input.
- *
- * @param props Both retained sides and their correspondence.
- * @returns The comparison or the reason it could not be made.
+ * Verify manifests, records, source inputs and stills. Match native time,
+ * played cues or phases of corresponding intervals. Report displacement in
+ * world metres or identify the first failed input.
  */
 export async function compareWorldRoots(
   props: IAutoMovieRetainedWorldRootComparison.IProps,

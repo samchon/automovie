@@ -11,17 +11,11 @@ import { setViewerTransportSpeed } from "../internal/playback/setViewerTransport
 import { tickViewerTransport } from "../internal/playback/tickViewerTransport";
 
 /**
- * One authoritative review clock for a deterministic film producer: exact
- * seeks, interval playback at a review speed, optional synchronized sound and
- * capture freezes, all through one synchronous `place(seconds)` producer.
+ * Drive review playback through a synchronous frame producer.
  *
- * A placement commits the displayed second only after the producer succeeds, so
- * a failed draw never masquerades as a sought frame. Playback anchors one
- * wall-clock origin (no integrated render deltas), snaps to the frame grid of
- * `fps` and draws the interval's exact end before pausing. Sound starts before
- * the anchor and a generation token cancels a start that a later pause, seek or
- * speed change superseded. The clock source is injectable, so the logic runs in
- * milliseconds without a browser.
+ * Commit the displayed second only after placement succeeds. Playback starts
+ * its wall clock after sound starts, snaps to the frame grid, and draws the
+ * exact interval end before pausing.
  */
 export class AutoMovieViewerTransport {
   /** Last successfully displayed second. */
@@ -44,11 +38,7 @@ export class AutoMovieViewerTransport {
 
   private readonly state: IViewerTransportState;
 
-  /**
-   * A transport over a producer.
-   *
-   * @param options Producer, range, frame rate, speeds, sound and clock.
-   */
+  /** Start paused at the beginning of the available interval. */
   public constructor(options: AutoMovieViewerTransport.IOptions) {
     const initial: IViewerTransportInitial = initializeViewerTransport(options);
     this.state = initial.state;
@@ -62,15 +52,15 @@ export class AutoMovieViewerTransport {
     return this.state.rate;
   }
 
-  /** Replace the review speed; pauses first, and refuses an unsupported speed. */
+  /** Pause before setting a supported review speed. Refuse other speeds. */
   public set speed(value: number) {
     setViewerTransportSpeed(this.state, this, value);
   }
 
   /**
-   * Start playback from the committed second, after the sound starts.
+   * Start playback from the committed second.
    *
-   * @returns When the clock is anchored, or the start was superseded.
+   * Resolve after the clock is anchored or a later action supersedes the start.
    */
   public play(): Promise<void> {
     return playViewerTransport(this.state, this);
@@ -81,38 +71,29 @@ export class AutoMovieViewerTransport {
     return pauseViewerTransport(this.state, this);
   }
 
-  /**
-   * Place an exact second inside the available range.
-   *
-   * @param seconds The second.
-   */
+  /** Place an exact second inside the available range. */
   public seek(seconds: number): void {
     return seekViewerTransport(this.state, this, seconds);
   }
 
   /**
-   * Advance a running clock to the frame due now; call once per display frame.
+   * Place the frame due now. Call once per display frame.
    *
-   * @returns Whether a new frame was placed.
+   * Return true only when a new frame was placed.
    */
   public tick(): boolean {
     return tickViewerTransport(this.state, this);
   }
 
-  /**
-   * Select a playback interval by placing its start first.
-   *
-   * @param start Start second.
-   * @param end End second, after the start.
-   */
+  /** Place the start before selecting an interval whose end follows it. */
   public setInterval(start: number, end: number): void {
     return setViewerTransportInterval(this, start, end);
   }
 
   /**
-   * Pause for a capture and return a once-only release that may resume.
+   * Pause for capture and return a once-only release.
    *
-   * @returns The release; `true` resumes a formerly playing clock.
+   * Pass true to the release to resume a formerly playing clock.
    */
   public freeze(): (resume: boolean) => void {
     return freezeViewerTransport(this);
@@ -140,15 +121,11 @@ export namespace AutoMovieViewerTransport {
   }
 
   /**
-   * Read the review interval and speed a URL requests after the source's
-   * available range is known. Missing bounds select that range and speed 1;
-   * empty, non-decimal and out-of-range values are refused rather than
-   * clamped.
+   * Read `start`, `end` and `speed` from the review URL.
    *
-   * @param params URL search parameters `start`, `end` and `speed`.
-   * @param available Available source range, seconds.
-   * @param speeds Supported speeds; 0.25, 0.5 and 1 by default.
-   * @returns The selected interval and speed.
+   * Omitted bounds use the available range and omitted speed uses 1.
+   * Supported speeds default to 0.25, 0.5 and 1. Refuse empty, non-decimal or
+   * out-of-range values.
    */
   export function readInterval(
     params: URLSearchParams,

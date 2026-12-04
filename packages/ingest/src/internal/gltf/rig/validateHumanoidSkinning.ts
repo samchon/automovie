@@ -5,16 +5,12 @@ import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
 import { requiredArray } from "../properties/requiredArray";
 
-/*
- * Check complete mesh/skin bindings and collect joints actually receiving
- * positive weights.
+/**
+ * Collects joints with positive weights from complete mesh and skin bindings.
  *
- * Matched VEC4 joints/weights and POSITION counts drive each vertex read.
- * Negative components throw before a positive sum establishes weighted
- * coverage. This pass reads only JOINTS_0/WEIGHTS_0; it does not enforce
- * weight-sum normalization, uniqueness of nonzero influences or complete
- * coverage of additional joint sets, and does not establish anatomical
- * validity.
+ * Checks matching VEC4 joints and weights against POSITION counts. Reads
+ * `JOINTS_0` and `WEIGHTS_0` independently of weight normalization. Negative
+ * weights throw.
  */
 export function validateHumanoidSkinning(
   props: IValidateHumanoidSkinningProps,

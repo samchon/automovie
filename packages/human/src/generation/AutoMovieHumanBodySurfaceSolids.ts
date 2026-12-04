@@ -35,7 +35,6 @@ export namespace AutoMovieHumanBodySurfaceSolids {
   /**
    * The chains the solids draw.
    *
-   * @param calibration The calibration.
    * @returns Their names.
    */
   export function names(
@@ -48,7 +47,6 @@ export namespace AutoMovieHumanBodySurfaceSolids {
    * Draw every merge's seam and faces into the body's mesh.
    *
    * @param context The body's surface context.
-   * @param calibration The calibration.
    * @returns Every broken premise.
    */
   export function draw(

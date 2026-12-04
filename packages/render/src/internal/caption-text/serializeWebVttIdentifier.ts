@@ -1,11 +1,6 @@
 import { isWebVttIdentifier } from "./isWebVttIdentifier";
 
-/**
- * Return valid WebVTT header text or a cue identifier verbatim, or throw.
- *
- * @param value The authored identifier.
- * @returns The unchanged identifier.
- */
+/** Return header text or a cue identifier verbatim. Throw if invalid. */
 export function serializeWebVttIdentifier(value: string): string {
   if (isWebVttIdentifier(value) === false)
     throw new Error(

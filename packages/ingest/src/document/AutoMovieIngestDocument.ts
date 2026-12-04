@@ -12,13 +12,9 @@ export namespace AutoMovieIngestDocument {
   /**
    * Maps a parsed glTF document to new node and animation records.
    *
-   * Nodes retain their parent and local translation, rotation and scale. Tracks
-   * retain the source interpolation and key times in seconds. The mapper
-   * decodes normalized accessor values. Supply a valid parsed document with
-   * internally consistent node and resource references.
+   * Preserves local transforms, interpolation and key times in seconds.
+   * Decodes normalized accessors.
    *
-   * @param doc Parsed document, borrowed for the mapping.
-   * @returns Owned graph and clip records.
    * @throws On an unsupported or malformed animation channel or sampler.
    */
   export function ingestDocument(doc: Document): IAutoMovieIngestResult {
@@ -26,17 +22,12 @@ export namespace AutoMovieIngestDocument {
   }
 
   /**
-   * Maps named skin joints onto the humanoid skeleton slots.
+   * Maps skin joints to humanoid slots, taking the first claimant of each slot.
    *
-   * The first joint claiming a slot in document order wins. Each bone's rest is
-   * relative to its nearest mapped ancestor, including any intervening helper
-   * transforms. A root retains its own local transform. Supply finite input
-   * transforms with unit quaternions. The result uses TRS and drops shear
-   * caused by noncommuting scales and rotations.
+   * Supply finite transforms with unit quaternions. Rest transforms compose
+   * helpers up to the nearest mapped ancestor and drop shear. Roots keep local
+   * transforms. Returns `null` if no joint maps to hips.
    *
-   * @param doc Parsed document, borrowed for the mapping.
-   * @param skeletonId Returned skeleton id, defaults to `"skeleton"`.
-   * @returns The mapped skeleton or `null` when no joint maps to hips.
    * @throws On a cycle encountered while searching mapped ancestors.
    */
   export function humanoidSkeleton(

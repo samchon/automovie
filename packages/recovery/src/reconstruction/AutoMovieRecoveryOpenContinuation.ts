@@ -14,13 +14,12 @@ import {
 /** Observes open-curve continuation for previously fitted sections. */
 export namespace AutoMovieRecoveryOpenContinuation {
   /**
-   * Measures adjacent open-arc transport at the saved stations.
+   * Measures adjacent open-arc transport at saved stations.
    *
-   * Supply the same registered source and fitting policy as the section bundle.
-   * The command caller binds the source bytes and original bundle hash. Reports
-   * and physical stations must align. Saved cubic coefficients remain the
-   * authority for open curves. The sidecar records pair direction, unqualified
-   * groups and material orientation by saved indices.
+   * Use the registered source and fitting policy of the section bundle. Verify
+   * source and bundle hashes before binding them. Reports and physical stations
+   * must align. Saved cubics remain authoritative, and sidecar indices preserve
+   * pair direction and material orientation.
    */
   export function observe(
     input: IAutoMovieRecoveryInput,

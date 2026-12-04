@@ -4,13 +4,10 @@ import { SHAPE_COMPONENTS } from "./SHAPE_COMPONENTS";
 import { accessorReader } from "./accessorReader";
 import { object } from "../properties/object";
 
-/*
- * Read a non-sparse FLOAT accessor into caller-owned motion values.
+/**
+ * Copies admitted non-sparse FLOAT values in element order.
  *
- * The source inventories and byte ranges are already admitted. The requested
- * SCALAR, VEC3 or VEC4 shape must match an accessor with a buffer view, FLOAT
- * components and no sparse overrides. Every component is copied in element
- * order; a mismatched accessor throws with the supplied path.
+ * The accessor must have a buffer view and match the requested motion shape.
  */
 export function readMotionAccessor(
   source: IAccessorSource,

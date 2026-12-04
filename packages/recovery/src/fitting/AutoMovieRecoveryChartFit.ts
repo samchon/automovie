@@ -10,13 +10,13 @@ import { fitRecoveryChart } from "../internal/chart-fitting/fitRecoveryChart";
  */
 export namespace AutoMovieRecoveryChartFit {
   /**
-   * Fit a prepared registered bicubic chart to weighted observed positions and
-   * optional physical-gradient rows. Input and returned controls use
-   * millimetres. Supply an ordered enclosure, fitting and validation points,
-   * valid local UV and patch addresses, and positive fit tolerances with a safe
-   * iteration cap. Invalid input throws. Valid outputs retain residual, rank
-   * and projected-gradient diagnostics even when the chart remains
-   * unqualified.
+   * Fits a registered bicubic chart to weighted position and gradient
+   * observations.
+   *
+   * Controls use millimetres. Supply an ordered enclosure, valid UV and patch
+   * addresses, and positive tolerances with a safe iteration cap. Invalid input
+   * throws. Unqualified fits retain residual, rank and projected-gradient
+   * diagnostics.
    */
   export function fit(
     input: IAutoMovieRecoveryChartFit.IInput,

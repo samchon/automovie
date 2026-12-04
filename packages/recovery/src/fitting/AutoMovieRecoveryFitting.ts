@@ -17,19 +17,13 @@ import {
 /** Fits measured image supports to saved lateral loft recipes. */
 export namespace AutoMovieRecoveryFitting {
   /**
-   * Fits the centres and radii of aligned elliptical sections from measured
-   * silhouette supports.
+   * Fits aligned elliptical sections to calibrated silhouette support.
    *
-   * Supply at least three calibrated views with separated squared support
-   * directions and a common measured height interval. The policy supplies
-   * finite positive pixel tolerance, rank thresholds in (0, 1), and positive
-   * safe-integer view, row and span limits. The first qualifying cubic spline
-   * is saved in metres.
-   *
-   * A successful fit is partial. It infers an open lateral surface within the
-   * measured interval under the ellipse prior. Caps and interior remain
-   * unobserved. Admission or exhausted fitting returns a refusal. A
-   * cancellation request or callback failure has its own terminal status.
+   * Use at least three separated squared support directions with a common
+   * measured height interval. Saves the first qualifying cubic spline in
+   * metres. A fit returns `partial` because the ellipse prior covers the
+   * lateral surface only. Admission, budget, cancellation and callback failures
+   * retain diagnostics.
    */
   export function fitImageLoft(
     observation: IAutoMovieRecoveryImageObservation,
@@ -40,18 +34,12 @@ export namespace AutoMovieRecoveryFitting {
   }
 
   /**
-   * Fits continuous convex support profiles from calibrated image envelopes.
+   * Fits continuous convex profiles to calibrated image envelopes.
    *
-   * Each view contributes two oriented supports across the common measured
-   * height interval. The policy supplies view, row and span budgets, a finite
-   * positive pixel tolerance and a spline-rank threshold in (0, 1). The
-   * accepted spline and its induced polygon satisfy the observed supports.
-   * Engine generation controls qualify the resulting boundary changes.
-   *
-   * Success returns a partial saved loft in metres. Hidden concavity, caps and
-   * interior remain unresolved, and enclosure depends on segmentation and
-   * camera calibration. Invalid or exhausted fits refuse with diagnostics.
-   * Cancellation and callback failure preserve their own terminal statuses.
+   * Each view contributes two oriented supports over the common measured height
+   * interval. Engine controls qualify generated boundary changes. A fit returns
+   * `partial` in metres. Hidden concavity, caps and interior remain unresolved.
+   * Enclosure depends on calibration and segmentation.
    */
   export function fitSupportLoft(
     observation: IAutoMovieRecoveryImageObservation,

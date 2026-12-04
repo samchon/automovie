@@ -72,15 +72,13 @@ import {
   prepareRecoveryCriticalBrackets,
 } from "../internal/section-connectivity/prepareRecoveryCriticalBrackets";
 
-/** Public operations for Auto Movie Recovery Shape. */
+/** Measures recovered surface geometry and topology. */
 export namespace AutoMovieRecoveryShape {
   /**
-   * Measures one connected surface with complete boundary cycles.
+   * Measures a connected oriented millimetre surface and all boundary cycles.
    *
-   * Supply oriented triangles with safe integer addresses in the supplied
-   * millimetre positions. The result contains their directed incidence,
-   * physical edge lengths and summed area in square millimetres. Invalid
-   * geometry, disconnected faces or ambiguous links call the supplied failure
+   * Reports directed incidence, edge lengths and area in square millimetres.
+   * Invalid geometry, disconnected faces or ambiguous links call the failure
    * handler.
    */
   export function analyzeMultiBoundarySurface(

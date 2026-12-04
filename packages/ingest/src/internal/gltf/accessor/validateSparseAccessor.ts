@@ -5,15 +5,11 @@ import { nonNegativeInteger } from "../properties/nonNegativeInteger";
 import { object } from "../properties/object";
 import { positiveInteger } from "../properties/positiveInteger";
 
-/*
- * Admit sparse accessor byte ranges within validated glTF buffer views.
+/**
+ * Admits packed sparse accessor ranges within validated views.
  *
- * Absent sparse metadata does nothing. Present metadata needs a positive count
- * no greater than accessor count, valid index/value views, unsigned
- * byte/short/int indices and nonnegative zero-default offsets. Both tightly
- * packed extents must fit their views; index ordering, index values and sparse
- * payload values are not decoded, and skin/motion readers reject sparse
- * accessors separately.
+ * Present metadata needs unsigned indices and a positive count within the
+ * accessor. Skin and motion readers reject sparse storage.
  */
 export function validateSparseAccessor(
   accessor: Record<string, unknown>,

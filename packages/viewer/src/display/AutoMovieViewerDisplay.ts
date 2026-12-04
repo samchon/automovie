@@ -8,11 +8,11 @@ import { redrawDisplayFrame } from "../internal/display/completedFrame";
 import { createViewportResize as createViewportResizeInternal } from "../internal/display/viewportSize";
 import { applyCaptureCanvasSize as applyCaptureCanvasSizeInternal } from "../internal/display/viewportSize";
 
-/** Owns Viewer display clocks, completed-frame publication and saving. */
+/** Track, publish and save completed display frames. */
 export namespace AutoMovieViewerDisplay {
-  /** A completed display clock that distinguishes requests from drawn frames. */
+  /** Track the requested and completed display times separately. */
   export interface IClock {
-    /** Last committed display time in seconds. */
+    /** Last completed time in seconds. */
     current(): number;
     /** Run a producer under its requested scene time. */
     run(seconds: number, produce: () => void): void;
@@ -50,17 +50,16 @@ export namespace AutoMovieViewerDisplay {
     canvas: HTMLCanvasElement;
     /** Metadata observed at the completed draw boundary. */
     observe(): IDisplayMetadata | undefined;
-    /** Paint existing visible layers onto the owned copy surface, when needed. */
+    /** Paint visible layers onto the copy surface instead of copying the canvas. */
     paint?(surface: HTMLCanvasElement): void;
-    /** Retain the encoded completed bitmap for graphics recovery, when needed. */
+    /** Retain the encoded bitmap for graphics recovery. */
     retain?(blob: Blob): void;
   }
 
-  /** Native canvas event methods used to publish a completed frame. */
+  /** Canvas ports for opt-in frame events. */
   export interface IFrameCanvas {
     /** Read the opt-in observer attribute. */
     getAttribute?(name: string): string | null;
-    /** Dispatch the completed-frame event. */
     dispatchEvent?(
       event: HTMLElementEventMap["automovie:completed-frame"],
     ): boolean;
@@ -70,7 +69,6 @@ export namespace AutoMovieViewerDisplay {
   export interface IPublishCompletedFrameRequest {
     /** Canvas whose observer attribute controls event delivery. */
     canvas: IFrameCanvas;
-    /** Facts read from the draw-completion owner. */
     frame: ICompletedFrame;
     /** Mark an explicit original redraw as changed. */
     explicitDraw?: boolean;
@@ -80,7 +78,6 @@ export namespace AutoMovieViewerDisplay {
   export interface IRedrawCompletedFrameRequest {
     /** Requested scene time, seconds. */
     seconds: number;
-    /** Completed-frame observations and callbacks owned by the mount. */
     options: IRedrawCompletedFrameOptions;
   }
 
@@ -100,7 +97,7 @@ export namespace AutoMovieViewerDisplay {
 
   /** Frame controller inputs and the borrowed mount collaborators. */
   export interface IFrameControlRequest {
-    /** Native camera owned by this mount. */
+    /** Use the mount's native camera. */
     camera: THREE.Camera;
     /** Actual completed scene time, in seconds. */
     currentSeconds(): number;
@@ -110,13 +107,12 @@ export namespace AutoMovieViewerDisplay {
     rebase(seconds: number): void;
     /** Complete an original draw at these authoritative scene seconds. */
     redraw(seconds: number): void;
-    /** Optional source pause; release(true) resumes, release(false) retires. */
+    /** Pause the source. Its release resumes on true and retires on false. */
     freezeCompleted?(): (resume: boolean) => void;
   }
 
   /** Frame operations and the state controller returned by frame control. */
   export interface IFrameControl {
-    /** Typed capture and restoration controls. */
     control: NonNullable<ICompletedFrame["control"]>;
     /** Run one ordinary producer frame unless frozen. */
     frame(produce: () => void): void;
@@ -124,7 +120,7 @@ export namespace AutoMovieViewerDisplay {
     dispose(): void;
   }
 
-  /** Create the clock, staging, saving and frame-control owners. */
+  /** Track committed display time independently of active requests. */
   export function createClock(): AutoMovieViewerDisplay.IClock {
     return createDisplayClock();
   }
@@ -158,18 +154,18 @@ export namespace AutoMovieViewerDisplay {
   }
 
   /**
-   * Detached native camera state that a frame control's camera transfer
-   * restores. Vectors and lens values are local native camera data, not a world
-   * hierarchy.
+   * Snapshot the native camera for transfer.
+   *
+   * Transforms and lens values use the camera's local coordinates.
    */
   export interface ICameraStateSnapshot {
-    /** Native camera class identity; restore requires the same current class. */
+    /** Restore requires the same native camera class. */
     type: string;
 
-    /** Local metre translation, x/y/z. */
+    /** Local translation in metres. */
     position: THREE.Vector3Tuple;
 
-    /** Local x/y/z/w orientation copied without implicit normalization. */
+    /** Local orientation copied without normalization. */
     quaternion: THREE.QuaternionTuple;
 
     /** Nonzero dimensionless local axis scales. */
@@ -181,13 +177,10 @@ export namespace AutoMovieViewerDisplay {
     /** Native 32-bit layer bitmask. */
     layers: number;
 
-    /**
-     * Native column-major projection values, checked against restored lens
-     * state.
-     */
+    /** Column-major projection values checked against the restored lens. */
     projection: THREE.Matrix4Tuple;
 
-    /** Full-raster view offset, including its enabled flag, or omission by null. */
+    /** Full-raster view offset and enabled flag. */
     view: THREE.PerspectiveCamera["view"];
 
     /**
@@ -197,15 +190,11 @@ export namespace AutoMovieViewerDisplay {
     lens: ICameraLens;
   }
 
-  /** A native camera's lens, discriminated by its projection kind. */
+  /** Native lens settings used when restoring the projection. */
   export type ICameraLens = IPerspectiveCameraLens | IOrthographicCameraLens;
 
-  /**
-   * Perspective lens scalars: degree field of view, metre clip and focus
-   * distances, and millimetre film gauge and offset.
-   */
+  /** Native perspective lens settings. */
   export interface IPerspectiveCameraLens {
-    /** Perspective projection. */
     kind: "perspective";
 
     /** Vertical field of view, degrees. */
@@ -220,7 +209,6 @@ export namespace AutoMovieViewerDisplay {
     /** Far clip distance, metres. */
     far: number;
 
-    /** Dimensionless zoom factor. */
     zoom: number;
 
     /** Film width, millimetres. */
@@ -233,39 +221,27 @@ export namespace AutoMovieViewerDisplay {
     focus: number;
   }
 
-  /** Orthographic lens scalars: frustum sides and clip planes in metres. */
+  /** Native orthographic lens settings, in metres except zoom. */
   export interface IOrthographicCameraLens {
-    /** Orthographic projection. */
     kind: "orthographic";
 
-    /** Left frustum side, metres. */
     left: number;
 
-    /** Right frustum side, metres. */
     right: number;
 
-    /** Top frustum side, metres. */
     top: number;
 
-    /** Bottom frustum side, metres. */
     bottom: number;
 
-    /** Near clip distance, metres. */
     near: number;
 
-    /** Far clip distance, metres. */
     far: number;
 
-    /** Dimensionless zoom factor. */
     zoom: number;
   }
 
-  /**
-   * A mounted frame's transfer state, captured and restored by its frame
-   * controller: the native camera and the scene time it was drawn at.
-   */
+  /** Camera and time captured for a completed view. */
   export interface IFrameTransfer {
-    /** Native camera state of the completed view. */
     camera: ICameraStateSnapshot;
 
     /** Scene seconds of the completed view, finite and nonnegative. */
@@ -273,50 +249,41 @@ export namespace AutoMovieViewerDisplay {
   }
 
   /**
-   * The original scene/camera at an owning producer's completed draw boundary.
-   * A controller, when supplied, owns typed state capture/restoration.
-   * Consumers observe synchronously and must not treat requested state as
-   * rendered facts.
+   * Record the original producer's completed draw.
+   *
+   * Read synchronously at completion. Composite layer observations belong in
+   * `facts` and application state belongs to its controller.
    */
   export interface ICompletedFrame {
-    /**
-     * Native camera used by the original draw; composite layer cameras belong
-     * in facts.
-     */
     camera: THREE.Camera;
 
-    /**
-     * Original drawn scene; composite facts retain each layer's observed
-     * objects.
-     */
     scene: THREE.Scene;
 
-    /** Pass actually drawn, including the original producer's handled composite. */
+    /** Pass or composite actually drawn. */
     pass: string;
 
     /**
-     * Seconds of this completed producer state, when its owner exposes a clock.
-     * Idle requests do not advance it; a guide redraw preserves the last time.
-     * Absence means no clock was supplied, rather than an observed zero.
+     * Scene seconds supplied by the producer's clock.
+     *
+     * Idle requests and guide redraws keep the last completed time.
      */
     elapsedSeconds?: number;
 
     /** Additional actual frame facts supplied by a handled-composite owner. */
     facts?: object;
 
-    /** Numerical editors require their application transaction before admission. */
+    /** Require an application transaction before admission. */
     requiresApplication?: boolean;
 
     /**
-     * True when the producer's native controls or model/display transitions
-     * changed this view, including an explicit redraw. False marks an idle draw
-     * whose exact facts still remain observable; absent preserves eager saving.
-     * Application-document changes independently require updated display
-     * facts.
+     * True on an explicit redraw or a changed view.
+     *
+     * False marks an observable idle draw. Omit to save eagerly. Update display
+     * facts when the application document changes in either case.
      */
     changed?: boolean;
 
-    /** Actual application controller; its state is serialized only by its owner. */
+    /** Only this application controller may serialize its state. */
     control?: ICompletedFrameControl;
   }
 
@@ -340,9 +307,9 @@ export namespace AutoMovieViewerDisplay {
   };
 
   /**
-   * Facts from the owner of an actually completed interactive display.
-   * Application identity and requested values remain separate from
-   * observations. This transport record establishes no review acceptance.
+   * Observations from a completed interactive display.
+   *
+   * Keep application identity and requested values separate from observations.
    */
   export interface IDisplayMetadata {
     /** Actual loaded application source identity. */
@@ -405,7 +372,6 @@ export namespace AutoMovieViewerDisplay {
 
   /** The canvas object of {@link IApplyCaptureCanvasSizeRequest}. */
   export type IApplyCaptureCanvasSizeRequestCanvas = {
-    /** The canvas style whose CSS width and height are set. */
     style: Pick<HTMLCanvasElement["style"], "width" | "height">;
   };
 
@@ -416,10 +382,7 @@ export namespace AutoMovieViewerDisplay {
     return createViewportResizeInternal(request);
   }
 
-  /**
-   * Apply positive CSS dimensions to the capture canvas; nonpositive dimensions
-   * leave it unchanged.
-   */
+  /** Apply CSS dimensions only when both are positive. */
   export function applyCaptureCanvasSize(
     request: AutoMovieViewerDisplay.IApplyCaptureCanvasSizeRequest,
   ): void {

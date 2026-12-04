@@ -58,7 +58,6 @@ export namespace AutoMovieHumanBindingInputs {
   /**
    * The skin samples the binding measures depths and ramps on.
    *
-   * @param inputs The inputs.
    * @returns Every chain's rings at {@link SAMPLE_PHASES} phases, metres, three numbers each.
    */
   export function samples(

@@ -62,7 +62,6 @@ export namespace AutoMovieHumanNail {
    * inside that plan as well, so the point must also stand over the plate's
    * back.
    *
-   * @param nail The nail.
    * @param point A point in the figure's frame, mm.
    */
   export function owns(

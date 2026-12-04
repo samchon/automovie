@@ -2,20 +2,12 @@ import type { IAutoMovieFont } from "@automovie/interface";
 
 import type { TrueTypeByteReader } from "./TrueTypeByteReader";
 
-/*
- * Read name IDs 1 (family), 13 (licence description) and 14 (licence URL) from
- * a `name` table (ISO/IEC 14496-22, section 5.2.6).
+/**
+ * Reads family and licence name records (ISO/IEC 14496-22 §5.2.6).
  *
- * For each ID the Windows Unicode record in US English (platform 3, encoding 1
- * or 10, language 0x0409) is preferred, then any Windows Unicode record, then a
- * Unicode-platform record (platform 0); all three are UTF-16BE. A Macintosh
- * Roman record (platform 1, encoding 0) is used last, and only when every byte
- * is ASCII, because Mac Roman differs from Latin-1 above 0x7F and a guessed
- * decoding would misstate a licence. Records are only described here; no rights
- * are judged.
- * Parameter reader: Bounds-checked reader over the `name` table.
- * Returns: The three names, each `null` when no usable record carries it.
- * A record or its string lies outside the bytes.
+ * Prefers US English Windows Unicode, other Windows Unicode, then Unicode
+ * platform. The Macintosh Roman fallback accepts ASCII only. Missing records
+ * are `null` and out-of-bounds records throw.
  */
 export function readTrueTypeNames(
   reader: TrueTypeByteReader,

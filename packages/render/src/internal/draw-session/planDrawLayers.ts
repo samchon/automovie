@@ -3,19 +3,10 @@ import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /**
- * Return the layers a film picture composites at a second, outgoing first, or
- * null for the live placement alone. The result comes from engine
- * playbackLayersAt on the subject's sequence and cut. It is null when either
- * is absent and outside a transition, where one live layer has weight 1.
+ * Plan outgoing and live transition layers in draw order.
  *
- * If an outgoing layer needs placing and the subject has no seekShot, this
- * throws an error naming the subject, second, entry, transition kind and
- * missing placer.
- *
- * @param name The subject's name, included in placement errors.
- * @param scene The subject's sequence, cut and optional seekShot.
- * @param seconds The second drawn on the playback clock.
- * @returns Transition layers, or null for a single live placement.
+ * Return null for live-only placement. Refuse a required outgoing shot
+ * without `seekShot`.
  */
 export function planDrawLayers(
   name: string,

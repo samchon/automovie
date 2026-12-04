@@ -6,12 +6,7 @@ import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import { buildCollisionAssemblySource } from "./buildCollisionAssemblySource";
 import type { IAssemblyPart } from "./IAssemblyPart";
 
-/**
- * Read the built contact pairs after `assemblyGroups` admits this root.
- *
- * @param root A model whose built members are still under it.
- * @returns Touching pairs by ordered part UUID, joined with `|`.
- */
+/** Read built contacts by ordered part UUID after admitting assembly groups. */
 export function readCollisionAssemblyContacts(
   root: THREE.Object3D,
 ): ReadonlySet<string> | undefined {

@@ -5,32 +5,13 @@ import type {
 
 import type { TrueTypeByteReader } from "./TrueTypeByteReader";
 
-/*
- * Read one glyph's outline from `glyf` as closed chains of quadratic segments
- * in font units, resolving a composite glyph into its transformed components.
+/**
+ * Reads closed quadratic `glyf` contours in font units.
  *
- * A simple glyph's points are decoded from their run-length flags and delta
- * coordinates. Each contour is then walked in order: two consecutive off-curve
- * points imply an on-curve point at their midpoint, and a straight piece is
- * written as a quadratic with its control at the midpoint of its ends (ISO/IEC
- * 14496-22, section 5.3.4). A contour that starts off-curve starts at its last
- * point when that is on-curve, else at the midpoint of its last and first
- * points. Zero-length pieces are dropped, and a contour left with no piece,
- * such as a lone anchor point, is dropped.
- *
- * A composite glyph places each component by its x/y offset and its 2 × 2
- * transform, `x' = a·x + c·y + dx`, `y' = b·x + d·y + dy` with `a = xscale`, `b
- * = scale01`, `c = scale10`, `d = yscale`; the offset is transformed only when
- * `SCALED_COMPONENT_OFFSET` is set without `UNSCALED_COMPONENT_OFFSET`, the
- * Open Font Format default. Components placed by matching point numbers are
- * refused. Nesting deeper than 16 levels and a component that contains itself
- * are refused.
- *
- * Results are cached per glyph index in `cache`, so a component shared by
- * several glyphs is decoded once; callers must not mutate the returned arrays.
- * A field lies outside the glyph's `loca` span, a simple
- * glyph's end points do not increase, a component uses point matching, nests
- * too deep or contains itself.
+ * Implied points follow ISO/IEC 14496-22 §5.3.4. Degenerate pieces are dropped.
+ * Composite offsets scale only with `SCALED_COMPONENT_OFFSET` alone. Point
+ * matching, cycles and nesting beyond 16 levels throw. Treat cached contours as
+ * immutable.
  */
 export function readTrueTypeGlyphOutline(
   props: IReadTrueTypeGlyphOutlineProps,

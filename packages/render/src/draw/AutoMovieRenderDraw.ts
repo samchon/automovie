@@ -29,9 +29,9 @@ import { selectAutoMovieDrawSubject as selectAutoMovieDrawSubjectInternal } from
 /** Public capture and picture planning operations owned by Render's draw topic. */
 export namespace AutoMovieRenderDraw {
   /**
-   * Bind a subject's marks to a picture request before reading the placed
-   * second. Colour assignments also need undeclared kinds for admission.
-   * Without either demand, the host has no supplied marks to read.
+   * Bind a subject's marks to the request before sampling.
+   *
+   * Read supplied marks only when marks or colour assignments require them.
    */
   export function prepareInspectionMarks(
     subject: IAutoMovieRenderDrawScene,
@@ -50,10 +50,7 @@ export namespace AutoMovieRenderDraw {
     layout: Pick<IAutoMovieCaptureLayout, "cell">;
   }
 
-  /**
-   * Admit the control passes drawn beside a film, preserving their requested
-   * order.
-   */
+  /** Admit control passes in requested order. */
   export function admitControlPasses(
     passes: readonly string[],
   ): Exclude<AutoMovieGuidePass, "beauty">[] {
@@ -61,15 +58,10 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Turn one planned capture cell into the call a draw page answers: the cell's
-   * second, view and inspection request, subject raster, framing span, and
-   * label scale. Every planned second frames a fitted view, so it keeps one
-   * camera across the capture; a view with @follow frames on the cell's own
-   * second. The call's pass remains the request's shade.
+   * Build the host draw call for one capture cell.
    *
-   * @param cell The capture cell's time, view and request.
-   * @param plan The subject raster, plan times and cell layout.
-   * @returns The draw call for the cell.
+   * A fitted view uses the full framing span. With `@follow`, fit only to the
+   * cell's second.
    */
   export function planCall(
     cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,
@@ -79,19 +71,10 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Return the layers a film picture composites at a second, outgoing first, or
-   * null for the live placement alone. The result comes from engine
-   * playbackLayersAt on the subject's sequence and cut. It is null when either
-   * is absent and outside a transition, where one live layer has weight 1.
+   * Plan transition layers in outgoing-to-live order.
    *
-   * If an outgoing layer needs placing and the subject has no seekShot, this
-   * throws an error naming the subject, second, entry, transition kind and
-   * missing placer.
-   *
-   * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
-   * @param seconds The second drawn on the playback clock.
-   * @returns Transition layers, or null for a single live placement.
+   * Return null for live-only placement. Refuse a transition that needs an
+   * outgoing placement if the subject has no `seekShot`.
    */
   export function planLayers(
     name: string,
@@ -112,19 +95,10 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Plan a picture's layers, the layer shown most (greater weight, live on a
-   * tie), and the entry used for placement. Outside a transition, the shown
-   * layer is null; placement uses the live entry at the second, or null when
-   * there is no cut. Draw pages, capture and Viewer use this same plan so the
-   * picture and its records follow the same shot.
+   * Choose the displayed layer and placement entry for a picture.
    *
-   * Throws the missing-seekShot error from planLayers when an outgoing shot
-   * cannot be placed.
-   *
-   * @param name The subject's name, included in placement errors.
-   * @param scene The subject's sequence, cut and optional seekShot.
-   * @param seconds The second drawn on the playback clock.
-   * @returns The transition layers, shown layer and placed entry.
+   * Use the greater transition weight, preferring the live layer on ties.
+   * Outside a transition, place the live entry and leave the shown layer null.
    */
   export function planPicture(
     name: string,
@@ -155,11 +129,10 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Select which planned transition layers a picture draws and holds: layers of
-   * positive weight, in plan order, the live one in slot 1 and an outgoing one
-   * in slot 0, with every drawn layer but the shown one placed first. Film
-   * drawing and the Viewer inspector share this policy; each keeps its own
-   * graphics, optics and disposal. Returns null outside a transition.
+   * Compose positive-weight transition layers in plan order.
+   *
+   * Use slot 0 for the outgoing layer and 1 for live. Place the shown layer last.
+   * Return null outside a transition.
    */
   export function composeLayers(
     layers: readonly IAutoMoviePlaybackLayer[] | null,
@@ -169,32 +142,23 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Sample bounded world-origin trails for the paths matching the drawn pose.
-   * Each time uses the entry the film picture actually shows. Entry changes,
-   * declared playback breaks and missing samples separate segments. An object
-   * or ancestor change also starts a segment unless the producer authorizes the
-   * same supported origin within that occurrence. Positions are sampled world
-   * metres. Stationary segments describe only sampled positions. With
-   * `inspectMotionTrail`, each sample can also carry the source route, exact
-   * shot clock, placed forward, delivery-camera projection and selected support
-   * observation. Changes in route or support identity split segments.
+   * Sample world-origin trails on the shown entry's clock.
    *
-   * An empty trail request takes no placements. Invalid time or more than 16
-   * patterns rejects before placement, and more than 64 selected paths rejects
-   * before sampling. Selection first places the drawn second; sampling then
-   * shares one awaited placement across paths at each planned second. The
-   * caller must place the drawn second again before observing or painting it.
-   * An optional current check stops obsolete work between placements and
-   * discards its results.
+   * Start a segment on entry changes, playback breaks, missing samples or
+   * changed identities that the producer cannot verify as the same origin.
+   * Read all paths after one placement per sample. Restore the drawn second
+   * before observing or painting it.
+   *
+   * Refuse invalid times, over 16 patterns or over 64 selected paths. An
+   * obsolete request stops between placements and discards its results.
    */
   export const samplePlayedTrails: typeof samplePlayedTrailsInternal = samplePlayedTrailsInternal;
 
   /**
-   * Route soft prop surfaces from a producer into the draw subject's scene. The
-   * producer is read right after the subject has placed its other objects, by
-   * `seek`, `place` or `seekShot`, with the output second, and describes that
-   * placement, as every reader of a draw subject does: after `seekShot`, the
-   * placed shot at its own shot-local time.
+   * Read producer-owned soft props after each placement.
+   *
+   * Pass the output second. After `seekShot`, the producer describes the placed
+   * shot at its shot-local time.
    */
   export function bindAutoMovieDrawSceneSoftProps(
     subject: IAutoMovieRenderDrawScene,
@@ -204,89 +168,22 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Install the draw-only function on a page: read the props the host injected,
-   * and answer `describe` and `draw` for the subject they name, drawing
-   * offscreen with no interface.
+   * Install the subject's offscreen `describe` and `draw` entry point.
    *
-   * The page's script calls it once with its module's `subjects`. The subject
-   * is created on the first call, with one WebGL renderer on a canvas that is
-   * never attached to the document, without antialiasing. A draw then:
+   * Call once with the module's subjects. A transparent background is valid for
+   * beauty, and graphics always outputs its alpha coverage.
    *
-   * 1. Admits the background: `transparent` only for `beauty`; the `graphics`
-   *    plate is always drawn over a transparent background, so its alpha is the
-   *    graphics' coverage. Before each layer is drawn the canvas is sized to
-   *    the drawn raster, the call's raster or for the `beauty` shade twice each
-   *    side, and cleared to alpha 0 for a transparent picture or 1 otherwise;
-   * 2. For a fitted view, places and inspects each framing second through
-   *    `AutoMovieRenderDrawPlacement`, as the shot that second's picture shows,
-   *    and frames the union of what the inspection leaves drawn, or its focus,
-   *    measured once per view and selection;
-   * 3. Plans the second through `AutoMovieRenderDrawFilm`: the shot it shows,
-   *    `playbackShownLayer` of the layers `AutoMovieRenderDraw.planLayers`
-   *    gives, and, for the film picture, a delivered or plain `beauty` picture
-   *    or `graphics` plate, a transition's layers. Every layer of positive
-   *    weight but the shown one is placed on its own entry's clock, drawn and
-   *    held, and a sampled film's shutter and lens samples of the shown layer
-   *    are accumulated, each on that layer's own clock;
-   * 4. Places the second itself through `AutoMovieRenderDrawPlacement.inspect`,
-   *    which restores the previous inspection and places the shown layer on its
-   *    own entry's clock, at each of the request's trail times and then at the
-   *    call's second, by `seekShot` when it is a transition's outgoing shot, so
-   *    marks, trails, diagnostics, mouths, the camera record and every
-   *    structural pass follow the shot on screen. When the subject supplies
-   *    diagnostics, the draw observes the settled scene on the requested
-   *    diagnostic passes before applying the fresh inspection. Consecutive
-   *    draws of the same settled stock film sample reuse that observation.
-   *    Drawing uses each call's placement. The subject's `beforeDraw` runs
-   *    after each placement, including transition layers and sub-frame samples,
-   *    before the render mode applies;
-   * 5. Draws through the camera `AutoMovieRenderInspectionCamera.resolveView`
-   *    gives, mark lines at the supersampling factor's width: the `beauty`
-   *    shade by `AutoMovieDrawBeauty`, whose stages give a subject's optics and
-   *    shading their response; the `graphics` plate by its `plate`; every other
-   *    pass straight to the canvas. A film picture inside a transition holds
-   *    the shown layer too and composites the held layers by their weights
-   *    through `renderFilmFrame`, toward alpha 0 over a transparent background
-   *    and for the plate, then draws the witness cubes of the shown shot's
-   *    diagnostics over the composite at full strength;
-   * 6. Reads the picture back and assembles the result by `readDrawResult`.
-   *
-   * It reads the renderer's own canvas back in the same task. Without optics
-   * the scene is drawn straight to the canvas, so colour conversion and tone
-   * mapping are the ones the interactive page applies to its canvas; with
-   * optics the stage's final pass writes the canvas, so the response is the
-   * film's whatever the renderer's own curve and exposure. The film camera's
-   * aspect is set to the picture's, as the page sets it to its canvas. A
-   * picture outside every transition is drawn exactly as a subject without a
-   * sequence is, except that a shutter sample or a trail time outside the live
-   * entry's span, the film's first frame included, places that entry rather
-   * than another shot, its handle by `seekShot` or without `seekShot` its
-   * nearest live second by `seek`, and that a fitted view's framing second
-   * inside a transition is placed as that transition's picture shows it,
-   * through `seekShot`. Without `seekShot`, such a framing second is refused
-   * like any picture inside a transition, which refuses the fitted view's every
-   * cell.
-   *
-   * `speak` hands a subject with `speak` the film's dialogue mouths; each
-   * result's `mouths` are what the subject read for the drawn second.
-   *
-   * ```ts
-   * import { AutoMovieRenderDraw } from "@automovie/render";
-   *
-   * import { subjects } from "./subjects";
-   *
-   * AutoMovieRenderDraw.installAutoMovieDraw(subjects);
-   * ```
+   * Use each transition layer's own entry clock for placement and sub-frame
+   * sampling. Refuse transitions requiring an unavailable `seekShot`. Draw and
+   * read back in the same task. Report diagnostics and mouth readings for the
+   * shown shot.
    */
   export const installAutoMovieDraw: typeof installAutoMovieDrawInternal = installAutoMovieDrawInternal;
 
   /**
-   * Whether an inspection request asks for the film picture alone: the `beauty`
-   * shade with no part selection, hiding, marks, trail, colouring, labels,
-   * section or x-ray.
+   * Recognize beauty requests without inspection changes.
    *
-   * Such a capture shows what the delivered frame shows, so the draw host gives
-   * it a sampled film's shutter and lens samples as it does a delivery draw.
+   * Plain beauty uses the delivery frame's draw path.
    */
   export function isAutoMoviePlainBeautyRequest(
     request: IAutoMovieInspectionRequest,
@@ -295,75 +192,27 @@ export namespace AutoMovieRenderDraw {
   }
 
   /**
-   * Read production diagnostics once from a settled scene and its delivery
-   * camera.
+   * Observe diagnostics on the original settled scene and delivery camera.
    *
-   * Call after the outer seek is ready, before inspection changes the scene.
-   * The subject's raster determines the delivery projection regardless of the
-   * review view. The offscreen capture and delivery hosts supply the actual
-   * raster audit context; the Viewer never does.
-   *
-   * The sample offers the subject's synchronous `place` only when the placement
-   * was its film-clock `seek`. A transition's outgoing shot placed by
-   * `seekShot` lies on a clock `place` cannot reach, so its sample offers none,
-   * and a check that would place other seconds and the drawn one again leaves
-   * the shot as placed instead of putting the live entry there.
-   *
-   * @param subject Subject whose placement has completed.
-   * @param seconds Film second at which the subject was placed.
-   * @param mode Host that requested this observation.
-   * @param auditRaster Optional offscreen renderer and sample factor for a
-   *   capture or delivery.
-   * @param byShot Whether the subject was placed by `seekShot`; absent or false
-   *   for `seek`.
-   * @returns The producer's findings and coverage at the subject clock, or
-   *   undefined when diagnostics are absent.
-   * @throws {Error} If the producer returns another sample's time or frame.
+   * Call after seek and before inspection. Capture and delivery may supply a
+   * raster audit context. Outgoing `seekShot` samples have no film-clock `place`.
+   * Refuse diagnostics whose time or frame does not match the sample.
    */
   export const observeAutoMoviePlacedInspection: typeof observeAutoMoviePlacedInspectionInternal = observeAutoMoviePlacedInspectionInternal;
 
   /**
-   * Place a draw subject as one layer of its film picture shows it at an output
-   * second: on that layer's own entry clock, never on another entry's.
+   * Place a layer on its own sequence entry clock.
    *
-   * Without a layer or a `cut` the subject is placed by `seek`, the only clock
-   * it has. Otherwise, at an output second inside the entry's live span, from
-   * its start to the next entry's, where `playbackEntryAt` resolves it, `seek`
-   * places that entry on its own clock. At any other second, a transition's
-   * outgoing tail, a shutter sample or trail time before the in-point, the
-   * film's first frame included, or a trail time after the out-point,
-   * `seekShot` places the layer's shot at `playbackEntryTime` of its entry,
-   * with the output second for the film-clock readings. Outside the trimmed
-   * span that time runs into the entry's handles, the shot's own source before
-   * the trim's start or after its end, as an editor's handle frames supply a
-   * shot's edge; beyond the shot's own ends the shot answers as its clips
-   * clamp, holding their end states. So a frame or a trail at a hard cut shows
-   * only the entry's own shot.
-   *
-   * A subject without `seekShot`, which only a transition requires and whose
-   * transitions `AutoMovieRenderDraw.planLayers` refuses, has no clock but
-   * `seek`: a second outside the entry's live span is held at the nearest
-   * second the entry is live at, its in-point or the last representable second
-   * before the next entry's start, so a cut's first frame shows nothing of the
-   * previous shot and only its shutter trail is shorter.
-   *
-   * @param name The subject's name, which an error names.
-   * @param scene The created subject.
-   * @param layer The layer's entry and shot, or null for a subject placed on
-   *   the film clock alone.
-   * @param seconds The output second placed: the drawn one, a sample's or a
-   *   trail's.
-   * @returns The subject's placement promise.
+   * Use `seek` in the live span and `seekShot` for handles and outgoing tails.
+   * Outside the live span, a subject without `seekShot` holds its nearest live
+   * second.
    */
   export const placeAutoMovieDrawLayer: typeof placeAutoMovieDrawLayerInternal = placeAutoMovieDrawLayerInternal;
 
   /**
-   * Choose the subject a draw page creates from the names its module offers:
-   * the named one, or with no name the only one.
+   * Select the named subject, or the only subject when no name is supplied.
    *
-   * It throws, listing every offered name: for a name the module does not
-   * offer, for no name when the module offers several, and for a module that
-   * offers none.
+   * Refuse an empty set, an unknown name or an omitted ambiguous name.
    */
   export function selectAutoMovieDrawSubject(
     offered: readonly string[],

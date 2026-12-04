@@ -1,12 +1,12 @@
 import type { IAutoMovieRecoveryChartMap } from "@automovie/interface";
 
 /**
- * Parameterize an admitted chart with a positive graph Laplacian and fixed
- * unit-square UV coordinates. Supply an anchor for every connected component,
- * a positive finite residual tolerance and a positive safe-integer iteration
- * cap per axis. Invalid incidence, anchors or budgets throw. A valid run that
- * exhausts its cap can return unqualified coordinates with its measured
- * residual and original triangle diagnostics.
+ * Parameterizes a chart with a positive Laplacian and fixed unit-square
+ * anchors.
+ *
+ * Anchor every connected component. Invalid incidence, anchors or budgets
+ * throw. Exhaustion can return unqualified coordinates with residual and
+ * triangle diagnostics.
  */
 export function parameterizeRecoveryChart(
   input: IAutoMovieRecoveryChartMap.IInput,

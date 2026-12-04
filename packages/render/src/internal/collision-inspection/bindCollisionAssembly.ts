@@ -9,13 +9,7 @@ import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 
-/**
- * Record the parts of a model built as one rigid assembly, with each part's
- * placement relative to the root at build time.
- *
- * @param root The model root.
- * @param parts Every drawn part object of the model.
- */
+/** Record part placements relative to the root as built. */
 export function bindCollisionAssembly(
   root: THREE.Object3D,
   parts: Iterable<THREE.Object3D>,

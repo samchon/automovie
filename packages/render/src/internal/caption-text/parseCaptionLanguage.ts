@@ -1,10 +1,9 @@
 import type { IAutoMovieCaptionLanguageIdentity } from "@automovie/interface";
 
 /**
- * Parse a well-formed RFC 5646 language tag without registry lookup.
+ * Parse RFC 5646 syntax without registry lookup.
  *
- * @param value The authored language tag.
- * @returns Its display and comparison identity, or `null` when malformed.
+ * Return null for malformed tags.
  */
 export function parseCaptionLanguage(
   value: string,

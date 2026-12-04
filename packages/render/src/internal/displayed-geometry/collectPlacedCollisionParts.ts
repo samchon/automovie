@@ -2,12 +2,9 @@ import { collectCollisionParts as collectCollisionPartsImplementation } from "..
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 
 /**
- * Read every visible drawn object of one placed layer as collision parts.
+ * Collect visible collision parts in traversal order.
  *
- * @param layer The placed layer and its source-owned identities.
- * @param budget Posed vertices for exact skin bounds and surfaces, and an
- *   optional part allowance charged per collected part.
- * @returns Parts in traversal order, lazy surfaces and collection coverage.
+ * Keep surfaces lazy and charge the part allowance per part.
  */
 export function collectPlacedCollisionParts(
   layer: AutoMovieRenderInspectionGeometry.ILayer,

@@ -6,13 +6,11 @@ import type {
 import { fitRecoveryScalarProfiles } from "./fitRecoveryScalarProfiles";
 
 /**
- * Fits aligned-ellipse centres and radii in a common cubic spline space.
+ * Fits aligned ellipse centres and radii in one cubic spline chart.
  *
- * The millimetre samples contain the two radii followed by the two centres.
- * Their first and last stations bound the common chart. The span count is a
- * positive safe integer and the minimum QR diagonal ratio lies in (0, 1). The
- * returned controls use metres. Invalid input, unsupported fit rank or
- * nonpositive fitted radius controls throw.
+ * Each millimetre row lists radii before centres. First and last stations set
+ * the chart. Controls use metres. Invalid input, insufficient rank or
+ * nonpositive radii throw.
  */
 export function fitRecoveryImageProfiles(
   samples: IAutoMovieRecoveryImageProfilesFitting.ISamples,

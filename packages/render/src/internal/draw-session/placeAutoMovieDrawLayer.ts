@@ -3,37 +3,10 @@ import type { IAutoMoviePlaybackEntry, IAutoMoviePlaybackLayer } from "@automovi
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
 /**
- * Place a draw subject as one layer of its film picture shows it at an output
- * second: on that layer's own entry clock, never on another entry's.
+ * Place a film layer on its own entry clock.
  *
- * Without a layer or a `cut` the subject is placed by `seek`, the only clock
- * it has. Otherwise, at an output second inside the entry's live span, from
- * its start to the next entry's, where `playbackEntryAt` resolves it, `seek`
- * places that entry on its own clock. At any other second, a transition's
- * outgoing tail, a shutter sample or trail time before the in-point, the
- * film's first frame included, or a trail time after the out-point,
- * `seekShot` places the layer's shot at `playbackEntryTime` of its entry,
- * with the output second for the film-clock readings. Outside the trimmed
- * span that time runs into the entry's handles, the shot's own source before
- * the trim's start or after its end, as an editor's handle frames supply a
- * shot's edge; beyond the shot's own ends the shot answers as its clips
- * clamp, holding their end states. So a frame or a trail at a hard cut shows
- * only the entry's own shot.
- *
- * A subject without `seekShot`, which only a transition requires and whose
- * transitions `AutoMovieRenderDraw.planLayers` refuses, has no clock but
- * `seek`: a second outside the entry's live span is held at the nearest
- * second the entry is live at, its in-point or the last representable second
- * before the next entry's start, so a cut's first frame shows nothing of the
- * previous shot and only its shutter trail is shorter.
- *
- * @param name The subject's name, which an error names.
- * @param scene The created subject.
- * @param layer The layer's entry and shot, or null for a subject placed on
- *   the film clock alone.
- * @param seconds The output second placed: the drawn one, a sample's or a
- *   trail's.
- * @returns The subject's placement promise.
+ * Use `seek` within the live span and `seekShot` for handles. Without
+ * `seekShot`, hold the nearest live second when outside the span.
  */
 export async function placeAutoMovieDrawLayer(
   name: string,

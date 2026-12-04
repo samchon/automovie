@@ -138,12 +138,11 @@ export namespace AutoMovieRecoveryGeometry {
   }
 
   /**
-   * Prepare reusable triangle cut queries. Keep source positions, incidence and
-   * scalar heights unchanged while querying. Omit candidates to scan every
-   * face. An explicit strictly increasing candidate list must include all faces
-   * covering the level, including exact endpoints. Both provenance switches
-   * default false. Enable them to retain exact emitting faces or ordered edge
-   * ancestry.
+   * Prepares repeated triangle cuts over unchanged source arrays.
+   *
+   * Omitted candidates scan all faces. A supplied list must be strictly
+   * increasing and include all covering faces, including exact endpoints.
+   * Emitting faces and ordered edge ancestry are opt-in.
    */
   export function prepareCutExact(
     skin: IAutoMovieRecoveryIndexedMesh,

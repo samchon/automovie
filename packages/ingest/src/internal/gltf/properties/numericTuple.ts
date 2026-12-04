@@ -1,9 +1,8 @@
-/*
- * Read a numeric glTF tuple, or copy its default when omitted.
+/**
+ * Copies a numeric tuple or its fallback.
  *
- * Undefined copies the caller's fallback. A present value must be an array of
- * the same length whose entries are JSON numbers, or this throws with the
- * field/index path. Both branches return a fresh array.
+ * A supplied tuple must match the fallback length. Invalid entries throw with
+ * their path.
  */
 export function numericTuple(
   value: unknown,

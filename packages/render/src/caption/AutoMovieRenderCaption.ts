@@ -22,11 +22,9 @@ import { sliceCaptionSidecar } from "../internal/caption-text/sliceCaptionSideca
 /** Caption planning, validation, measurement and serialization for Render. */
 export namespace AutoMovieRenderCaption {
   /**
-   * Index each beat's authored caption and enclosing scene slug by beat id.
-   * Scripts without a tree yield an empty map.
+   * Index beat captions and their scene slugs by beat id.
    *
-   * @param script The screenplay whose beat captions should be indexed.
-   * @returns A map from beat id to its caption and scene slug.
+   * A script without a tree yields an empty map.
    */
   export function beatCaptions(
     script: IAutoMovieScript,
@@ -35,12 +33,9 @@ export namespace AutoMovieRenderCaption {
   }
 
   /**
-   * Serialize a film timeline's caption track to its canonical WebVTT text.
-   * Cues keep authored text, identifiers, language tags, voice and placement;
-   * invalid identifiers, tags, frame intervals or placement still throw.
+   * Write canonical WebVTT while preserving authored cue metadata.
    *
-   * @param timeline The compiled film timeline.
-   * @returns Canonical WebVTT text.
+   * Refuse invalid identifiers, language tags, frame intervals or placement.
    */
   export function canonicalProductionWebVtt(
     timeline: IAutoMovieFilmTimeline,
@@ -49,13 +44,9 @@ export namespace AutoMovieRenderCaption {
   }
 
   /**
-   * Measure and judge every caption using the supplied grapheme runtime and
-   * language profiles. Unsupported or missing profiles remain `not-run`.
+   * Measure caption readability in cue order.
    *
-   * @param timeline The compiled film timeline.
-   * @param profiles Readability profiles by language.
-   * @param runtime The identity-bearing grapheme segmentation runtime.
-   * @returns Measurements and outcomes in cue order.
+   * Report `not-run` for unsupported or missing language profiles.
    */
   export function inspectReadabilityWithRuntime(
     timeline: IAutoMovieFilmTimeline,
@@ -65,21 +56,15 @@ export namespace AutoMovieRenderCaption {
     return inspectCaptionReadability(timeline, profiles, runtime);
   }
 
-  /**
-   * Check whether text can be written verbatim as a WebVTT identifier.
-   *
-   * @param value Candidate header text or cue identifier.
-   * @returns `true` when nonempty and free of line breaks and `-->`.
-   */
+  /** Accept nonempty WebVTT identifiers without line breaks or `-->`. */
   export function isWebVttIdentifier(value: string): boolean {
     return isWebVttIdentifierImplementation(value);
   }
 
   /**
-   * Parse a well-formed RFC 5646 language tag without registry lookup.
+   * Parse RFC 5646 syntax without registry lookup.
    *
-   * @param value The authored language tag.
-   * @returns Its display and comparison identity, or `null` when malformed.
+   * Return null for malformed tags.
    */
   export function parseLanguage(
     value: string,
@@ -87,22 +72,15 @@ export namespace AutoMovieRenderCaption {
     return parseCaptionLanguage(value);
   }
 
-  /**
-   * Return valid WebVTT header text or a cue identifier verbatim, or throw.
-   *
-   * @param value The authored identifier.
-   * @returns The unchanged identifier.
-   */
+  /** Return header text or a cue identifier verbatim. Throw if invalid. */
   export function serializeWebVttIdentifier(value: string): string {
     return serializeWebVttIdentifierImplementation(value);
   }
 
   /**
-   * Plan caption spans on the sequence's exact output-frame clock. Transition
-   * frames belong to the shot shown most; missing authored captions stay null.
+   * Plan one caption entry per continuous beat span on the output frame grid.
    *
-   * @param props The script, sequence, shots and output frame rate.
-   * @returns One caption entry per continuous beat span.
+   * Give transition frames to the dominant shot. Keep missing captions null.
    */
   export function planSidecar(
     props: IAutoMoviePlanCaptionSidecarProps,
@@ -110,12 +88,7 @@ export namespace AutoMovieRenderCaption {
     return planCaptionSidecar(props);
   }
 
-  /**
-   * Serialize a caption sidecar as indented JSON followed by one newline.
-   *
-   * @param sidecar The planned caption sidecar.
-   * @returns Its stable JSON representation.
-   */
+  /** Write indented JSON with one terminal newline. */
   export function renderSidecar(
     sidecar: IAutoMovieCaptionSidecar,
   ): string {
@@ -123,13 +96,9 @@ export namespace AutoMovieRenderCaption {
   }
 
   /**
-   * Clip a sidecar to a frame window and rebase its entries to chunk-local
-   * frame indices. Invalid or uncovered starts still throw.
+   * Clip the sidecar to a half-open frame interval and rebase to frame zero.
    *
-   * @param sidecar The whole-render caption sidecar.
-   * @param frameStart The inclusive start frame.
-   * @param frameEnd The exclusive end frame.
-   * @returns The clipped sidecar for that chunk.
+   * Refuse empty intervals or starts outside coverage. Clamp the end to coverage.
    */
   export function sliceSidecar(
     sidecar: IAutoMovieCaptionSidecar,

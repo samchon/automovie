@@ -1,10 +1,7 @@
-/*
- * Bounds-checked big-endian reads over one font's bytes, as the Open Font
- * Format stores every field (ISO/IEC 14496-22, section 4.2).
+/**
+ * Reads borrowed big-endian font bytes within bounds (ISO/IEC 14496-22 §4.2).
  *
- * Every read names the table it serves, so an offset or a length that leaves
- * the bytes refuses with that table's name instead of reading past the buffer
- * or returning `undefined`. The reader borrows the bytes and copies nothing.
+ * Out-of-range reads throw with the table name.
  */
 export class TrueTypeByteReader {
   /*

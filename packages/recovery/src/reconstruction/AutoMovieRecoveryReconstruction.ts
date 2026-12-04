@@ -61,17 +61,13 @@ import {
   realizeRecoveryTensorFamilies,
 } from "../internal/atlas-compilation/realizeRecoveryTensorFamilies";
 
-/**
- * Public operations for compiling coefficient charts and reconstructing saved
- * recovery records. Inputs and results use the canonical interface contracts;
- * the namespace is an API container and is not itself callable.
- */
+/** Compiles coefficient charts and reconstructs saved recovery records. */
 export namespace AutoMovieRecoveryReconstruction {
   /**
-   * Bind an analytic coefficient extension to its original saved curve and
-   * continuation artifacts. Supply the hashes already established by the
-   * caller's byte verification. Replacement curves use millimetres. A hash,
-   * identity or ownership conflict throws before publishing a replacement set.
+   * Binds an analytic extension to its original saved artifacts.
+   *
+   * Supply the verified input hashes. Replacement curves use millimetres. Hash,
+   * identity or ownership conflicts throw before publication.
    */
   export function applyAnalyticPublication(
     bundle: IAutoMovieRecoveryTensorFamiliesInput,
@@ -82,10 +78,10 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Assemble named native Coons charts into connected coefficient components. A
-   * complete native cubic owns each boundary identity, while its endpoint names
-   * own their original values. Conflicting incidents remain local diagnostics.
-   * Supply explicit assembly budgets.
+   * Assembles named native Coons charts under explicit budgets.
+   *
+   * A complete cubic owns each boundary and endpoint names retain their saved
+   * values. Conflicting incidences remain local diagnostics.
    */
   export function assembleFieldComplex(
     input: IAutoMovieRecoveryFieldComplexInput,
@@ -95,12 +91,11 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Compiles a saved bicubic atlas into recipe and generated metre geometry.
+   * Compiles a saved bicubic atlas into recipe and metre geometry.
    *
-   * The recipe model retains the supplied coefficient authority. The generated
-   * model contains the Engine mesh when triangles were emitted. Its receipt
-   * transfers the native counts, primitive ranges, completeness and
-   * approximation qualification. Those two flags describe separate outcomes.
+   * The recipe retains coefficient authority. The generated model contains a
+   * mesh if triangles were emitted. Completeness and approximation qualify
+   * independently.
    */
   export function compileAtlas(
     geometry: IAutoMovieBicubicAtlasGeometry,
@@ -109,10 +104,11 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Compile four named oriented cubic sides into a normalized bicubic Coons
-   * domain. Coordinates use millimetres. Require exact matching corner
-   * coefficients and unchanged native parents. Insufficient patch capacity
-   * returns an incomplete result with required count.
+   * Compiles four oriented millimetre cubic sides into a normalized Coons
+   * domain.
+   *
+   * Corner coefficients must match exactly and native parents must remain
+   * unchanged. An incomplete result reports the required patch count.
    */
   export function compileEventDomain(
     input: IAutoMovieRecoveryEventChartInput,
@@ -124,9 +120,11 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Compile one named chart while retaining its complete native boundary owners
-   * and the oriented intervals used by each patch. The tensor partition belongs
-   * to this chart. An incomplete local compile remains incomplete.
+   * Compiles one named chart while retaining native boundary owners and
+   * intervals.
+   *
+   * The tensor partition is local to this chart, including an incomplete
+   * compile.
    */
   export function compileNativeNamedChart(
     input: IAutoMovieRecoveryEventChartInput,
@@ -138,9 +136,9 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Bind two named closed paths to one shared periodic seam. Keep the full
-   * three-dimensional millimetre paths and the explicit seam identity.
-   * Incompatible path or endpoint authority throws.
+   * Binds two named millimetre paths to a shared periodic seam.
+   *
+   * Incompatible paths or endpoint authority throw.
    */
   export function prepareAnnularChart(
     bottom: IAutoMovieRecoveryEventCurveArc,
@@ -151,10 +149,10 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Realize admitted named analytic domains from saved curve coefficients and a
-   * continuation graph. Preserve each finite result, including a partial atlas
-   * with explicit omissions. If a claim is invalid or repeated, leave that
-   * domain with its original saved operator.
+   * Realizes named analytic domains from saved curves and continuation.
+   *
+   * Keeps finite results and records partial-atlas omissions. Invalid or
+   * repeated claims preserve the original operator for that domain.
    */
   export function realizeAnalyticDomains(
     bundle: IAutoMovieRecoveryAnalyticRealizationInput,
@@ -164,10 +162,10 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Realize declared ordinary curve families as Engine analytic tensors. Source
-   * coefficients and endpoint ownership are in millimetres. Convert generated
-   * controls and endpoint values together to metres. Incompatible or
-   * conflicting ownership remains explicit.
+   * Realizes ordinary curve families as Engine tensors.
+   *
+   * Converts controls and endpoint values together from millimetres to metres.
+   * Conflicting ownership remains explicit.
    */
   export function realizeTensorFamilies(
     bundle: IAutoMovieRecoveryTensorFamiliesInput,
@@ -176,11 +174,11 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Reconstruct a saved cubic bundle using the declared legacy reconstruction
-   * operator. Hermite curves use their saved phase widths when converted to
-   * Bernstein. Unsupported coverage produces `partial`; input refusal, callback
-   * failure and cooperative cancellation publish diagnostics without a
-   * generated model.
+   * Reconstructs a saved cubic bundle with its declared operator.
+   *
+   * Hermite conversion uses saved phase widths. Unsupported coverage yields
+   * `partial` . Admission, callback and cancellation failures return
+   * diagnostics without a model.
    */
   export function reconstructModel(
     input: IAutoMovieReconstructRecovery.IModelInput,
@@ -190,10 +188,10 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Describe how declared domain identities map to the actual reconstruction
-   * result. Preserve the original group ordering. Match legacy ranges only
-   * through unique exact saved scalar brackets. Unobserved or ambiguous
-   * ownership remains unknown.
+   * Maps declared domains to actual results in original group order.
+   *
+   * Legacy ranges match unique exact saved scalar brackets. Unobserved or
+   * ambiguous ownership stays unknown.
    */
   export function describeDomains(
     input: IAutoMovieRecoveryTensorFamiliesInput,
@@ -203,9 +201,9 @@ export namespace AutoMovieRecoveryReconstruction {
   }
 
   /**
-   * Map planned named domains to unique actual reports with the same name. A
-   * missing or repeated name leaves admission and generation unknown. Keep all
-   * original reports and geometry in the reconstruction result.
+   * Matches each named domain to one actual report with the same name.
+   *
+   * A missing or repeated report leaves admission and generation unknown.
    */
   export function describeNamedDomains(
     input: IAutoMovieRecoveryTensorFamiliesInput,
@@ -214,11 +212,11 @@ export namespace AutoMovieRecoveryReconstruction {
     return describeRecoveryNamedDomains(input, result);
   }
   /**
-   * Generate ordinary tensor families and remaining curve-only event or legacy
-   * domains from a saved bundle. Keep saved inputs immutable. An admitted
-   * tensor group is emitted by its tensor owner. Tolerance deficits and
-   * unsupported incidence remain distinguished in the returned work and
-   * coverage receipts.
+   * Realizes ordinary tensors and remaining curve-only domains from a saved
+   * bundle.
+   *
+   * Keeps saved inputs immutable and assigns admitted tensors to their tensor
+   * owner. Receipts distinguish tolerance deficits from unsupported incidence.
    */
   export function reconstructRecovery(
     bundle: IAutoMovieRecoveryTensorFamiliesInput,

@@ -1,13 +1,9 @@
 import type { IAutoMovieCaptionEntry, IAutoMovieCaptionSidecar } from "@automovie/interface";
 
 /**
- * Clip a sidecar to a frame window and rebase its entries to chunk-local
- * frame indices. Invalid or uncovered starts still throw.
+ * Clip the sidecar to a half-open frame interval and rebase to frame zero.
  *
- * @param sidecar The whole-render caption sidecar.
- * @param frameStart The inclusive start frame.
- * @param frameEnd The exclusive end frame.
- * @returns The clipped sidecar for that chunk.
+ * Refuse empty intervals or starts outside coverage. Clamp the end to coverage.
  */
 export function sliceCaptionSidecar(
   sidecar: IAutoMovieCaptionSidecar,

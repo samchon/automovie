@@ -7,12 +7,9 @@ import { webVttTime } from "./webVttTime";
 import { serializeWebVttIdentifier } from "./serializeWebVttIdentifier";
 
 /**
- * Serialize a film timeline's caption track to its canonical WebVTT text.
- * Cues keep authored text, identifiers, language tags, voice and placement;
- * invalid identifiers, tags, frame intervals or placement still throw.
+ * Write canonical WebVTT while preserving authored cue metadata.
  *
- * @param timeline The compiled film timeline.
- * @returns Canonical WebVTT text.
+ * Refuse invalid identifiers, language tags, frame intervals or placement.
  */
 export function writeProductionWebVtt(
   timeline: IAutoMovieFilmTimeline,

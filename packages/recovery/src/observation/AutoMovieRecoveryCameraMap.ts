@@ -258,14 +258,15 @@ import {
   validateRecoveryMapMetricScaleSet,
 } from "../internal/camera-sparse-fit/validateRecoveryMapMetricScaleSet";
 
-/** Public operations for Auto Movie Recovery Camera Map. */
+/** Estimates and refines calibrated camera maps. */
 export namespace AutoMovieRecoveryCameraMap {
   /**
-   * Admit exactly three fixed RGB8 views with unique identities and supplied
-   * corrected pinhole calibration. Return their charts in input order. Views
-   * zero and one have a separate seed pixel cap within the aggregate cap.
-   * Invalid view metadata, seed or map controls, or chart arithmetic throws
-   * before extraction.
+   * Admits three fixed RGB8 views with unique identities and corrected
+   * calibration.
+   *
+   * Returns charts in input order. The first two views have a seed cap within
+   * the total pixel cap. Invalid inputs or unrepresentable chart arithmetic
+   * throw before extraction.
    */
   export function admitCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -329,11 +330,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Initialize a sparse map from three admitted charts and their observed
-   * feature pairs. Views zero and one provide the conditional unit-baseline
-   * seed. Resection uses only seed-supported landmarks. Returns accepted,
-   * seed-only or refused geometry with explicit reasons and fitting
-   * diagnostics.
+   * Seeds a sparse map from three calibrated views and their feature pairs.
+   *
+   * The first pair establishes the conditional unit baseline. Resection uses
+   * only seed-supported landmarks. The result distinguishes accepted, seed-only
+   * and refused maps.
    */
   export function createCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -354,11 +355,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Grow one sparse component from globally linked calibrated observations.
-   * Start with source views zero and one. Omit optional feasible settings to
-   * use the default joint fitting route. Each accepted pose, point and
-   * observation shares the unit seed-baseline gauge. Failed candidates retain
-   * the prior component and report why growth stopped.
+   * Grows one sparse component from globally linked calibrated observations.
+   *
+   * Views zero and one set the unit seed-baseline gauge. Omitted feasible
+   * settings use default joint fitting. Failed candidates retain the prior
+   * component.
    */
   export function createCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
@@ -408,11 +409,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Linearize the robust camera-map objective and each retained pixel-error
-   * disk. Camera step coordinates precede three coordinates per landmark. The
-   * objective uses squared pixels; the inequality and its offset are
-   * dimensionless. A nonpositive point depth, unresolved seed tangent or an
-   * already infeasible pixel observation throws.
+   * Linearizes the robust objective and retained pixel-error disks.
+   *
+   * Camera coordinates come before three per landmark. The objective uses
+   * squared pixels and constraints are dimensionless. Nonpositive depth,
+   * unresolved seed tangent or an already infeasible observation throws.
    */
   export function linearizeFeasibleMap(
     state: IAutoMovieRecoveryMapState,
@@ -437,13 +438,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Projects a world point and returns its calibrated pixel Jacobians.
+   * Projects a world point into calibrated pixels.
    *
-   * Supply the world-to-camera pose and row-major camera intrinsics. Columns of
-   * the camera Jacobian describe left rotation in radians and additive
-   * translation in the camera frame. Point columns describe world coordinates.
-   * The result gives camera depth in the same units as the pose and point.
-   * Nonpositive depth returns null. Unrepresentable arithmetic throws.
+   * Camera Jacobian columns use camera-frame left rotation in radians and
+   * additive translation. Point columns use world coordinates. Nonpositive
+   * depth returns `null` . Unrepresentable arithmetic throws.
    */
   export function projectMapPoint(
     pose: IAutoMovieRecoveryMapPose,
@@ -454,12 +453,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Refine registered cameras and landmarks in one gauge using their fixed
-   * pixel observations. The first pose must be identity. The seed translation
-   * keeps its near-unit radius, and later translations are unrestricted. Omit
-   * feasible options for robust local least squares. Explicit feasible options
-   * select the hard-pixel route. Invalid population, gauge or resident limits
-   * throw.
+   * Refines registered cameras and landmarks against fixed pixel observations.
+   *
+   * Keep the first pose at identity. The seed translation retains its radius.
+   * Defaults to robust local least squares. Supplying feasible options selects
+   * hard pixel limits. Invalid population, gauge or resident limits throw.
    */
   export function refineCameraMap(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -486,12 +484,12 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Refine an admitted sparse map under hard pixel-error limits and the
-   * original robust objective. The first camera stays fixed and the seed
-   * translation keeps its current admitted radius. Report whether normal pixel
-   * KKT is qualified and whether another geometry gate blocked the fit. Request
-   * lagged Lagrangian curvature only with SQP acceleration. The caller decides
-   * whether to commit the result.
+   * Refines a sparse map within hard pixel-error limits.
+   *
+   * The first camera and seed radius stay fixed. Request lagged Lagrangian
+   * curvature only with SQP acceleration. The result distinguishes
+   * pixel-optimality qualification from geometry refusal. The caller decides
+   * whether to retain the result.
    */
   export function refineCameraMapFeasible(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -518,11 +516,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Solve the caller's original least-squares rows for one camera-coordinate
-   * step. Supply minus residual as the right-hand side and a dimensionless
-   * minimum design ratio. Damping acts in column-normalized coordinates.
-   * Negative damping, unresolved original rank or a linear-budget overrun
-   * throws.
+   * Solves original least-squares rows for one camera step.
+   *
+   * Supply the negative residual and a dimensionless minimum design ratio.
+   * Damping acts in column-normalized coordinates. Negative damping, unresolved
+   * original rank or budget overrun throws.
    */
   export function solveMapDesign(
     design: readonly (readonly number[])[],
@@ -535,11 +533,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Compute a joint camera and landmark step from bounded original-design
-   * blocks. Supply fixed gauge camera columns and three point columns per
-   * landmark. Damping is nonnegative and cannot admit an unobservable original
-   * design. Request metric retention only when the caller has separately
-   * admitted its storage.
+   * Computes one joint step from bounded original-design blocks.
+   *
+   * Supply fixed gauge camera columns and three columns per landmark. Damping
+   * must be nonnegative and preserves the original observability requirement.
+   * Request metric retention only within admitted storage.
    */
   export function solveMapJointStep(
     blocks: readonly IAutoMovieRecoveryMapJointBlock[],
@@ -554,10 +552,9 @@ export namespace AutoMovieRecoveryCameraMap {
   /**
    * Applies a five-coordinate update to a relative pose.
    *
-   * The first three coordinates are a left rotation vector in radians. The last
-   * two move the translation along its supplied tangent basis. The result owns
-   * a fresh row-major rotation and a unit translation. A wrong step or basis
-   * count, or a collapsed translation, throws.
+   * The first three values rotate left in radians. The last two move along the
+   * supplied translation tangents before normalization. Invalid dimensions or a
+   * collapsed translation throw.
    */
   export function stepRelativePose(
     pose: IAutoMovieRecoveryRelativePoseStep.IPose,
@@ -582,11 +579,10 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Complete a detached candidate scene seeded by active views zero and one.
-   * Grow admissible points and measurements, then fit the entire retained
-   * component in its fixed gauge. Progress and fit observers can abort by
-   * throwing. Only a qualified result supplies the caller with a commit
-   * candidate.
+   * Completes a detached candidate scene seeded by active views zero and one.
+   *
+   * Fits the retained component in its fixed gauge. Observers can abort by
+   * throwing. Only a qualified result can be committed.
    */
   export function completeSceneCheckpoint(
     initialPoses: readonly (IAutoMovieRecoveryMapPose | null)[],
@@ -627,11 +623,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Create the observer that transfers the latest completed seed fit into the
-   * refusal report target. Setup charges 32 linear visits; each before phase
-   * prepays a further 64. The matching after phase accepts one completed report
-   * by reference without another charge. A failed precharge leaves the prior
-   * report intact.
+   * Retains the latest completed seed-fit report for refusals.
+   *
+   * Setup charges 32 linear visits. Each before phase prepays 64, and its
+   * matching after phase retains one report by reference. Failed precharge
+   * preserves the prior report.
    */
   export function createSceneSeedReportObserver(
     target: Pick<IAutoMovieRecoveryCameraSceneEstimate, "refusedSeedJoint">,
@@ -642,11 +638,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Qualify a proposed landmark in its retained camera gauge. Check positive
-   * depth and maximum reprojection error in pixels for every registered
-   * observation. Qualify the largest acute supporting ray angle in degrees
-   * against the configured parallax threshold. Return reasons for unsupported
-   * observations or deficient geometry.
+   * Qualifies one landmark in the retained camera gauge.
+   *
+   * Requires positive depth and the pixel-error limit in every registered view.
+   * Compares the largest acute supporting ray angle in degrees with the
+   * parallax threshold.
    */
   export function evaluateScenePoint(
     point: readonly [number, number, number],
@@ -721,11 +717,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Check whether requested curvature scratch and retained factors fit
-   * simultaneously in the declared resident-entry and linear-work bounds.
-   * Return the eligible population size or the fixed fallback and calculated
-   * work. Malformed dimensions or ceilings throw before requesting a curvature
-   * fit.
+   * Admits curvature scratch and retained factors within resident and work
+   * limits.
+   *
+   * Returns the eligible population or the fixed fallback. Malformed dimensions
+   * or ceilings throw before fitting.
    */
   export function admitMapCurvature(
     cameraWidth: number,
@@ -798,11 +794,12 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Try an affine-QP direction and at most one same-base curvature correction
-   * using an admitted feasible model. Positive baseline weights nominate the
-   * working set. Every original row and the physical stationarity checks still
-   * qualify the result. When auxiliary resources, covector actions or a gate
-   * are unresolved, the receipt names the limiting reason.
+   * Tries an affine-QP direction and at most one same-base curvature
+   * correction.
+   *
+   * Positive baseline weights nominate the working set. All original
+   * constraints and physical stationarity checks qualify the result. Unresolved
+   * resources, actions or gates remain visible in the receipt.
    */
   export function createFeasibleSqpArc(
     model: IAutoMovieRecoveryFeasibleModel,
@@ -832,11 +829,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Bind a point-first upper factor and original positive column scales to
-   * physical metric and whitening actions. Vectors put camera coordinates
-   * first. Sparse rows carry ordered original column addresses. Invalid
-   * factors, width mismatches or a requested unresolved action throw. The
-   * optional whitening path can decline an unresolved pivot.
+   * Binds a point-first upper factor and positive scales to metric actions.
+   *
+   * Vectors put camera coordinates first. Sparse rows retain original column
+   * order. Invalid factors, widths or unresolved actions throw. Optional
+   * whitening can decline an unresolved pivot.
    */
   export function createMapTriangularMetric(
     triangles: readonly (readonly (readonly number[])[])[],
@@ -861,11 +858,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Return pixel coordinates, a Jacobian and two Hessians for the current
-   * pinhole map. Use `null` tangent for six ordinary camera coordinates, an
-   * empty tangent for a fixed camera, or two directions for the seed sphere
-   * chart. Rotations use radians, and point coordinates use the map gauge. An
-   * unsupported depth or arithmetic returns `null`.
+   * Differentiates the current pinhole map in pixels.
+   *
+   * Use `null` for a six-coordinate camera, an empty tangent for a fixed camera
+   * or two directions for the seed sphere. Rotations use radians. Unsupported
+   * depth or arithmetic returns `null` .
    */
   export function differentiateMapProjection(
     pose: IAutoMovieRecoveryMapPose,
@@ -892,11 +889,10 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Measure independent local observability in a rectangular undamped
-   * least-squares design. Supply finite rows and the paired right-hand side, a
-   * minimum singular ratio and linear limits. Return owned column scales and
-   * the reduced orthogonal factors. Zero or dependent directions and exceeded
-   * budgets throw.
+   * Factors the original undamped design to measure local observability.
+   *
+   * Supply finite rows, the corresponding right-hand side, a minimum singular
+   * ratio and linear limits. Unresolved rank or exceeded budgets throw.
    */
   export function factorMapDesign(
     design: readonly (readonly number[])[],
@@ -931,11 +927,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Predict decrease for an actual increment in the current undamped robust
-   * model. Coordinates list camera step first and three values per landmark.
-   * Return the negative model change in squared pixel objective units, or null
-   * for unrepresentable arithmetic. Wrong widths or original-design row shape
-   * throw.
+   * Predicts the negative change of the undamped robust model in squared
+   * pixels.
+   *
+   * The increment lists camera coordinates before three per landmark. Invalid
+   * design dimensions throw. Unrepresentable arithmetic returns `null` .
    */
   export function predictMapDecrease(
     blocks: readonly IAutoMovieRecoveryMapJointBlock[],
@@ -987,11 +983,11 @@ export namespace AutoMovieRecoveryCameraMap {
   }
 
   /**
-   * Size numerical storage and work for a fixed map with at least two cameras,
-   * six tracked points and a fixed identity first pose. Return original chart
-   * and observation counts plus the declared work estimates. Valid population
-   * pressure can refuse resident capacity, direction entries or direction work
-   * separately.
+   * Sizes numerical work for a fixed map with at least two cameras and six
+   * points.
+   *
+   * The first pose must be identity. The result distinguishes pressure on
+   * resident capacity, direction entries and direction work.
    */
   export function prepareFeasibleMapWork(
     initialPoses: readonly IAutoMovieRecoveryMapPose[],
@@ -1074,10 +1070,9 @@ export namespace AutoMovieRecoveryCameraMap {
   /**
    * Applies a six-coordinate update to a camera-map pose.
    *
-   * The first three coordinates form a left rotation vector in radians. The
-   * last three add translation in the pose's camera frame, using the current
-   * reconstruction units. The method returns a fresh pose and throws when the
-   * update has the wrong coordinate count.
+   * The first three values rotate left in radians. The remaining values
+   * translate in the camera frame in current reconstruction units. Other widths
+   * throw.
    */
   export function stepMapPose(
     pose: IAutoMovieRecoveryMapPose,
@@ -1242,11 +1237,11 @@ export namespace AutoMovieRecoveryCameraMap {
     return validateRecoveryMapMetricRow(row, width);
   }
   /**
-   * Refine a caller-defined feasible state under bounded full and half trials,
-   * model work and its original gates. Use the caller's evaluation, model,
-   * retraction and commit callbacks. Optional SQP and adaptive reporting use
-   * explicit requests. Termination reports qualified convergence, exhaustion or
-   * refusal, with selected diagnostics.
+   * Refines a caller-defined state under the original gates and work limits.
+   *
+   * Supply evaluation, retraction and commit callbacks. SQP and adaptive
+   * reporting require explicit requests. Termination distinguishes convergence,
+   * exhaustion and refusal.
    */
   export function refineFeasibleState<State>(
     problem: IAutoMovieRecoveryFeasibleProblem<State>,

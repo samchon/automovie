@@ -5,14 +5,11 @@ import type { IHumanoidSlot } from "./IHumanoidSlot";
 import { object } from "../properties/object";
 import { requiredArray } from "../properties/requiredArray";
 
-/*
- * Resolve first-claim glTF skin joints to recognized humanoid naming slots.
+/**
+ * Maps named skin joints to humanoid slots.
  *
- * The caller has admitted skin joint indices. Nodes are visited in source
- * order, eligible only when listed in a skin, with the first recognized name
- * per slot retained; unrecognized names and later duplicate slots are ignored.
- * Returned slots describe naming correspondence rather than anatomy or positive
- * skin-weight coverage.
+ * The first recognized claimant in source order wins. These names establish
+ * slot correspondence independently of skin weights.
  */
 export function gltfHumanoidBones(
   nodes: unknown[],

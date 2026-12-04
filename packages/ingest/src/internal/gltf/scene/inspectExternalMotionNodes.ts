@@ -3,15 +3,12 @@ import type { IAutoMovieExternalMotionNodeInspection } from "@automovie/interfac
 import { numericTuple } from "../properties/numericTuple";
 import { object } from "../properties/object";
 
-/*
- * Read glTF motion nodes as canonical local TRS records.
+/**
+ * Reads glTF motion nodes as local TRS records.
  *
- * The caller supplies a validated acyclic parent table. Omitted translation,
- * rotation and scale use glTF defaults; present tuples must be numeric, scales
- * positive and quaternion magnitude within 1e-4 of one before normalization.
- * Matrix transforms throw instead of being decomposed. Records use source-index
- * ids, null for absent/empty names or root parents, and fresh transform
- * objects.
+ * Supply an acyclic parent table. Omitted TRS components use glTF defaults.
+ * Scales must be positive and quaternion magnitudes within 1e-4 of one before
+ * normalization. Matrix transforms throw.
  */
 export function inspectExternalMotionNodes(
   values: unknown[],

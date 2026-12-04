@@ -7,12 +7,12 @@ import { parameterizeRecoveryChart } from "../internal/chart-topology/parameteri
  */
 export namespace AutoMovieRecoveryChartMap {
   /**
-   * Parameterize an admitted chart with a positive graph Laplacian and fixed
-   * unit-square UV coordinates. Supply an anchor for every connected component,
-   * a positive finite residual tolerance and a positive safe-integer iteration
-   * cap per axis. Invalid incidence, anchors or budgets throw. A valid run that
-   * exhausts its cap can return unqualified coordinates with its measured
-   * residual and original triangle diagnostics.
+   * Parameterizes a chart with a positive Laplacian and fixed unit-square
+   * anchors.
+   *
+   * Anchor every connected component and supply a positive tolerance and
+   * iteration cap per axis. Invalid inputs throw. An exhausted cap can return
+   * unqualified coordinates with residual and triangle diagnostics.
    */
   export function parameterize(
     input: IAutoMovieRecoveryChartMap.IInput,

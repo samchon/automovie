@@ -24,7 +24,6 @@ export namespace AutoMovieHumanArmScye {
    * The arc of a side.
    *
    * @param calibration Calibration holding `upper` and its event.
-   * @param side Side.
    * @returns The ring in the left frame.
    */
   export function of(

@@ -4,12 +4,9 @@ import type { IJointedRecord } from "./IJointedRecord";
 import { JOINTED } from "./JOINTED";
 
 /**
- * Read the jointed body recorded on a root (`bindJointedBody`).
+ * Read surviving parts and exclusions under the bound root.
  *
- * @param root A visible object.
- * @returns The body's parts still under the root, the excluded pairs of those
- *   parts and the give, or undefined when none was recorded or none of its
- *   parts is under the root.
+ * Return undefined when no recorded parts remain.
  */
 export function readCollisionJointedBody(root: THREE.Object3D): AutoMovieRenderCollisionSource.IJointedBody | undefined {
   const record: IJointedRecord | undefined = root.userData[JOINTED];

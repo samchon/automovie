@@ -3,14 +3,9 @@ import { decodeRecordedInspectionCamera } from "./decodeRecordedInspectionCamera
 import { createInspectionProjectionKey } from "./createInspectionProjectionKey";
 
 /**
- * Calculate the equality key of a capture row's recorded camera: its text
- * read by `decodeRecorded`, then keyed by `projectionKey` of its projection
- * identity.
+ * Key the projection identity in a stored camera.
  *
- * @param camera A drawn cell's recorded `camera`, or null when the row
- *   records none.
- * @returns The canonical key, or null when the row records no camera, its
- *   text is not a camera, or the camera predates its projection identity.
+ * Return null if the text or its projection identity is missing or unreadable.
  */
 export function createRecordedInspectionProjectionKey(camera: string | null): string | null {
   if (camera === null) return null;

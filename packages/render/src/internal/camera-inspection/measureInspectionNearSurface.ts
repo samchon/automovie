@@ -10,23 +10,10 @@ import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionT
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 
 /**
- * Measure how much of a delivered frame is covered by surfaces nearer than a
- * distance that belong to no subject, such as a wall the camera faces at
- * close range.
+ * Estimate near non-subject coverage from a 24 by 24 ray grid.
  *
- * A fixed grid of 24 x 24 rays passes through the centres of equal cells of
- * the frame, each standing for 1/576 of its pixels. A ray is near when its
- * first opaque drawn surface beyond the near plane, a face its material culls
- * from the camera passed, lies at a depth along the view axis below
- * `distance` and under no subject root; a subject in front of a wall takes
- * its rays from the wall. The surfaces are the posed surfaces the frame
- * draws, read as `AutoMovieRenderInspection.pick` reads them, from meshes
- * whose world box reaches inside the distance. Instanced and batched meshes
- * and GPU-displaced materials among those are listed in `skipped` rather than
- * silently left out.
- *
- * @param props The frame, its subjects, the distance and the budget.
- * @returns The near fraction and each near node, or the budget it exceeded.
+ * Use the first opaque surface in view-axis depth. Report unreadable meshes
+ * within the requested distance.
  */
 export function measureInspectionNearSurface(
   props: AutoMovieRenderInspectionCamera.INearSurfaceProps,

@@ -50,13 +50,11 @@ export namespace AutoMovieRecoveryCurveConversion {
   }
 
   /**
-   * Copies a saved Recovery record and converts each declared cubic to the
-   * requested basis.
+   * Copies a saved Recovery record with all declared cubics in the requested
+   * basis.
    *
-   * The conversion covers fit curves, closed loops, open report arcs and
-   * override curves. Rebound surface controls use the converted saved
-   * authority. The returned record owns its arrays and metadata. An invalid
-   * phase or inconsistent binding throws.
+   * Bound controls follow the converted saved curves. Invalid phases or
+   * inconsistent bindings throw.
    */
   export function convertBundle<
     T extends IAutoMovieRecoveryCurveBundle,
@@ -69,14 +67,10 @@ export namespace AutoMovieRecoveryCurveConversion {
     return convertRecoveryCurveBundle(input, format);
   }
   /**
-   * Rewrites bound surface controls in a converted publication from its saved
-   * curves.
+   * Rebinds converted surface controls to their saved curves.
    *
-   * Supply the saved original and its converted copy. Each original control
-   * must match the authority for its named curve and span. Shared control IDs
-   * must resolve to identical values. Converted geometry receives a fresh
-   * control list. Ambiguous curve names, invalid addresses or mismatches
-   * throw.
+   * Original controls must match the named curve and span. Shared IDs must
+   * agree. Ambiguous names, invalid addresses or mismatches throw.
    */
   export function rebindRecoveryCurveAuthorities(
     original: IAutoMovieRecoveryCurveBundle,

@@ -22,7 +22,7 @@ import {
   triangulateRecoverySceneTrack,
 } from "../internal/camera-tracks/triangulateRecoverySceneTrack";
 
-/** Public operations for Auto Movie Recovery Track Lineage. */
+/** Links features and triangulates tracks across registered views. */
 export namespace AutoMovieRecoveryTrackLineage {
   /**
    * Triangulate a track from observations in already registered views. The

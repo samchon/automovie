@@ -5,16 +5,9 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieR
 import type { IMeasureInspectionEdgesProps } from "./IMeasureInspectionEdgesProps";
 
 /**
- * Read a mesh's triangle edges and return one mark attached to the mesh.
+ * Make a mesh-anchored mark from unique, nondegenerate triangle edges.
  *
- * Each undirected triangle edge is drawn once. Corners are welded by stored
- * positions, and a degenerate edge draws nothing. The returned measured
- * object owns a refresh callback that updates mark coordinates from the
- * mesh's current posed vertices.
- *
- * @param props The drawn mesh and its inspection path.
- * @returns The mesh anchor, its edge mark when nonempty, and its pose
- *   refresh.
+ * Weld corners by stored positions. Refresh using current posed vertices.
  */
 export function measureInspectionEdges(
   props: IMeasureInspectionEdgesProps,

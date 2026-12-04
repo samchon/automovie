@@ -4,20 +4,9 @@ import { measureCameraOcclusionPixels } from "./measureCameraOcclusionPixels";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 
 /**
- * Count a source-resolved object's isolated and visible delivery pixels at
- * this exact settled sample. Capture or delivery must supply its native
- * renderer and a unique semantic root. Supported opaque surfaces preserve
- * native binary-mask depth, with an explicit refusal when overlapping depth
- * ranges cannot prove image order.
+ * Measure native isolated and visible pixels for a unique semantic root.
  *
- * This sharp placed-sample observation assigns no legibility grade. To assess
- * a chosen maximum occlusion ratio, use the authored requirement in
- * {@link observePlaced}.
- *
- * @param sample Original placed scene, projection, raster and host mode.
- * @param target The semantic root of the required drawable.
- * @returns Measured native pixels or the reason the host could not establish
- *   them.
+ * Refuse opaque surfaces whose overlapping depth ranges leave draw order unknown.
  */
 export function measurePlacedInspectionPixels(
   sample: IAutoMovieRenderDrawScene.IPlacedSample,

@@ -4,14 +4,12 @@ import type { IExternalModelAccessorReader } from "./IExternalModelAccessorReade
 import { accessorElementByteLength } from "./accessorElementByteLength";
 import { object } from "../properties/object";
 
-/*
- * Resolve one admitted accessor's resident component reader.
+/**
+ * Borrows resident bytes for a checked dense accessor.
  *
- * The caller has already checked buffer indices, dense ranges and vector/scalar
- * layout. Sparse storage and formats other than unsigned byte, unsigned short
- * or FLOAT throw with the supplied role. Element and component indices are
- * caller-owned bounds; the closure borrows the payload and decodes
- * little-endian components, scaling normalized integers by 255 or 65535.
+ * Reads little-endian unsigned byte, unsigned short or FLOAT components. Caller
+ * owns element and component bounds. Normalized integers are divided by their
+ * unsigned maximum.
  */
 export function accessorReader(
   source: IAccessorSource,

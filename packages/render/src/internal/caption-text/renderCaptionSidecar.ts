@@ -1,11 +1,6 @@
 import type { IAutoMovieCaptionSidecar } from "@automovie/interface";
 
-/**
- * Serialize a caption sidecar as indented JSON followed by one newline.
- *
- * @param sidecar The planned caption sidecar.
- * @returns Its stable JSON representation.
- */
+/** Write indented JSON with one terminal newline. */
 export function renderCaptionSidecar(
   sidecar: IAutoMovieCaptionSidecar,
 ): string {

@@ -6,18 +6,10 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Read the camera a capture record's row stores, the JSON a draw page writes
- * of the camera its view resolved to.
+ * Decode the exact recorded camera grammar.
  *
- * The text is decoded by the camera's grammar alone: an object with exactly
- * the camera's members, a perspective camera with a field of view and no
- * scale or an orthographic one with a scale and no field of view, and an
- * optional projection identity of two dimensions, two 16-number matrices and
- * a layer mask. Text that is not JSON or not such an object is refused with
- * its reason; any other error propagates.
- *
- * @param text A drawn cell's recorded `camera`.
- * @returns The camera, or the reason the text is not one.
+ * Perspective requires field of view and orthographic requires scale. Report
+ * invalid JSON or invalid camera fields.
  */
 export function decodeRecordedInspectionCamera(
   text: string,

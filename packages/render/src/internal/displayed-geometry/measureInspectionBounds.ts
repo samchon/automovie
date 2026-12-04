@@ -3,16 +3,10 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 
 /**
- * Measure the world-space bounds of what the scene currently draws.
+ * Measure the posed world bounds of drawn geometry.
  *
- * Visible objects on an active layer contribute their posed geometry; screen
- * space inspection lines contribute their segment ends. Sprites and batched
- * meshes do not contribute. World matrices are updated before measurement. An
- * empty result means nothing measurable draws.
- *
- * @param root The scene object whose drawn descendants are measured.
- * @returns The finite world-space bounds, or null when nothing measured
- *   draws.
+ * Include inspection line endpoints. Omit sprites and batched meshes.
+ * Return null when nothing is measurable.
  */
 export function measureInspectionBounds(
   root: THREE.Object3D,

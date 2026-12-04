@@ -13,13 +13,9 @@ import { canonicalizeCaptionText } from "./canonicalizeCaptionText";
 import { captionLanguageComparisonKey } from "./captionLanguageComparisonKey";
 
 /**
- * Measure and judge every caption using the supplied grapheme runtime and
- * language profiles. Unsupported or missing profiles remain `not-run`.
+ * Measure caption readability in cue order.
  *
- * @param timeline The compiled film timeline.
- * @param profiles Readability profiles by language.
- * @param runtime The identity-bearing grapheme segmentation runtime.
- * @returns Measurements and outcomes in cue order.
+ * Report `not-run` for unsupported or missing language profiles.
  */
 export function inspectCaptionReadability(
   timeline: IAutoMovieFilmTimeline,

@@ -6,15 +6,12 @@ import { findRecoveryComponentRoot } from "../connectivity/findRecoveryComponent
 import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
- * Prepare one source of millimetre heights and integer face incidence for
- * repeated open slabs. Keep the source arrays unchanged while querying. By
- * default a query scans every face. An explicit candidate list must contain
- * every face with maximum height above the lower bound and minimum height
- * below the upper bound, in increasing original face order. Boundary supports
- * and optional private probes use original face IDs.
+ * Prepares millimetre heights for repeated open-slab queries.
  *
- * @throws If the chart is misaligned, the bounds are unordered, or a supplied
- *   candidate or support cannot address its source face.
+ * Keep source arrays unchanged. Candidate faces must cover the open slab in
+ * source order. Supports and probes use original face IDs.
+ *
+ * @throws On misaligned charts, unordered bounds or invalid face addresses.
  */
 export function prepareRecoverySlabGraph(
   source: IAutoMovieRecoverySlabGraph.IPrepareSource,

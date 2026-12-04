@@ -55,7 +55,6 @@ export namespace AutoMovieHumanFootKnots {
   /**
    * A region's knots as world points, front to back.
    *
-   * @param region The region.
    * @param frame The foot's frame.
    * @param line The foot's web line.
    * @returns The knots.

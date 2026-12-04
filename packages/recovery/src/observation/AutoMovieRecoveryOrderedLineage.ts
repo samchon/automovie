@@ -16,12 +16,11 @@ import {
  */
 export namespace AutoMovieRecoveryOrderedLineage {
   /**
-   * Reobserve requested saved sections in their original registered millimetre
-   * frame. Pass byte-verified artifact identities and source selection. The
-   * operation compares declared identities and exact raw contour provenance.
-   * Supply one unique nonnegative safe-integer native face ordinal per input
-   * triangle. Keep input arrays immutable for the synchronous call. Invalid
-   * maps, mismatched frames or mismatched contour populations throw.
+   * Reobserves saved sections in their original registered millimetre frame.
+   *
+   * Supply verified artifact identities and one unique native face ordinal per
+   * triangle. Keep arrays unchanged. Invalid maps or mismatched frames or
+   * contour populations throw.
    */
   export function observeCuts(
     input: IAutoMovieRecoveryOrderedLineage.IInput,

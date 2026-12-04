@@ -1,9 +1,4 @@
-/**
- * Check whether text can be written verbatim as a WebVTT identifier.
- *
- * @param value Candidate header text or cue identifier.
- * @returns `true` when nonempty and free of line breaks and `-->`.
- */
+/** Accept nonempty WebVTT identifiers without line breaks or `-->`. */
 export function isWebVttIdentifier(value: string): boolean {
   return (
     value.length > 0 &&

@@ -9,24 +9,11 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-/*
- * Plan a film's dialogue mouths from its admitted lines: what each line gives
- * its bound actor's mouth over its speech span.
+/**
+ * Plan mouth motion for dialogue lines bound to one actor.
  *
- * A line enters when its speaker binds to exactly one actor; any other line
- * moves no mouth. Every entered line carries its envelope jaw, one opening per
- * frame of its span from the frame level of its own 48 kHz samples
- * (`AutoMovieEngineSound.dialogueFrameLevels`,
- * `AutoMovieEngineSound.dialogueEnvelopeJaw`). A line whose receipt has phoneme
- * chunks also carries its viseme ranges, each phoneme an equal share of its
- * chunk mapped to its viseme (`AutoMovieEngineSound.phonemesToVisemes`) and
- * placed from the line's start frame on the emission clock
- * (`AutoMovieEngineSound.joinDialogueVisemes`). The same lines and clock give
- * the same track, so a capture and the delivered video hand a subject the same
- * mouths.
- * Parameter props: The admitted lines, the film's speaker bindings and the frame
- * rate the lines were admitted on.
- * Returns: The film's mouth track.
+ * Use one envelope jaw per speech frame. Split each phoneme chunk evenly
+ * among its phonemes and place the corresponding visemes on the film clock.
  */
 export function planDialogueMouths(
   props: IPlanDialogueMouthsProps,

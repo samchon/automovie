@@ -22,11 +22,7 @@ import { createInspectorCanvasHost } from "../internal/inspection-ui/createInspe
 import { mountInspectorScene } from "../internal/inspection/mountInspectorScene";
 
 
-/**
- * Owns the imperative entry points for the Viewer inspector. Page and scene
- * mounts retain their React and renderer lifecycles; helper operations work
- * from explicit values and host dependencies.
- */
+/** Mount the inspector and apply its request edits. */
 export namespace AutoMovieViewerInspector {
   /** Witness and drawn paths used to create a request edit for a finding. */
   export interface IFindingLocationRequest {
@@ -36,7 +32,7 @@ export namespace AutoMovieViewerInspector {
     paths: readonly string[];
   }
 
-  /** Finding navigation dependencies supplied by the diagnostics panel. */
+  /** Dependencies for navigating to a finding. */
   export interface IShowFindingRequest extends IFindingLocationRequest {
     /** The inspector playhead moved to the witness. */
     playhead: AutoMovieViewerInspectorPlayhead;
@@ -44,17 +40,18 @@ export namespace AutoMovieViewerInspector {
     dispatch: (action: IAutoMovieViewerInspectorAction) => void;
   }
 
-  /** Keyboard values inspected by the inspector playback shortcut handler. */
+  /**
+   * Host keyboard state for playback shortcuts.
+   *
+   * Control, Meta and Alt leave the shortcut to the page.
+   */
   export interface IHandleKeyEvent {
-    /** Pressed key as reported by `KeyboardEvent.key`. */
+    /** Use `KeyboardEvent.key`. */
     key: string;
-    /** Whether Control is held, which leaves the shortcut to the page. */
     ctrlKey: boolean;
-    /** Whether Meta is held, which leaves the shortcut to the page. */
     metaKey: boolean;
-    /** Whether Alt is held, which leaves the shortcut to the page. */
     altKey: boolean;
-    /** Target used to detect interactive controls, or null for a non-element. */
+    /** Use null for a non-element target. */
     target: IHandleKeyEventTarget | null;
   }
 
@@ -78,25 +75,22 @@ export namespace AutoMovieViewerInspector {
 
   /** Inputs the host supplies to mount the complete inspector page. */
   export interface IPageProps {
-    /** The element the page renders into. */
     root: Element;
-    /** The subjects offered by name; keep each subject identity stable. */
+    /** Keep each uniquely named subject's identity stable. */
     subjects: Readonly<Record<string, IAutoMovieRenderDrawSubject>>;
-    /** The page location; its query initializes the request. */
+    /** Its query initializes the request. */
     location: Pick<Location, "pathname" | "search" | "hash">;
     /** The page history, whose current entry follows the request. */
     history: Pick<History, "replaceState" | "state">;
-    /** Executable and fixed capture arguments from the host, when available. */
     captureCommand?: IAutoMovieViewerInspectorProps["captureCommand"];
   }
 
   /** Inputs the React inspector supplies to mount one subject scene. */
   export interface ISceneProps {
-    /** The subject to build. */
     subject: IAutoMovieRenderDrawSubject;
     /** The subject name used by the request and refusal reports. */
     name: string;
-    /** The request in force when mounting starts. */
+    /** The request drawn first. */
     request: IAutoMovieCapturePlanRequest;
     /** The playhead borrowed for the mount's lifetime. */
     playhead: AutoMovieViewerInspectorPlayhead;
@@ -122,9 +116,9 @@ export namespace AutoMovieViewerInspector {
     text: string;
   }
 
-  /** Handle returned by `mountPage`, used to release the React root. */
+  /** Lifetime of the mounted React page. */
   export interface IPageHandle {
-    /** Unmount the page and release everything it holds. */
+    /** Release the React root and scene. */
     unmount(): void;
   }
 
@@ -142,20 +136,14 @@ export namespace AutoMovieViewerInspector {
     return buildInspectorPathTree(paths);
   }
 
-  /**
-   * Create a listener that writes request text through the supplied page
-   * history.
-   */
+  /** Replace the current page history entry when the request changes. */
   export function createAddressWriter(
     props: AutoMovieViewerInspector.IAddressWriterProps,
   ): (text: string) => void {
     return createInspectorAddressWriter(props);
   }
 
-  /**
-   * Create the inspector host for a canvas, preserving its owner-window frame
-   * clock.
-   */
+  /** Use the canvas owner window's frame clock. */
   export function createCanvasHost(
     canvas: HTMLCanvasElement,
   ): IAutoMovieViewerInspectorSceneHost {
@@ -185,10 +173,7 @@ export namespace AutoMovieViewerInspector {
     return createInspectorState(text);
   }
 
-  /**
-   * Handle one inspector playback shortcut, preserving controls and browser
-   * modifiers.
-   */
+  /** Handle playback shortcuts outside interactive controls and browser modifiers. */
   export function handleKey(
     event: AutoMovieViewerInspector.IHandleKeyEvent,
     playhead: AutoMovieViewerInspectorPlayhead,
@@ -218,15 +203,12 @@ export namespace AutoMovieViewerInspector {
     return formatInspectorCommand(request, props);
   }
 
-  /** Mount the React inspector page; unmount releases its React root and scene. */
+  /** Mount the inspector with one React root. */
   export function mountPage(props: IPageProps): IPageHandle {
     return mountInspectorPage(props);
   }
 
-  /**
-   * Mount one scene; disposal cancels frames, restores inspection and releases
-   * its renderer.
-   */
+  /** Mount one scene and own its frame scheduling, inspection and renderer. */
   export function mountScene(
     props: AutoMovieViewerInspector.ISceneProps,
   ): IAutoMovieViewerInspectorScene {

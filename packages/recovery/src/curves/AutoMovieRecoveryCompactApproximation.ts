@@ -39,14 +39,11 @@ export namespace AutoMovieRecoveryCompactApproximation {
   }
 
   /**
-   * Fits a chart with tangent-constrained cubic through quintic Bernstein
-   * pieces.
+   * Fits tangent-constrained Bernstein pieces of degrees three to five.
    *
-   * Enable conic candidates through the supplied options. The fitter selects a
-   * compact result using the configured tolerance and query and piece budgets.
-   * Source knots guide samples and chart coverage. Independent held-out samples
-   * qualify point correspondence in millimetres. A complete result establishes
-   * the sampled criterion on the admitted charts.
+   * Options admit conic candidates. Source knots guide coverage and held-out
+   * samples qualify correspondence in millimetres within work limits. Complete
+   * indicates sampled qualification on admitted charts.
    */
   export function approximate(
     curve: IAutoMoviePiecewisePlanarCurveSource,

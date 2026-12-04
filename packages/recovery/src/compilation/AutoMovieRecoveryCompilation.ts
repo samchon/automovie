@@ -17,19 +17,12 @@ import {
 /** Compiles saved lateral loft recipes into AutoMovie models. */
 export namespace AutoMovieRecoveryCompilation {
   /**
-   * Compiles saved aligned-ellipse coefficients into a bicubic model and its
-   * construction curves, in metres.
+   * Compiles saved ellipse coefficients into a bicubic model in metres.
    *
-   * Width, depth and height factors are independently in [0.25, 4]. Height
-   * scales about the lowest saved station. The construction samples the same
-   * atlas as the model, including its circular-cubic arc approximation.
-   *
-   * The budget requires positive tolerance in metres, a positive safe cell cap,
-   * and a safe vertex cap of at least three. The atlas stores these controls
-   * for later realization.
-   *
-   * A valid recipe returns partial coverage with unobserved caps and interior.
-   * An invalid recipe or budget returns a refusal without model data.
+   * Each scale factor is in [0.25, 4], with height anchored at the lowest
+   * station. Construction curves sample the same atlas. The atlas retains the
+   * realization budget. A valid recipe returns `partial` with unobserved caps
+   * and interior. Invalid inputs return a refusal without model data.
    */
   export function compileImageLoft(
     recipe: IAutoMovieRecoveryImageLoft,
@@ -39,17 +32,12 @@ export namespace AutoMovieRecoveryCompilation {
   }
 
   /**
-   * Compiles saved support curves into a lateral mesh, normal fans and
-   * construction curves in metres.
+   * Compiles a saved support loft into lateral geometry in metres.
    *
-   * Width, depth and height factors are independently in [0.25, 4]. Plane
-   * equations are transformed and renormalized in the edited horizontal chart.
-   * Height scales about the lowest saved station. The Engine controls bound
-   * topology events, cells and vertices during emission.
-   *
-   * Valid emission returns partial physical coverage. The finite-view model
-   * leaves unseen concavity, caps and interior unobserved. Invalid recipes or
-   * generation refusal return diagnostics without model data.
+   * Each scale factor is in [0.25, 4], with height anchored at the lowest
+   * station. Horizontal plane equations are transformed and renormalized.
+   * Emission uses the supplied Engine limits. Valid coverage is `partial` with
+   * unseen concavity, caps and interior. Refusals return no model.
    */
   export function compileSupportLoft(
     recipe: IAutoMovieRecoverySupportLoft,

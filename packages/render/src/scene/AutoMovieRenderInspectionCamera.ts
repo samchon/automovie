@@ -291,23 +291,11 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Measure how much of a delivered frame is covered by surfaces nearer than a
-   * distance that belong to no subject, such as a wall the camera faces at
-   * close range.
+   * Estimate near non-subject coverage using a 24 by 24 ray grid.
    *
-   * A fixed grid of 24 x 24 rays passes through the centres of equal cells of
-   * the frame, each standing for 1/576 of its pixels. A ray is near when its
-   * first opaque drawn surface beyond the near plane, a face its material culls
-   * from the camera passed, lies at a depth along the view axis below
-   * `distance` and under no subject root; a subject in front of a wall takes
-   * its rays from the wall. The surfaces are the posed surfaces the frame
-   * draws, read as `AutoMovieRenderInspection.pick` reads them, from meshes
-   * whose world box reaches inside the distance. Instanced and batched meshes
-   * and GPU-displaced materials among those are listed in `skipped` rather than
-   * silently left out.
-   *
-   * @param props The frame, its subjects, the distance and the budget.
-   * @returns The near fraction and each near node, or the budget it exceeded.
+   * Use the first opaque drawn surface in view-axis depth. Exclude subject
+   * roots. Report unreadable instanced, batched or GPU-displaced meshes within
+   * the distance.
    */
   export function measureNearSurface(
     props: AutoMovieRenderInspectionCamera.INearSurfaceProps,
@@ -361,30 +349,12 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Observe active, source-owned requirements on the host's original delivery
-   * camera.
+   * Check active source camera requirements on the delivery camera.
    *
-   * The interactive Viewer checks each painted frame under fixed triangle
-   * budgets and reports a check they stop as `deferred`. Capture and delivery
-   * run every camera check without a budget, and they audit authored pixel
-   * coverage with the host renderer, so they leave nothing deferred. A check
-   * that cannot run on the subject at all is `unsupported` in every host.
-   *
-   * A subject whose bounds cross a side of the frame gets an optional
-   * `camera-frame-edge` check: a cut by the frame edge is often the intended
-   * composition, so it is a `frame-edge-cut` warning that never blocks
-   * delivery.
-   *
-   * A sample with requirements also gets one `camera-near-surface` check keyed
-   * `frame`, measured by {@link measureNearSurface} with every required
-   * subject's root excluded. Without an authored `nearSurface` it runs at 1 m
-   * and half the frame as an optional row whose breach is the
-   * `camera-near-surface-dominates` warning; an authored limit makes the row
-   * required and a breach an error. Skipped meshes inside the distance leave
-   * the row unsupported and a breach a candidate.
-   *
-   * @param props The placed sample and the requirements active at its time.
-   * @returns Findings and one coverage row per check and requirement.
+   * Viewer budgets can defer checks. Capture and delivery also audit authored
+   * pixel coverage. A side cut is a warning. Near-surface coverage defaults to
+   * half the frame at 1 metre as a warning. An authored limit makes it required.
+   * Unreadable meshes make that coverage unsupported.
    */
   export function observePlaced(
     props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
@@ -393,20 +363,10 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Count a source-resolved object's isolated and visible delivery pixels at
-   * this exact settled sample. Capture or delivery must supply its native
-   * renderer and a unique semantic root. Supported opaque surfaces preserve
-   * native binary-mask depth, with an explicit refusal when overlapping depth
-   * ranges cannot prove image order.
+   * Measure isolated and visible delivery pixels at the settled sample.
    *
-   * This sharp placed-sample observation assigns no legibility grade. To assess
-   * a chosen maximum occlusion ratio, use the authored requirement in
-   * {@link observePlaced}.
-   *
-   * @param sample Original placed scene, projection, raster and host mode.
-   * @param target The semantic root of the required drawable.
-   * @returns Measured native pixels or the reason the host could not establish
-   *   them.
+   * Supply the native renderer and a unique semantic root. Refuse when opaque
+   * depth ranges overlap and their image order cannot be established.
    */
   export function measurePlacedPixels(
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
@@ -507,12 +467,9 @@ export namespace AutoMovieRenderInspectionCamera {
   export type IFrameEdgeSurfaceResult =
     CameraFrameEdgeSurface;
   /**
-   * Check a required subject's drawn surface against the sides of the delivered
-   * frame, under the caller's triangle budget.
+   * Check the required subject's drawn surface against the frustum sides.
    *
-   * @param props Admitted meshes, the delivery frustum planes and projection,
-   *   and the triangle budget.
-   * @returns The cut, clear, over-budget or unmeasured outcome.
+   * Respect the caller's triangle budget.
    */
   export function measureFrameEdgeSurface(
     props: IFrameEdgeSurfaceProps,
@@ -521,53 +478,14 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Turn an inspection view into the camera that draws it and the record that
-   * repeats it, for a picture of `width` by `height` pixels at film second
-   * `seconds`.
+   * Resolve an inspection camera and its replay record.
    *
-   * | View                                  | Camera                                                                                                                                                                                                      |
-   * | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   * | `film`                                | The subject's own `camera`, returned unchanged                                                                                                                                                              |
-   * | Fixed                                 | A perspective camera at the position looking at the target, with the subject camera's field of view and clips, rolled to the view's up when it states one                                                   |
-   * | Fixed with a scale                    | An orthographic camera at the position looking at the target, the picture's height spanning the scale times its pixels, with clips at a quarter and three and a half times the eye's distance to the target |
-   * | A name the subject's `views` holds    | A perspective camera where that view places it at `seconds`, with the subject camera's field of view and clips                                                                                              |
-   * | A named viewpoint                     | A perspective camera from the viewpoint's direction fitted to `bounds` by `frameViewerSubject`, with the subject camera's field of view                                                                     |
-   * | A named viewpoint with `orthographic` | An orthographic camera from the same direction whose frame holds every corner of `bounds`, by the same margin                                                                                               |
+   * Reuse the source camera for `film`. Subject views take precedence over named
+   * viewpoints. Named viewpoints fit the measured bounds. A fixed scale gives
+   * an orthographic view in metres per pixel.
    *
-   * `bounds` is what the view frames: the host measures it on what is drawn, or
-   * on the focus the view names through the inspection handle's `bounds`. A
-   * subject's view wins a name over a named viewpoint, because the subject
-   * knows its own staging. A vertical named view takes the up direction its
-   * viewpoint documents, `-Z` from the top and `+Z` from the bottom; every
-   * other view takes `+Y`. The record's `metresPerPixel` is the orthographic
-   * frame's height over `height`.
-   *
-   * `@follow` changes only which seconds a host measures `bounds` over, the
-   * drawn second alone, so it resolves as the fit it modifies. A fixed camera
-   * with a scale repeats a fitted orthographic view exactly, because that view
-   * stands twice its frame's radius from its target with clips at half and
-   * seven times the radius.
-   *
-   * It throws for a size that is not positive, an unknown name with the
-   * accepted names listed, a subject view asked to be orthographic, followed or
-   * focused, and a fitted view without bounds, which means nothing is drawn to
-   * frame. The record includes exact projection identity when its active
-   * matrices are invertible.
-   *
-   * ```ts
-   * const { camera, record } = AutoMovieRenderInspectionCamera.resolveView(
-   *   {
-   *     view: parseInspectionView("front@ortho"),
-   *     text: "front@ortho",
-   *     bounds: inspection.bounds(),
-   *     camera: production.camera,
-   *     views: production.views,
-   *     seconds,
-   *     width: 960,
-   *     height: 540,
-   *   },
-   * );
-   * ```
+   * Refuse nonpositive rasters, unknown views and fitted views without bounds.
+   * Subject views cannot be made orthographic, followed or focused.
    */
   export function resolveView(
     props: AutoMovieRenderInspectionCamera.IResolveViewProps,
@@ -576,50 +494,20 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Resolve successive pictures of one subject with stable camera identities.
+   * Reuse one inspection camera per projection type.
    *
-   * Give each drawing purpose its own resolver and consume the returned camera
-   * before resolving another picture with it. The resolver updates at most one
-   * camera of each projection type in place, so Three.js can reuse transmission
-   * targets keyed by camera ID in the renderer's scene state. The film view uses
-   * the subject's own camera, and each record describes its resolution alone.
+   * Use a resolver per drawing purpose and consume its mutable camera before the
+   * next resolution. The film view keeps the source camera.
    */
   export function createViewResolver(): typeof resolveView {
     return prepareInspectionCameraViewResolver();
   }
 
   /**
-   * Name a view for every observation station a composed environment's
-   * buildings owe, so a capture or the inspector can check each interior from
-   * where it must be read.
+   * Build fixed views named `station/<space id>/<station id>` in key order.
    *
-   * Every built environment, every space that states a volume and every station
-   * `AutoMovieEngineBuiltEnvironment.spaceObservationStations` places gives one
-   * view keyed `station/<space id>/<station id>`, such as
-   * `station/hall/corner-x-minus-z-minus`. Each places the camera at the
-   * station's eye looking at its target, at every second. A station with a null
-   * pose has no view. The eyes are kept clear of the environment's staged
-   * pieces, each measured as its model's rest extent through its staged
-   * transform; the pieces lowered from a building itself, its walls, slabs and
-   * doors, are not obstacles. Keys are in code-unit order.
-   *
-   * Merge the result into the production's `views`, letting the production's
-   * own names win a clash:
-   *
-   * ```ts
-   * const views = {
-   *   ...AutoMovieRenderInspectionCamera.stationViews(environment),
-   *   ...production.views,
-   * };
-   * ```
-   *
-   * @param environment The composed environment whose buildings and staged set
-   *   are inspected.
-   * @returns The station views by key, for {@link IResolveViewProps.views}.
-   * @throws {Error} Naming the space and station, when a key is not a legal
-   *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
-   *   whitespace, or when two buildings owe one key because they share a space
-   *   id.
+   * Omit stations without a pose. Refuse illegal or duplicate names. Merge the
+   * result before production views when their names should take precedence.
    */
   export function stationViews(
     environment: IAutoMovieEnvironment,
@@ -628,14 +516,9 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Calculate an equality key for a recorded raster and camera projection. The
-   * key includes the pixel dimensions, both applied matrices and the layer
-   * mask. Use it to compare exact camera state across stored and current
-   * views.
+   * Key raster dimensions, applied camera matrices and layer mask.
    *
-   * @param identity A camera record's `projectionIdentity`, absent for an older
-   *   record.
-   * @returns The canonical key, or null when the record has no identity.
+   * Return null when no projection identity was recorded.
    */
   export function projectionKey(
     identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,
@@ -644,18 +527,10 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Read the camera a capture record's row stores, the JSON a draw page writes
-   * of the camera its view resolved to.
+   * Read a stored camera using the record grammar.
    *
-   * The text is decoded by the camera's grammar alone: an object with exactly
-   * the camera's members, a perspective camera with a field of view and no
-   * scale or an orthographic one with a scale and no field of view, and an
-   * optional projection identity of two dimensions, two 16-number matrices and
-   * a layer mask. Text that is not JSON or not such an object is refused with
-   * its reason; any other error propagates.
-   *
-   * @param text A drawn cell's recorded `camera`.
-   * @returns The camera, or the reason the text is not one.
+   * Require a field of view for perspective or a scale for orthographic.
+   * Report malformed JSON or camera data.
    */
   export function decodeRecorded(
     text: string,
@@ -664,14 +539,9 @@ export namespace AutoMovieRenderInspectionCamera {
   }
 
   /**
-   * Calculate the equality key of a capture row's recorded camera: its text
-   * read by `decodeRecorded`, then keyed by `projectionKey` of its projection
-   * identity.
+   * Key a recorded camera's exact projection.
    *
-   * @param camera A drawn cell's recorded `camera`, or null when the row
-   *   records none.
-   * @returns The canonical key, or null when the row records no camera, its
-   *   text is not a camera, or the camera predates its projection identity.
+   * Return null for missing or unreadable camera text or absent projection identity.
    */
   export function recordedProjectionKey(camera: string | null): string | null {
     return createRecordedInspectionProjectionKey(camera);

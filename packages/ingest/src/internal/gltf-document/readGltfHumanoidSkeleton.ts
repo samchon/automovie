@@ -10,11 +10,11 @@ import { composeLocalTransform } from "../gltf/rig/composeLocalTransform";
 import { humanoidBoneOfName } from "../gltf/rig/humanoidBoneOfName";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
-/** Read mapped humanoid joints from every glTF skin in document order.
+/**
+ * Reads humanoid slots from glTF skins in document order.
  *
- * The first claimant of each slot keeps it. Unmapped helpers below the
- * mapped root contribute to relative rest transforms. Scene-level ancestors
- * stay with the imported object. A missing hips slot returns null.
+ * The first claimant wins. Rest transforms include intervening helpers below
+ * the mapped root. Returns `null` if no joint maps to hips.
  */
 export function readGltfHumanoidSkeleton(
   doc: Document,

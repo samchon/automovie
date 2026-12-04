@@ -7,25 +7,11 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-/*
- * Admit a film's adopted lines and place each over its speech span on the film
- * clock.
+/**
+ * Decode admitted dialogue at 48 kHz and place each line on the film clock.
  *
- * Every line's WAVE file and receipt are read through `read`, so render opens
- * no file itself. Ingest admits each receipt against its line and bytes and
- * decodes the line at 48 kHz. A line's speech span ends at
- * `AutoMovieEngineSound.speechEndFrame` of its 48 kHz sample count from its
- * start frame, on the clock the mix places it with. The mix, the dialogue
- * mouths and the lip-sync measure all take their lines from here, so they agree
- * on every sample and span.
- *
- * It refuses, before reading any file, a line id that repeats; it refuses a
- * file `read` cannot supply, naming the path, so a wrong path never plays a
- * stand-in; it refuses a speech span past the film's last frame; and it passes
- * on every refusal of admission and decoding.
- * Parameter props: The sound list, the film clock and the file reader.
- * Returns: Each adopted line in list order, with its span, admitted receipt and
- * 48 kHz samples.
+ * Reject duplicate ids before calling the host reader. Refuse missing assets,
+ * invalid receipts and speech beyond the final frame.
  */
 export async function admitFilmDialogue(
   props: Pick<

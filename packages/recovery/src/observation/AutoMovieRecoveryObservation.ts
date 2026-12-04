@@ -247,7 +247,7 @@ import {
   observeRecoveryPolyline,
 } from "../internal/polyline-fitting/observeRecoveryPolyline";
 
-/** Public camera, mesh, image and contour observation operations. */
+/** Observes calibrated images, registered meshes and contours. */
 export namespace AutoMovieRecoveryObservation {
   /**
    * Detect multiscale Harris features in one admitted resident RGB8 chart.
@@ -296,13 +296,12 @@ export namespace AutoMovieRecoveryObservation {
     return observeRecoveryCameraSet(views, policy, budget, maximumComparisons, checkpoint);
   }
   /**
-   * Observe three fixed RGB8 views under supplied corrected pinhole
-   * calibration. Views zero and one form the seed for the third view. The
-   * completed observation returns `partial` with an accepted sparse map, a
-   * seed-only map or a refusal. Its coordinates use the first-view
-   * unit-baseline gauge. Keep resident bytes unchanged until return. Admission,
-   * callback failure and cooperative cancellation return diagnostics without a
-   * map.
+   * Observes three fixed calibrated RGB8 views.
+   *
+   * Keep pixels unchanged until return. Views zero and one seed the
+   * unit-baseline gauge. A completed observation returns `partial` , with an
+   * accepted or seed-only map or refusal reasons. Admission, callback and
+   * cancellation failures return diagnostics without a map.
    */
   export function estimateCameraMap(
     input: IAutoMovieRecoveryCameraMapInput,
@@ -312,14 +311,11 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Observe two corrected RGB8 images of one fixed scene and qualify their
-   * relative pose under the supplied calibration, policy and work limits.
+   * Qualifies the relative pose of two corrected RGB8 views of a fixed scene.
    *
-   * A completed observation returns `partial`. Its value carries either an
-   * accepted unit-baseline pose or the reasons it was refused. Borrow the
-   * resident pixel bytes unchanged until the call returns. Cancellation is
-   * cooperative at progress checkpoints. Admission, cancellation and execution
-   * failures return diagnostics without an observation.
+   * Keep pixels unchanged until return. A completed `partial` result carries a
+   * unit-baseline pose or refusal reasons. Admission, execution and
+   * cancellation failures return diagnostics without an observation.
    */
   export function estimateCameraPair(
     input: IAutoMovieRecoveryCameraPairInput,
@@ -329,13 +325,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Observe one sparse component from an admitted set of fixed RGB8 views with
-   * supplied corrected pinhole charts. Views zero and one form the seed. A
-   * completed observation returns `partial`; inspect `registeredViews`, null
-   * poses and `stopReason` for its coverage. Coordinates use one unit seed
-   * baseline. Keep resident bytes unchanged until return. Cancellation is
-   * cooperative, and cancellation, admission refusal and callback failure
-   * publish diagnostics without a value.
+   * Observes one sparse component from calibrated RGB8 views of a fixed scene.
+   *
+   * Keep pixels unchanged until return. Views zero and one establish the unit
+   * seed baseline. Inspect registered views, null poses and the stop reason for
+   * coverage in a `partial` result. Admission, callback and cancellation
+   * failures return diagnostics without a value.
    */
   export function estimateCameraScene(
     input: IAutoMovieRecoveryCameraSceneInput,
@@ -345,13 +340,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Observe a registered mesh as cubic sections, incidence and local
-   * diagnostics. Omitted curve format uses Bernstein coefficients. Request
-   * Hermite to retain the same physical span widths with endpoint derivatives.
-   * Supply evaluated geometry in the registered millimetre frame and keep
-   * source arrays unchanged until return. Local omissions produce `partial`.
-   * Observer failure or cooperative cancellation transfers diagnostics without
-   * coefficients.
+   * Observes cubic sections and incidence in a registered mesh.
+   *
+   * Keep evaluated source geometry in millimetres unchanged until return.
+   * Bernstein is the default. Hermite preserves physical span widths and
+   * records endpoint derivatives. Local omissions yield `partial` .
+   * Cancellation or observer failure returns diagnostics without coefficients.
    */
   export function observeMesh<Format extends AutoMovieRecoveryCurveFormat>(
     input: IAutoMovieRecoveryInput,
@@ -392,13 +386,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Fit the selected registered source interval domain as private charts with
-   * shared physical boundaries. A scalar window selects complete intersecting
-   * intervals before the work prefix. Keep source geometry and selection
-   * records unchanged throughout the call. The returned coefficients retain
-   * source coverage, fitted-chart counts and local omissions. Invalid source
-   * admission throws, and chart diagnostics qualify continuity or fit
-   * separately.
+   * Fits private charts with shared boundaries to a registered interval domain.
+   *
+   * A scalar window selects entire intersecting intervals before the work
+   * prefix. Keep source geometry and selection unchanged throughout the call.
+   * Coverage, fit and continuity are qualified separately. Invalid source
+   * admission throws.
    */
   export function observeAtlas(
     input: IAutoMovieRecoveryAtlasObservationInput,
@@ -408,21 +401,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Measures ordered silhouette supports from resident calibrated RGB8 views.
+   * Measures silhouette support from calibrated RGB8 views of one fixed object.
    *
-   * Supply one asserted fixed object, a named metric frame and unique view
-   * identities. Each view needs its supplied finite horizontal camera and
-   * exactly three bytes per pixel. A byte reference color and a threshold in
-   * (0, 255] classify a pixel as foreground when any channel reaches the
-   * threshold. Dimensions and all three budget counts are positive safe
-   * integers.
-   *
-   * Complete observations own their rows in millimetres and camera data.
-   * Clipped, holed or disconnected foreground, malformed admission, and
-   * exhausted budgets return refusals with diagnostics. Cancellation is checked
-   * before admission, between scans and before publication. A callback
-   * exception returns failure. Measured support is conditional on supplied
-   * calibration and segmentation.
+   * Provide a metric frame and unique views. A pixel is foreground when any
+   * channel differs from the background by at least the threshold. The result
+   * uses millimetres. Clipped, holed or disconnected foreground and exhausted
+   * budgets yield refusals. Cancellation is cooperative.
    */
   export function observeImages(
     input: IAutoMovieRecoveryImageInput,
@@ -453,13 +437,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Cut the requested distinct physical planes through registered millimetre
-   * triangles. Results retain requested plane order, the normalized physical
-   * frame and curves in the requested basis. Explicit terminal observations can
-   * append probe cuts. Optional lineage and slab callbacks receive source
-   * evidence. Open contacts, local failures and unsupported terminal or slab
-   * evidence produce `partial`. Admission, execution and cancellation failures
-   * publish diagnostics without sections.
+   * Cuts registered millimetre triangles at distinct physical planes.
+   *
+   * Keeps requested order and appends explicit probe cuts. Open contacts, local
+   * failures or unsupported terminal or slab evidence make the result `partial`
+   * . Admission, execution and cancellation failures return diagnostics without
+   * sections.
    */
   export function observeSections<
     Format extends AutoMovieRecoveryCurveFormat,
@@ -480,12 +463,13 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Observe explicitly requested slabs between saved sections of one registered
-   * millimetre source. Supply source and selection identities, a matching
-   * physical frame and original section addresses. Saved publication
-   * associations bind by exact raw cut ordinal and closure. Unqualified
-   * coverage returns `partial`; invalid requests, observer failure or
-   * cancellation publish diagnostics without slab results.
+   * Observes requested slabs between saved cuts in one registered millimetre
+   * source.
+   *
+   * Use the original section addresses and physical frame. Saved associations
+   * match by raw cut ordinal and closure. Unqualified coverage returns
+   * `partial` . Invalid requests, observer failure or cancellation return
+   * diagnostics without results.
    */
   export function observeSlabs(
     input: IAutoMovieRecoverySlabsInput,
@@ -510,13 +494,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Refit selected failed raw contours against their saved section addresses,
-   * using the original registered millimetre source and explicitly selected
-   * patch budgets. Choose the output basis for the new fits. The result
-   * preserves external original-artifact references and gives new patch indices
-   * only for successful targets. Check `partial` for failed targets or
-   * unqualified patch tolerance. Invalid bindings, observer errors and
-   * cancellation publish diagnostics without a patch.
+   * Refits selected failed contours against their saved section addresses.
+   *
+   * Use the original millimetre source and explicit patch budgets. Successful
+   * targets receive new patch indices. Failed targets or unmet tolerances give
+   * `partial` . Invalid binding, observer failure or cancellation returns
+   * diagnostics without a patch.
    */
   export function resumeContours<
     Format extends AutoMovieRecoveryCurveFormat,
@@ -531,12 +514,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Transport the phase of a closed observed contour through at least three
-   * uniquely ordered persistent anchors. Supply finite millimetre points,
-   * unitless periodic phase and the `ordinary-ordered` relation. Omitted
-   * incoming phase uses normalized observed arclength. A conflict or unresolved
-   * seam returns diagnostics and leaves the caller's path intact. Malformed
-   * chart structure throws.
+   * Transports closed contour phase through at least three ordered persistent
+   * anchors.
+   *
+   * Supply finite millimetre points and an `ordinary-ordered` relation. Omitted
+   * phase uses normalized observed arclength. Conflicts or an unresolved seam
+   * return diagnostics and preserve the path. Invalid chart structure throws.
    */
   export function transportChart(
     previous: IAutoMovieRecoveryObservationChartSeed,
@@ -635,18 +618,13 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Divides one oriented triangle disk into four equal-arclength sides.
+   * Divides an oriented millimetre disk into four equal-arclength sides.
    *
-   * Supply finite coordinates in millimetres, physical vertex keys and the
-   * complete oriented boundary. A qualified maximum corner turn anchors the
-   * chart, using the physical keys and cyclic order to distinguish ties.
-   * Without a qualified corner the least key anchors it. Quarter positions may
-   * subdivide their incident boundary faces. The top and left sides reverse
-   * their boundary order for increasing chart parameters.
-   *
-   * The result owns the chart arrays and reports measured perimeter and corner
-   * selection. Ambiguous anchors, invalid topology or unrepresentable geometry
-   * throw with the disk diagnostic.
+   * Supply physical vertex keys and the complete boundary. The greatest
+   * qualified turn anchors the chart, or the least key if no turn qualifies.
+   * Quarter positions may split faces. Top and left sides reverse for
+   * increasing chart parameter. Invalid topology, ambiguous anchors or
+   * unrepresentable geometry throw.
    */
   export function prepareDiskChart(
     input: IAutoMovieRecoveryDiskChart.IInput,
@@ -694,13 +672,11 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Iterate the selected chart receipts after the common boundary-network pass.
+   * Iterates chart receipts after preparing their common boundary network.
    *
-   * Keep the supplied source arrays and boundary owner valid until the iterator
-   * finishes. If the shared network fails, each chart tries its own network.
-   * Read the receipt's `type` for network refusal, local fit refusal or a
-   * retained fit. A fit's qualification and shared-boundary continuity remain
-   * independent.
+   * Keep source arrays and the boundary owner valid until the iterator ends. A
+   * shared network failure falls back to per-chart networks. Fit and
+   * shared-boundary continuity qualify independently.
    */
   export function* assembleChartBatch(
     input: IAutoMovieRecoveryChartBatch.IInput,
@@ -785,14 +761,12 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Minimize a supplied sparse Gram quadratic on three original-coordinate
-   * control bounds. Supply an exactly symmetric Gram matrix with nonnegative
-   * diagonal, three right-hand-side axes and a positive safe attempt budget.
-   * Omitted initial values start at projected zero. When supplied, initial
-   * values must already be finite and feasible. Returns the best feasible
-   * retained iterate and its projected-gradient measure, including when the
-   * attempt cap is exhausted. Malformed data, invalid budgets and a
-   * nonrepresentable Gram row norm throw.
+   * Minimizes a sparse Gram quadratic within original-coordinate bounds.
+   *
+   * Supply an exactly symmetric Gram matrix with nonnegative diagonal. Initial
+   * values must be feasible and default to projected zero. At the attempt cap,
+   * returns the best retained feasible iterate. Invalid data, budget or row
+   * norm throws.
    */
   export function solveChartBox(
     input: IAutoMovieRecoveryChartBoxSolve.IInput,
@@ -801,12 +775,11 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Flatten an acyclic set of affine control relations over original control
-   * IDs. Fixed coordinates and returned constants use millimetres. Retain
-   * signed coefficients, combine duplicate terms and omit exact zero sums.
-   * Supply finite fixed positions and weights, valid integer IDs, a positive
-   * safe term cap and a nonnegative safe depth cap. Cycles, conflicts, budget
-   * exhaustion and overflowing composition throw.
+   * Flattens acyclic affine relations over original control IDs.
+   *
+   * Fixed coordinates and constants use millimetres. Signed coefficients
+   * combine by ID and exact zeros vanish. Cycles, conflicts, budget exhaustion
+   * or arithmetic overflow throw.
    */
   export function relateChartControls(
     input: IAutoMovieRecoveryChartControlRelations.IInput,
@@ -1075,12 +1048,9 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Creates a feature-chart topology observer with the supplied edge identity
-   * and failure policies.
+   * Observes the topology of oriented millimetre triangles.
    *
-   * The observer accepts oriented triangles with safe integer addresses in the
-   * supplied millimetre positions. It reports measured areas, unit normals,
-   * boundary cycles and edge-connected components in source order. Malformed or
+   * Reports geometry and connectivity in source order. Malformed or
    * unrepresentable topology calls the supplied failure handler.
    */
   export function inspectFeatureChartTopology(
@@ -1145,17 +1115,14 @@ export namespace AutoMovieRecoveryObservation {
   }
 
   /**
-   * Bound the positions reachable by a single affine chart row in millimetres.
+   * Bounds positions reachable by one affine chart row in millimetres.
    *
-   * Repeated control IDs combine in input order using binary64 addition. The
-   * resulting coefficients and the common box values define an exact dyadic
-   * calculation. Endpoints round outward and `minimumDistanceMm` is
-   * approximate. `infeasibleAtTolerance` uses the exact strict comparison for
-   * this row, so equality is admitted. Joint feasibility across rows requires a
-   * separate fit.
+   * Combines duplicate coefficients in binary64 input order. Bounds round
+   * outward. `minimumDistanceMm` is approximate, while `infeasibleAtTolerance`
+   * uses an exact strict comparison. Joint feasibility requires a separate fit.
    *
-   * @throws If the row has unordered bounds, negative control IDs, a
-   *   nonpositive tolerance, or an invalid or exceeded raw-term limit.
+   * @throws On unordered bounds, negative IDs, nonpositive tolerance or an
+   * invalid or exceeded term limit.
    */
   export function computeReachableChartBox(
     input: IAutoMovieAffineBoxBound.IInput,

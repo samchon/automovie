@@ -6,11 +6,9 @@ import type {
 import { screenplaySceneSlug } from "../screenplay-layout/screenplaySceneSlug";
 
 /**
- * Index each beat's authored caption and enclosing scene slug by beat id.
- * Scripts without a tree yield an empty map.
+ * Index beat captions and their scene slugs by beat id.
  *
- * @param script The screenplay whose beat captions should be indexed.
- * @returns A map from beat id to its caption and scene slug.
+ * A script without a tree yields an empty map.
  */
 export function buildBeatCaptions(
   script: IAutoMovieScript,

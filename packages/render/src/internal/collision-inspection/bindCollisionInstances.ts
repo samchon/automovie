@@ -3,12 +3,7 @@ import { bindCollisionGeometry } from "./bindCollisionGeometry";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import { KEY } from "./KEY";
 
-/**
- * Record the drawn members of an instanced batch.
- *
- * @param mesh The batch the generator draws.
- * @param source Slot of every instance index and its managed group.
- */
+/** Record generator-owned membership by instance slot. */
 export function bindCollisionInstances(
   mesh: THREE.InstancedMesh,
   source: AutoMovieRenderCollisionSource.IInstances,

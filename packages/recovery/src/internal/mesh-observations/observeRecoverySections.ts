@@ -40,13 +40,12 @@ import {
 import { prepareCutExact } from "./prepareCutExact";
 
 /**
- * Cut the requested distinct physical planes through registered millimetre
- * triangles. Results retain requested plane order, the normalized physical
- * frame and curves in the requested basis. Explicit terminal observations can
- * append probe cuts. Optional lineage and slab callbacks receive source
- * evidence. Open contacts, local failures and unsupported terminal or slab
- * evidence produce `partial`. Admission, execution and cancellation failures
- * publish diagnostics without sections.
+ * Cuts registered millimetre triangles at distinct physical planes.
+ *
+ * Keeps requested order and appends explicit probe cuts. Open contacts, local
+ * failures or unsupported terminal or slab evidence produce `partial` .
+ * Admission, execution and cancellation failures return diagnostics without
+ * sections.
  */
 export function observeRecoverySections<
   Format extends AutoMovieRecoveryCurveFormat,

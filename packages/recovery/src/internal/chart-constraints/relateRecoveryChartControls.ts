@@ -1,12 +1,11 @@
 import type { IAutoMovieRecoveryChartControlRelations } from "@automovie/interface";
 
 /**
- * Flatten an acyclic set of affine control relations over original control
- * IDs. Fixed coordinates and returned constants use millimetres. Retain
- * signed coefficients, combine duplicate terms and omit exact zero sums.
- * Supply finite fixed positions and weights, valid integer IDs, a positive
- * safe term cap and a nonnegative safe depth cap. Cycles, conflicts, budget
- * exhaustion and overflowing composition throw.
+ * Flattens acyclic affine relations over original control IDs.
+ *
+ * Fixed coordinates and constants use millimetres. Signed terms combine by ID
+ * and exact zeros vanish. Cycles, conflicts, budget exhaustion or overflow
+ * throw.
  */
 export function relateRecoveryChartControls(
   input: IAutoMovieRecoveryChartControlRelations.IInput,

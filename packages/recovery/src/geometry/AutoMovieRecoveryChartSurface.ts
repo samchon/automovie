@@ -5,19 +5,17 @@ import { fitRecoveryChartSurface } from "../internal/chart-fitting/fitRecoveryCh
 
 
 /**
- * Private four-sided disk observations to a jointly fitted bicubic coefficient
- * atlas. Boundary paths are ordered bottom/right/top/left, with bottom and top
- * increasing u and left and right increasing v. Accepted fitter parameters,
- * rather than input chord fractions, register the private boundary observations
- * to their fitted curves. Shared coefficient identities give C0 continuity
- * only; transverse derivatives, injectivity, source creases and continuous
- * source distance remain unqualified. Unavailable rank diagnostics do not
- * forbid a finite exploratory residual refit when physical-area rows support
- * every unknown and numerical convergence passes. Known rank deficiency remains
- * separate; only a lower original area RMS can replace the preceding area
- * candidate, and point fallback cannot replace it. Optional source PL
- * physical-gradient rows constrain observed slopes softly; they neither impose
- * exact cross-chart G1 nor certify the original embedding.
+ * Fits four-sided disk observations to bicubic charts.
+ *
+ * Sides follow bottom, right, top and left with increasing axis parameters.
+ * Fitted parameters register the boundary observations. Sharing coefficients
+ * qualifies C0 continuity. Transverse derivatives, injectivity, creases and
+ * continuous source distance remain unqualified.
+ *
+ * When rank is unavailable, supported physical-area rows can qualify a
+ * converged residual refit. Only a lower area RMS replaces an area fit.
+ * Optional PL gradients constrain observed slopes without certifying G1 or
+ * embedding.
  */
 export namespace AutoMovieRecoveryChartSurface {
   /**

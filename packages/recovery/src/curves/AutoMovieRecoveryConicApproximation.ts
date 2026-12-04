@@ -38,12 +38,10 @@ import {
 /** Fits positive-weight planar rational quadratics to registered source curves. */
 export namespace AutoMovieRecoveryConicApproximation {
   /**
-   * Finds critical parameters of four planar Bernstein controls on normalized
-   * [0, 1].
+   * Finds interior stationary and curvature events of a planar Bernstein cubic.
    *
-   * The returned candidates describe interior stationary, zero-curvature and
-   * affine-curvature events. Distinct close roots retain their identities. The
-   * caller maps candidates back to its source chart.
+   * Parameters are normalized to [0, 1]. Distinct close roots keep their
+   * identities.
    */
   export function cubicCriticalParameters(
     controls: readonly [
@@ -91,12 +89,11 @@ export namespace AutoMovieRecoveryConicApproximation {
   }
 
   /**
-   * Checks the increasing source chart and the requested work policy before
-   * sampling.
+   * Checks the source chart and work policy before sampling.
    *
-   * Breaks lie strictly inside the chart. Tolerance is positive in millimetres.
-   * Arc and depth limits are at least one, with depth at most 52. The result
-   * lists violated conditions in evaluation order.
+   * Breaks must be strictly interior and tolerance positive in millimetres. Arc
+   * and depth limits start at one, with depth capped at 52. Reports violations
+   * in evaluation order.
    */
   export function validate(
     curve: IAutoMoviePlanarCurveSource,
@@ -106,15 +103,12 @@ export namespace AutoMovieRecoveryConicApproximation {
   }
 
   /**
-   * Fits tangent-aligned conics using a sampled radial-displacement criterion.
+   * Fits tangent-aligned conics by sampled radial displacement.
    *
-   * Supply deterministic source callbacks and exact left and right endpoint
-   * jets at breaks. The solver subdivides around inflections and inadmissible
-   * tangent triangles. A compatible near-flat chart can use a line under the
-   * sampled tolerance. Complete covers the supplied chart at the sampled
-   * criterion, and exhausted work leaves explicit omitted intervals. An invalid
-   * chart or work policy, or a callback failure, refuses the call without
-   * arcs.
+   * Provide deterministic callbacks and both endpoint jets at breaks. May use a
+   * line for a qualifying near-flat chart. Complete covers the sampled
+   * criterion, while exhaustion records omitted intervals. Invalid admission or
+   * callback failure returns no arcs.
    */
   export function approximateAhn(
     curve: IAutoMoviePlanarCurveSource,
@@ -124,14 +118,12 @@ export namespace AutoMovieRecoveryConicApproximation {
   }
 
   /**
-   * Fits bitangent conics using sampled equal signed normal extrema.
+   * Fits bitangent conics by balancing sampled signed normal extrema.
    *
-   * Supply deterministic source observations and explicit smooth-chart
-   * boundaries. The solver brackets weight limits, exchanges measured extrema
-   * into the fit and checks independently held-out observations. It can extend
-   * to a collinear chart with a line. Complete describes the sampled criterion.
-   * Unresolved intervals leave a partial result when some arcs qualify. A
-   * callback failure refuses the call without arcs.
+   * Use deterministic observations with explicit smooth-chart boundaries.
+   * Qualifies held-out samples and may use a line on a collinear chart.
+   * Qualified arcs survive unresolved intervals in a `partial` result. Callback
+   * failure returns no arcs.
    */
   export function approximateGhosh(
     curve: IAutoMoviePlanarCurveSource,
@@ -141,12 +133,10 @@ export namespace AutoMovieRecoveryConicApproximation {
   }
 
   /**
-   * Balances sampled normal displacement extrema within the supplied weight
-   * bracket.
+   * Balances sampled normal displacement extrema within the weight bracket.
    *
-   * The returned pair is compactified weight and refined maximum displacement
-   * in millimetres. The finite exchange limit bounds peak-refinement rounds. An
-   * invalid normal or unresolved exchange returns undefined.
+   * The exchange limit bounds peak refinement. Displacement uses millimetres.
+   * An invalid normal or unresolved exchange returns `undefined` .
    */
   export function balanceGhoshApproximation(
     sample: IAutoMovieGhoshConicApproximationBalance.Sample,
@@ -167,11 +157,9 @@ export namespace AutoMovieRecoveryConicApproximation {
   /**
    * Measures a unique normal intersection with a compactified bitangent conic.
    *
-   * The barycentric point and normal belong to the tangent triangle. The normal
-   * coordinates have inverse-millimetre units. Compactified weight rho equal to
-   * one selects the limit along the triangle edges. A unique qualified
-   * intersection returns signed millimetre displacement. Multiple qualified
-   * roots or an invalid intersection return undefined.
+   * Use tangent-triangle coordinates and inverse-millimetre normal components.
+   * Weight one selects the edge limit. A unique qualified root returns signed
+   * millimetres. Invalid or multiple roots return `undefined` .
    */
   export function displaceGhoshApproximation(
     coordinate: IAutoMovieGhoshConicApproximationDisplacement.ICoordinate,

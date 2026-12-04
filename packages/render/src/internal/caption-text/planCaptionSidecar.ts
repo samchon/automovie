@@ -14,11 +14,9 @@ import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 
 /**
- * Plan caption spans on the sequence's exact output-frame clock. Transition
- * frames belong to the shot shown most; missing authored captions stay null.
+ * Plan one caption entry per continuous beat span on the output frame grid.
  *
- * @param props The script, sequence, shots and output frame rate.
- * @returns One caption entry per continuous beat span.
+ * Give transition frames to the dominant shot. Keep missing captions null.
  */
 export function planCaptionSidecar(
   props: IAutoMoviePlanCaptionSidecarProps,

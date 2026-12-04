@@ -54,18 +54,10 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Draw one complete frame while measuring renderer-confirmed submissions.
+   * Count calls and triangles submitted across one complete frame.
    *
-   * `WebGLRenderer.info` is the authority for calls and triangles because it is
-   * updated after camera layers, frustum culling, geometry groups, draw ranges,
-   * and material visibility have selected the work that reaches the renderer.
-   * Disabling its per-render reset makes the measurement frame-wide: a dissolve
-   * therefore includes the outgoing draw, incoming draw, and composite pass.
-   *
-   * The remaining budget dimensions deliberately stay `null`. Three exposes
-   * renderer-lifetime allocations for some of them and no post-culling frame
-   * count for the rest; a scene traversal would be an estimate, not an
-   * observation.
+   * Accumulate renderer counters across all draws, including transition passes.
+   * Leave unobservable work dimensions null.
    */
   export function observeRendererFrame<Output>(
     props: IObserveRendererFrameProps<Output>,
@@ -126,14 +118,9 @@ export namespace AutoMovieRenderInspection {
     marks: readonly IFocusMark[];
   }
   /**
-   * Measure the world-space box a view's focus frames: the drawn objects and
-   * marks a path pattern matches, or every drawn flagged mark, so a close-up on
-   * a part or on a defect's region is one request.
+   * Measure one world box for the focused paths or flagged marks.
    *
-   * The boxes are those `AutoMovieRenderInspectionGeometry.measurePaths`
-   * measures, joined into one. It throws when a pattern matches nothing drawn,
-   * and when the flagged focus finds no flagged mark, saying no mark is
-   * flagged.
+   * Refuse a pattern with no drawn match or flagged focus without a flagged mark.
    */
   export function focus(
     props: AutoMovieRenderInspection.IFocusProps,
@@ -262,25 +249,12 @@ export namespace AutoMovieRenderInspection {
     "findings" | "coverage"
   >;
   /**
-   * Select the production's declared checks active at one placed sample, for
-   * `AutoMovieRenderInspection.observePlacedScene`.
+   * Select active checks in declaration order at the placed sample.
    *
-   * A support or grip contributes its phase or window containing the sample
-   * second. Custody contributes the holder its schedule allows at that second
-   * and reads the actual holder from the displayed scene graph. A continuity
-   * track contributes its authored record at the live shot clock and, from the
-   * second output frame on, the step from the previous output frame. The cut
-   * decides that step's boundary and both shot clocks, so a retime, a seam, a
-   * transition, a cut and a declared break follow the playback mapping, and the
-   * rate limits apply over the elapsed shot-local seconds. A step whose
-   * endpoint record is itself invalid is not compared; the record check reports
-   * it.
-   *
-   * Nothing depends on a previous call, so a sample yields the same checks
-   * whether it is reached forward, backward or by a jump.
-   *
-   * @param props The placed sample, the output rate and the declarations.
-   * @returns The observer's checks for this sample, in declaration order.
+   * Use support, grip and custody windows at the sample second. Continuity
+   * uses both shot clocks across the preceding output boundary, with retimes
+   * and breaks respected. Compare only when both endpoint records are valid.
+   * Repeated, reverse and out-of-order reads select the same checks.
    */
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
@@ -288,12 +262,9 @@ export namespace AutoMovieRenderInspection {
     return selectPlacedChecksImplementation(props);
   }
   /**
-   * Observe displayed native placement and the source checks selected for a
-   * placed sample. It reads current world matrices and never seeks or chooses
-   * intended contact ownership itself.
+   * Read the settled scene and run its source-selected checks.
    *
-   * @param props The original scene, delivery camera, placed clock and checks.
-   * @returns Findings and coverage for this placed observation.
+   * Read current world matrices without seeking or choosing intended contact.
    */
   export function observePlacedScene(
     props: IAutoMovieRenderObservePlacedSceneProps,
@@ -372,85 +343,15 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Turn a built scene into the picture an inspection request asks for, in
-   * place, and return the handle that keeps its shade and marks current and
-   * puts the scene back.
+   * Apply a reversible inspection to a built scene.
    *
-   * The applied scene is drawn by three.js like any other, so the inspector
-   * page and the draw-only function show the same picture. In order:
+   * Validate selection first. The handle updates marks and shades after each seek
+   * and restores camera-independent scene changes on release. Failure rolls back
+   * earlier steps.
    *
-   * 1. **Kinds.** `listInspectionKindOptions` admits lifetime declarations,
-   *    supplied kinds, and kinds the inspection measures under the request. A
-   *    `marks` pattern that matches none throws and lists the available names.
-   *    Matching supplied or measured marks provide the geometry to draw.
-   * 2. **Measured marks.** Asked edges and defect kinds are measured on every
-   *    drawn, visible mesh that `hide` does not leave out; batched meshes are
-   *    not measured. Edges drawn over a surface show how its triangles follow
-   *    the form, and with `surface` off they are drawn alone; no material is
-   *    switched to wireframe. With `grid`, the asked `grid`, `grid/axis` and
-   *    `grid/origin` kinds are measured on the floor rectangle: one mark per
-   *    line, `grid/x<v>` or `grid/z<v>`, so a label reads its coordinate.
-   * 3. **Selection.** Every drawn object and every mark of an asked kind has a
-   *    path, and a mark's path extends the path of the object it belongs to, so
-   *    one pattern selects, hides, labels and colours objects and marks alike:
-   *    `parts=hero/torso/section/3` draws one curve. An object or a mark is
-   *    selected when `parts` is empty or one of its patterns matches, and no
-   *    `hide` pattern matches; a mark whose anchor object is invisible or
-   *    matched by `hide` is left out too. A `parts`, `hide`, `label` or `color`
-   *    pattern that matches no object, mark or kind throws before anything
-   *    changes, so a mistyped name is not an empty picture.
-   * 4. **Isolation.** Unselected objects, and every mesh when `surface` is off,
-   *    are taken off all layers. A layer is tested per object, so the objects
-   *    beneath an isolated one stay as they were selected, which hiding it
-   *    would not allow.
-   * 5. **Shade.** Surfaces are coloured by `shade`. The `outline` pass draws its
-   *    shells around the selected meshes only. The `pose` pass draws the
-   *    skeleton of the whole scene, since a bone is not a drawn object and has
-   *    no path to select.
-   * 6. **Colours and marks.** Meshes a `color` pattern matches take its colour as
-   *    `AutoMovieRenderInspectionMaterial.colorObjects` draws it. Selected
-   *    marks are drawn in their kind's colour, or the `color` a pattern gives
-   *    the kind, or the flag colour when flagged, as lines `stroke` pixels wide
-   *    and points three strokes across. Two kinds in one picture never share a
-   *    colour, and no kind takes the flag colour or the active shade's surface
-   *    colours; a clash throws naming both. With `xray` marks ignore depth.
-   *    With `underlay`, the named image of `references` is laid on the floor as
-   *    an unlit plane drawn over coplanar floor geometry. Two pins fix its
-   *    metres per pixel and its turn in closed form from the texture's pixel
-   *    size, with the first pin's pixel on its floor point; corners lay it
-   *    unturned. The legend lists it with the resolved metres per pixel and
-   *    turn. A name the references lack, a texture without pixels, and a corner
-   *    rectangle whose aspect ratio differs from the image's by more than 1%
-   *    throw before anything changes.
-   * 7. **Section.** With `section`, the plane is given to every material in the
-   *    scene, marks included. It cuts three.js's built-in materials, the guide
-   *    passes and inspection shades, and the marks. A film's own shader
-   *    material is cut only when its shader includes three.js's clipping
-   *    chunks.
-   *
-   * The legend lists each drawn kind once with its number of marks, a flag
-   * entry per kind with flagged marks, and under the faces shade the two
-   * surface colours with the number of surfaces shaded. `selected` lists the
-   * paths the request selected, and `labels` places the names the `label`
-   * patterns ask for on a picture.
-   *
-   * A failure at any step undoes the steps before it and throws. An engine
-   * refusal while measuring a mesh is rethrown naming the mesh's path.
-   *
-   * ```ts
-   * const inspection = applyInspection({
-   *   scene,
-   *   request,
-   *   marks: production.marks?.(2.4),
-   * });
-   * try {
-   *   production.seek(2.4);
-   *   inspection.update(production.marks?.(2.4));
-   *   renderer.render(scene, camera);
-   * } finally {
-   *   inspection.restore();
-   * }
-   * ```
+   * With section clipping, custom shader materials must include Three.js clipping
+   * chunks. Underlay pins set scale and rotation. Corner layouts must match the
+   * image aspect ratio within 1%.
    */
   export function apply(
     props: IAutoMovieRenderApplyInspectionProps,
@@ -459,10 +360,9 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Plan the drawn second and surrounding trail sample seconds in time order.
-   * The request's positive finite reach and ticks per second are clipped to the
-   * subject's finite running interval. A clipped request above 1,201 samples
-   * rejects before any scene placement.
+   * Plan ascending trail sample times on the subject interval.
+   *
+   * Require positive reach and rate. Refuse more than 1,201 samples before placement.
    */
   export function planTrailTimes(
     props: IAutoMoviePlanInspectionTrailTimesProps,
@@ -483,12 +383,11 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Sample world origins for the shallowest matching object paths. Await each
-   * seek in time order and leave the scene at the final sample. Missing,
-   * replaced or unmeasurable objects and changes in ancestor identity split
-   * segments. A segment can describe stationary sampled origins. An empty or
-   * invalid time set, more than 1,201 samples or 64 selected paths, an
-   * unmatched path or a failed seek rejects.
+   * Sample world origins for the shallowest matching paths.
+   *
+   * Seek in order and leave the scene at the last sample. Split on missing,
+   * replaced or unmeasurable objects or changed ancestry. Refuse an invalid time
+   * set, over 1,201 samples, over 64 paths, an unmatched path or a failed seek.
    */
   export function sampleTrails(
     props: ISampleTrailsProps,
@@ -514,10 +413,10 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Admit projected labels in input order against the box each stamp paints.
-   * Report labels behind the camera, outside the picture or overlapping an
-   * earlier paint box as dropped. Width, height and scale are positive safe
-   * integers. Returned coordinates identify the projected pixel anchors.
+   * Admit projected labels in input order against their paint boxes.
+   *
+   * Drop labels behind the camera, outside the picture or overlapping prior boxes.
+   * Require positive safe-integer dimensions and scale.
    */
   export function placeLabels(
     props: IPlaceInspectionLabelsProps,
@@ -546,28 +445,11 @@ export namespace AutoMovieRenderInspection {
   }
 
   /**
-   * Report every drawn surface under one point of a camera's frame, nearest
-   * first, so a writer finds which node, bone or material causes a penetration
-   * or an occlusion.
+   * Read all visible posed surfaces under one camera point, nearest first.
    *
-   * The ray through the point runs from the near plane to the far plane over
-   * every visible mesh on the camera's layers. Each mesh is read through its
-   * own `getVertexPosition` and world matrix, so morph targets and linear or
-   * dual-quaternion skinning give the posed surface the frame draws, and is
-   * indexed by the engine's mesh ray caster. Transparent surfaces are reported
-   * with `opaque` false and the ray continues through them and through opaque
-   * ones alike; a triangle its material's side culls from the camera is not
-   * drawn there and not reported. Hits are ordered by view depth, then path,
-   * then triangle; a ray across a shared edge reports the mesh once. A skinned
-   * mesh's hit names its dominant bone, the bone whose skin weights, blended
-   * across the hit triangle, are largest there. Instanced and batched meshes
-   * and materials that displace vertices on the GPU are listed in `skipped`.
-   *
-   * Call it on the settled scene before an inspection changes its materials or
-   * layers, so the answer describes the delivered surfaces.
-   *
-   * @param props The scene, the camera and the point.
-   * @returns The point, its ordered hits and the meshes it could not read.
+   * Use the settled scene before inspection changes its layers or materials.
+   * Report transparent hits and the dominant bone where available. Report
+   * unreadable instanced, batched or GPU-displaced meshes as skipped.
    */
   export function pick(props: IPickProps): IAutoMovieInspectionPick {
     return pickRenderInspection(props);

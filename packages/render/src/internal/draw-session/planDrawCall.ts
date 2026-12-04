@@ -9,15 +9,9 @@ import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderIns
 import type { IPlanDrawCallPlan } from "./IPlanDrawCallPlan";
 
 /**
- * Turn one planned capture cell into the call a draw page answers: the cell's
- * second, view and inspection request, subject raster, framing span, and
- * label scale. Every planned second frames a fitted view, so it keeps one
- * camera across the capture; a view with @follow frames on the cell's own
- * second. The call's pass remains the request's shade.
+ * Build a draw call from a capture cell and its plan.
  *
- * @param cell The capture cell's time, view and request.
- * @param plan The subject raster, plan times and cell layout.
- * @returns The draw call for the cell.
+ * Fit over every planned time unless the view follows the cell's own second.
  */
 export function planDrawCall(
   cell: Pick<IAutoMovieCaptureCell, "time" | "view" | "request">,

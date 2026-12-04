@@ -8,16 +8,9 @@ import type { IAutoMovieRenderExpressionReadiness } from "../../scene/IAutoMovie
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 
 /**
- * Report which essential expression channels a built model can display, as
- * {@link applyExpression} matches them: a mesh morph target by exact or
- * case-insensitive name, or an expression sink for a preset or ARKit name. A
- * missing channel would be silently dropped, so a performance that needs it,
- * such as a signed exchange's nonmanual marker, is not legible on that
- * actor.
+ * Report available and missing channels in request order.
  *
- * @param target The built model.
- * @param channels The channels the performance needs.
- * @returns The carried and missing channels, in the order asked.
+ * Match the same morph-target and expression-sink names as the expression writer.
  */
 export function readSceneExpressionChannels(
   target: IAutoMovieRenderModelObject,

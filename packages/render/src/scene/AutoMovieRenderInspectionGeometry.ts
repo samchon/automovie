@@ -41,16 +41,10 @@ export namespace AutoMovieRenderInspectionGeometry {
   export type IResult = ICollectedCollisionParts;
 
   /**
-   * Measure the world-space bounds of what the scene currently draws.
+   * Measure current world bounds of visible objects on active layers.
    *
-   * Visible objects on an active layer contribute their posed geometry; screen
-   * space inspection lines contribute their segment ends. Sprites and batched
-   * meshes do not contribute. World matrices are updated before measurement. An
-   * empty result means nothing measurable draws.
-   *
-   * @param root The scene object whose drawn descendants are measured.
-   * @returns The finite world-space bounds, or null when nothing measured
-   *   draws.
+   * Update world matrices and use posed geometry or inspection line endpoints.
+   * Exclude sprites and batched meshes. Return null when nothing is measurable.
    */
   export function measureBounds(
     root: THREE.Object3D,
@@ -67,16 +61,9 @@ export namespace AutoMovieRenderInspectionGeometry {
   }
 
   /**
-   * Read a mesh's triangle edges and return one mark attached to the mesh.
+   * Build a mesh-anchored mark for unique nondegenerate triangle edges.
    *
-   * Each undirected triangle edge is drawn once. Corners are welded by stored
-   * positions, and a degenerate edge draws nothing. The returned measured
-   * object owns a refresh callback that updates mark coordinates from the
-   * mesh's current posed vertices.
-   *
-   * @param props The drawn mesh and its inspection path.
-   * @returns The mesh anchor, its edge mark when nonempty, and its pose
-   *   refresh.
+   * Weld corners by stored position. The refresh reads current posed vertices.
    */
   export function measureEdges(
     props: IMeasureInspectionEdgesProps,
@@ -84,12 +71,9 @@ export namespace AutoMovieRenderInspectionGeometry {
     return measureInspectionEdges(props);
   }
   /**
-   * Read every visible drawn object of one placed layer as collision parts.
+   * Collect visible collision parts in layer traversal order.
    *
-   * @param layer The placed layer and its source-owned identities.
-   * @param budget Posed vertices for exact skin bounds and surfaces, and an
-   *   optional part allowance charged per collected part.
-   * @returns Parts in traversal order, lazy surfaces and collection coverage.
+   * Keep surfaces lazy. Charge the optional allowance once per part.
    */
   export function collectCollisionParts(
     layer: ILayer,
@@ -97,13 +81,7 @@ export namespace AutoMovieRenderInspectionGeometry {
   ): IResult {
     return collectPlacedCollisionParts(layer, budget);
   }
-  /**
-   * Measure each chosen path's drawn object and mark bounds in world space.
-   *
-   * @param props Drawn objects and marks with their paths and anchors, plus the
-   *   path predicate.
-   * @returns Nonempty measured bounds in first-seen object-then-mark order.
-   */
+  /** Measure nonempty path bounds in first-seen object-then-mark order. */
   export function measurePaths(
     props: IMeasureInspectionPathsProps,
   ): IAutoMovieInspectionDrawable[] {

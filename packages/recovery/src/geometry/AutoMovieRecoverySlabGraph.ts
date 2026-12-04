@@ -26,15 +26,13 @@ export namespace AutoMovieRecoverySlabGraph {
   }
 
   /**
-   * Prepare one source of millimetre heights and integer face incidence for
-   * repeated open slabs. Keep the source arrays unchanged while querying. By
-   * default a query scans every face. An explicit candidate list must contain
-   * every face with maximum height above the lower bound and minimum height
-   * below the upper bound, in increasing original face order. Boundary supports
-   * and optional private probes use original face IDs.
+   * Prepares millimetre heights for repeated open-slab queries.
    *
-   * @throws If the chart is misaligned, the bounds are unordered, or a supplied
-   *   candidate or support cannot address its source face.
+   * Keep source arrays unchanged. If provided, list every intersecting face in
+   * source order. A face intersects when its maximum exceeds the lower bound
+   * and its minimum is below the upper bound. Boundary supports use source IDs.
+   *
+   * @throws On misaligned charts, unordered bounds or invalid face addresses.
    */
   export function prepare(
     source: IAutoMovieRecoverySlabGraph.IPrepareSource,

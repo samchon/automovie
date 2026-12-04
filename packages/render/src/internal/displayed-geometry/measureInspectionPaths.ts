@@ -8,13 +8,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IMeasureInspectionPathsProps } from "./IMeasureInspectionPathsProps";
 import { measureInspectionBounds } from "./measureInspectionBounds";
 
-/**
- * Measure each chosen path's drawn object and mark bounds in world space.
- *
- * @param props Drawn objects and marks with their paths and anchors, plus the
- *   path predicate.
- * @returns Nonempty measured bounds in first-seen object-then-mark order.
- */
+/** Measure nonempty path bounds in first-seen object-then-mark order. */
 export function measureInspectionPaths(
   props: IMeasureInspectionPathsProps,
 ): IAutoMovieInspectionDrawable[] {

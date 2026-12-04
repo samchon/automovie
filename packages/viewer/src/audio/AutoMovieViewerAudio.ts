@@ -7,11 +7,10 @@ import { playAudioCues } from "../internal/playback/playAudioCues";
 export namespace AutoMovieViewerAudio {
   /** Inputs for planning the cue starts audible from a film instant. */
   export interface IPlanPlaybackRequest {
-    /** Cues to consider. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
-    /** Film seconds per wall second; must be positive. */
+    /** Positive film seconds per wall second. */
     rate: number;
     /** Decoded source lengths in seconds, keyed by asset id. */
     lengths: Readonly<Record<string, number>>;
@@ -23,7 +22,6 @@ export namespace AutoMovieViewerAudio {
     context: BaseAudioContext;
     /** Decoded buffers keyed by asset id. */
     decoded: Readonly<Record<string, AudioBuffer>>;
-    /** Cues to play. */
     cues: readonly IAutoMovieViewerAudioCue[];
     /** Film second playback begins at. */
     seconds: number;
@@ -49,17 +47,14 @@ export namespace AutoMovieViewerAudio {
     playbackRate: number;
   }
 
-  /** Callable operation that stops all sources started by `playCues`. */
+  /** Stops all sources started by `playCues` once. */
   export type IStop = () => void;
 
   /**
-   * Plan the audible cue starts at a film instant and transport rate.
-   * Sounding cues begin part-way into their excerpts; later cues are delayed,
-   * and ended cues are omitted. Source offsets and playback rates include each
-   * cue's own rate. The operation is pure and deterministic.
+   * Plan source starts in cue order.
    *
-   * @param request Cues, film instant, transport rate and source lengths.
-   * @returns One start per sounding cue, in cue order.
+   * Omit ended cues and delay later cues. Include each cue's rate in its
+   * source offset and playback rate.
    */
   export function planPlayback(
     request: AutoMovieViewerAudio.IPlanPlaybackRequest,
@@ -68,12 +63,9 @@ export namespace AutoMovieViewerAudio {
   }
 
   /**
-   * Start the planned cues through Web Audio, using one buffer source, gain
-   * and equal-power stereo panner per cue. The returned stop operation releases
-   * each source once, so a pause, seek or rate change stops and replans.
+   * Start the planned cues through Web Audio.
    *
-   * @param request Context, decoded buffers, cues, film instant and rate.
-   * @returns A once-only operation that stops and disconnects started sources.
+   * The returned operation stops and disconnects each started source once.
    */
   export function playCues(
     request: AutoMovieViewerAudio.IPlayCuesRequest,

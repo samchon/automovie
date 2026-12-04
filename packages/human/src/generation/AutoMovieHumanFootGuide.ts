@@ -35,7 +35,6 @@ export namespace AutoMovieHumanFootGuide {
    *
    * @param frame The foot's frame.
    * @param line The web line.
-   * @param knots The knots.
    */
   export function fanned(
     frame: IAutoMovieHumanFootFrame.IFrame,
