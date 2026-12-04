@@ -21,7 +21,7 @@ import type {
 } from "@automovie/interface";
 
 import { composeLocalTransform } from "./composeLocalTransform";
-import { MOTION_INTERPRETATION_PROFILE } from "../externalModelProfiles";
+import { MOTION_INTERPRETATION_PROFILE } from "../MOTION_INTERPRETATION_PROFILE";
 
 export function adoptExternalModelMotion(
   props: IAutoMovieExternalMotionAdoptionReceipt.IProps,

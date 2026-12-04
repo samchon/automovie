@@ -1,6 +1,6 @@
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieIngestExternalModel } from "../../index";
-import { isExternalModelProfile } from "./externalModelProfiles";
+import { isExternalModelProfile } from "./isExternalModelProfile";
 
 test("recognizes only exact profile literals and exposes a frozen ordered inventory", (): void => {
   const profiles: readonly string[] = [

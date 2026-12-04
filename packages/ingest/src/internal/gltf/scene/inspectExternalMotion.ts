@@ -5,7 +5,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { MOTION_INTERPRETATION_PROFILE } from "../externalModelProfiles";
+import { MOTION_INTERPRETATION_PROFILE } from "../MOTION_INTERPRETATION_PROFILE";
 import type { IAccessorSource } from "../accessor/IAccessorSource";
 import { SHAPE_COMPONENTS } from "../accessor/SHAPE_COMPONENTS";
 import { findUnorderedGltfKeyframe } from "../animation/findUnorderedGltfKeyframe";

@@ -32,7 +32,7 @@ import { validateHumanoidSkinning } from "./rig/validateHumanoidSkinning";
 import { validatePayloadClosure } from "./container/validatePayloadClosure";
 import { validateSparseAccessor } from "./accessor/validateSparseAccessor";
 import { vrmHumanoidBones } from "./rig/vrmHumanoidBones";
-import { isExternalModelProfile } from "./externalModelProfiles";
+import { isExternalModelProfile } from "./isExternalModelProfile";
 
 export function inspectExternalModelBytes(
   props: IAutoMovieExternalModelInspection.IProps,

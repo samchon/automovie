@@ -5,12 +5,10 @@ import type {
   IAutoMovieExternalMotionAdoptionReceipt,
 } from "@automovie/interface";
 
-import {
-  EXTERNAL_MODEL_PROFILES,
-  MOTION_INTERPRETATION_PROFILE,
-  isExternalModelProfile,
-} from "../internal/gltf/externalModelProfiles";
+import { EXTERNAL_MODEL_PROFILES } from "../internal/gltf/EXTERNAL_MODEL_PROFILES";
+import { MOTION_INTERPRETATION_PROFILE } from "../internal/gltf/MOTION_INTERPRETATION_PROFILE";
 import { inspectExternalModelBytes } from "../internal/gltf/inspectExternalModelBytes";
+import { isExternalModelProfile } from "../internal/gltf/isExternalModelProfile";
 import { adoptExternalModelMotion } from "../internal/gltf/rig/adoptExternalModelMotion";
 
 /** Admits external glTF, GLB and VRM bytes and validates authored motion use. */
