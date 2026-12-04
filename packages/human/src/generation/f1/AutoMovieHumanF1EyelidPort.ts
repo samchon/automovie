@@ -216,7 +216,7 @@ function radial(
 }
 
 /* The upper temporal underside clears the cornea and the lower nasal roll
- * follows the lid to the inner canthus. Both fades hold the seam jets. */
+ * follows the lid to the inner canthus. */
 function profiles(): IAutoMovieConstructionBandProfile[] {
   return [
     {
@@ -230,6 +230,20 @@ function profiles(): IAutoMovieConstructionBandProfile[] {
       end: 4.01,
       transition: 0.27,
       knots: [[0.24, -0.0002], [0.48, -0.00048], [0.71, -0.00027]],
+    },
+    // ESTIMATE. The anterior rolls cover about 0.5 mm more of the globe at
+    // the middle of each lid, within the measured orbital clearance.
+    {
+      start: 5.46,
+      end: 6.48,
+      transition: 0.41,
+      knots: [[0.09, -0.00023], [0.24, -0.00085], [0.48, -0.00028]],
+    },
+    {
+      start: 2.59,
+      end: 3.62,
+      transition: 0.32,
+      knots: [[0.09, -0.0002], [0.24, -0.00066], [0.46, -0.00023]],
     },
   ];
 }
