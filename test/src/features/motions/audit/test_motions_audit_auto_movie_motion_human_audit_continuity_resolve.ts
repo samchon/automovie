@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditContinuity } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
+import { prepareHumanAuditJumpResolution } from "../../../../../packages/motions/src/internal/motion-continuity-audit/prepareHumanAuditJumpResolution";
 import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
- * `AutoMovieMotionHumanAuditContinuity.resolve` quarters one interval five
+ * `prepareHumanAuditJumpResolution` quarters one interval five
  * times toward the part that holds a step, and reads the displacement still
  * there: a step keeps its size, a smooth path leaves nothing at the limit.
  *
@@ -36,7 +36,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_reso
     };
   }
   const stepped: IAutoMovieMotionHumanAuditMeasure =
-    AutoMovieMotionHumanAuditContinuity.prepareResolve(
+    prepareHumanAuditJumpResolution(
       motion(STEP),
       "a",
       0.005,
@@ -51,7 +51,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_reso
   );
   TestValidator.equals(
     "a continuous path",
-    AutoMovieMotionHumanAuditContinuity.prepareResolve(
+    prepareHumanAuditJumpResolution(
       motion(0),
       "a",
       0.005,

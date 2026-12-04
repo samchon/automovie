@@ -8,12 +8,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditSpin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
+import { HUMAN_AUDIT_TURN_SNAP } from "../../../../../packages/motions/src/internal/motion-continuity-audit/HUMAN_AUDIT_TURN_SNAP";
+import { measureHumanAuditBoneSpin } from "../../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditBoneSpin";
 import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
- * `AutoMovieMotionHumanAuditSpin.measure` reads how bones turn: `spin`, the
+ * `measureHumanAuditBoneSpin` reads how bones turn: `spin`, the
  * fastest turn over a grid interval, degrees per second; `turn`, the turn still
  * there once an interval that turns more than its neighbours by the limit is
  * halved ten times, which a snap keeps and a smooth turn does not.
@@ -56,7 +57,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
     };
   }
   const steady: IAutoMovieMotionHumanAuditSpin.IResult =
-    AutoMovieMotionHumanAuditSpin.measure(
+    measureHumanAuditBoneSpin(
       motion((t: number): number => RATE * t),
       "a",
     );
@@ -67,7 +68,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
       steady.turn.value === 0,
   );
   const snapped: IAutoMovieMotionHumanAuditSpin.IResult =
-    AutoMovieMotionHumanAuditSpin.measure(
+    measureHumanAuditBoneSpin(
       motion((t: number): number => RATE * t + (t >= 1.01 ? SNAP : 0)),
       "a",
     );
@@ -81,7 +82,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
       nclose(snapped.spin.value, RATE + SNAP * 24, ROUNDING),
   );
   const antipodal: IAutoMovieMotionHumanAuditSpin.IResult =
-    AutoMovieMotionHumanAuditSpin.measure(
+    measureHumanAuditBoneSpin(
       {
         end: 2,
         segments: () => [],
@@ -103,20 +104,20 @@ export function test_motions_audit_auto_movie_motion_human_audit_spin_measure():
   );
   TestValidator.equals(
     "a smooth speed-up",
-    AutoMovieMotionHumanAuditSpin.measure(
+    measureHumanAuditBoneSpin(
       motion((t: number): number => 30 * t * t),
       "a",
     ).turn.value,
     0,
   );
   const twist: IAutoMovieMotionHumanAuditSpin.IResult =
-    AutoMovieMotionHumanAuditSpin.measure(
+    measureHumanAuditBoneSpin(
       motion((t: number): number => 865 * Math.max(0, t - 1.01)),
       "a",
     );
   TestValidator.predicate(
     `a twist that starts at once (${twist.turn.value.toFixed(3)} degrees)`,
-    twist.turn.value < AutoMovieMotionHumanAuditSpin.SNAP,
+    twist.turn.value < HUMAN_AUDIT_TURN_SNAP,
   );
 }
 

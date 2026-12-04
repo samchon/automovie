@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditStatics } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
+import { measureHumanAuditStatics } from "../../../../../packages/motions/src/internal/support-balance-audit/measureHumanAuditStatics";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `AutoMovieMotionHumanAuditStatics.measure` reads how far, horizontally, the
+ * `measureHumanAuditStatics` reads how far, horizontally, the
  * centre of mass of a held body lies outside the load-weighted Minkowski sum of
  * its contact patches, the points the support forces' resultant can pass
  * through (static equilibrium of a rigid body).
@@ -37,7 +37,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_statics_m
   function read(
     contacts: ReturnType<typeof auditStanceMotion.plants>,
   ): IAutoMovieMotionHumanAuditMeasure {
-    return AutoMovieMotionHumanAuditStatics.measure(
+    return measureHumanAuditStatics(
       auditStanceMotion(body, { contacts }),
       "a",
       body,

@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
@@ -58,7 +58,7 @@ export function prepareJumpTouchdownRotation(
     );
   }
 
-  const limit: number = AutoMovieMotionHumanAuditLimits.jump;
+  const limit: number = HUMAN_MOTION_AUDIT_LIMITS.jump;
   const angularTolerance: number =
     (2 * Math.asin(Math.min(1, limit / (4 * radius)))) / Math.sqrt(3);
   return {

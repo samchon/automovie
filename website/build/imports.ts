@@ -8,7 +8,7 @@ const IMPORT: RegExp =
   /(?:from\s+|import\s*\(\s*|require\s*\(\s*|import\s+)["']([^"']+)["']/g;
 const privateImports: Readonly<Record<string, readonly string[]>> = {
   "build/checkEverydayScenes.ts": ["posture/internal/HUMAN_FOOT_BEARING"],
-  "build/checkFarewellScene.ts": ["audit/internal/AutoMovieMotionHumanAuditPartner"],
+  "build/checkFarewellScene.ts": ["internal/collider-audit/measureHumanAuditPartnerContact"],
   "build/checkVehicleScenes.ts": [
     "everyday/internal/seated",
     "posture/internal/HUMAN_FOOT_BEARING",

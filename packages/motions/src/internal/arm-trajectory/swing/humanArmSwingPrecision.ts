@@ -1,15 +1,13 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuditLimits,
-} from "../../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 
 /*
  * The precision of a swing's added abduction for a body, degrees, derived
  * from the motion audit's continuity limit.
  *
  * - The tolerance is the audit's jump
- *   (`AutoMovieMotionHumanAuditLimits.jump`), 5 mm, in metres: the largest
+ *   (`HUMAN_MOTION_AUDIT_LIMITS.jump`), 5 mm, in metres: the largest
  *   displacement of a joint centre between two readings that the audit does
  *   not call a jump.
  * - The lever is the arm from the shoulder to the fingertips, the upper arm,
@@ -29,5 +27,5 @@ import {
 export function humanArmSwingPrecision(body: IAutoMovieMotionHumanBody): number {
   const lever: number =
     body.measure.upperArm + body.measure.forearm + body.measure.hand;
-  return (AutoMovieMotionHumanAuditLimits.jump / lever) * (180 / Math.PI);
+  return (HUMAN_MOTION_AUDIT_LIMITS.jump / lever) * (180 / Math.PI);
 }

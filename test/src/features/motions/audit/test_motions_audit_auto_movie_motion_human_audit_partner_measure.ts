@@ -5,12 +5,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditPartner } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
+import { measureHumanAuditPartnerContact } from "../../../../../packages/motions/src/internal/collider-audit/measureHumanAuditPartnerContact";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `AutoMovieMotionHumanAuditPartner.measure` reads how deep two people pass
+ * `measureHumanAuditPartnerContact` reads how deep two people pass
  * into each other, both directions at every grid instant, every pair at its
  * full depth.
  *
@@ -46,7 +46,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
   const b: IAutoMovieMotionHumanAuditPartner.IPerson = { subject: "b", body };
   TestValidator.equals(
     "apart",
-    AutoMovieMotionHumanAuditPartner.measure(
+    measureHumanAuditPartnerContact(
       motion(() => 2),
       a,
       b,
@@ -55,7 +55,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_partner_m
     { worst: { value: 0, time: 0, where: "none" }, pairs: [] },
   );
   const met: IAutoMovieMotionHumanAuditPartner.IResult =
-    AutoMovieMotionHumanAuditPartner.measure(
+    measureHumanAuditPartnerContact(
       motion((t: number): number => 1 - t),
       a,
       b,

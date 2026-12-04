@@ -4,12 +4,13 @@ import type {
   IAutoMovieMotionHumanAuditMeasure,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAudit } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import { AutoMovieMotionHumanAuditContact } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
-import { AutoMovieMotionHumanAuditPartner } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
-import { AutoMovieMotionHumanAuditRange } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
-import { AutoMovieMotionHumanAuditSpin } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditSpin";
-import { AutoMovieMotionHumanAuditTiming } from "../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
+import { runHumanMotionAudit } from "../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
+import { HUMAN_AUDIT_PLANT_SPEED } from "../../../../packages/motions/src/internal/floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
+import { measureHumanAuditFootContact } from "../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditFootContact";
+import { measureHumanAuditPartnerContact } from "../../../../packages/motions/src/internal/collider-audit/measureHumanAuditPartnerContact";
+import { measureHumanAuditJointRange } from "../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditJointRange";
+import { measureHumanAuditBoneSpin } from "../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditBoneSpin";
+import { readHumanAuditTimingFaults } from "../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditTimingFaults";
 import { HUMAN_FOOT_BEARING } from "../../../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
 import type { motionHumanLaw } from "./motionHumanLaw";
 import type { motionHumanLawSweep } from "./motionHumanLawSweep";
@@ -57,12 +58,12 @@ export function motionHumanLawSweepCell(
 
   for (const one of scene.people) {
     const who: string = one.subject;
-    const faults: string[] = AutoMovieMotionHumanAuditTiming.faults(
+    const faults: string[] = readHumanAuditTimingFaults(
       film.segments(who),
     );
     for (const fault of faults) say(who, `timing ${fault}`);
     const report: IAutoMovieMotionHumanAudit.IReport =
-      AutoMovieMotionHumanAudit.run(film, who, one.body, {
+      runHumanMotionAudit(film, who, one.body, {
         limits: airborne
           ? { floor: null, slip: null, lift: null, balance: null }
           : {},
@@ -71,7 +72,7 @@ export function motionHumanLawSweepCell(
       measured(who, finding.check, finding, finding.limit);
     if (!airborne) {
       const contact: IAutoMovieMotionHumanAuditContact.IResult =
-        AutoMovieMotionHumanAuditContact.measure(film, who, one.body);
+        measureHumanAuditFootContact(film, who, one.body);
       for (const check of ["skate", "loose", "afloat"] as const)
         measured(
           who,
@@ -79,20 +80,20 @@ export function motionHumanLawSweepCell(
           contact[check],
           check === "afloat"
             ? HUMAN_FOOT_BEARING
-            : AutoMovieMotionHumanAuditContact.SPEED,
+            : HUMAN_AUDIT_PLANT_SPEED,
         );
     }
     measured(
       who,
       "range",
-      AutoMovieMotionHumanAuditRange.measure(film.performance, who, 6)
+      measureHumanAuditJointRange(film.performance, who, 6)
         .overshoot,
       0.01,
     );
     measured(
       who,
       "turn",
-      AutoMovieMotionHumanAuditSpin.measure(film, who).turn,
+      measureHumanAuditBoneSpin(film, who).turn,
       5,
     );
   }
@@ -101,7 +102,7 @@ export function motionHumanLawSweepCell(
       measured(
         `${scene.people[i]!.subject}+${scene.people[j]!.subject}`,
         "partner",
-        AutoMovieMotionHumanAuditPartner.measure(
+        measureHumanAuditPartnerContact(
           film,
           scene.people[i]!,
           scene.people[j]!,

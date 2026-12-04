@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { measureHumanAuditGroundPenetration } from "../../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditGroundPenetration";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditGround.floor` reads how deep any collider sinks
+ * `measureHumanAuditGroundPenetration` reads how deep any collider sinks
  * below the floor under the person: the floor's height less the collider's
  * lowest point, zero when nothing sinks.
  *
@@ -38,7 +38,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_fl
     y: number,
     bank: number = 0,
   ): IAutoMovieMotionHumanAuditMeasure {
-    return AutoMovieMotionHumanAuditGround.floor(
+    return measureHumanAuditGroundPenetration(
       auditStanceMotion(body, {
         shift: () => ({ x: 0, y, z: 0 }),
         contacts: auditStanceMotion.plants({ kind: "ground", height: bank }),

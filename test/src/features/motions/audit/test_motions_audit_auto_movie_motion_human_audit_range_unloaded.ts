@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
+import { measureHumanAuditUnloadedRange } from "../../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditUnloadedRange";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditRange.unloaded` reads a foot that bears no weight
+ * `measureHumanAuditUnloadedRange` reads a foot that bears no weight
  * against the unloaded ankle's dorsiflexion limit, 20 degrees (AAOS norms,
  * `AutoMovieEngineAnkleDorsiflexion.unloaded`); a foot a plant, pivot or
  * bearing window holds is not read, and an instant both feet are held reads no
@@ -84,7 +84,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
     };
   }
   const lifted: IAutoMovieMotionHumanAuditRange.IResult =
-    AutoMovieMotionHumanAuditRange.unloaded(planted(0.5), posed, "a", 4);
+    measureHumanAuditUnloadedRange(planted(0.5), posed, "a", 4);
   TestValidator.predicate(
     "a lifted foot",
     nclose(
@@ -99,12 +99,12 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_unloaded(
   TestValidator.equals("only the lifted instants read", read, [0.5, 0.75, 1]);
   TestValidator.equals(
     "both planted",
-    AutoMovieMotionHumanAuditRange.unloaded(planted(1), posed, "a", 4),
+    measureHumanAuditUnloadedRange(planted(1), posed, "a", 4),
     { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
   TestValidator.equals(
     "planted on a prop",
-    AutoMovieMotionHumanAuditRange.unloaded(
+    measureHumanAuditUnloadedRange(
       planted(1, { kind: "prop", subject: "stirrup" }),
       posed,
       "a",

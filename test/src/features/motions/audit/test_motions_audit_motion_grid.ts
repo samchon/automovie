@@ -1,10 +1,11 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { prepareHumanAuditLattice } from "../../../../../packages/motions/src/internal/motion-audit-timing/prepareHumanAuditLattice";
+import { readHumanAuditSampleTimes } from "../../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieMotionHumanAuditMotion.grid` is the film seconds a check samples
+ * `readHumanAuditSampleTimes` is the film seconds a check samples
  * between two instants: `from`, every `1 / rate` after it, and `to` itself when
  * the grid does not land on it; `lattice` indexes the same grid without
  * visiting it.
@@ -24,25 +25,25 @@ export function test_motions_audit_motion_grid(): void {
   // 1. On the grid.
   TestValidator.equals(
     "the end on the grid",
-    AutoMovieMotionHumanAuditMotion.grid(1, 2, 4),
+    readHumanAuditSampleTimes(1, 2, 4),
     [1, 1.25, 1.5, 1.75, 2],
   );
 
   // 2. Off the grid.
   TestValidator.equals(
     "the end off the grid",
-    AutoMovieMotionHumanAuditMotion.grid(0, 0.5, 3),
+    readHumanAuditSampleTimes(0, 0.5, 3),
     [0, 1 / 3, 0.5],
   );
 
   // 3. An instant, and the lattice.
   const lattice: ReturnType<
-    typeof AutoMovieMotionHumanAuditMotion.prepareLattice
-  > = AutoMovieMotionHumanAuditMotion.prepareLattice(0, 0.5, 3);
+    typeof prepareHumanAuditLattice
+  > = prepareHumanAuditLattice(0, 0.5, 3);
   TestValidator.equals(
     "an instant once; the lattice the same points",
     [
-      AutoMovieMotionHumanAuditMotion.grid(3, 3, 24),
+      readHumanAuditSampleTimes(3, 3, 24),
       Array.from({ length: lattice.length }, (_: unknown, i: number): number =>
         lattice.at(i),
       ),
@@ -53,12 +54,12 @@ export function test_motions_audit_motion_grid(): void {
   // 4. Refusals.
   TestValidator.predicate(
     "a rate that is not positive and a reversed span are refused",
-    throwsError((): unknown => AutoMovieMotionHumanAuditMotion.grid(0, 1, 0)) &&
+    throwsError((): unknown => readHumanAuditSampleTimes(0, 1, 0)) &&
       throwsError((): unknown =>
-        AutoMovieMotionHumanAuditMotion.grid(0, 1, -2),
+        readHumanAuditSampleTimes(0, 1, -2),
       ) &&
       throwsError((): unknown =>
-        AutoMovieMotionHumanAuditMotion.grid(1, 0, 24),
+        readHumanAuditSampleTimes(1, 0, 24),
       ),
   );
 }

@@ -1,10 +1,13 @@
 import type { IAutoMovieMotionHumanAuditTiming } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditTiming } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTiming";
+import { readHumanAuditTimingFaults } from "../../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditTimingFaults";
+import { readHumanAuditEventTime } from "../../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditEventTime";
+import { readHumanAuditEventOrderFaults } from "../../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditEventOrderFaults";
+import { measureHumanAuditEventSeparation } from "../../../../../packages/motions/src/internal/motion-audit-timing/measureHumanAuditEventSeparation";
 
 /**
- * `AutoMovieMotionHumanAuditTiming` reads what placed actions declare about
+ * `readHumanAuditTimingFaults` reads what placed actions declare about
  * their own time: `faults` lists each incoherent declaration, `instant` is a
  * named event's film second, `order` the events out of a stated order, and
  * `shared` how far apart two actions put an instant they share.
@@ -53,7 +56,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
   };
   TestValidator.equals(
     "coherent",
-    AutoMovieMotionHumanAuditTiming.faults([wave, nod]),
+    readHumanAuditTimingFaults([wave, nod]),
     [],
   );
   const early: IAutoMovieMotionHumanAuditTiming.ISpan = {
@@ -83,7 +86,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
   };
   TestValidator.equals(
     "faults",
-    AutoMovieMotionHumanAuditTiming.faults([wave, early]),
+    readHumanAuditTimingFaults([wave, early]),
     [
       "1 nod: entered at 2.5 before wave ends",
       "1 nod: event ready twice",
@@ -96,9 +99,9 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
   TestValidator.equals(
     "the instants",
     [
-      AutoMovieMotionHumanAuditTiming.instant(wave, "ready"),
-      AutoMovieMotionHumanAuditTiming.order(wave, ["relax", "ready", "stroke"]),
-      AutoMovieMotionHumanAuditTiming.shared(wave, "ready", nod, "ready"),
+      readHumanAuditEventTime(wave, "ready"),
+      readHumanAuditEventOrderFaults(wave, ["relax", "ready", "stroke"]),
+      measureHumanAuditEventSeparation(wave, "ready", nod, "ready"),
     ],
     [
       1.5,
@@ -107,6 +110,6 @@ export function test_motions_audit_auto_movie_motion_human_audit_timing(): void 
     ],
   );
   TestValidator.error("an undeclared event", (): void => {
-    AutoMovieMotionHumanAuditTiming.instant(nod, "relax");
+    readHumanAuditEventTime(nod, "relax");
   });
 }

@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditRange } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditRange";
+import { measureHumanAuditJointRange } from "../../../../../packages/motions/src/internal/joint-range-audit/measureHumanAuditJointRange";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditRange.measure` reads each displayed joint against
+ * `measureHumanAuditJointRange` reads each displayed joint against
  * the humanoid range table: an angle past its interval overshoots by its
  * distance to the nearer bound, an angle on an axis the joint lacks by its
  * magnitude; `share` is the part of the grid's instants with some joint past.
@@ -53,11 +53,11 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
     });
   TestValidator.equals(
     "within range",
-    AutoMovieMotionHumanAuditRange.measure(posed(elbow(90, null)), "a", 4),
+    measureHumanAuditJointRange(posed(elbow(90, null)), "a", 4),
     { overshoot: { value: 0, time: 0, where: "none" }, share: 0 },
   );
   const bent: IAutoMovieMotionHumanAuditRange.IResult =
-    AutoMovieMotionHumanAuditRange.measure(
+    measureHumanAuditJointRange(
       posed(
         (t: number): IAutoMovieJointPose => ({
           bone: "leftLowerArm",
@@ -77,7 +77,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
       nclose(bent.share, 0.6, ROUNDING),
   );
   const abducted: IAutoMovieMotionHumanAuditRange.IResult =
-    AutoMovieMotionHumanAuditRange.measure(posed(elbow(90, 5)), "a", 4);
+    measureHumanAuditJointRange(posed(elbow(90, 5)), "a", 4);
   TestValidator.predicate(
     "on an axis it lacks",
     nclose(abducted.overshoot.value, 5, ROUNDING) &&
@@ -86,7 +86,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_range_measure()
   );
   TestValidator.equals(
     "unlisted",
-    AutoMovieMotionHumanAuditRange.measure(
+    measureHumanAuditJointRange(
       posed(
         (): IAutoMovieJointPose => ({
           bone: "hips",

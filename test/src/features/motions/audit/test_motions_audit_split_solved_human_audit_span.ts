@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareSplitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/audit/internal/prepareSplitSolvedHumanAuditSpan";
+import type { IHumanAuditSolverContact } from "../../../../../packages/motions/src/internal/motion-audit-timing/IHumanAuditSolverContact";
+import { prepareSplitSolvedHumanAuditSpan } from "../../../../../packages/motions/src/internal/motion-audit-timing/prepareSplitSolvedHumanAuditSpan";
 
 /**
  * `splitSolvedHumanAuditSpan` reads one action around the span a solved window
@@ -46,7 +47,7 @@ export function test_motions_audit_split_solved_human_audit_span(): void {
     end: 4,
     plan: { end: 4, contacts: [plant("leftFoot"), plant("rightFoot")] },
   };
-  const solved: prepareSplitSolvedHumanAuditSpan.IContact[] = [
+  const solved: IHumanAuditSolverContact[] = [
     { part: "leftFoot", support: { kind: "ground" }, start: 2, end: 5 },
   ];
   function owns(window: IAutoMovieMotionHumanContactWindow): boolean {

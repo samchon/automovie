@@ -1,12 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import {
-  AutoMovieMotionHumanAuditMotion,
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { readHumanAuditSampleTimes } from "../../../../../packages/motions/src/internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { throwsError } from "../../internal/throwsError";
 
 /**
- * `AutoMovieMotionHumanAuditMotion.grid` samples `from`, every `1 / rate` after
+ * `readHumanAuditSampleTimes` samples `from`, every `1 / rate` after
  * it, and `to` itself when the ticks miss it, so neither end of a window goes
  * unread; a rate that is not positive or a reversed span is refused.
  *
@@ -24,22 +22,22 @@ import { throwsError } from "../../internal/throwsError";
 export function test_motions_audit_auto_movie_motion_human_audit_motion_grid(): void {
   TestValidator.equals(
     "on the end",
-    AutoMovieMotionHumanAuditMotion.grid(0, 1, 4),
+    readHumanAuditSampleTimes(0, 1, 4),
     [0, 0.25, 0.5, 0.75, 1],
   );
   TestValidator.equals(
     "between ticks",
-    AutoMovieMotionHumanAuditMotion.grid(0, 0.9, 4),
+    readHumanAuditSampleTimes(0, 0.9, 4),
     [0, 0.25, 0.5, 0.75, 0.9],
   );
   TestValidator.equals(
     "no length",
-    AutoMovieMotionHumanAuditMotion.grid(2, 2, 4),
+    readHumanAuditSampleTimes(2, 2, 4),
     [2],
   );
   TestValidator.predicate(
     "refusals",
-    throwsError(() => AutoMovieMotionHumanAuditMotion.grid(0, 1, 0)) &&
-      throwsError(() => AutoMovieMotionHumanAuditMotion.grid(1, 0, 4)),
+    throwsError(() => readHumanAuditSampleTimes(0, 1, 0)) &&
+      throwsError(() => readHumanAuditSampleTimes(1, 0, 4)),
   );
 }

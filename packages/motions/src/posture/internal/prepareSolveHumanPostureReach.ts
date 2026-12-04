@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../../internal/human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import type { IHumanPostureReach } from "./IHumanPostureReach";
 
 /*
@@ -10,7 +10,7 @@ import type { IHumanPostureReach } from "./IHumanPostureReach";
  * The cosine law gives squared reach a_a+b_b+2_a_b*cos(knee).
  *
  * The band keeps a knee near full extension within the audit's jump bound
- * (`AutoMovieMotionHumanAuditLimits.jump`, 5 mm a frame) while the hip moves
+ * (`HUMAN_MOTION_AUDIT_LIMITS.jump`, 5 mm a frame) while the hip moves
  * `step` metres a frame: soft IK (Nicholas 2009, "Soft IK", the hip-to-ankle
  * reach eased over a last width before full extension).
  *
@@ -36,7 +36,7 @@ export function prepareSolveHumanPostureReach(
   const product: number = 2 * a * b;
   const straight: number = a + b;
   const c: number = (a * b) / straight;
-  const jump: number = AutoMovieMotionHumanAuditLimits.jump;
+  const jump: number = HUMAN_MOTION_AUDIT_LIMITS.jump;
   const bound: number = 2 * jump * jump;
   return (knee: number, step?: number): IHumanPostureReach => {
     const limit: number = Math.sqrt(

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanVerdictsSpan } from "../../../../../packages/motions/src/audit/internal/prepareHumanVerdictsSpan";
+import { prepareHumanVerdictsSpan } from "../../../../../packages/motions/src/internal/motion-audit-timing/prepareHumanVerdictsSpan";
 import { nclose } from "../../internal/nclose";
 
 /**

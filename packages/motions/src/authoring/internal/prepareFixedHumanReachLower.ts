@@ -11,9 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditGround } from "../../audit/internal/AutoMovieMotionHumanAuditGround";
-import { AutoMovieMotionHumanAuditLimits } from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
-import { AutoMovieMotionHumanAuditMotion } from "../../audit/internal/AutoMovieMotionHumanAuditMotion";
+import { prepareHumanAuditHeldSole } from "../../internal/floor-contact-audit/prepareHumanAuditHeldSole";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../../internal/human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { readHumanAuditSampleTimes } from "../../internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { HumanReachTrajectoryRead } from "../../internal/reach-placement/HumanReachTrajectoryRead";
 import { humanTrunkPoseKneeInclineReach } from "../../internal/trunk-pose/humanTrunkPoseKneeInclineReach";
@@ -69,7 +69,7 @@ export function prepareFixedHumanReachLower(
         prepareHumanGroundFrame(contact.support),
       );
       const height = (point: IAutoMovieVector3): number => local(point).y;
-      const entered = AutoMovieMotionHumanAuditGround.prepareHeld(
+      const entered = prepareHumanAuditHeldSole(
         body,
         foot,
         contact.socket,
@@ -77,7 +77,7 @@ export function prepareFixedHumanReachLower(
       )(shown);
       const declared = contactWindowSocket(contact.socket);
       const named = entered.key === "contact" ? undefined : entered.key;
-      const held = AutoMovieMotionHumanAuditGround.prepareHeld(
+      const held = prepareHumanAuditHeldSole(
         body,
         foot,
         contact.socket ?? named,
@@ -95,11 +95,11 @@ export function prepareFixedHumanReachLower(
         const point = local(held(bones).point);
         return (
           Math.hypot(point.x - anchor.x, point.z - anchor.z) <=
-            AutoMovieMotionHumanAuditLimits.slip &&
-          Math.abs(point.y) <= AutoMovieMotionHumanAuditLimits.lift &&
+            HUMAN_MOTION_AUDIT_LIMITS.slip &&
+          Math.abs(point.y) <= HUMAN_MOTION_AUDIT_LIMITS.lift &&
           sole(bones).every(
             ({ point }) =>
-              local(point).y >= -AutoMovieMotionHumanAuditLimits.floor,
+              local(point).y >= -HUMAN_MOTION_AUDIT_LIMITS.floor,
           )
         );
       };
@@ -158,7 +158,7 @@ export function prepareFixedHumanReachLower(
         const times = new Set([
           baseTime,
           ...track.position.times,
-          ...AutoMovieMotionHumanAuditMotion.grid(
+          ...readHumanAuditSampleTimes(
             track.start,
             track.end,
             1 / HUMAN_ARM_TRAJECTORY_STEP,

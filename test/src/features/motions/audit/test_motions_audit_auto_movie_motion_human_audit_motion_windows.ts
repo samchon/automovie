@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { readHumanAuditContactWindows } from "../../../../../packages/motions/src/internal/floor-contact-audit/readHumanAuditContactWindows";
 
 /**
- * `AutoMovieMotionHumanAuditMotion.windows` turns each declared contact's
+ * `readHumanAuditContactWindows` turns each declared contact's
  * shares of its action into film seconds, `start + share * duration`, clipped
  * to the span the action holds the body (`entryTime` to `end`); a window the
  * clip empties is dropped, and a window of the last action that holds to its
@@ -98,7 +98,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
   }
   TestValidator.equals(
     "the windows in film seconds",
-    AutoMovieMotionHumanAuditMotion.windows(motion(spans), "a").map(
+    readHumanAuditContactWindows(motion(spans), "a").map(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow) => [
         w.action,
         w.contact.part,
@@ -115,7 +115,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_windows(
   );
   TestValidator.equals(
     "no actions",
-    AutoMovieMotionHumanAuditMotion.windows(motion([]), "a"),
+    readHumanAuditContactWindows(motion([]), "a"),
     [],
   );
 }

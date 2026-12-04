@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { measureHumanAuditPlantedTravel } from "../../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditPlantedTravel";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditGround.lift` reads the farthest a planted foot's
+ * `measureHumanAuditPlantedTravel` reads the farthest a planted foot's
  * contact lies from its declared stationary surface, `|y - height|`; a foot
  * planted on a prop declares no stationary height and is not read.
  *
@@ -33,7 +33,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_li
     y: number,
     contacts: ReturnType<typeof auditStanceMotion.plants>,
   ): number {
-    return AutoMovieMotionHumanAuditGround.lift(
+    return measureHumanAuditPlantedTravel(
+      "lift",
       auditStanceMotion(body, { shift: () => ({ x: 0, y, z: 0 }), contacts }),
       "a",
       body,

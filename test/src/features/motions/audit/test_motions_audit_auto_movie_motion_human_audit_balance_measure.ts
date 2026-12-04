@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
+import { measureHumanAuditBalance } from "../../../../../packages/motions/src/internal/support-balance-audit/measureHumanAuditBalance";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
- * `AutoMovieMotionHumanAuditBalance.measure` reads how far the extrapolated
+ * `measureHumanAuditBalance` reads how far the extrapolated
  * centre of mass (Hof, Gazendam and Sinke 2005) leaves the hull of both feet
  * over the instants both planted feet alone bear the body, inside an action
  * whose balance it judges.
@@ -52,7 +52,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_balance_m
     physical: boolean,
     lean: boolean,
   ): IAutoMovieMotionHumanAuditMeasure {
-    return AutoMovieMotionHumanAuditBalance.measure(
+    return measureHumanAuditBalance(
       auditStanceMotion(body, {
         physical,
         contacts: auditStanceMotion.plants(),

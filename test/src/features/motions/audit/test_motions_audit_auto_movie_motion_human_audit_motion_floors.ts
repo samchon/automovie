@@ -4,10 +4,11 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
+import { prepareHumanAuditFloors } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditFloors";
+import { readHumanAuditContactWindows } from "../../../../../packages/motions/src/internal/floor-contact-audit/readHumanAuditContactWindows";
 
 /**
- * `AutoMovieMotionHumanAuditMotion.floors` reads the floor under a person from
+ * `prepareHumanAuditFloors` reads the floor under a person from
  * the supports their bearing windows declare: the lowest ground bearing at an
  * instant; none while only a prop bears them; between contacts the ground the
  * last one ended on; the world plane before any; and a raised rest a socket
@@ -75,11 +76,11 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_floors()
       },
     ],
   };
-  const floor: ReturnType<typeof AutoMovieMotionHumanAuditMotion.prepareFloors> =
-    AutoMovieMotionHumanAuditMotion.prepareFloors(
+  const floor: ReturnType<typeof prepareHumanAuditFloors> =
+    prepareHumanAuditFloors(
       motion,
       "a",
-      AutoMovieMotionHumanAuditMotion.windows(motion, "a"),
+      readHumanAuditContactWindows(motion, "a"),
     );
   TestValidator.equals(
     "the floor over the film",
@@ -97,8 +98,8 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_floors()
   TestValidator.equals(
     "water without a ground contact",
     [
-      AutoMovieMotionHumanAuditMotion.prepareFloors(bare(true), "a", [])(0.5),
-      AutoMovieMotionHumanAuditMotion.prepareFloors(bare(false), "a", [])(0.5),
+      prepareHumanAuditFloors(bare(true), "a", [])(0.5),
+      prepareHumanAuditFloors(bare(false), "a", [])(0.5),
     ],
     [null, 0],
   );

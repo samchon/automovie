@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditBalance } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditBalance";
+import { prepareHumanAuditStanding } from "../../../../../packages/motions/src/internal/support-balance-audit/prepareHumanAuditStanding";
 
 /**
- * `AutoMovieMotionHumanAuditBalance.standing` says whether both feet alone bear
+ * `prepareHumanAuditStanding` says whether both feet alone bear
  * the body at an instant: each inside a plant window on the ground and no other
  * window open; with `until`, both stay planted to it without a gap and no other
  * support arrives before it; with a `bear` window open (a knee down), every
@@ -51,7 +51,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_balance_standin
     time: number,
     until?: number,
   ): boolean {
-    return AutoMovieMotionHumanAuditBalance.prepareStanding(motion, windows)(
+    return prepareHumanAuditStanding(motion, windows)(
       time,
       until,
     );

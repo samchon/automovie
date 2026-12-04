@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditContact } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContact";
-import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { measureHumanAuditFootContact } from "../../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditFootContact";
+import { prepareHumanAuditHeldSole } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditHeldSole";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditContact.measure` infers floor contact from the
+ * `measureHumanAuditFootContact` infers floor contact from the
  * displayed feet the way gait analysis does: a sole socket within `HEIGHT` of
  * the floor is on it, and at rest while its horizontal speed is under `SPEED`,
  * 50 mm/s (Ghoussayni et al. 2004). Outside every declared window a socket on
@@ -52,7 +52,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
     };
   }
   const skated: IAutoMovieMotionHumanAuditContact.IResult =
-    AutoMovieMotionHumanAuditContact.measure(
+    measureHumanAuditFootContact(
       auditStanceMotion(body, { shift: slide }),
       "a",
       body,
@@ -67,7 +67,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   // In water no floor lies under the feet, so the same sweep skates nothing.
   TestValidator.equals(
     "in water",
-    AutoMovieMotionHumanAuditContact.measure(
+    measureHumanAuditFootContact(
       auditStanceMotion(body, { shift: slide, water: () => true }),
       "a",
       body,
@@ -79,7 +79,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   // the body at 0.5 m/s, the right foot planted on it to 0.5 s and the left on
   // the ground throughout.
   function riding(framed: boolean): IAutoMovieMotionHumanAuditContact.IResult {
-    return AutoMovieMotionHumanAuditContact.measure(
+    return measureHumanAuditFootContact(
       auditStanceMotion(body, {
         shift: (t: number) => ({ x: 0, y: 0, z: 0.5 * t }),
         contacts: [
@@ -118,7 +118,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       nclose(riding(false).skate.value, 0.5, ROUNDING),
   );
   const loose: IAutoMovieMotionHumanAuditContact.IResult =
-    AutoMovieMotionHumanAuditContact.measure(
+    measureHumanAuditFootContact(
       auditStanceMotion(body, {
         shift: slide,
         contacts: auditStanceMotion.plants(),
@@ -136,17 +136,17 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
       loose.share === 0,
   );
   const still = auditStanceMotion(body).bones("a")(0);
-  const heldNamed = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
+  const heldNamed = prepareHumanAuditHeldSole(body, "left", {
     type: "named",
     name: "heel",
   })(still);
   TestValidator.equals(
     "the named heel checks the same sole point as the saved heel",
     heldNamed,
-    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "heel")(still),
+    prepareHumanAuditHeldSole(body, "left", "heel")(still),
   );
   const ankle: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const heldPoint = AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", {
+  const heldPoint = prepareHumanAuditHeldSole(body, "left", {
     type: "point",
     point: ankle,
   })(still);
@@ -160,13 +160,13 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
   );
   TestValidator.equals(
     "the saved local vector holds the same material point",
-    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", ankle)(still),
+    prepareHumanAuditHeldSole(body, "left", ankle)(still),
     heldPoint,
   );
   const quiet: number = Math.max(
     ...(["left", "right"] as const).map(
       (side: "left" | "right"): number =>
-        AutoMovieMotionHumanAuditGround.prepareHeld(
+        prepareHumanAuditHeldSole(
           body,
           side,
           undefined,
@@ -174,7 +174,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_contact_m
     ),
   );
   const raised: IAutoMovieMotionHumanAuditContact.IResult =
-    AutoMovieMotionHumanAuditContact.measure(
+    measureHumanAuditFootContact(
       auditStanceMotion(body, {
         shift: () => ({ x: 0, y: 0.02, z: 0 }),
         contacts: auditStanceMotion.plants(),

@@ -11,14 +11,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import type { IHumanAuditHeldSole } from "../../../../../packages/motions/src/internal/floor-contact-audit/IHumanAuditHeldSole";
+import { prepareHumanAuditHeldSole } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditHeldSole";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/posture/internal/prepareHumanFootSockets";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { vclose } from "../../internal/vclose";
 
 /**
- * `AutoMovieMotionHumanAuditGround.held` names a planted foot's contact: a
+ * `prepareHumanAuditHeldSole` names a planted foot's contact: a
  * declared rest-frame point placed by the displayed foot bone (`position +
  * rotation * point`, keyed `contact`), a declared sole socket, or else the
  * lowest sole socket, the heel winning a tie within a micrometre.
@@ -45,8 +46,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
   const foot: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex.leftFoot]!;
   const declared: IAutoMovieVector3 = { x: 0, y: -0.05, z: 0.1 };
-  const point: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", declared)(bones);
+  const point: IHumanAuditHeldSole =
+    prepareHumanAuditHeldSole(body, "left", declared)(bones);
   TestValidator.predicate(
     "a declared point",
     point.key === "contact" &&
@@ -63,8 +64,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
     body,
     "left",
   )(bones);
-  const ball: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", "ball")(bones);
+  const ball: IHumanAuditHeldSole =
+    prepareHumanAuditHeldSole(body, "left", "ball")(bones);
   TestValidator.predicate(
     "a declared ball",
     ball.key === "ball" &&
@@ -77,8 +78,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_he
         ROUNDING,
       ),
   );
-  const lowest: AutoMovieMotionHumanAuditGround.IHeld =
-    AutoMovieMotionHumanAuditGround.prepareHeld(body, "left", undefined)(bones);
+  const lowest: IHumanAuditHeldSole =
+    prepareHumanAuditHeldSole(body, "left", undefined)(bones);
   TestValidator.predicate(
     "the lowest socket",
     sole.some(

@@ -81,7 +81,7 @@ const MARGIN: number = 0.02;
 /**
  * How far a support's sole edge may rise off its plant and stay flat, metres:
  * the project's foot lift verdict bound
- * (`AutoMovieMotionHumanAuditLimits.lift`), the sole geometry #3092 keeps.
+ * (the human audit's lift bound), the sole geometry #3092 keeps.
  */
 const LIFT: number = 0.005;
 

@@ -21,7 +21,9 @@ import type {
 
 import { personContactSupport } from "../../law/internal/personContactSupport";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { AutoMovieMotionHumanAuditMotion } from "./AutoMovieMotionHumanAuditMotion";
+import { prepareHumanAuditWindowHold } from "../../internal/floor-contact-audit/prepareHumanAuditWindowHold";
+import { readHumanAuditContactWindows } from "../../internal/floor-contact-audit/readHumanAuditContactWindows";
+import { readHumanAuditSampleTimes } from "../../internal/motion-audit-timing/readHumanAuditSampleTimes";
 import { AutoMovieMotionHumanAuditTangleMargin } from "./AutoMovieMotionHumanAuditTangleMargin";
 import { AutoMovieMotionHumanAuditTangleModel } from "./AutoMovieMotionHumanAuditTangleModel";
 import type { IAutoMovieMotionHumanAuditExemption } from "./IAutoMovieMotionHumanAuditExemption";
@@ -112,7 +114,7 @@ export namespace AutoMovieMotionHumanAuditTangle {
       body,
     );
     const pairs: IAutoMovieMotionHumanAuditTangle.IPair[] = [];
-    const times: number[] = AutoMovieMotionHumanAuditMotion.grid(
+    const times: number[] = readHumanAuditSampleTimes(
       0,
       motion.end,
       rate,
@@ -530,7 +532,7 @@ function exemptions(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanAuditExemption[] {
   const out: IAutoMovieMotionHumanAuditExemption[] = [];
-  for (const window of AutoMovieMotionHumanAuditMotion.windows(
+  for (const window of readHumanAuditContactWindows(
     motion,
     subject,
   )) {
@@ -543,7 +545,7 @@ function exemptions(
       personContactSupport(support);
     if (destination.type === "bone") {
       out.push({
-        holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
+        holds: prepareHumanAuditWindowHold(motion, window),
         pairs: [
           [window.contact.part as AutoMovieHumanoidBone, destination.bone],
         ],
@@ -560,7 +562,7 @@ function exemptions(
       if (AutoMovieMotionHumanAuditTangleModel.group(bone.bone) === part)
         pairs.push([bone.bone, touched]);
     out.push({
-      holds: AutoMovieMotionHumanAuditMotion.prepareHolds(motion, window),
+      holds: prepareHumanAuditWindowHold(motion, window),
       pairs,
     });
   }

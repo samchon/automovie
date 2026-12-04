@@ -5,14 +5,15 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
-import { AutoMovieMotionHumanAuditLimits } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_CHECKS } from "../../../../../packages/motions/src/internal/human-motion-verdict/HUMAN_MOTION_AUDIT_CHECKS";
+import { runHumanMotionAudit } from "../../../../../packages/motions/src/internal/human-motion-verdict/runHumanMotionAudit";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../../../../../packages/motions/src/internal/human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAudit.run` returns the generic checks and their findings
+ * `runHumanMotionAudit` returns the generic checks and their findings
  * for one person. A `null` limit leaves the corresponding check unread.
  *
  * Scenarios, the average man's quiet stance for 1 s, both feet planted, read at
@@ -34,7 +35,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
   // Runs every generic check: every collider, the tangle model, the soles and the mass model, a whole-body read.
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const still: IAutoMovieMotionHumanAudit.IReport =
-    AutoMovieMotionHumanAudit.run(
+    runHumanMotionAudit(
       auditStanceMotion(body, { contacts: auditStanceMotion.plants() }),
       "a",
       body,
@@ -43,7 +44,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
   TestValidator.predicate(
     "still",
     still.findings.length === 0 &&
-      AutoMovieMotionHumanAudit.CHECKS.every(
+      HUMAN_MOTION_AUDIT_CHECKS.every(
         (check: IAutoMovieMotionHumanAudit.Check): boolean =>
           still.measures[check] !== undefined,
       ),
@@ -53,16 +54,16 @@ export async function test_motions_audit_auto_movie_motion_human_audit_run(): Pr
     shift: (t: number) => ({ x: SLIDE * t, y: 0, z: 0 }),
   });
   const slid: IAutoMovieMotionHumanAudit.IReport =
-    AutoMovieMotionHumanAudit.run(sliding, "a", body, { rate: 4 });
+    runHumanMotionAudit(sliding, "a", body, { rate: 4 });
   TestValidator.predicate(
     "sliding",
     slid.findings.length === 1 &&
       slid.findings[0]!.check === "slip" &&
-      slid.findings[0]!.limit === AutoMovieMotionHumanAuditLimits.slip &&
+      slid.findings[0]!.limit === HUMAN_MOTION_AUDIT_LIMITS.slip &&
       nclose(slid.findings[0]!.value, SLIDE, ROUNDING),
   );
   const unread: IAutoMovieMotionHumanAudit.IReport =
-    AutoMovieMotionHumanAudit.run(sliding, "a", body, {
+    runHumanMotionAudit(sliding, "a", body, {
       rate: 4,
       limits: { slip: null },
     });

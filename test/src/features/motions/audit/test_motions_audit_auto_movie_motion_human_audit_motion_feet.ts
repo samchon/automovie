@@ -1,11 +1,13 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditMotion } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditMotion";
-import type { HumanAuditFloor } from "../../../../../packages/motions/src/audit/internal/HumanAuditFloor";
+import { prepareHumanAuditFloors } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditFloors";
+import { prepareHumanAuditFootFloor } from "../../../../../packages/motions/src/internal/floor-contact-audit/prepareHumanAuditFootFloor";
+import { readHumanAuditContactWindows } from "../../../../../packages/motions/src/internal/floor-contact-audit/readHumanAuditContactWindows";
+import type { HumanAuditFloor } from "../../../../../packages/motions/src/internal/floor-contact-audit/HumanAuditFloor";
 
 /**
- * `AutoMovieMotionHumanAuditMotion.feet` reads the floor under one foot of a
+ * `prepareHumanAuditFootFloor` reads the floor under one foot of a
  * person on two levels: the lower of the person's floor and the ground the
  * foot's own bearing window declares, and, between its windows, the lower of
  * the grounds it left and lands on; never above the person's floor.
@@ -61,18 +63,18 @@ export function test_motions_audit_auto_movie_motion_human_audit_motion_feet(): 
       },
     ],
   };
-  const windows = AutoMovieMotionHumanAuditMotion.windows(motion, "a");
-  const floor = AutoMovieMotionHumanAuditMotion.prepareFloors(
+  const windows = readHumanAuditContactWindows(motion, "a");
+  const floor = prepareHumanAuditFloors(
     motion,
     "a",
     windows,
   );
-  const left = AutoMovieMotionHumanAuditMotion.prepareFeet(
+  const left = prepareHumanAuditFootFloor(
     motion,
     "left",
     windows,
   );
-  const right = AutoMovieMotionHumanAuditMotion.prepareFeet(
+  const right = prepareHumanAuditFootFloor(
     motion,
     "right",
     windows,

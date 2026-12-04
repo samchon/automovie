@@ -4,12 +4,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditContinuity } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditContinuity";
+import { measureHumanAuditContinuity } from "../../../../../packages/motions/src/internal/motion-continuity-audit/measureHumanAuditContinuity";
 import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 
 /**
- * `AutoMovieMotionHumanAuditContinuity.measure` reads a joint centre's path:
+ * `measureHumanAuditContinuity` reads a joint centre's path:
  * `speed`, the fastest it travels relative to the hips over a grid interval;
  * `jump`, the displacement still there once a departing interval is quartered
  * five times; `reversal`, an out-and-back within two frames, the shorter
@@ -55,7 +55,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
     };
   }
   const steady: IAutoMovieMotionHumanAuditContinuity.IResult =
-    AutoMovieMotionHumanAuditContinuity.measure(
+    measureHumanAuditContinuity(
       motion((t: number): number => SPEED * t),
       "a",
     );
@@ -69,7 +69,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
   TestValidator.predicate(
     "carried with the hips",
     nclose(
-      AutoMovieMotionHumanAuditContinuity.measure(
+      measureHumanAuditContinuity(
         motion(
           (t: number): number => SPEED * t,
           (t: number): number => SPEED * t,
@@ -81,7 +81,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
     ),
   );
   const stepped: IAutoMovieMotionHumanAuditContinuity.IResult =
-    AutoMovieMotionHumanAuditContinuity.measure(
+    measureHumanAuditContinuity(
       motion((t: number): number => SPEED * t + (t >= 1.01 ? STEP : 0)),
       "a",
     );
@@ -94,7 +94,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
       stepped.jump.time <= 1.01,
   );
   const spiked: IAutoMovieMotionHumanAuditContinuity.IResult =
-    AutoMovieMotionHumanAuditContinuity.measure(
+    measureHumanAuditContinuity(
       motion(
         (t: number): number =>
           SPEED * t + (Math.abs(t - 1) < 1e-12 ? SPIKE : 0),
@@ -129,24 +129,24 @@ export function test_motions_audit_auto_movie_motion_human_audit_continuity_meas
     };
   }
   const turning: IAutoMovieMotionHumanAuditContinuity.IResult =
-    AutoMovieMotionHumanAuditContinuity.measure(circling(CIRCLED), "a");
+    measureHumanAuditContinuity(circling(CIRCLED), "a");
   TestValidator.predicate(
     "a step on a fast turn",
     turning.jump.value >= CIRCLED &&
       turning.jump.value <= CIRCLED + CIRCLING &&
-      AutoMovieMotionHumanAuditContinuity.measure(circling(0), "a").jump
+      measureHumanAuditContinuity(circling(0), "a").jump
         .value === 0,
   );
   TestValidator.equals(
     "a smooth sway",
-    AutoMovieMotionHumanAuditContinuity.measure(
+    measureHumanAuditContinuity(
       motion((t: number): number => 0.3 * Math.sin(2 * Math.PI * t)),
       "a",
     ).jump.value,
     0,
   );
   const started: IAutoMovieMotionHumanAuditContinuity.IResult =
-    AutoMovieMotionHumanAuditContinuity.measure(
+    measureHumanAuditContinuity(
       motion((t: number): number => 3 * Math.max(0, t - 1.01)),
       "a",
     );

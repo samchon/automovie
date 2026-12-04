@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanAudit } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAudit";
+import { describeHumanMotionAudit } from "../../../../../packages/motions/src/internal/human-motion-verdict/describeHumanMotionAudit";
 
 /**
- * `AutoMovieMotionHumanAudit.describe` formats the findings, with distances in
+ * `describeHumanMotionAudit` formats the findings, with distances in
  * millimetres to a tenth and `speed` in metres per second to a hundredth, or
  * `clean`.
  *
@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanAudit } from "../../../../../packages/motions/src/a
 export function test_motions_audit_auto_movie_motion_human_audit_describe(): void {
   TestValidator.equals(
     "clean",
-    AutoMovieMotionHumanAudit.describe({
+    describeHumanMotionAudit({
       measures: {},
       pairs: [],
       findings: [],
@@ -50,7 +50,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_describe(): voi
   };
   TestValidator.equals(
     "two findings",
-    AutoMovieMotionHumanAudit.describe(report),
+    describeHumanMotionAudit(report),
     "slip 12.3 mm > 5.0 at 0.500 s (stand leftFoot); speed 31.50 m/s > 30 at 1.250 s (rightHand)",
   );
 }

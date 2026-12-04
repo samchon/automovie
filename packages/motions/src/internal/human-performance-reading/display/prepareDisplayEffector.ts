@@ -6,9 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditGround,
-} from "../../../audit/internal/AutoMovieMotionHumanAuditGround";
+import { prepareHumanAuditHeldSole } from "../../floor-contact-audit/prepareHumanAuditHeldSole";
 import { contactWindowSocket } from "../../../law/internal/contactWindowSocket";
 import { prepareHumanGroundClearance } from "../../../law/internal/prepareHumanGroundClearance";
 import { prepareHumanGroundFrame } from "../../../law/internal/prepareHumanGroundFrame";
@@ -49,7 +47,7 @@ export function prepareDisplayEffector(
         support.kind !== "ground" || support.frame === undefined
           ? undefined
           : prepareHumanGroundClearance(prepareHumanGroundFrame(support));
-      const held = AutoMovieMotionHumanAuditGround.prepareHeld(
+      const held = prepareHumanAuditHeldSole(
         body,
         side,
         contact.socket,

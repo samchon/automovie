@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { measureHumanAuditDifference } from "../../../../../packages/motions/src/audit/internal/measureHumanAuditDifference";
+import { measureHumanAuditDifference } from "../../../../../packages/motions/src/internal/motion-comparison/measureHumanAuditDifference";
 import { nclose } from "../../internal/nclose";
 import { resolvedBones } from "../../internal/resolvedBones";
 import { throwsError } from "../../internal/throwsError";

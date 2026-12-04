@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditGround } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditGround";
+import { measureHumanAuditPlantedTravel } from "../../../../../packages/motions/src/internal/floor-contact-audit/measureHumanAuditPlantedTravel";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `AutoMovieMotionHumanAuditGround.slip` reads the largest horizontal distance
+ * `measureHumanAuditPlantedTravel` reads the largest horizontal distance
  * a planted foot's contact travels from where it was first the contact in its
  * plant window, held in the frame of the window's support.
  *
@@ -45,7 +45,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
   }
   TestValidator.predicate(
     "still",
-    AutoMovieMotionHumanAuditGround.slip(
+    measureHumanAuditPlantedTravel(
+      "slip",
       auditStanceMotion(body, { contacts: auditStanceMotion.plants() }),
       "a",
       body,
@@ -53,7 +54,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
     ).value === 0,
   );
   const slid: IAutoMovieMotionHumanAuditMeasure =
-    AutoMovieMotionHumanAuditGround.slip(
+    measureHumanAuditPlantedTravel(
+      "slip",
       auditStanceMotion(body, {
         shift: along,
         contacts: auditStanceMotion.plants(),
@@ -79,7 +81,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
     return { position: { x: 0, y: 0, z: t }, rotation };
   }
   function onDeck(speed: number): number {
-    return AutoMovieMotionHumanAuditGround.slip(
+    return measureHumanAuditPlantedTravel(
+      "slip",
       auditStanceMotion(body, {
         shift: (t: number) => ({ x: 0, y: 0, z: speed * t }),
         contacts: auditStanceMotion.plants({ kind: "prop", subject: "deck" }),
@@ -90,7 +93,8 @@ export async function test_motions_audit_auto_movie_motion_human_audit_ground_sl
       4,
     ).value;
   }
-  const unframed: number = AutoMovieMotionHumanAuditGround.slip(
+  const unframed: number = measureHumanAuditPlantedTravel(
+    "slip",
     auditStanceMotion(body, {
       shift: (t: number) => ({ x: 0, y: 0, z: t }),
       contacts: auditStanceMotion.plants({ kind: "prop", subject: "deck" }),

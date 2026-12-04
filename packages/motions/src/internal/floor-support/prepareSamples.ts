@@ -3,14 +3,12 @@ import type { JointAngles } from "./JointAngles";
 import { ZERO } from "./ZERO";
 import { SCAN } from "./SCAN";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import {
-  AutoMovieMotionHumanAuditLimits,
-} from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 
 /*
  * The shares a blend's scan reads, enough that no arm can sink, between two of
  * them, more than the audit's self-penetration allowance
- * (`AutoMovieMotionHumanAuditLimits.tangle`, 10 mm) deeper into the trunk, a
+ * (`HUMAN_MOTION_AUDIT_LIMITS.tangle`, 10 mm) deeper into the trunk, a
  * thigh or the other arm than it lies at the nearer one; never fewer than
  * `SCAN`.
  *
@@ -34,7 +32,7 @@ export function prepareSamples(
   from: IAutoMovieMotionHumanPosture,
   to: IAutoMovieMotionHumanPosture,
 ) => number {
-  const allowance: number = 2 * AutoMovieMotionHumanAuditLimits.tangle;
+  const allowance: number = 2 * HUMAN_MOTION_AUDIT_LIMITS.tangle;
   return (
     from: IAutoMovieMotionHumanPosture,
     to: IAutoMovieMotionHumanPosture,

@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { mirrorHumanBone } from "../../../../../packages/motions/src/audit/internal/mirrorHumanBone";
+import { mirrorHumanBone } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanBone";
 
 /**
  * `mirrorHumanBone` names a bone's twin on the

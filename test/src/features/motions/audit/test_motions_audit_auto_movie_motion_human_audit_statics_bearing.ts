@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanAuditStatics } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditStatics";
+import { prepareHumanAuditStaticBearing } from "../../../../../packages/motions/src/internal/support-balance-audit/prepareHumanAuditStaticBearing";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**
@@ -88,7 +88,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_statics_b
     bones: () => () => [],
     segments: () => [],
   };
-  const bearing = AutoMovieMotionHumanAuditStatics.prepareBearing(
+  const bearing = prepareHumanAuditStaticBearing(
     body,
     motion,
     windows,
@@ -103,7 +103,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_statics_b
   );
   TestValidator.equals(
     "none",
-    AutoMovieMotionHumanAuditStatics.prepareBearing(body, motion, [])(1),
+    prepareHumanAuditStaticBearing(body, motion, [])(1),
     [],
   );
 }

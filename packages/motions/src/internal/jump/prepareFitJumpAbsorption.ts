@@ -9,9 +9,7 @@ import type {
 import {
   AutoMovieMotionHumanSignature,
 } from "../../audit/AutoMovieMotionHumanSignature";
-import {
-  AutoMovieMotionHumanAuditLimits,
-} from "../../audit/internal/AutoMovieMotionHumanAuditLimits";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import {
@@ -54,7 +52,7 @@ export function prepareFitJumpAbsorption(
     t: number,
   ) => (root: IAutoMovieVector3) => IAutoMovieMotionHumanPosture,
 ): IFitJumpAbsorptionPath {
-  const limit: number = AutoMovieMotionHumanAuditLimits.jump;
+  const limit: number = HUMAN_MOTION_AUDIT_LIMITS.jump;
   const { absorbed, stood }: IJumpLandingLanding = landing;
   const span: number = stood.y - absorbed.y;
   const authored: IFitJumpAbsorptionPath = { root: absorbed, acceleration: 0 };
