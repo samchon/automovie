@@ -21,7 +21,7 @@ import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/p
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { prepareClearedHumanArm } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import {
@@ -131,8 +131,8 @@ export function prepareHumanOpenPalmReturn<Instant extends string>(
     AutoMovieMotionHumanHand.prepareBlend(from, atPalm);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const clear: ReturnType<ReturnType<typeof HumanArmClearance.prepareCleared>> =
-    HumanArmClearance.prepareCleared(body, side)(0);
+  const clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>> =
+    prepareClearedHumanArm(body, side)(0);
   const transit: readonly IOfferKey[] = [0.25, 0.5, 0.75].map(
     (ratio: number): IOfferKey => {
       const pose: IAutoMoviePose = assemble({

@@ -2,7 +2,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_T
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanArmExcess } from "../../../posture/internal/IHumanArmExcess";
+import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 
 /**
  * The margins a pair reading leaves, millimetres by bucket: how far below

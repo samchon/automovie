@@ -12,7 +12,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { readHumanArmObstacleBones } from "./readHumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../internal/arm-clearance/obstacles/readHumanArmObstacleBones";
 
 /*
  * What each limb's fit reads of a pose, read once off the rig: per limb and per

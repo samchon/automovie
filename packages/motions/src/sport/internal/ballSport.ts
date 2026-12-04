@@ -29,8 +29,8 @@ import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedT
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { humanTrunkPoseCrouch } from "../../internal/trunk-pose/humanTrunkPoseCrouch";
+import { humanTrunkPoseSway } from "../../internal/trunk-pose/humanTrunkPoseSway";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedGrid } from "../../compose/internal/prepareHumanPlacedGrid";

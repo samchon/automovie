@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmSegment } from "../../../posture/internal/HumanArmSegment";
+import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {

@@ -16,7 +16,7 @@ import type {
 } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import type {
   IHumanArmTrajectoryContextProblem,
-} from "./IHumanArmTrajectoryContextProblem";
+} from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import type {
   IHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";

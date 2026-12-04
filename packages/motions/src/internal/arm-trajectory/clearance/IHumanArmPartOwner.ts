@@ -1,4 +1,4 @@
-import type { HumanArmSegment } from "../../../posture/internal/HumanArmSegment";
+import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 
 export interface IHumanArmPartOwner {
   part: number;

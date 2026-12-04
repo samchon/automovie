@@ -30,15 +30,15 @@ import type {
 import { prepareHumanReachTrajectoryArm } from "../../internal/reach-placement/prepareHumanReachTrajectoryArm";
 import {
   prepareHumanTrunkPoseHingeWithin,
-} from "../../compose/internal/prepareHumanTrunkPoseHingeWithin";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
+} from "../../internal/trunk-pose/prepareHumanTrunkPoseHingeWithin";
+import { prepareHumanTrunkPoseLean } from "../../internal/trunk-pose/prepareHumanTrunkPoseLean";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
@@ -121,7 +121,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
 
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const fingers: AutoMovieHumanoidBone[] = body.colliders.bones.filter(
-    (bone): boolean => bone.startsWith(side) && HumanArmClearance.DIGITS.test(bone),
+    (bone): boolean => bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
   );
   const identity = AutoMovieEngineQuaternion.identity();
   const offset = HumanHand.prepareOffset(body, side, "palm", "flat")();

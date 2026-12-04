@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { humanTrunkPoseBow } from "../../compose/internal/humanTrunkPoseBow";
+import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import { prepareHumanArmJointCarry } from "../../compose/internal/prepareHumanArmJointCarry";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { gestureHands } from "../../everyday/internal/gestureHands";

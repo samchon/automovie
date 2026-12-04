@@ -9,13 +9,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmSegment } from "../../../posture/internal/HumanArmSegment";
+import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import {
   prepareHumanArmColliderReaders,
   prepareReachableHumanArmShapes,
 } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
 import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
 

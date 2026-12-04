@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
+import { HUMAN_ARM_EXCESS_CROSSING } from "../../internal/arm-trajectory/solver/HUMAN_ARM_EXCESS_CROSSING";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmPart } from "./HumanArmPart";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import {
   type IPlacedHumanArmColliders,
   prepareFixedArmCollisionSolid,
@@ -26,7 +26,7 @@ import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/cleara
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryShapeOwners";
 import type { HumanArmTrajectoryShapeOwnersOwner } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryShapeOwnersOwner";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmExcess } from "../../internal/arm-trajectory/solver/IHumanArmExcess";
 import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearance/IHumanArmPartContact";
 import type { IHumanArmTrajectoryClustersCluster } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
 import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";

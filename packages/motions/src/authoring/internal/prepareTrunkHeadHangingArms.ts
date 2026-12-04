@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { prepareClearedHumanArm } from "../../internal/arm-clearance/HumanArmClearance";
 import {
   prepareAssembleHumanPosture,
 } from "../../posture/internal/prepareAssembleHumanPosture";
@@ -67,7 +67,7 @@ export function prepareTrunkHeadHangingArms(
             },
           ),
           angles: prepareHumanArmAnglesAngles(side),
-          clear: HumanArmClearance.prepareCleared(body, side)(0),
+          clear: prepareClearedHumanArm(body, side)(0),
         },
       ];
     },
@@ -129,5 +129,5 @@ interface IHangingArm {
   restInverse: IAutoMovieQuaternion;
   decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
-  clear: ReturnType<ReturnType<typeof HumanArmClearance.prepareCleared>>;
+  clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>>;
 }

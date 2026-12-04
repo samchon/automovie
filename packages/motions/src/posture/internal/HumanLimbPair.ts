@@ -23,13 +23,13 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_BONES_ARMS } from "../../internal/body-kinematics/HUMAN_BONES_ARMS";
-import { HumanArmClearance } from "./HumanArmClearance";
+import { preparePosedHumanArmClearance, prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanArmMirror } from "./HumanArmMirror";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import type { IHumanArmBase } from "./IHumanArmBase";
-import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
 import { compareHumanLimbPair } from "./compareHumanLimbPair";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
@@ -469,7 +469,7 @@ interface IPairArm {
   world: ReturnType<typeof prepareHumanLimbGoalWorld>;
   apply: ReturnType<typeof prepareApplyHumanLimbFit>;
   seed: ReturnType<typeof prepareReadHumanLimbSeed>;
-  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+  posed: ReturnType<typeof preparePosedHumanArmClearance>;
   read: (pose: IAutoMoviePose) => IAutoMovieMotionHumanArmClearance.IArm;
 
   /*
@@ -488,8 +488,8 @@ function preparePairArm(
   const theirs: IPairBones = side === "left" ? RIGHT : LEFT;
   const elbow: number = AutoMovieEngineBoneIndex[mine.lower];
   const wrist: number = AutoMovieEngineBoneIndex[mine.hand];
-  const obstacles: ReturnType<typeof HumanArmClearance.prepareObstacles> =
-    HumanArmClearance.prepareObstacles(body, [other]);
+  const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
+    prepareHumanArmObstacles(body, [other]);
   const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
     prepareHumanArmOvershoot(body, side);
   return {
@@ -500,7 +500,7 @@ function preparePairArm(
     world: prepareHumanLimbGoalWorld(body, limb),
     apply: prepareApplyHumanLimbFit(body, limb),
     seed: prepareReadHumanLimbSeed(body, limb),
-    posed: HumanArmClearance.preparePosed(side),
+    posed: preparePosedHumanArmClearance(side),
     read: (pose: IAutoMoviePose): IAutoMovieMotionHumanArmClearance.IArm => {
       const placed: (IAutoMovieJointPose | undefined)[] = [];
       for (const joint of pose.joints) {

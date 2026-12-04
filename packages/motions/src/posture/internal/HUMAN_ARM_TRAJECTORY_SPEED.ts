@@ -1,5 +1,5 @@
 import { HUMAN_ARM_ELBOW_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_ELBOW_PROBE";
-import { HUMAN_ARM_TIP_PROBE } from "./HUMAN_ARM_TIP_PROBE";
+import { HUMAN_ARM_TIP_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_TIP_PROBE";
 import { HUMAN_ARM_WRIST_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_WRIST_PROBE";
 
 /*

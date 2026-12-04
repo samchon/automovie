@@ -20,7 +20,7 @@ import type {
 
 import type {
   HumanArmSwingAngles,
-} from "../../posture/internal/HumanArmSwingAngles";
+} from "../arm-trajectory/swing/HumanArmSwingAngles";
 import {
   prepareHumanSampledTrajectory,
 } from "../../posture/internal/prepareHumanSampledTrajectory";

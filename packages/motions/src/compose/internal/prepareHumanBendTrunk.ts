@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { prepareHumanBendChainTrunkPose } from "./prepareHumanBendChainTrunkPose";
+import { prepareHumanBendChainTrunkPose } from "../../internal/trunk-pose/prepareHumanBendChainTrunkPose";
 
 /*
  * Prepare the trunk both arms of one posture are searched on. Returns the

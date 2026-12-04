@@ -12,7 +12,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
-import { prepareHumanBalanceShift } from "../../compose/internal/prepareHumanBalanceShift";
+import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareHumanTrunkBalance } from "../../everyday/internal/prepareHumanTrunkBalance";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";

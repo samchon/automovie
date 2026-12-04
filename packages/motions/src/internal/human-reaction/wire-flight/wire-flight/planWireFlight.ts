@@ -24,7 +24,7 @@ import { HumanSupportFrame } from "../../../../carrier/internal/HumanSupportFram
 import { composeMotionHumanAction } from "../../../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../../../compose/internal/humanBaseStill";
 import { humanJointsAdd } from "../../../../compose/internal/humanJointsAdd";
-import { humanTrunkPoseTilt } from "../../../../compose/internal/humanTrunkPoseTilt";
+import { humanTrunkPoseTilt } from "../../../trunk-pose/humanTrunkPoseTilt";
 import { motionClock } from "../../../phase-clock/motionClock";
 import { placeHumanRoot } from "../../../../compose/internal/placeHumanRoot";
 import { STAND_DROP } from "../../../../compose/locomotion/STAND_DROP";

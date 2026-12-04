@@ -35,9 +35,9 @@ import type {
 
 import { measureStairClimb } from "../internal/stair-contact/measureStairClimb";
 import { prepareStairClimb } from "../internal/stair-contact/prepareStairClimb";
-import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
+import type { IHumanBalanceReadingPlaced } from "../internal/balance-reading/IHumanBalanceReadingPlaced";
 import { motionHumanChannel } from "../compose/internal/motionHumanChannel";
-import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
+import { prepareHumanBalanceReadingPlacement } from "../internal/balance-reading/prepareHumanBalanceReadingPlacement";
 import { prepareHumanLegArc } from "../compose/internal/prepareHumanLegArc";
 import type { IHumanWalkStep } from "../compose/locomotion/IHumanWalkStep";
 import type { IPlannedWalk } from "../compose/locomotion/IPlannedWalk";

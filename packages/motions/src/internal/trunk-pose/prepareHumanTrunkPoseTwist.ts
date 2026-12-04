@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
+import { HUMAN_TRUNK_POSE_ZERO } from "../../compose/internal/HUMAN_TRUNK_POSE_ZERO";
 import type { IHumanTrunkPoseSpinal } from "./IHumanTrunkPoseSpinal";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 import { prepareHumanTrunkPoseRoom } from "./prepareHumanTrunkPoseRoom";

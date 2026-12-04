@@ -3,7 +3,7 @@ import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import type { IHumanArmExcess } from "../../../posture/internal/IHumanArmExcess";
+import type { IHumanArmExcess } from "../solver/IHumanArmExcess";
 import type { IHumanArmViolation } from "../solver/IHumanArmViolation";
 import { createHumanArmExcess } from "../solver/createHumanArmExcess";
 import { prepareHumanArmCoordinateExcess } from "../solver/prepareHumanArmCoordinateExcess";

@@ -12,7 +12,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "./HUMAN_ARM_TRAJECTORY_STEP";
@@ -69,7 +69,7 @@ export function prepareTrajectoryArmGoalShownRests(
           : ({ limbs }) => limbs.rightArm,
         without: prepareHumanArmObservationLimbs(arm.side),
         angles: prepareHumanArmAnglesAngles(arm.side),
-        posed: HumanArmClearance.preparePosed(arm.side),
+        posed: preparePosedHumanArmClearance(arm.side),
         rest: (): IAutoMovieMotionHumanArmAngles.IAngles =>
           trajectoryArmGoalRest(context, arm),
       };
@@ -191,7 +191,7 @@ interface IArm {
   /*
    * A pose with the arm at given angles.
    */
-  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+  posed: ReturnType<typeof preparePosedHumanArmClearance>;
 
   /*
    * The angles it is entered at.

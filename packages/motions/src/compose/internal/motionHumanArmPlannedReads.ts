@@ -7,7 +7,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { prepareFingeredHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
@@ -201,7 +201,7 @@ export function motionHumanArmPlannedReads(
       alone: prepareWithout([c.side]),
       longest: prepareHumanArmObservationLongest(body, c.side),
       grasp: prepareHumanArmPlayedGrasp(body, c.side),
-      fingered: HumanArmClearance.prepareFingered(c.side),
+      fingered: prepareFingeredHumanArmClearance(c.side),
       fingers: fingers ?? {},
       // Whether an arm is on its reach from the rest it enters with at a
       // second, that rest carrying the entry pose's fingers: from the span's
@@ -413,7 +413,7 @@ interface IArm {
   /*
    * A pose with the hand's fingers given.
    */
-  fingered: ReturnType<typeof HumanArmClearance.prepareFingered>;
+  fingered: ReturnType<typeof prepareFingeredHumanArmClearance>;
 
   /*
    * The fingers of the rest it leaves from.

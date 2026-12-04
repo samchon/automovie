@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { prepareHumanTrunkPoseLevel } from "./prepareHumanTrunkPoseLevel";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 
 /*
  * The hip flexion the legs leave the hinge, degrees: `pelvisLimit` over the

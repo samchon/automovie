@@ -9,7 +9,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import type { IHumanArmSurfaceLiftReading } from "../../../posture/internal/IHumanArmSurfaceLiftReading";
+import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 
 /*
  * Read a contact's height above the outward side of its authored surface.

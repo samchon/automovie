@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 
 /*

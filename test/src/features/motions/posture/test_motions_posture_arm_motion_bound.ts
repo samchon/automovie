@@ -38,7 +38,7 @@ import type {
 import { prepareHumanArmColliderReaders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
-import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";

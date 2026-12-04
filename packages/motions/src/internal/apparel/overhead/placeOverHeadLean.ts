@@ -9,14 +9,14 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanTrunkPoseWrist } from "../../../compose/internal/IHumanTrunkPoseWrist";
+import type { IHumanTrunkPoseWrist } from "../../trunk-pose/IHumanTrunkPoseWrist";
 import { composeMotionHumanAction } from "../../../compose/internal/composeMotionHumanAction";
 import { humanArmPhraseStroke } from "../../../compose/internal/humanArmPhraseStroke";
 import { humanBaseUnder } from "../../../compose/internal/humanBaseUnder";
-import { humanTrunkPoseMoving } from "../../../compose/internal/humanTrunkPoseMoving";
+import { humanTrunkPoseMoving } from "../../trunk-pose/humanTrunkPoseMoving";
 import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanTrunkPoseLean } from "../../../compose/internal/prepareHumanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../../compose/internal/prepareHumanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../trunk-pose/prepareHumanTrunkPoseLeast";
 import { pickUpAdjust } from "../../../handling/internal/pickUpAdjust";
 import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
 import type { IOverheadLean } from "./IOverheadLean";

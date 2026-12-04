@@ -11,7 +11,7 @@ import { readHumanArmShapeSegment, prepareHumanArmColliderReaders } from "../../
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
-import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
 import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";

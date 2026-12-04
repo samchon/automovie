@@ -31,7 +31,7 @@ import { HumanSupportFrame } from "../../../../carrier/internal/HumanSupportFram
 import { composeMotionHumanAction } from "../../../../compose/internal/composeMotionHumanAction";
 import { humanBaseStill } from "../../../../compose/internal/humanBaseStill";
 import { humanTimingSeconds } from "../../../../compose/internal/humanTimingSeconds";
-import { humanTrunkPoseSway } from "../../../../compose/internal/humanTrunkPoseSway";
+import { humanTrunkPoseSway } from "../../../trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../../phase-clock/motionClock";
 import { planHumanAction } from "../../../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../../../compose/prepared/prepareHumanPlan";

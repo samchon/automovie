@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
-import { prepareHumanTrunkPosePlanted } from "./prepareHumanTrunkPosePlanted";
-import { prepareHumanTrunkPoseSunk } from "./prepareHumanTrunkPoseSunk";
+import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
+import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
 
 /*
  * A posture lowered by a share of a fitted crouch, its hips moved back a stated

@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import {
   type IPlacedHumanArmColliders,
   prepareFixedArmCollisionSolid,
@@ -20,7 +20,7 @@ import {
 import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
-import type { IHumanArmExcess } from "./IHumanArmExcess";
+import type { IHumanArmExcess } from "../../internal/arm-trajectory/solver/IHumanArmExcess";
 import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
 import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
 import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryProbeBox";

@@ -8,7 +8,11 @@ import type {
 import {
   prepareResolveHumanPosture,
 } from "../../posture/internal/prepareResolveHumanPosture";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import {
+  prepareHumanArmClearanceRoom,
+  prepareClearedHumanArm,
+  preparePosedHumanArmClearance,
+} from "../arm-clearance/HumanArmClearance";
 import { ZERO } from "./ZERO";
 import { prepareSamples } from "./prepareSamples";
 import { reaches } from "./reaches";
@@ -24,16 +28,16 @@ function prepareCleared(
 ) => IAutoMovieMotionHumanPosture {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const leftRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
-    HumanArmClearance.prepareRoom(body, "left");
-  const rightRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
-    HumanArmClearance.prepareRoom(body, "right");
-  const leftCleared: ReturnType<typeof HumanArmClearance.prepareCleared> =
-    HumanArmClearance.prepareCleared(body, "left");
-  const rightCleared: ReturnType<typeof HumanArmClearance.prepareCleared> =
-    HumanArmClearance.prepareCleared(body, "right");
-  const leftPosed: ReturnType<typeof HumanArmClearance.preparePosed> =
-    HumanArmClearance.preparePosed("left");
+  const leftRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
+    prepareHumanArmClearanceRoom(body, "left");
+  const rightRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
+    prepareHumanArmClearanceRoom(body, "right");
+  const leftCleared: ReturnType<typeof prepareClearedHumanArm> =
+    prepareClearedHumanArm(body, "left");
+  const rightCleared: ReturnType<typeof prepareClearedHumanArm> =
+    prepareClearedHumanArm(body, "right");
+  const leftPosed: ReturnType<typeof preparePosedHumanArmClearance> =
+    preparePosedHumanArmClearance("left");
   return (
     posture: IAutoMovieMotionHumanPosture,
     allowed: Readonly<Rooms>,
@@ -78,10 +82,10 @@ function prepareRooms(
 ): (posture: IAutoMovieMotionHumanPosture) => Rooms {
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const leftRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
-    HumanArmClearance.prepareRoom(body, "left");
-  const rightRoom: ReturnType<typeof HumanArmClearance.prepareRoom> =
-    HumanArmClearance.prepareRoom(body, "right");
+  const leftRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
+    prepareHumanArmClearanceRoom(body, "left");
+  const rightRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
+    prepareHumanArmClearanceRoom(body, "right");
   return (posture: IAutoMovieMotionHumanPosture): Rooms => {
     const pose: IAutoMoviePose = resolve(posture).pose;
     const { left, right }: IArms = armsOf(pose);

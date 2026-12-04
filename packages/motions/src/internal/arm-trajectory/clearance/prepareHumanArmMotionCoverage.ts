@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-import { HUMAN_ARM_EXCESS_CROSSING } from "../../../posture/internal/HUMAN_ARM_EXCESS_CROSSING";
+import { HUMAN_ARM_EXCESS_CROSSING } from "../solver/HUMAN_ARM_EXCESS_CROSSING";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmMotionBoundRead } from "./IHumanArmMotionBoundRead";
 import type { IHumanArmMotionBoundComparison } from "./IHumanArmMotionBoundComparison";

@@ -23,12 +23,12 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_SWING_SPAN } from "./HUMAN_ARM_SWING_SPAN";
-import { HumanArmClearance } from "../../../posture/internal/HumanArmClearance";
-import type { HumanArmSwingAngles } from "../../../posture/internal/HumanArmSwingAngles";
+import { preparePosedHumanArmClearance, prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
+import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type {
   HumanArmSwingBaseline as Baseline,
 } from "./HumanArmSwingBaseline";
-import type { HumanArmSwingEntered } from "../../../posture/internal/HumanArmSwingEntered";
+import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
 import type { IPrepareHumanArmRoomRead } from "../solver/IPrepareHumanArmRoomRead";
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
@@ -80,7 +80,7 @@ export function prepareHumanArmSwingClearance(
         upper: left ? "leftUpperArm" : "rightUpperArm",
         quiet,
         read: prepareReadArm(side),
-        posed: HumanArmClearance.preparePosed(side),
+        posed: preparePosedHumanArmClearance(side),
         roomed: prepareHumanArmRoom(body, side),
       };
     },
@@ -248,7 +248,7 @@ interface ISwungArm {
   /*
    * A pose with its joints replaced.
    */
-  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+  posed: ReturnType<typeof preparePosedHumanArmClearance>;
 
   /*
    * Its room in a pose.
@@ -315,7 +315,7 @@ function stance(
     AutoMovieEngineBoneIndex[left ? "leftHand" : "rightHand"];
   return {
     forearm: prepareHumanArmOvershoot(body, side, [], false)(
-      HumanArmClearance.prepareObstacles(body, [left ? "right" : "left"])(
+      prepareHumanArmObstacles(body, [left ? "right" : "left"])(
         bones,
         placed,
       ),

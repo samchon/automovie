@@ -26,7 +26,7 @@ import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { exerciseBottom } from "./exerciseBottom";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { EXERCISE_PITCH } from "./EXERCISE_PITCH";
 import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { planExerciseLunge } from "./planExerciseLunge";

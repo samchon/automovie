@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePivot } from "./prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { prepareHumanTrunkPoseSettle } from "./prepareHumanTrunkPoseSettle";
 
 /*

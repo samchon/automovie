@@ -8,12 +8,12 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmPart } from "./HumanArmPart";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import type { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmBase } from "./IHumanArmBase";
-import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import type { IHumanArmSurfaceLiftReading } from "../../internal/arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "./humanArmSwingRadius";
 import type { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 

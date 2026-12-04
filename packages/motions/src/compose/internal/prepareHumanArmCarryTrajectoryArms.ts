@@ -11,7 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARING_BESIDE } from "../../internal/arm-clearance/HUMAN_ARM_CLEARING_BESIDE";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import {
+  preparePosedHumanArmClearance,
+  prepareHumanArmClearanceBaseline,
+  prepareFingeredHumanArmClearance,
+  prepareClearedHumanArm,
+} from "../../internal/arm-clearance/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
 import { prepareHumanArmClearing } from "../../internal/arm-clearance/prepareHumanArmClearing";
 import { prepareSolveHumanArmClearingAt } from "../../internal/arm-clearance/prepareSolveHumanArmClearingAt";
@@ -42,10 +47,10 @@ export function prepareHumanArmCarryTrajectoryArms(
 ) => IHumanArmCarryTrajectoryArms {
   const posed: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanArmClearance.preparePosed>
+    ReturnType<typeof preparePosedHumanArmClearance>
   > = {
-    left: HumanArmClearance.preparePosed("left"),
-    right: HumanArmClearance.preparePosed("right"),
+    left: preparePosedHumanArmClearance("left"),
+    right: preparePosedHumanArmClearance("right"),
   };
   const carried: readonly ICarried[] = sides.map(
     (side: AutoMovieHumanSide): ICarried => ({
@@ -141,10 +146,10 @@ function prepareTrajectory(
   // Each of the room's two readings keeps the ratio's blend of its own
   // two ends: the depth an end's upper arm lies in the chest is not
   // room for the forearm on the way.
-  const baseline: ReturnType<typeof HumanArmClearance.prepareBaseline> =
-    HumanArmClearance.prepareBaseline(body, side, others);
-  const fingering: ReturnType<typeof HumanArmClearance.prepareFingered> =
-    HumanArmClearance.prepareFingered(side);
+  const baseline: ReturnType<typeof prepareHumanArmClearanceBaseline> =
+    prepareHumanArmClearanceBaseline(body, side, others);
+  const fingering: ReturnType<typeof prepareFingeredHumanArmClearance> =
+    prepareFingeredHumanArmClearance(side);
   const left: IAutoMovieMotionHumanArmClearance.IBaseline = baseline(
     held.fingers === undefined ? pose(0) : fingering(pose(0), held.fingers),
     held,
@@ -159,8 +164,8 @@ function prepareTrajectory(
     aimed.fingers,
   );
   const cleared: ReturnType<
-    ReturnType<typeof HumanArmClearance.prepareCleared>
-  > = HumanArmClearance.prepareCleared(body, side, others)(0);
+    ReturnType<typeof prepareClearedHumanArm>
+  > = prepareClearedHumanArm(body, side, others)(0);
   // Between two arms that clear the body the blended one may not, so its
   // elbow is let out by as much as the forearm lacks; each end keeps the
   // room it holds, so the carry leaves and joins them without a step.
@@ -228,7 +233,7 @@ interface IEnds {
  * Another carried arm as a trajectory reads it.
  */
 interface IBeside {
-  posed: ReturnType<typeof HumanArmClearance.preparePosed>;
+  posed: ReturnType<typeof preparePosedHumanArmClearance>;
   read: Arm;
 }
 
@@ -248,7 +253,7 @@ type Fingers = IAutoMovieMotionHumanArmAngles.IAngles["fingers"];
  * pose unchanged where either shape is not known.
  */
 function prepareFingers(
-  fingering: ReturnType<typeof HumanArmClearance.prepareFingered>,
+  fingering: ReturnType<typeof prepareFingeredHumanArmClearance>,
   from: Fingers,
   to: Fingers,
 ): (pose: IAutoMoviePose, ratio: number) => IAutoMoviePose {

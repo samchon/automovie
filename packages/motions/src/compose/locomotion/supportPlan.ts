@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
-import type { HumanArmSwingAngles } from "../../posture/internal/HumanArmSwingAngles";
+import type { HumanArmSwingAngles } from "../../internal/arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../../posture/internal/prepareHumanFloorRestHeight";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

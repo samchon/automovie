@@ -16,7 +16,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 
@@ -31,7 +31,7 @@ export function prepareWardrobeFootHandEnvelope(
     ({ bone }) =>
       bone === wristBone ||
       (bone.startsWith(hand) &&
-        HumanArmClearance.DIGITS.test(bone) &&
+        HUMAN_ARM_CLEARANCE_DIGITS.test(bone) &&
         AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone] !== undefined),
   );
   const bones: IAutoMovieResolvedBones = preparePoseBones(

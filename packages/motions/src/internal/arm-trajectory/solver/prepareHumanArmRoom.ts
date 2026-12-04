@@ -14,13 +14,13 @@ import type {
 import {
   AutoMovieMotionHumanAuditTangle,
 } from "../../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HumanArmClearance } from "../../../posture/internal/HumanArmClearance";
+import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
 import type { IPrepareHumanArmRoomRead } from "./IPrepareHumanArmRoomRead";
 import { prepareHumanArmOvershoot } from "../../../posture/internal/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "../../../posture/internal/prepareHumanColliderPlacement";
 import { prepareHumanCollidersPlaced } from "../../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { readHumanArmObstacleBones } from "../../../posture/internal/readHumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../arm-clearance/obstacles/readHumanArmObstacleBones";
 
 /*
  * One arm's room (`HumanArmClearance.room`) read for many joint angles of that
@@ -85,7 +85,7 @@ export function prepareHumanArmRoom(
   const other: readonly AutoMovieHumanSide[] = [
     side === "left" ? "right" : "left",
   ];
-  const obstacles = HumanArmClearance.prepareObstacles(body, other);
+  const obstacles = prepareHumanArmObstacles(body, other);
   const fixedObstacles: boolean = readHumanArmObstacleBones(other).every(
     (bone: AutoMovieHumanoidBone): boolean => !moved.includes(bone),
   );

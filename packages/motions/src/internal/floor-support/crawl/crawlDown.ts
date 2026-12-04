@@ -39,7 +39,7 @@ import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
 import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
 import {
   prepareHumanBalanceShift,
-} from "../../../compose/internal/prepareHumanBalanceShift";
+} from "../../balance-reading/prepareHumanBalanceShift";
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import {
   prepareHumanBalanceCentre,

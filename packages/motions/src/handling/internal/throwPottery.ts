@@ -24,17 +24,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IHumanTrunkPoseWrist } from "../../compose/internal/IHumanTrunkPoseWrist";
+import type { IHumanTrunkPoseWrist } from "../../internal/trunk-pose/IHumanTrunkPoseWrist";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
-import { humanTrunkPoseMoving } from "../../compose/internal/humanTrunkPoseMoving";
+import { humanTrunkPoseMoving } from "../../internal/trunk-pose/humanTrunkPoseMoving";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanTrunkPoseLean } from "../../compose/internal/prepareHumanTrunkPoseLean";
-import { prepareHumanTrunkPoseLeast } from "../../compose/internal/prepareHumanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLean } from "../../internal/trunk-pose/prepareHumanTrunkPoseLean";
+import { prepareHumanTrunkPoseLeast } from "../../internal/trunk-pose/prepareHumanTrunkPoseLeast";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

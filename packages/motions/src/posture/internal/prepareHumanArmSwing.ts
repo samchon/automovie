@@ -5,9 +5,9 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
-import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
-import { prepareHumanArmSwingEntry } from "./prepareHumanArmSwingEntry";
+import type { HumanArmSwingAngles } from "../../internal/arm-trajectory/swing/HumanArmSwingAngles";
+import type { HumanArmSwingEntered } from "../../internal/arm-trajectory/swing/HumanArmSwingEntered";
+import { prepareHumanArmSwingEntry } from "../../internal/arm-trajectory/swing/prepareHumanArmSwingEntry";
 
 /*
  * A posture whose arms, written by joint angles with no hand goal (a gait's

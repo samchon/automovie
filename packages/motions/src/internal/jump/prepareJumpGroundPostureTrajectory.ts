@@ -5,7 +5,7 @@ import type {
 
 import type {
   HumanArmSwingAngles,
-} from "../../posture/internal/HumanArmSwingAngles";
+} from "../arm-trajectory/swing/HumanArmSwingAngles";
 import {
   prepareSwingHumanArmTrajectory,
 } from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";

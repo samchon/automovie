@@ -38,7 +38,7 @@ import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../posture/internal/HUMAN_ARM_TRA
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
-import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../internal/arm-clearance/obstacles/readHumanArmObstacleBones";
 import type { IHumanBendChain } from "./IHumanBendChain";
 import type { IHumanBendSearchCandidate } from "./IHumanBendSearchCandidate";
 import type { IHumanBendSearchScore } from "./IHumanBendSearchScore";

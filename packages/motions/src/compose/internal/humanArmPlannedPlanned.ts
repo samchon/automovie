@@ -19,7 +19,7 @@ import type {
 import {
   prepareHumanArmTrajectoryTiming,
 } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryTiming";
-import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareEncodeHumanArm } from "../../posture/internal/prepareEncodeHumanArm";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import {

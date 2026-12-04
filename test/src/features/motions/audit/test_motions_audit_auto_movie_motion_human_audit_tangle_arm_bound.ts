@@ -16,7 +16,7 @@ import {
 import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../../../../packages/motions/src/posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareResolveHumanPosture";
-import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/posture/internal/readHumanArmObstacleBones";
+import { readHumanArmObstacleBones } from "../../../../../packages/motions/src/internal/arm-clearance/obstacles/readHumanArmObstacleBones";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

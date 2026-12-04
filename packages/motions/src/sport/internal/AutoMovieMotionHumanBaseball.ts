@@ -29,7 +29,7 @@ import { humanBasePlants } from "../../compose/internal/humanBasePlants";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { humanTrunkPoseCrouch } from "../../internal/trunk-pose/humanTrunkPoseCrouch";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";
 import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";

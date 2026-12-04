@@ -30,7 +30,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
@@ -316,7 +316,7 @@ export function prepareHumanMeetingTabletop(
         bones = read(pose);
         palm = readPalm(bones);
       }
-      const obstacles = HumanArmClearance.prepareObstacles(body, [opposite])(
+      const obstacles = prepareHumanArmObstacles(body, [opposite])(
         entered,
       );
       const obstruction = prepareHumanArmOvershoot(body, side)(

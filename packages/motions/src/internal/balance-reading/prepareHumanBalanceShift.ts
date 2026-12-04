@@ -11,8 +11,8 @@ import type {
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { humanFootBones } from "../../posture/internal/humanFootBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { HUMAN_BALANCE_RANGE } from "./HUMAN_BALANCE_RANGE";
-import { HUMAN_BALANCE_TOLERANCE } from "./HUMAN_BALANCE_TOLERANCE";
+import { HUMAN_BALANCE_RANGE } from "../../compose/internal/HUMAN_BALANCE_RANGE";
+import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
 

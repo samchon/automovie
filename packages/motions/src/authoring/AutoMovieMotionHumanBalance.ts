@@ -18,11 +18,11 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BALANCE_RANGE } from "../compose/internal/HUMAN_BALANCE_RANGE";
-import type { IHumanBalanceReadingPlaced } from "../compose/internal/IHumanBalanceReadingPlaced";
-import { humanBalanceReadingProjected } from "../compose/internal/humanBalanceReadingProjected";
+import type { IHumanBalanceReadingPlaced } from "../internal/balance-reading/IHumanBalanceReadingPlaced";
+import { humanBalanceReadingProjected } from "../internal/balance-reading/humanBalanceReadingProjected";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
-import { prepareHumanBalanceReadingHeading } from "../compose/internal/prepareHumanBalanceReadingHeading";
-import { prepareHumanBalanceReadingPlacement } from "../compose/internal/prepareHumanBalanceReadingPlacement";
+import { prepareHumanBalanceReadingHeading } from "../internal/balance-reading/prepareHumanBalanceReadingHeading";
+import { prepareHumanBalanceReadingPlacement } from "../internal/balance-reading/prepareHumanBalanceReadingPlacement";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";

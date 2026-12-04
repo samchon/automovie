@@ -22,7 +22,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "./HumanArmClearance";
+import { prepareHumanArmObstacles } from "../../internal/arm-clearance/HumanArmClearance";
 import type { HumanLimbFitPolicy } from "./HumanLimbFitPolicy";
 import { HumanLimbVanishedRefusal } from "./HumanLimbVanishedRefusal";
 import { clearHumanLimbGoal } from "./clearHumanLimbGoal";
@@ -87,10 +87,10 @@ export function prepareSolveHumanLimbChain(
   const pass = preparePass(policy);
   const contact = prepareFitHumanLimbContact(side, !arm);
   const aloneObstacles = arm
-    ? HumanArmClearance.prepareObstacles(body, [])
+    ? prepareHumanArmObstacles(body, [])
     : undefined;
   const besideObstacles = arm
-    ? HumanArmClearance.prepareObstacles(body, [
+    ? prepareHumanArmObstacles(body, [
         side === "left" ? "right" : "left",
       ])
     : undefined;

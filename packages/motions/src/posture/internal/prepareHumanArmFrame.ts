@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoM
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../internal/arm-shape/HumanArmShapes";
 import { HumanColliderCorners } from "./HumanColliderCorners";
 import type { IHumanArmBase } from "./IHumanArmBase";

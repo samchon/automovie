@@ -11,11 +11,11 @@ import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, I
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
-import { prepareHumanTrunkPoseBend } from "../../compose/internal/prepareHumanTrunkPoseBend";
-import { prepareHumanTrunkPoseBendRoom } from "../../compose/internal/prepareHumanTrunkPoseBendRoom";
-import { prepareHumanTrunkPoseHingeRoom } from "../../compose/internal/prepareHumanTrunkPoseHingeRoom";
+import { prepareHumanTrunkPoseBend } from "../trunk-pose/prepareHumanTrunkPoseBend";
+import { prepareHumanTrunkPoseBendRoom } from "../trunk-pose/prepareHumanTrunkPoseBendRoom";
+import { prepareHumanTrunkPoseHingeRoom } from "../trunk-pose/prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPosePelvisPitch } from "../../compose/internal/prepareHumanTrunkPosePelvisPitch";
-import { prepareHumanTrunkPoseTwist } from "../../compose/internal/prepareHumanTrunkPoseTwist";
+import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
 import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";

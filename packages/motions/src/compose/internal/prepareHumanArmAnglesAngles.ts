@@ -6,7 +6,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanArmClearance";
 
 /*
  * An arm's joint angles and their reader: what an arm carried in joint space
@@ -38,7 +38,7 @@ export function prepareHumanArmAnglesAngles(
       if (joint.bone === lowerBone && lower === undefined) lower = joint;
       if (joint.bone === handBone && hand === undefined) hand = joint;
       if (
-        HumanArmClearance.DIGITS.test(joint.bone) &&
+        HUMAN_ARM_CLEARANCE_DIGITS.test(joint.bone) &&
         joint.bone.startsWith(side)
       )
         fingers[joint.bone] = angles(joint);

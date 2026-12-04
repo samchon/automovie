@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { preparePosedHumanFrame } from "../../perform/internal/preparePosedHumanFrame";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
 import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
@@ -376,8 +376,8 @@ function prepareTrajectory(
     bone === lower ||
     bone === wrist ||
     fingers[bone] !== undefined;
-  const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
-    HumanArmClearance.preparePosed(side);
+  const posed: ReturnType<typeof preparePosedHumanArmClearance> =
+    preparePosedHumanArmClearance(side);
   return (
     t: number,
     pose: IAutoMoviePose,

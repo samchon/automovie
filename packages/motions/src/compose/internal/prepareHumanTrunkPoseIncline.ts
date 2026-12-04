@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_RHYTHM } from "./HUMAN_TRUNK_POSE_RHYTHM";
-import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
+import { prepareHumanTrunkPoseAddInclination } from "../../internal/trunk-pose/prepareHumanTrunkPoseAddInclination";
 import { prepareHumanTrunkPosePelvisPitch } from "./prepareHumanTrunkPosePelvisPitch";
 
 /*

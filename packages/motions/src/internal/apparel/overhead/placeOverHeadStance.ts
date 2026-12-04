@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanTrunkPoseWrist } from "../../../compose/internal/IHumanTrunkPoseWrist";
+import type { IHumanTrunkPoseWrist } from "../../trunk-pose/IHumanTrunkPoseWrist";
 import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
 import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
 import { prepareHumanTouchStanceReaches } from "../../touch-placement/prepareHumanTouchStanceReaches";
-import { prepareHumanTrunkPoseLeast } from "../../../compose/internal/prepareHumanTrunkPoseLeast";
+import { prepareHumanTrunkPoseLeast } from "../../trunk-pose/prepareHumanTrunkPoseLeast";
 import { pickUpAdjustStepped } from "../../../handling/internal/pickUpAdjustStepped";
 import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";

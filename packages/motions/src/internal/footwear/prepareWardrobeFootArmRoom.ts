@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
 
 /** Bind the physical pairs used to choose a free transport's elbow guide. */
@@ -21,7 +21,7 @@ export function prepareWardrobeFootArmRoom(
       bone === `${hand}UpperArm` ||
       bone === `${hand}LowerArm` ||
       bone === `${hand}Hand` ||
-      (bone.startsWith(hand) && HumanArmClearance.DIGITS.test(bone)),
+      (bone.startsWith(hand) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone)),
   );
   const obstacles = indexed.filter(({ bone }) =>
     /^(hips|spine|chest|upperChest|neck|head|(left|right)(UpperLeg|LowerLeg|Foot))$/.test(

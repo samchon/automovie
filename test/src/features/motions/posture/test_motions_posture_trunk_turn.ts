@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanTrunkPoseTurned } from "../../../../../packages/motions/src/compose/internal/prepareHumanTrunkPoseTurned";
+import { prepareHumanTrunkPoseTurned } from "../../../../../packages/motions/src/internal/trunk-pose/prepareHumanTrunkPoseTurned";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 

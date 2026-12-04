@@ -19,7 +19,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { prepareHumanArmObstacles } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
 import { prepareReadHumanLimbSeed } from "../../posture/internal/prepareReadHumanLimbSeed";
 
@@ -81,8 +81,8 @@ export function prepareFitHumanLimbKeyContact(
     const shown: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
       candidate,
     );
-    const obstacles: ReturnType<typeof HumanArmClearance.prepareObstacles> =
-      HumanArmClearance.prepareObstacles(body, placed);
+    const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
+      prepareHumanArmObstacles(body, placed);
     const blockage: number = room(obstacles(shown), undefined, goal.bend)(
       shown[elbow]!.worldPosition,
       shown[wrist]!.worldPosition,

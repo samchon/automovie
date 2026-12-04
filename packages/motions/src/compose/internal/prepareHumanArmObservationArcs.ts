@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -72,8 +72,8 @@ export function prepareHumanArmObservationArcs(
     prepareBlendHumanJointBetween(body, lowerBone);
   const handOf: ReturnType<typeof prepareBlendHumanJointBetween> =
     prepareBlendHumanJointBetween(body, handBone);
-  const posed: ReturnType<typeof HumanArmClearance.preparePosed> =
-    HumanArmClearance.preparePosed(side);
+  const posed: ReturnType<typeof preparePosedHumanArmClearance> =
+    preparePosedHumanArmClearance(side);
   // Each chord's end, the blend's weight there.
   const weights: readonly number[] = Array.from(
     { length: samples },

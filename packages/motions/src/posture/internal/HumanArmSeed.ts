@@ -28,7 +28,7 @@ import type {
 } from "../../internal/arm-trajectory/clearance/IHumanArmMotionBoundRead";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
-import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryContextProblem } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import { prepareHumanArmSeedHold } from "./prepareHumanArmSeedHold";
 import { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";
 import { prepareReadHumanArmSeedPathAt } from "./prepareReadHumanArmSeedPathAt";

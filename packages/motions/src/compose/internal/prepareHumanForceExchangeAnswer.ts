@@ -25,7 +25,7 @@ import { prepareHumanForceExchangeDrawn } from "./prepareHumanForceExchangeDrawn
 import { prepareHumanForceExchangeEdge } from "./prepareHumanForceExchangeEdge";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
-import { prepareHumanTrunkPoseAbout } from "./prepareHumanTrunkPoseAbout";
+import { prepareHumanTrunkPoseAbout } from "../../internal/trunk-pose/prepareHumanTrunkPoseAbout";
 
 /*
  * The pulled body's answer from `start` seconds since the action's start.

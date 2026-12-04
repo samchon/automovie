@@ -51,20 +51,20 @@ import type {
 } from "../internal/reach-placement/HumanReachTrajectoryRead";
 import type {
   HumanTrunkPoseKneeAtShare,
-} from "../compose/internal/HumanTrunkPoseKneeAtShare";
+} from "../internal/trunk-pose/HumanTrunkPoseKneeAtShare";
 import {
   humanTrunkPoseKneeInclineReach,
-} from "../compose/internal/humanTrunkPoseKneeInclineReach";
+} from "../internal/trunk-pose/humanTrunkPoseKneeInclineReach";
 import type { IHumanChainPlaced } from "../compose/internal/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../compose/internal/IHumanChainPrepared";
 import type {
   IHumanTrunkPoseCrouchFit,
-} from "../compose/internal/IHumanTrunkPoseCrouchFit";
+} from "../internal/trunk-pose/IHumanTrunkPoseCrouchFit";
 import type {
   IHumanTrunkPoseKneeAngles,
-} from "../compose/internal/IHumanTrunkPoseKneeAngles";
-import type { IHumanTrunkPoseSpinal } from "../compose/internal/IHumanTrunkPoseSpinal";
-import type { IHumanTrunkPoseWrist } from "../compose/internal/IHumanTrunkPoseWrist";
+} from "../internal/trunk-pose/IHumanTrunkPoseKneeAngles";
+import type { IHumanTrunkPoseSpinal } from "../internal/trunk-pose/IHumanTrunkPoseSpinal";
+import type { IHumanTrunkPoseWrist } from "../internal/trunk-pose/IHumanTrunkPoseWrist";
 import { placeHumanRoot } from "../compose/internal/placeHumanRoot";
 import { prepareHumanChain } from "../compose/internal/prepareHumanChain";
 import { prepareHumanChainPlace } from "../compose/internal/prepareHumanChainPlace";
@@ -73,52 +73,52 @@ import { prepareHumanHeadShare } from "../compose/internal/prepareHumanHeadShare
 import { prepareHumanRangeLimit } from "../internal/reach-range/prepareHumanRangeLimit";
 import {
   prepareHumanTrunkPoseAbout,
-} from "../compose/internal/prepareHumanTrunkPoseAbout";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseAbout";
 import {
   prepareHumanTrunkPoseBalanced,
-} from "../compose/internal/prepareHumanTrunkPoseBalanced";
-import { prepareHumanTrunkPoseBend } from "../compose/internal/prepareHumanTrunkPoseBend";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseBalanced";
+import { prepareHumanTrunkPoseBend } from "../internal/trunk-pose/prepareHumanTrunkPoseBend";
 import {
   prepareHumanTrunkPoseBendRoom,
-} from "../compose/internal/prepareHumanTrunkPoseBendRoom";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseBendRoom";
 import {
   prepareHumanTrunkPoseCrouch,
-} from "../compose/internal/prepareHumanTrunkPoseCrouch";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseCrouch";
 import {
   prepareHumanTrunkPoseCrouched,
-} from "../compose/internal/prepareHumanTrunkPoseCrouched";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseCrouched";
 import {
   prepareHumanTrunkPoseHingeNearest,
-} from "../compose/internal/prepareHumanTrunkPoseHingeNearest";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseHingeNearest";
 import {
   prepareHumanTrunkPoseHingeRanges,
-} from "../compose/internal/prepareHumanTrunkPoseHingeRanges";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseHingeRanges";
 import {
   prepareHumanTrunkPoseKneeAngles,
-} from "../compose/internal/prepareHumanTrunkPoseKneeAngles";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseKneeAngles";
 import {
   prepareHumanTrunkPoseKneeLegs,
-} from "../compose/internal/prepareHumanTrunkPoseKneeLegs";
-import { prepareHumanTrunkPoseLean } from "../compose/internal/prepareHumanTrunkPoseLean";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseKneeLegs";
+import { prepareHumanTrunkPoseLean } from "../internal/trunk-pose/prepareHumanTrunkPoseLean";
 import {
   prepareHumanTrunkPosePelvisPitch,
 } from "../compose/internal/prepareHumanTrunkPosePelvisPitch";
 import {
   prepareHumanTrunkPosePelvisRoom,
-} from "../compose/internal/prepareHumanTrunkPosePelvisRoom";
+} from "../internal/trunk-pose/prepareHumanTrunkPosePelvisRoom";
 import {
   prepareHumanTrunkPosePivot,
 } from "../compose/internal/prepareHumanTrunkPosePivot";
 import {
   prepareHumanTrunkPoseSettle,
-} from "../compose/internal/prepareHumanTrunkPoseSettle";
-import { prepareHumanTrunkPoseTip } from "../compose/internal/prepareHumanTrunkPoseTip";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseSettle";
+import { prepareHumanTrunkPoseTip } from "../internal/trunk-pose/prepareHumanTrunkPoseTip";
 import {
   prepareHumanTrunkPoseTwist,
-} from "../compose/internal/prepareHumanTrunkPoseTwist";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseTwist";
 import {
   prepareHumanTrunkPoseTwistRoom,
-} from "../compose/internal/prepareHumanTrunkPoseTwistRoom";
+} from "../internal/trunk-pose/prepareHumanTrunkPoseTwistRoom";
 import type { IHumanChangeKey } from "../compose/prepared/IHumanChangeKey";
 import { prepareHumanChange } from "../compose/prepared/prepareHumanChange";
 import { prepareHumanJointChange } from "../compose/prepared/prepareHumanJointChange";

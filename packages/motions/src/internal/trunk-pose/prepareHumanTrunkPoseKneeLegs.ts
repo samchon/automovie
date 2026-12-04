@@ -20,18 +20,18 @@ import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootO
 import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { HUMAN_TRUNK_POSE_RHYTHM } from "./HUMAN_TRUNK_POSE_RHYTHM";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 import type { HumanTrunkPoseKneeAtShare } from "./HumanTrunkPoseKneeAtShare";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
-import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
-import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "./prepareLiveHumanLegGoal";
+} from "../../compose/internal/prepareLiveHumanLegGoal";
 
 /*
  * A knee crouch's legs at the shares of its movement: the shank's tilt by

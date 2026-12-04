@@ -34,7 +34,7 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { humanTrunkPoseSway } from "../../internal/trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../internal/phase-clock/motionClock";
 import { motionClockPhrase } from "../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../compose/internal/motionManner";

@@ -11,7 +11,7 @@ import {
 import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 import {
   prepareHumanTrunkPoseTip,
-} from "../../compose/internal/prepareHumanTrunkPoseTip";
+} from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { admitHumanMeasuredReach as admittedReach } from "./admitHumanMeasuredReach";
 import type {
   IHumanReachMeasuredPoint as IMeasuredPoint,

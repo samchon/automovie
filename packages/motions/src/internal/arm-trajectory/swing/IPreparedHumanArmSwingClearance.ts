@@ -4,11 +4,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import type { HumanArmSwingAngles } from "../../../posture/internal/HumanArmSwingAngles";
+import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type {
   HumanArmSwingBaseline as Baseline,
 } from "./HumanArmSwingBaseline";
-import type { HumanArmSwingEntered } from "../../../posture/internal/HumanArmSwingEntered";
+import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
 
 export interface IPreparedHumanArmSwingClearance {
   baseline(entered?: HumanArmSwingEntered): readonly Baseline[];

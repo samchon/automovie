@@ -30,7 +30,7 @@ import { prepareDanceBeatProgress } from "./prepareDanceBeatProgress";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareDanceSteps } from "./prepareDanceSteps";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
-import { humanTrunkPoseSway } from "../../compose/internal/humanTrunkPoseSway";
+import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import type { IDanceAsynchronyWarp } from "./IDanceAsynchronyWarp";

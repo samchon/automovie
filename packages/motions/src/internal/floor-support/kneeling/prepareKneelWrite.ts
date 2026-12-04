@@ -16,7 +16,7 @@ import {
 import {
   prepareLowerHumanPosture,
 } from "../../../posture/internal/prepareLowerHumanPosture";
-import { prepareHumanTrunkPoseTip } from "../../../compose/internal/prepareHumanTrunkPoseTip";
+import { prepareHumanTrunkPoseTip } from "../../trunk-pose/prepareHumanTrunkPoseTip";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../../../compose/internal/prepareLiveHumanLegGoal";

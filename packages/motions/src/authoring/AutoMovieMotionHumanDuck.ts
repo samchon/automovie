@@ -28,8 +28,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../compose/internal/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
-import { prepareHumanTrunkPoseCrouch } from "../compose/internal/prepareHumanTrunkPoseCrouch";
-import { prepareHumanTrunkPoseCrouched } from "../compose/internal/prepareHumanTrunkPoseCrouched";
+import { prepareHumanTrunkPoseCrouch } from "../internal/trunk-pose/prepareHumanTrunkPoseCrouch";
+import { prepareHumanTrunkPoseCrouched } from "../internal/trunk-pose/prepareHumanTrunkPoseCrouched";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import type { IHumanLimbKey } from "../compose/prepared/IHumanLimbKey";
 import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";

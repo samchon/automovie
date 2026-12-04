@@ -1,0 +1,63 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanColliders,
+  IAutoMoviePose,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
+import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
+import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
+import { preparePoseBones } from "../../posture/internal/preparePoseBones";
+import type { RoomTerms } from "./RoomTerms";
+import type { IArmBones } from "./IArmBones";
+import { armBones } from "./armBones";
+import { preparePosedHumanArmClearance } from "./preparePosedHumanArmClearance";
+import { prepareHumanArmObstacles } from "./prepareHumanArmObstacles";
+
+/*
+ * Keep overshoot, its allowance read, tangle and its allowance read in original
+ * order.
+ */
+export function prepareRoomTerms(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+  others: readonly IAutoMovieMotionHumanColliders.IPlaced[],
+): RoomTerms {
+  const { lower, hand }: IArmBones = armBones(side);
+  const lowerIndex: number = AutoMovieEngineBoneIndex[lower];
+  const handIndex: number = AutoMovieEngineBoneIndex[hand];
+  const posed: ReturnType<typeof preparePosedHumanArmClearance> =
+    preparePosedHumanArmClearance(side);
+  const obstacles: ReturnType<typeof prepareHumanArmObstacles> =
+    prepareHumanArmObstacles(body, [
+      side === "left" ? "right" : "left",
+    ]);
+  const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
+    prepareHumanArmOvershoot(body, side, others, false);
+  const poseBonesOf: ReturnType<typeof preparePoseBones> =
+    preparePoseBones(body);
+  const place: ReturnType<typeof prepareHumanColliderPlacement> =
+    prepareHumanColliderPlacement(body);
+  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
+    AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
+  return (
+    pose: IAutoMoviePose,
+    arm: IAutoMovieMotionHumanArmClearance.IArm,
+    baseline: IAutoMovieMotionHumanArmClearance.IBaseline,
+  ): IAutoMovieMotionHumanArmClearance.IBaseline => {
+    const bones: IAutoMovieResolvedBones = poseBonesOf(posed(pose, arm));
+    const placed: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
+    return {
+      forearm:
+        overshoot(obstacles(bones, placed))(
+          bones[lowerIndex]!.worldPosition,
+          bones[handIndex]!.worldPosition,
+        ) - baseline.forearm,
+      segments:
+        tangle(bones, placed) - baseline.segments,
+    };
+  };
+}

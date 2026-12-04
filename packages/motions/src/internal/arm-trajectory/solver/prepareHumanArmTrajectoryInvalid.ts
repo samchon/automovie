@@ -8,7 +8,7 @@ import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from ".
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
-import type { IHumanArmExcess } from "../../../posture/internal/IHumanArmExcess";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 import {
   prepareHumanArmCoordinateExcess,

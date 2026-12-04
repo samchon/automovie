@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { humanTrunkPoseTilt } from "./humanTrunkPoseTilt";
+import { humanTrunkPoseTilt } from "../../internal/trunk-pose/humanTrunkPoseTilt";
 
 test("adds signed pitch and roll around the unchanged root", () => {
   const entry: IAutoMovieMotionHumanPosture = {

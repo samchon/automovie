@@ -8,7 +8,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryContactContinuation } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryContactContinuation";
 import { HumanArmTrajectoryLaid } from "../../posture/internal/HumanArmTrajectoryLaid";
@@ -63,7 +63,7 @@ export function prepareHumanArmTrajectoryTrajectory(
   const members: readonly IDeclaredArm[] = arms.map(
     (arm: IDeclaredArm["arm"]): IDeclaredArm => ({
       arm,
-      placeArm: HumanArmClearance.preparePosed(arm.side),
+      placeArm: preparePosedHumanArmClearance(arm.side),
     }),
   );
   const fit: ReturnType<typeof prepareSolver> = prepareSolver(
@@ -234,7 +234,7 @@ interface IFitted {
   left: boolean;
   angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
   fit: ReturnType<typeof prepareFitHumanLimb>;
-  placeArm: ReturnType<typeof HumanArmClearance.preparePosed>;
+  placeArm: ReturnType<typeof preparePosedHumanArmClearance>;
 }
 
 /*
@@ -341,7 +341,7 @@ type Near = NonNullable<
  */
 interface IDeclaredArm {
   arm: IHumanArmTrajectoryProps["arms"][number];
-  placeArm: ReturnType<typeof HumanArmClearance.preparePosed>;
+  placeArm: ReturnType<typeof preparePosedHumanArmClearance>;
 }
 
 interface IMember extends IDeclaredArm {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanArmSwingAngles } from "../../../posture/internal/HumanArmSwingAngles";
+import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import { humanArmSwingAbduction as abduction } from "../../../posture/internal/humanArmSwingAbduction";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 import { prepareHumanArmSwing } from "../../../posture/internal/prepareHumanArmSwing";

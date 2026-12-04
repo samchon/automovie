@@ -25,7 +25,7 @@ import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTraje
 import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
-import type { IHumanArmSurfaceLiftReading } from "../../../posture/internal/IHumanArmSurfaceLiftReading";
+import type { IHumanArmSurfaceLiftReading } from "../../arm-contact/surface/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
 import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
 import { prepareHumanArmSurfaceLift } from "../../arm-contact/surface/prepareHumanArmSurfaceLift";

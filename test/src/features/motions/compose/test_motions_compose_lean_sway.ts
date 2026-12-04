@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanTrunkPoseSway } from "../../../../../packages/motions/src/compose/internal/humanTrunkPoseSway";
+import { humanTrunkPoseSway } from "../../../../../packages/motions/src/internal/trunk-pose/humanTrunkPoseSway";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";

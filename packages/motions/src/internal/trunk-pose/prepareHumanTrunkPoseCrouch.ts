@@ -6,9 +6,9 @@ import type {
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBack";
-import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated

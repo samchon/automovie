@@ -27,7 +27,7 @@ import { prepareHandReach } from "../../everyday/internal/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";
-import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
+import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../internal/arm-clearance/HumanArmClearance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanMaterialContactBody } from "../../posture/internal/prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "../../posture/internal/prepareHumanMaterialContactPoint";
@@ -184,7 +184,7 @@ export function prepareBaseBracePalms<Instant extends string>(
     const handBone: AutoMovieHumanoidBone = `${side}Hand`;
     const fingers: AutoMovieHumanoidBone[] = body.colliders.bones.filter(
       (bone: AutoMovieHumanoidBone): boolean =>
-        bone.startsWith(side) && HumanArmClearance.DIGITS.test(bone),
+        bone.startsWith(side) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
     );
     const identity: ReturnType<typeof AutoMovieEngineQuaternion.identity> =
       AutoMovieEngineQuaternion.identity();

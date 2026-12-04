@@ -28,7 +28,7 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanHeldGrip } from "../../compose/internal/humanHeldGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { humanTrunkPoseCrouch } from "../../compose/internal/humanTrunkPoseCrouch";
+import { humanTrunkPoseCrouch } from "../../internal/trunk-pose/humanTrunkPoseCrouch";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";

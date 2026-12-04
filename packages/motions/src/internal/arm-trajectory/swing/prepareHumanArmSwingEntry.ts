@@ -9,10 +9,10 @@ import type { HumanArmSwingAngles } from "./HumanArmSwingAngles";
 import type { HumanArmSwingEntered } from "./HumanArmSwingEntered";
 import type {
   IPreparedHumanArmSwingClearance as IPreparedSwingClearance,
-} from "../../internal/arm-trajectory/swing/IPreparedHumanArmSwingClearance";
+} from "./IPreparedHumanArmSwingClearance";
 import {
   prepareHumanArmSwingClearance as prepareCleared,
-} from "../../internal/arm-trajectory/swing/prepareHumanArmSwingClearance";
+} from "./prepareHumanArmSwingClearance";
 
 /* The body and its quiet clearance, with either a held or a borrowed entry. */
 export function prepareHumanArmSwingEntry(

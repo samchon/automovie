@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 import { HUMAN_ARM_SURFACE_PROBE } from "../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import type { HumanArmPart } from "../../posture/internal/HumanArmPart";
-import type { HumanArmSegment } from "../../posture/internal/HumanArmSegment";
+import type { HumanArmSegment } from "./HumanArmSegment";
 
 /*
  * The shapes an arm placed by the trajectory's coordinates (`placeHumanArm`)

@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BALANCE_REACH } from "./HUMAN_BALANCE_REACH";
-import { placeHumanRoot } from "./placeHumanRoot";
-import { prepareHumanBalanceMargin } from "./prepareHumanBalanceMargin";
-import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
-import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { HUMAN_BALANCE_REACH } from "../../compose/internal/HUMAN_BALANCE_REACH";
+import { placeHumanRoot } from "../../compose/internal/placeHumanRoot";
+import { prepareHumanBalanceMargin } from "../balance-reading/prepareHumanBalanceMargin";
+import { prepareHumanBalanceOffset } from "../balance-reading/prepareHumanBalanceOffset";
+import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 
 /*
  * The hips' backward shift along the heading that puts the centre of mass of

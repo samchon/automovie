@@ -33,7 +33,7 @@ import {
   prepareHumanArmTrajectorySiteRegion,
 } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectorySiteRegion";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import type { IHumanArmSurfaceLiftReading } from "../../internal/arm-contact/surface/IHumanArmSurfaceLiftReading";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansJacobian";
 import type { IHumanArmTrajectoryJacobiansMotion } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansMotion";
 import type { IHumanArmTrajectorySmooth } from "../../internal/arm-trajectory/solver/IHumanArmTrajectorySmooth";

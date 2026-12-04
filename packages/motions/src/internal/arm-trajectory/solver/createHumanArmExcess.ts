@@ -1,5 +1,5 @@
-import { HUMAN_ARM_EXCESS_CROSSING } from "../../../posture/internal/HUMAN_ARM_EXCESS_CROSSING";
-import type { IHumanArmExcess } from "../../../posture/internal/IHumanArmExcess";
+import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
+import type { IHumanArmExcess } from "./IHumanArmExcess";
 
 /*
  * A new excess accumulator.

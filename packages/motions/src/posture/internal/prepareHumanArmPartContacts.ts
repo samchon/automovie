@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanAuditTangleModel,
 } from "@automovie/interface";
 
-import type { HumanArmSegment } from "./HumanArmSegment";
+import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearance/IHumanArmPartContact";
 import type { IHumanArmPartOwner as IArmPart } from "../../internal/arm-trajectory/clearance/IHumanArmPartOwner";
 import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
