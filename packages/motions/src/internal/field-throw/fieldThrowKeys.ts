@@ -5,21 +5,16 @@ import type {
   IAutoMovieMotionHumanFieldThrow,
 } from "@automovie/interface";
 
-import { prepareExerciseKeyFrom } from "../../internal/exercise-keys/prepareExerciseKeyFrom";
-import { exerciseKeyStanding } from "../../internal/exercise-keys/exerciseKeyStanding";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
+import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
+import type { IFieldThrowKeys } from "./IFieldThrowKeys";
 
-/*
- * Build an event's keys on a body.
- * Parameter body: The body.
- * Parameter event: The throw.
- * Parameter side: The throwing hand.
- * Returns: The keys.
- */
+/** Prepare the event's arm placements relative to the body. */
 export function fieldThrowKeys(
   body: IAutoMovieMotionHumanBody,
   event: IAutoMovieMotionHumanFieldThrow.Event,
   side: AutoMovieHumanSide,
-): fieldThrowKeys.IKeys {
+): IFieldThrowKeys {
   function arm(
     throwing: IAutoMovieMotionHumanExerciseKey.ILimb,
     free: IAutoMovieMotionHumanExerciseKey.ILimb,
@@ -73,32 +68,4 @@ export function fieldThrowKeys(
     ),
   );
   return { wind, release, stand: exerciseKeyStanding(body) };
-}
-
-/*
- * The keyed postures of a field throw (`fieldThrow`): the wind the body turns
- * in, the release and standing. Angles are provisional, read from the events'
- * descriptions (the shot held at the neck, the discus and the hammer swung at
- * the arms' length, the javelin drawn back).
- */
-export namespace fieldThrowKeys {
-  /*
-   * A throw's three keys.
-   */
-  export interface IKeys {
-    /*
-     * The posture the body turns in, the implement wound back.
-     */
-    wind: IAutoMovieMotionHumanExerciseKey.IKey;
-
-    /*
-     * The posture at the release, the throwing arm reaching out and up.
-     */
-    release: IAutoMovieMotionHumanExerciseKey.IKey;
-
-    /*
-     * Relaxed standing.
-     */
-    stand: IAutoMovieMotionHumanExerciseKey.IKey;
-  }
 }

@@ -5,19 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareExerciseKeyBlend } from "../../internal/exercise-keys/prepareExerciseKeyBlend";
+import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { GymnasticsFlight } from "./GymnasticsFlight";
-import type { IPreparedGymnasticsFrame } from "./IPreparedGymnasticsFrame";
-import type { prepareGymnasticsFrame } from "./prepareGymnasticsFrame";
+import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import type { IPreparedGymnasticsFrame } from "../../sport/internal/IPreparedGymnasticsFrame";
+import type { prepareGymnasticsFrame } from "../../sport/internal/prepareGymnasticsFrame";
 
-/*
- * Prepare the keyed Fosbury flight and solve for touchdown on the back.
- * Parameter input: The takeoff, key poses, launch and landing height.
- * Returns: A flight posture reader and the time its lowest shape lands.
- * When the lowest point at the apex does not clear the
- * landing surface.
- */
+/** Prepare the arched and piked body on its ballistic centre trajectory. */
 export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   const {
     body,
@@ -107,7 +101,7 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
   return { flying, down };
 }
 
-/*
+/**
  * The takeoff, key poses and world-space inputs for a high jump's flight.
  */
 interface IHighJumpFlight {
@@ -167,7 +161,7 @@ interface IHighJumpFlight {
   bar: number;
 }
 
-/*
+/**
  * The flight reader and its touchdown instant.
  */
 interface IHighJumpAirborne {
