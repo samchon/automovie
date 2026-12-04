@@ -16,6 +16,7 @@ import {
 } from "../leggedTable";
 import type { ILeggedStancesProps } from "./ILeggedStancesProps";
 import type { ILeggedStancesResult } from "./ILeggedStancesResult";
+import { prepareLeggedStopLookup } from "./prepareLeggedStopLookup";
 
 export function planLeggedStances<Gait extends string, Effector extends string>(
   props: ILeggedStancesProps<Gait, Effector>,
@@ -35,6 +36,8 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
       (instant: IAutoMovieMotionTrajectory.IPlanInstant): number =>
         instant.time,
     );
+  const stopBetween: (lift: number, touchdown: number) => number | undefined =
+    prepareLeggedStopLookup(stops);
   // Past the end of a trajectory that ends moving, a stride's clock runs on at
   // its period at the end; past one that stops, it never turns again.
   const finish: number = trajectory.knots[trajectory.knots.length - 1]!;
@@ -118,10 +121,8 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
       }
       const before: IAutoMovieMotionLegged.IStance<Effector> | undefined =
         own[own.length - 1];
-      const stop: number | undefined = stops.find(
-        (t: number): boolean =>
-          before !== undefined && before.end <= t && t < touchdown,
-      );
+      const stop: number | undefined =
+        before === undefined ? undefined : stopBetween(before.end, touchdown);
       if (stop !== undefined)
         touchdown = Math.min(
           touchdown,

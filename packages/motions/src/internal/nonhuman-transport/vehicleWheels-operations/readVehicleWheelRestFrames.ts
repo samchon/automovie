@@ -19,5 +19,7 @@ export function readVehicleWheelRestFrames<Link extends string>(
 ): readonly IAutoMovieTransform[] {
   const rig = AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
   const frames = rig.demand().read();
-  return entity.rig.bones.map(({ bone }) => frames[rig.bones.indexOf(bone)]!);
+  const places: Map<Link, number> = new Map();
+  for (const [index, bone] of rig.bones.entries()) places.set(bone, index);
+  return entity.rig.bones.map(({ bone }) => frames[places.get(bone) ?? -1]!);
 }

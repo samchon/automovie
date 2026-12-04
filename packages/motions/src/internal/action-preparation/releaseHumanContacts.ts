@@ -18,6 +18,32 @@ export function releaseHumanContacts(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   motionEnd: number,
 ): IAutoMovieMotionHumanPreparedContact[] {
+  let spansByLimb: ReturnType<typeof groupClosingSpans> | undefined;
+  return windows.flatMap(
+    (
+      window: IAutoMovieMotionHumanPreparedContact,
+    ): IAutoMovieMotionHumanPreparedContact[] => {
+      const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(
+        window.part,
+      );
+      if (
+        limb === undefined ||
+        window.kind === "grip" ||
+        window.kind === "strike"
+      )
+        return [window];
+      spansByLimb ??= groupClosingSpans(tracks, motionEnd);
+      const spans: readonly IClosing["span"][] | undefined =
+        spansByLimb.get(limb);
+      return spans === undefined ? [window] : cutHumanContact(window, spans);
+    },
+  );
+}
+
+function groupClosingSpans(
+  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
+  motionEnd: number,
+): Map<AutoMovieHumanLimb, IClosing["span"][]> {
   const closings: readonly IClosing[] = tracks
     .flatMap((track: IAutoMovieMotionHumanPreparedTrack): IClosing[] => {
       const span: IClosing["span"] = {
@@ -34,27 +60,13 @@ export function releaseHumanContacts(
           : [];
     })
     .sort((a: IClosing, b: IClosing): number => a.span.start - b.span.start);
-  return windows.flatMap(
-    (
-      window: IAutoMovieMotionHumanPreparedContact,
-    ): IAutoMovieMotionHumanPreparedContact[] => {
-      const limb: AutoMovieHumanLimb | undefined = findHumanContactLimb(
-        window.part,
-      );
-      if (
-        limb === undefined ||
-        window.kind === "grip" ||
-        window.kind === "strike"
-      )
-        return [window];
-      return cutHumanContact(
-        window,
-        closings.flatMap(({ channel, span }: IClosing): IClosing["span"][] =>
-          channel === limb ? [span] : [],
-        ),
-      );
-    },
-  );
+  const spansByLimb: Map<AutoMovieHumanLimb, IClosing["span"][]> = new Map();
+  for (const { channel, span } of closings) {
+    const spans: IClosing["span"][] | undefined = spansByLimb.get(channel);
+    if (spans === undefined) spansByLimb.set(channel, [span]);
+    else spans.push(span);
+  }
+  return spansByLimb;
 }
 
 /*

@@ -196,7 +196,7 @@ export function prepareDryKneeSupport(
   function posed(t: number): IAutoMovieMotionHumanPosture {
     return translate(knees(t), height(t)[0]!);
   }
-  const bonesOf = preparePoseBones(context.body);
+  const bearingFrames: Partial<Record<AutoMovieHumanSide, IHumanPoseBones>> = {};
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -222,15 +222,17 @@ export function prepareDryKneeSupport(
           start,
           end,
         }: IHumanMaterialContactInterval): IAutoMovieMotionHumanContactWindow => {
+          const kneeBone: AutoMovieHumanoidBone = `${contact.side}LowerLeg`;
+          const ankleBone: AutoMovieHumanoidBone = `${contact.side}Foot`;
+          const place: IHumanPoseBones = (bearingFrames[contact.side] ??=
+            preparePoseBones(context.body, [kneeBone, ankleBone]));
           const posture: IAutoMovieMotionHumanPosture = posed((start + end) / 2);
-          const bones: IAutoMovieResolvedBones = bonesOf(resolve(posture).pose);
+          const bones: IAutoMovieResolvedBones = place(resolve(posture).pose);
           const bearing: Measure = contact.sample(bones)!;
           const knee: IAutoMovieVector3 =
-            bones[AutoMovieEngineBoneIndex[`${contact.side}LowerLeg`]]!
-              .worldPosition;
+            bones[AutoMovieEngineBoneIndex[kneeBone]]!.worldPosition;
           const ankle: IAutoMovieVector3 =
-            bones[AutoMovieEngineBoneIndex[`${contact.side}Foot`]]!
-              .worldPosition;
+            bones[AutoMovieEngineBoneIndex[ankleBone]]!.worldPosition;
           const point: IAutoMovieVector3 = contact.world(bearing.point);
           const onShin: boolean =
             AutoMovieEngineVector3.dot(
