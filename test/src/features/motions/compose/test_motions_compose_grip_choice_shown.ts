@@ -17,7 +17,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionHumanGripChoice } from "../../../../../packages/motions/src/compose/internal/motionHumanGripChoice";
+import { motionHumanGripChoice } from "../../../../../packages/motions/src/internal/grasp/motionHumanGripChoice";
 import { prepareHumanGraspHand } from "../../../../../packages/motions/src/compose/internal/prepareHumanGraspHand";
 import {
   prepareHumanGraspTarget,

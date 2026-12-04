@@ -57,11 +57,8 @@ import { operateDrive } from "../affordance/internal/operateDrive";
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { HUMAN_GRIP_CANDIDATES_CONTACT } from "../compose/internal/HUMAN_GRIP_CANDIDATES_CONTACT";
 import { HUMAN_GRIP_CLOSING } from "../compose/internal/HUMAN_GRIP_CLOSING";
-import type { IHumanGripChoiceChosen } from "../compose/internal/IHumanGripChoiceChosen";
-import type { IHumanGripChoiceProps } from "../compose/internal/IHumanGripChoiceProps";
 import type { IHumanGripOnHeld } from "../compose/internal/IHumanGripOnHeld";
 import { humanCustodyFrame } from "../compose/internal/humanCustodyFrame";
-import { motionHumanGripChoice } from "../compose/internal/motionHumanGripChoice";
 import { prepareCloseHumanGrip } from "../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanCustodyPlaced } from "../compose/internal/prepareHumanCustodyPlaced";
 import { prepareHumanGripBones } from "../compose/internal/prepareHumanGripBones";
@@ -78,12 +75,15 @@ import {
 } from "../compose/prepared/prepareHumanStopScalarCurve";
 import { HumanPrehension } from "../handling/internal/HumanPrehension";
 import { HumanPreshape } from "../handling/internal/HumanPreshape";
-import { preparePickUp as preparePickupMotion } from "../handling/internal/preparePickUp";
-import { preparePickUpDigitTrajectory } from "../handling/internal/preparePickUpDigitTrajectory";
+import type { IHumanGripChoiceChosen } from "../internal/grasp/IHumanGripChoiceChosen";
+import type { IHumanGripChoiceProps } from "../internal/grasp/IHumanGripChoiceProps";
+import { motionHumanGripChoice } from "../internal/grasp/motionHumanGripChoice";
 import {
   prepareSelectiveSetDownGripMeasure,
   prepareSelectiveSetDownPinch,
 } from "../internal/grasp/prepareSelectiveSetDownGrip";
+import { preparePickUp as preparePickupMotion } from "../internal/pickup/preparePickUp";
+import { preparePickUpDigitTrajectory } from "../internal/pickup/preparePickUpDigitTrajectory";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { humanOutgoingTrackSecond } from "../perform/internal/humanOutgoingTrackSecond";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
@@ -253,9 +253,7 @@ export namespace AutoMovieMotionHumanGrip {
   export function preparePickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    return preparePickupMotion(context, width, (entry, props) =>
-      planGrip(entry, props, context.params.use === undefined),
-    );
+    return preparePickupMotion(context, width, planGrip);
   }
 
   /**
@@ -2408,8 +2406,8 @@ function calibrateGripCapsule(
     !Object.values(closure.gaps).some((gap): boolean => gap !== undefined && gap < -0.001)
   )
     return undefined;
-  // Prior pickup: handling/internal/planPickUpGrasp.ts uses a 6 mm
-  // increase only for the candidate wrist. The measured collider stays fixed.
+  // The pickup grasp plan uses the same 6 mm increase for the candidate wrist
+  // while measuring the original collider.
   const chosen: IHumanGripChoiceChosen = motionHumanGripChoice(
     atGripPoint(context, reader, affordance, shift, nominal.aperture + 0.006),
     options,

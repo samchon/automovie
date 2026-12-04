@@ -1,15 +1,15 @@
-/*
- * Fit the two gripping digits in the clinical joint chart at one prepared instant.
- * Parameter read: The contact rows at digit angles: every row, or only the
- * requested rows in the requested order, each the same value either way. A
- * finite-difference column asks only for the rows the step constrains.
+/**
+ * Fit a pinch at one prepared instant within the clinical joint limits.
+ *
+ * The contact reader returns the same value for a row in either a full or
+ * selected read. A finite-difference column only needs the constrained rows.
  */
 export function pickUpDigitProjection(
   read: (angles: readonly number[], rows?: readonly number[]) => number[],
   aperture: number,
   minimums: readonly number[],
   reference: readonly number[],
-): pickUpDigitProjection.IProjection {
+): IPickUpDigitProjection {
   function limit(values: readonly number[]): number[] {
     return values.map((value, i) => clamp(value, ...LIMITS[i]!));
   }
@@ -69,17 +69,12 @@ export function pickUpDigitProjection(
   return { angles, error: Math.sqrt(score(errors)) };
 }
 
-/*
- * Result of projecting the digit angles at one prepared instant.
- */
-export namespace pickUpDigitProjection {
-  export interface IProjection {
-    /*
-     * The feasible point in clinical degrees and its residual in metres.
-     */
-    angles: number[];
-    error: number;
-  }
+/** The residual reports how far the opening or material clearance falls short. */
+interface IPickUpDigitProjection {
+  /** Clinical joint angles in degrees. */
+  angles: number[];
+  /** The weighted residual in metres. */
+  error: number;
 }
 
 const LIMITS: readonly (readonly [number, number])[] = [

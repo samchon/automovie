@@ -21,12 +21,13 @@ import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGrip } from "../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
 import {
   prepareHumanCustodyDemands,
 } from "../compose/internal/prepareHumanCustodyDemands";
+import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
+import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { admitPutDown } from "./internal/admitPutDown";
 
@@ -62,28 +63,7 @@ const CARRIER_PICKUP_CUTS: IAutoMovieMotionHumanPreparedCuts =
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
   /** Before closure the hand may abandon the pickup. After lifting it keeps the grip. */
-  export const pickUpCuts: IAutoMovieMotionHumanPreparedCuts =
-    AutoMovieMotionHumanCut.table({
-      rows: [
-        {
-          target: "stand",
-          window: { start: 0, end: "gripClosed" },
-          blend: "deliberate",
-        },
-        {
-          target: "stand",
-          window: { start: "lifted", end: 1 },
-          blend: "deliberate",
-          keep: ["grip"],
-        },
-        {
-          target: "walk",
-          window: { start: "lifted", end: 1 },
-          blend: "deliberate",
-          keep: ["grip"],
-        },
-      ],
-    });
+  export const pickUpCuts: IAutoMovieMotionHumanPreparedCuts = PICKUP_CUTS;
 
   /** The empty hand may leave for standing or walking once the fingers have opened. */
   export const putDownCuts: IAutoMovieMotionHumanPreparedCuts =
@@ -127,12 +107,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function pickUp(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...AutoMovieMotionHumanGrip.preparePickUp(context),
-      family: "pickUp",
-      interrupts: pickUpCuts,
-      overlay: true,
-    });
+    return preparePickUpAction(context);
   }
 
   /**

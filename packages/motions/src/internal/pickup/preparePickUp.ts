@@ -27,7 +27,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import type { IPickUpLift } from "./IPickUpLift";
-import { planPickUpGrasp } from "./planPickUpGrasp";
+import { planCalibratedPickUpGrasp } from "./planCalibratedPickUpGrasp";
 import { resolvePickUpLift } from "./resolvePickUpLift";
 
 /*
@@ -72,13 +72,14 @@ export function preparePickUp(
   gripOn: (
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGrip.IOn<string>,
+    verifyAcquisition: boolean,
   ) => IAutoMovieMotionHumanPreparedPart,
 ): IAutoMovieMotionHumanAuthoring.IPrepare {
   const params: IAutoMovieMotionHumanPickUp.IParams = context.params;
   const side: AutoMovieHumanSide = params.hand ?? "right";
   const liftPlan: IPickUpLift = resolvePickUpLift(context, side);
   const calibrated: IAutoMovieMotionHumanActionPlan | undefined =
-    planPickUpGrasp.calibrated(context, side, liftPlan);
+    planCalibratedPickUpGrasp(context, side, liftPlan);
   if (calibrated !== undefined) {
     const plan = planHumanAction(calibrated, context);
     return {
@@ -237,15 +238,19 @@ export function preparePickUp(
       defaults: [...base.defaults, ...liftPlan.defaults, loading.use],
     },
     parts: [
-      gripOn(context, {
-        phases,
-        target: grip,
-        side,
-        time: "gripClosed",
-        ...(params.along === undefined ? {} : { along: params.along }),
-        ...(params.use === undefined ? {} : { use: params.use }),
-        stages,
-      }),
+      gripOn(
+        context,
+        {
+          phases,
+          target: grip,
+          side,
+          time: "gripClosed",
+          ...(params.along === undefined ? {} : { along: params.along }),
+          ...(params.use === undefined ? {} : { use: params.use }),
+          stages,
+        },
+        context.params.use === undefined,
+      ),
     ],
     decisive: "gripClosed",
   };

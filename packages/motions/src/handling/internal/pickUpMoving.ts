@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
+import { planMovingPickUpGrasp } from "../../internal/pickup/planMovingPickUpGrasp";
 import { AutoMovieMotionHumanHandling } from "../AutoMovieMotionHumanHandling";
 import { pickUpIntercept } from "./pickUpIntercept";
-import { planPickUpGrasp } from "./planPickUpGrasp";
 
 /*
  * Intercept a mounted prop on a translating support at an authored time. The
@@ -33,5 +33,5 @@ function planPickUpMoving(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUpMoving>,
 ): IAutoMovieMotionHumanActionPlan {
   const { closeAt } = context.params;
-  return planPickUpGrasp(context, pickUpIntercept(context, closeAt));
+  return planMovingPickUpGrasp(context, pickUpIntercept(context, closeAt));
 }

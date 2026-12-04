@@ -29,7 +29,6 @@ import type {
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
@@ -43,86 +42,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanPrehension } from "./HumanPrehension";
-import { HumanPreshape } from "./HumanPreshape";
+import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { HumanPreshape } from "../../handling/internal/HumanPreshape";
 import type { IPickUpLift } from "./IPickUpLift";
-import { pickUpAdjust } from "./pickUpAdjust";
-import { pickUpAlong } from "./pickUpAlong";
-import type { pickUpIntercept } from "./pickUpIntercept";
-import { pickUpLift } from "./pickUpLift";
-import { pickUpPosture } from "./pickUpPosture";
-import type { pickUpSearch } from "./pickUpSearch";
-import { pickUpStance } from "./pickUpStance";
+import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import type { pickUpIntercept } from "../../handling/internal/pickUpIntercept";
+import { pickUpLift } from "../../handling/internal/pickUpLift";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
+import type { pickUpSearch } from "../../handling/internal/pickUpSearch";
+import { pickUpStance } from "../../handling/internal/pickUpStance";
 import { preparePickUpDigitTrajectory } from "./preparePickUpDigitTrajectory";
-import { resolvePickUpLift } from "./resolvePickUpLift";
 
-/*
- * Plan a moving pick-up's reach, grasp and lift at a resolved interception.
- */
 export function planPickUpGrasp(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-  interception: ReturnType<typeof pickUpIntercept>,
-): IAutoMovieMotionHumanActionPlan {
-  const side: AutoMovieHumanSide = context.params.hand ?? "right";
-  return plan(context, side, resolvePickUpLift(context, side), {
-    type: "moving",
-    interception,
-  })!;
-}
-
-export namespace planPickUpGrasp {
-  /*
-   * A standing power grasp around a single rigid capsule can require the
-   * closure and wrist to be fitted together. Prepare that trajectory only when
-   * the displayed fingers cannot seat on the capsule at the first wrist.
-   */
-  export function calibrated(
-    context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
-    side: AutoMovieHumanSide,
-    lift: IPickUpLift,
-  ): IAutoMovieMotionHumanActionPlan | undefined {
-    const { params, entry } = context;
-    if (
-      context.carrier !== undefined ||
-      entry.base.kind !== "standing" ||
-      params.use !== undefined ||
-      entry.holds.left === params.prop ||
-      entry.holds.right === params.prop
-    )
-      return undefined;
-    const reader = context.prop(params.prop);
-    const { prop } = reader;
-    if (
-      prop.shapes?.length !== 1 ||
-      prop.shapes[0]?.kind !== "capsule" ||
-      prop.fixed === true ||
-      prop.soft !== undefined ||
-      prop.motion !== undefined ||
-      prop.hasArticulations === true ||
-      prop.mounted !== undefined ||
-      prop.worn !== undefined ||
-      prop.held !== undefined ||
-      reader.holderAt?.(context.offset) !== undefined ||
-      reader.mountAt?.(context.offset) !== undefined ||
-      reader.launchAt?.(context.offset) !== undefined
-    )
-      return undefined;
-    const aperture = prop.affordances?.find(
-      (site) => site.id === params.handle,
-    );
-    if (aperture === undefined || (aperture.grip ?? "power") !== "power")
-      return undefined;
-    const target = pickUpAlong(
-      context,
-      HumanGraspTarget(prop, params.handle).at(reader.frame(context.offset)),
-    );
-    if (Math.abs(target.width - 2 * prop.shapes[0].radius) >= 1e-8)
-      return undefined;
-    return plan(context, side, lift, { type: "stationary", target });
-  }
-}
-
-function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPickUp.IParams>,
   side: AutoMovieHumanSide,
   liftPlan: IPickUpLift,

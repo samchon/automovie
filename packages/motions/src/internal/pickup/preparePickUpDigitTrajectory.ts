@@ -32,7 +32,7 @@ export function preparePickUpDigitTrajectory(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   collider: IAutoMovieCurlChainUntilContact.ICollider,
-): preparePickUpDigitTrajectory.IModel {
+): IPickUpDigitModel {
   const hand: AutoMovieHumanoidBone = `${side}Hand`;
   const bonesOf: ReturnType<typeof prepareHumanGripBones> =
     prepareHumanGripBones(side);
@@ -344,7 +344,7 @@ export function preparePickUpDigitTrajectory(
     return check.passes && check.peak >= PEAK_MIN && check.peak <= PEAK_MAX;
   }
   function trajectory(
-    input: preparePickUpDigitTrajectory.ITrajectory,
+    input: IPickUpDigitTrajectory,
   ): FingerReader | undefined {
     const entry = coordinates(input.reference(0)),
       end = coordinates(input.closed);
@@ -441,34 +441,26 @@ export function preparePickUpDigitTrajectory(
     verifies: (display, peak) => accepted(assess(display, peak)),
   };
 }
-/*
- * Inputs and readers for the prepared digit trajectory and its displayed check.
- */
-export namespace preparePickUpDigitTrajectory {
-  /*
-   * Prepared thumb and index readers for one admitted pickup.
-   */
-  export interface IModel {
-    close(
-      wrist: IAutoMovieMotionHumanHand.IWrist,
-      closed: IShape,
-      apex: number,
-    ): IShape | undefined;
-    trajectory(input: ITrajectory): FingerReader | undefined;
-    verifies(display: (ratio: number) => Layer, peak: number): boolean;
-  }
 
-  /*
-   * A trajectory sample's wrist, display, reference shape and authored timings.
-   */
-  export interface ITrajectory {
-    wrist(ratio: number): IAutoMovieMotionHumanHand.IWrist;
-    display(ratio: number, digits: FingerReader): Layer;
-    reference: FingerReader;
-    closed: IShape;
-    apex: number;
-    peak: number;
-  }
+/** Bind thumb and index to one admitted pickup. */
+interface IPickUpDigitModel {
+  close(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+    closed: IShape,
+    apex: number,
+  ): IShape | undefined;
+  trajectory(input: IPickUpDigitTrajectory): FingerReader | undefined;
+  verifies(display: (ratio: number) => Layer, peak: number): boolean;
+}
+
+/** Keep the wrist and displayed geometry on the same authored clock. */
+interface IPickUpDigitTrajectory {
+  wrist(ratio: number): IAutoMovieMotionHumanHand.IWrist;
+  display(ratio: number, digits: FingerReader): Layer;
+  reference: FingerReader;
+  closed: IShape;
+  apex: number;
+  peak: number;
 }
 
 const KNOTS = 56;

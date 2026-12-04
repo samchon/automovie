@@ -29,18 +29,18 @@ import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
-import type { IHumanGraspFrame } from "./IHumanGraspFrame";
-import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
+import { HUMAN_BEND_STRAIN_UNMADE } from "../../compose/internal/HUMAN_BEND_STRAIN_UNMADE";
+import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
+import type { IHumanGripCandidatesFamily } from "../../compose/internal/IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
-import { humanContactFreedom } from "./humanContactFreedom";
-import { prepareHumanBendSearchStrainOf } from "./prepareHumanBendSearchStrainOf";
-import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
-import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
-import { prepareHumanGraspSearch } from "./prepareHumanGraspSearch";
-import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
-import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
+import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
+import { prepareHumanBendSearchStrainOf } from "../../compose/internal/prepareHumanBendSearchStrainOf";
+import { prepareHumanGraspHandTurns } from "../../compose/internal/prepareHumanGraspHandTurns";
+import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
+import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
+import { prepareHumanGraspTarget } from "../../compose/internal/prepareHumanGraspTarget";
+import { prepareHumanGripCandidatesOf } from "../../compose/internal/prepareHumanGripCandidatesOf";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
