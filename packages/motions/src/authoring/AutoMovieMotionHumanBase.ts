@@ -119,7 +119,7 @@ import { prepareBaseRopeTranslation } from "./internal/prepareBaseRopeTranslatio
 import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
 import { prepareBaseSeatRide } from "./internal/prepareBaseSeatRide";
 import { prepareBaseTumble } from "./internal/prepareBaseTumble";
-import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
 import { prepareSeatTransitionPart } from "./internal/prepareSeatTransitionPart";
 

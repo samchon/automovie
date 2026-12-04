@@ -16,10 +16,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
-import type { HumanFrameBefore } from "./HumanFrameBefore";
-import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanPostureAt } from "./HumanPostureAt";
-import { humanFrameScope } from "./humanFrameScope";
+import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
+import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
+import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */

@@ -22,7 +22,7 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 
-import { prepareHumanFrameScope } from "../../authoring/internal/prepareHumanFrameScope";
+import { prepareHumanFrameScope } from "../../internal/reference-frames/prepareHumanFrameScope";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

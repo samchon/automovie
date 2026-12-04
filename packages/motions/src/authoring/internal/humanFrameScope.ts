@@ -33,7 +33,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import { preparePointHumanLink } from "./preparePointHumanLink";
 import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
-import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
+import { readHumanFramePerformer as performerOf } from "../../internal/reference-frames/readHumanFramePerformer";
 
 export namespace humanFrameScope {
   /*

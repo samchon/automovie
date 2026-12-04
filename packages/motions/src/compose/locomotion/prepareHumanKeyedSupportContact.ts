@@ -11,7 +11,7 @@ import type {
 
 import {
   prepareExternalHumanFrame,
-} from "../../authoring/internal/prepareExternalHumanFrame";
+} from "../../internal/reference-frames/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 

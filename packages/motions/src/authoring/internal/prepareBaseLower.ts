@@ -12,7 +12,7 @@ import { planBendStrategy } from "../../everyday/internal/planBendStrategy";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 import { prepareBasePhasePlan } from "./prepareBasePhasePlan";
-import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
 
 /** Fit the chosen lowering and place its deepest pose on the authored clock. */
 export function prepareBaseLower<Instant extends string>(

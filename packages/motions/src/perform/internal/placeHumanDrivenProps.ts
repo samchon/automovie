@@ -14,7 +14,7 @@ import type {
 import { isFixedWorldFrameTarget } from "../../authoring/internal/isFixedWorldFrameTarget";
 import {
   prepareExternalHumanFrame,
-} from "../../authoring/internal/prepareExternalHumanFrame";
+} from "../../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { uprightHumanPropFrame } from "../../authoring/internal/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

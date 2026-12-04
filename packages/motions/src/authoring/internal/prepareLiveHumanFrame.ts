@@ -7,9 +7,9 @@ import type {
 
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
+import type { IPreparedHumanFrameReader } from "../../internal/reference-frames/IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { prepareHumanFrameReader as prepareFrame } from "./prepareHumanFrameReader";
+import { prepareHumanFrameReader as prepareFrame } from "../../internal/reference-frames/prepareHumanFrameReader";
 
 /*
  * A target read against the posture reader supplied to each evaluation.

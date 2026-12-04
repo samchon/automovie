@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import type { HumanFrameBefore } from "./HumanFrameBefore";
-import type { HumanPostureAt } from "./HumanPostureAt";
-import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
+import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
+import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import { prepareReadHumanCarrier } from "../../authoring/internal/prepareReadHumanCarrier";
 
-/* Select the posture on the action clock without binding a live input. */
+/** Select the posture on the action clock without binding a live input. */
 export function prepareHumanFramePosture(
   context: IAutoMovieMotionHumanActionContext,
   before: HumanFrameBefore | undefined,

@@ -1,4 +1,4 @@
-/*
+/**
  * The solves a frame target's places on the performer's own body need,
  * solved once by the command that reads the target, in the target's own shape.
  */

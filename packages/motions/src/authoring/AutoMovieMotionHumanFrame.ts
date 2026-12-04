@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -35,21 +34,23 @@ import { prepareHumanMaterialContact } from "../posture/internal/prepareHumanMat
 import { frameHumanSurface } from "./internal/frameHumanSurface";
 import { humanFrameScope } from "./internal/humanFrameScope";
 import { portableHumanPropSphere } from "./internal/portableHumanPropSphere";
-import { prepareExternalHumanFrame } from "./internal/prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareFirstHumanBinding } from "./internal/prepareFirstHumanBinding";
-import { prepareHumanBoardSites } from "./internal/prepareHumanBoardSites";
-import { prepareHumanFramePosture } from "./internal/prepareHumanFramePosture";
+import { prepareHumanFramePosture } from "../internal/reference-frames/prepareHumanFramePosture";
 import { prepareHumanHandContactVerification } from "./internal/prepareHumanHandContactVerification";
-import { prepareHumanOnTop } from "./internal/prepareHumanOnTop";
+import { prepareHumanOnTop } from "../internal/reference-frames/prepareHumanOnTop";
 import { preparePointHumanLink } from "./internal/preparePointHumanLink";
 import { readHumanAffordanceSpan } from "./internal/readHumanAffordanceSpan";
-import { readHumanFrameBar } from "./internal/readHumanFrameBar";
-import { readHumanFrameBeyond } from "./internal/readHumanFrameBeyond";
-import { readHumanFrameDoorway } from "./internal/readHumanFrameDoorway";
-import { readHumanFrameProp } from "./internal/readHumanFrameProp";
-import { readHumanFrameWall } from "./internal/readHumanFrameWall";
+import { readHumanFrameBar } from "../internal/reference-frames/readHumanFrameBar";
+import { readHumanFrameBeyond } from "../internal/reference-frames/readHumanFrameBeyond";
+import { readHumanFrameDoorway } from "../internal/reference-frames/readHumanFrameDoorway";
+import { readHumanFrameWall } from "../internal/reference-frames/readHumanFrameWall";
 import { squareHumanFrameVector } from "./internal/squareHumanFrameVector";
 import { prepareHumanSurfacePatchTarget } from "../internal/seeded-variation/prepareHumanSurfacePatchTarget";
+import { prepareReferenceFrameAt } from "../internal/reference-frames/prepareReferenceFrameAt";
+import { prepareRelativeReferenceFrame } from "../internal/reference-frames/prepareRelativeReferenceFrame";
+import { prepareReferenceBoardBindings } from "../internal/reference-frames/prepareReferenceBoardBindings";
+import { prepareReferenceBoardEdge } from "../internal/reference-frames/prepareReferenceBoardEdge";
 
 /**
  * Reads the frames an action is directed at, by what carries them, at a second
@@ -648,10 +649,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IAt, "target" | "delay">,
   ): (t: number) => IAutoMovieRigidTransform {
-    const target: IAutoMovieMotionFrameTarget = props.target;
-    if (target.type === "world")
-      return (): IAutoMovieRigidTransform => target.transform;
-    return prepareExternalHumanFrame(context, target, props.delay).at;
+    return prepareReferenceFrameAt(context, props);
   }
 
   /**
@@ -702,16 +700,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IRelative, "target" | "in">,
   ): (t: number) => IAutoMovieRigidTransform {
-    const target: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
-      target: props.target,
-    });
-    const base: (t: number) => IAutoMovieRigidTransform = prepareAt(context, {
-      target: props.in,
-    });
-    return (t: number): IAutoMovieRigidTransform => {
-      const of: IAutoMovieRigidTransform = target(t);
-      return AutoMovieEngineRigidTransform.prepareRelative(base(t))(of);
-    };
+    return prepareRelativeReferenceFrame(context, props);
   }
 
   /**
@@ -939,54 +928,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: Pick<IAutoMovieMotionHumanFrame.IBindingProps, "board">,
   ): (t: number) => IAutoMovieMotionHumanFrame.IBindingResult {
-    const offset: number = context.offset;
-    const bind = prepareFirstHumanBinding(() => {
-      const board: IAutoMovieMotionHumanPropReader | undefined =
-        readHumanFrameProp(context, props.board);
-      if (board === undefined)
-        return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
-          success: false,
-          kind: "participant",
-          axis: "board",
-          value: props.board,
-          feasible: null,
-          reason: `the performance has no board named ${props.board}`,
-          fix: "name the board the performer rides",
-        });
-      const read = prepareHumanBoardSites(board, "frontBinding", "rearBinding");
-      if (read === undefined)
-        return (): IAutoMovieMotionHumanFrame.IBindingResult => ({
-          success: false,
-          kind: "affordance",
-          axis: "board",
-          value: props.board,
-          feasible: null,
-          reason: `${props.board} needs frontBinding and rearBinding sites`,
-          fix: "use a board with both binding sites",
-        });
-      const entry = read(offset);
-      const feet: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        context.entry.feet.left.ankle,
-        context.entry.feet.right.ankle,
-      );
-      const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        entry[0].position,
-        entry[1].position,
-      );
-      const leftFront: boolean = feet.x * span.x + feet.z * span.z >= 0;
-      return (t: number): IAutoMovieMotionHumanFrame.IBindingResult => {
-        const [front, rear] = t === 0 ? entry : read(offset + t);
-        const left: IAutoMovieRigidTransform = leftFront ? front : rear;
-        const right: IAutoMovieRigidTransform = leftFront ? rear : front;
-        return {
-          success: true,
-          left: { position: { ...left.position }, rotation: { ...left.rotation } },
-          right: { position: { ...right.position }, rotation: { ...right.rotation } },
-          bite: undefined,
-        };
-      };
-    });
-    return (t: number): IAutoMovieMotionHumanFrame.IBindingResult => bind()(t);
+    return prepareReferenceBoardBindings(context, props);
   }
 
   /**
@@ -1001,22 +943,7 @@ export namespace AutoMovieMotionHumanFrame {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanFrame.IBoardEdgeProps,
   ): (query: IAutoMovieMotionHumanFrame.IBoardEdgeQuery) => boolean {
-    const bind = prepareFirstHumanBinding(() => {
-      const board: IAutoMovieMotionHumanPropReader | undefined =
-        readHumanFrameProp(context, props.board);
-      const other: IAutoMovieMotionHumanFrame.IBoardEdgeProps["edge"] =
-        props.edge === "leftEdge" ? "rightEdge" : "leftEdge";
-      return board === undefined
-        ? undefined
-        : prepareHumanBoardSites(board, props.edge, other);
-    });
-    return (query) => {
-      const edges = bind()?.(context.offset + query.time);
-      if (edges === undefined) return false;
-      const [biting, free] = edges;
-      return biting.position.y < free.position.y &&
-        Math.abs(biting.position.y - query.snow) <= 0.02;
-    };
+    return prepareReferenceBoardEdge(context, props);
   }
 
   /**

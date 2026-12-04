@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanMaterialContactPerimeter } from "../../posture/internal/humanMaterialContactPerimeter";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
 
 /** Test points in the displayed top's own plane and footprint. */
 export function prepareHumanOnTop(

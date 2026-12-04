@@ -24,9 +24,9 @@ import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import {
   prepareHumanMaterialContact,
 } from "../../posture/internal/prepareHumanMaterialContact";
-import { frameHumanSurface } from "./frameHumanSurface";
+import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const REFINEMENT_SINE: number = Math.sin(

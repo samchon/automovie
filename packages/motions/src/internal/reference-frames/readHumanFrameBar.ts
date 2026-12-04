@@ -14,9 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { frameHumanSurface } from "./frameHumanSurface";
-import { readHumanFrameProp } from "./readHumanFrameProp";
-import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { frameHumanSurface } from "../../authoring/internal/frameHumanSurface";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
+import { squareHumanFrameVector } from "../../authoring/internal/squareHumanFrameVector";
 
 const LENGTH_AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const FACE_AXIS: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

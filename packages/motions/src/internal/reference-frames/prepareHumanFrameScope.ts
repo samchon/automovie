@@ -19,16 +19,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanFrameBefore } from "./HumanFrameBefore";
-import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanPostureAt } from "./HumanPostureAt";
-import { humanFrameScope } from "./humanFrameScope";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
+import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
+import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
+import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import { humanFrameScope } from "../../authoring/internal/humanFrameScope";
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
-import { preparePointHumanLink } from "./preparePointHumanLink";
+import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
 
-/*
+/**
  * The entities an action context sees, as the engine's frame reader takes them
  * (`IAutoMovieMotionEntityReader.IScope`): the acting performer, read on its
  * own posture so far, and every other performer and prop through the context's

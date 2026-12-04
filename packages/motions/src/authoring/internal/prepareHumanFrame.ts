@@ -6,7 +6,7 @@ import type {
 import type { HumanFrameDelay } from "./HumanFrameDelay";
 import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
-import { prepareHumanFrameReader as prepareFrame } from "./prepareHumanFrameReader";
+import { prepareHumanFrameReader as prepareFrame } from "../../internal/reference-frames/prepareHumanFrameReader";
 
 /*
  * A frame target prepared for a context: the places it names solved once and a

@@ -39,7 +39,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";
-import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

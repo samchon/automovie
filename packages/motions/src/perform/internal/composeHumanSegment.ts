@@ -40,7 +40,7 @@ import type {
 
 import {
   prepareExternalHumanFrame,
-} from "../../authoring/internal/prepareExternalHumanFrame";
+} from "../../internal/reference-frames/prepareExternalHumanFrame";
 import { prepareLiveHumanFrame } from "../../authoring/internal/prepareLiveHumanFrame";
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { humanChannelClaims } from "../../compose/internal/humanChannelClaims";

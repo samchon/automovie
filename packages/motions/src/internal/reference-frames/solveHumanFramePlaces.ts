@@ -3,12 +3,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
-import { solveHumanBehindHeadTurn } from "./solveHumanBehindHeadTurn";
-import { solveHumanCarryAbduction } from "./solveHumanCarryAbduction";
+import { solveHumanBehindHeadTurn } from "../../authoring/internal/solveHumanBehindHeadTurn";
+import { solveHumanCarryAbduction } from "../../authoring/internal/solveHumanCarryAbduction";
 
-/*
+/**
  * The solves a frame target's places need, each solved once, in the target's
  * own shape: every place the target names, through its offsets, mirrors and
  * turns, that is a carrying arm or a palm behind the head. A place without a

@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanTravelDoorWayWay } from "../../internal/door-traversal/humanTravelDoorWay";
+import type { IHumanTravelDoorWayWay } from "../door-traversal/humanTravelDoorWay";
 import {
   prepareHumanTravelDoorWay,
-} from "../../internal/door-traversal/prepareHumanTravelDoorWay";
+} from "../door-traversal/prepareHumanTravelDoorWay";
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 

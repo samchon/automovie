@@ -17,7 +17,7 @@ import type { IHumanFramePrepared } from "../../posture/internal/IHumanFramePrep
 import { humanFrameTurn } from "../../posture/internal/humanFrameTurn";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { crossingSurface } from "../../terrain/internal/crossingSurface";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import { readHumanFrameProp } from "../../authoring/internal/readHumanFrameProp";
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(

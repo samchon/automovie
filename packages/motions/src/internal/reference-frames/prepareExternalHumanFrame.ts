@@ -5,12 +5,12 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { IHumanFrameReader } from "./IHumanFrameReader";
+import type { IHumanFrameReader } from "../../authoring/internal/IHumanFrameReader";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { prepareHumanFrame } from "./prepareHumanFrame";
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
+import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 
-/*
+/**
  * A frame read without the action's evolving posture. Named providers are
  * first bound at a requested second, and stay bound for this reader.
  */

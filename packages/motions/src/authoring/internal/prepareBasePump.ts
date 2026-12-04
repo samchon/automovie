@@ -32,7 +32,7 @@ import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../compose/prepared/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
-import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
 
 /**
  * Key the seated pump from its carrier's published turning instants.
