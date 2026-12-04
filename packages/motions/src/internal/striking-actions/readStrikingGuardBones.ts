@@ -10,7 +10,7 @@ import type {
  * after creation.
  * Returns: A fresh read-only set of at most eight bone names.
  */
-export function StrikingGuardBones(
+export function readStrikingGuardBones(
   body: IAutoMovieMotionHumanBody,
 ): readonly AutoMovieHumanoidBone[] {
   return [

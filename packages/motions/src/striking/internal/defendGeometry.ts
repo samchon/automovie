@@ -24,7 +24,7 @@ import type {
 } from "@automovie/interface";
 
 import { StrikingBody } from "./StrikingBody";
-import { StrikingGuardBones } from "./StrikingGuardBones";
+import { readStrikingGuardBones } from "../../internal/striking-actions/readStrikingGuardBones";
 import { StrikingLegGoals } from "./StrikingLegGoals";
 import { StrikingQuality } from "./StrikingQuality";
 import { StrikingStance } from "./StrikingStance";
@@ -235,7 +235,7 @@ export namespace defendGeometry {
             { x: support.x - entry.root.x, y: 0, z: support.z - entry.root.z },
             0.6,
           );
-    const shownBones: AutoMovieHumanoidBone[] = [...StrikingGuardBones(body)];
+    const shownBones: AutoMovieHumanoidBone[] = [...readStrikingGuardBones(body)];
     if (!shownBones.includes(frame.bone)) shownBones.push(frame.bone);
     if (p.kind === "highBlock") {
       const temple: AutoMovieHumanoidBone =

@@ -26,7 +26,7 @@ import { StrikingStance } from "./StrikingStance";
 import { StrikingTarget } from "./StrikingTarget";
 import { defendFootwork } from "./defendFootwork";
 import { defendGeometry } from "./defendGeometry";
-import { strikingReadBack } from "./strikingReadBack";
+import { strikingReadBack } from "../../internal/striking-actions/strikingReadBack";
 
 /*
  * A defence against one placed strike: a glove, forearm or shin brought to

@@ -18,7 +18,7 @@ import type {
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { StrikingBody } from "./StrikingBody";
-import { StrikingGuardBones } from "./StrikingGuardBones";
+import { readStrikingGuardBones } from "../../internal/striking-actions/readStrikingGuardBones";
 import { StrikingReach } from "./StrikingReach";
 import { prepareStrikingGuard } from "./prepareStrikingGuard";
 
@@ -231,7 +231,7 @@ export namespace StrikingStance {
     projection?: IAutoMovieMotionHumanPosture.Projection,
   ) => Pick<IAutoMovieMotionHumanPosture["limbs"], PrepareGuardResult> {
     const trunk: ReturnType<typeof StrikingBody.prepareTrunk> =
-      StrikingBody.prepareTrunk(body, StrikingGuardBones(body));
+      StrikingBody.prepareTrunk(body, readStrikingGuardBones(body));
     const guard: ReturnType<typeof prepareStrikingGuard> =
       prepareStrikingGuard(body, stance, drop, style);
     return (
