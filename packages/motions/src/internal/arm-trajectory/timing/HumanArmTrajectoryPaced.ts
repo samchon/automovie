@@ -4,7 +4,7 @@ import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArm
 import { HumanArmTrajectoryRetime } from "../../../posture/internal/HumanArmTrajectoryRetime";
 import { HumanArmTrajectoryStretch } from "../../../posture/internal/HumanArmTrajectoryStretch";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
-import { prepareReadHumanArmPaceSlower } from "../../../posture/internal/prepareReadHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 
 /*
  * The refusal for time of a span whose solve the law's own pace holds off: the

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanArmSegment } from "./HumanArmSegment";
-import type { IHumanArmPartContact } from "./IHumanArmPartContact";
+import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearance/IHumanArmPartContact";
 import type { IHumanArmPartOwner as IArmPart } from "../../internal/arm-trajectory/clearance/IHumanArmPartOwner";
 import { prepareHumanPartContacts } from "./prepareHumanPartContacts";
 

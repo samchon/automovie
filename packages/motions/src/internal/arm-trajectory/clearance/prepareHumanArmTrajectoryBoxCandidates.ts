@@ -1,8 +1,8 @@
 import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
-import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
+import { humanArmTrajectoryBoxGap } from "../../../posture/internal/humanArmTrajectoryBoxGap";
 import {
   isHumanArmTrajectoryBoxSeparated as separated,
-} from "../../internal/arm-trajectory/clearance/isHumanArmTrajectoryBoxSeparated";
+} from "./isHumanArmTrajectoryBoxSeparated";
 
 /**
  * Prepare candidate lookup against boxes ordered by their first X endpoint.

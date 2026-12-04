@@ -5,8 +5,8 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
+import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import type { IHumanArmTrajectoryLinksStep } from "../kinematics/IHumanArmTrajectoryLinksStep";
 
 /*
  * The motion bound the arm's sweeps (`HumanArmTrajectorySweep.links`) certify

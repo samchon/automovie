@@ -7,26 +7,26 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
-import { HumanArmTrajectoryAllowances } from "./HumanArmTrajectoryAllowances";
+import { HumanArmTrajectoryAllowances } from "../../internal/arm-trajectory/solver/HumanArmTrajectoryAllowances";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanAngleRange } from "./IHumanAngleRange";
+import type { IHumanAngleRange } from "../../internal/arm-trajectory/solver/IHumanAngleRange";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type {
   IHumanArmTrajectoryAllowancesReaders,
-} from "./IHumanArmTrajectoryAllowancesReaders";
+} from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesReaders";
 import type {
   IHumanArmTrajectoryContextProblem,
 } from "./IHumanArmTrajectoryContextProblem";
 import type {
   IHumanArmTrajectoryWaypoint,
-} from "./IHumanArmTrajectoryWaypoint";
+} from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryWaypoint";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmFrame } from "./prepareHumanArmFrame";
 import { prepareHumanArmPartContacts } from "./prepareHumanArmPartContacts";
 import { prepareHumanArmSetup } from "./prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryWaypoint,
-} from "./prepareHumanArmTrajectoryWaypoint";
+} from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";
 
 /*
  * The contexts of one body's arms' problems: each arm's setup, frames and

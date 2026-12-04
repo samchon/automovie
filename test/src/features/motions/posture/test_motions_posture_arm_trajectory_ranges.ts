@@ -3,7 +3,7 @@ import { TestValidator } from "@nestia/e2e";
 import { HUMAN_ARM_CHART_SCALE } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
 import { prepareHumanArmTrajectoryRangeExcess } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryRangeExcess";
-import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRateProjection } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryRateProjection";
 import { nclose } from "../../internal/nclose";
 
 /**

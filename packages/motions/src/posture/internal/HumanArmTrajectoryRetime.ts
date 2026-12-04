@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
+import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "../../internal/arm-trajectory/timing/HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
@@ -23,7 +23,7 @@ import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../internal/posture-curves/prepareHumanMinimumJerkSplineDerivatives";
 import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "../../internal/arm-trajectory/timing/prepareReadHumanArmPaceSlower";
 import { timeHumanPath } from "./timeHumanPath";
 
 /*

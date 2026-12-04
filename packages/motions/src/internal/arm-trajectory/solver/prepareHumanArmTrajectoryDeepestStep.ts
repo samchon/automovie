@@ -11,11 +11,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
-import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
-import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
+import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
+import { prepareHumanArmShapeBoxDistance } from "../../../posture/internal/prepareHumanArmShapeBoxDistance";
 
 /*
  * A part's deepest probe past its allowance over one frame step, as a sweep

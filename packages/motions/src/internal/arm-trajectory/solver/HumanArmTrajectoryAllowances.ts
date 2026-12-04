@@ -4,17 +4,17 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
+import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
-import type { IHumanArmTrajectoryAllowancesScope } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryAllowancesScope";
-import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
-import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
-import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
+import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
+import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
+import { prepareEncodeHumanArm } from "../../../posture/internal/prepareEncodeHumanArm";
+import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
 
 /*
  * The pair readers of an arms' trajectory context

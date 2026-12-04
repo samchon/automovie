@@ -11,25 +11,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
-import type { IHumanArmTrajectoryLinksStep } from "./IHumanArmTrajectoryLinksStep";
-import { castHumanArmLink } from "./castHumanArmLink";
-import { emptyHumanArmTrajectoryBox } from "./emptyHumanArmTrajectoryBox";
+import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksStep } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksStep";
+import { castHumanArmLink } from "../../internal/arm-trajectory/solver/castHumanArmLink";
+import { emptyHumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
-import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
-import { prepareHumanArmLinkShapes } from "./prepareHumanArmLinkShapes";
-import { prepareHumanArmSweepBound } from "./prepareHumanArmSweepBound";
+import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
+import { includeHumanArmTrajectoryBall } from "../../internal/arm-trajectory/clearance/includeHumanArmTrajectoryBall";
+import { prepareHumanArmLinkShapes } from "../../internal/arm-trajectory/clearance/prepareHumanArmLinkShapes";
+import { prepareHumanArmSweepBound } from "../../internal/arm-trajectory/clearance/prepareHumanArmSweepBound";
 import {
   prepareHumanArmTrajectoryBoxCandidates,
-} from "./prepareHumanArmTrajectoryBoxCandidates";
-import { prepareHumanArmTrajectoryDeepestStep } from "./prepareHumanArmTrajectoryDeepestStep";
-import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmTrajectoryBoxCandidates";
+import { prepareHumanArmTrajectoryDeepestStep } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryDeepestStep";
+import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
 
 /*

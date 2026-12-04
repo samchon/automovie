@@ -20,7 +20,7 @@ import type {
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanColliderCorners } from "./HumanColliderCorners";

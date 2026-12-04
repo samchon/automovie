@@ -15,7 +15,7 @@ import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryQuadratic } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryQuadratic";
-import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRateProjection } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryRateProjection";
 import { prepareHumanArmTrajectorySmooth } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectorySmooth";
 import { prepareHumanArmTrajectoryStep } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryStep";
 import { prepareHumanQuadraticValue } from "../../internal/quadratic/prepareHumanQuadraticValue";

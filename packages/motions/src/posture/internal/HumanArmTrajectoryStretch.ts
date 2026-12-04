@@ -17,7 +17,7 @@ import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
 import { prepareHumanArmTrajectoryContext } from "./prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "../../internal/arm-trajectory/timing/prepareHumanArmTrajectoryPlayback";
-import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
+import { prepareReadHumanArmPaceSlower } from "../../internal/arm-trajectory/timing/prepareReadHumanArmPaceSlower";
 import { readHumanArmFrameGrid } from "./readHumanArmFrameGrid";
 import { splitHumanArmWaypoints } from "../../internal/arm-trajectory/solver/splitHumanArmWaypoints";
 import { windowHumanArmTrajectoryContext } from "../../internal/arm-trajectory/kinematics/windowHumanArmTrajectoryContext";

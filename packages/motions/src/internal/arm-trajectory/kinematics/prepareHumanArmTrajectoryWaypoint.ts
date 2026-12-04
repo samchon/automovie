@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
-import type { HumanArmSegment } from "./HumanArmSegment";
-import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
+import type { HumanArmSegment } from "../../../posture/internal/HumanArmSegment";
+import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
-import { preparePlaceHumanArm } from "./preparePlaceHumanArm";
+import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
 
 /*
  * A waypoint's record, built: the arm resting there placed (`resting`) and its

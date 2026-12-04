@@ -8,16 +8,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { HumanArmShapes } from "./HumanArmShapes";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
 import type {
   HumanArmTrajectoryLinksOwner,
-} from "../../internal/arm-trajectory/kinematics/HumanArmTrajectoryLinksOwner";
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+} from "./HumanArmTrajectoryLinksOwner";
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLinksLink,
 } from "./IHumanArmTrajectoryLinksLink";
-import { prepareHumanArmLinkShapes } from "./prepareHumanArmLinkShapes";
+import { prepareHumanArmLinkShapes } from "../clearance/prepareHumanArmLinkShapes";
 
 /*
  * An arm's parts at a placement with its collider probes.

@@ -5,7 +5,7 @@ import type {
 
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
-import type { IHumanArmTrajectoryWaypoint } from "../../../posture/internal/IHumanArmTrajectoryWaypoint";
+import type { IHumanArmTrajectoryWaypoint } from "../kinematics/IHumanArmTrajectoryWaypoint";
 
 /*
  * What an arms' trajectory context builds its pair readers from.

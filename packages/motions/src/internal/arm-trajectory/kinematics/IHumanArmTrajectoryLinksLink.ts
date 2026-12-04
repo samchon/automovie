@@ -1,7 +1,7 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { HumanArmTrajectoryLinksOwner } from "../../internal/arm-trajectory/kinematics/HumanArmTrajectoryLinksOwner";
+import type { HumanArmTrajectoryLinksOwner } from "./HumanArmTrajectoryLinksOwner";
 
 /*
  * One audit part of an arm, placed.

@@ -9,25 +9,25 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
-import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
 import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
-import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
-import { noteHumanArmExcess } from "./noteHumanArmExcess";
-import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
+import { noteHumanArmExcess } from "../../internal/arm-trajectory/solver/noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/noteHumanArmExcessExact";
 import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
-import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
 import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
 import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
-import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
+import { readHumanArmExcessBucket } from "../../internal/arm-trajectory/solver/readHumanArmExcessBucket";
 
 /*
  * What the arm trajectory reads at one waypoint (`HumanArmTrajectoryModel`):

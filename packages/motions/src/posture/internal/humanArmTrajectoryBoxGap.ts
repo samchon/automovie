@@ -1,4 +1,4 @@
-import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import {
   isHumanArmTrajectoryBoxSeparated as separated,
 } from "../../internal/arm-trajectory/clearance/isHumanArmTrajectoryBoxSeparated";

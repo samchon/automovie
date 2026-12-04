@@ -1,10 +1,10 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
+import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
 import type {
   IHumanArmTrajectoryLinksStep,
-} from "./IHumanArmTrajectoryLinksStep";
+} from "../kinematics/IHumanArmTrajectoryLinksStep";
 
 /*
  * Each of a part's solids cast over frames of an interval: the convex hull of

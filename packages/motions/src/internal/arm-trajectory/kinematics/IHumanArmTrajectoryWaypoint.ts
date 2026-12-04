@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
+import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 
 /*
  * What a context holds at one waypoint for every arm, built once with the

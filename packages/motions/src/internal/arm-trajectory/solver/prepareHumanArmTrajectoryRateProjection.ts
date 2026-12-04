@@ -1,9 +1,9 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
-import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { humanArmSwingRadius } from "./humanArmSwingRadius";
-import { prepareHumanArmBoundedCoordinates } from "../../internal/arm-trajectory/solver/prepareHumanArmBoundedCoordinates";
+import type { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
+import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
 
 /*
  * A knotted iterate's rates projected onto the ranges its positions keep: a

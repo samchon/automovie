@@ -1,7 +1,7 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmShapes } from "./HumanArmShapes";
+import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
 
 /*
  * An arm's own collider shapes placed, as convex solids, by the audit part

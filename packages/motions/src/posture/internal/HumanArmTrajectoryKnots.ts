@@ -6,7 +6,7 @@ import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-
 import type { IHumanQuinticSegmentBoundary } from "./IHumanQuinticSegmentBoundary";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanArmHermite } from "./prepareHumanArmHermite";
-import { prepareHumanArmTrajectoryRateProjection } from "./prepareHumanArmTrajectoryRateProjection";
+import { prepareHumanArmTrajectoryRateProjection } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryRateProjection";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../internal/posture-curves/prepareHumanMinimumJerkSplineDerivatives";

@@ -15,11 +15,11 @@ import { TestValidator } from "@nestia/e2e";
 import { HumanArmTrajectoryHalfStep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectorySweep";
-import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryLinksLink";
+import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
 import {
   prepareHumanArmShapeBox,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
-import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryDeepestStep";
+import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryDeepestStep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";

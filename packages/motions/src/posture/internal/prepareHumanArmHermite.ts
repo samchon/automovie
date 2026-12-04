@@ -1,4 +1,4 @@
-import type { IHumanArmKnotReading } from "./IHumanArmKnotReading";
+import type { IHumanArmKnotReading } from "../../internal/arm-trajectory/kinematics/IHumanArmKnotReading";
 import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";

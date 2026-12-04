@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type {
   IHumanArmTrajectoryClustersCluster,
-} from "./IHumanArmTrajectoryClustersCluster";
+} from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
 
 /*
  * Whether any corner of a cluster can lie within the reach of a segment's

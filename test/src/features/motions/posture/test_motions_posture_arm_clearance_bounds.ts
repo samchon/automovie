@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryClustersCluster";
+import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
 import {
   prepareHumanArmShapeBox,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
@@ -19,7 +19,7 @@ import {
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSweepGradient";
 import {
   prepareHumanArmTrajectoryClusters,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryClusters";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryClusters";
 import {
   prepareReachesHumanArmCluster,
 } from "../../../../../packages/motions/src/posture/internal/prepareReachesHumanArmCluster";

@@ -13,32 +13,32 @@ import type {
 
 import { HUMAN_ARM_EXCESS_CROSSING } from "./HUMAN_ARM_EXCESS_CROSSING";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
+import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
 import { HumanArmShapes } from "./HumanArmShapes";
-import type { HumanArmTrajectoryBox } from "./HumanArmTrajectoryBox";
+import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryShapeOwners } from "./HumanArmTrajectoryShapeOwners";
-import type { HumanArmTrajectoryShapeOwnersOwner } from "./HumanArmTrajectoryShapeOwnersOwner";
+import { HumanArmTrajectoryShapeOwners } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryShapeOwners";
+import type { HumanArmTrajectoryShapeOwnersOwner } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryShapeOwnersOwner";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
-import type { IHumanArmPartContact } from "./IHumanArmPartContact";
-import type { IHumanArmTrajectoryClustersCluster } from "./IHumanArmTrajectoryClustersCluster";
-import type { IHumanArmTrajectoryLinksLink } from "./IHumanArmTrajectoryLinksLink";
-import { emptyHumanArmTrajectoryBox } from "./emptyHumanArmTrajectoryBox";
+import type { IHumanArmPartContact } from "../../internal/arm-trajectory/clearance/IHumanArmPartContact";
+import type { IHumanArmTrajectoryClustersCluster } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
+import type { IHumanArmTrajectoryLinksLink } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
+import { emptyHumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/emptyHumanArmTrajectoryBox";
 import { humanArmTrajectoryBoxGap } from "./humanArmTrajectoryBoxGap";
-import { humanArmTrajectoryProbeBox } from "./humanArmTrajectoryProbeBox";
-import { humanArmTrajectoryShapeBox } from "./humanArmTrajectoryShapeBox";
-import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
-import { noteHumanArmExcess } from "./noteHumanArmExcess";
-import { noteHumanArmExcessExact } from "./noteHumanArmExcessExact";
+import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryProbeBox";
+import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
+import { includeHumanArmTrajectoryBall } from "../../internal/arm-trajectory/clearance/includeHumanArmTrajectoryBall";
+import { noteHumanArmExcess } from "../../internal/arm-trajectory/solver/noteHumanArmExcess";
+import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/noteHumanArmExcessExact";
 import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
-import { prepareHumanArmTrajectoryClusters } from "./prepareHumanArmTrajectoryClusters";
-import { prepareHumanArmTrajectoryLinks } from "./prepareHumanArmTrajectoryLinks";
+import { prepareHumanArmTrajectoryClusters } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryClusters";
+import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import { prepareReachesHumanArmCluster } from "./prepareReachesHumanArmCluster";
-import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";
+import { readHumanArmExcessBucket } from "../../internal/arm-trajectory/solver/readHumanArmExcessBucket";
 
 /*
  * What a waypoint fixes of one arm's crossing of the other.
