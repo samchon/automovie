@@ -25,7 +25,7 @@ import type {
 } from "@automovie/interface";
 import { sitPlace } from "../../../everyday/internal/sitPlace";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../../posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../../posture/internal/HUMAN_FIT_VARIABLES_BODY";
 import { HUMAN_FOOT_BEARING } from "../../../posture/internal/HUMAN_FOOT_BEARING";
 import { humanFitExteriorPrepare } from "../../../posture/internal/humanFitExteriorPrepare";

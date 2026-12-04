@@ -38,7 +38,7 @@ import { planStand } from "../../compose/locomotion/planStand";
 import { planWalk } from "../../compose/locomotion/planWalk";
 import { walkDelayed } from "../../compose/locomotion/walkDelayed";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
+import { HUMAN_BONES_CHEST } from "../../internal/body-kinematics/HUMAN_BONES_CHEST";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";

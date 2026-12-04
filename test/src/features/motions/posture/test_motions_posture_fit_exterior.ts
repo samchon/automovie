@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../../../../packages/motions/src/internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import type { HumanFitExteriorReader } from "../../../../../packages/motions/src/posture/internal/HumanFitExteriorReader";
 import type { IHumanFitExteriorPair } from "../../../../../packages/motions/src/posture/internal/IHumanFitExteriorPair";
 import { humanFitExteriorMiss } from "../../../../../packages/motions/src/posture/internal/humanFitExteriorMiss";

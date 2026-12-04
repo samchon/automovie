@@ -10,7 +10,7 @@ import type {
 import { HUMAN_BODY_FIT_BAND } from "../../internal/body-fit/HUMAN_BODY_FIT_BAND";
 import { HUMAN_BODY_FIT_MM } from "../../internal/body-fit/HUMAN_BODY_FIT_MM";
 import { HUMAN_BODY_FIT_REQUIRED_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_REQUIRED_TOLERANCE";
-import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FOOT_BEARING } from "./HUMAN_FOOT_BEARING";
 import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";

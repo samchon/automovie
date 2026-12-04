@@ -10,7 +10,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
-import { HUMAN_BONES_CHEST } from "../../posture/internal/HUMAN_BONES_CHEST";
+import { HUMAN_BONES_CHEST } from "../body-kinematics/HUMAN_BONES_CHEST";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import type { IGestureStrokeBend } from "./IGestureStrokeBend";
 
