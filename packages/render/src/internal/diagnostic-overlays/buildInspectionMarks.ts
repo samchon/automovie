@@ -9,7 +9,7 @@ import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRe
 import { createInspectionStrokes } from "./createInspectionStrokes";
 import { followInspectionSource } from "../inspection-identity/followInspectionSource";
 
-/*
+/**
  * Build marks into drawable lines and points, one line object and one points
  * object per anchor, that follow their anchors.
  *
@@ -26,10 +26,9 @@ import { followInspectionSource } from "../inspection-identity/followInspectionS
  * its drawing. The number of vertices a mark has may not change after the
  * build.
  *
- * It throws, naming the mark's path, for coordinates that are not whole finite
- * xyz triples, a polyline of fewer than two places, segments that do not pair
- * up, arrows whose origins and vectors differ in number, and a mark without
- * coordinates.
+ * It throws, naming the mark's path, for incomplete xyz triples, a polyline
+ * of fewer than two places, unpaired segment ends, unequal arrow origins and
+ * vectors, or a mark without coordinates.
  */
 export function buildInspectionMarks(
   sets: readonly IAutoMovieRenderInspectionMarkSet[],
