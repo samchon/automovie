@@ -1,10 +1,10 @@
 import { TestValidator } from "@nestia/e2e";
 
-import type { IHumanPathParameterizationProblem } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationProblem";
-import type { IHumanPathParameterizationResult } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationTimed } from "../../../../../packages/motions/src/posture/internal/IHumanPathParameterizationTimed";
-import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
-import { timeHumanPath } from "../../../../../packages/motions/src/posture/internal/timeHumanPath";
+import type { IHumanPathParameterizationProblem } from "../../../../../packages/motions/src/internal/path-timing/IHumanPathParameterizationProblem";
+import type { IHumanPathParameterizationResult } from "../../../../../packages/motions/src/internal/path-timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../../../../../packages/motions/src/internal/path-timing/IHumanPathParameterizationTimed";
+import { parametrizeHumanPath } from "../../../../../packages/motions/src/internal/path-timing/parametrizeHumanPath";
+import { timeHumanPath } from "../../../../../packages/motions/src/internal/path-timing/timeHumanPath";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 

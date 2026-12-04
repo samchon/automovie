@@ -7,18 +7,18 @@ import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
 import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import type { IHumanPathParameterizationResult } from "../../posture/internal/IHumanPathParameterizationResult";
-import type { IHumanPathParameterizationTimed } from "../../posture/internal/IHumanPathParameterizationTimed";
+import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPathParameterizationResult";
+import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
 import type { IHumanQuinticSegmentSegment } from "../../posture/internal/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "../../posture/internal/IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "../../posture/internal/floorHumanKnotTiming";
 import { humanMinimumJerkSplineDerivatives } from "../../posture/internal/humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "../../posture/internal/humanQuinticSegmentPrepare";
-import { parametrizeHumanPath } from "../../posture/internal/parametrizeHumanPath";
+import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
 import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
 import { prepareHumanLastAtOrBelow } from "../../posture/internal/prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentState } from "../../posture/internal/prepareHumanQuinticSegmentState";
-import { timeHumanPath } from "../../posture/internal/timeHumanPath";
+import { timeHumanPath } from "../path-timing/timeHumanPath";
 
 /*
  * The time-optimal timing of one rest-to-rest piece of a knot path under

@@ -5,7 +5,7 @@ import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRate
 import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type {
   IHumanPathParameterizationTimed,
-} from "../../../posture/internal/IHumanPathParameterizationTimed";
+} from "../../path-timing/IHumanPathParameterizationTimed";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 
 /**

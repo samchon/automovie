@@ -4,7 +4,7 @@ import type { IHumanKnot } from "../../../../../packages/motions/src/internal/po
 import type { IMinimizeHumanBrentMinimum } from "../../../../../packages/motions/src/posture/internal/IMinimizeHumanBrentMinimum";
 import type { IPrepareHumanAdaptiveKnotsKnots } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
-import { parametrizeHumanPath } from "../../../../../packages/motions/src/posture/internal/parametrizeHumanPath";
+import { parametrizeHumanPath } from "../../../../../packages/motions/src/internal/path-timing/parametrizeHumanPath";
 import { prepareHumanAdaptiveKnots } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanAdaptiveKnots";
 import { prepareHumanKnotTrajectory } from "../../../../../packages/motions/src/internal/posture-curves/prepareHumanKnotTrajectory";
 import { prepareHumanSampledTrajectory } from "../../../../../packages/motions/src/posture/internal/prepareHumanSampledTrajectory";

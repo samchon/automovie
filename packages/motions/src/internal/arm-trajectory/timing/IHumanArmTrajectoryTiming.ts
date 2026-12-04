@@ -1,9 +1,9 @@
 import type {
   IHumanPathParameterizationResult,
-} from "../../../posture/internal/IHumanPathParameterizationResult";
+} from "../../path-timing/IHumanPathParameterizationResult";
 import type {
   IHumanPathParameterizationTimed,
-} from "../../../posture/internal/IHumanPathParameterizationTimed";
+} from "../../path-timing/IHumanPathParameterizationTimed";
 
 /**
  * A trajectory's timing.

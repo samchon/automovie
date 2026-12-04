@@ -14,16 +14,16 @@ import type {
 } from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import type {
   IHumanPathParameterizationProblem,
-} from "../../../posture/internal/IHumanPathParameterizationProblem";
+} from "../../path-timing/IHumanPathParameterizationProblem";
 import type {
   IHumanPathParameterizationResult,
-} from "../../../posture/internal/IHumanPathParameterizationResult";
-import { parametrizeHumanPath } from "../../../posture/internal/parametrizeHumanPath";
+} from "../../path-timing/IHumanPathParameterizationResult";
+import { parametrizeHumanPath } from "../../path-timing/parametrizeHumanPath";
 import {
   prepareHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/prepareHumanMinimumJerkSplineDerivatives";
 import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHumanArm";
-import { timeHumanPath } from "../../../posture/internal/timeHumanPath";
+import { timeHumanPath } from "../../path-timing/timeHumanPath";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
 
