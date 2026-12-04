@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmTrajectoryClear } from "../../../posture/internal/HumanArmTrajectoryClear";
+import type { IHumanArmTrajectoryDetour } from "../clearance/IHumanArmTrajectoryDetour";
+import { prepareHumanArmDetourWeight } from "../clearance/prepareHumanArmDetourWeight";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryLayScope,
@@ -27,7 +28,7 @@ import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHuma
 /*
  * One transport of a laid trajectory between two waypoints already laid
  * (`HumanArmTrajectoryLaid.admitted`), on the blend of its ends and the detours
- * laid on it (`HumanArmTrajectoryClear`): the arcs are read on the base of its
+ * laid on it (`prepareHumanArmTrajectoryDetour`): the arcs are read on the base of its
  * first waypoint, the arms' own travel. The pace is the law's own on the
  * transport: `UNIT` times its straight arc (no detour) over its seconds, read
  * where it is first laid.
@@ -46,7 +47,7 @@ export function prepareHumanArmTrajectoryLay(
   to: number,
 ): (
   x: readonly (readonly (readonly number[])[])[],
-  detours: readonly HumanArmTrajectoryClear.IDetour[],
+  detours: readonly IHumanArmTrajectoryDetour[],
   known?: number,
 ) => IHumanArmTrajectoryLayTransport {
   const { context, read, times }: Omit<IHumanArmTrajectoryLayScope, "x"> =
@@ -99,7 +100,7 @@ export function prepareHumanArmTrajectoryLay(
   }
   return (
     x: readonly (readonly (readonly number[])[])[],
-    detours: readonly HumanArmTrajectoryClear.IDetour[],
+    detours: readonly IHumanArmTrajectoryDetour[],
     known?: number,
   ): IHumanArmTrajectoryLayTransport => {
     if (length <= 0)
@@ -115,8 +116,8 @@ export function prepareHumanArmTrajectoryLay(
       ): [readonly number[], readonly number[]] => [arm[from]!, arm[to]!],
     );
     const bumps: readonly IBump[] = detours.map(
-      ({ ratio, delta }: HumanArmTrajectoryClear.IDetour): IBump => ({
-        weight: HumanArmTrajectoryClear.prepareBump(ratio),
+      ({ ratio, delta }: IHumanArmTrajectoryDetour): IBump => ({
+        weight: prepareHumanArmDetourWeight(ratio),
         delta,
       }),
     );
@@ -273,7 +274,7 @@ interface IBump {
   /*
    * Its weight at a ratio of the path.
    */
-  weight: ReturnType<typeof HumanArmTrajectoryClear.prepareBump>;
+  weight: ReturnType<typeof prepareHumanArmDetourWeight>;
 
   /*
    * Each arm's change.

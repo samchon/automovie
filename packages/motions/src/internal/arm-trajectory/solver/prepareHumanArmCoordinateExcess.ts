@@ -6,7 +6,7 @@ import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadi
  * The coordinate terms of the reading, in its order: each free coordinate's
  * excess over its hard range, then the chart's swing past its disc. They
  * read the coordinates alone, so a state certified clear by its motion from
- * another reading (`HumanArmMotionBound`) still reads them itself.
+ * another reading (`prepareHumanArmMotionDisplacement`) still reads them itself.
  * Parameter c: The context.
  * Parameter a: The arm.
  * Returns: The reader of each term, coordinate units, and what it is, at the

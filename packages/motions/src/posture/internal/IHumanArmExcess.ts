@@ -2,7 +2,7 @@
  * The largest upper bound a configuration reading establishes on its pairs'
  * excess, by the arm's segment that carries the pair's moving side, the margin
  * conservative advancement certifies nearby states from
- * (`HumanArmMotionBound`). A pair reader (`HumanArmTrajectoryPairs.prepareDeepest`,
+ * (`prepareHumanArmMotionDisplacement`). A pair reader (`HumanArmTrajectoryPairs.prepareDeepest`,
  * `HumanArmTrajectoryOverlap.prepareCrossing` and `.prepareEmbedded`) notes every bound it
  * settles a probe or a corner by, read or left unread: a screen's gap between
  * bounding spheres (less, for a segment's sphere about its probes, how far its

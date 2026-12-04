@@ -20,7 +20,7 @@ import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomT
  * band; a grip on a bar (`ICylinder.slide`) moves along the bar's axis to
  * the contact's own place along it, clamped to the slide. Every other
  * freedom holds the site's point. The miss's linearisation reads this
- * function by finite differences (`HumanArmTrajectorySiteError`), so its
+ * function by finite differences (`prepareReadHumanArmTrajectorySiteError`), so its
  * dependence on the hand is in the model.
  * Parameter site: The site's point, world metres.
  * Parameter asked: The site's asked world rotation; none holds the point.

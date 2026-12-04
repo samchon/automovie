@@ -5,7 +5,27 @@ import { HUMAN_ARM_COORDINATE_RATES } from "./HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_DIMENSIONS } from "./HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmConnect } from "./HumanArmConnect";
-import { HumanArmMotionBound } from "./HumanArmMotionBound";
+import type {
+  IHumanArmMotionBoundWaypoint,
+} from "../../internal/arm-trajectory/clearance/IHumanArmMotionBoundWaypoint";
+import {
+  prepareHumanArmMotionBoundWaypoints,
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmMotionBoundWaypoints";
+import {
+  prepareHumanArmMotionBoundStates,
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmMotionBoundStates";
+import {
+  prepareHumanArmMotionCoverage,
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmMotionCoverage";
+import type {
+  IHumanArmMotionBoundState,
+} from "../../internal/arm-trajectory/clearance/IHumanArmMotionBoundState";
+import type {
+  IHumanArmMotionBoundComparison,
+} from "../../internal/arm-trajectory/clearance/IHumanArmMotionBoundComparison";
+import type {
+  IHumanArmMotionBoundRead,
+} from "../../internal/arm-trajectory/clearance/IHumanArmMotionBoundRead";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "./IHumanArmSeedSpace";
 import type { IHumanArmTrajectoryContextProblem } from "./IHumanArmTrajectoryContextProblem";
@@ -293,7 +313,7 @@ export namespace HumanArmSeed {
  * allowances at that frame, with task points enforced at the goal itself.
  * A motion's states are read with the margins their readings leave, and a
  * state the margin of a reading beside it covers is valid unread
- * (`HumanArmMotionBound`), so the search and its result are the ones every
+ * (`prepareHumanArmMotionDisplacement`), so the search and its result are the ones every
  * state's reading gives. Where the sampler finds no path, TrajOpt's straight
  * line is its initial iterate (Schulman et al. 2014, IJRR 33:1251, section
  * VIII-A).
@@ -311,14 +331,14 @@ function preparePath(
   const nearest: ReturnType<typeof prepareNearest> = prepareNearest(
     scene.times,
   );
-  const waypoints: readonly HumanArmMotionBound.IWaypoint[] =
-    HumanArmMotionBound.prepareWaypoints(scene);
-  const { read, compared } = HumanArmMotionBound.prepareStates(
+  const waypoints: readonly IHumanArmMotionBoundWaypoint[] =
+    prepareHumanArmMotionBoundWaypoints(scene);
+  const { read, compared } = prepareHumanArmMotionBoundStates(
     scene,
     waypoints,
   );
-  const covers: ReturnType<typeof HumanArmMotionBound.prepareCovers> =
-    HumanArmMotionBound.prepareCovers(scene);
+  const covers: ReturnType<typeof prepareHumanArmMotionCoverage> =
+    prepareHumanArmMotionCoverage(scene);
   return (
     from: number[][],
     to: number[][],
@@ -329,7 +349,7 @@ function preparePath(
     const dims: number = from.length * HUMAN_ARM_DIMENSIONS;
     const origin: number[] = [...from.flat(), 0];
     const goal: number[] = [...to.flat(), 1];
-    function configuration(q: readonly number[]): HumanArmMotionBound.IState {
+    function configuration(q: readonly number[]): IHumanArmMotionBoundState {
       return {
         k: nearest(start + q[dims]! * (end - start)),
         q: splitHumanArmCoordinates(q.slice(0, dims)),
@@ -337,15 +357,15 @@ function preparePath(
       };
     }
     return (
-      HumanArmConnect.connect<HumanArmMotionBound.ICompared>({
+      HumanArmConnect.connect<IHumanArmMotionBoundComparison>({
         start: origin,
         goal,
         low: space.low,
         high: space.high,
         discs: space.discs,
         valid: (q: readonly number[]): boolean => {
-          const state: HumanArmMotionBound.IState = configuration(q);
-          const { approach, hold: held }: HumanArmMotionBound.IWaypoint =
+          const state: IHumanArmMotionBoundState = configuration(q);
+          const { approach, hold: held }: IHumanArmMotionBoundWaypoint =
             waypoints[state.k]!;
           return (
             (state.tasks ? held : approach)(state.q).value <=
@@ -357,13 +377,13 @@ function preparePath(
         reading: {
           cover: (
             q: readonly number[],
-          ): HumanArmConnect.Cover<HumanArmMotionBound.ICompared> | null => {
-            const known: HumanArmMotionBound.IRead | null = read(
+          ): HumanArmConnect.Cover<IHumanArmMotionBoundComparison> | null => {
+            const known: IHumanArmMotionBoundRead | null = read(
               configuration(q),
             );
             return known === null ? null : covers(known);
           },
-          state: (q: readonly number[]): HumanArmMotionBound.ICompared =>
+          state: (q: readonly number[]): IHumanArmMotionBoundComparison =>
             compared(configuration(q)),
         },
         scale: Math.abs(end - start),

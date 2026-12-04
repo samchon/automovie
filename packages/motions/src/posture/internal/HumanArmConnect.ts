@@ -109,7 +109,7 @@ export namespace HumanArmConnect {
 
     /*
      * The same validity read with the margin it leaves, for conservative
-     * advancement along a motion (`HumanArmMotionBound`). Absent, every state of
+     * advancement along a motion (`prepareHumanArmMotionDisplacement`). Absent, every state of
      * a motion is read.
      */
     reading?: IReading<State>;

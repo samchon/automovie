@@ -20,7 +20,18 @@ import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HumanArmShapes } from "./HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmTrajectorySiteError } from "./HumanArmTrajectorySiteError";
+import {
+  prepareReadHumanArmTrajectorySiteError,
+} from "../../internal/arm-trajectory/solver/prepareReadHumanArmTrajectorySiteError";
+import {
+  prepareHumanArmTrajectorySiteEqualities,
+} from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectorySiteEqualities";
+import type {
+  IHumanArmTrajectorySiteErrorReading,
+} from "../../internal/arm-trajectory/solver/IHumanArmTrajectorySiteErrorReading";
+import {
+  prepareHumanArmTrajectorySiteRegion,
+} from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectorySiteRegion";
 import type { HumanArmTrajectorySweep } from "./HumanArmTrajectorySweep";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
 import type { IHumanArmTrajectoryJacobiansJacobian } from "../../internal/arm-trajectory/solver/IHumanArmTrajectoryJacobiansJacobian";
@@ -146,12 +157,12 @@ export namespace HumanArmTrajectoryConvex {
                         site,
                       ),
                       pad: HumanArmTrajectoryPairs.preparePad(site.contact),
-                      read: HumanArmTrajectorySiteError.prepareRead(
+                      read: prepareReadHumanArmTrajectorySiteError(
                         c,
                         a,
                         index,
                       )(k, site),
-                      equalities: HumanArmTrajectorySiteError.prepareEqualities(
+                      equalities: prepareHumanArmTrajectorySiteEqualities(
                         1000 * site.disc,
                         `d|${a}|${k}`,
                       ),
@@ -353,17 +364,17 @@ export namespace HumanArmTrajectoryConvex {
               return join(own, along(b, k, ridden, dir, -1));
             }
             // The site's error as the evaluation reads it, convexified as
-            // sco convexifies an error function (`HumanArmTrajectorySiteError`):
+            // sco convexifies an error function (`prepareReadHumanArmTrajectorySiteError`):
             // the offsets' squares (`CostFromErrFunc`, squared) and the slide's
             // excess past the region's disc (`ConstraintFromErrFunc`), each by
             // its forward-difference Jacobian.
-            const error: HumanArmTrajectorySiteError.IReading = read(
+            const error: IHumanArmTrajectorySiteErrorReading = read(
               at0.placed,
               x,
             );
             if (fixSite === "region" && site.disc > 0) {
               rows.push(
-                ...HumanArmTrajectorySiteError.prepareRegion(
+                ...prepareHumanArmTrajectorySiteRegion(
                   1000 * site.disc,
                   `d|${a}|${k}`,
                   variables,
@@ -743,13 +754,13 @@ interface ITask {
    * iterate.
    */
   read: ReturnType<
-    ReturnType<typeof HumanArmTrajectorySiteError.prepareRead>
+    ReturnType<typeof prepareReadHumanArmTrajectorySiteError>
   >;
 
   /*
    * The site's equality rows from its error.
    */
-  equalities: ReturnType<typeof HumanArmTrajectorySiteError.prepareEqualities>;
+  equalities: ReturnType<typeof prepareHumanArmTrajectorySiteEqualities>;
 
   /*
    * The rotation the hand is held at, none for a site that asks none.

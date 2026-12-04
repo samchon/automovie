@@ -9,7 +9,21 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryClear } from "./HumanArmTrajectoryClear";
+import {
+  prepareHumanArmTrajectoryDetour,
+} from "../../internal/arm-trajectory/clearance/prepareHumanArmTrajectoryDetour";
+import {
+  HUMAN_ARM_DETOUR_REGION,
+} from "../../internal/arm-trajectory/clearance/HUMAN_ARM_DETOUR_REGION";
+import type {
+  IHumanArmTrajectoryDetour,
+} from "../../internal/arm-trajectory/clearance/IHumanArmTrajectoryDetour";
+import {
+  HUMAN_ARM_DETOUR_MAX_REGION,
+} from "../../internal/arm-trajectory/clearance/HUMAN_ARM_DETOUR_MAX_REGION";
+import {
+  HUMAN_ARM_DETOUR_REGION_GROWTH,
+} from "../../internal/arm-trajectory/clearance/HUMAN_ARM_DETOUR_REGION_GROWTH";
 import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryLayTransport } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLayTransport";
@@ -76,7 +90,7 @@ export namespace HumanArmTrajectoryLaid {
    * on each waypoint's own base, including changes such as fingers closing.
    * Where the reading finds a transport inside a shape past what the admission
    * allows, the transport is laid again round a detour of its deepest waypoint
-   * (`HumanArmTrajectoryClear`), `DETOURS` rounds at most.
+   * (`prepareHumanArmTrajectoryDetour`), `DETOURS` rounds at most.
    *
    * The trajectory is read by the model's own evaluation (`HumanArmTrajectoryModel.evaluate`: every site,
    * range, clearance, crossing and speed bound) at the problem's own waypoints,
@@ -255,7 +269,7 @@ export namespace HumanArmTrajectoryLaid {
 
     // The reach and the return laid on their blends, then each laid again
     // round the deepest waypoint the reading finds inside a shape past what
-    // the admission allows (`HumanArmTrajectoryClear.detour`), `DETOURS`
+    // the admission allows (`prepareHumanArmTrajectoryDetour`), `DETOURS`
     // rounds at most, every detour of a transport kept as it is laid again.
     // A transport's region grows by the optimiser's own factor after a
     // detour that made the transport shallower, and a detour that did not is
@@ -276,10 +290,10 @@ export namespace HumanArmTrajectoryLaid {
         from,
         to,
         lay,
-        detour: HumanArmTrajectoryClear.prepareDetour(canonical, from, to),
+        detour: prepareHumanArmTrajectoryDetour(canonical, from, to),
         detours: [],
         laid: lay(coordinates, []),
-        region: HumanArmTrajectoryClear.REGION,
+        region: HUMAN_ARM_DETOUR_REGION,
         last: 0,
         done: false,
       };
@@ -379,7 +393,7 @@ export namespace HumanArmTrajectoryLaid {
         if (t.done) continue;
         // One detour per arm still inside; the transport's depth is the
         // deepest of them, the progress the rule below reads.
-        const found: HumanArmTrajectoryClear.IDetour[] = t.detour(
+        const found: IHumanArmTrajectoryDetour[] = t.detour(
           x,
           reading,
           t.laid.ratios,
@@ -391,10 +405,10 @@ export namespace HumanArmTrajectoryLaid {
         }
         const depth: number = Math.max(
           0,
-          ...found.map((d: HumanArmTrajectoryClear.IDetour): number => d.depth),
+          ...found.map((d: IHumanArmTrajectoryDetour): number => d.depth),
         );
         const taken: boolean = t.depth === undefined || depth < t.depth;
-        const detours: readonly HumanArmTrajectoryClear.IDetour[] = taken
+        const detours: readonly IHumanArmTrajectoryDetour[] = taken
           ? [...t.detours, ...found]
           : t.detours.slice(0, t.detours.length - t.last);
         const again: ITransport = {
@@ -407,8 +421,8 @@ export namespace HumanArmTrajectoryLaid {
                   t.depth === undefined
                     ? t.region
                     : Math.min(
-                        HumanArmTrajectoryClear.WIDEST,
-                        t.region * HumanArmTrajectoryClear.EXPAND,
+                        HUMAN_ARM_DETOUR_MAX_REGION,
+                        t.region * HUMAN_ARM_DETOUR_REGION_GROWTH,
                       ),
                 depth,
                 last: found.length,
@@ -485,12 +499,12 @@ interface ITransport {
   /*
    * Finds the detours of its deepest waypoints.
    */
-  detour: ReturnType<typeof HumanArmTrajectoryClear.prepareDetour>;
+  detour: ReturnType<typeof prepareHumanArmTrajectoryDetour>;
 
   /*
    * The detours laid on it.
    */
-  detours: readonly HumanArmTrajectoryClear.IDetour[];
+  detours: readonly IHumanArmTrajectoryDetour[];
 
   /*
    * How it is laid.

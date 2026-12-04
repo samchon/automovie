@@ -34,7 +34,7 @@ import { preparePlaceHumanArm } from "../../../posture/internal/preparePlaceHuma
  * largest excess, millimetres or coordinate units, and what it is, at each
  * arm's coordinates and the receiver of every
  * bound the pair readings settle a probe or a corner by (`IHumanArmExcess`), the
- * margin a reading leaves for conservative advancement (`HumanArmMotionBound`).
+ * margin a reading leaves for conservative advancement (`prepareHumanArmMotionDisplacement`).
  * The reader can also collect the chains of a valid configuration.
  */
 export function prepareHumanArmTrajectoryInvalid(

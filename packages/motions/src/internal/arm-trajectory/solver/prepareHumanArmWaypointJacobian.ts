@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { HumanArmJacobian } from "../../../posture/internal/HumanArmJacobian";
+import { prepareHumanArmJacobianColumns } from "../kinematics/prepareHumanArmJacobianColumns";
 import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
@@ -47,8 +47,8 @@ export function prepareHumanArmWaypointJacobian(
 ) => IHumanArmTrajectoryJacobiansJacobian {
   const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
     HumanArmTrajectoryModel.prepareInner(c);
-  const columnsIn: ReturnType<typeof HumanArmJacobian.prepareColumns> =
-    HumanArmJacobian.prepareColumns(c.setups[a]!, c.free[a]!);
+  const columnsIn: ReturnType<typeof prepareHumanArmJacobianColumns> =
+    prepareHumanArmJacobianColumns(c.setups[a]!, c.free[a]!);
   return (k: number) => waypointJacobian(c, a, k, inner(k), columnsIn);
 }
 
@@ -66,7 +66,7 @@ function waypointJacobian(
   a: number,
   k: number,
   inner: boolean,
-  columnsIn: ReturnType<typeof HumanArmJacobian.prepareColumns>,
+  columnsIn: ReturnType<typeof prepareHumanArmJacobianColumns>,
 ): (
   x: readonly (readonly number[])[][],
   at: HumanArmTrajectoryModel.IEvaluation,
@@ -83,7 +83,7 @@ function waypointJacobian(
   const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const columnsAt: ReturnType<
-    ReturnType<typeof HumanArmJacobian.prepareColumns>
+    ReturnType<typeof prepareHumanArmJacobianColumns>
   > = columnsIn(frame);
   // The segment each probe rides, by its index.
   const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
