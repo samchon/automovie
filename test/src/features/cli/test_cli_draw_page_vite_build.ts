@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { beginCaptureStage } from "../../../../packages/cli/src/capture/internal/beginCaptureStage";
+import { beginCaptureStage } from "../../../../packages/cli/src/internal/capture/beginCaptureStage";
 
 /**
  * The capture host's draw page builds the published CommonJS SDK with every

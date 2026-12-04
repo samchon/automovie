@@ -6,7 +6,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 
-import { digestCaptureSource } from "../../../../packages/cli/src/capture/internal/digestCaptureSource";
+import { digestCaptureSource } from "../../../../packages/cli/src/internal/capture/digestCaptureSource";
 import { repositoryRoot } from "../internal/repositoryRoot";
 
 /**
