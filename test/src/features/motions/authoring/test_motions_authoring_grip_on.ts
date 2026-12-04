@@ -47,7 +47,7 @@ import { motionActionContext } from "../../internal/motionActionContext";
  *    and the novice's 35 mm widened by their scatter. The prepared act
  *    admits either hand's grasp of its own handle at `contact`.
  * 2. The same grip with no release takes the carton: one hold of the carton from
- *    the `contact` share, the claim carrying the carton (`custody: "entity"`)
+ *    the `contact` share at the named handle, the claim carrying the carton (`custody: "entity"`)
  *    past the action, the window to the action's end carrying it.
  * 3. With the left hand already holding the carton, the right hand's grip supports
  *    it without carrying it: no hold and a window with `carries: false`, until
@@ -214,9 +214,9 @@ export async function test_motions_authoring_grip_on(): Promise<void> {
       time: "contact",
     });
   TestValidator.equals(
-    "a take holds the carton from the contact share",
-    taken.holds.map((hold) => [hold.side, hold.prop, hold.start]),
-    [["right", "carton", contact / duration]],
+    "a take holds the named handle of the carton from the contact share",
+    taken.holds.map((hold) => [hold.side, hold.prop, hold.site, hold.grip, hold.start]),
+    [["right", "carton", "right", "power", contact / duration]],
   );
   TestValidator.equals(
     "a take's claim carries the carton past the action",

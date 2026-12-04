@@ -55,9 +55,7 @@ export function prepareFitHumanLimbKey(
     props.work?.({ kind: "fit", operation: "fitHumanLimb", command });
     try {
       if (
-        (limb === "leftArm" || limb === "rightArm") &&
-        goal.freedom?.type === "fixed" &&
-        goal.touch === true
+        key.fixedWrist === true && (limb === "leftArm" || limb === "rightArm")
       ) {
         const shown = (fixed ??= prepareFitHumanFixedWrist(
           body,

@@ -11,7 +11,10 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGrip } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanGrip,
+  AutoMovieMotionHumanPhases,
+} from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -159,6 +162,31 @@ export async function test_motions_authoring_grip_freedom(): Promise<void> {
     "a precision grip holds the whole frame",
     freedom(still, "right", "handle", "precision").type === "fixed",
   );
+  for (const [kind, explicitFixed, axialRoll] of [
+    ["power", false, true],
+    ["power", true, false],
+    ["precision", false, false],
+    ["hook", false, false],
+  ] as const) {
+    const entered = context(still);
+    const phases = AutoMovieMotionHumanPhases.of(entered, {
+      approach: 0.6,
+      hold: 0.5,
+    });
+    const take = AutoMovieMotionHumanGrip.on(entered, {
+      phases,
+      target: { type: "site", entity: "crate", site: "handle" },
+      side: "right",
+      time: "contact",
+      grip: kind,
+      ...(explicitFixed ? { freedom: { type: "fixed" as const } } : {}),
+    });
+    TestValidator.equals(
+      `acquisition records the ${kind} grip on the round handle`,
+      take.holds.map(({ site, grip, axialRoll }) => ({ site, grip, axialRoll })),
+      [{ site: "handle", grip: kind, axialRoll }],
+    );
+  }
 
   // 4. A flat palm on a table top.
   const slab: IAutoMovieMotionContactFreedom = freedom(still, "left", "top");

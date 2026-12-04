@@ -162,6 +162,7 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
           type: "goal",
           start: "end",
           touch: true,
+          fixedWrist: true,
           goal: {
             effector: { type: "hand", side: "right", surface: "palm" },
             target: { type: "world", transform: { position: terminal, rotation } },
@@ -177,7 +178,11 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     base: outbound,
     parts: [fixed],
   });
-  const terminalPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, terminalPlan)(
+  const readTerminal = AutoMovieMotionHumanEvaluator.prepareRead(
+    body,
+    terminalPlan,
+  );
+  const terminalPosture = readTerminal(
     AutoMovieEngineMath.adjacentFloat64(phases.end, false),
     [],
     undefined,
@@ -190,8 +195,11 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
   );
   TestValidator.predicate(
     "the outgoing translated base meets the final fixed palm contact",
-    AutoMovieEngineVector3.distance(lastPalm.point, terminal) <= AutoMovieEngineFilmTolerance.REFINEMENT &&
-      AutoMovieEngineVector3.distance(lastPalm.normal, contact.normal) <= AutoMovieEngineFilmTolerance.REFINEMENT &&
-      AutoMovieEngineVector3.distance(lastPalm.forward, contact.forward) <= AutoMovieEngineFilmTolerance.REFINEMENT,
+    AutoMovieEngineVector3.distance(lastPalm.point, terminal) <=
+      AutoMovieEngineFilmTolerance.REFINEMENT &&
+      AutoMovieEngineVector3.distance(lastPalm.normal, contact.normal) <=
+        AutoMovieEngineFilmTolerance.REFINEMENT &&
+      AutoMovieEngineVector3.distance(lastPalm.forward, contact.forward) <=
+        AutoMovieEngineFilmTolerance.REFINEMENT,
   );
 }

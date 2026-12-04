@@ -476,6 +476,9 @@ function plan(
         side,
         prop: context.params.prop,
         start: reach / duration,
+        site: context.params.handle,
+        grip: "power",
+        axialRoll: liftingGrip.freedom?.type === "cylinder",
         fingers: closed,
         ...(context.params.use === undefined
           ? {}

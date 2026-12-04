@@ -137,6 +137,9 @@ export function createHumanPerformancePerson(
       ): IAutoMovieMotionHumanSegment.IHeld => ({
         side: h.side,
         prop: h.prop,
+        site: h.site,
+        grip: h.grip,
+        axialRoll: h.axialRoll,
         fingers: h.fingers,
         offset: h.offset,
         start: -Infinity,

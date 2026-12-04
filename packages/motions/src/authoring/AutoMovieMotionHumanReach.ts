@@ -1912,6 +1912,7 @@ interface ITrajectory {
 
   /* Exact stage keys whose wrist placement comes from the contact fit. */
   contactKeys?: ReadonlySet<number>;
+  fixedWristKeys?: ReadonlySet<number>;
 
   /*
    * The progress of the move from the entry onto the trajectory; minimum-jerk
@@ -2008,6 +2009,7 @@ function stages(
   const back: number | undefined =
     props.back === undefined ? undefined : phases.time(props.back);
   let contactKeys: Set<number> | undefined;
+  let fixedWristKeys: Set<number> | undefined;
   // Each stage leaves the second it ends at, the effector it moved and what it
   // adds to the trajectory to the next.
   const { holds, events, contacts, traces, rests }: IStageLeft = props.stages.reduce(
@@ -2292,6 +2294,21 @@ function stages(
       // (`IAutoMovieHumanLimbGoal.touch`), so two hands meeting at one shared
       // contact meet each other, not each its own region of it.
       const touch: boolean = stage.touch === true;
+      if (stage.fixedWrist === true) {
+        if (
+          !touch ||
+          stage.goal.effector.type !== "hand" ||
+          stage.goal.freedom?.type !== "fixed"
+        )
+          throw new AutoMovieMotionHumanRefusal({
+            kind: "parameter",
+            axis: `stages[${i}].fixedWrist`,
+            value: true,
+            reason: "an assigned wrist pose requires a fixed hand touch",
+            fix: "give the hand touch fixed freedom",
+          });
+        (fixedWristKeys ??= new Set()).add(reachTime);
+      }
       if (touch) {
         (contactKeys ??= new Set()).add(reachTime);
         if (stage.goal.effector.type === "hand") contactKeys.add(leaveTime);
@@ -2402,6 +2419,7 @@ function stages(
       .map((time: number): ITrajectoryKey => ({ time, type: "stop" })),
     followsPath: rests.length !== 0,
     ...(contactKeys === undefined ? {} : { contactKeys }),
+    ...(fixedWristKeys === undefined ? {} : { fixedWristKeys }),
     relax: back === undefined ? phases.end : holds[holds.length - 1]!.end,
     ...(back === undefined ? {} : { end: back }),
     ...(first.progress === undefined ? {} : { rise: first.progress }),
@@ -2666,10 +2684,7 @@ function recourse(
         return { ...passed, leans: [...passed.leans, leaning] };
       // A fixed touch lies at a wrist with an assigned turn. Its grip offset
       // extends the limb only in the direction that turn gives it.
-      const fixedWrist: boolean =
-        stage.touch === true &&
-        goal.effector.type === "hand" &&
-        goal.freedom?.type === "fixed";
+      const fixedWrist: boolean = stage.fixedWrist === true;
       const baseTime: number = fixedWrist
         ? humanOutgoingTrackSecond(reachTime, props.phases.end)
         : reachTime;
@@ -3283,6 +3298,9 @@ function keyedLimb(
       ...key,
       goal,
       pose: context.beneath?.length ? assemble(posture).pose : context.entry.pose,
+      ...(trajectory.fixedWristKeys?.has(key.time) === true
+        ? { fixedWrist: true }
+        : {}),
       ...(props.observation === undefined &&
       goal.contact !== undefined &&
       trajectory.contactKeys?.has(key.time) === true

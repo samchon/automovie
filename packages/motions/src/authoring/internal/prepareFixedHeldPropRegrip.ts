@@ -108,6 +108,12 @@ export function prepareFixedHeldPropRegrip(
     ...context.entry.posture,
     limbs: { [limb]: fixed },
   };
+  // A roll that remains on the same round affordance retains its known site.
+  // A moving registration to another site has no single site for this hold.
+  const retained =
+    move.type === "roll" && site.symmetry === "round" && held.site === id
+      ? held
+      : { ...held, site: undefined, grip: undefined, axialRoll: undefined };
   return prepareHumanPlan(
     {
       end: motionEnd,
@@ -123,7 +129,7 @@ export function prepareFixedHeldPropRegrip(
           },
         },
       ],
-      holds: [humanHeldHold(context, held)],
+      holds: [humanHeldHold(context, retained)],
     },
     { name: `regrip:${side}:${subject}`, start, end, channels: [limb] },
   );

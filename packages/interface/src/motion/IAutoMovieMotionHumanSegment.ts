@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieRigidTransform } from "../geometry/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
+import type { AutoMovieGripKind } from "../model/AutoMovieGripKind";
 import type { IAutoMoviePose } from "../pose/IAutoMoviePose";
 import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
 import type { AutoMovieHumanLimb } from "./AutoMovieHumanLimb";
@@ -198,6 +199,15 @@ export namespace IAutoMovieMotionHumanSegment {
 
     /** The prop's subject. */
     prop: string;
+
+    /** The prop affordance the holding hand took, when the grasp named one. */
+    site?: string;
+
+    /** The grip kind used at the attachment, when declared. */
+    grip?: AutoMovieGripKind;
+
+    /** Whether the acquired grip permits rotation about the named site's axis. */
+    axialRoll?: boolean;
 
     /** The holding fingers' clinical angles. */
     fingers: Readonly<

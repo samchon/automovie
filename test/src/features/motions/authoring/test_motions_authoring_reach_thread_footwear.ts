@@ -50,6 +50,30 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     opening: "opening",
     held: { hand: "left", site: "hold" },
   } as const;
+  for (const selected of [{ site: "heelLeft" }, {}])
+    assert.throws(
+      () =>
+        AutoMovieMotionHumanReach.measureThread(
+          { ...entry, entry: { ...entry.entry, holdSites: { left: selected } } },
+          input,
+        ),
+      { kind: "parameter", axis: "site" },
+    );
+  assert.throws(
+    () =>
+      AutoMovieMotionHumanReach.measureThread(
+        {
+          ...entry,
+          entry: {
+            ...entry.entry,
+            holds: { left: "other" },
+            holdSites: { left: { site: "heelLeft" } },
+          },
+        },
+        input,
+      ),
+    { kind: "affordance", axis: "prop" },
+  );
   const expected = { opening: 1.796, clear: 2.3, end: 3.64 };
   const measured = AutoMovieMotionHumanReach.measureThread(entry, input);
   assert.ok(nclose(measured.opening, expected.opening));
