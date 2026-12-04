@@ -17,7 +17,7 @@ import type {
 import type { PlaceHumanDigitColliders } from "./PlaceHumanDigitColliders";
 import {
   prepareHumanColliderPlacementPlace,
-} from "./prepareHumanColliderPlacementPlace";
+} from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import {
   prepareHumanShapeFramingSphere,
 } from "./prepareHumanShapeFramingSphere";

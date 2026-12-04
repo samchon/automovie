@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanClearance,
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IAgainst } from "./IAgainst";
 import type { IMeasuredPart } from "./IMeasuredPart";
 import type { IMeasuredPlacement } from "./IMeasuredPlacement";

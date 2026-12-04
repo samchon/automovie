@@ -18,7 +18,7 @@ import type {
 
 import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
 import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
-import { HumanColliderCorners } from "../../posture/internal/HumanColliderCorners";
+import { HumanColliderCorners } from "../../internal/collider-placement/bounds/HumanColliderCorners";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";

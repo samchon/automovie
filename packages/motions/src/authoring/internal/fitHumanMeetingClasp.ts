@@ -21,7 +21,7 @@ import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGras
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import {
   prepareHumanHandAlignment,
 } from "../../posture/internal/prepareHumanHandAlignment";

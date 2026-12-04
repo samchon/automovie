@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 
 /*
  * One ordered numerical placement serves both full and fixed-demand readers.

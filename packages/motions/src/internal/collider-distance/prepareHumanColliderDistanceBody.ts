@@ -17,7 +17,7 @@ import {
 } from "./prepareHumanColliderPartDistance";
 import {
   prepareHumanColliderPlacementPlace,
-} from "../../posture/internal/prepareHumanColliderPlacementPlace";
+} from "../collider-placement/prepareHumanColliderPlacementPlace";
 
 /*
  * Keep each body's segment geometry with its placement, even when missing

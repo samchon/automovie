@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 
 /*
  * Bind the actual neutral entries needed by repeated current-bone queries.

@@ -26,7 +26,7 @@ import { standUprightAlign } from "../../compose/locomotion/standUprightAlign";
 import { prepareBendFloorThumb } from "../../everyday/internal/prepareBendFloorThumb";
 import {
   humanColliderPlacementSided,
-} from "../../posture/internal/humanColliderPlacementSided";
+} from "../collider-placement/humanColliderPlacementSided";
 import { humanLimbReads } from "../../posture/internal/humanLimbReads";
 import { humanSettledJoints } from "../../posture/internal/humanSettledJoints";
 import { prepareHumanBodyChains } from "./prepareHumanBodyChains";

@@ -36,7 +36,7 @@ import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHuma
 import type { IHumanMaterialContactFace } from "../../posture/internal/IHumanMaterialContactFace";
 import { prepareFitHumanLimb } from "../../posture/internal/prepareFitHumanLimb";
 import { prepareHumanArmOvershoot } from "../../posture/internal/prepareHumanArmOvershoot";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanJointRom } from "../../posture/internal/prepareHumanJointRom";
 import {
   prepareHumanMaterialContact,

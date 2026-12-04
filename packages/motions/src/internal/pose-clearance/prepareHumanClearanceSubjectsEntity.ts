@@ -14,7 +14,7 @@ import {
 import type {
   IHumanPerformancePropMaterialReader,
 } from "../../perform/internal/IHumanPerformancePropMaterialReader";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { humanClearanceSubjectsPerformerOf } from "../../compose/internal/humanClearanceSubjectsPerformerOf";

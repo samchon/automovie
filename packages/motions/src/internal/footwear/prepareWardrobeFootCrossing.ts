@@ -16,7 +16,7 @@ import type {
 } from "@automovie/interface";
 
 import { preparePickUpPostureShoulder } from "../../handling/internal/preparePickUpPostureShoulder";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 

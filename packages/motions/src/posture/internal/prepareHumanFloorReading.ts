@@ -20,7 +20,7 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import type { IHumanFloorReadingReading } from "./IHumanFloorReadingReading";
 import {
   prepareHumanColliderPlacementPlace,
-} from "./prepareHumanColliderPlacementPlace";
+} from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 

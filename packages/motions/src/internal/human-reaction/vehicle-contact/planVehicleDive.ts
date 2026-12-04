@@ -28,7 +28,7 @@ import { dive } from "../../../floor/internal/dive";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanColliderPlacementPlace,
-} from "../../../posture/internal/prepareHumanColliderPlacementPlace";
+} from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";

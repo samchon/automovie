@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanColliderPlacementPlace,
-} from "../../../../posture/internal/prepareHumanColliderPlacementPlace";
+} from "../../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareAtOrigin } from "./prepareAtOrigin";
 
 /**

@@ -14,7 +14,7 @@ import type {
 
 import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
 import { listResolvedBones } from "../../posture/internal/listResolvedBones";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanCollidersCast } from "../../internal/collider-distance/prepareHumanCollidersCast";
 
 /*

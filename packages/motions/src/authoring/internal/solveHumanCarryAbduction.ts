@@ -18,7 +18,7 @@ import type {
 
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareStandPosture } from "../../compose/locomotion/prepareStandPosture";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

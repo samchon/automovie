@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 
 /*
  * Place the profile in its original order, skipping absent posed bones.

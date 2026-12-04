@@ -19,7 +19,7 @@ import { prepareUnresolvedHumanSpanTravel } from "../../internal/prepared-motion
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import type { IHumanClearance } from "../../internal/pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../../internal/pose-clearance/IHumanClearancePair";

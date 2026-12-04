@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 
 /*
  * How deep two people's right hands enter each other, the rule the handshake

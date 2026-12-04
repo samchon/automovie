@@ -23,12 +23,12 @@ import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripCh
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "../../internal/arm-shape/HumanArmSegment";
 import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../internal/arm-shape/HumanArmShapes";
-import { HumanColliderCorners } from "./HumanColliderCorners";
+import { HumanColliderCorners } from "../../internal/collider-placement/bounds/HumanColliderCorners";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanBall } from "./IHumanBall";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import { prepareHumanArmShapeBox } from "../../internal/arm-shape/prepareHumanArmShapeBox";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import { preparePoseBones } from "./preparePoseBones";
 

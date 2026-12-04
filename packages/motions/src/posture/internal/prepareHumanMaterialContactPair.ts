@@ -18,7 +18,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
-import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
 
 /*
  * Bind two body exteriors. Read the nearest actual solids from their

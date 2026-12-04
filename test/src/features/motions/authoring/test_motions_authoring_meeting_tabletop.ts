@@ -32,7 +32,7 @@ import { strict as assert } from "node:assert";
 import { HumanClasp } from "../../../../../packages/motions/src/authoring/internal/HumanClasp";
 import { prepareMotionMeeting } from "../../../../../packages/motions/src/compose/internal/prepareMotionMeeting";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
-import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../../../../../packages/motions/src/internal/collider-placement/prepareHumanColliderPlacementPlace";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../internal/fixtures/testAffordance";

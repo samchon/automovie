@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import {
   HumanColliderCorners,
-} from "../../../../../packages/motions/src/posture/internal/HumanColliderCorners";
+} from "../../../../../packages/motions/src/internal/collider-placement/bounds/HumanColliderCorners";
 
 /** A shape's identity and placement, its kind aside. */
 const BASE: Pick<IAutoMoviePhysicalShape, "id" | "material" | "transform"> = {

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 
 /** Bind the physical pairs used to choose a free transport's elbow guide. */
 export function prepareWardrobeFootArmRoom(

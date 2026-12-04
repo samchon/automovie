@@ -13,7 +13,7 @@ import type {
 
 import type { IHumanColliderPlacementPlaced } from "../../posture/internal/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
-import { prepareHumanColliderPlacementPlace } from "../../posture/internal/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 
 /*
