@@ -1,5 +1,4 @@
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
 import type { IHumanBikeGuidePath } from "./IHumanBikeGuidePath";
 import { findBikeGuideStops } from "./findBikeGuideStops";
 import { planBikeGuideSteps } from "./planBikeGuideSteps";
@@ -37,15 +36,5 @@ describe("bicycle guidance", () => {
     const indexAt = prepareBikeGuideIndexAt(path);
     assert.equal(indexAt(0), 0);
     assert.equal(indexAt(0.75), 1);
-  });
-
-  it("reads a positive quarter turn about the world up axis", () => {
-    const heading = HumanBikeGuideHeading({
-      x: 0,
-      y: Math.SQRT1_2,
-      z: 0,
-      w: Math.SQRT1_2,
-    });
-    assert.ok(Math.abs(heading - 90) < 1e-10);
   });
 });

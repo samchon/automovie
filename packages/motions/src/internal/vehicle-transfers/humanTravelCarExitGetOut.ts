@@ -18,6 +18,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { addHumanSpineFlexion } from "../rider-placement/mount-transfers/addHumanSpineFlexion";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
@@ -295,21 +297,6 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
         seatOff,
         up.end,
       );
-      function ducked(
-        p: IAutoMovieMotionHumanPosture,
-        amount: number,
-      ): IAutoMovieMotionHumanPosture {
-        const spine: readonly [number, number, number] = p.joints.spine ?? [
-          0, 0, 0,
-        ];
-        return {
-          ...p,
-          joints: {
-            ...p.joints,
-            spine: [spine[0] + amount, spine[1], spine[2]],
-          },
-        };
-      }
       // Keep the seat socket on its sliding trajectory while the pelvis rocks
       // back into the seated lean to open the hips for the raised ankles.
       const firstSill: number = (1 - stagger) / 2;
@@ -368,7 +355,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
         if (t >= prepare) {
           const elapsed: number = Math.min(up.end, t - prepare);
           const held: number = 1 - easeBack(elapsed);
-          return ducked(up.posture(elapsed), duckDegrees * held);
+          return addHumanSpineFlexion(up.posture(elapsed), duckDegrees * held);
         }
         const u: number = t / prepare;
         const ratio: number = eased(u);
@@ -413,7 +400,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
           if (left) limbs.leftLeg = goal;
           else limbs.rightLeg = goal;
         }
-        return ducked(
+        return addHumanSpineFlexion(
           { ...entry.posture, root, yaw: heading, pitch, limbs },
           duckDegrees * eased(u / lastSill),
         );

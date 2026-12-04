@@ -22,6 +22,5 @@ export { prepareHumanMountRiderTaking } from "./prepareHumanMountRiderTaking";
 
 export { prepareHumanMountRiderClosed } from "./prepareHumanMountRiderClosed";
 
-export { humanMountRiderLeant } from "./humanMountRiderLeant";
 
 export { prepareHumanMountRiderLean } from "./prepareHumanMountRiderLean";

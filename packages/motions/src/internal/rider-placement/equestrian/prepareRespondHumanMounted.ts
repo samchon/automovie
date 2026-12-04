@@ -12,7 +12,8 @@ import type {
 
 import { readHumanBone } from "../../../body/internal/readHumanBone";
 import { humanPostureHeadingAngles } from "../../../posture/internal/humanPostureHeadingAngles";
-import { prepareHumanMountRiderLean, humanMountRiderLeant } from "../mount-transfers/HumanMountRider";
+import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
+import { prepareHumanMountRiderLean } from "../mount-transfers/prepareHumanMountRiderLean";
 
 /*
  * A mounted rider's seat response to the carrier's own pitch and roll: the
@@ -113,7 +114,7 @@ export function prepareRespondHumanMounted(
     const leant: IAutoMovieMotionHumanPosture = { ...posture, joints };
     return reach === 0
       ? leant
-      : humanMountRiderLeant(leant, reach * reachLean(leant, grips));
+      : addHumanSpineFlexion(leant, reach * reachLean(leant, grips));
   };
 }
 /*

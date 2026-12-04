@@ -50,7 +50,7 @@ import {
   BIKE_GUIDE_SAMPLE_RATE,
   BIKE_GUIDE_APPROACH_SECONDS,
 } from "./HumanBikeGuideData";
-import { HumanBikeGuideHeading } from "./HumanBikeGuideHeading";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import {
   BIKE_GUIDE_SWING_SECONDS,
   type IHumanBikeGuidePath,
@@ -233,7 +233,7 @@ function planHumanBikeGuide(
     station,
     share,
   );
-  const heading0: number = HumanBikeGuideHeading(origin.rotation);
+  const heading0: number = humanFrameHeading(origin.rotation);
   const path: IHumanBikeGuidePath = {
     times: [],
     distances: [],
@@ -251,7 +251,7 @@ function planHumanBikeGuide(
     const last: IAutoMovieVector3 | undefined = path.points.at(-1);
     path.times.push(t);
     path.points.push(point);
-    path.turns.push(HumanBikeGuideHeading(frame.rotation) - heading0);
+    path.turns.push(humanFrameHeading(frame.rotation) - heading0);
     path.distances.push(
       last === undefined
         ? 0
@@ -493,7 +493,7 @@ function planHumanBikeGuide(
       frame.position,
       AutoMovieEngineQuaternion.rotateVector(frame.rotation, held(clamped)),
     );
-    const turn: number = HumanBikeGuideHeading(frame.rotation) - heading0;
+    const turn: number = humanFrameHeading(frame.rotation) - heading0;
     const feet: Record<AutoMovieHumanSide, IHumanBikeGuidePrint> = {
       left: places.left(clamped),
       right: places.right(clamped),

@@ -14,9 +14,9 @@ import type {
 import type { IHumanPoseBones } from "../../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../posture/internal/prepareResolveHumanPosture";
+import { addHumanSpineFlexion } from "./addHumanSpineFlexion";
 import {
   HUMAN_MOUNT_RIDER_LEAN,
-  humanMountRiderLeant,
   HUMAN_MOUNT_RIDER_ARM,
 } from "./HumanMountRider";
 
@@ -111,7 +111,7 @@ export function prepareHumanMountReachReach(
     bow: (degrees: number) => IAutoMovieMotionHumanPosture = (
       degrees: number,
     ): IAutoMovieMotionHumanPosture =>
-      humanMountRiderLeant(seated, degrees),
+      addHumanSpineFlexion(seated, degrees),
   ): ((
     points: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>,
   ) => number) => {

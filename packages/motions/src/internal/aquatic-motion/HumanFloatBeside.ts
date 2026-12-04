@@ -19,7 +19,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -33,6 +32,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanWater } from "../../perform/internal/HumanWater";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
+import { humanFrameHeading } from "../../posture/internal/humanFrameHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -293,7 +293,7 @@ function planHumanFloatBeside(
     grip: IAutoMovieVector3,
     swing: number,
   ): IAutoMovieMotionHumanPosture {
-    const yaw: number = heading(frame.rotation);
+    const yaw: number = humanFrameHeading(frame.rotation);
     const at: IAutoMovieVector3 = prepareHumanFramePoint({
       origin: grip,
       yaw,
@@ -488,19 +488,4 @@ function planHumanFloatBeside(
       end: duration,
     },
   });
-}
-
-/*
- * A frame's heading about +Y, degrees, 0 facing +Z.
- */
-function heading(rotation: IAutoMovieQuaternion): number {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
-  return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
 }

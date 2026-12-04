@@ -13,7 +13,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanMountRiderLean, humanMountRiderLeant } from "../mount-transfers/HumanMountRider";
+import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
+import { prepareHumanMountRiderLean } from "../mount-transfers/prepareHumanMountRiderLean";
 import {
   humanMountedBankBank,
   humanMountedBankKey,
@@ -129,7 +130,7 @@ export function HumanMountedKeys(
       // A bank seat sets its own trunk, kept in space; its hands take the reins where they are.
       return humanMountedBankBank(figure.seat)
         ? humanMountedBankKey(context.body, figure.seat, key)
-        : humanMountRiderLeant(key, lean(key, points));
+        : addHumanSpineFlexion(key, lean(key, points));
     },
   );
 

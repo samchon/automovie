@@ -19,10 +19,8 @@ import type {
 } from "@automovie/interface";
 import { seated } from "../../../everyday/internal/seated";
 import { prepareHumanMountReachReach } from "../mount-transfers/HumanMountReach";
-import {
-  humanMountRiderLeant,
-  prepareHumanMountRiderWrist,
-} from "../mount-transfers/HumanMountRider";
+import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
+import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { closeRideHandGrips } from "./closeRideHandGrips";
@@ -90,7 +88,7 @@ export function HumanRideHands(
         };
       }
     : (degrees: number): IAutoMovieMotionHumanPosture =>
-        degrees === 0 ? riding : humanMountRiderLeant(riding, degrees);
+        degrees === 0 ? riding : addHumanSpineFlexion(riding, degrees);
   // The hands that hold, left first, each with its handle.
   const held: IHeld[] = [];
   if (handles.left !== undefined)

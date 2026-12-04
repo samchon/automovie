@@ -1,12 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-/*
- * A posture with its spine flexed further forward.
- * Parameter posture: The posture.
- * Parameter degrees: The flexion added, degrees.
- * Returns: The posture leant.
- */
-export function humanMountRiderLeant(
+/** Add signed spine flexion in degrees while preserving the other axes. */
+export function addHumanSpineFlexion(
   posture: IAutoMovieMotionHumanPosture,
   degrees: number,
 ): IAutoMovieMotionHumanPosture {
