@@ -10,7 +10,24 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HUMAN_SEQUENTIAL_CONVEX_DEFAULTS } from "../../internal/sequential-convex/HUMAN_SEQUENTIAL_CONVEX_DEFAULTS";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectoryConvex } from "./HumanArmTrajectoryConvex";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import {
+  prepareHumanArmKnotRates,
+} from "../../internal/arm-trajectory/timing/prepareHumanArmKnotRates";
+import {
+  prepareReadHumanArmKnots,
+} from "../../internal/arm-trajectory/timing/prepareReadHumanArmKnots";
+import {
+  prepareReduceHumanArmKnots,
+} from "../../internal/arm-trajectory/timing/prepareReduceHumanArmKnots";
+import {
+  prepareHumanArmKnotWeights,
+} from "../../internal/arm-trajectory/timing/prepareHumanArmKnotWeights";
+import {
+  prepareHumanArmKnotSpan,
+} from "../../internal/arm-trajectory/timing/prepareHumanArmKnotSpan";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareHumanArmSiteStepFeasible } from "./prepareHumanArmSiteStepFeasible";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
@@ -52,7 +69,7 @@ export namespace HumanArmOptimiser {
      * Each arm's velocity and acceleration at each knot, where the waypoints
      * are knots on a finer frame grid; absent where they are read themselves.
      */
-    rates?: HumanArmTrajectoryKnots.IRates;
+    rates?: IHumanArmTrajectoryKnotRates;
 
     /*
      * Their reading, which admits or refuses the path played.
@@ -71,7 +88,7 @@ export namespace HumanArmOptimiser {
    * Parameter fine: The context at the frame grid's instants over the same span.
    * When it holds more instants than `context`, the waypoints are knots:
    * every evaluation and linearisation is the grid's, on the knots'
-   * interpolant, and the steps are the knots' (`HumanArmTrajectoryKnots`);
+   * interpolant, and the steps are the knots' (`prepareReadHumanArmKnots`);
    * absent, or for a still configuration, the waypoints are read themselves.
    * Parameter pinned: The hold poses whose positions stay fixed.
    * Parameter fixSite: The hold's hard contact equality, at its projection or a
@@ -83,7 +100,7 @@ export namespace HumanArmOptimiser {
    * waypoints (`penalty` of its result), set as trajopt's caller sets
    * `merit_error_coeff_`, trajopt's trajectory setting when absent; and the
    * knots' velocities and accelerations to start from, the minimum-jerk spline's
-   * through the coordinates when absent (`HumanArmTrajectoryKnots.prepareRates`).
+   * through the coordinates when absent (`prepareHumanArmKnotRates`).
    */
   export function prepareOptimise(
     context: HumanArmTrajectoryModel.IContext,
@@ -93,7 +110,7 @@ export namespace HumanArmOptimiser {
   ): (
     start: readonly (readonly (readonly number[])[])[],
     from?: number,
-    rates?: HumanArmTrajectoryKnots.IRates,
+    rates?: IHumanArmTrajectoryKnotRates,
   ) => IOptimised {
     // With a frame grid finer than the waypoints, the waypoints are knots:
     // the model is read and linearised at every grid instant on their
@@ -169,12 +186,12 @@ export namespace HumanArmOptimiser {
     );
     const feasible: ReturnType<typeof prepareHumanArmSiteStepFeasible> =
       prepareHumanArmSiteStepFeasible(HUMAN_ARM_TRAJECTORY_TOLERANCE);
-    const startRates: ReturnType<typeof HumanArmTrajectoryKnots.prepareRates> =
-      HumanArmTrajectoryKnots.prepareRates(context.times);
+    const startRates: ReturnType<typeof prepareHumanArmKnotRates> =
+      prepareHumanArmKnotRates(context.times);
     return (
       start: readonly (readonly (readonly number[])[])[],
       from?: number,
-      rates?: HumanArmTrajectoryKnots.IRates,
+      rates?: IHumanArmTrajectoryKnotRates,
     ): IOptimised => {
       // Place a still solve's immovable endpoint coordinates once before the
       // first convex iteration. Each trial then reads those same placements.
@@ -336,12 +353,12 @@ export namespace HumanArmOptimiser {
     /*
      * Each arm's coordinates at the grid's instants.
      */
-    read: ReturnType<typeof HumanArmTrajectoryKnots.prepareRead>;
+    read: ReturnType<typeof prepareReadHumanArmKnots>;
 
     /*
      * A grid subproblem carried onto the knots' steps.
      */
-    reduce: ReturnType<typeof HumanArmTrajectoryKnots.prepareReduce>;
+    reduce: ReturnType<typeof prepareReduceHumanArmKnots>;
   }
 
   /*
@@ -366,10 +383,10 @@ export namespace HumanArmOptimiser {
     }
     return {
       contact,
-      read: HumanArmTrajectoryKnots.prepareRead(context.times, grid.times),
-      reduce: HumanArmTrajectoryKnots.prepareReduce(
+      read: prepareReadHumanArmKnots(context.times, grid.times),
+      reduce: prepareReduceHumanArmKnots(
         context,
-        grid.times.map(HumanArmTrajectoryKnots.prepareWeights(context.times)),
+        grid.times.map(prepareHumanArmKnotWeights(context.times)),
       ),
     };
   }
@@ -382,12 +399,12 @@ export namespace HumanArmOptimiser {
    */
   function prepareLimited(
     c: HumanArmTrajectoryModel.IContext,
-  ): (rates: HumanArmTrajectoryKnots.IRates) => HumanArmTrajectoryKnots.IRates {
+  ): (rates: IHumanArmTrajectoryKnotRates) => IHumanArmTrajectoryKnotRates {
     const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
       HumanArmTrajectoryModel.prepareInner(c);
     return (
-      rates: HumanArmTrajectoryKnots.IRates,
-    ): HumanArmTrajectoryKnots.IRates => ({
+      rates: IHumanArmTrajectoryKnotRates,
+    ): IHumanArmTrajectoryKnotRates => ({
       velocities: rates.velocities.map((arm: number[][]): number[][] =>
         arm.map((v: number[], k: number): number[] =>
           inner(k)
@@ -469,10 +486,10 @@ export namespace HumanArmOptimiser {
     const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
       HumanArmTrajectoryModel.prepareInner(c);
     // A knot's velocity and acceleration are the subproblem's variables in
-    // its own time scale (`HumanArmTrajectoryKnots.prepareSpan`), in the
+    // its own time scale (`prepareHumanArmKnotSpan`), in the
     // positions' units.
-    const span: ReturnType<typeof HumanArmTrajectoryKnots.prepareSpan> =
-      HumanArmTrajectoryKnots.prepareSpan(c.times);
+    const span: ReturnType<typeof prepareHumanArmKnotSpan> =
+      prepareHumanArmKnotSpan(c.times);
     const variables: readonly IVariable[] = c.times.flatMap(
       (_: number, k: number): IVariable[] =>
         inner(k)
@@ -589,9 +606,9 @@ export namespace HumanArmOptimiser {
     const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
       HumanArmTrajectoryModel.prepareInner(c);
     // The steps are in the knot's own time scale
-    // (`HumanArmTrajectoryKnots.prepareSpan`).
-    const span: ReturnType<typeof HumanArmTrajectoryKnots.prepareSpan> =
-      HumanArmTrajectoryKnots.prepareSpan(c.times);
+    // (`prepareHumanArmKnotSpan`).
+    const span: ReturnType<typeof prepareHumanArmKnotSpan> =
+      prepareHumanArmKnotSpan(c.times);
     const stepped: ReturnType<typeof prepareHumanArmTrajectoryStep> =
       prepareHumanArmTrajectoryStep(c, pinned);
     const projection: ReturnType<
@@ -663,7 +680,7 @@ export namespace HumanArmOptimiser {
     /*
      * The knots' rates; absent where the waypoints are read themselves.
      */
-    rates?: HumanArmTrajectoryKnots.IRates;
+    rates?: IHumanArmTrajectoryKnotRates;
   }
   /*
    * An iterate's reading for the loop: the model's, with its greatest

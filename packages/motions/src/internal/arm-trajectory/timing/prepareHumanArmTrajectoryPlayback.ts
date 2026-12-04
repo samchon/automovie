@@ -4,14 +4,16 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
+import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
 import { prepareDecodeHumanArm } from "../../../posture/internal/prepareDecodeHumanArm";
 import { prepareHumanArmBranch } from "../solver/prepareHumanArmBranch";
 import { prepareSolveHumanArmShoulder } from "../../../posture/internal/prepareSolveHumanArmShoulder";
 
 /*
  * One arm's reader of a trajectory's knots: the arm at any second, the knots'
- * C² quintic Hermite interpolant (`HumanArmTrajectoryKnots.positions`) as
+ * C² quintic Hermite interpolant (`prepareHumanArmKnotPositions`) as
  * clinical triples. It owns only the playback's inputs, so a returned reader
  * keeps none of the problem, the contexts or the readings it was solved with.
  *
@@ -35,15 +37,15 @@ export function prepareHumanArmTrajectoryPlayback(
   times: readonly number[],
   coordinates: readonly (readonly (readonly number[])[])[],
   arm: number,
-  rates: HumanArmTrajectoryKnots.IRates,
+  rates: IHumanArmTrajectoryKnotRates,
 ): (t: number) => IAutoMovieMotionHumanArmClearance.IArm {
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = setups[arm]!;
   const rows: number[][] = coordinates[arm]!.map(
     (row: readonly number[]): number[] => [...row],
   );
   const clock: number[] = [...times];
-  const curve: (t: number) => HumanArmTrajectoryKnots.IPosition =
-    HumanArmTrajectoryKnots.preparePositions(clock)(
+  const curve: (t: number) => IHumanArmTrajectoryKnotPosition =
+    prepareHumanArmKnotPositions(clock)(
       rows,
       rates.velocities[arm]!,
       rates.accelerations[arm]!,

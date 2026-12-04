@@ -3,7 +3,10 @@ import {
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import { prepareReadHumanArmKnots } from "./prepareReadHumanArmKnots";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import { prepareReadHumanArmKnotPosition } from "./prepareReadHumanArmKnotPosition";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
 import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
@@ -28,7 +31,7 @@ import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStret
  * `planning/trajectory_optimization/kinematic_trajectory_optimization.cc`
  * at commit a09e1934c7ef). The trajectory played between the knots is their
  * quintic interpolant on the rates the playback takes
- * (`HumanArmTrajectoryKnots.bounded`), read once on the frame grid after
+ * (`prepareBoundedHumanArmKnotRates`), read once on the frame grid after
  * each solve, and that reading admits or refuses the path played at every
  * instant. Where it fails on the trajectory between knots (a swept reading, or
  * any term at a frame strictly between two knots), the knots lack the
@@ -46,7 +49,7 @@ import { isHumanArmTrajectoryStretchAdmitted } from "./isHumanArmTrajectoryStret
  * quintic between them can leave; and the knots' rates follow their
  * positions. Where the knots alone end refused, the solve runs again from
  * the same seed reading the knots' interpolant on every frame between them
- * (`HumanArmTrajectoryKnots`: each knot's position, velocity and
+ * (`prepareReadHumanArmKnots`: each knot's position, velocity and
  * acceleration the subproblem's variables, the grid's rows carried onto
  * them), which admits or refuses the span as the planner did before the
  * knots were read alone.
@@ -112,7 +115,7 @@ function solve(
     return !dense && !on.context.still && grid.fine.n > on.context.n
       ? {
           ...answer,
-          rates: HumanArmTrajectoryKnots.prepareBounded(on.context)(answer.x),
+          rates: prepareBoundedHumanArmKnotRates(on.context)(answer.x),
         }
       : answer;
   }
@@ -128,7 +131,7 @@ function solve(
   for (;;) {
     const knotted: boolean = !at.context.still && grid.fine.n > at.context.n;
     const x: number[][][] = knotted
-      ? HumanArmTrajectoryKnots.prepareRead(
+      ? prepareReadHumanArmKnots(
           at.context.times,
           grid.fine.times,
         )(solved.x, solved.rates)
@@ -176,7 +179,7 @@ function solve(
     // position, velocity and acceleration read on the old knots' quintics,
     // so the solve continues from the trajectory it ended on.
     const before: readonly number[] = at.context.times;
-    const rates: HumanArmTrajectoryKnots.IRates | undefined = solved.rates;
+    const rates: IHumanArmTrajectoryKnotRates | undefined = solved.rates;
     const values: number[][][][] = solved.x.map(
       (arm: number[][], a: number): number[][][] => {
         if (rates === undefined) {
@@ -186,8 +189,8 @@ function solve(
             curve(grid.grid[g]!).coordinates,
           ]);
         }
-        const read: ReturnType<typeof HumanArmTrajectoryKnots.prepareAt> =
-          HumanArmTrajectoryKnots.prepareAt(
+        const read: ReturnType<typeof prepareReadHumanArmKnotPosition> =
+          prepareReadHumanArmKnotPosition(
             before,
             arm,
             rates.velocities[a]!,

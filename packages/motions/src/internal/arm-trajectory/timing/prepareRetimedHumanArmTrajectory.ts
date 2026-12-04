@@ -1,5 +1,8 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import { prepareHumanArmKnotPositions } from "./prepareHumanArmKnotPositions";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import type { IHumanArmTrajectoryKnotPosition } from "./IHumanArmTrajectoryKnotPosition";
 import type {
   IHumanPathParameterizationTimed,
 } from "../../../posture/internal/IHumanPathParameterizationTimed";
@@ -24,10 +27,10 @@ export function prepareRetimedHumanArmTrajectory(
   timed: IHumanPathParameterizationTimed,
 ) => number[][][] {
   const s: readonly number[] = c.times;
-  const bounded: ReturnType<typeof HumanArmTrajectoryKnots.prepareBounded> =
-    HumanArmTrajectoryKnots.prepareBounded(c);
-  const curves: ReturnType<typeof HumanArmTrajectoryKnots.preparePositions> =
-    HumanArmTrajectoryKnots.preparePositions(s);
+  const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
+    prepareBoundedHumanArmKnotRates(c);
+  const curves: ReturnType<typeof prepareHumanArmKnotPositions> =
+    prepareHumanArmKnotPositions(s);
   return (
     x: readonly (readonly (readonly number[])[])[],
     timed: IHumanPathParameterizationTimed,
@@ -51,10 +54,10 @@ export function prepareRetimedHumanArmTrajectory(
       0.5 * dt * dt * timed.accelerations[interval]!
     );
   });
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+    const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     return x.map(
     (arm: readonly (readonly number[])[], a: number): number[][] => {
-      const positions: (t: number) => HumanArmTrajectoryKnots.IPosition =
+      const positions: (t: number) => IHumanArmTrajectoryKnotPosition =
         curves(arm, rates.velocities[a]!, rates.accelerations[a]!);
       return at.map((t: number): number[] => positions(t).coordinates);
     },

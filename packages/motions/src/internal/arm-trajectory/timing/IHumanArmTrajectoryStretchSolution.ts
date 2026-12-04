@@ -1,5 +1,5 @@
 import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "../solver/IHumanArmTrajectoryReading";
 import type { IHumanArmTrajectoryStretchKnots } from "./IHumanArmTrajectoryStretchKnots";
@@ -17,7 +17,7 @@ export interface IHumanArmTrajectoryStretchSolution extends IHumanArmTrajectoryS
   /*
    * Each arm's velocity and acceleration at each knot, the optimiser's.
    */
-  rates?: HumanArmTrajectoryKnots.IRates;
+  rates?: IHumanArmTrajectoryKnotRates;
 
   /*
    * Exact hold positions carried through refinement and pacing.

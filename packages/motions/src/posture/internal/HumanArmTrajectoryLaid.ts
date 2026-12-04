@@ -24,7 +24,12 @@ import {
 import {
   HUMAN_ARM_DETOUR_REGION_GROWTH,
 } from "../../internal/arm-trajectory/clearance/HUMAN_ARM_DETOUR_REGION_GROWTH";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import {
+  prepareBoundedHumanArmKnotRates,
+} from "../../internal/arm-trajectory/timing/prepareBoundedHumanArmKnotRates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryLayTransport } from "../../internal/arm-trajectory/kinematics/IHumanArmTrajectoryLayTransport";
 import { isHumanArmMirrorLeftFirst } from "../../internal/arm-trajectory/solver/isHumanArmMirrorLeftFirst";
@@ -191,7 +196,7 @@ export namespace HumanArmTrajectoryLaid {
     /*
      * The bounded rates given to the returned trajectory reader.
      */
-    rates?: HumanArmTrajectoryKnots.IRates;
+    rates?: IHumanArmTrajectoryKnotRates;
 
     /*
      * The model's reading of the trajectory there; absent for a stretch cut from a
@@ -439,10 +444,10 @@ export namespace HumanArmTrajectoryLaid {
     }
     const worst: HumanArmTrajectoryModel.IEvaluation["worst"] = reading.worst;
     const played: number[][][] = x;
-    let rates: HumanArmTrajectoryKnots.IRates | undefined;
+    let rates: IHumanArmTrajectoryKnotRates | undefined;
     let trajectories: IAdmitted["trajectories"] | undefined;
-    function prepareRates(): HumanArmTrajectoryKnots.IRates {
-      return (rates ??= HumanArmTrajectoryKnots.prepareBounded(context)(played));
+    function prepareRates(): IHumanArmTrajectoryKnotRates {
+      return (rates ??= prepareBoundedHumanArmKnotRates(context)(played));
     }
     return {
       get trajectories(): IAdmitted["trajectories"] {
@@ -468,7 +473,7 @@ export namespace HumanArmTrajectoryLaid {
         context,
         evaluate,
         x,
-        get rates(): HumanArmTrajectoryKnots.IRates {
+        get rates(): IHumanArmTrajectoryKnotRates {
           return prepareRates();
         },
         evaluation: reading,

@@ -1,6 +1,6 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
 
-import type { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
 import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoordinates";
@@ -10,7 +10,7 @@ import { prepareHumanArmBoundedCoordinates } from "./prepareHumanArmBoundedCoord
  * knot whose bounded coordinate lies on its bound (within the joint's
  * resolution, `AutoMovieEngineRomTolerance`) is still on it, its velocity zero (any motion
  * would leave the range on one side of the knot) and its acceleration's outward
- * part dropped, so the quintics on both sides (`HumanArmTrajectoryKnots`) meet
+ * part dropped, so the quintics on both sides (`prepareReadHumanArmKnots`) meet
  * the bound tangentially. Both intervals' Bernstein control points are inside
  * the native boxes and the swing disc (each segment is a convex combination of
  * its controls). Scaling one knot's shared rates keeps the joins C².
@@ -23,8 +23,8 @@ export function prepareHumanArmTrajectoryRateProjection(
   c: RangeContext,
 ): (
   x: readonly (readonly (readonly number[])[])[],
-  rates: HumanArmTrajectoryKnots.IRates,
-) => HumanArmTrajectoryKnots.IRates {
+  rates: IHumanArmTrajectoryKnotRates,
+) => IHumanArmTrajectoryKnotRates {
   const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
   const knots: IKnot[] = [];
   for (let k: number = 1; k < c.n; ++k)
@@ -47,8 +47,8 @@ export function prepareHumanArmTrajectoryRateProjection(
   );
   return (
     x: readonly (readonly (readonly number[])[])[],
-    rates: HumanArmTrajectoryKnots.IRates,
-  ): HumanArmTrajectoryKnots.IRates => {
+    rates: IHumanArmTrajectoryKnotRates,
+  ): IHumanArmTrajectoryKnotRates => {
     const velocities: number[][][] = rates.velocities.map(
       (arm: number[][]): number[][] =>
         arm.map((v: number[]): number[] => [...v]),

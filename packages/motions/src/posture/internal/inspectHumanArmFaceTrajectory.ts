@@ -7,7 +7,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_ARM_CHART_SCALE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_CHART_SCALE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
@@ -182,7 +184,7 @@ export function inspectHumanArmFaceTrajectory(props: IFaceTrajectory): IInspecti
 
 interface IFaceTrajectory {
   trajectory: HumanArmTrajectoryLaid.IAdmitted;
-  rates: HumanArmTrajectoryKnots.IRates;
+  rates: IHumanArmTrajectoryKnotRates;
   ready: number;
   recover: number;
   contact: IAutoMovieVector3;

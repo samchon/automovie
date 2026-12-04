@@ -1,5 +1,6 @@
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
 import { prepareHumanArmTrajectoryPlayback } from "./prepareHumanArmTrajectoryPlayback";
 import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
 
@@ -9,9 +10,9 @@ import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectorySt
  * Returns: Each arm's reader, in the problem's order, and the solution.
  */
 export function readHumanArmTrajectoryStretchPlayback(solved: IHumanArmTrajectoryStretchSolution): HumanArmTrajectory.ISolved {
-  const rates: HumanArmTrajectoryKnots.IRates =
+  const rates: IHumanArmTrajectoryKnotRates =
     solved.rates ??
-    HumanArmTrajectoryKnots.prepareBounded(solved.context)(solved.x);
+    prepareBoundedHumanArmKnotRates(solved.context)(solved.x);
   return {
     trajectories: solved.problem.arms.map(
       (

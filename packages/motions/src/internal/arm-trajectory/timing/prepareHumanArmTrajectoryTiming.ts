@@ -7,7 +7,8 @@ import type {
 import { HUMAN_ARM_COORDINATE_ACCELERATIONS } from "./HUMAN_ARM_COORDINATE_ACCELERATIONS";
 import { HUMAN_ARM_COORDINATE_RATES } from "../../../posture/internal/HUMAN_ARM_COORDINATE_RATES";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import { prepareBoundedHumanArmKnotRates } from "./prepareBoundedHumanArmKnotRates";
+import type { IHumanArmTrajectoryKnotRates } from "./IHumanArmTrajectoryKnotRates";
 import type {
   IHumanMinimumJerkSplineDerivatives,
 } from "../../posture-curves/IHumanMinimumJerkSplineDerivatives";
@@ -33,7 +34,7 @@ import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
  * stay within their velocity and acceleration limits, and each probe against
  * its base within the law's own pace (`HumanArmTrajectoryModel.IContext.speed`). The path's
  * derivatives at the gridpoints are those of the bounded quintic path the
- * trajectory plays (`HumanArmTrajectoryKnots.bounded`). The paper's premise is a
+ * trajectory plays (`prepareBoundedHumanArmKnotRates`). The paper's premise is a
  * fixed path: a retimed trajectory is read again in full, so whatever moves around
  * it in time is read at the new instants.
  *
@@ -57,8 +58,8 @@ export function prepareHumanArmTrajectoryTiming(
   c: IHumanArmTrajectoryRetimePath,
 ): (x: readonly (readonly (readonly number[])[])[]) => IHumanArmTrajectoryTiming {
   const s: readonly number[] = c.times;
-  const bounded: ReturnType<typeof HumanArmTrajectoryKnots.prepareBounded> =
-    HumanArmTrajectoryKnots.prepareBounded(c);
+  const bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates> =
+    prepareBoundedHumanArmKnotRates(c);
   const bases: readonly (readonly IBase[])[] = c.setups.map(
     (
       setup: IAutoMovieMotionHumanArmGeometry.ISetup,
@@ -108,7 +109,7 @@ export function prepareHumanArmTrajectoryTiming(
   ];
   const derivatives = prepareHumanMinimumJerkSplineDerivatives(s);
   return (x: readonly (readonly (readonly number[])[])[]): IHumanArmTrajectoryTiming => {
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+    const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     const first: number[][] = s.map((_, k: number): number[] =>
       rates.velocities.flatMap((arm: number[][]): number[] => arm[k]!),
     );

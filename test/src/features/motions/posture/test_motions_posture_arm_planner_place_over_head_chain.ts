@@ -10,7 +10,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import type { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareClampHumanArmJoint } from "../../../../../packages/motions/src/posture/internal/prepareClampHumanArmJoint";
 import { prepareEncodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareEncodeHumanArm";
@@ -139,7 +141,7 @@ export function test_motions_posture_arm_planner_place_over_head_chain(): void {
     clock.map((t) => row(t === 1 || t === 2 ? 60 : wristAngles[0]!)),
     straight[1]!,
   ];
-  const rates: HumanArmTrajectoryKnots.IRates = {
+  const rates: IHumanArmTrajectoryKnotRates = {
     velocities: setups.map(() => clock.map(fixture.zero)),
     accelerations: setups.map(() => clock.map(fixture.zero)),
   };

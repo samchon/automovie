@@ -1,11 +1,16 @@
 import type { IAutoMovieMotionHumanQuadraticProgram } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmTrajectoryKnots } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryKnots";
+import {
+  prepareReduceHumanArmKnots,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareReduceHumanArmKnots";
+import {
+  prepareHumanArmKnotWeights,
+} from "../../../../../packages/motions/src/internal/arm-trajectory/timing/prepareHumanArmKnotWeights";
 import { nclose } from "../../internal/nclose";
 
 /**
- * `HumanArmTrajectoryKnots.reduce` carries a subproblem in the frame grid's
+ * `prepareReduceHumanArmKnots` carries a subproblem in the frame grid's
  * steps onto the knots' position, velocity and acceleration steps by the
  * quintic weights `W`: `P_k = W' P W`, `q_k = W' q` and each row times `W`,
  * banded because a frame reads only its segment's two knots.
@@ -40,9 +45,9 @@ export function test_motions_posture_arm_knot_reduce(): void {
     rows: [{ index: [1], coef: [1], l: 0, u: 0, key: "held" }],
   };
   const reduced: IAutoMovieMotionHumanQuadraticProgram.IProblem =
-    HumanArmTrajectoryKnots.prepareReduce(
+    prepareReduceHumanArmKnots(
       { width: 1, n: 3, open: false },
-      grid.map(HumanArmTrajectoryKnots.prepareWeights(knots)),
+      grid.map(prepareHumanArmKnotWeights(knots)),
     )(model);
   TestValidator.predicate(
     "the linear term",

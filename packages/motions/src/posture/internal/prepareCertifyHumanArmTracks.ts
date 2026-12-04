@@ -4,7 +4,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
+import {
+  prepareBoundedHumanArmKnotRates,
+} from "../../internal/arm-trajectory/timing/prepareBoundedHumanArmKnotRates";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmTrajectoryEvaluate } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
@@ -60,8 +65,8 @@ export function prepareCertifyHumanArmTracks(
     );
     if (evaluate(coordinates).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE)
       return undefined;
-    const rates: HumanArmTrajectoryKnots.IRates =
-      HumanArmTrajectoryKnots.prepareBounded(context)(coordinates);
+    const rates: IHumanArmTrajectoryKnotRates =
+      prepareBoundedHumanArmKnotRates(context)(coordinates);
     return tracks.map(
       (
         _: IAutoMovieMotionHumanArmTrajectory.Trajectory,

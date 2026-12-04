@@ -10,7 +10,12 @@ import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectory } from "./HumanArmTrajectory";
-import { HumanArmTrajectoryKnots } from "./HumanArmTrajectoryKnots";
+import {
+  prepareBoundedHumanArmKnotRates,
+} from "../../internal/arm-trajectory/timing/prepareBoundedHumanArmKnotRates";
+import type {
+  IHumanArmTrajectoryKnotRates,
+} from "../../internal/arm-trajectory/timing/IHumanArmTrajectoryKnotRates";
 import type { HumanArmTrajectoryLaid } from "./HumanArmTrajectoryLaid";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
@@ -154,7 +159,7 @@ export function planHumanArmTrajectory(
   let evaluate:
     | ReturnType<typeof prepareHumanArmTrajectoryEvaluate>
     | undefined = trajectory?.read.evaluate;
-  const bounded = HumanArmTrajectoryKnots.prepareBounded(fine);
+  const bounded = prepareBoundedHumanArmKnotRates(fine);
 
   // A laid trajectory whose worst term is its speed has the transports its
   // reading fails retimed along their own paths (TOPP-RA,
@@ -182,7 +187,7 @@ export function planHumanArmTrajectory(
       const evaluation: HumanArmTrajectoryModel.IEvaluation =
         trajectory.read.evaluate(x);
       if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-        const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+        const rates: IHumanArmTrajectoryKnotRates = bounded(x);
         return {
           trajectories: problem.arms.map(
             (
@@ -272,7 +277,7 @@ export function planHumanArmTrajectory(
         laid: changed,
       },
     );
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+    const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     return {
       trajectories: problem.arms.map(
         (
@@ -324,7 +329,7 @@ export function planHumanArmTrajectory(
         );
       },
     );
-    const rates: HumanArmTrajectoryKnots.IRates = HumanArmTrajectoryKnots.prepareBounded(c)(
+    const rates: IHumanArmTrajectoryKnotRates = prepareBoundedHumanArmKnotRates(c)(
       seed,
     );
     evaluate ??= prepareHumanArmTrajectoryEvaluate(fine);
@@ -412,7 +417,7 @@ function repair(
   problem: HumanArmTrajectory.IProblem,
   trajectory: HumanArmTrajectoryLaid.IAdmitted,
   tracked: number[][][] | undefined,
-  bounded: ReturnType<typeof HumanArmTrajectoryKnots.prepareBounded>,
+  bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates>,
 ): HumanArmTrajectory.ISolved | undefined {
   const failed: readonly boolean[] | undefined =
     trajectory.read.evaluation?.failing;
@@ -498,7 +503,7 @@ function repair(
       trajectory.read.evaluate(x).worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
     )
       continue;
-    const rates: HumanArmTrajectoryKnots.IRates = bounded(x);
+    const rates: IHumanArmTrajectoryKnotRates = bounded(x);
     return {
       trajectories: problem.arms.map(
         (

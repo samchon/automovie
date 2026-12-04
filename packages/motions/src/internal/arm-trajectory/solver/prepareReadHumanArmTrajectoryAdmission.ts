@@ -1,11 +1,12 @@
-import { HumanArmTrajectoryKnots } from "../../../posture/internal/HumanArmTrajectoryKnots";
+import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
+import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 
 /*
  * The reading of an arms' trajectory as it is played back: the knots'
- * interpolant (`HumanArmTrajectoryKnots.read`, the one playback reads) at
+ * interpolant (`prepareReadHumanArmKnots`, the one playback reads) at
  * every instant of the frame grid and read by the trajectory model's own
  * evaluation (`HumanArmTrajectoryEvaluate`) as the optimiser reads its
  * iterates: every motion term at every grid instant, with every site,
@@ -24,12 +25,12 @@ export function prepareReadHumanArmTrajectoryAdmission(
   evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
 ): (
   x: readonly (readonly (readonly number[])[])[],
-  rates: HumanArmTrajectoryKnots.IRates,
+  rates: IHumanArmTrajectoryKnotRates,
 ) => IHumanArmTrajectoryReading {
-  const read = HumanArmTrajectoryKnots.prepareRead(c.times, fineTimes);
+  const read = prepareReadHumanArmKnots(c.times, fineTimes);
   return (
     x: readonly (readonly (readonly number[])[])[],
-    rates: HumanArmTrajectoryKnots.IRates,
+    rates: IHumanArmTrajectoryKnotRates,
   ): IHumanArmTrajectoryReading => {
     const at: number[][][] = read(x, rates);
     return {
