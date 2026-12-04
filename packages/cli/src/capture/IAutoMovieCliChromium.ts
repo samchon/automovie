@@ -3,15 +3,11 @@ import type { IAutoMovieRenderDrawPage } from "@automovie/render";
 import type { IAutoMovieCliChromiumLaunchOptions } from "./IAutoMovieCliChromiumLaunchOptions";
 
 /**
- * The part of `playwright-core`'s `chromium` the capture host calls, declared
- * structurally so the command loads the production's own Playwright at run time
- * and a test passes a double.
+ * Structural Chromium contract so capture can load the production's Playwright
+ * at runtime.
  */
 export interface IAutoMovieCliChromium {
-  /**
-   * Start a headless browser with the given switches, from `executablePath`
-   * when given.
-   */
+  /** Launch headless. Use `executablePath` when supplied. */
   launch(
     options: IAutoMovieCliChromiumLaunchOptions,
   ): Promise<IAutoMovieCliChromium.IBrowser>;
@@ -33,17 +29,11 @@ export namespace IAutoMovieCliChromium {
 
   /** A page's optional browser event subscription. */
   export interface IPageDiagnostics {
-    /**
-     * Optional browser diagnostics; portable draw-only drivers need not emit
-     * browser events.
-     */
+    /** Portable draw-only drivers may omit browser diagnostics. */
     on?: IAutoMovieCliChromium.IPageEvents;
   }
 
-  /**
-   * Subscribe a listener to the page's uncaught errors (`pageerror`) or to its
-   * console messages (`console`).
-   */
+  /** Subscribe to uncaught page errors or console messages. */
   export interface IPageEvents {
     (event: "pageerror", listener: (error: Error) => void): unknown;
     (

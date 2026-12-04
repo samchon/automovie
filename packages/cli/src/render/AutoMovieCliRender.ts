@@ -13,7 +13,7 @@ export namespace AutoMovieCliRender {
   export interface IRenderVideoInput {
     /** The opened draw host. */
     host: IRenderVideoInputHost;
-    /** The production's root folder. */
+    /** Production directory used to resolve render paths. */
     root: string;
     /** The subject's name, or null for the page's only subject. */
     subject: string | null;
@@ -72,26 +72,15 @@ export namespace AutoMovieCliRender {
     /** The subject the page created, as a capture plans against it. */
     readonly subject: IAutoMovieCaptureSubject;
 
-    /**
-     * Close the page.
-     *
-     * @returns When the page is closed.
-     */
+    /** Close the draw page. */
     close(): Promise<void>;
 
     /**
-     * Draw one delivered frame in every given pass through the subject's own
-     * camera, one draw call per pass in the order given.
+     * Draw one frame through the subject's camera, once per pass in order.
      *
-     * @param seconds The film second drawn.
-     * @param passes The passes, in draw order.
-     * @param inspectionDiagnostics `delivery` for an ordered delivery sample,
-     *   whose picture stays free of review overlays.
-     * @param background `transparent` draws over a transparent background and
-     *   returns straight alpha.
-     * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
-     *   them in every pass.
-     * @returns The drawn passes, in the order given.
+     * `delivery` diagnostics keep review overlays out of the picture.
+     * Transparent output uses straight alpha. Omit `diagnosticPass` to collect
+     * diagnostics in every pass.
      */
     frame(
       seconds: number,
@@ -101,13 +90,7 @@ export namespace AutoMovieCliRender {
       diagnosticPass?: AutoMovieInspectionShade,
     ): Promise<IAutoMovieDrawnPass[]>;
 
-    /**
-     * Hand the subject the film's dialogue mouths before the first picture;
-     * every later picture carries the mouths the subject read.
-     *
-     * @param track The dialogue mouth track.
-     * @returns When the subject has taken the track.
-     */
+    /** Provide the dialogue mouths before the first draw. */
     speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
   }
 
@@ -130,12 +113,7 @@ export namespace AutoMovieCliRender {
 
   /** The drawn video's encoding, as `AutoMovieRenderVideo` serves it. */
   export interface IRenderVideoDraw {
-    /**
-     * Draw and encode a subject's film.
-     *
-     * @param props The drawn video's inputs.
-     * @returns The encoded video's result.
-     */
+    /** Draw and encode a subject's film. */
     renderDrawnVideo(
       props: IAutoMovieRenderDrawnVideoProps,
     ): Promise<IAutoMovieDrawnVideoResult>;
@@ -157,29 +135,15 @@ export namespace AutoMovieCliRender {
 
   /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
-    /**
-     * Refuse a probed audio track that differs from the production AAC profile.
-     *
-     * @param actual The probed audio track.
-     */
+    /** Refuse an audio track outside the production AAC profile. */
     assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
 
-    /**
-     * Refuse a probed video track that differs from its expected delivery
-     * profile.
-     *
-     * @param props The probed track and its expected profile.
-     */
+    /** Refuse a track that differs from its expected delivery profile. */
     assertVideoProfile(
       props: IAutoMovieAssertProductionVideoProfileProps,
     ): void;
 
-    /**
-     * Resolve the fixed H.264-in-MP4 profile for an authored raster and rate.
-     *
-     * @param props The authored raster and rate.
-     * @returns The delivery profile.
-     */
+    /** Resolve the fixed H.264-in-MP4 delivery profile. */
     resolveVideoProfile(
       props: IAutoMovieResolveProductionVideoProfileProps,
     ): IAutoMovieProductionVideoProfile;
@@ -188,12 +152,7 @@ export namespace AutoMovieCliRender {
   /** The delivery operations of `AutoMovieRenderDelivery` a render calls. */
   export interface IRenderVideoDelivery
     extends IRenderVideoProfilePolicy, IRenderVideoReleasePolicy {
-    /**
-     * Audit decoded delivery evidence against its commissioned content rules.
-     *
-     * @param props The decoded evidence and the commissioned presentation.
-     * @returns The audit's decision and findings.
-     */
+    /** Audit decoded evidence against commissioned content rules. */
     auditContent(
       props: IAutoMovieDeliveryContentAudit.IProps,
     ): IAutoMovieDeliveryContentAudit.IResult;
@@ -201,24 +160,12 @@ export namespace AutoMovieCliRender {
 
   /** The release decisions of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoReleasePolicy {
-    /**
-     * Decide whether a scene inspection finding blocks delivery: only a
-     * confirmed error does.
-     *
-     * @param finding The inspection finding.
-     * @returns Whether it blocks delivery.
-     */
+    /** Only confirmed errors block delivery. */
     isBlockingInspectionFinding(
       finding: IAutoMovieInspectionDiagnostics.IFinding,
     ): boolean;
 
-    /**
-     * Decide whether an inspection coverage row leaves required coverage
-     * unresolved: a required row that was deferred or unsupported.
-     *
-     * @param coverage The coverage row.
-     * @returns Whether it leaves required coverage unresolved.
-     */
+    /** Required coverage is unresolved when deferred or unsupported. */
     isUnresolvedRequiredCoverage(
       coverage: IAutoMovieInspectionDiagnostics.ICoverage,
     ): boolean;
@@ -239,11 +186,8 @@ export namespace AutoMovieCliRender {
 
   /** Result paths and frame count for one rendered subject. */
   export interface IRenderVideoResult {
-    /** The path of the rendered video. */
     video: string;
-    /** The path of the render report. */
     report: string;
-    /** The number of frames written. */
     frames: number;
     /** The path of the installed controls directory, or null when absent. */
     controls: string | null;
@@ -276,17 +220,15 @@ export namespace AutoMovieCliRender {
   }
 
   /**
-   * Render one subject and publish its video after the delivery checks pass.
+   * Publish one subject's video after delivery checks pass.
    *
-   * An interrupted attempt preserves the last approved video. When its output
-   * folder is known, the report includes the latest requested and acknowledged
-   * operations, written frame receipts and available scene audit. The render
-   * releases its temporary output pictures after reporting what it wrote. A
-   * checkpoint retains the verified source frames in its own directory.
+   * A failed attempt preserves the last approved video. Its report includes
+   * available progress, frame receipts and scene audit. A checkpoint retains
+   * verified source frames.
    *
-   * The default output is `film.mp4`. When requested, guide passes are
-   * installed beside it in `controls/`. A transparent render instead publishes
-   * a silent straight-alpha `film.mov` in its own layer folder.
+   * The default is `film.mp4`, with optional guide passes in `controls/`. A
+   * transparent render writes a silent straight-alpha `film.mov` in its layer
+   * folder.
    */
   export function renderVideo(
     props: AutoMovieCliRender.IRenderVideoInput,

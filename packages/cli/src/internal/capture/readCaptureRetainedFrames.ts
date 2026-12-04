@@ -126,10 +126,8 @@ function videoClock(
 }
 
 /**
- * Marks, labels, selections, sections and other inspection keys change the
- * pixels of a beauty still, so a lookup reports the recorded inspection that
- * drew it. Only an empty text identifies a frame drawn in delivery mode. A
- * file capture has no inspection, since its pixels come from the decoder.
+ * Report the inspection that changed the still's pixels. Delivery-mode and
+ * decoded frames return empty text.
  */
 function recordedInspection(
   render: AutoMovieCliCaptureTypes.IRetainedRender,

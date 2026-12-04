@@ -1,18 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/*
- * List every shipped file under `root`, as root-relative paths with the host's
- * separator, in a deterministic order.
+/**
+ * List scaffold files as root-relative paths with the host separator.
  *
- * The walk skips any directory named `.cache`, `.git`, or `node_modules` at any
- * depth, and any file whose name ends in `.js`, `.cjs`, `.mjs`, their `.map`,
- * `.d.ts`, `.d.cts`, `.d.mts`, or `.tsbuildinfo`. Entries that are neither a
- * plain directory nor a plain file, such as symbolic links, are skipped. Each
- * directory's entries are visited in UTF-16 code-unit order of their names, so
- * the listing is identical on every host.
- * Parameter root: Absolute scaffold directory.
- * Returns: The shipped files.
+ * Visit each directory in UTF-16 code-unit order. Skip local tooling
+ * directories, compiler outputs, and non-regular entries such as symlinks.
+ *
+ * @param root Absolute scaffold directory.
  */
 export function listFiles(root: string): string[] {
   const out: string[] = [];

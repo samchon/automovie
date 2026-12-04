@@ -33,8 +33,7 @@ export async function launchCaptureChromium(
 }
 
 /**
- * The command that installs the Chromium build the production's
- * `playwright-core` pins for headless use; `playwright-core`'s own command, so
- * the revision is the one the production launches.
+ * Install the headless Chromium build pinned by the production's
+ * `playwright-core`.
  */
 const INSTALL: string = "npx playwright-core install chromium-headless-shell";

@@ -4,27 +4,31 @@
  */
 export interface IAutoMovieHumanFingerPose {
   /**
-   * Metacarpophalangeal flexion, 0 to 80. Schema constraints: Minimum: 0;
-   * Maximum: 80; retained by Human's schema refinement.
+   * Metacarpophalangeal flexion, 0 to 80.
+   *
+   * Accepted range [0, 80].
    */
   mcpFlexion?: number;
 
   /**
    * Metacarpophalangeal abduction away from the middle finger (the middle
-   * finger: toward the thumb), 20 each way (convention). Schema constraints:
-   * Minimum: -20; Maximum: 20; retained by Human's schema refinement.
+   * finger: toward the thumb), 20 each way (convention).
+   *
+   * Accepted range [-20, 20].
    */
   mcpAbduction?: number;
 
   /**
-   * Proximal interphalangeal flexion, 0 to 90. Schema constraints: Minimum: 0;
-   * Maximum: 90; retained by Human's schema refinement.
+   * Proximal interphalangeal flexion, 0 to 90.
+   *
+   * Accepted range [0, 90].
    */
   pipFlexion?: number;
 
   /**
-   * Distal interphalangeal flexion, 0 to 65. Schema constraints: Minimum: 0;
-   * Maximum: 65; retained by Human's schema refinement.
+   * Distal interphalangeal flexion, 0 to 65.
+   *
+   * Accepted range [0, 65].
    */
   dipFlexion?: number;
 }

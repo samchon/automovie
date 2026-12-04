@@ -271,16 +271,10 @@ Options:
 `;
 
 /**
- * Write one created installation into `directory`, then list the written and
- * kept files and the next steps. A non-empty directory is refused unless
- * `force` is set.
+ * Write a scaffold and list the written and kept files.
  *
- * Only AutoMovie's shipped instructions (`AutoMovieTemplateScaffold.isInstruction`)
- * replace an existing file. Every other existing file, configuration included,
- * belongs to the project and is kept; a missing one is written, as Nx devkit's
- * `generateFiles` does with `OverwriteStrategy.KeepExisting`. An existing
- * `pnpm-workspace.yaml` only gains the catalog entries it lacks, keeping its
- * pins.
+ * Without `force`, refuse nonempty targets. Replace only shipped instructions,
+ * preserve other existing files and add only missing catalog entries.
  */
 function write(
   directory: string,
@@ -327,9 +321,8 @@ function write(
 }
 
 /**
- * Replace an incomplete catalog atomically and report whether the file
- * changed. A concurrent updater or editor leaves this invocation free to
- * retry.
+ * Complete missing catalog entries atomically. Retry if a concurrent update
+ * changes the file.
  */
 function completeCatalogs(file: string): boolean {
   const target: string = fs.realpathSync(file);
@@ -365,10 +358,7 @@ function completeCatalogs(file: string): boolean {
   return true;
 }
 
-/**
- * Read the package manifest at runtime so it can stay outside `rootDir`.
- * The package root sits two levels above `src/command` and `lib/command`.
- */
+/** Read the package manifest at runtime from outside `rootDir`. */
 function packageVersion(commandDirectory: string): string {
   const manifest: IAutoMovieCliManifest = require(
     path.join(commandDirectory, "..", "..", "package.json"),
@@ -387,10 +377,8 @@ interface IAutoMovieCliManifest {
 }
 
 /**
- * One stderr block: the error's message, then each distinct cause value's
- * message on its own `caused by:` line. Values outside `Error` are stringified
- * and end the chain. Repeated object identity or primitive value stops
- * traversal; getters and string conversion can throw.
+ * Report the error and each distinct cause on separate lines. Stop at a
+ * repeated cause or the first non-Error value.
  */
 function describeError(error: unknown): string {
   const lines: string[] = [];

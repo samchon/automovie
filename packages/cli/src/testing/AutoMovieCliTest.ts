@@ -4,26 +4,14 @@ import { selectProductionTestFiles } from "../internal/testing/selectProductionT
 /** Node host that runs a production's exported test functions. */
 export namespace AutoMovieCliTest {
   /**
-   * Run the production's tests: `automovie test`.
+   * Run a production's exported `test_` functions.
    *
-   * A test is an exported function whose name starts with `test_`, in a
-   * `test_*.ts` file anywhere under `test/features/`. Each selected file is
-   * imported with the production's own module resolution, including
-   * extensionless relative TypeScript imports, and each test is called once
-   * with no arguments and awaited. Cases run one at a time, files in path
-   * order and tests in name order, and print `PASS` or `FAIL` with their
-   * milliseconds, then the totals.
+   * Discover `test_*.ts` files recursively under `test/features/`. Run cases
+   * serially in file and name order. Load each file with the production's
+   * module resolution. Print case durations and totals.
    *
-   * `args` selects files by basename, as {@link select} describes.
-   *
-   * @param root The production directory.
-   * @param args The arguments after `automovie test`.
-   * @returns 0 when every selected test passed, 1 when a test failed or a
-   *   selected file failed to import. Failures print with their errors on
-   *   standard error.
-   * @throws If `test/features/` holds no test file, the selection is invalid
-   *   or matches nothing, or the selected files export no test function. Add
-   *   a test or correct the selection.
+   * Returns 1 after a test or import failure. Rejects an invalid or empty
+   * selection or a selection with no test functions.
    */
   export async function run(
     root: string,
@@ -33,19 +21,13 @@ export namespace AutoMovieCliTest {
   }
 
   /**
-   * Select test file basenames by substring, without importing any of them.
+   * Filter discovered test basenames by substring.
    *
-   * `--include <term...>` and `--exclude <term...>` may repeat, and each also
-   * takes one `--include=<term>` or `--exclude=<term>` form. A file is
-   * selected when its basename contains any include term, or no include term
-   * is given, and no exclude term.
+   * Repeat `--include` or `--exclude` with space-separated values or
+   * `=<term>`. At least one include must match when given, and any exclude
+   * blocks the file. Equal basenames share a selection.
    *
-   * @param args The selection arguments.
-   * @param names Discovered test file basenames, such as `test_walk.ts`.
-   * @returns The selected basenames. Duplicate basenames share a selection.
-   * @throws If an option has no term or a term starts with a hyphen, a
-   *   positional token appears outside an option, a term matches no name, or
-   *   the selection is empty.
+   * @throws For invalid arguments, unmatched terms or an empty selection.
    */
   export function select(
     args: readonly string[],

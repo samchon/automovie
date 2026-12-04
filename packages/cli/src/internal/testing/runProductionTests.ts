@@ -84,9 +84,8 @@ export async function runProductionTests(
 }
 
 /**
- * The `test_*.ts` files under `location`, relative to it and in code-unit
- * order, so runs list and execute cases in the same order on every platform.
- * A missing folder holds none.
+ * Return relative `test_*.ts` paths in code-unit order for
+ * platform-independent execution.
  */
 function listTestFiles(location: string): string[] {
   if (!fs.existsSync(location)) return [];

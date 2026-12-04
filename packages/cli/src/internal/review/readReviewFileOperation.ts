@@ -3,11 +3,8 @@ import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTyp
 /**
  * Resolve a direct caller's file review mode.
  *
- * A named operation is already typed and passes through. Older untagged
- * options take the mode the command line gives the same fields: a mark without
- * a requested time replays, a mark with a file and time rebinds, and a file,
- * time and note without a mark create. Other untagged combinations name no
- * mode.
+ * Pass named operations through. A mark without a requested time replays. A
+ * mark with file and time rebinds. A file with time and note creates a mark.
  */
 export function readReviewFileOperation(
   options:

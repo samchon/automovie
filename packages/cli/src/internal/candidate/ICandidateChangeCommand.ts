@@ -2,7 +2,6 @@ import type { IAutoMovieCliCandidateChange } from "../../candidate/IAutoMovieCli
 
 /** Open, add a request to or complete one output's record. */
 export interface ICandidateChangeCommand {
-  /** Discriminant. */
   type: "change";
 
   /** The commissioned output's name. */

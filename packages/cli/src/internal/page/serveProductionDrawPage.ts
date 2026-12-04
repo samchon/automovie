@@ -69,10 +69,7 @@ export async function serveProductionDrawPage(
   }
 }
 
-/**
- * The part of the production's `vite` the capture host calls, declared
- * structurally so the command loads the production's own Vite at run time.
- */
+/** Structural Vite contract for loading the production's copy at runtime. */
 interface IVite {
   build(config: object): Promise<unknown>;
   preview(config: object): Promise<IVitePreviewResult>;

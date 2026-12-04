@@ -8,18 +8,10 @@ import { renderScaffoldNextSteps } from "../internal/scaffold/renderScaffoldNext
 import { promptScaffoldProjectName } from "../internal/scaffold/promptScaffoldProjectName";
 import { selectScaffoldProjectName } from "../internal/scaffold/selectScaffoldProjectName";
 
-/**
- * Public APIs for admitting create/add requests and naming and guiding a new
- * AutoMovie scaffold.
- *
- * The CLI uses this non-callable namespace to keep scaffold setup behavior
- * together while command dispatch and production commands remain separate.
- */
+/** Parse scaffold commands and prepare installer prompts and next steps. */
 export namespace AutoMovieCliScaffold {
   /**
-   * The project name used when none is typed and none can be derived: offered
-   * as the prompt's default, used as-is without a terminal, and the fallback
-   * for a directory name with no usable character.
+   * Prompt default, noninteractive name, and fallback for unusable names.
    */
   export const DEFAULT_PROJECT_NAME: string = "automovie-examples";
 

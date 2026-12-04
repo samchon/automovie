@@ -54,26 +54,21 @@ export namespace AutoMovieCliProduction {
   }
 
   /**
-   * Read the source revision recorded by capture and delivery: the production's
-   * Git commit with `+changes` when its working tree differs, or `unrecorded`
-   * when the folder is not a Git checkout or Git is unavailable.
+   * Record the Git commit with `+changes` for a dirty tree, or `unrecorded` if
+   * Git is unavailable.
    */
   export function readRevision(root: string): string {
     return readProductionRevision(root);
   }
 
   /**
-   * Evaluate selected targets in declaration order. A status read uses
-   * available records and actual bytes. An explicit run executes only the
-   * chosen enabled checks and writes a local receipt for each completed
-   * measurement or capture refresh. A required stage includes its omitted and
-   * unselected required IDs in the same report, so filtering cannot turn
-   * missing work into a pass.
+   * Evaluate selected targets using records and actual bytes.
    *
-   * @param props Production root, admitted command selection and editable
-   *   targets.
-   * @returns Current results and whether the requested stage is blocked.
-   * @throws When target/check IDs or the requested scope are not usable.
+   * An explicit run executes chosen enabled checks and writes receipts for
+   * completed measurements or captures. A required stage reports missing work
+   * even when filtered out.
+   *
+   * @throws On invalid target IDs, check IDs or scope.
    */
   export async function runCheck(
     props: AutoMovieCliProduction.IRunCheckInput,
@@ -81,14 +76,7 @@ export namespace AutoMovieCliProduction {
     return runProductionCheck(props);
   }
 
-  /**
-   * Load a package as the production at `root` resolves it, for optional peers
-   * such as render, Vite, Playwright and FFmpeg.
-   *
-   * @param root The production's folder.
-   * @param id The package to load.
-   * @returns The package exports typed by T.
-   */
+  /** Load an optional peer using resolution from the production at `root`. */
   export function loadModule<T = unknown>(
     root: string,
     id: string,

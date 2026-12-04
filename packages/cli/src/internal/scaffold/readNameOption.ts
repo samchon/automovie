@@ -1,12 +1,7 @@
-/*
- * Admit the value following `--name`: present, non-blank and not itself an
- * option.
+/**
+ * Read the untrimmed token following `--name`.
  *
- * The value is returned as typed; the template's name rule trims and admits it
- * at render time.
- * Parameter value: The token after `--name`, absent at the end of the arguments.
- * Returns: The value.
- * When the value is missing, blank or begins with `-`.
+ * @throws If the token is missing, blank, or starts with `-`.
  */
 export function readNameOption(value: string | undefined): string {
   if (value === undefined || value.startsWith("-") || value.trim() === "")

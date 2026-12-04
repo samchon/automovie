@@ -14,63 +14,72 @@
  */
 export interface IAutoMovieHumanSubcutaneousFat {
   /**
-   * Over the rectus abdominis, beside and below the navel. Schema constraints:
-   * Minimum: 0; Maximum: 150; retained by Human's schema refinement.
+   * Over the rectus abdominis, beside and below the navel.
+   *
+   * Accepted range [0, 150].
    */
   abdomen: number;
 
   /**
-   * Over the external oblique, above the iliac crest at the side. Schema
-   * constraints: Minimum: 0; Maximum: 150; retained by Human's schema
-   * refinement.
+   * Over the external oblique, above the iliac crest at the side.
+   *
+   * Accepted range [0, 150].
    */
   flank: number;
 
   /**
-   * Over the pectoralis major, above any breast. Schema constraints: Minimum:
-   * 0; Maximum: 150; retained by Human's schema refinement.
+   * Over the pectoralis major, above any breast.
+   *
+   * Accepted range [0, 150].
    */
   chest: number;
 
   /**
-   * Over the back below the scapula. Schema constraints: Minimum: 0; Maximum:
-   * 150; retained by Human's schema refinement.
+   * Over the back below the scapula.
+   *
+   * Accepted range [0, 150].
    */
   back: number;
 
   /**
-   * Over the biceps brachii at mid upper arm. Schema constraints: Minimum: 0;
-   * Maximum: 100; retained by Human's schema refinement.
+   * Over the biceps brachii at mid upper arm.
+   *
+   * Accepted range [0, 100].
    */
   upperArmFront: number;
 
   /**
-   * Over the triceps brachii at mid upper arm. Schema constraints: Minimum: 0;
-   * Maximum: 100; retained by Human's schema refinement.
+   * Over the triceps brachii at mid upper arm.
+   *
+   * Accepted range [0, 100].
    */
   upperArmBack: number;
 
   /**
-   * Over the forearm's muscle bellies below the elbow. Schema constraints:
-   * Minimum: 0; Maximum: 100; retained by Human's schema refinement.
+   * Over the forearm's muscle bellies below the elbow.
+   *
+   * Accepted range [0, 100].
    */
   forearm: number;
 
   /**
-   * Over the quadriceps at mid thigh. Schema constraints: Minimum: 0; Maximum:
-   * 150; retained by Human's schema refinement.
+   * Over the quadriceps at mid thigh.
+   *
+   * Accepted range [0, 150].
    */
   thighFront: number;
 
   /**
-   * Over the hamstrings at mid thigh. Schema constraints: Minimum: 0; Maximum:
-   * 150; retained by Human's schema refinement.
+   * Over the hamstrings at mid thigh.
+   *
+   * Accepted range [0, 150].
    */
   thighBack: number;
 
   /**
-   * Over the gastrocnemius at the calf's greatest girth. Schema constraints:
-   * Minimum: 0; Maximum: 100; retained by Human's schema refinement.
+   * Over the gastrocnemius at the calf's greatest girth.
+   *
+   * Accepted range [0, 100].
    */
   calf: number;
 }

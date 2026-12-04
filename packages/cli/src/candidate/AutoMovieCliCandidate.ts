@@ -19,15 +19,11 @@ export namespace AutoMovieCliCandidate {
   }
 
   /**
-   * Run an intake, presentation, request, completion or rate command.
+   * Run one candidate record or rate command.
    *
-   * A record change writes `docs/acceptance/<output>.candidate.json` in the
-   * production and returns the relative path and derived outcome as JSON. A
-   * rate command reads the named record files and returns the grouped rates as
-   * JSON. An invalid command, transition or artifact rejects the request.
-   *
-   * @param props The production directory, command tokens and default time.
-   * @returns The JSON text for the caller to display.
+   * Store record changes at `docs/acceptance/<output>.candidate.json`. Return
+   * the record path and outcome, or grouped rates, as JSON. Invalid
+   * transitions or artifacts reject the command.
    */
   export async function run(
     props: AutoMovieCliCandidate.IRunProps,
@@ -36,11 +32,10 @@ export namespace AutoMovieCliCandidate {
   }
 
   /**
-   * Apply a dated change to one output's first-candidate record.
+   * Apply one dated change without mutating earlier records.
    *
-   * Open with a null record, present once, append requests in UTC order and
-   * complete the review. A repeated or out-of-order transition throws.
-   * Previously returned records retain their data.
+   * Open from null, present once, append requests in UTC order, then complete
+   * review. Repeated or out-of-order transitions throw.
    */
   export function update(
     output: string,

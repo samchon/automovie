@@ -45,22 +45,11 @@ export namespace AutoMovieCliReview {
   }
 
   /**
-   * Create, explicitly rebind or replay a review mark for a published file.
+   * Create, rebind or replay a review receipt for a published file.
    *
-   * A mark or rebind with points to pick, the operation's `pick` or the earlier
-   * mark's, draws one capture cell of the published subject from its module
-   * through `capture`, by default the production's own `automovie capture`. The
-   * cell is the `film` view at the first observed frame's presentation time, or
-   * at the requested second without a native grid. The receipt then holds its
-   * picks with the record's path and SHA-256, scoped as `current-source`: they
-   * describe the production as it builds now, not proven to be the source that
-   * drew the delivered bytes. A pick over an interval, without a module, or
-   * with a point the request parser refuses is rejected before any receipt is
-   * written.
-   *
-   * @param props The operation, the production root, the environment and an
-   *   optional pick capture.
-   * @returns The receipt written, or the replayed one.
+   * Point picks draw a single current-source frame. The receipt records the
+   * capture path and digest. A pick needs an instant, a subject module and
+   * valid points before any receipt is written.
    */
   export async function reviewFile(
     props: AutoMovieCliReviewTypes.ReviewFileProps,

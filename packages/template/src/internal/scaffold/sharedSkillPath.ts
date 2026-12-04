@@ -1,20 +1,11 @@
 import * as path from "node:path";
 
-/*
- * The repository skill path a scaffold placeholder stands for, or `null` when
- * the file is not a placeholder.
+/**
+ * Resolve a scaffold skill placeholder to its repository skill path.
  *
- * A placeholder is a file under the scaffold's `.agents/skills` whose name is
- * `$` followed by the name of a repository item at the same place under the
- * repository's `.agents/skills`: `$prompting` stands for the whole
- * `prompting` folder and `development/$repair.md` for the single
- * `development/repair.md` file. The placeholder holds no text; the build copies
- * the item it names and the scaffold reader ships that item in its place, so
- * each shared text has one source.
- * Parameter relative: Scaffold-relative file path with the host's separator, as
- * listFiles returns it.
- * Returns: The named item's path relative to `.agents/skills`, with `/`
- * separators and the `$` removed, or `null`.
+ * Pass a scaffold-relative path with the host separator. A file named `$item`
+ * under `.agents/skills` refers to `item` at the same location in the repository.
+ * Return a slash-separated path relative to `.agents/skills`, or `null`.
  */
 export function sharedSkillPath(relative: string): string | null {
   const parts: string[] = relative.split(path.sep);

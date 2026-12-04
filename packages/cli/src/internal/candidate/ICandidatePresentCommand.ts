@@ -3,7 +3,6 @@ import type { ICandidateSource } from "./ICandidateSource";
 
 /** Present the first candidate of one output from its file. */
 export interface ICandidatePresentCommand {
-  /** Discriminant. */
   type: "present";
 
   /** The commissioned output's name. */

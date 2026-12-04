@@ -7,36 +7,22 @@ export namespace AutoMovieCliBuild {
     /** The production's root folder, where its `index.html` lives. */
     root: string;
 
-    /** The arguments after `automovie build`; it takes none. */
+    /** Arguments after `automovie build`. The command rejects any argument. */
     args: readonly string[];
 
-    /** The production's `vite`, whose `build` bundles the page. */
+    /** The production's Vite instance. */
     vite: unknown;
   }
 
   /**
-   * Bundle the production's page: `automovie build`, which the production's
-   * `pnpm run build` runs.
+   * Bundle the production's page with its own Vite configuration.
    *
-   * Use it instead of `vite build`. It calls the production's own Vite `build`
-   * with the production's root, so Vite reads the production's
-   * `vite.config.*`, `index.html`, `public` folder and output folder (`dist`
-   * unless the config names another) as `vite build` does. Like the capture and
-   * render draw page, it sets target ES2022 and wraps every CommonJS module
-   * (`build.commonjsOptions.strictRequires`) for the SDK's require cycles.
-   * If the production can resolve Three, Vite uses that copy for the SDK and
-   * the production's modules. To serve the page while authoring, use
-   * `pnpm run dev` or `automovie inspect`.
+   * Target ES2022 and wrap CommonJS modules for SDK require cycles. Use the
+   * production's copy of Three when it resolves. Based on Astro's Vite build
+   * in `packages/astro/src/core/build`.
    *
-   * Follows `astro build` (withastro/astro `packages/astro/src/core/build`),
-   * a framework command that runs Vite's `build` over the project's Vite
-   * configuration with the options the framework's own runtime requires.
-   *
-   * @param props The production folder, the command's arguments and the
-   *   production's `vite`.
-   * @returns 0 once Vite has written the bundle.
-   * @throws If an argument is given, naming it; or if Vite's build fails,
-   *   with Vite's error as the cause.
+   * Returns 0 after Vite writes the bundle. Preserves the Vite error as the
+   * cause of a failed build.
    */
   export async function build(
     props: AutoMovieCliBuild.IBuildInput,

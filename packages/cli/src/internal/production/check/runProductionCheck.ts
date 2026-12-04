@@ -374,10 +374,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
   return inspectProductionCheckCapture(check, record, root, props.hashMedia);
 }
 
-/**
- * Admit the criterion independently of any observed value. These are domain
- * rules of a typed criterion: a unit to report and an interval to judge.
- */
+/** Require a reported unit and at least one ordered measurement bound. */
 function validMeasurementCriterion(
   check: IAutoMovieProductionCheckMeasurement,
 ): boolean {

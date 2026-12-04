@@ -25,10 +25,7 @@ export async function buildProductionPage(
   return 0;
 }
 
-/**
- * The part of the production's `vite` the command calls, declared
- * structurally so the command loads the production's own Vite at run time.
- */
+/** Structural Vite contract for loading the production's copy at runtime. */
 interface IVite {
   build(config: object): Promise<unknown>;
 }

@@ -24,48 +24,15 @@ import { openCaptureHost } from "../internal/capture/openCaptureHost";
 import { openCaptureSession } from "../internal/capture/openCaptureSession";
 
 /**
- * The Node host that draws a production's subjects in headless Chromium: one
- * built draw page, one browser, and any number of sessions, captures and
- * renders through them.
+ * Share one built draw page and Chromium instance across subject sessions.
  *
- * `open` loads `@automovie/render`, `vite` and `playwright-core` from the
- * production, builds and serves the draw page for a subject module, and
- * launches Chromium with the asked backend. Each `capture` opens a fresh page
- * with the subject and props injected before it loads, describes the subject,
- * plans the request against it, and runs the capture core with
- * `node:fs/promises` as storage and the page's draw function as the draw, so
- * every saved picture comes from the draw function. `close` ends the browser
- * and the server and deletes the built page. `session` opens one subject for
- * any other host that draws through the page, such as
- * `AutoMovieCliRender.renderVideo`. The `automovie capture` and `automovie
- * render` commands use one host for one subject; a package with many subjects,
- * such as the motion cases, uses one host for all of them.
- *
- * ```ts
- * const host = await AutoMovieCliCaptureHost.open({
- *   root,
- *   module: "src/subjects.ts",
- *   backend: "software",
- *   env: process.env,
- * });
- * try {
- *   const record = await host.capture({ request, props: null });
- * } finally {
- *   await host.close();
- * }
- * ```
+ * Call `close` to stop the browser and server and delete the built page.
  */
 export class AutoMovieCliCaptureHost {
-  /**
-   * The production's `@automovie/render`, which drew the page; a host that
-   * draws through `session` uses it for the rules it applies.
-   */
+  /** The production's Render package used by the draw page. */
   public readonly render: AutoMovieCliCaptureHost.IRender;
 
-  /**
-   * The backend and Chromium version, such as `swiftshader; Chromium
-   * 131.0.6778.33`.
-   */
+  /** Backend and Chromium version recorded with the capture. */
   public readonly backend: string;
 
   private constructor(private readonly state: IOpenedCaptureHost) {
@@ -74,13 +41,10 @@ export class AutoMovieCliCaptureHost {
   }
 
   /**
-   * Load the production's packages, build and serve the draw page for the
-   * subject module, and launch Chromium.
+   * Open a draw page and launch Chromium with the production's packages.
    *
-   * It validates the optional draw-session budget before acquiring resources.
-   * It rejects naming a package the production lacks, a missing module, a
-   * failed build, and a missing Chromium with the command that installs it;
-   * whatever was started before the failure is stopped.
+   * Validate the draw timeout before acquiring resources. Release acquired
+   * resources on failure. A missing browser reports its install command.
    */
   public static async open(
     props: AutoMovieCliCaptureHost.OpenProps,
@@ -89,14 +53,10 @@ export class AutoMovieCliCaptureHost {
   }
 
   /**
-   * Open a fresh page of the served draw page with a subject and its props
-   * injected before it loads, and describe the subject through it.
+   * Open a fresh page and inject the subject and props before it loads.
    *
-   * The returned session owns the page; the caller closes it. An uncaught
-   * browser error during initialization rejects immediately with the original
-   * cause and logs its stack; console errors are forwarded too. A page that
-   * installs no draw function or cannot describe its subject rejects, and the
-   * page is closed first.
+   * The caller owns the session. On initialization failure, close the page and
+   * surface the original error.
    */
   public async session(
     props: IAutoMovieCliCaptureSessionInput,
@@ -105,22 +65,11 @@ export class AutoMovieCliCaptureHost {
   }
 
   /**
-   * Capture one subject: open a page with the subject and props injected, plan
-   * the request against what it describes, and draw every cell into the folder
-   * at `out`.
+   * Draw one subject's requested cells and close its session.
    *
-   * A subject with a sound list is first handed its dialogue mouths: its lines
-   * are read from the production root, admitted on the clock
-   * `AutoMovieRenderVideo.frameRate` gives its frame rate, and planned by
-   * `AutoMovieRenderAudio.planDialogueMouths`, as the delivery render plans
-   * them, so a still shows the mouth the delivered frame at the same second
-   * shows. A line the admission refuses fails the capture. The revision
-   * recorded is the production's git commit. With `resume`, every drawn still
-   * is journaled, and with its `reuse` the folder keeps the previous capture's
-   * files so the stills an interrupted run of the same capture proved are
-   * reused instead of drawn. It rejects what the planner or the folder refuses
-   * before anything is drawn, and a page that installs no draw function; the
-   * page is closed on every outcome.
+   * Use the delivery clock and mouth plan for dialogue stills. Record the
+   * production revision. With resume enabled, journal draws and reuse only
+   * stills verified for the same capture.
    */
   public async capture(
     props: IAutoMovieCliCaptureHostInput,
@@ -174,22 +123,20 @@ export namespace AutoMovieCliCaptureHost {
 
   /** Input for loading the draw page and launching the capture browser. */
   export interface OpenProps {
-    /** The production's root folder. */
+    /** Production directory used to resolve the module and host packages. */
     root: string;
 
     /** Path of the subject module, relative to `root` or absolute. */
     module: string;
 
-    /** How the browser draws. */
     backend: AutoMovieCliCaptureBackend;
 
     /** The environment, read for `CHROME_PATH`. */
     env: Readonly<Record<string, string | undefined>>;
 
     /**
-     * Per-call milliseconds for page navigation, draw-function readiness,
-     * subject creation and drawing. Defaults to 120,000. Invalid timer delays
-     * fail before resources are acquired.
+     * Milliseconds per page or draw operation. Defaults to 120,000. Reject an
+     * invalid delay before acquiring resources.
      */
     timeout?: number;
 
@@ -217,22 +164,12 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The dialogue operations of `AutoMovieRenderAudio`. */
   export interface IAudio {
-    /**
-     * Admit film dialogue receipts and place decoded lines on the film clock.
-     *
-     * @param props The film sound, clock, frame count and file reader.
-     * @returns Admitted lines in list order, with speech spans and samples.
-     */
+    /** Admit dialogue on the film clock and retain the input line order. */
     admitDialogue(
       props: IAdmitDialogueInput,
     ): Promise<IAutoMovieMixFilmSound.ILine[]>;
 
-    /**
-     * Plan dialogue mouths from admitted lines and speaker-to-actor bindings.
-     *
-     * @param props The admitted lines, speaker bindings and frame rate.
-     * @returns The film's dialogue mouth track.
-     */
+    /** Bind dialogue mouth tracks to the speakers' actors. */
     planDialogueMouths(
       props: IPlanDialogueMouthsInput,
     ): IAutoMovieDialogueMouthTrack;
@@ -258,21 +195,10 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The capture operations of `AutoMovieRenderCapture`. */
   export interface ICapture {
-    /**
-     * Plan a capture as data before anything is drawn.
-     *
-     * @param props The request and the subject it is checked against.
-     * @returns The plan's cells and layout.
-     */
+    /** Admit capture layout before any drawing. */
     plan(props: IAutoMovieCapturePlanProps): IAutoMovieCapturePlan;
 
-    /**
-     * Draw a planned capture and write its stills, contact sheets and record
-     * into its opened folder.
-     *
-     * @param props The plan, the draw function and the folder.
-     * @returns The capture's complete record.
-     */
+    /** Draw the plan and publish its stills, contact sheets and record. */
     run(
       props: IAutoMovieRunCaptureProps,
     ): Promise<IAutoMovieCaptureCompleteRecord>;
@@ -281,11 +207,8 @@ export namespace AutoMovieCliCaptureHost {
   /** The folder operation of `AutoMovieRenderCaptureFolder`. */
   export interface ICaptureFolder {
     /**
-     * Open a capture's folder, refusing files the previous capture did not
+     * Open a capture folder, refusing files the previous capture did not
      * write.
-     *
-     * @param props The folder and the compared round.
-     * @returns The opened folder.
      */
     open(
       props: IAutoMovieCaptureFolderOpenProps,
@@ -294,13 +217,7 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The session operation of `AutoMovieRenderDrawSession`. */
   export interface IDrawSession {
-    /**
-     * Inject the props, load the draw page, wait for its draw function and
-     * describe its subject.
-     *
-     * @param props The page, its props and the session timeout.
-     * @returns The opened session.
-     */
+    /** Inject props before loading the draw page and describing its subject. */
     open(
       props: AutoMovieRenderDrawSession.IOpenProps,
     ): Promise<AutoMovieRenderDrawSession>;
@@ -308,12 +225,7 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The rate operation of `AutoMovieRenderVideo`. */
   export interface IVideo {
-    /**
-     * FFmpeg's exact rational presentation rate for a numeric frame rate.
-     *
-     * @param fps The frame rate, frames per second.
-     * @returns The rate as numerator and denominator.
-     */
+    /** Return FFmpeg's exact rational presentation rate. */
     frameRate(fps: number): readonly [number, number];
   }
 }

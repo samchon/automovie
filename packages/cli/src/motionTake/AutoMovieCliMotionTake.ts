@@ -54,13 +54,11 @@ export namespace AutoMovieCliMotionTake {
   }
 
   /**
-   * Resolve the authored edit, verify provenance on reopen and prepare replay.
-   * Save and branch publish a complete artifact after all admission succeeds.
-   * Open only trusted source modules. They execute as ordinary production
-   * code.
+   * Verify provenance and prepare replay of the authored edit.
    *
-   * @param props Production root, source and artifact paths, and creation mode.
-   * @returns The admitted take and the prepared Human performance reader.
+   * Save and branch publish only after admission. Open trusted source modules,
+   * which execute as production code.
+   *
    * @throws On unavailable inputs, changed provenance or unsupported motion.
    */
   export async function open(
@@ -70,13 +68,10 @@ export namespace AutoMovieCliMotionTake {
   }
 
   /**
-   * Execute `save`, `open` or `branch` with the command's positional arguments.
-   * `open` includes the pose of each performer at the saved anchor in its
-   * JSON.
+   * Execute `save`, `open` or `branch`. The `open` result records performer
+   * poses at the saved anchor.
    *
-   * @param props Production root and arguments following `motion-take`.
-   * @returns The command's JSON output.
-   * @throws On invalid arguments or when the requested take operation fails.
+   * @throws On invalid arguments or a failed take operation.
    */
   export async function run(props: {
     root: string;

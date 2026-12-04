@@ -44,8 +44,8 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
   /**
    * Sitting height: vertex to the sitting surface, sitting erect, millimetres.
    * Sitting height and standing stature retain their respective postures.
-   * Schema constraints: Minimum: 200; Maximum: 1400; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [200, 1400].
    */
   sittingHeight: number;
 
@@ -53,9 +53,9 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * Span: the horizontal distance between the tips of the middle fingers with
    * both arms outstretched sideways at shoulder level, millimetres, as ANSUR II
    * measures it: standing with the back and both arms pressed flat against a
-   * wall, palms forward (Hotzman et al. 2011, NATICK/TR-11/017, 6.4.75). Schema
-   * constraints: Minimum: 300; Maximum: 2800; retained by Human's schema
-   * refinement.
+   * wall, palms forward (Hotzman et al. 2011, NATICK/TR-11/017, 6.4.75).
+   *
+   * Accepted range [300, 2800].
    */
   span: number;
 
@@ -76,9 +76,9 @@ export interface IAutoMovieHumanBodyIdentity extends Required<
    * mean stayed between 91 and 97 degrees at every age while the male mean fell
    * from 92 to 67, most steeply at 14 to 15 years (Glikson et al. 2017,
    * Laryngoscope 127(10):E354-E358); adult cadaver larynges measure 74.4 in men
-   * and 92.4 in women (Rawal et al. 2014, Natl J Integr Res Med 5(3)). Schema
-   * constraints: Minimum: 40; Maximum: 140; retained by Human's schema
-   * refinement.
+   * and 92.4 in women (Rawal et al. 2014, Natl J Integr Res Med 5(3)).
+   *
+   * Accepted range [40, 140].
    */
   thyroidAngle: number;
 

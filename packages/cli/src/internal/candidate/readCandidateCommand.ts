@@ -4,27 +4,13 @@ import type { IAutoMovieCliCandidateRecord } from "../../candidate/IAutoMovieCli
 import type { ICandidateCommand } from "./ICandidateCommand";
 
 /**
- * Parse the arguments of `pnpm run candidate`.
+ * Parse `pnpm run candidate` arguments.
  *
- * ```text
- * candidate open --output <name> --commission <kind> --production <kind>
- * candidate present --output <name> (--report <path> | --file <path>)
- *   --mode <mode> --scope <text> --decision <text>
- *   [--unresolved <text>]... [--cost <amount> --cost-unit <unit>]
- * candidate request --output <name> --type <correction|revision>
- *   --note <text> [--mark <path>]
- * candidate complete --output <name>
- * candidate rate <record>...
- * ```
+ * Every operation except `rate` accepts `--at` as an ISO 8601 UTC instant and
+ * defaults to `now`.
  *
- * Every command except `rate` takes an optional `--at <instant>`, an ISO 8601
- * UTC instant that defaults to `now`.
- *
- * @param args The arguments after the script name.
- * @param now The current ISO 8601 UTC instant.
- * @returns The parsed command.
- * @throws {Error} For an unknown command or option, a missing or repeated
- *   value, or a value outside its grammar.
+ * @throws For unknown options, missing or repeated values or invalid
+ * arguments.
  */
 export function readCandidateCommand(
   args: readonly string[],
