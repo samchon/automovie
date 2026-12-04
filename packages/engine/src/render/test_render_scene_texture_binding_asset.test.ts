@@ -1,0 +1,52 @@
+import type { IAutoMovieTextureReference } from "@automovie/interface";
+import { assert } from "../../../../test/src/support/unit";
+import { AutoMovieEngineRenderTexture } from "../index";
+
+export const checks = [
+  [
+    "reads the asset identifier from shorthand and explicit bindings",
+    (): void => {
+      assert.equal(AutoMovieEngineRenderTexture.bindingAsset("wood.png"), "wood.png");
+      assert.equal(
+        AutoMovieEngineRenderTexture.bindingAsset({
+          asset: "brick.png",
+          texCoord: 0,
+          colorSpace: "srgb",
+        }),
+        "brick.png",
+      );
+    },
+  ],
+  [
+    "assigns UV0 and the slot color space to a shorthand binding",
+    (): void => {
+      for (const colorSpace of ["linear", "srgb"] as const) {
+        const expected: IAutoMovieTextureReference = {
+          asset: "brick.png",
+          texCoord: 0,
+          colorSpace,
+        };
+        const binding: IAutoMovieTextureReference =
+          AutoMovieEngineRenderTexture.normalizeBinding("brick.png", colorSpace);
+        assert.deepEqual(binding, expected);
+        assert.equal(AutoMovieEngineRenderTexture.bindingAsset(binding), "brick.png");
+      }
+    },
+  ],
+  [
+    "retains the exact explicit reference across a different slot color space",
+    (): void => {
+      const explicit: IAutoMovieTextureReference = {
+        asset: "brick.png",
+        texCoord: 0,
+        colorSpace: "linear",
+        coordinateSource: "source-uv",
+      };
+      assert.equal(
+        AutoMovieEngineRenderTexture.normalizeBinding(explicit, "srgb"),
+        explicit,
+      );
+      assert.equal(AutoMovieEngineRenderTexture.bindingAsset(explicit), "brick.png");
+    },
+  ],
+] as const;
