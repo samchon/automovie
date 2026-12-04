@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import type { prepareGroundedBalance } from "./prepareGroundedBalance";
 
 /*

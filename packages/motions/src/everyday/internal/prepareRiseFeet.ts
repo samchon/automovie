@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 
 /*
  * Prepare the two feet drawn beneath a seated body before rising. Each foot has

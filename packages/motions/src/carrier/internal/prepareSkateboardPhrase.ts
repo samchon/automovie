@@ -17,7 +17,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";
 import { prepareHumanFootOffset } from "../../posture/internal/prepareHumanFootOffset";

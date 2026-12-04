@@ -35,7 +35,7 @@ import { trajectoryHumanLegs } from "../../../compose/internal/trajectoryHumanLe
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../../compose/locomotion/WALK_LIFT";
 import { prepareStandRoot } from "../../../compose/locomotion/prepareStandRoot";
-import { prepareStandingLegs } from "../../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareSeatedPalms } from "../../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../../everyday/internal/seated";
 import { seatedHands } from "../../../everyday/internal/seatedHands";

@@ -23,7 +23,7 @@ import { addHumanSpineFlexion } from "../rider-placement/mount-transfers/addHuma
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { rise } from "../../everyday/internal/rise";
 import { seated } from "../../everyday/internal/seated";
 import { sitPlace } from "../../everyday/internal/sitPlace";

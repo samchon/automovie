@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootTakeoffDeparture } from "./IWalkFootTakeoffDeparture";
 
 /*

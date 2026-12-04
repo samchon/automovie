@@ -31,7 +31,7 @@ import { motionManner } from "../../compose/internal/motionManner";
 import { prepareHumanPostureCorrection } from "../../compose/internal/prepareHumanPostureCorrection";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";

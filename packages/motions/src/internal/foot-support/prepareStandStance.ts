@@ -9,7 +9,7 @@ import type {
 
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "./prepareStandingLegs";
 
 /** Prepare a planted upright stance at a world floor point and yaw in degrees. */
 export function prepareStandStance(

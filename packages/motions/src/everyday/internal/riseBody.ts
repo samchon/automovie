@@ -22,7 +22,7 @@ import {
 import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
-import type { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import type { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";

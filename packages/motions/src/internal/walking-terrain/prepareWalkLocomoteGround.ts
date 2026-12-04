@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
 import type { IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
 import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";

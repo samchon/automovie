@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readHumanBone } from "../../../body/internal/readHumanBone";
-import type { IWalkFootEnd } from "../../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
 import type {
   IWalkLegCapsulesCapsule,
 } from "../../../compose/locomotion/IWalkLegCapsulesCapsule";

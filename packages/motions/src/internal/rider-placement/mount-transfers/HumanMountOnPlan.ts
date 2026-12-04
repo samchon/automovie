@@ -29,7 +29,7 @@ import { prepareHumanTrunkPosePelvisPitch } from "../../../compose/internal/prep
 import { trajectoryHumanLegs } from "../../../compose/internal/trajectoryHumanLegs";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
-import { prepareStandingLegs } from "../../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareSeatedPalms } from "../../../everyday/internal/prepareSeatedPalms";
 import { seated } from "../../../everyday/internal/seated";
 import { sitCarried } from "../../../everyday/internal/sitCarried";

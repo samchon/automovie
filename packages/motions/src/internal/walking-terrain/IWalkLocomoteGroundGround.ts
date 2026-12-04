@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkLocomoteGroundScheduledFeet as Feet } from "./IWalkLocomoteGroundScheduledFeet";
 import { type IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";

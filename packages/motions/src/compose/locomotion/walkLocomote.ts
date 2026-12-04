@@ -27,7 +27,7 @@ import {
 import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { motionManner } from "../internal/motionManner";
 import { prepareMotionIntervalProgress } from "../internal/prepareMotionIntervalProgress";
-import type { IWalkFootEnd } from "./IWalkFootEnd";
+import type { IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
 import { type IWalkLocomoteGroundGround } from "../../internal/walking-terrain/IWalkLocomoteGroundGround";
 import { type IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";

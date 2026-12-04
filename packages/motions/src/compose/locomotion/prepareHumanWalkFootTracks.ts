@@ -27,7 +27,7 @@ import type { IHumanWalkFootTracks } from "./IHumanWalkFootTracks";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
 import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
-import { type IWalkFootEnd } from "./IWalkFootEnd";
+import { type IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
 import { type IWalkFootSwing } from "../../internal/walk-foot-contacts/IWalkFootSwing";
 import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "../../internal/walk-foot-contacts/WALK_FOOT_LEAVING_PITCH";
 import { WALK_FOOT_RISING_PITCH as RISING } from "../../internal/walk-foot-contacts/WALK_FOOT_RISING_PITCH";
@@ -36,7 +36,7 @@ import { WALK_NATIVE_SWING_LIFT } from "../../internal/walk-foot-contacts/WALK_N
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { flatWalkFootKey as flat } from "../../internal/walk-foot-contacts/flatWalkFootKey";
 import { prepareTurnedWalkFootRotation as prepareTurned } from "../../internal/walk-foot-contacts/prepareTurnedWalkFootRotation";
-import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
+import { prepareWalkFootSwing } from "../../internal/walk-foot-contacts/prepareWalkFootSwing";
 import { prepareWalkFootTakeoff } from "../../internal/walk-foot-contacts/prepareWalkFootTakeoff";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkReachSwingPrepareFlexion } from "./prepareWalkReachSwingPrepareFlexion";

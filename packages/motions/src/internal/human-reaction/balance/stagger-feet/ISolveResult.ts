@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
-import type { IWalkFootEnd } from "../../../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkReachGround } from "../../../../compose/locomotion/IWalkReachGround";
 import type { ISolveTrunk } from "./ISolveTrunk";
 

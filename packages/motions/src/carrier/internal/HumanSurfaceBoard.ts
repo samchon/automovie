@@ -23,7 +23,7 @@ import type {
 import type { ITrajectoryArmGoalArm } from "../../compose/internal/ITrajectoryArmGoalArm";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { prepareStandingLegs } from "../../compose/locomotion/prepareStandingLegs";
+import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountRiderHold } from "../../internal/rider-placement/mount-transfers/HumanMountRider";
 import { HumanSupportCarry } from "./HumanSupportCarry";

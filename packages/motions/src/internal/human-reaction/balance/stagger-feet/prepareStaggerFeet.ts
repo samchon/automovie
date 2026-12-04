@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IWalkFootEnd } from "../../../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../../../walk-foot-contacts/IWalkFootEnd";
 import type { IWalkReachGround } from "../../../../compose/locomotion/IWalkReachGround";
-import { prepareWalkFootSwing } from "../../../../compose/locomotion/prepareWalkFootSwing";
+import { prepareWalkFootSwing } from "../../../walk-foot-contacts/prepareWalkFootSwing";
 import { prepareWalkReachGround } from "../../../../compose/locomotion/prepareWalkReachGround";
 import {
   prepareWalkReachHeldTilt,

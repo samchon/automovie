@@ -1,4 +1,4 @@
-import { type IWalkFootEnd } from "./IWalkFootEnd";
+import { type IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
 
 /*
  * A foot as reached, with the lift its search found or was given.

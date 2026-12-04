@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
-import type { IWalkFootEnd } from "../../compose/locomotion/IWalkFootEnd";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 
 /*
  * A foot as its schedule alone has it, before any pelvis is settled.
