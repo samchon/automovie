@@ -37,7 +37,7 @@ export namespace AutoMovieEngineContourLoftCurves64 {
   export function sample(
     c: IAutoMovieContourLoftCurves64.ICurve,
     count: number,
-    offset?: number,
+    offset: number = 0,
   ): AutoMovieVector3Tuple[] {
     return implementation.sample(c, count, offset);
   }

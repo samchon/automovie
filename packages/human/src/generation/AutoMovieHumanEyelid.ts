@@ -157,7 +157,7 @@ export namespace AutoMovieHumanEyelid {
   export function prepareSmoothstep(
     a: number,
     b: number,
-    smooth?: (ratio: number) => number,
+    smooth: ((ratio: number) => number) | undefined = undefined,
   ): (x: number) => number {
     return implementation.prepareSmoothstep(a, b, smooth);
   }

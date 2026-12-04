@@ -165,16 +165,10 @@ import { solveHalfPlaneProgram as solveHalfPlaneProgramImplementation } from "..
 /** Public operations for Auto Movie Engine Math. */
 export namespace AutoMovieEngineMath {
   /**
-   * Evaluates the zeroth-order modified Bessel function of the first kind for a
-   * Kaiser window.
+   * Evaluate the zeroth-order modified Bessel function for a Kaiser window.
    *
-   * Sums the power series `誇 ((x / 2)^k / k!)짼` until a term falls below
-   * `1e-21` of the sum. It suits the bounded finite arguments of Kaiser window
-   * design, `棺 ??1 ??r짼)` with `棺 ??0`. Callers keep their own window, cutoff
-   * and normalization.
-   *
-   * @param x Finite argument.
-   * @returns `I?(x)`.
+   * Use the bounded finite arguments of window design. The series stops when a
+   * term falls below `1e-21` of the sum.
    */
   export function kaiserBesselI0(x: number): number {
     return kaiserBesselI0Implementation(x);
@@ -205,17 +199,11 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Add an offset on a positive cyclic domain without perturbing an ordinary
-   * phase when the offset is zero or a whole period.
+   * Add a cyclic offset without disturbing an ordinary phase for whole-period
+   * offsets.
    *
-   * Normalizing both operands before their sum prevents a neutral elapsed/start
-   * offset from enlarging an already-normalized phase and introducing another
-   * wrapping error.
-   *
-   * Finite operands and a finite positive period are caller premises. An
-   * overflowing sum of normalized operands is reduced by subtracting the
-   * remaining period instead; ordinary representable sums retain their existing
-   * expression order. Results retain binary64 rounding.
+   * Use finite operands and a finite positive period. The reduction avoids an
+   * overflowing sum of normalized operands.
    */
   export function addPositiveModulo(
     value: number,
@@ -226,20 +214,11 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The binary64 number adjacent to a finite value, one unit in the last place
-   * toward positive or negative infinity.
+   * Step one binary64 value toward the selected infinity.
    *
-   * Callers widen a rounded result outward by one representable step so a
-   * computed bound encloses the exact one, as interval and enclosure code does
-   * after a rounded subtraction or division; no spatial tolerance or unit is
-   * involved. Zero of either sign steps to the signed smallest subnormal, and a
-   * smallest subnormal stepping toward zero returns a zero carrying its sign.
-   *
-   * @param value Finite value to step from; either infinity throws.
-   * @param upper True for the neighbour toward positive infinity, false for the
-   *   one toward negative infinity.
-   * @returns The adjacent finite value. Stepping beyond `Number.MAX_VALUE` in
-   *   either direction throws instead of returning an infinity.
+   * Use a finite starting value. Zero steps to a signed subnormal, and a
+   * smallest subnormal steps toward its signed zero. A step outside the finite
+   * range throws.
    */
   export function adjacentFloat64(value: number, upper: boolean): number {
     return adjacentFloat64Implementation(value, upper);
@@ -333,22 +312,11 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The assignment of rows to distinct columns of least total cost: the
-   * Hungarian method (Kuhn 1955) in its shortest-augmenting-path form, for a
-   * rectangular cost table with no more rows than columns.
+   * Assign distinct minimum-cost columns using Kuhn's 1955 Hungarian method.
    *
-   * Row `i` is given column `result[i]`; no two rows share a column, and the
-   * sum of `cost[i][result[i]]` is the least any such assignment reaches. Ties
-   * are broken by the scan order of rows and columns, so the same table always
-   * gives the same assignment.
-   *
-   * @param cost The cost of giving each row each column: `rows` arrays of
-   *   `columns` finite numbers, `rows <= columns`.
-   * @returns The column of each row.
-   * @throws {Error} When the table is ragged or has more rows than columns: a
-   *   caller's defect. Also when finite costs are so far apart that the
-   *   potentials' reduced costs overflow binary64 (differences beyond the
-   *   largest double), which the shortest-path search cannot order.
+   * Use a finite rectangular table with at least as many columns as rows. Scan
+   * order breaks ties. Invalid dimensions or unrepresentable reduced costs
+   * throw.
    */
   export function assignMinimumCost(
     cost: readonly (readonly number[])[],
@@ -357,64 +325,27 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The boundary of a yes-or-no condition between two arguments, the condition
-   * holding at one and not at the other, by bisection.
+   * Bisect a bracket whose endpoints disagree on a condition.
    *
-   * Each step reads the condition at the bracket's midpoint and keeps the half
-   * whose ends still disagree, so the bracket halves on every step and the
-   * boundary never leaves it. Where the condition is the sign of a continuous
-   * function, `bracketedRoot` finds the crossing in fewer evaluations; this is
-   * for a condition that has no value to interpolate, or whose value jumps (one
-   * shape left as another is met), where a chord would misread it. The ends are
-   * the caller's to have read: neither is evaluated here.
-   *
-   * @param holds The condition.
-   * @param low The end where the condition holds; it may lie either side of
-   *   `high`.
-   * @param high The end where it does not.
-   * @param tolerance The bracket width at which the search stops, in the
-   *   argument's unit; positive. A tolerance finer than the spacing of doubles
-   *   at the boundary stops at two adjacent doubles instead, the finest bracket
-   *   the arithmetic holds.
-   * @param end Which side of the final bracket to return. The default is
-   *   the end where the condition does not hold.
-   * @returns The requested side of the final bracket,
-   *   within `tolerance` of the boundary, or one double from it when the
-   *   tolerance is finer than that; `high` itself when the bracket is already
-   *   no wider than `tolerance`.
-   * @throws If the tolerance is not positive.
+   * The caller supplies the holding and nonholding endpoints in either
+   * argument order. Use a positive tolerance in argument units. Stops at the
+   * tolerance or adjacent doubles and defaults to the nonholding side.
    */
   export function bracketedBisection(
     holds: (x: number) => boolean,
     low: number,
     high: number,
     tolerance: number,
-    end?: "lower" | "upper",
+    end: "lower" | "upper" = "upper",
   ): number {
     return bracketedBisectionImplementation(holds, low, high, tolerance, end);
   }
 
   /**
-   * Close a bracket onto the place where a continuous reading crosses from one
-   * side of a threshold to the other, keeping which end lies on which side: the
-   * lower end is never past the threshold and the upper end always is, as a
-   * bisection keeps them, at a final width no greater than the one asked.
+   * Tighten a threshold bracket while retaining each end's classification.
    *
-   * The reading is first driven by the Illinois false position
-   * (`bracketedRoot`), each of whose readings is inside the bracket and moves
-   * the end of its own side exactly as a bisection's reading does. Whatever
-   * width that leaves (a reading of exactly zero ends it at once; a reading
-   * that is not finite is never handed to it) is then bisected away, so the
-   * final width is the caller's whatever the reading does. A caller that asks
-   * the width a number of bisections would leave therefore gets a crossing at
-   * least as fine as theirs, in fewer readings where the reading is smooth.
-   *
-   * @param props The reading less its threshold (`f`, positive on one side);
-   *   which sign is past the threshold (`past`); the bracket's two ends, `low`
-   *   not past and `high` past; their readings when the caller has them
-   *   (`known`), so they are not read again; and the final width, positive.
-   * @returns The final bracket: `low`, the greatest argument read that is not
-   *   past the threshold, and `high`, the least read that is.
+   * Supply a non-past low end and past high end. Known readings are reused.
+   * The result meets the positive requested bracket width.
    */
   export function bracketedCrossing(
     props: IBracketedCrossingProps,
@@ -423,96 +354,52 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * The argument at which a function of one variable is least on an interval,
-   * by Brent's method (Brent 1973, "Algorithms for Minimization without
-   * Derivatives", chapter 5, `localmin`).
+   * Minimize one function on a bracket using Brent (1973), Chapter 5.
    *
-   * Each step fits a parabola through the three best points found and takes its
-   * lowest point when that lies inside the bracket, moves less than half the
-   * step before last and does not come within the tolerance of an end;
-   * otherwise it takes a golden-section step into the larger part. The bracket
-   * always holds the least point found, so on a function with one low on the
-   * interval (a convex one, for instance) the search closes on it superlinearly
-   * where the function is smooth and never slower than golden section where it
-   * is not (a kink, a flat stretch).
-   *
-   * @param f The function; it is evaluated only inside the interval, never at
-   *   its ends.
-   * @param low One end of the interval.
-   * @param high The other end.
-   * @param tolerance The absolute width, in the argument's unit, the low is
-   *   located to; positive.
-   * @param limit The most evaluations.
-   * @returns The argument of the least value found and that value.
-   * @throws If the tolerance is not positive.
+   * Read interior points only. Use positive tolerance in argument units and a
+   * bounded evaluation budget. The result is the least value found and its
+   * argument.
    */
   export function bracketedMinimum(
     f: (x: number) => number,
     low: number,
     high: number,
     tolerance: number,
-    limit?: number,
+    limit: number = 64,
   ): IBracketedMinimumResult {
     return bracketedMinimumImplementation(f, low, high, tolerance, limit);
   }
 
   /**
-   * A root of a continuous function between two arguments where it takes
-   * opposite signs, by the Illinois variant of the false position method
-   * (Dowell and Jarratt 1971).
+   * Find a sign-bracketed root by Dowell and Jarratt's Illinois method (1971).
    *
-   * Each step evaluates the function where the chord through the bracket's two
-   * ends crosses zero and keeps the half that still brackets the root. When the
-   * same end is kept twice in a row its value is halved for the next chord, so
-   * both ends close on the root and the order of convergence is about 1.44 on a
-   * smooth function, against one bit a step for bisection. The root never
-   * leaves the bracket, so the method needs no derivative. A chord that
-   * rounds to an endpoint gets one half-tolerance inward probe before
-   * bisection. The search still requires a sign-changing bracket.
-   *
-   * @param f The function.
-   * @param low One end of the bracket.
-   * @param high The other end.
-   * @param tolerance The bracket width at which the search stops, in the
-   *   argument's unit; positive.
-   * @param limit The most evaluations after the two ends'.
-   * @returns The last argument evaluated within `tolerance` of a root, or
-   *   the endpoint itself when the function is zero there.
-   * @throws If the ends share a sign, the tolerance is not positive, or the
-   *   search cannot contract the bracket to the requested width.
+   * Use a continuous reading, opposite endpoint signs or an endpoint zero, and
+   * positive tolerance in argument units. Failure to bracket or converge
+   * throws.
    */
   export function bracketedRoot(
     f: (x: number) => number,
     low: number,
     high: number,
     tolerance: number,
-    limit?: number,
+    limit: number = 64,
   ): number {
     return bracketedRootImplementation(f, low, high, tolerance, limit);
   }
 
   /**
-   * The same root search as {@link bracketedRoot} for a function that may have
-   * no reading at an argument. Valid readings take identical steps; the search
-   * stops at the first argument whose reading is null.
+   * Run the root search with a fallible reading.
    *
-   * @param f The function, null where it has no reading.
-   * @param low One end of the bracket.
-   * @param high The other end.
-   * @param tolerance The bracket width at which the search stops, in the
-   *   argument's unit; positive.
-   * @param limit The most evaluations after the two ends'.
-   * @returns The root as {@link bracketedRoot} returns it, or an `evaluation`
-   *   refusal naming the unread argument, or a `limit` refusal with the
-   *   last evaluated argument and the remaining bracket.
-   * @throws If the two read ends share a sign or the tolerance is not positive.
+   * Stop at the first unreadable argument or report the final bracket at the
+   * evaluation limit. Opposite signs and positive tolerance follow
+   * {@link bracketedRoot} .
    */
   export function bracketedRootSearch(
     f: (x: number) => number | null,
     low: number,
     high: number,
     tolerance: number,
-    limit?: number,
+    limit: number = 64,
   ):
     | IAutoMovieRootSearchSuccess
     | IAutoMovieRootSearchEvaluation
@@ -520,13 +407,7 @@ export namespace AutoMovieEngineMath {
     return bracketedRootSearchImplementation(f, low, high, tolerance, limit);
   }
 
-  /**
-   * Clamp a scalar into the closed unit interval [0, 1].
-   *
-   * Values below zero become zero and values above one become one; NaN stays
-   * NaN, so a malformed input is never disguised as an endpoint. Segment
-   * parameters and blend fractions share this one owner.
-   */
+  /** Clamp into `[0, 1]`, preserving `NaN`. */
   export function clampUnitInterval(value: number): number {
     return clampUnitIntervalImplementation(value);
   }
@@ -791,16 +672,10 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Evaluate the determinant of a finite row-major 3 by 3 matrix.
+   * Evaluate the determinant of nine finite row-major matrix components.
    *
-   * The returned binary64 value preserves the sign of the exact determinant of
-   * the supplied numbers. The magnitude is approximate. Zero means exact
-   * cancellation.
-   *
-   * @param matrix Nine finite components in row-major order.
-   * @returns The signed determinant in cubed input units for a common unit.
-   * @throws Error for an incorrect length, or a determinant that is zero or
-   *   overflows.
+   * Preserve the exact sign with approximate magnitude. Invalid dimensions,
+   * exact cancellation and overflow throw.
    */
   export function determinantMatrix3(matrix: readonly number[]): number {
     return determinantMatrix3Implementation(matrix);
@@ -909,13 +784,10 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Binary64 midpoint of two finite coordinates, preserving the ordinary
-   * summed-half expression whenever its sum is representable.
+   * Compute a binary64 midpoint of two finite coordinates.
    *
-   * A same-sign pair past half the largest double can overflow on addition
-   * although its midpoint is finite. Only that case uses left plus half the
-   * difference; opposite-sign pairs cannot overflow the sum. The result is
-   * rounded arithmetic, not an exact-real enclosure.
+   * Use the summed half when representable. An overflowing sum switches to the
+   * half-difference form.
    */
   export function midpoint(left: number, right: number): number {
     return midpointImplementation(left, right);
@@ -936,18 +808,12 @@ export namespace AutoMovieEngineMath {
     atoms: readonly IAutoMovieSimplexAtom[],
     tolerance: number,
     budget: IAutoMovieSimplexBudget,
-    charge?: (work: number) => void,
+    charge: ((work: number) => void) | undefined = undefined,
   ): IAutoMovieSimplexMinimum {
     return minimizeSimplexQuadraticImplementation(width, atoms, tolerance, budget, charge);
   }
 
-  /**
-   * Fold one full safe-integer seed into a domain-separated 32-bit state.
-   *
-   * Both 32-bit words participate, so values separated by 2^32 remain distinct.
-   * The function is pure and stable across effect, combat, formation, and
-   * instance-set runtimes.
-   */
+  /** Mix both words of one safe-integer seed with a domain salt. */
   export function mixSeed(seed: number, salt: number): number {
     return mixSeedImplementation(seed, salt);
   }
@@ -999,31 +865,19 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Whether one IEEE 754 operation on finite operands overflowed binary64.
+   * Detect an infinite result from one operation on finite operands.
    *
-   * Rounding a result past `Number.MAX_VALUE` produces a signed infinity (IEEE
-   * 754-2019 짠7.4), so a caller tests the result of the operation that can
-   * overflow, at that operation, rather than validating its inputs.
-   *
-   * @param value The rounded result of one sum, difference, product or
-   *   quotient.
-   * @returns True when the operation overflowed.
+   * Interpret the operation under IEEE 754-2019, Section 7.4.
    */
   export function overflowsBinary64(value: number): boolean {
     return isBinary64Overflow(value);
   }
 
   /**
-   * Decompose a finite binary64 number exactly into a signed integer
-   * significand and a power-of-two exponent.
+   * Decompose a finite binary64 value into exact dyadic components.
    *
-   * The value equals `significand * 2 ** exponent` without rounding. Normal
-   * values include the implicit leading bit; subnormals and both zeros use
-   * exponent -1074. Exact predicates place several decompositions on one dyadic
-   * grid to compare or combine them with integer arithmetic.
-   *
-   * @param value A finite number. NaN and infinities have no dyadic value.
-   * @returns The exact dyadic decomposition.
+   * The value equals `significand * 2 ** exponent` . Subnormals and zeros use
+   * exponent `-1074` .
    */
   export function decomposeFiniteBinary64(
     value: number,
@@ -1161,26 +1015,20 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Real polynomial roots on the closed unit interval, from ascending
-   * coefficients.
+   * Find real roots in `[0, 1]` from ascending coefficients.
    *
-   * Derivative roots delimit monotone intervals. A sign-changing interval
-   * shrinks by safeguarded Newton steps and bisection, adapted from Ruckig
-   * 14c9814, `include/ruckig/roots.hpp`, `shrink_interval` (MIT).
-   * When rounding can change a boundary sign, an exact square-free Sturm
-   * count on the original coefficients distinguishes tangency from a split.
+   * Use safeguarded Newton and bisection adapted from Ruckig `14c9814` ,
+   * `include/ruckig/roots.hpp` (MIT). An exact square-free Sturm count
+   * resolves ambiguous boundary signs.
    */
   export function polynomialUnitRoots(input: readonly number[]): number[] {
     return polynomialUnitRootsImplementation(input);
   }
 
   /**
-   * Return value mod period in [0, period), preserving ordinary
-   * already-normalized values; negative zero becomes positive zero.
+   * Wrap into `[0, period)` for a positive period.
    *
-   * Callers validate their positive period. Computing the remainder once avoids
-   * the extra add/subtract of double modulo, which can perturb an in-range
-   * serialized continuity phase.
+   * Preserve values already in range and normalize negative zero.
    */
   export function positiveModulo(value: number, period: number): number {
     return positiveModuloImplementation(value, period);
@@ -1313,17 +1161,10 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Quote a measurement at three decimal places, such as millimetres of
-   * distance or milliseconds of time, using binary64 scaling and Math.round.
+   * Round a reported measurement to three decimal places using binary64
+   * scaling.
    *
-   * The result is for prose, with the rounding of the scaled binary64 value
-   * rather than exact decimal arithmetic. Very large magnitudes may print in
-   * scientific notation.
-   *
-   * @param value Measurement to quote.
-   * @returns Math.round(value * 1000) / 1000 when the scaled value is
-   *   representable; otherwise a finite input is already coarser than the
-   *   requested decimal precision and is returned unchanged.
+   * Return finite values unchanged when multiplying by 1000 overflows.
    */
   export function roundToThousandths(value: number): number {
     return roundToThousandthsImplementation(value);
@@ -1495,7 +1336,7 @@ export namespace AutoMovieEngineMath {
     lines: readonly IAutoMovieSolveHalfPlaneProgram.ILine[],
     radius: number,
     preferred: IAutoMovieSolveHalfPlaneProgram.IPoint,
-    hard?: number,
+    hard: number = 0,
   ): IAutoMovieSolveHalfPlaneProgram.IResult {
     return solveHalfPlaneProgramImplementation(lines, radius, preferred, hard);
   }
@@ -1532,7 +1373,7 @@ export namespace AutoMovieEngineMath {
     data: QuadraticData,
     workspace: Float64Array,
     originalCount: number,
-    factor?: IAutoMovieCreateQuadraticFactor.IResult,
+    factor: IAutoMovieCreateQuadraticFactor.IResult | undefined = undefined,
     initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
   ): IAutoMovieSolveQuadraticKernel.IResult {
     return solveQuadraticInteriorImplementation(data, workspace, originalCount, factor, initialSolve);
@@ -1709,74 +1550,38 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Convert degrees to radians.
-   *
-   * Port of three.js `MathUtils.degToRad` (MIT, `src/math/MathUtils.js`).
-   *
-   * @param degrees The angle in degrees.
-   * @returns The angle in radians.
+   * Convert degrees to radians using three.js `MathUtils.degToRad` (MIT).
    */
   export function radians(degrees: number): number {
     return radiansImplementation(degrees);
   }
 
   /**
-   * Convert radians to degrees.
-   *
-   * Port of three.js `MathUtils.radToDeg` (MIT, `src/math/MathUtils.js`).
-   *
-   * @param radians The angle in radians.
-   * @returns The angle in degrees.
+   * Convert radians to degrees using three.js `MathUtils.radToDeg` (MIT).
    */
   export function degrees(radians: number): number {
     return degreesImplementation(radians);
   }
 
-  /**
-   * An angle in degrees wrapped to the half-open interval [-180, 180): the
-   * signed shortest turn equivalent to it, so the difference of two headings
-   * passed through it is the shortest arc between them.
-   *
-   * @param degrees A finite angle, degrees.
-   * @returns The equivalent angle in [-180, 180).
-   */
+  /** Wrap a finite angle into `[-180, 180)` degrees. */
   export function wrapDegrees(degrees: number): number {
     return wrapDegreesImplementation(degrees);
   }
 
-  /**
-   * An angle in degrees wrapped to the half-open interval (-180, 180], so a
-   * half turn keeps the positive sense. Use {@link wrapDegrees} for [-180, 180).
-   *
-   * @param degrees The angle, degrees.
-   * @returns The equivalent angle in (-180, 180].
-   */
+  /** Wrap an angle into `(-180, 180]` degrees. */
   export function shortestDegrees(degrees: number): number {
     return shortestDegreesImplementation(degrees);
   }
 
-  /**
-   * Bound a scalar to a closed interval. Use {@link clampUnitInterval} for [0,
-   * 1].
-   *
-   * @param value The scalar; NaN stays NaN.
-   * @param low The interval's lower end.
-   * @param high The interval's upper end, at least `low`.
-   * @returns `low` below it, `high` above it, else `value`.
-   */
+  /** Bound a scalar to an ordered closed interval, preserving `NaN`. */
   export function clamp(value: number, low: number, high: number): number {
     return clampImplementation(value, low, high);
   }
 
   /**
-   * Twice the signed area of a planar triangle, in ordinary binary64: positive
-   * when `a`, `b`, `c` turn counterclockwise, zero when they are collinear to
-   * rounding.
+   * Measure twice a planar triangle's signed area in binary64.
    *
-   * @param a The first point, `[x, y]`.
-   * @param b The second point, `[x, y]`.
-   * @param c The third point, `[x, y]`.
-   * @returns `(b - a) x (c - a)`.
+   * Counterclockwise winding is positive. Results can round to zero.
    */
   export function orient2d(
     a: readonly number[],
@@ -1786,27 +1591,15 @@ export namespace AutoMovieEngineMath {
     return orient2dImplementation(a, b, c);
   }
 
-  /**
-   * Whether a product's magnitude stays within binary64, tested before the
-   * product is formed.
-   *
-   * @param x The first factor.
-   * @param y The second factor.
-   * @returns Whether `x y` does not overflow.
-   */
+  /** Check finite binary64 magnitude before multiplying. */
   export function fitsBinary64Product(x: number, y: number): boolean {
     return fitsBinary64ProductImplementation(x, y);
   }
 
   /**
-   * The width of one segment of a knot sequence, its last segment wrapping to
-   * the first knot of the next period.
+   * Read a knot segment's width, wrapping the last segment by the period.
    *
-   * @param xs Strictly increasing knots, at least `n`.
-   * @param n Number of knots used.
-   * @param period Repeat length.
-   * @param k The segment's index, below `n`.
-   * @returns The distance from knot `k` to the next knot.
+   * Use strictly increasing knots. `k` is below the selected knot count `n` .
    */
   export function periodicWidth(
     xs: ArrayLike<number>,
@@ -1918,16 +1711,11 @@ export namespace AutoMovieEngineMath {
     return prepareSwingTwistProjection(axis);
   }
   /**
-   * Factor an unchanged square matrix for repeated right-hand sides using
-   * partial-pivot Gaussian elimination. Inputs must be finite, square and
-   * consistently scaled with representable intermediate arithmetic. A pivot no
-   * greater than 1e-14 times the largest original entry returns null, the
-   * existing dense solver's rejection rule rather than a rank certificate.
+   * Factor a finite square matrix for repeated right-hand sides.
    *
-   * The returned solver replays the same row swaps and elimination factors on
-   * each copied right-hand side, then performs back substitution in descending
-   * row order. The source matrix may change after preparation because the
-   * factor owns its copied coefficients; prepare again to adopt changes.
+   * Own a copy of the coefficients. Partial pivoting refuses a pivot at or
+   * below `1e-14` times the largest original entry. Intermediate arithmetic
+   * must be representable.
    */
   export function prepareLinearSystem(
     rows: readonly (readonly number[])[],
@@ -1936,11 +1724,10 @@ export namespace AutoMovieEngineMath {
   }
 
   /**
-   * Solve one square system without allocating retained factors or a solver
-   * closure. The same scaled premises and strict pivot refusal apply. The
-   * right-hand side participates in each original row update before descending
-   * substitution. Pivot ties, rejection and subtraction order match repeated
-   * preparation's common numerical owner.
+   * Solve one square system using the shared pivot rule.
+   *
+   * Use {@link prepareLinearSystem} 's scaling and refusal criteria. No
+   * retained factors or solver closure are allocated.
    */
   export function solveLinearSystem(
     rows: readonly (readonly number[])[],

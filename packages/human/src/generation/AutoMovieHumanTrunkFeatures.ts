@@ -132,7 +132,7 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function midline(
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
-    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+    diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftRelief[] {
     return implementation.midline(col, sites, diagnostics);
   }
@@ -151,7 +151,7 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function all(
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
-    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+    diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftRelief[] {
     return implementation.all(col, sites, diagnostics);
   }

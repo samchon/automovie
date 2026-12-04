@@ -87,7 +87,7 @@ export namespace AutoMovieHumanSeam {
   export function adopt(
     jet: IAutoMovieArcLengthJet,
     lambda: number,
-    mu?: number,
+    mu: number | undefined = undefined,
   ): IAutoMovieHumanSeamConstruction.AdoptResult {
     return implementation.adopt(jet, lambda, mu);
   }
@@ -150,7 +150,7 @@ export namespace AutoMovieHumanSeam {
    */
   export function reflect(
     jet: IAutoMovieHumanSeam.ISurfaceJet,
-    axis?: number,
+    axis: number | undefined = undefined,
   ): IAutoMovieHumanSeam.ISurfaceJet {
     return implementation.reflect(jet, axis);
   }

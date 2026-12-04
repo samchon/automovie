@@ -132,7 +132,7 @@ export namespace AutoMovieEngineCurveMath64 {
   export function split(
     a: readonly AutoMovieVector3Tuple[],
     t: number,
-    affine?: boolean,
+    affine: boolean = false,
   ): [IAutoMovieCurveMath64.Span, IAutoMovieCurveMath64.Span] {
     return implementation.split(a, t, affine);
   }
@@ -145,7 +145,7 @@ export namespace AutoMovieEngineCurveMath64 {
   export function partition(
     a: readonly AutoMovieVector3Tuple[],
     widths: readonly number[],
-    affine?: boolean,
+    affine: boolean = false,
   ): IAutoMovieCurveMath64.Span[] {
     return implementation.partition(a, widths, affine);
   }

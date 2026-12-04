@@ -27,7 +27,7 @@ export namespace AutoMovieHumanShoulderJoint {
     acromion: readonly number[],
     neck: readonly number[],
     scale: number,
-    side?: 1 | -1,
+    side: 1 | -1 | undefined = undefined,
   ): IAutoMovieHumanShoulderJoint.IPlacement {
     return implementation.of(acromion, neck, scale, side);
   }

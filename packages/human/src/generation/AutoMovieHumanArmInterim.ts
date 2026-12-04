@@ -59,7 +59,7 @@ export namespace AutoMovieHumanArmInterim {
     elbow: AutoMovieVector3Tuple,
     wrist: AutoMovieVector3Tuple,
     placement: IAutoMovieHumanArmInterim.ISitesPlacement,
-    crease?: boolean,
+    crease: boolean | undefined = undefined,
     radialCenter?: number,
   ): IAutoMovieHumanArmWalk.ISiteLaw[] {
     return implementation.sites(

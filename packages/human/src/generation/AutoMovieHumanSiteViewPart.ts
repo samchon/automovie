@@ -45,7 +45,7 @@ export namespace AutoMovieHumanSiteViewPart {
   /** Retain one call-owned prepared source until its explicit generating owner changes. No geometry or cache is global; child sources are invalidated when a coupled parent is replaced. */
   export function lazy<T>(
     factory: IAutoMovieHumanSiteViewPart.LazyFactory<T>,
-    owner?: IAutoMovieHumanSiteViewPart.LazyOwner,
+    owner: IAutoMovieHumanSiteViewPart.LazyOwner | undefined = undefined,
   ): IAutoMovieHumanSiteViewPart.LazyResult<T> {
     return implementation.lazy<T>(factory, owner);
   }

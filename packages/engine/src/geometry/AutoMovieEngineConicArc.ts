@@ -35,7 +35,7 @@ export namespace AutoMovieEngineConicArc {
     b: number,
     r: number,
     t: number,
-    start?: number,
+    start: number = 0,
   ): IAutoMoviePolarSector.IGuide {
     return implementation.guide(a, b, r, t, start);
   }

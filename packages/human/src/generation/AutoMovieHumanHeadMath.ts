@@ -23,7 +23,7 @@ export namespace AutoMovieHumanHeadMath {
     y: number,
     centre: number,
     top: number,
-    floor?: number,
+    floor: number | undefined = undefined,
   ): number {
     return implementation.crownShare(y, centre, top, floor);
   }

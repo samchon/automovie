@@ -26,7 +26,7 @@ export namespace AutoMovieHumanBodySurface {
    */
   export function generate(
     calibration: IAutoMovieHumanBodyCalibration,
-    details?: IAutoMovieHumanBodySurface.GenerateDetails,
+    details: IAutoMovieHumanBodySurface.GenerateDetails | undefined = undefined,
   ): IAutoMovieHumanBodySurface.IOutput {
     return implementation.generate(calibration, details);
   }

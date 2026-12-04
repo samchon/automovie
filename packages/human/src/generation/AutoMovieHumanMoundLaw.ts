@@ -103,7 +103,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure law coordinates no shared work.
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
-  export function mound(target: number, prior: IMound, bounds?: Partial<IRadii>): IMound {
+  export function mound(target: number, prior: IMound, bounds: Partial<IRadii> | undefined = undefined): IMound {
     return implementation.mound(target, prior, bounds);
   }
 }

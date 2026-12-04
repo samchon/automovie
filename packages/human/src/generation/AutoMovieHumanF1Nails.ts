@@ -80,7 +80,7 @@ export namespace AutoMovieHumanF1Nails {
    * @param made Its nail.
    * @param close Whether the family is lofted for a close-up of the nail, with the free edge's strip; absent, the figure's level.
    */
-  export function bedded(family: IAutoMovieHumanConicLoft.IFamily, made: IAutoMovieHumanF1Nails.IMade, close?: boolean): IAutoMovieHumanConicLoft.IFamily {
+  export function bedded(family: IAutoMovieHumanConicLoft.IFamily, made: IAutoMovieHumanF1Nails.IMade, close: boolean | undefined = undefined): IAutoMovieHumanConicLoft.IFamily {
     return implementation.bedded(family, made, close);
   }
 

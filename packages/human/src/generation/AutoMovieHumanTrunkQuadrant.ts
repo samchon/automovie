@@ -115,7 +115,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
     zeta: number,
-    folded?: boolean,
+    folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
     return implementation.onQuadrant(s, side, zeta, folded);
   }
@@ -135,7 +135,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
     next: number,
-    folded?: boolean,
+    folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
     return implementation.onMidline(s, side, next, folded);
   }

@@ -15,13 +15,12 @@ export namespace AutoMovieHumanGuidePublish {
   /**
    * A guide's published jet.
    *
-   * @param guide The guide.
    * @param scale A factor on the guide's radius and its derivatives.
    * @returns The arclength jet.
    */
   export function publish(
     guide: IAutoMoviePolarSector.IGuide,
-    scale?: number,
+    scale: number | undefined = undefined,
   ): IAutoMovieArcLengthJet {
     return implementation.publish(guide, scale);
   }

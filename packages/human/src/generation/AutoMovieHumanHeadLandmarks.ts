@@ -40,7 +40,7 @@ export namespace AutoMovieHumanHeadLandmarks {
    * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the prior reference and its two preparations.
    */
   export function compile(
-    prior?: IAutoMovieHumanHeadPrior.IPrior,
+    prior: IAutoMovieHumanHeadPrior.IPrior | undefined = undefined,
   ): IAutoMovieHumanHeadCompiled {
     return implementation.compile(prior);
   }
@@ -75,7 +75,7 @@ export namespace AutoMovieHumanHeadLandmarks {
     inputs: Pick<IAutoMovieHumanHeadInputs, "head" | "height" | "sex" | "fat">,
     neck: IAutoMovieHumanHeadNeck,
     scale: number,
-    fix?: IAutoMovieHumanHeadCorrections,
+    fix: IAutoMovieHumanHeadCorrections | undefined = undefined,
   ): IAutoMovieHumanHeadLayout {
     return implementation.layout(compiled, inputs, neck, scale, fix);
   }

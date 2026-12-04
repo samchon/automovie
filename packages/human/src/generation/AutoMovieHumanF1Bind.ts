@@ -130,7 +130,7 @@ export namespace AutoMovieHumanF1Bind {
       IAutoMovieConstructionRealization.IMesh,
       "positions" | "coordinates" | "owners"
     >,
-    joints?: readonly IJoint[],
+    joints: readonly IJoint[] | undefined = undefined,
   ): {
     positions: Float64Array;
     moved: { name: string; moved: number; full: number; degrees: number }[];

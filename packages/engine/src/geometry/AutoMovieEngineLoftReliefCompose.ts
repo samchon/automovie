@@ -27,7 +27,7 @@ export namespace AutoMovieEngineLoftReliefCompose {
     reliefs: readonly IAutoMovieLoftRelief[],
     s: number,
     t: number,
-    collapsed?: boolean,
+    collapsed: boolean = false,
   ): void {
     return implementation.point(p, reliefs, s, t, collapsed);
   }
@@ -38,7 +38,7 @@ export namespace AutoMovieEngineLoftReliefCompose {
     reliefs: readonly IAutoMovieLoftRelief[],
     s: number,
     t: number,
-    collapsed?: boolean,
+    collapsed: boolean = false,
   ): void {
     return implementation.phase(value, reliefs, s, t, collapsed);
   }

@@ -36,7 +36,7 @@ export namespace AutoMovieHumanHandConstruction {
    */
   export function build<A extends IAutoMovieHumanHandWrist>(
     input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
-    hand?: IAutoMovieHumanHandForm,
+    hand: IAutoMovieHumanHandForm | undefined = undefined,
   ): IAutoMovieHumanHandConstruction.IBuilt<A> {
     return implementation.build<A>(input, hand);
   }

@@ -108,7 +108,7 @@ export namespace AutoMovieHumanNativeControlLaw {
     original: IAutoMovieViewPart.IOutline,
     changed: IAutoMovieViewPart.IOutline,
     request: IProtection,
-    originalEnds?: IAutoMovieViewOutline.IEnds,
+    originalEnds: IAutoMovieViewOutline.IEnds | undefined = undefined,
     changedEnds?: IAutoMovieViewOutline.IEnds,
   ): IAutoMovieViewPart.IOutline {
     return implementation.outline(

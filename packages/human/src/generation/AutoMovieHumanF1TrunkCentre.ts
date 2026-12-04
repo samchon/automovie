@@ -93,7 +93,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work Each knot's section is resolved once for its centroid and its reach.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
-  export function line(family?: IAutoMovieHumanConicLoft.IFamily, share?: number): IAutoMovieHumanConicRecentre.ILine {
+  export function line(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, share?: number): IAutoMovieHumanConicRecentre.ILine {
     return implementation.line(family, share);
   }
 
@@ -111,7 +111,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The line is computed once when the caller gives none and serves both the values and the path.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
-  export function recentre(family?: IAutoMovieHumanConicLoft.IFamily, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
+  export function recentre(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
     return implementation.recentre(family, origin);
   }
 }

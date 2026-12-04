@@ -290,7 +290,7 @@ export namespace AutoMovieHumanF1 {
    */
   export function armscye(
     side: 1 | -1,
-    placed?: IAutoMovieHumanF1.IAssembly,
+    placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
     return implementation.armscye(side, placed);
   }
@@ -305,7 +305,7 @@ export namespace AutoMovieHumanF1 {
    * @param placed The figure's families at a pose; absent, the reference pose.
    */
   export function nostril(
-    placed?: IAutoMovieHumanF1.IAssembly,
+    placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
     return implementation.nostril(placed);
   }
@@ -325,7 +325,7 @@ export namespace AutoMovieHumanF1 {
    */
   export function mammary(
     side: 1 | -1,
-    placed?: IAutoMovieHumanF1.IAssembly,
+    placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
     return implementation.mammary(side, placed);
   }
@@ -376,7 +376,7 @@ export namespace AutoMovieHumanF1 {
   export function rootSection(
     parent: IAutoMovieHumanConicLoft.IFamily,
     child: IAutoMovieHumanConicLoft.IFamily,
-    phases?: number,
+    phases: number | undefined = undefined,
   ): IAutoMovieHumanF1.IRootSection {
     return implementation.rootSection(parent, child, phases);
   }
@@ -392,7 +392,7 @@ export namespace AutoMovieHumanF1 {
    */
   export function fanRoots(
     which: "arm" | "leg",
-    placed?: IAutoMovieHumanF1.IAssembly,
+    placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
     return implementation.fanRoots(which, placed);
   }
@@ -416,7 +416,7 @@ export namespace AutoMovieHumanF1 {
    */
   export function fanSeams(
     which: "arm" | "leg",
-    placed?: IAutoMovieHumanF1.IAssembly,
+    placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): {
     station: number;
     seams: [number, number][];
@@ -443,7 +443,7 @@ export namespace AutoMovieHumanF1 {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returned records borrow that assembly's immutable source inputs for reader lifetime; the wrapper retains no additional cache or handle.
    */
   export function construction(
-    layer?: number,
+    layer: number | undefined = undefined,
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): IAutoMovieHumanF1.IConstruction {
     return implementation.construction(layer, pose);
@@ -486,7 +486,7 @@ export namespace AutoMovieHumanF1 {
    */
   export function constructionFrom(
     placed: IAutoMovieHumanF1.IAssembly,
-    layer?: number,
+    layer: number | undefined = undefined,
     neutralShoulder?: 1 | -1,
   ): IAutoMovieHumanF1.IConstruction {
     return implementation.constructionFrom(placed, layer, neutralShoulder);
@@ -504,7 +504,7 @@ export namespace AutoMovieHumanF1 {
   export function eyePieces(
     placed: IAutoMovieHumanF1.IAssembly,
     joins: IAutoMovieConstructionRealization.IRealization["joins"],
-    chord?: number,
+    chord: number | undefined = undefined,
   ): IAutoMovieHumanF1.IPiece[] {
     return implementation.eyePieces(placed, joins, chord);
   }
@@ -518,7 +518,7 @@ export namespace AutoMovieHumanF1 {
    *   surfaces, metres. Most of the generation time is this tessellation.
    */
   export function create(
-    step?: number,
+    step: number | undefined = undefined,
     phases?: number,
     chord?: number,
   ): IAutoMovieHumanF1.IPiece[] {

@@ -34,7 +34,7 @@ export namespace AutoMovieEngineTransform {
   export function of(
     translation: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
-    scale?: IAutoMovieVector3,
+    scale: IAutoMovieVector3 | undefined = undefined,
   ): IAutoMovieTransform {
     return ofTransform(translation, rotation, scale);
   }

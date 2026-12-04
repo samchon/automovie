@@ -80,7 +80,7 @@ export namespace AutoMovieEngineViewSection {
    */
   export function length(
     section: IAutoMovieViewSection.ISection,
-    axisScale?: readonly [number, number],
+    axisScale: readonly [number, number] | undefined = undefined,
   ): number | null {
     return implementation.length(section, axisScale);
   }
@@ -93,7 +93,7 @@ export namespace AutoMovieEngineViewSection {
    */
   export function measure(
     section: IAutoMovieViewSection.ISection,
-    axisScale?: readonly [number, number],
+    axisScale: readonly [number, number] | undefined = undefined,
   ): IAutoMovieCurveLengthMeasurement64 {
     return implementation.measure(section, axisScale);
   }
@@ -101,7 +101,7 @@ export namespace AutoMovieEngineViewSection {
   /** Admitted common-shoulder reach with original quarter departures. */
   export function range(
     box: IAutoMovieViewSection.IBox,
-    departures?: IAutoMovieQuarters<number>,
+    departures: IAutoMovieQuarters<number> | undefined = undefined,
   ): IAutoMovieViewSection.IRange | null {
     return implementation.range(box, departures);
   }
@@ -114,7 +114,7 @@ export namespace AutoMovieEngineViewSection {
     producer: string,
     box: IAutoMovieViewSection.IBox,
     girth: number,
-    departures?: IAutoMovieQuarters<number>,
+    departures: IAutoMovieQuarters<number> | undefined = undefined,
   ): IAutoMovieViewSection.ISolved {
     return implementation.solve(producer, box, girth, departures);
   }

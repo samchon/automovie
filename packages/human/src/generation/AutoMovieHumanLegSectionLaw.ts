@@ -48,7 +48,7 @@ export namespace AutoMovieHumanLegSectionLaw {
     sign: 1 | -1,
     inputs: IAutoMovieHumanLegConstruction.IInputs,
     bones: IAutoMovieHumanLegStations.IBones,
-    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+    diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieHumanLegSectionLaw.ILaw {
     return implementation.of(calibration, side, sign, inputs, bones, diagnostics);
   }
@@ -66,7 +66,6 @@ export namespace AutoMovieHumanLegSectionLaw {
    * World points of the law's section at a station, canonical, at the leg's
    * phases.
    *
-   * @param law The law.
    * @param s The station.
    * @param frame The section plane at the station.
    * @param centre The chart origin's offset from the frame origin, `[along u,

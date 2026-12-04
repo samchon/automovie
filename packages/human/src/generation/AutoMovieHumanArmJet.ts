@@ -23,7 +23,7 @@ export namespace AutoMovieHumanArmJet {
   }
 
   /** The parameter itself at `x`, scaled by `slope` (its derivative in the caller's parameter). */
-  export function seed(x: number, slope?: number): AutoMovieScalarJet2 {
+  export function seed(x: number, slope: number | undefined = undefined): AutoMovieScalarJet2 {
     return implementation.seed(x, slope);
   }
 

@@ -70,7 +70,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * plane is never the eye's. The measure is the greater of `(rho - 1) sqrt(a b)`, `rho` the point's elliptic radius, and the distance
    * behind that plane: negative inside, where the skin is the eye's.
    */
-  export function orbit(frame: IAutoMovieHumanSegmentFrame, breadth?: number, height?: number): (p: AutoMovieVector3Tuple) => number {
+  export function orbit(frame: IAutoMovieHumanSegmentFrame, breadth: number | undefined = undefined, height?: number): (p: AutoMovieVector3Tuple) => number {
     return implementation.orbit(frame, breadth, height);
   }
 

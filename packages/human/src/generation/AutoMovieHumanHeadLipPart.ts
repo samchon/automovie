@@ -54,7 +54,7 @@ export namespace AutoMovieHumanHeadLipPart {
     plan: IAutoMovieHumanHeadLayout,
     upper: boolean,
     mass: IAutoMovieViewPart,
-    attachment?: IAutoMovieHumanHeadLipContact.IContact,
+    attachment: IAutoMovieHumanHeadLipContact.IContact | undefined = undefined,
   ): IAutoMovieViewPart {
     return implementation.of(plan, upper, mass, attachment);
   }

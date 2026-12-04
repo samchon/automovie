@@ -32,7 +32,7 @@ export namespace AutoMovieEngineViewSectionRange {
   /** Admitted common-shoulder reach with original quarter departures. */
   export function create(
     box: IAutoMovieViewSection.IBox,
-    departures?: IAutoMovieViewSection.ISection["shoulders"],
+    departures: IAutoMovieViewSection.ISection["shoulders"] | undefined = undefined,
   ): IAutoMovieViewSection.IRange | null {
     return implementation.create(box, departures);
   }

@@ -48,7 +48,7 @@ export namespace AutoMovieHumanTrunkPaths {
     reliefs: readonly IAutoMovieLoftRelief[],
     z: number,
     side: IAutoMovieHumanTrunkQuadrant.Side,
-    controls?: number[],
+    controls: number[] | undefined = undefined,
   ): AutoMovieVector3Tuple {
     return implementation.point(s, reliefs, z, side, controls);
   }

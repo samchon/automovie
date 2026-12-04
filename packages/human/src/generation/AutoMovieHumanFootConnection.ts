@@ -36,7 +36,7 @@ export namespace AutoMovieHumanFootConnection {
     owner: IAutoMovieHumanFootSource.ISource,
     station: number,
     across: number,
-    slope?: number,
+    slope: number | undefined = undefined,
   ): IAutoMovieHumanFootConnection.IChord {
     return implementation.chord(owner, station, across, slope);
   }

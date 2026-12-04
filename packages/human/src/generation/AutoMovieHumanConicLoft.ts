@@ -70,7 +70,7 @@ export namespace AutoMovieHumanConicLoft {
    */
   export function source(
     family: IAutoMovieHumanConicLoft.IFamily,
-    requested?: number[],
+    requested: number[] | undefined = undefined,
   ): IAutoMovieViewPart {
     return implementation.source(family, requested);
   }

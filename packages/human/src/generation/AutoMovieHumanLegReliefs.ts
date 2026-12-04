@@ -41,7 +41,7 @@ export namespace AutoMovieHumanLegReliefs {
     girth: IAutoMovieHumanLegReliefs.OfGirth,
     span: IAutoMovieHumanLegReliefs.OfSpan,
     crotchReach?: number,
-    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+    diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
     furrow?: number,
   ): IAutoMovieLoftRelief[] {
     return implementation.of(bones, girth, span, crotchReach, diagnostics, furrow);

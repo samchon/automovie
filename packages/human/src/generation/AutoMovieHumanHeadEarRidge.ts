@@ -46,7 +46,7 @@ export namespace AutoMovieHumanHeadEarRidge {
     normal: AutoMovieVector3Tuple,
     height: number,
     width: number,
-    ports?: IAutoMovieHumanHeadEarRidge.IPorts,
+    ports: IAutoMovieHumanHeadEarRidge.IPorts | undefined = undefined,
   ): IAutoMovieHumanHeadEarRidge.IRidge {
     return implementation.of(name, path, normal, height, width, ports);
   }

@@ -27,7 +27,7 @@ export namespace AutoMovieHumanTrunkTapes {
   export function points(
     s: IAutoMovieHumanTrunkSection,
     reliefs: readonly IAutoMovieLoftRelief[],
-    count?: number,
+    count: number | undefined = undefined,
   ): IAutoMovieHumanTrunkTapes.PointsResult {
     return implementation.points(s, reliefs, count);
   }

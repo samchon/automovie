@@ -24,7 +24,7 @@ export namespace AutoMovieHumanMonotoneCubic {
    */
   export function prepareInterpolate(
     knots: IAutoMovieHumanMonotoneCubic.InterpolateKnots,
-    merge?: number,
+    merge: number | undefined = undefined,
   ): (x: number) => number {
     return implementation.prepareInterpolate(knots, merge);
   }

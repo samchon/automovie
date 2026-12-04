@@ -21,7 +21,7 @@ export namespace AutoMovieHumanSkeleton {
    */
   export function generate(
     params: IAutoMovieHumanParameters,
-    clamp?: boolean,
+    clamp: boolean | undefined = undefined,
   ): IAutoMovieHumanSkeleton.IOutput {
     return implementation.generate(params, clamp);
   }
@@ -35,7 +35,7 @@ export namespace AutoMovieHumanSkeleton {
    */
   export function prepare(
     params: IAutoMovieHumanParameters,
-    options?: IAutoMovieHumanSkeleton.IPrepareOptions,
+    options: IAutoMovieHumanSkeleton.IPrepareOptions | undefined = undefined,
   ): IAutoMovieHumanPoseEvaluator {
     return implementation.prepare(params, options);
   }

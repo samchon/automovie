@@ -79,7 +79,7 @@ export namespace AutoMovieHumanF1Frames {
    * @param L The landmark table the rules read; absent, f1's own at the reference pose.
    */
   export function segments(
-    J?: IAutoMovieHumanF1Frames.IJointLandmarks,
+    J: IAutoMovieHumanF1Frames.IJointLandmarks | undefined = undefined,
     L?: IAutoMovieHumanF1Frames.ILandmarks,
   ): IAutoMovieHumanF1Frames.ISegment[] {
     return implementation.segments(J, L);

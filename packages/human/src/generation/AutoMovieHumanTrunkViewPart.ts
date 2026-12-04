@@ -79,10 +79,10 @@ export namespace AutoMovieHumanTrunkViewPart {
   export function define(
     views: IAutoMovieHumanTrunkViews,
     top?: IAutoMovieHumanTrunkViewPart.ITop,
-    sections?: ReadonlyMap<
+    sections: ReadonlyMap<
       string,
       IAutoMovieHumanTrunkSectionFamily.IPlane
-    >,
+    > | undefined = undefined,
   ): IAutoMovieHumanSourceDefinition {
     return implementation.define(views, top, sections);
   }

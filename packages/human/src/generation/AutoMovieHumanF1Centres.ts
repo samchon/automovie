@@ -142,7 +142,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#reuse-equivalent-work The stored coordinates are borrowed when nothing moves.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored triple or one new triple.
    */
-  export function local(name: string, fields?: IAutoMovieHumanF1SegmentLengths.IFields, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
+  export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
     return implementation.local(name, fields, chain);
   }
 
@@ -160,7 +160,7 @@ export namespace AutoMovieHumanF1Centres {
    */
   export function path(
     family: string,
-    fields?: IAutoMovieHumanF1SegmentLengths.IFields,
+    fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined,
     chain?: readonly IAutoMovieHumanSegmentJoint[],
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {

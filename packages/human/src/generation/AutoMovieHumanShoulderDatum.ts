@@ -21,7 +21,7 @@ export namespace AutoMovieHumanShoulderDatum {
     >,
     stature: number,
     neckSupport: Readonly<AutoMovieVector3Tuple>,
-    halfBreadth?: number,
+    halfBreadth: number | undefined = undefined,
   ): IAutoMovieHumanLimbRest.IShoulder {
     return implementation.create(inputs, stature, neckSupport, halfBreadth);
   }

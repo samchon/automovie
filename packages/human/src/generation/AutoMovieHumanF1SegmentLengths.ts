@@ -52,7 +52,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
    */
   export function chain(
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
-    base?: readonly IAutoMovieHumanSegmentJoint[],
+    base: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): readonly IAutoMovieHumanSegmentJoint[] {
     return implementation.chain(fields, base);
   }

@@ -46,7 +46,7 @@ export namespace AutoMovieHumanLegChain {
     side: "left" | "right",
     inputs: IAutoMovieHumanLegConstruction.IInputs,
     skeleton: readonly IAutoMovieHumanCalibrationBone[],
-    diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
+    diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftChain {
     return implementation.of(calibration, side, inputs, skeleton, diagnostics);
   }

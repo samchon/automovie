@@ -28,7 +28,7 @@ export namespace AutoMovieHumanLegGuides {
    */
   export function shape(
     bones: IAutoMovieHumanLegStations.IBones,
-    ends?: IAutoMovieHumanLegGuides.IEnds,
+    ends: IAutoMovieHumanLegGuides.IEnds | undefined = undefined,
   ): IAutoMovieHumanLegGuides.ShapeResult {
     return implementation.shape(bones, ends);
   }

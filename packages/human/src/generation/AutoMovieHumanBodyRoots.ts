@@ -29,7 +29,7 @@ export namespace AutoMovieHumanBodyRoots {
   export function point(
     root: readonly number[],
     u: number,
-    winding?: number,
+    winding: number | undefined = undefined,
   ): IAutoMovieHumanBodyRoots.PointResult {
     return implementation.point(root, u, winding);
   }
@@ -38,7 +38,7 @@ export namespace AutoMovieHumanBodyRoots {
   export function polygon(
     root: readonly number[],
     n: number,
-    winding?: number,
+    winding: number | undefined = undefined,
   ): IAutoMovieHumanBodyRoots.PolygonResult {
     return implementation.polygon(root, n, winding);
   }

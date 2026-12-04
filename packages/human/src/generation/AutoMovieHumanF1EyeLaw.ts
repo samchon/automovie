@@ -64,12 +64,12 @@ export namespace AutoMovieHumanF1EyeLaw {
    * the lower margin's distance in the pupil's level, so at 1 the upper margin lies on the lower one's mirror through that level and the
    * fissure is shut at the pupil. It is the measure a lid's turn about the canthal line is solved from, not that turn itself.
    */
-  export function margin(eye: IEye, degrees: number, blink?: number): number {
+  export function margin(eye: IEye, degrees: number, blink: number | undefined = undefined): number {
     return implementation.margin(eye, degrees, blink);
   }
 
   /** A margin's point in the level frame at a direction. */
-  export function point(eye: IEye, degrees: number, blink?: number): P2 {
+  export function point(eye: IEye, degrees: number, blink: number | undefined = undefined): P2 {
     return implementation.point(eye, degrees, blink);
   }
 
@@ -79,7 +79,7 @@ export namespace AutoMovieHumanF1EyeLaw {
   }
 
   /** The radius of the lid's outer face about the globe's centre, mm: the globe's radius plus the lid's thickness, published where the person's are absent. */
-  export function radius(globe?: number, lid?: number): number {
+  export function radius(globe: number | undefined = undefined, lid?: number): number {
     return implementation.radius(globe, lid);
   }
 }

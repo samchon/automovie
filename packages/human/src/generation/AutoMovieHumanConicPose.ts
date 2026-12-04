@@ -100,7 +100,7 @@ export namespace AutoMovieHumanConicPose {
    * @param carried A direction of the reference pose on run `k`, as that run's segment carries it to the pose.
    * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
    */
-  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff?: (run: number) => boolean): IAutoMovieHumanConicLoft.IRoll | undefined {
+  export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: ((run: number) => boolean) | undefined = undefined): IAutoMovieHumanConicLoft.IRoll | undefined {
     return implementation.twist(reference, posed, carried, stiff);
   }
 
@@ -119,7 +119,7 @@ export namespace AutoMovieHumanConicPose {
    * mapped here and `station` is null. The pose map must not carry a length: it puts a bone's whole change of length into the span of
    * the turn before it, and refuses a bone shortened by more than that span.
    */
-  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations?: "pose" | "material", stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
+  export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" | undefined = undefined, stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
     return implementation.repose(family, centres, up, carried, stations, stiff);
   }
 }

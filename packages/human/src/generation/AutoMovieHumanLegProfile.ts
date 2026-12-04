@@ -60,7 +60,7 @@ export namespace AutoMovieHumanLegProfile {
     rows: readonly IAutoMovieHumanLegProfile.IRow[],
     bones: IAutoMovieHumanLegStations.IBones,
     k: number,
-    ends?: IAutoMovieHumanLegProfile.IEnds,
+    ends: IAutoMovieHumanLegProfile.IEnds | undefined = undefined,
   ): IAutoMovieHumanLegProfile.Channel {
     return implementation.channel(rows, bones, k, ends);
   }

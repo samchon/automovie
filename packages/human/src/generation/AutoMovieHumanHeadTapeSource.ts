@@ -91,7 +91,7 @@ export namespace AutoMovieHumanHeadTapeSource {
   export function measure(
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
-    subdivisions?: number,
+    subdivisions: number | undefined = undefined,
   ): IAutoMovieHumanHeadTapeSource.MeasureResult {
     return implementation.measure(reader, plane, subdivisions);
   }

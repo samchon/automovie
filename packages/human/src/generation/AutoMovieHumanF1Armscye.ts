@@ -66,6 +66,7 @@ export namespace AutoMovieHumanF1Armscye {
    */
   export type IRule = IRingRule | IOutermostRule | ISurfaceRule;
 
+  /** Search on either side of the given arm-path ring up to the stated distance. */
   export interface IRingRule {
     type: "ring";
     ring: number;
@@ -144,7 +145,7 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; the readers die with the call.
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
-  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule?: IRule): IContact {
+  export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule | undefined = undefined): IContact {
     return implementation.create(trunk, arm, count, rule);
   }
 }

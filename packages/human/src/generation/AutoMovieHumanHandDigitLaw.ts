@@ -45,7 +45,7 @@ export namespace AutoMovieHumanHandDigitLaw {
   export function digit(
     source: IAutoMovieHumanArmPrior.IDigit,
     root: AutoMovieVector3Tuple[],
-    start?: IAutoMovieHumanHandDigitLaw.IDigitStart,
+    start: IAutoMovieHumanHandDigitLaw.IDigitStart | undefined = undefined,
   ): IAutoMovieHumanHandDigit {
     return implementation.digit(source, root, start);
   }

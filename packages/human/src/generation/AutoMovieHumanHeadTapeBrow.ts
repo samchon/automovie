@@ -43,7 +43,7 @@ export namespace AutoMovieHumanHeadTapeBrow {
     brow: number,
     attachments: readonly IAutoMovieHumanHeadTapeBrow.P2[],
     seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
-    mode?: IAutoMovieHumanHeadTapeBrow.Mode,
+    mode: IAutoMovieHumanHeadTapeBrow.Mode | undefined = undefined,
   ): IAutoMovieHumanHeadTape.IPath {
     return implementation.maximum(reader, first, brow, attachments, seed, mode);
   }

@@ -30,7 +30,7 @@ export namespace AutoMovieEngineConicHermiteField {
     patch: IAutoMovieConicHermite.IPatch<T>,
     weights: readonly T[],
     clock: number | null,
-    position?: "first" | "interior" | "last",
+    position: "first" | "interior" | "last" = "interior",
   ): IAutoMovieConicHermiteField.IProjective<T> {
     return implementation.projective<T>(ops, patch, weights, clock, position);
   }

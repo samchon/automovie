@@ -58,7 +58,7 @@ export namespace AutoMovieHumanNativeRadialContact {
    * @evidenceExclude contracts/development/implementation.md#reuse-equivalent-work A pure derivation coordinates no shared work.
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; nothing is retained.
    */
-  export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples?: number): IResult {
+  export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples: number | undefined = undefined): IResult {
     return implementation.seed(line, from, to, host, samples);
   }
 }

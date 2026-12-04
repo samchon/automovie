@@ -104,24 +104,14 @@ export namespace AutoMovieEngineCurve {
   }
 
   /**
-   * Plan bicubic atlas leaves within a shared cell budget.
+   * Plan bicubic atlas leaves under a shared cell budget.
    *
-   * The estimate uses millimetre coefficients on a unit parameter cell.
-   * Unrepresentable estimates omit the affected cell with a diagnostic. The
-   * default budget policy omits unresolved cells. An explicit coarse policy can
-   * retain finite leaves that exceed tolerance.
+   * Use millimetre coefficients and positive finite tolerance. Unrepresentable
+   * estimates leave local diagnostics. Unresolved cells are omitted unless the
+   * coarse policy retains finite leaves.
    *
-   * @param input Canonical atlas and finite positive tolerance. Cell and chunk
-   *   limits are safe integers with minima of one and three, respectively. The
-   *   first vertex index is a nonnegative safe integer and defaults to zero.
-   *   Patch and authority coefficient IDs are safe in-range registry indices.
-   *   Supply Boolean retention flags when requesting optional output buffers.
-   * @param SIDES Control slots for each oriented patch side.
-   * @param CORNERS Unit chart coordinates and control slot for each corner.
-   * @returns Prepared boundary data and retained plans with diagnostics.
-   * @throws Error for malformed global policy, registry addresses or boundary
-   *   declarations. A nonfinite arithmetic estimate leaves an empty local plan
-   *   with its diagnostic.
+   * Validate policy, boundary data and registry IDs. Cell and chunk minima are
+   * one and three. The first vertex index defaults to zero.
    */
   export function bicubicAtlasPlan64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
@@ -286,37 +276,17 @@ export namespace AutoMovieEngineCurve {
   }
 
   /**
-   * Generate an indexed contour loft from actual cubic coefficients and
-   * declared signed topology.
+   * Generate indexed loft strips from cubic sections and declared topology.
    *
-   * Cubics are admitted and adaptively subdivided by the engine's Bernstein
-   * operator. Optional complete interval groups supply exact continuation;
-   * otherwise ordinary boundaries use legacy greedy nearest geometric
-   * continuation. Critical incidence overrides the legacy policy. Unsupported
-   * explicit groups remain local gaps without discarding other contours at the
-   * same cut. Oriented slit walks support splits and cavity changes, with a
-   * regular exterior seam before fixed-seam minimum-area elementary tiling
-   * (Fuchs, Kedem and Uselton 1977,
-   * https://www.cs.jhu.edu/~misha/Fall13b/Papers/Fuchs77.pdf). The fixed-seam
-   * optimum is not a global cyclic optimum or an injectivity certificate. Only
-   * an isolated declared minimum or maximum receives its explicit generating
-   * terminal. Finite unmatched contours remain unresolved. Output callbacks
-   * retain original face order; the sink owns actual normal accumulation and
-   * publication. Empty sections exactly at declared critical coordinates have
-   * no generating boundary and are omitted; the event's explicitly declared
-   * before/after section brackets remain mandatory. Coordinates convert from
-   * millimetres to metres exactly once at output publication. Unrepresentable
-   * curve boundaries or source identities remain local unresolved groups.
-   * Finite positive-area tiles remain displayable when incidence, links or
-   * orientation are unqualified. Strip observations distinguish quality
-   * diagnostics and computational work from missing geometry. A failed
-   * millimetre cubic retains its dense endpoint in construction only; an
-   * untrusted endpoint leaves empty construction. Addressable malformed events
-   * remain local diagnostics. A closest polygon-chord slit selects a source
-   * phase; its actual point and child restrictions come from that saved
-   * polynomial. Child chord bounds and shared ring interactions are
-   * re-established before emission. The final bridge is not certified globally
-   * closest, nonintersecting or embedded.
+   * Explicit interval groups and critical incidence determine continuation
+   * where supplied. Keep unsupported groups local and require section brackets
+   * around critical events. Use the fixed-seam tiling of Fuchs, Kedem and
+   * Uselton (1977, https://www.cs.jhu.edu/~misha/Fall13b/Papers/Fuchs77.pdf).
+   *
+   * Emit retained faces in source order and convert millimetres to metres
+   * once. Keep diagnostics and displayable positive-area geometry when
+   * qualification fails. A fixed-seam result does not prove embedding or a
+   * global cyclic optimum.
    */
   export function generateContourLoft64(
     input: IAutoMovieContourLoft64,
@@ -368,34 +338,22 @@ export namespace AutoMovieEngineCurve {
    */
   export function measureCubicCurveLength64(
     curve: IAutoMovieCubicBezierCurve64,
-    subdivisions?: number,
+    subdivisions: number = 1,
   ): IAutoMovieCurveLengthMeasurement64 {
     return implementation.measureCubicCurveLength64(curve, subdivisions);
   }
 
   /**
-   * Measure curve length from the original world derivatives in millimetres.
+   * Estimate curve length and panel discrepancy in millimetres.
    *
-   * Supply one or more finite increasing parameter charts, each with a
-   * representable width and a pure derivative yielding three finite
-   * coordinates. Each derivative uses millimetres per chart unit. The operation
-   * reads both endpoints, then the interior quadrature nodes. Zero speed is
-   * valid.
-   *
-   * The panel count is a whole number from 1 through 1024, default 1. The
-   * eight-point Gauss-Legendre rule returns the finer estimate and the absolute
-   * difference from the coarser estimate. The caller owns any convergence
-   * criterion.
-   *
-   * @param pieces Original derivative readers with finite closed domains.
-   * @param subdivisions Panels per piece in the coarse estimate.
-   * @returns Finite finer length and observed difference, in millimetres.
-   * @throws Error for invalid charts or unresolved arithmetic. A derivative
-   *   callback's exception propagates unchanged.
+   * Use pure derivatives in millimetres per chart unit on finite increasing
+   * charts. Panels range from 1 to 1024, defaulting to 1. The caller sets
+   * convergence criteria. Invalid arithmetic throws and derivative exceptions
+   * propagate.
    */
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
-    subdivisions?: number,
+    subdivisions: number = 1,
   ): IAutoMovieCurveLengthMeasurement64 {
     return implementation.measureCurveLength64(pieces, subdivisions);
   }
@@ -548,7 +506,7 @@ export namespace AutoMovieEngineCurve {
     ) => IAutoMovieContourLoftCurves64.ILeaf | undefined,
     register: (ring: R, knot: IAutoMovieContourLoftCurves64.IKnot) => void,
     toleranceMm: number,
-    observeWork?: boolean,
+    observeWork: boolean = false,
   ): IAutoMovieRefineContourInteractions64.IResult {
     return implementation.refineContourInteractions64<R>(
       rings,
@@ -618,24 +576,14 @@ export namespace AutoMovieEngineCurve {
   }
 
   /**
-   * Build an indexed strip from saved contour rings and their declared walks.
+   * Build indexed strips from saved millimetre rings and their walks.
    *
-   * Each ring lies at a finite Y station in world millimetres and has positive
-   * projected XZ winding. Each pair advances both rings once with P and Q steps
-   * from in-range safe integer vertex ordinals and increasing stations. P emits
-   * (P_i,Q_j,P_next) and Q emits (Q_next,P_i,Q_j). An ordinary exterior slab
-   * winds outward with these orders.
+   * Require increasing Y stations and positive XZ winding. A walk advances
+   * both rings once. Publish geometry in metres and face areas in square
+   * millimetres.
    *
-   * Mesh positions and closed construction rings are in metres. Each retained
-   * face has a finite positive area in square millimetres. The pair counts
-   * omitted faces and reports retained area and its absolute discrepancy from
-   * the nonnegative optimizer objective. Incidence warnings preserve retained
-   * faces. Unresolved vertex normals are zero with a diagnostic. The
-   * diagnostics qualify path arithmetic and incidence. The caller owns
-   * optimizer correctness, source fidelity and geometric embedding.
-   *
-   * @throws Error for invalid rings or walks, or if a pair's retained areas
-   *   overflow when summed.
+   * Retain finite positive-area faces with incidence diagnostics. Unresolved
+   * normals are zero. Invalid rings or walks and overflowing area sums throw.
    */
   export function tessellateContourPath64(
     input: IAutoMovieTessellateContourPath64.IInput,
@@ -665,7 +613,7 @@ export namespace AutoMovieEngineCurve {
     ) => void,
     identity?: (point: AutoMovieVector3Tuple) => string | undefined,
     observe?: (observation: IAutoMovieObservation) => void,
-    observeWork?: boolean,
+    observeWork: boolean = false,
   ): void {
     return implementation.tessellateContourStrip64(
       rawA,

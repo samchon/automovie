@@ -33,7 +33,7 @@ export namespace AutoMovieEngineViewSectionConic {
    */
   export function length(
     section: Pick<IAutoMovieViewSection.ISection, "conics">,
-    axisScale?: readonly [number, number],
+    axisScale: readonly [number, number] | undefined = undefined,
     tolerance?: number,
   ): number | null {
     return implementation.length(section, axisScale, tolerance);

@@ -24,7 +24,6 @@ export namespace AutoMovieEngineLoftStations {
   /**
    * Stations between two stations by recursive bisection.
    *
-   * @param chain The chain.
    * @param from First station, mm.
    * @param to Last station, mm.
    * @param tolerance Largest departure of a band from its sections, mm.
@@ -36,7 +35,7 @@ export namespace AutoMovieEngineLoftStations {
     from: number,
     to: number,
     tolerance: number,
-    depth?: number,
+    depth: number = 8,
   ): number[] {
     return implementation.bisect(chain, from, to, tolerance, depth);
   }

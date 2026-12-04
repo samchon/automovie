@@ -28,7 +28,7 @@ export namespace AutoMovieEngineViewOutline {
    */
   export function create(
     outline: IAutoMovieViewPart.IOutline,
-    ends?: Readonly<IAutoMovieViewOutline.IEnds>,
+    ends: Readonly<IAutoMovieViewOutline.IEnds> | undefined = undefined,
   ): IAutoMovieViewOutline.IResult {
     return implementation.create(outline, ends);
   }

@@ -60,7 +60,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     context: IAutoMovieHumanSurfaceContext,
     baseName: string,
     loopPolygon: IAutoMovieHumanBodySurfaceLoft.HoleEdgeLoopPolygon,
-    winding?: boolean,
+    winding: boolean | undefined = undefined,
   ): IAutoMovieHumanBodySurfaceLoft.HoleEdgeResult {
     return implementation.holeEdge(context, baseName, loopPolygon, winding);
   }

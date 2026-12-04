@@ -13,7 +13,7 @@ export namespace AutoMovieEngineLoftSectionConnect {
   export function capture(
     chain: IAutoMovieLoftChain,
     station: number,
-    sign?: 1 | -1,
+    sign: 1 | -1 = 1,
   ): IAutoMovieResult<IAutoMovieFamily> {
     return implementation.capture(chain, station, sign);
   }

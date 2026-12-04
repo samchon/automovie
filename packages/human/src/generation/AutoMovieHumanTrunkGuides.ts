@@ -78,7 +78,6 @@ export namespace AutoMovieHumanTrunkGuides {
   /**
    * A guide's jet in a section, by arclength in the direction of rising phase.
    *
-   * @param guide The guide.
    * @param s The section's measures.
    * @param folded Whether to add the crotch fold; sectors take the guides without it. The mid-axillary line has none.
    * @returns The guide's arclength jet.
@@ -86,7 +85,7 @@ export namespace AutoMovieHumanTrunkGuides {
   export function jet(
     guide: IAutoMovieHumanTrunkGuides.Guide,
     s: IAutoMovieHumanTrunkSection,
-    folded?: boolean,
+    folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
     return implementation.jet(guide, s, folded);
   }
@@ -99,7 +98,6 @@ export namespace AutoMovieHumanTrunkGuides {
    * radian (point, first and second derivatives), its guides' jets read once
    * without the crotch fold.
    *
-   * @param sector The sector.
    * @param s The section's measures.
    * @param speeds Its guides' speeds, mm per radian.
    * @returns The sector's jet function.
