@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -11,9 +10,9 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { HumanPrehension } from "../../handling/internal/HumanPrehension";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { HumanPrehension } from "./HumanPrehension";
 
 /*
  * Sample the reach, held handshake and withdrawal by their actual events.
@@ -132,6 +131,7 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     },
   };
 }
+
 /*
  * The physical clasp, its three transport windows and the base the hand rides.
  */

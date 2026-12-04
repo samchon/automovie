@@ -14,8 +14,9 @@ import type {
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { handshake } from "../../handling/internal/handshake";
-import { handshakeStance } from "../../handling/internal/handshakeStance";
+import { HANDSHAKE_FREQUENCY } from "../../internal/partner-exchange/HANDSHAKE_FREQUENCY";
+import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
+import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
@@ -66,7 +67,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
 
     // The partners stand where their offering arms meet.
     const D: number =
-      handshake.gap(a, b) +
+      readHandshakeGap(a, b) +
       handshakeStance(a, "right").sternum +
       handshakeStance(b, "right").sternum;
     const name = `handling-handshake-${first}-${second}`;
@@ -121,7 +122,7 @@ export function handshakeCases(): IMotionCaptureCase[] {
     }
     const clasp: number = at("clasp");
     const release: number = at("release");
-    const pump: number = 1 / handshake.FREQUENCY;
+    const pump: number = 1 / HANDSHAKE_FREQUENCY;
     // Each partner's readers, held where the person is first known.
     const holdA: IHold = prepareHold(performance, "a", a);
     const holdB: IHold = prepareHold(performance, "b", b);

@@ -1,16 +1,22 @@
-import {
-  AutoMovieEngineCompositionPose,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { handshakeOffer } from "./handshakeOffer";
-import type { handshakeReach } from "./handshakeReach";
+import {
+  AutoMovieEngineCompositionPose,
+  AutoMovieEngineMath,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
+import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
+import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
+import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
+import { HANDSHAKE_OFFER_RETRACT } from "./HANDSHAKE_OFFER_RETRACT";
+import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
+import { readHandshakeForearm } from "./readHandshakeForearm";
+import { readHandshakeReach } from "./readHandshakeReach";
 
 /*
  * The meeting, or the bound it missed: `point` without the refusal, which the
@@ -28,22 +34,22 @@ export function prepareHandshakeOfferAttempt(
   side: AutoMovieHumanSide,
   pump: number,
 ): (
-  first: handshakeOffer.ISide,
-  second: handshakeOffer.ISide,
-) => handshakeReach.IAttempt {
+  first: IHandshakeOfferSide,
+  second: IHandshakeOfferSide,
+) => IHandshakeReachAttempt {
   // The chests touch when the acting shoulders, each half its chest's
   // depth behind it, stand the two half depths apart.
   const chests: number = (a.measure.chestDepth + b.measure.chestDepth) / 2;
   const upper: [number, number] = [a.measure.upperArm, b.measure.upperArm];
   const lower: [number, number] = [
-    handshakeOffer.forearm(a, side),
-    handshakeOffer.forearm(b, side),
+    readHandshakeForearm(a, side),
+    readHandshakeForearm(b, side),
   ];
   const forearms: number = lower[0] + lower[1];
   // How far each arm reaches with its elbow flexed EXTENDED.
   const reaches: [number, number] = [
-    handshakeOffer.reach(upper[0], lower[0]),
-    handshakeOffer.reach(upper[1], lower[1]),
+    readHandshakeReach(upper[0], lower[0]),
+    readHandshakeReach(upper[1], lower[1]),
   ];
   // The forearms are the two reaches of every meeting of the elbows.
   const mutual: ReturnType<
@@ -53,15 +59,15 @@ export function prepareHandshakeOfferAttempt(
     b: { reach: lower[1], limit: lower[1] * (1 + 1e-9) },
   });
   return (
-    first: handshakeOffer.ISide,
-    second: handshakeOffer.ISide,
-  ): handshakeReach.IAttempt => {
+    first: IHandshakeOfferSide,
+    second: IHandshakeOfferSide,
+  ): IHandshakeReachAttempt => {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       second.shoulder,
       first.shoulder,
     );
     const gap: number = Math.hypot(span.x, span.z);
-    function missed(miss: handshakeReach.IMiss): handshakeReach.IAttempt {
+    function missed(miss: IHandshakeReachMiss): IHandshakeReachAttempt {
       return {
         success: false,
         miss,
@@ -90,7 +96,7 @@ export function prepareHandshakeOfferAttempt(
     }
     function far(
       elbows: [IAutoMovieVector3, IAutoMovieVector3],
-    ): handshakeReach.IMiss {
+    ): IHandshakeReachMiss {
       return {
         bound: "far",
         gap,
@@ -126,7 +132,7 @@ export function prepareHandshakeOfferAttempt(
     // The pump's miss of the partner who overreaches it most.
     function deep(
       elbows: [IAutoMovieVector3, IAutoMovieVector3],
-    ): handshakeReach.IMiss {
+    ): IHandshakeReachMiss {
       const met: IAutoMovieVector3 = meet(elbows);
       const reads: [IAttemptDeepReads2, IAttemptDeepReads2] = [
         bottom(met, 0),
@@ -140,20 +146,20 @@ export function prepareHandshakeOfferAttempt(
         bound: "pump",
         gap,
         partner: i,
-        flexed: handshakeOffer.EXTENDED,
+        flexed: HANDSHAKE_OFFER_EXTENDED,
         ...reads[i],
       };
     }
 
     const offered: [IAutoMovieVector3, IAutoMovieVector3] = [
-      elbow(0, 1, handshakeOffer.SHOULDER),
-      elbow(1, -1, handshakeOffer.SHOULDER),
+      elbow(0, 1, HANDSHAKE_OFFER_SHOULDER),
+      elbow(1, -1, HANDSHAKE_OFFER_SHOULDER),
     ];
     let elbows: [IAutoMovieVector3, IAutoMovieVector3] = offered;
     // Each upper arm's flexion from hanging, degrees, as the rules below set it.
     let angles: [number, number] = [
-      handshakeOffer.SHOULDER,
-      handshakeOffer.SHOULDER,
+      HANDSHAKE_OFFER_SHOULDER,
+      HANDSHAKE_OFFER_SHOULDER,
     ];
     if (apart(offered) > forearms) {
       // Too far for the offering arms: both upper arms come forward.
@@ -163,9 +169,9 @@ export function prepareHandshakeOfferAttempt(
       if (apart(raised(90)) > forearms) return missed(far(raised(90)));
       const high: number = AutoMovieEngineMath.bracketedBisection(
         (degrees: number): boolean => apart(raised(degrees)) > forearms,
-        handshakeOffer.SHOULDER,
+        HANDSHAKE_OFFER_SHOULDER,
         90,
-        handshakeOffer.RESOLUTION,
+        HANDSHAKE_OFFER_RESOLUTION,
       );
       elbows = raised(high);
       angles = [high, high];
@@ -176,8 +182,8 @@ export function prepareHandshakeOfferAttempt(
         degrees: number,
       ): [IAutoMovieVector3, IAutoMovieVector3] {
         return top === 0
-          ? [elbow(0, 1, handshakeOffer.SHOULDER - degrees), offered[1]]
-          : [offered[0], elbow(1, -1, handshakeOffer.SHOULDER - degrees)];
+          ? [elbow(0, 1, HANDSHAKE_OFFER_SHOULDER - degrees), offered[1]]
+          : [offered[0], elbow(1, -1, HANDSHAKE_OFFER_SHOULDER - degrees)];
       }
       function short(degrees: number): boolean {
         const tried: [IAutoMovieVector3, IAutoMovieVector3] = lowered(degrees);
@@ -194,19 +200,19 @@ export function prepareHandshakeOfferAttempt(
       ) {
         // Lowered to hanging and still overreaching, the arm is left hanging
         // and the near rule below brings both arms back together.
-        const high: number = short(handshakeOffer.SHOULDER)
-          ? handshakeOffer.SHOULDER
+        const high: number = short(HANDSHAKE_OFFER_SHOULDER)
+          ? HANDSHAKE_OFFER_SHOULDER
           : AutoMovieEngineMath.bracketedBisection(
               short,
               0,
-              handshakeOffer.SHOULDER,
-              handshakeOffer.RESOLUTION,
+              HANDSHAKE_OFFER_SHOULDER,
+              HANDSHAKE_OFFER_RESOLUTION,
             );
         elbows = lowered(high);
         angles =
           top === 0
-            ? [handshakeOffer.SHOULDER - high, handshakeOffer.SHOULDER]
-            : [handshakeOffer.SHOULDER, handshakeOffer.SHOULDER - high];
+            ? [HANDSHAKE_OFFER_SHOULDER - high, HANDSHAKE_OFFER_SHOULDER]
+            : [HANDSHAKE_OFFER_SHOULDER, HANDSHAKE_OFFER_SHOULDER - high];
         if (apart(elbows) > forearms) return missed(far(elbows));
       }
     }
@@ -228,13 +234,13 @@ export function prepareHandshakeOfferAttempt(
         const at: IAutoMovieVector3 = meet(tried);
         return within(at, 0) && within(at, 1);
       }
-      if (!holds(handshakeOffer.RETRACT))
-        return missed(deep(back(handshakeOffer.RETRACT)));
-      const step: number = handshakeOffer.RESOLUTION;
+      if (!holds(HANDSHAKE_OFFER_RETRACT))
+        return missed(deep(back(HANDSHAKE_OFFER_RETRACT)));
+      const step: number = HANDSHAKE_OFFER_RESOLUTION;
       const high: number = AutoMovieEngineMath.bracketedBisection(
         (degrees: number): boolean => !holds(degrees),
         0,
-        handshakeOffer.RETRACT,
+        HANDSHAKE_OFFER_RETRACT,
         step,
       );
       elbows = back(high);

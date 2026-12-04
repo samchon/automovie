@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { relayPass } from "../../handling/internal/relayPass";
+import { relayPassLaw } from "../partner-exchange/relayPassLaw";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -20,6 +20,6 @@ import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanAct
  */
 export const humanPartnerRelayIncoming: IAutoMovieMotionHumanActionLaw<
   IAutoMovieMotionHumanLexiconParams["social"]["relayIncoming"]
-> = AutoMovieMotionHumanActionRow.of("relayIncoming", relayPass, {
+> = AutoMovieMotionHumanActionRow.of("relayIncoming", relayPassLaw, {
   role: "incoming",
 });
