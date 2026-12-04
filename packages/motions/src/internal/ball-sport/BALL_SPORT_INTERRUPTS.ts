@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanActionLaw } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 
-/** The cuts available after a ball-sport phrase or a released ball. */
+/** The outgoing cut table shared by court delivery and ball sport. */
 export const BALL_SPORT_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
   AutoMovieMotionHumanCut.table({
     rows: [

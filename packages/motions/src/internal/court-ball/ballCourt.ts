@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { BALL_SPORT_INTERRUPTS } from "../../sport/internal/BALL_SPORT_INTERRUPTS";
+import { BALL_SPORT_INTERRUPTS } from "../ball-sport/BALL_SPORT_INTERRUPTS";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
 import { ballCourtClock } from "./ballCourtClock";
 import type { BallCourtInstant } from "./BallCourtInstant";

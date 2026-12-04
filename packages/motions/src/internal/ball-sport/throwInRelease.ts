@@ -10,17 +10,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
 
-/*
- * Publish the prop held in both hands until a football throw-in releases it. An
- * implied ball needs neither grips nor a launch.
- * Parameter params: The optional ball subject and world aim point.
- * Parameter clock: The action clock whose stroke is the release.
- * Parameter point: The release point in world metres.
- * Parameter degrees: The rise of the path's release velocity, in degrees.
- * Returns: Both grip windows and the release when a real ball is named.
- * If the named ball has no aim point or the point is
- * unreachable at the given angle.
- */
+/** Prepare the soccer throw-in's held ball release. */
 export function throwInRelease(
   params: IAutoMovieMotionHumanBallSport.IParams,
   clock: IAutoMovieMotionClock,
@@ -69,7 +59,7 @@ export function throwInRelease(
   };
 }
 
-/*
+/**
  * The record of `IThrowInReleaseResult`'s site.
  */
 type IThrowInReleaseResult = {
