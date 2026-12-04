@@ -1,10 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieGripKind,
@@ -41,6 +38,7 @@ import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHuma
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareHumanGraspTarget } from "../../compose/internal/prepareHumanGraspTarget";
 import { prepareHumanGripCandidatesOf } from "../../compose/internal/prepareHumanGripCandidatesOf";
+import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
 /*
  * The grasp a grip takes an affordance by: among the grasps its shape admits,
@@ -401,25 +399,13 @@ export function motionHumanGripChoice(
       fix: "grip another affordance, name another use line, or grip without use",
     });
 
-  // The hand a grasp closes on: the asked one where the arm holds it, else the
-  // one the arm shows for it, when its closure ends clear and it lies within
-  // what a camera tells from the asked one (`AutoMovieEngineFilmTolerance.SITE`
-  // and `SITE_ATTITUDE`). The prop is then held exactly as that hand takes it,
-  // as GraspIt closes the fingers on the part from the pose the hand reached
-  // (83a6d4c, `src/EGPlanner/energy/autoGraspQualityEnergy.cpp`) and MoveIt
-  // accepts an approximate IK solution for a grasp (5399d299,
-  // `KinematicsQueryOptions::return_approximate_solution`,
-  // `kinematics_base.hpp`). A hand farther off is the planner's to refuse.
-  const { shown }: IAutoMovieMotionHumanGrasp.IReach = reached;
-  const wrist: IAutoMovieMotionHumanHand.IWrist =
-    reached.keys[0]!.miss > tolerance &&
-    AutoMovieEngineVector3.distance(shown.point, reached.wrist.point) <=
-      AutoMovieEngineFilmTolerance.SITE &&
-    AutoMovieEngineQuaternion.angle(shown.rotation, reached.wrist.rotation) <=
-      (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180 &&
-    closes(shown)
-      ? shown
-      : reached.wrist;
+  const wrist: IAutoMovieMotionHumanHand.IWrist = selectGripClosingWrist(
+    reached.wrist,
+    reached.shown,
+    reached.keys[0]!.miss,
+    tolerance,
+    closes,
+  );
   const turned: IHumanGraspFrame = around(reached.turn);
   return {
     wrist,
