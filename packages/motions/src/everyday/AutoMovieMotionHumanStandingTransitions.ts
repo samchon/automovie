@@ -15,10 +15,10 @@ import {
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanStep,
 } from "../authoring";
-import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../lexicon/presets/HUMAN_SEAT_KNEEL_BRIEFLY";
-import { HUMAN_SEAT_KNEEL_SIT } from "../lexicon/presets/HUMAN_SEAT_KNEEL_SIT";
-import { HUMAN_SEAT_TAKE_A_KNEE } from "../lexicon/presets/HUMAN_SEAT_TAKE_A_KNEE";
-import { HUMAN_STANCE_SQUAT_SIT } from "../lexicon/presets/HUMAN_STANCE_SQUAT_SIT";
+import { HUMAN_SEAT_KNEEL_BRIEFLY } from "../internal/ground-contact/posture-presets/HUMAN_SEAT_KNEEL_BRIEFLY";
+import { HUMAN_SEAT_KNEEL_SIT } from "../internal/ground-contact/posture-presets/HUMAN_SEAT_KNEEL_SIT";
+import { HUMAN_SEAT_TAKE_A_KNEE } from "../internal/ground-contact/posture-presets/HUMAN_SEAT_TAKE_A_KNEE";
+import { HUMAN_STANCE_SQUAT_SIT } from "../internal/ground-contact/posture-presets/HUMAN_STANCE_SQUAT_SIT";
 import { AutoMovieMotionHumanEveryday } from "./AutoMovieMotionHumanEveryday";
 
 /** Standing transitions that change the performer's supports. */

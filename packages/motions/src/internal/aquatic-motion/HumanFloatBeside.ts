@@ -38,10 +38,22 @@ import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShape
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { AquaticPosture } from "../../sport/internal/AquaticPosture";
-import { HumanFloatBesideForm } from "./HumanFloatBesideForm";
-import { HumanMountRider } from "./HumanMountRider";
-import { HumanRideHands } from "./HumanRideHands";
-import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
+import {
+  HUMAN_FLOAT_BESIDE_FORM_PITCH,
+  HUMAN_FLOAT_BESIDE_FORM_NECK,
+  HUMAN_FLOAT_BESIDE_FORM_HIP,
+  HUMAN_FLOAT_BESIDE_FORM_KNEE,
+  HUMAN_FLOAT_BESIDE_FORM_ORIGIN,
+  HUMAN_FLOAT_BESIDE_FORM_CLEAR,
+  HUMAN_FLOAT_BESIDE_FORM_REACH_SHARE,
+  HUMAN_FLOAT_BESIDE_FORM_TRAIL,
+  HUMAN_FLOAT_BESIDE_FORM_ARC,
+  HUMAN_FLOAT_BESIDE_FORM_KICK,
+  HUMAN_FLOAT_BESIDE_FORM_REACH,
+} from "./HumanFloatBesideForm";
+import { HumanMountRider } from "../../lexicon/internal/HumanMountRider";
+import { HumanRideHands } from "../../lexicon/internal/HumanRideHands";
+import type { IHumanRideHandsHands } from "../../lexicon/internal/IHumanRideHandsHands";
 import { humanFloatBesideAdmit } from "./humanFloatBesideAdmit";
 
 /*
@@ -133,26 +145,26 @@ function planHumanFloatBeside(
       ...keyed(
         keyOf(
           {
-            pitch: HumanFloatBesideForm.PITCH,
-            neck: HumanFloatBesideForm.NECK,
+            pitch: HUMAN_FLOAT_BESIDE_FORM_PITCH,
+            neck: HUMAN_FLOAT_BESIDE_FORM_NECK,
           },
           { shoulder: 40, raise: 20, elbow: 30 },
           {
             hip:
-              HumanFloatBesideForm.HIP[0] + HumanFloatBesideForm.HIP[1] * swing,
+              HUMAN_FLOAT_BESIDE_FORM_HIP[0] + HUMAN_FLOAT_BESIDE_FORM_HIP[1] * swing,
             knee:
-              HumanFloatBesideForm.KNEE[0] +
-              HumanFloatBesideForm.KNEE[1] * swing,
+              HUMAN_FLOAT_BESIDE_FORM_KNEE[0] +
+              HUMAN_FLOAT_BESIDE_FORM_KNEE[1] * swing,
           },
           {
             hip:
-              HumanFloatBesideForm.HIP[0] - HumanFloatBesideForm.HIP[1] * swing,
+              HUMAN_FLOAT_BESIDE_FORM_HIP[0] - HUMAN_FLOAT_BESIDE_FORM_HIP[1] * swing,
             knee:
-              HumanFloatBesideForm.KNEE[0] -
-              HumanFloatBesideForm.KNEE[1] * swing,
+              HUMAN_FLOAT_BESIDE_FORM_KNEE[0] -
+              HUMAN_FLOAT_BESIDE_FORM_KNEE[1] * swing,
           },
         ),
-        HumanFloatBesideForm.ORIGIN,
+        HUMAN_FLOAT_BESIDE_FORM_ORIGIN,
       ),
       yaw: 0,
     };
@@ -193,10 +205,10 @@ function planHumanFloatBeside(
   const height: number = Math.max(
     trim ?? -Infinity,
     water +
-      HumanFloatBesideForm.CLEAR -
+      HUMAN_FLOAT_BESIDE_FORM_CLEAR -
       prepareHumanTrunkRegion({ body, region: "mouth" })(still).point.y,
   );
-  const reach: number = HumanFloatBesideForm.REACH_SHARE * length;
+  const reach: number = HUMAN_FLOAT_BESIDE_FORM_REACH_SHARE * length;
   const rise: number =
     gripsAt(context.offset, first)[near]!.point.y - (height + shoulder.y);
   if (Math.abs(rise) >= reach)
@@ -215,9 +227,9 @@ function planHumanFloatBeside(
     });
   const out: number = Math.sqrt(reach * reach - rise * rise);
   const beside: IAutoMovieVector3 = {
-    x: sign * out * Math.cos((HumanFloatBesideForm.TRAIL * Math.PI) / 180),
+    x: sign * out * Math.cos((HUMAN_FLOAT_BESIDE_FORM_TRAIL * Math.PI) / 180),
     y: 0,
-    z: -out * Math.sin((HumanFloatBesideForm.TRAIL * Math.PI) / 180),
+    z: -out * Math.sin((HUMAN_FLOAT_BESIDE_FORM_TRAIL * Math.PI) / 180),
   };
   const slide: ReturnType<typeof prepareHumanShapeBlend> =
     prepareHumanShapeBlend(entry.joints, still.joints);
@@ -287,7 +299,7 @@ function planHumanFloatBeside(
       yaw,
     })(beside);
     const offset: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: HumanFloatBesideForm.ORIGIN,
+      origin: HUMAN_FLOAT_BESIDE_FORM_ORIGIN,
       yaw,
     })(shoulder);
     return {
@@ -334,7 +346,7 @@ function planHumanFloatBeside(
             AutoMovieEngineVector3.prepareLerp(from.root, to.root)(u),
             {
               x: 0,
-              y: 4 * HumanFloatBesideForm.ARC * u * (1 - u),
+              y: 4 * HUMAN_FLOAT_BESIDE_FORM_ARC * u * (1 - u),
               z: 0,
             },
           ),
@@ -362,8 +374,8 @@ function planHumanFloatBeside(
         torso = float(
           frame,
           grip.point,
-          share(Math.min(1, kicking / HumanFloatBesideForm.KICK)) *
-            Math.sin((2 * Math.PI * kicking) / HumanFloatBesideForm.KICK),
+          share(Math.min(1, kicking / HUMAN_FLOAT_BESIDE_FORM_KICK)) *
+            Math.sin((2 * Math.PI * kicking) / HUMAN_FLOAT_BESIDE_FORM_KICK),
         );
       }
       // The hold seats its palm station (`CENTRE` hand lengths along the fingers) on the part; the grip it is given is moved round the part so this hand's own palm socket lands there instead.
@@ -445,7 +457,7 @@ function planHumanFloatBeside(
         ) -
           aperture / 2,
       );
-      if (miss > HumanFloatBesideForm.REACH)
+      if (miss > HUMAN_FLOAT_BESIDE_FORM_REACH)
         throw new AutoMovieMotionHumanRefusal({
           kind: "affordance",
           axis: "holdReach",
@@ -453,7 +465,7 @@ function planHumanFloatBeside(
           feasible: {
             kind: "range",
             minimum: 0,
-            maximum: HumanFloatBesideForm.REACH,
+            maximum: HUMAN_FLOAT_BESIDE_FORM_REACH,
             unit: "m",
           },
           reason: `the displayed ${near} hand misses ${on}.${hold} by ${miss} m at film second ${film}`,

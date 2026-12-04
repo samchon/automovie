@@ -23,7 +23,7 @@ import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { rise } from "../../everyday/internal/rise";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSurface } from "../../lexicon/internal/HumanSurface";
+import { humanSurfaceSupportStep, humanSurfaceBoardRide } from "../../internal/ground-contact/surface-motion/HumanSurface";
 
 /*
  * Winter recreation on one shared piece of equipment. A snowboard binds both
@@ -49,7 +49,7 @@ export namespace sceneWinter {
   ): Chain {
     const ridden: Chain = chain
       .play({
-        name: HumanSurface.supportStep.name,
+        name: humanSurfaceSupportStep.name,
         template: supportStep,
         params: { to: run.mount, onto: run.ride.on },
         anchor: `${run.id}/bind`,
@@ -63,7 +63,7 @@ export namespace sceneWinter {
     return run.dismount === undefined
       ? ridden
       : ridden.play({
-          name: HumanSurface.supportStep.name,
+          name: humanSurfaceSupportStep.name,
           template: supportStep,
           params: { to: run.dismount, from: run.ride.on },
           anchor: `${run.id}/off`,
@@ -127,8 +127,8 @@ export namespace sceneWinter {
     admitBindings(context, board);
     admitEdge(board, edge, context.offset + edgeAt, snow);
     const plan: IAutoMovieMotionHumanActionPlan =
-      HumanSurface.boardRide.plan({ ...context, params: ride });
-    return prepareWinterPlan(context, HumanSurface.boardRide, plan, {
+      humanSurfaceBoardRide.plan({ ...context, params: ride });
+    return prepareWinterPlan(context, humanSurfaceBoardRide, plan, {
       name: "edge",
       time: edgeAt,
     });
@@ -216,7 +216,7 @@ export namespace sceneWinter {
 function supportStep(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSurface.ISupportStepParams>,
 ): IAutoMovieMotionHumanPrepared {
-  const step = HumanSurface.supportStep;
+  const step = humanSurfaceSupportStep;
   return prepareWinterPlan(context, step, step.plan(context));
 }
 

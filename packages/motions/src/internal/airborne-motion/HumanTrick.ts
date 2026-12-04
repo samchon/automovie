@@ -21,9 +21,9 @@ import type {
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareMixHumanPosture } from "../../posture/internal/prepareMixHumanPosture";
-import { HumanMountedFrame } from "./HumanMountedFrame";
-import { HumanUnseatPose } from "./HumanUnseatPose";
-import { humanTrickSchedule } from "./humanTrickSchedule";
+import { HumanMountedFrame } from "../../lexicon/internal/HumanMountedFrame";
+import { HumanUnseatPose } from "../../lexicon/internal/HumanUnseatPose";
+import { type IHumanTrickSchedule, type IHumanTrickFigureAt } from "./humanTrickSchedule";
 import { prepareHumanTrickSchedule } from "./prepareHumanTrickSchedule";
 
 /*
@@ -90,7 +90,7 @@ interface IKey {
  */
 function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   const { on, frame, figures }: IAutoMovieMotionHumanTrick = context.params;
-  const schedule: humanTrickSchedule.ISchedule = prepareHumanTrickSchedule(
+  const schedule: IHumanTrickSchedule = prepareHumanTrickSchedule(
     figures,
   );
   const support: IAutoMovieMotionHumanPropReader = context.prop(on);
@@ -110,7 +110,7 @@ function planHumanTrick(context: Context): IAutoMovieMotionHumanActionPlan {
   );
 
   const { starts, duration } = schedule;
-  const at: (t: number) => humanTrickSchedule.IAt = schedule.at;
+  const at: (t: number) => IHumanTrickFigureAt = schedule.at;
   const preparePoint = (
     contact: string,
     figure: IAutoMovieMotionHumanTrick.IFigure,

@@ -8,21 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { humanTrickSchedule } from "./humanTrickSchedule";
+import type { IHumanTrickSchedule, IHumanTrickFigureAt } from "./humanTrickSchedule";
 
-/*
- * A trick ride's schedule: each figure's transfer then its hold, one after
- * another, the ride ending back in the seat; at a second the current figure and
- * the minimum-jerk share of its transfer, and a `kind:index` cue where each
- * transfer ends.
- * Parameter figures: The figures in order.
- * Returns: The schedule.
- * When there is no figure, the last is not a seat, a
- * transfer has no length, a hold is negative, or a pickup names no prop.
+/**
+ * Schedule the transfers and holds of a trick ride.
+ *
+ * Cue each figure at the end of its transfer and require the last figure to
+ * return to the seat.
  */
 export function prepareHumanTrickSchedule(
   figures: readonly IAutoMovieMotionHumanTrick.IFigure[],
-): humanTrickSchedule.ISchedule {
+): IHumanTrickSchedule {
   if (figures.length === 0 || figures[figures.length - 1]!.kind !== "seat")
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -76,7 +72,7 @@ export function prepareHumanTrickSchedule(
         time: (starts[i]! + figure.transfer),
       }),
     ),
-    at: (t: number): humanTrickSchedule.IAt => {
+    at: (t: number): IHumanTrickFigureAt => {
       // The last figure that has begun, the first before any has.
       const index: number = Math.max(0, firstAfter(t) - 1);
       return {

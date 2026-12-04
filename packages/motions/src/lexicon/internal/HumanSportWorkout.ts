@@ -10,7 +10,7 @@ import { exercise } from "../../exercise/internal/exercise";
 import { exercisePlan } from "../../exercise/internal/exercisePlan";
 import { workout } from "../../exercise/internal/workout";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
-import { HUMAN_STANCE_MOUNTAIN_POSE } from "../presets/HUMAN_STANCE_MOUNTAIN_POSE";
+import { HUMAN_STANCE_MOUNTAIN_POSE } from "../../internal/ground-contact/posture-presets/HUMAN_STANCE_MOUNTAIN_POSE";
 import { run } from "./run";
 
 /*

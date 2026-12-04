@@ -5,15 +5,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
- * Admit a float beside a swimming horse and cue it: the rider slides off over a
- * positive transition shorter than the float, on a side the water leaves open
- * (sliding off downstream would put the rider under the horse); `slideOff` cues
- * the start and `afloat` the transition's end.
- * Parameter params: The float's seconds, transition, side and blocked sides.
- * Returns: The float's cues.
- * When the transition is not positive and shorter than
- * the float, or the side is blocked.
+/**
+ * Admit the side and duration of a slide off a swimming horse.
+ *
+ * The transition must leave time afloat. A blocked side keeps the rider seated.
  */
 export function humanFloatBesideAdmit(
   params: Pick<
