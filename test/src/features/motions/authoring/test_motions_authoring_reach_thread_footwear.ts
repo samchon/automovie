@@ -247,7 +247,7 @@ export async function test_motions_authoring_reach_thread_footwear(): Promise<vo
     );
     assert.ok(
       AutoMovieEngineQuaternion.angle(hand.rotation, release.rotation) <=
-        AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+        (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
     );
   }
   assert.equal(entryFrames, preparedFrames);
