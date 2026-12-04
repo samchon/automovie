@@ -24,15 +24,15 @@ import { AutoMovieHumanF1Placement } from "./AutoMovieHumanF1Placement";
 import "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
-import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
-import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
-import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
-import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
-import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
-import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
-import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
-import { AutoMovieHumanF1NativeSitesData } from "./internal/AutoMovieHumanF1NativeSitesData";
+import { AutoMovieHumanF1Arm } from "../internal/arm/AutoMovieHumanF1Arm";
+import { AutoMovieHumanF1Breast } from "../internal/chest/AutoMovieHumanF1Breast";
+import { AutoMovieHumanF1FingerMiddle } from "../internal/digit/AutoMovieHumanF1FingerMiddle";
+import { AutoMovieHumanF1Hand } from "../internal/hand/AutoMovieHumanF1Hand";
+import { AutoMovieHumanF1Leg } from "../internal/leg/AutoMovieHumanF1Leg";
+import { AutoMovieHumanF1RootControls } from "../internal/root-attachment/AutoMovieHumanF1RootControls";
+import { AutoMovieHumanF1ToeBig } from "../internal/digit/AutoMovieHumanF1ToeBig";
+import { AutoMovieHumanF1Trunk } from "../internal/native-body/AutoMovieHumanF1Trunk";
+import { AutoMovieHumanF1NativeSitesData } from "../internal/calibration/AutoMovieHumanF1NativeSitesData";
 
 /**
  * The one owner of the native path's measurement sites: where each tissue field is read on its family's path, by the site's published

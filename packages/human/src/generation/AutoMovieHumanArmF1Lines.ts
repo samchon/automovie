@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanArmCurveSpec } from "./AutoMovieHumanArmCurveSpec";
-import { AutoMovieHumanArmF1LinesData } from "./internal/AutoMovieHumanArmF1LinesData";
+import { AutoMovieHumanArmF1LinesData } from "../internal/arm/AutoMovieHumanArmF1LinesData";
 
 /**
  * F1's arm lines: the control points of the arm's sparse 2D view curves for the

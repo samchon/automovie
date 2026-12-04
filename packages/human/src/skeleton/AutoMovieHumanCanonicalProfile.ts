@@ -25,7 +25,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanCanonicalSolids } from "./AutoMovieHumanCanonicalSolids";
-import { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
+import { readHumanJointStrength } from "../internal/joint/readHumanJointStrength";
+import type { IHumanJointStrengthPerson } from "../internal/joint/readHumanJointStrength";
 
 /**
  * The contact and mass profile of a polygon man, built from the same joints and
@@ -96,7 +97,7 @@ export namespace AutoMovieHumanCanonicalProfile {
     joints: ReadonlyMap<string, IAutoMovieHumanCanonicalSolids.IJoint>,
     mass: number,
     id: string,
-    person: AutoMovieHumanJointStrength.IPerson,
+    person: IHumanJointStrengthPerson,
   ): IAutoMoviePhysicalProfile {
     function j(name: string): IAutoMovieHumanCanonicalSolids.IJoint {
       const found: IAutoMovieHumanCanonicalSolids.IJoint | undefined =
@@ -791,7 +792,7 @@ function orderOf(
 function axesOf(
   bone: AutoMovieHumanoidBone,
   torque: number,
-  person: AutoMovieHumanJointStrength.IPerson,
+  person: IHumanJointStrengthPerson,
   inertia: (letter: IAutoMoviePhysicalJointAxis["axis"]) => number,
 ): IAutoMoviePhysicalJointAxis[] {
   const rom = AutoMovieEngineDefaultHumanoidRom[bone];
@@ -826,7 +827,7 @@ function axesOf(
     // kd = 2 sqrt(kp I), so the joint's second-order response has damping
     // ratio one and tracks without overshoot (Ogata, Modern Control
     // Engineering, Section 5-3).
-    const measured = AutoMovieHumanJointStrength.of(person, bone, clinical);
+    const measured = readHumanJointStrength(person, bone, clinical);
     const up: number = measured
       ? coordinateSign > 0
         ? measured.toMaximum

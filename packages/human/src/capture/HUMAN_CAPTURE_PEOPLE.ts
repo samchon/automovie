@@ -2,7 +2,7 @@ import type { IAutoMovieHumanF1 } from "@automovie/interface";
 
 import { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProbes";
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
-import { AutoMovieHumanF1EmptyProbes } from "../generation/f1/AutoMovieHumanF1EmptyProbes";
+import { AutoMovieHumanF1EmptyProbes } from "../internal/native-body/AutoMovieHumanF1EmptyProbes";
 
 /*
  * Every person the package defines, as the capture subjects offer them: the

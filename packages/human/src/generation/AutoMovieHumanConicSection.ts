@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
+import { admitHumanConicLeast } from "../internal/conic/admitHumanConicLeast";
 
 /**
  * One section of a conic family as a short vector of named shape numbers,

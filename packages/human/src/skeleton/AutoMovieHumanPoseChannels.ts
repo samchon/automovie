@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanPoseChannels } from "@automovie/interface";
 
-import { AutoMovieHumanPoseChannelsData } from "./internal/AutoMovieHumanPoseChannelsData";
+import { AutoMovieHumanPoseChannelsData } from "../internal/joint/AutoMovieHumanPoseChannelsData";
 
 /**
  * Canonical ordered Human pose channels. Each row identifies the dotted input

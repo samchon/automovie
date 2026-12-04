@@ -28,7 +28,7 @@ import { AutoMovieHumanBodyAnatomy } from "../generation/AutoMovieHumanBodyAnato
 import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
 import { AutoMovieHumanCanonicalBind } from "./AutoMovieHumanCanonicalBind";
 import { AutoMovieHumanCanonicalProfile } from "./AutoMovieHumanCanonicalProfile";
-import type { AutoMovieHumanJointStrength } from "./internal/AutoMovieHumanJointStrength";
+import type { IHumanJointStrengthPerson } from "../internal/joint/readHumanJointStrength";
 
 /**
  * Prepare and pose the stock polygon body on the canonical VRM T-pose rig. The
@@ -749,5 +749,5 @@ function vector(p: readonly number[]): IAutoMovieVector3 {
 interface ICanonicalOptions {
   mass: number;
   id: string;
-  person: AutoMovieHumanJointStrength.IPerson;
+  person: IHumanJointStrengthPerson;
 }

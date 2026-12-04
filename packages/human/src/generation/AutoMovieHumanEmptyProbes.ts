@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
-import { AutoMovieHumanEmptyProbeWalls } from "./conic/AutoMovieHumanEmptyProbeWalls";
+import { AutoMovieHumanEmptyProbeWalls } from "../internal/conic/AutoMovieHumanEmptyProbeWalls";
 
 /**
  * Points a figure's skin must leave empty, read from its families' own paths

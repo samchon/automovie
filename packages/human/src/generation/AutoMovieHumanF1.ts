@@ -42,32 +42,32 @@ import { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
 import { AutoMovieHumanRootMerge } from "./AutoMovieHumanRootMerge";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanTipDome } from "./AutoMovieHumanTipDome";
-import { AutoMovieHumanF1Arm } from "./f1/AutoMovieHumanF1Arm";
-import { AutoMovieHumanF1ArmEnd } from "./f1/AutoMovieHumanF1ArmEnd";
-import { AutoMovieHumanF1ArmRoot } from "./f1/AutoMovieHumanF1ArmRoot";
-import { AutoMovieHumanF1Auricle } from "./f1/AutoMovieHumanF1Auricle";
-import { AutoMovieHumanF1Breast } from "./f1/AutoMovieHumanF1Breast";
-import { AutoMovieHumanF1DigitRoots } from "./f1/AutoMovieHumanF1DigitRoots";
-import { AutoMovieHumanF1EyeConstruction } from "./f1/AutoMovieHumanF1EyeConstruction";
-import { AutoMovieHumanF1FingerIndex } from "./f1/AutoMovieHumanF1FingerIndex";
-import { AutoMovieHumanF1FingerMiddle } from "./f1/AutoMovieHumanF1FingerMiddle";
-import { AutoMovieHumanF1FingerPinky } from "./f1/AutoMovieHumanF1FingerPinky";
-import { AutoMovieHumanF1FingerRing } from "./f1/AutoMovieHumanF1FingerRing";
-import { AutoMovieHumanF1FingerThumb } from "./f1/AutoMovieHumanF1FingerThumb";
-import { AutoMovieHumanF1Hand } from "./f1/AutoMovieHumanF1Hand";
-import { AutoMovieHumanF1Leg } from "./f1/AutoMovieHumanF1Leg";
-import { AutoMovieHumanF1Nose } from "./f1/AutoMovieHumanF1Nose";
-import { AutoMovieHumanF1Nostril } from "./f1/AutoMovieHumanF1Nostril";
-import { AutoMovieHumanF1RootControls } from "./f1/AutoMovieHumanF1RootControls";
-import { AutoMovieHumanF1ThighSeparation } from "./f1/AutoMovieHumanF1ThighSeparation";
-import { AutoMovieHumanF1ToeBig } from "./f1/AutoMovieHumanF1ToeBig";
-import { AutoMovieHumanF1ToeIndex } from "./f1/AutoMovieHumanF1ToeIndex";
-import { AutoMovieHumanF1ToeLittle } from "./f1/AutoMovieHumanF1ToeLittle";
-import { AutoMovieHumanF1ToeMiddle } from "./f1/AutoMovieHumanF1ToeMiddle";
-import { AutoMovieHumanF1ToeRing } from "./f1/AutoMovieHumanF1ToeRing";
-import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
-import { AutoMovieHumanChainTopology } from "./internal/AutoMovieHumanChainTopology";
-import { AutoMovieHumanHipSupportPlacement } from "./internal/AutoMovieHumanHipSupportPlacement";
+import { AutoMovieHumanF1Arm } from "../internal/arm/AutoMovieHumanF1Arm";
+import { AutoMovieHumanF1ArmEnd } from "../internal/arm/AutoMovieHumanF1ArmEnd";
+import { AutoMovieHumanF1ArmRoot } from "../internal/arm/AutoMovieHumanF1ArmRoot";
+import { AutoMovieHumanF1Auricle } from "../internal/head/AutoMovieHumanF1Auricle";
+import { AutoMovieHumanF1Breast } from "../internal/chest/AutoMovieHumanF1Breast";
+import { AutoMovieHumanF1DigitRoots } from "../internal/digit/AutoMovieHumanF1DigitRoots";
+import { AutoMovieHumanF1EyeConstruction } from "../internal/head/AutoMovieHumanF1EyeConstruction";
+import { AutoMovieHumanF1FingerIndex } from "../internal/digit/AutoMovieHumanF1FingerIndex";
+import { AutoMovieHumanF1FingerMiddle } from "../internal/digit/AutoMovieHumanF1FingerMiddle";
+import { AutoMovieHumanF1FingerPinky } from "../internal/digit/AutoMovieHumanF1FingerPinky";
+import { AutoMovieHumanF1FingerRing } from "../internal/digit/AutoMovieHumanF1FingerRing";
+import { AutoMovieHumanF1FingerThumb } from "../internal/digit/AutoMovieHumanF1FingerThumb";
+import { AutoMovieHumanF1Hand } from "../internal/hand/AutoMovieHumanF1Hand";
+import { AutoMovieHumanF1Leg } from "../internal/leg/AutoMovieHumanF1Leg";
+import { AutoMovieHumanF1Nose } from "../internal/head/AutoMovieHumanF1Nose";
+import { AutoMovieHumanF1Nostril } from "../internal/head/AutoMovieHumanF1Nostril";
+import { AutoMovieHumanF1RootControls } from "../internal/root-attachment/AutoMovieHumanF1RootControls";
+import { AutoMovieHumanF1ThighSeparation } from "../internal/leg/AutoMovieHumanF1ThighSeparation";
+import { AutoMovieHumanF1ToeBig } from "../internal/digit/AutoMovieHumanF1ToeBig";
+import { AutoMovieHumanF1ToeIndex } from "../internal/digit/AutoMovieHumanF1ToeIndex";
+import { AutoMovieHumanF1ToeLittle } from "../internal/digit/AutoMovieHumanF1ToeLittle";
+import { AutoMovieHumanF1ToeMiddle } from "../internal/digit/AutoMovieHumanF1ToeMiddle";
+import { AutoMovieHumanF1ToeRing } from "../internal/digit/AutoMovieHumanF1ToeRing";
+import { AutoMovieHumanF1Trunk } from "../internal/native-body/AutoMovieHumanF1Trunk";
+import { admitHumanChainTopology } from "../internal/body-surface/admitHumanChainTopology";
+import { placeHumanHipSupport } from "../internal/leg/placeHumanHipSupport";
 
 /**
  * The f1 figure in its reference pose, generated from its authored conic
@@ -544,7 +544,7 @@ export namespace AutoMovieHumanF1 {
     // The skeleton first: each segment length moves the joint centre at its far end (`AutoMovieHumanF1SegmentLengths.chain`), then the
     // hip support sets the femur's half-span on that chain. f1's own lengths return the stored chain itself.
     const chain: readonly IAutoMovieHumanSegmentJoint[] =
-      AutoMovieHumanHipSupportPlacement.place(
+      placeHumanHipSupport(
         fields,
         AutoMovieHumanF1SegmentLengths.chain(fields.lengths),
         "femur",
@@ -583,7 +583,7 @@ export namespace AutoMovieHumanF1 {
     const frames: IAutoMovieHumanF1Placement.IFrames =
       AutoMovieHumanF1Placement.frames(
         pose,
-        AutoMovieHumanChainTopology.admit(
+        admitHumanChainTopology(
           AutoMovieHumanF1Placing.CHAIN,
           chain ?? AutoMovieHumanF1Placing.CHAIN,
         ),

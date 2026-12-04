@@ -26,7 +26,7 @@ import { AutoMovieHumanHandConstruction } from "./AutoMovieHumanHandConstruction
 import "./AutoMovieHumanHandEvents";
 import { AutoMovieHumanHandForm } from "./AutoMovieHumanHandForm";
 import "./AutoMovieHumanHandSide";
-import { AutoMovieHumanArmConstructionData } from "./internal/AutoMovieHumanArmConstructionData";
+import { AutoMovieHumanArmConstructionData } from "../internal/arm/AutoMovieHumanArmConstructionData";
 
 /**
  * Both arms and hands composed from their pieces, by one construction on the

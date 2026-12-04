@@ -14,9 +14,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanF1NativeRootControl } from "./f1/AutoMovieHumanF1NativeRootControl";
-import { AutoMovieHumanF1NativeRootLevel } from "./f1/AutoMovieHumanF1NativeRootLevel";
-import { AutoMovieHumanF1NativeRootResolve } from "./f1/AutoMovieHumanF1NativeRootResolve";
+import { AutoMovieHumanF1NativeRootControl } from "../internal/root-attachment/AutoMovieHumanF1NativeRootControl";
+import { AutoMovieHumanF1NativeRootLevel } from "../internal/root-attachment/AutoMovieHumanF1NativeRootLevel";
+import { AutoMovieHumanF1NativeRootResolve } from "../internal/root-attachment/AutoMovieHumanF1NativeRootResolve";
 
 /** Qualified shared-original root construction; every native entry consumes this same coordinated law. */
 export namespace AutoMovieHumanF1NativeRootLaw {

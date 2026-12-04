@@ -22,7 +22,7 @@ import {
 import { AutoMovieHumanNativeSourceLaw } from "./AutoMovieHumanNativeSourceLaw";
 import {
   AutoMovieHumanNativeSourceAuthority,
-} from "./conic/AutoMovieHumanNativeSourceAuthority";
+} from "../internal/conic/AutoMovieHumanNativeSourceAuthority";
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
 export namespace AutoMovieHumanNativeFamily {

@@ -9,7 +9,7 @@ import type {
 import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import { AutoMovieHumanBodyRoots } from "./AutoMovieHumanBodyRoots";
 import "./AutoMovieHumanBodySurfaceRead";
-import { AutoMovieHumanBodySurfacePolesData } from "./internal/AutoMovieHumanBodySurfacePolesData";
+import { AutoMovieHumanBodySurfacePolesData } from "../internal/body-surface/AutoMovieHumanBodySurfacePolesData";
 
 /**
  * A chain's closed ends: the pole caps and domes, their base rings, and the

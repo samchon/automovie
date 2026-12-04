@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieHumanF1BreastProjection } from "./AutoMovieHumanF1BreastProjection";
 import { AutoMovieHumanF1NativeCalibration } from "./AutoMovieHumanF1NativeCalibration";
-import { AutoMovieHumanF1NativeBuild } from "./f1/AutoMovieHumanF1NativeBuild";
+import { AutoMovieHumanF1NativeBuild } from "../internal/native-body/AutoMovieHumanF1NativeBuild";
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */
 export namespace AutoMovieHumanF1NativeLaw {

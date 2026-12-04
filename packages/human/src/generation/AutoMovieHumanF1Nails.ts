@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieHumanConicLoft } from "./AutoMovieHumanConicLoft";
 import { AutoMovieHumanNail } from "./AutoMovieHumanNail";
-import { AutoMovieHumanF1NailsData } from "./internal/AutoMovieHumanF1NailsData";
+import { AutoMovieHumanF1NailsData } from "../internal/digit/AutoMovieHumanF1NailsData";
 
 /**
  * f1's twenty nails: which distal segment each digit's nail stands on, how that segment's axes read as distal and dorsal, and the

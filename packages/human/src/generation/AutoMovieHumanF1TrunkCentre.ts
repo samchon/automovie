@@ -12,7 +12,7 @@ import {
   AutoMovieHumanConicRecentre,
 } from "./AutoMovieHumanConicRecentre";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Trunk } from "./f1/AutoMovieHumanF1Trunk";
+import { AutoMovieHumanF1Trunk } from "../internal/native-body/AutoMovieHumanF1Trunk";
 
 /**
  * f1's trunk about its own centre line (the Human skill's step 2, Re-base, and Centres Before Curves, steps 2 and 3): the line its

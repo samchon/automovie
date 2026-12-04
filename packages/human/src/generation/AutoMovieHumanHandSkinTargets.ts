@@ -21,7 +21,7 @@ import "./AutoMovieHumanHandMap";
 import "./AutoMovieHumanHandPalm";
 import "./AutoMovieHumanHandSolve";
 import { AutoMovieHumanKnuckleSection } from "./AutoMovieHumanKnuckleSection";
-import { AutoMovieHumanHandSkinTargetsData } from "./internal/AutoMovieHumanHandSkinTargetsData";
+import { AutoMovieHumanHandSkinTargetsData } from "../internal/hand/AutoMovieHumanHandSkinTargetsData";
 /**
  * What the solve's knuckle section, read on the chains, must measure for the
  * meshed skin to measure the hand's breadth and circumference: the hand is

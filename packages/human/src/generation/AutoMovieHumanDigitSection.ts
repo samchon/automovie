@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieHumanSeamKnot } from "../lofting/AutoMovieHumanSeamKnot";
-import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
+import { sampleHumanDigitKnots } from "../internal/digit/sampleHumanDigitKnots";
 
 /**
  * A digit's section square to its bone: a palmar half and a dorsal half that

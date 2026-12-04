@@ -22,7 +22,7 @@ import { AutoMovieHumanDigitTipCap } from "./AutoMovieHumanDigitTipCap";
 import { AutoMovieHumanHandDigitLaw } from "./AutoMovieHumanHandDigitLaw";
 import { AutoMovieHumanHandVector } from "./AutoMovieHumanHandVector";
 import { AutoMovieHumanHandWebCrest } from "./AutoMovieHumanHandWebCrest";
-import { sampleHumanDigitKnots } from "./internal/sampleHumanDigitKnots";
+import { sampleHumanDigitKnots } from "../internal/digit/sampleHumanDigitKnots";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar

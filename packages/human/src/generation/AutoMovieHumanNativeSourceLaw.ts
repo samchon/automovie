@@ -15,7 +15,7 @@ import type {
 
 import { AutoMovieHumanNativeScaleCentre } from "./AutoMovieHumanNativeScaleCentre";
 import { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
-import { AutoMovieHumanNativeSourceAuthority } from "./conic/AutoMovieHumanNativeSourceAuthority";
+import { AutoMovieHumanNativeSourceAuthority } from "../internal/conic/AutoMovieHumanNativeSourceAuthority";
 
 /**
  * One directional native source definition from complete native source

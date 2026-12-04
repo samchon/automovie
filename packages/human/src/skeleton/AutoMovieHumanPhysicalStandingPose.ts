@@ -16,8 +16,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanPhysicalArmRoom } from "./internal/HumanPhysicalArmRoom";
-import { HumanPhysicalSolePlant } from "./internal/HumanPhysicalSolePlant";
+import { openHumanPhysicalArms } from "../internal/physical-standing/openHumanPhysicalArms";
+import {
+  findLowestHumanPhysicalSoleVertex,
+  plantHumanPhysicalSole,
+  readHumanPhysicalSoleLowering,
+  swingHumanPhysicalShank,
+} from "../internal/physical-standing/humanPhysicalSole";
+import type { IHumanPhysicalSoleVertex } from "../internal/physical-standing/humanPhysicalSole";
 
 /** Fit an authored Human standing pose to physical support. */
 export namespace AutoMovieHumanPhysicalStandingPose {
@@ -72,7 +78,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
    * about its shoulder's abduction axis by the least angle that leaves it the
    * fit's tolerance clear of every collider outside it, 0.5 degrees (m-average;
    * 2.1 degrees m-large, under 0.01 degrees f-small and m-tall;
-   * `HumanPhysicalArmRoom`).
+   * `openHumanPhysicalArms`).
    *
    * The physical pose therefore differs from the authored one by that turn at
    * the feet, those leg turns, that drop of the body and that opening of the
@@ -191,7 +197,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
       if (flexion === undefined)
         return { success: false, reason: "support-geometry" };
       const placed: IAutoMovieRigidTransform | undefined =
-        HumanPhysicalSolePlant.plant(
+        plantHumanPhysicalSole(
           targets[foot]!,
           own,
           floor,
@@ -209,12 +215,12 @@ export namespace AutoMovieHumanPhysicalStandingPose {
         return { success: false, reason: "support-geometry" };
       const planted: Poses = { ...targets, [foot]: placed };
       plans.push({ side, foot: placed });
-      const heel: IVertex | undefined = HumanPhysicalSolePlant.lowest(
+      const heel: IVertex | undefined = findLowestHumanPhysicalSoleVertex(
         own,
         planted,
         "heel",
       );
-      const forefoot: IVertex | undefined = HumanPhysicalSolePlant.lowest(
+      const forefoot: IVertex | undefined = findLowestHumanPhysicalSoleVertex(
         own,
         planted,
         "forefoot",
@@ -255,14 +261,14 @@ export namespace AutoMovieHumanPhysicalStandingPose {
     // a shank's length from its planted ankle. That leg turns only its shank,
     // keeping its thigh against the hanging hand; a leg the drop brings nearer
     // its ankle bends its knee and turns its thigh to reach
-    // (`HumanPhysicalSolePlant.swing`). A nearly straight standing knee gives a
+    // (`swingHumanPhysicalShank`). A nearly straight standing knee gives a
     // joint solver no first-order way along the leg, so this seed is built here
     // and the solver refines it in native axes.
     // The body then goes down further, by what bends a straight leg's knee to
     // `KNEE`; each leg bends forward in its own plane to reach its ankle.
     const lowerings: (number | null)[] = plans.map(
       (plan: (typeof plans)[number]): number | null =>
-        HumanPhysicalSolePlant.lowering(profile, targets, plan.side, plan.foot),
+        readHumanPhysicalSoleLowering(profile, targets, plan.side, plan.foot),
     );
     // A planted ankle no drop reaches leaves the fit unresolved.
     if (lowerings.some((value: number | null): boolean => value === null))
@@ -279,7 +285,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
         rotation: seeded[bone]!.rotation,
       };
     for (const plan of plans)
-      if (!HumanPhysicalSolePlant.swing(profile, seeded, plan.side, plan.foot))
+      if (!swingHumanPhysicalShank(profile, seeded, plan.side, plan.foot))
         return { success: false, reason: "fit" };
 
     const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets(
@@ -311,7 +317,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
     // only the whole arm about its shoulder anchor, so every anchor stays
     // closed; the checks below read the result.
     const posed: Record<string, IAutoMovieRigidTransform> = { ...fit.targets };
-    if (!HumanPhysicalArmRoom.open(profile, posed, tolerance))
+    if (!openHumanPhysicalArms(profile, posed, tolerance))
       return { success: false, reason: "fit", residual };
     if (!anchors(posed)) return { success: false, reason: "anchor", residual };
     if (
@@ -421,7 +427,7 @@ type Result = IAutoMovieFitHumanPhysicalStandingPose.IResult;
 /*
  * One actual collider vertex in its carrier frame.
  */
-type IVertex = HumanPhysicalSolePlant.IVertex;
+type IVertex = IHumanPhysicalSoleVertex;
 
 /*
  * Admit one present world transform with a unit rotation before solving.

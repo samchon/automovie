@@ -17,7 +17,7 @@ import { AutoMovieHumanF1SegmentLengths } from "./AutoMovieHumanF1SegmentLengths
 import { AutoMovieHumanNativeCalipers } from "./AutoMovieHumanNativeCalipers";
 import { AutoMovieHumanNativeProjectionPath } from "./AutoMovieHumanNativeProjectionPath";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
-import { AutoMovieHumanF1NativeCalibrationData } from "./internal/AutoMovieHumanF1NativeCalibrationData";
+import { AutoMovieHumanF1NativeCalibrationData } from "../internal/calibration/AutoMovieHumanF1NativeCalibrationData";
 
 /**
  * F1's native calibration: the calipers of her stored families at the

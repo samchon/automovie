@@ -26,7 +26,7 @@ import type {
 import { AutoMovieHumanLoftStations } from "../lofting/AutoMovieHumanLoftStations";
 import { AutoMovieHumanConicRecentre } from "./AutoMovieHumanConicRecentre";
 import { AutoMovieHumanConicSection } from "./AutoMovieHumanConicSection";
-import { admitHumanConicLeast } from "./internal/admitHumanConicLeast";
+import { admitHumanConicLeast } from "../internal/conic/admitHumanConicLeast";
 
 /**
  * A conic family as it is authored, and its generation through the engine's

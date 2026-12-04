@@ -10,7 +10,7 @@ import { AutoMovieHumanF1Placing } from "./AutoMovieHumanF1Placing";
 import { AutoMovieHumanF1TrunkLength } from "./AutoMovieHumanF1TrunkLength";
 import { AutoMovieHumanSegmentFrame } from "./AutoMovieHumanSegmentFrame";
 import { AutoMovieHumanSegmentScaling } from "./AutoMovieHumanSegmentScaling";
-import { AutoMovieHumanF1SegmentLengthsData } from "./internal/AutoMovieHumanF1SegmentLengthsData";
+import { AutoMovieHumanF1SegmentLengthsData } from "../internal/calibration/AutoMovieHumanF1SegmentLengthsData";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the

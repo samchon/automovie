@@ -11,7 +11,7 @@ import { AutoMovieHumanLoftMesh } from "../lofting/AutoMovieHumanLoftMesh";
 import "./AutoMovieHumanBodySurfacePhases";
 import "./AutoMovieHumanBodySurfaceRead";
 import { AutoMovieHumanBodyWeb } from "./AutoMovieHumanBodyWeb";
-import { AutoMovieHumanBodySurfaceContactData } from "./internal/AutoMovieHumanBodySurfaceContactData";
+import { AutoMovieHumanBodySurfaceContactData } from "../internal/body-surface/AutoMovieHumanBodySurfaceContactData";
 
 /** Each parent's contact rings, evaluated once with their pinch phases and shared with the children by vertex index, the webs they carry and the vertices they pin. */
 export namespace AutoMovieHumanBodySurfaceContact {
