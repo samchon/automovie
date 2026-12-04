@@ -26,7 +26,6 @@ import { prepareResolveHumanPosture } from "../../../posture/internal/prepareRes
 import {
   type ICrutchSitKitKit,
   type ICrutchSitKitOrder,
-  crutchSitKitForward,
   crutchSitKitLateral,
   crutchSitKitGathered,
   prepareCrutchSitKitBlend,
@@ -94,7 +93,7 @@ export function prepareCrutchSitUp(
   const stood: number = kit.at(plan, "standing");
   const off: number = kit.at(plan, "seatOff");
   const risen: IAutoMovieMotionHumanPosture = plan.posture(plan.end);
-  const f: IAutoMovieVector3 = crutchSitKitForward(risen.yaw);
+  const f: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(risen.yaw);
   const ankle: IAutoMovieVector3 =
     (sound === "left" ? risen.limbs.leftLeg : risen.limbs.rightLeg)?.point ??
     risen.root;

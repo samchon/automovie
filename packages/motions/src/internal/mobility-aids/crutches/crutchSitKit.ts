@@ -13,5 +13,3 @@ export { prepareCrutchSitKitLeg } from "./prepareCrutchSitKitLeg";
 export { prepareCrutchSitKitBlend } from "./prepareCrutchSitKitBlend";
 
 export { crutchSitKitLateral } from "./crutchSitKitLateral";
-
-export { crutchSitKitForward } from "./crutchSitKitForward";

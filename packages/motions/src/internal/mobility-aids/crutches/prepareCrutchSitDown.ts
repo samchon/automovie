@@ -40,7 +40,6 @@ import { StrikingBody } from "../../../striking/internal/StrikingBody";
 import {
   type ICrutchSitKitKit,
   type ICrutchSitKitOrder,
-  crutchSitKitForward,
   crutchSitKitLateral,
   crutchSitKitGathered,
   prepareCrutchSitKitBlend,
@@ -99,7 +98,7 @@ export function prepareCrutchSitDown(
     });
   // Bound after narrowing: the hoisted `settled` below reads it.
   const seat: IAutoMovieMotionHumanSeated.ISeat = named;
-  const f: IAutoMovieVector3 = crutchSitKitForward(seat.yaw);
+  const f: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(seat.yaw);
   const m: (typeof body)["measure"] = body.measure;
 
   // Each hand takes its crutch's handgrip where the crutch stands.

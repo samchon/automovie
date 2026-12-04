@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 import { prepareSlidingCrutch } from "./crutchSitPath";
 import type { ICrutchSitKitKit } from "./ICrutchSitKitKit";
-import { crutchSitKitForward } from "./crutchSitKitForward";
 import { CRUTCH_SIT_KIT_SPACING } from "./CRUTCH_SIT_KIT_SPACING";
 import { CRUTCH_SIT_KIT_AHEAD } from "./CRUTCH_SIT_KIT_AHEAD";
 import { crutchSitKitLateral } from "./crutchSitKitLateral";
@@ -30,7 +29,7 @@ export function crutchSitKitGathered(
   side: AutoMovieHumanSide,
 ): IAutoMovieRigidTransform {
   const m: IAutoMovieMotionHumanBody["measure"] = kit.body.measure;
-  const ahead: IAutoMovieVector3 = crutchSitKitForward(posture.yaw);
+  const ahead: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(posture.yaw);
   const aside: number =
     m.hipHalfWidth / 2 - (side === kit.injured ? 0 : CRUTCH_SIT_KIT_SPACING);
   const tip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
