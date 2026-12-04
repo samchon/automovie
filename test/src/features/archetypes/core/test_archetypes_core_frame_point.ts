@@ -1,8 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
-import type { IAutoMovieTransform } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { vclose } from "../../internal/vclose";
+import { test_archetypes_core_frame_point as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_frame_point.test";
 
 /**
  * `AutoMovieArchetypeFrame.point` maps a frame-local point to its parent,
@@ -19,21 +15,5 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations A positive quarter turn about Y moves local X to negative Z and local Z to positive X. Translation affects only the point.
  */
 export function test_archetypes_core_frame_point(): void {
-  const frame: IAutoMovieTransform = {
-    translation: { x: 1, y: 2, z: 3 },
-    rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
-    scale: { x: 1, y: 1, z: 1 },
-  };
-  TestValidator.predicate(
-    "a local point in the parent",
-    vclose(AutoMovieArchetypeFrame.point(frame, { x: 1, y: 0, z: 0 }), {
-      x: 1,
-      y: 2,
-      z: 2,
-    }),
-  );
-  TestValidator.predicate(
-    "the turned +Z axis",
-    vclose(AutoMovieArchetypeFrame.axis(frame, "z"), { x: 1, y: 0, z: 0 }),
-  );
+  verify();
 }

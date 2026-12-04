@@ -1,8 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
-import type { IAutoMovieTransform } from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { vclose } from "../../internal/vclose";
+import { test_archetypes_core_frame_turn as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_frame_turn.test";
 
 /**
  * `AutoMovieArchetypeFrame.turn` is the rigid motion turning about a line
@@ -21,37 +17,5 @@ import { vclose } from "../../internal/vclose";
  * @evidence contracts/development/testing.md#independent-expectations A unit offset about the positive Z axis exchanges the X and Y directions at a quarter turn. Two quarter turns reflect the point about its fixed pivot.
  */
 export function test_archetypes_core_frame_turn(): void {
-  const motion: AutoMovieArchetypeFrame.IMotion = AutoMovieArchetypeFrame.turn(
-    { x: 1, y: 0, z: 0 },
-    { x: 0, y: 0, z: 1 },
-    90,
-  );
-  TestValidator.predicate(
-    "the pivot is fixed",
-    vclose(motion.translation, { x: 1, y: -1, z: 0 }, 1e-12),
-  );
-  const moved: IAutoMovieTransform = AutoMovieArchetypeFrame.move(
-    motion,
-    AutoMovieArchetypeFrame.upright({ x: 2, y: 0, z: 0 }),
-  );
-  TestValidator.predicate(
-    "a moved frame",
-    vclose(moved.translation, { x: 1, y: 1, z: 0 }, 1e-12) &&
-      vclose(moved.scale, { x: 1, y: 1, z: 1 }),
-  );
-  const half: AutoMovieArchetypeFrame.IMotion = AutoMovieArchetypeFrame.chain(
-    motion,
-    motion,
-  );
-  TestValidator.predicate(
-    "two quarter turns",
-    vclose(
-      AutoMovieArchetypeFrame.move(
-        half,
-        AutoMovieArchetypeFrame.upright({ x: 2, y: 0, z: 0 }),
-      ).translation,
-      { x: 0, y: 0, z: 0 },
-      1e-12,
-    ),
-  );
+  verify();
 }

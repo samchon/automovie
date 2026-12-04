@@ -1,17 +1,4 @@
-import { AutoMovieArchetypeDrawSession } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
-
-/** Three made-up alternatives, the default first. */
-const ALTERNATIVES: readonly ("a" | "b" | "c")[] = ["a", "b", "c"];
-
-/** The alternatives as models without figures, in their order. */
-const MODELS: Readonly<
-  Record<"a" | "b" | "c", Readonly<Record<never, number>>>
-> = {
-  a: {},
-  b: {},
-  c: {},
-};
+import { test_archetype_draw_pick as verify } from "../../../../../packages/archetypes/src/core/test_archetype_draw_pick.test";
 
 /**
  * A session's seeded pick is one of a producer's closed alternatives, given or
@@ -31,56 +18,5 @@ const MODELS: Readonly<
  * @evidence contracts/development/testing.md#independent-expectations The fixture's literal order gives the unseeded answer. Three equiprobable choices over 300 draws give an expected count of 100 per choice and a standard deviation just over 8. The test requires 60 per choice and at least one disagreement for each independent stream comparison.
  */
 export function test_archetype_draw_pick(): void {
-  const findings: string[] = [];
-  for (const seed of [undefined, 0, 7, 1044])
-    if (pick("thing", "model", "b", seed) !== "b")
-      findings.push(`seed ${String(seed)}: a given value was not kept`);
-  if (pick("thing", "model", undefined, undefined) !== "a")
-    findings.push("the seedless pick is not the first alternative");
-
-  const counts: Map<string, number> = new Map();
-  let axes: number = 0;
-  let producers: number = 0;
-  for (let seed: number = 0; seed < 300; seed++) {
-    const once: string = pick("thing", "model", undefined, seed);
-    if (pick("thing", "model", undefined, seed) !== once)
-      findings.push(`seed ${seed}: the pick is not deterministic`);
-    counts.set(once, (counts.get(once) ?? 0) + 1);
-    if (pick("thing", "finish", undefined, seed) === once) axes++;
-    if (pick("other", "model", undefined, seed) === once) producers++;
-  }
-  for (const value of ALTERNATIVES)
-    if (!((counts.get(value) ?? 0) >= 60))
-      findings.push(
-        `${value} was drawn ${counts.get(value) ?? 0} times of 300`,
-      );
-  if (axes === 300) findings.push("two axes share one stream");
-  if (producers === 300) findings.push("two producers share one stream");
-  TestValidator.equals(
-    "a pick is one alternative, given or drawn",
-    findings,
-    [],
-  );
-}
-
-/**
- * One axis's pick through a fresh session, as a producer makes it.
- *
- * @param archetype The producer's name.
- * @param axis The axis.
- * @param value The alternative given, or undefined.
- * @param seed The seed.
- * @returns The alternative.
- */
-function pick(
-  archetype: string,
-  axis: string,
-  value: "a" | "b" | "c" | undefined,
-  seed: number | undefined,
-): string {
-  return new AutoMovieArchetypeDrawSession<never>(archetype, {}, seed).model(
-    axis,
-    value,
-    MODELS,
-  ).name!;
+  verify();
 }

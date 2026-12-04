@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeBand } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
+import { test_archetypes_core_band_of as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_band_of.test";
 
 /**
  * `AutoMovieArchetypeBand.of` records a dimension's ends with their unit and
@@ -17,27 +16,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Literal endpoints and unit labels determine each complete band. An equal bound is a fixed dimension. IEEE infinity is an unbounded end.
  */
 export function test_archetypes_core_band_of(): void {
-  TestValidator.equals(
-    "a sourced band",
-    AutoMovieArchetypeBand.of("kg", 1, 2, "s"),
-    { minimum: 1, maximum: 2, unit: "kg", source: "s" },
-  );
-  TestValidator.equals(
-    "a provisional band",
-    AutoMovieArchetypeBand.of("kg", 1, 2, "s", true),
-    { minimum: 1, maximum: 2, unit: "kg", source: "s", provisional: true },
-  );
-  TestValidator.equals(
-    "a fixed metre band",
-    AutoMovieArchetypeBand.metres(0.5, 0.5, "s"),
-    { minimum: 0.5, maximum: 0.5, unit: "m", source: "s" },
-  );
-  TestValidator.error("ends out of order", (): unknown =>
-    AutoMovieArchetypeBand.of("m", 2, 1, "s"),
-  );
-  TestValidator.equals(
-    "an unbounded band",
-    AutoMovieArchetypeBand.metres(0, Infinity, "s"),
-    { minimum: 0, maximum: Infinity, unit: "m", source: "s" },
-  );
+  verify();
 }

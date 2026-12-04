@@ -1,7 +1,4 @@
-import { AutoMovieArchetypeMass } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
+import { test_archetypes_core_mass_about as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_mass_about.test";
 
 /**
  * `AutoMovieArchetypeMass.about` is the moment of inertia about a line: n^T I n
@@ -21,41 +18,5 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The Z principal moment is 4 for any nonzero Z direction. The Y moment through a point one metre away adds `2*1^2` to its central moment of 3.
  */
 export function test_archetypes_core_mass_about(): void {
-  const properties: AutoMovieArchetypeMass.IProperties = {
-    mass: 2,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    inertia: { xx: 2, yy: 3, zz: 4, xy: 0, xz: 0, yz: 0 },
-  };
-  const origin = { x: 0, y: 0, z: 0 };
-  TestValidator.predicate(
-    "about z",
-    nclose(
-      AutoMovieArchetypeMass.about(properties, origin, { x: 0, y: 0, z: 1 }),
-      4,
-      1e-12,
-    ),
-  );
-  TestValidator.predicate(
-    "a longer direction",
-    nclose(
-      AutoMovieArchetypeMass.about(properties, origin, { x: 0, y: 0, z: 5 }),
-      4,
-      1e-12,
-    ),
-  );
-  TestValidator.predicate(
-    "the parallel axis",
-    nclose(
-      AutoMovieArchetypeMass.about(
-        properties,
-        { x: 1, y: 0, z: 0 },
-        { x: 0, y: 1, z: 0 },
-      ),
-      5,
-      1e-12,
-    ),
-  );
-  TestValidator.error("a zero direction", (): unknown =>
-    AutoMovieArchetypeMass.about(properties, origin, { x: 0, y: 0, z: 0 }),
-  );
+  verify();
 }

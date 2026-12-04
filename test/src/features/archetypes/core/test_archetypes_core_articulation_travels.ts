@@ -1,5 +1,4 @@
-import { AutoMovieArchetypeArticulation } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
+import { test_archetypes_core_articulation_travels as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_articulation_travels.test";
 
 /**
  * `AutoMovieArchetypeArticulation.travels` turns a state record into the map of
@@ -15,27 +14,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations Literal signed and zero values keep their named entries. Undefined contributes no map entry.
  */
 export function test_archetypes_core_articulation_travels(): void {
-  TestValidator.equals(
-    "two travels",
-    [
-      ...AutoMovieArchetypeArticulation.travels<"door" | "lid">({
-        door: 30,
-        lid: -5,
-      }),
-    ],
-    [
-      ["door", 30],
-      ["lid", -5],
-    ],
-  );
-  TestValidator.equals(
-    "an undefined entry",
-    [
-      ...AutoMovieArchetypeArticulation.travels<"door" | "lid">({
-        door: undefined,
-        lid: 0,
-      }),
-    ],
-    [["lid", 0]],
-  );
+  verify();
 }

@@ -1,7 +1,4 @@
-import { AutoMovieArchetypeFriction } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
+import { test_archetypes_core_friction_value as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_friction_value.test";
 
 /**
  * `AutoMovieArchetypeFriction.value` gives a coefficient's single value: a bare
@@ -17,17 +14,5 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The authored scalar is 0.4, and the arithmetic midpoint of 0.2 and 0.4 is 0.3.
  */
 export function test_archetypes_core_friction_value(): void {
-  TestValidator.equals(
-    "a bare coefficient",
-    AutoMovieArchetypeFriction.value(0.4),
-    0.4,
-  );
-  TestValidator.predicate(
-    "the middle of a range",
-    nclose(
-      AutoMovieArchetypeFriction.value({ minimum: 0.2, maximum: 0.4 }),
-      0.3,
-      1e-12,
-    ),
-  );
+  verify();
 }

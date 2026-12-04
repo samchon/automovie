@@ -1,8 +1,4 @@
-import {
-  AutoMovieArchetypeBand,
-  AutoMovieArchetypeDrawSession,
-} from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
+import { test_archetypes_core_draw_provenance as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_draw_provenance.test";
 
 /**
  * An explicitly derived dimension replaces its earlier band or catalogue
@@ -13,36 +9,5 @@ import { TestValidator } from "@nestia/e2e";
  * @evidence contracts/development/testing.md#independent-expectations The fixture keeps length in a one-to-two metre band and depth at the catalogue's 0.4 metres. Literal replacements are 1.25 metres wide and 3 kilograms. Each one keeps only its original unit while the separately selected catalogue name remains recorded.
  */
 export function test_archetypes_core_draw_provenance(): void {
-  const draw = new AutoMovieArchetypeDrawSession(
-    "cabinet",
-    { width: "m", length: "m", mass: "kg", depth: "m" },
-    undefined,
-  );
-  const band = AutoMovieArchetypeBand.metres(1, 2, "fixture");
-  draw.dimensions({ width: band, length: band });
-  draw.model("size", "case", { case: { mass: 2, depth: 0.4 } });
-
-  draw.derive("width", 1.25);
-  draw.derive("mass", 3);
-
-  TestValidator.equals(
-    "the derived values replace the original scalars",
-    draw.values,
-    {
-      width: 1.25,
-      length: 1.5,
-      mass: 3,
-      depth: 0.4,
-    },
-  );
-  TestValidator.equals(
-    "only the current source of each dimension is recorded",
-    draw.provenance,
-    {
-      bands: { length: band },
-      models: { size: "case" },
-      figures: { depth: "size" },
-      units: { width: "m", length: "m", mass: "kg", depth: "m" },
-    },
-  );
+  verify();
 }

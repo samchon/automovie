@@ -1,7 +1,4 @@
-import { AutoMovieArchetypeOval } from "@automovie/archetypes";
-import { TestValidator } from "@nestia/e2e";
-
-import { nclose } from "../../internal/nclose";
+import { test_archetypes_core_oval_lapped as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_oval_lapped.test";
 
 /**
  * `AutoMovieArchetypeOval` lays a running track of two straights and two
@@ -23,41 +20,5 @@ import { nclose } from "../../internal/nclose";
  * @evidence contracts/development/testing.md#independent-expectations The turns use `73*pi` metres for radius 36.5, so each straight uses half of `400-73*pi`. Radius and straight vertices determine the stated sample coordinates.
  */
 export function test_archetypes_core_oval_lapped(): void {
-  const oval: AutoMovieArchetypeOval.IOval = AutoMovieArchetypeOval.lapped(
-    400,
-    36.5,
-  );
-  const straight: number = (400 - 2 * Math.PI * 36.5) / 2;
-  TestValidator.predicate(
-    "the straight",
-    nclose(oval.straight, straight, 1e-9),
-  );
-  TestValidator.predicate(
-    "the length",
-    nclose(AutoMovieArchetypeOval.length(oval), 400, 1e-9),
-  );
-  const start = AutoMovieArchetypeOval.point(oval, 0, 0);
-  TestValidator.predicate(
-    "the start",
-    nclose(start.x, -36.5, 1e-9) && nclose(start.z, -straight / 2, 1e-9),
-  );
-  const turn = AutoMovieArchetypeOval.point(oval, straight, 0);
-  TestValidator.predicate(
-    "the first turn",
-    nclose(turn.x, -36.5, 1e-9) && nclose(turn.z, straight / 2, 1e-9),
-  );
-  const back = AutoMovieArchetypeOval.point(oval, straight + Math.PI * 36.5, 0);
-  TestValidator.predicate(
-    "the far straight",
-    nclose(back.x, 36.5, 1e-9) && nclose(back.z, straight / 2, 1e-9),
-  );
-  TestValidator.predicate(
-    "a lane offset",
-    nclose(AutoMovieArchetypeOval.point(oval, 0, 1.5).x, -38, 1e-9),
-  );
-  const wrapped = AutoMovieArchetypeOval.point(oval, 400, 0);
-  TestValidator.predicate(
-    "a full lap",
-    nclose(wrapped.x, start.x, 1e-9) && nclose(wrapped.z, start.z, 1e-9),
-  );
+  verify();
 }

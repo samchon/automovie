@@ -1,11 +1,4 @@
-import { AutoMovieArchetypeFrame } from "@automovie/archetypes";
-import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { TestValidator } from "@nestia/e2e";
-
-import { throwsError, vclose } from "../../internal/predicates";
+import { test_archetypes_core_frame_facing as verify } from "../../../../../packages/archetypes/src/core/test_archetypes_core_frame_facing.test";
 
 /**
  * `AutoMovieArchetypeFrame.facing` builds a frame whose +Y is `out` and +X the
@@ -24,66 +17,5 @@ import { throwsError, vclose } from "../../internal/predicates";
  * @evidence contracts/development/testing.md#independent-expectations A diagonal in the perpendicular plane has equal 1/sqrt(2) components. The cross product supplies the right-handed third axis. The default off the X axis, subnormal separation and represented parallel refusals distinguish normalization branches.
  */
 export function test_archetypes_core_frame_facing(): void {
-  const frame: IAutoMovieTransform = AutoMovieArchetypeFrame.facing(
-    { x: 0, y: 1, z: 0 },
-    { x: 0, y: 0, z: 2 },
-    { x: 1, y: 1, z: 0 },
-  );
-  const x: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(frame, "x");
-  const y: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(frame, "y");
-  const z: IAutoMovieVector3 = AutoMovieArchetypeFrame.axis(frame, "z");
-  TestValidator.predicate(
-    "the out and along axes",
-    vclose(y, { x: 0, y: 0, z: 1 }, 1e-12) &&
-      vclose(x, { x: Math.SQRT1_2, y: Math.SQRT1_2, z: 0 }, 1e-12) &&
-      vclose(z, { x: Math.SQRT1_2, y: -Math.SQRT1_2, z: 0 }, 1e-12) &&
-      vclose(frame.translation, { x: 0, y: 1, z: 0 }),
-  );
-  const sideways: IAutoMovieTransform = AutoMovieArchetypeFrame.facing(
-    { x: 0, y: 0, z: 0 },
-    { x: 1, y: 0, z: 0 },
-  );
-  TestValidator.predicate(
-    "the default hint off the X axis",
-    vclose(
-      AutoMovieArchetypeFrame.axis(sideways, "x"),
-      { x: 0, y: 0, z: 1 },
-      1e-12,
-    ),
-  );
-
-  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const front: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  const across: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const nearParallel: IAutoMovieTransform = AutoMovieArchetypeFrame.facing(
-    origin,
-    front,
-    { x: 1e-320, y: 0, z: 1 },
-  );
-  TestValidator.predicate(
-    "subnormal direction sets the across axis",
-    vclose(AutoMovieArchetypeFrame.axis(nearParallel, "x"), across, 1e-12),
-  );
-
-  const invalid: [
-    name: string,
-    at: IAutoMovieVector3,
-    out: IAutoMovieVector3,
-    along: IAutoMovieVector3,
-  ][] = [
-    ["zero out", origin, origin, across],
-    ["zero along", origin, front, origin],
-    ["parallel", origin, front, front],
-    ["antiparallel", origin, front, { x: 0, y: 0, z: -2 }],
-  ];
-  const admitted: string[] = [];
-  for (const [name, at, out, along] of invalid)
-    if (
-      !throwsError(
-        (): IAutoMovieTransform =>
-          AutoMovieArchetypeFrame.facing(at, out, along),
-      )
-    )
-      admitted.push(name);
-  TestValidator.equals("all invalid frames refused", admitted, []);
+  verify();
 }
