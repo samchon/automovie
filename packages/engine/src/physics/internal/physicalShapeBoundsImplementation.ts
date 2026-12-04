@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { boundRotatedPhysicalBox } from "../../internal/physical-bounds/boundRotatedPhysicalBox";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -167,34 +168,7 @@ function preparePhysicalShapeBoundsFromFrame(
   }
   if (shape.kind === "box") {
     const half: IAutoMovieVector3 = shape.halfExtents;
-    return (center, rotation) => {
-      const x: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        AXIS_X,
-      );
-      const y: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        AXIS_Y,
-      );
-      const z: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        AXIS_Z,
-      );
-      return about(center, {
-        x:
-          Math.abs(x.x) * half.x +
-          Math.abs(y.x) * half.y +
-          Math.abs(z.x) * half.z,
-        y:
-          Math.abs(x.y) * half.x +
-          Math.abs(y.y) * half.y +
-          Math.abs(z.y) * half.z,
-        z:
-          Math.abs(x.z) * half.x +
-          Math.abs(y.z) * half.y +
-          Math.abs(z.z) * half.z,
-      });
-    };
+    return (center, rotation) => boundRotatedPhysicalBox(center, rotation, half);
   }
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
