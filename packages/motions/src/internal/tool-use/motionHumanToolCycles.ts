@@ -26,11 +26,10 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareMotionHumanTiming } from "../authored-motion-timing/prepareMotionHumanTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { HumanHandAxis } from "../hand-kinematics/HumanHandAxis";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
@@ -40,11 +39,10 @@ import {
   preparePlaceHumanHandSurface,
 } from "../hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
@@ -63,6 +61,9 @@ import { useToolClock } from "./useToolClock";
 import type { IToolGripPose } from "./IToolGripPose";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { useToolPose } from "./useToolPose";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
+import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 
 /* Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -133,7 +134,7 @@ export function motionHumanToolCycles(
     length,
   });
   const on: IAutoMovieVector3 = work.on;
-  const gripOffset: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const gripOffset: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",
@@ -188,7 +189,7 @@ export function motionHumanToolCycles(
     AutoMovieMotionHumanBend.prepareStrain({ body, side });
   function goalAt(
     pose: IToolGripPose,
-  ): Parameters<typeof strainOf>[0] {
+  ): Required<Parameters<typeof strainOf>[0]> {
     return {
       posture,
       trunk,
@@ -196,17 +197,25 @@ export function motionHumanToolCycles(
       rotation: pose.rotation,
     };
   }
-  function strain(pose: IToolWork): number {
+  function fit(
+    pose: IToolWork,
+  ): NonNullable<ReturnType<typeof useToolPose>["fit"]> {
     const goal = goalAt(pose);
-    return strainOf(goal, bendOf(goal));
+    const bend: IAutoMovieVector3 = bendOf(goal);
+    return {
+      point: goal.point,
+      rotation: goal.rotation,
+      bend,
+      strain: strainOf(goal, bend),
+    };
   }
-  const pose: IToolWork = useToolPose({
+  const { pose, fit: sawFit }: ReturnType<typeof useToolPose> = useToolPose({
     kind,
     posed,
     forward,
     down,
     up,
-    strain,
+    fit,
   });
 
   // The clock: reach, the cycles, return.
@@ -290,7 +299,7 @@ export function motionHumanToolCycles(
   // the contact site and the work's duration stay as the clock set them.
   // The ends of the work keep scale 1, where the hand meets the reach and
   // the recovery. The coefficients of variation are provisional.
-  const spread: number = HumanSkill.quantity(
+  const spread: number = humanSkillQuantity(
     context.skill,
     "path",
     TOOL_AMPLITUDE_NOVICE,
@@ -302,7 +311,7 @@ export function motionHumanToolCycles(
     (_: unknown, k: number): number =>
       k === 0 || k === cycles
         ? 1
-        : 1 + spread * HumanSkill.normal(draws, 2 * k),
+        : 1 + spread * humanSkillNormal(draws, 2 * k),
   );
   function amplitude(t: number): number {
     const strokes: number = Math.min(
@@ -326,7 +335,25 @@ export function motionHumanToolCycles(
     recover,
     edge,
     phaseAt,
-    bend: (pose) => bendOf(goalAt(pose)),
+    bend: (pose: IToolGripPose, first: boolean): IAutoMovieVector3 => {
+      const goal = goalAt(pose);
+      const { point, rotation } = goal;
+      // Both fits use the same bound entry posture and trunk. Compare the
+      // recomposed wrist goal, including signed zero at phase zero.
+      if (
+        first &&
+        sawFit !== undefined &&
+        Object.is(point.x, sawFit.point.x) &&
+        Object.is(point.y, sawFit.point.y) &&
+        Object.is(point.z, sawFit.point.z) &&
+        Object.is(rotation.x, sawFit.rotation.x) &&
+        Object.is(rotation.y, sawFit.rotation.y) &&
+        Object.is(rotation.z, sawFit.rotation.z) &&
+        Object.is(rotation.w, sawFit.rotation.w)
+      )
+        return sawFit.bend;
+      return bendOf(goal);
+    },
   });
 
   const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(

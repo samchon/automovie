@@ -20,9 +20,8 @@ import type { IToolGripPose } from "./IToolGripPose";
  * period between the ready and recovery instants and its half-phase edge
  * outside them, with the arm's bend on a via-point trajectory.
  *
- * The bend is solved only at the cycle's knots, when the plan is made
- * (the prepared bend solver on the entry's trunk). Between knots it
- * runs on the minimum-jerk path through them, the via-point solution of Flash
+ * Preparation supplies the bend on the entry trunk at each cycle knot.
+ * Between knots it runs on the minimum-jerk path through them, the via-point solution of Flash
  * and Hogan 1985 (J Neurosci 5(7):1688-1703) in its periodic form
  * (`humanMinimumJerkSplineCyclic`): quintic segments whose jerk and snap are
  * continuous at every knot, the last joined to the first across the cycle. A
@@ -45,7 +44,7 @@ export function prepareUseToolTarget(
       const at: ReturnType<IToolTargetInput["cycle"]> = cycle(
         j / KNOTS,
       );
-      return bend(at);
+      return bend(at, j === 0);
     },
   );
   const h: number = 1 / KNOTS;
@@ -123,9 +122,12 @@ interface IToolTargetInput {
 
   /*
    * Read the elbow at a cycle knot using the same prepared arm and wrist
-   * geometry as the working pose's admission.
+   * geometry as the working pose's admission. The first knot is phase zero.
    */
-  bend: (pose: ReturnType<IToolTargetInput["cycle"]>) => IAutoMovieVector3;
+  bend: (
+    pose: ReturnType<IToolTargetInput["cycle"]>,
+    first: boolean,
+  ) => IAutoMovieVector3;
 }
 
 /** Quarter-phase knots where the cycle changes curvature or direction. */

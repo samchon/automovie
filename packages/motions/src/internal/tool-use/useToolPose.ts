@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanToolWork,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -15,19 +16,19 @@ import { TOOL_SLOPES } from "./TOOL_SLOPES";
  *
  * Part of `the tool planner`, which prepares it once per plan.
  * Parameter prepared: What the plan prepared for it.
- * Returns: The plan's `pose`.
+ * Returns: The working pose and, for a saw, its fitted bend.
  */
 export function useToolPose(
   prepared: IToolPoseInput,
-): IToolWork {
-  const { kind, posed, forward, down, up, strain }: IToolPoseInput =
+): IToolPoseChoice {
+  const { kind, posed, forward, down, up, fit }: IToolPoseInput =
     prepared;
   switch (kind) {
     case "hammer":
     case "screwdriver":
-      return posed(forward);
+      return { pose: posed(forward) };
     case "stir":
-      return posed(down);
+      return { pose: posed(down) };
     case "saw": {
       const poses: IToolWork[] = TOOL_SLOPES.map(
         (degrees: number): IToolWork => {
@@ -41,20 +42,29 @@ export function useToolPose(
         },
       );
       return poses
-        .map((pose: IToolWork): IStrained => ({ pose, strain: strain(pose) }))
+        .map((pose: IToolWork): ISawPoseChoice => ({ pose, fit: fit(pose) }))
         .reduce(
-          (least: IStrained, candidate: IStrained): IStrained =>
-            candidate.strain < least.strain ? candidate : least,
-        ).pose;
+          (least: ISawPoseChoice, candidate: ISawPoseChoice): ISawPoseChoice =>
+            candidate.fit.strain < least.fit.strain ? candidate : least,
+        );
     }
   }
 }
 
-/*
- * A candidate pose and the arm's strain on it.
- */
-interface IStrained {
+interface IToolPoseChoice {
   pose: IToolWork;
+  fit?: ISawPoseFit;
+}
+
+interface ISawPoseChoice extends IToolPoseChoice {
+  fit: ISawPoseFit;
+}
+
+/** The bend and score for a wrist goal on the fixed entry trunk. */
+interface ISawPoseFit {
+  point: IAutoMovieVector3;
+  rotation: IAutoMovieQuaternion;
+  bend: IAutoMovieVector3;
   strain: number;
 }
 
@@ -86,7 +96,7 @@ interface IToolPoseInput {
   up: IAutoMovieVector3;
 
   /*
-   * The arm's strain on the unchanged entry trunk at a candidate saw pose.
+   * Fit and score a saw pose on the unchanged entry trunk.
    */
-  strain: (pose: IToolWork) => number;
+  fit: (pose: IToolWork) => ISawPoseFit;
 }

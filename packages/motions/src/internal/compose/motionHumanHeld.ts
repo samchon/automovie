@@ -1,0 +1,108 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanHeld,
+  IAutoMovieMotionHumanPropReader,
+  IAutoMovieMotionHumanRefusal,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+
+import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+
+/*
+ * Read the prop a hand holds at an action's entry.
+ * Parameter context: The action's context.
+ * Parameter side: The holding hand.
+ * Parameter prop: The prop's subject id.
+ * Returns: The prop in the hand's grip frame.
+ * An `affordance` refusal when that hand does not hold
+ * that prop at the entry, naming what it holds; a `participant` refusal on
+ * `side` when the body has no bone for that hand, naming the hands it has.
+ */
+export function motionHumanHeld(
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
+  side: AutoMovieHumanSide,
+  prop: string,
+): IAutoMovieMotionHumanHeld.IHeld {
+  const left: boolean = side === "left";
+  const hand: "leftHand" | "rightHand" = left ? "leftHand" : "rightHand";
+  const held: string | undefined = left
+    ? context.entry.holds.left
+    : context.entry.holds.right;
+  if (held !== prop)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: "prop",
+      value: prop,
+      feasible: {
+        kind: "alternatives",
+        values: held === undefined ? [] : [held],
+      },
+      reason: `the ${side} hand ${held === undefined ? "holds nothing" : `holds ${held}`}, not ${prop}`,
+      fix: `pick ${prop} up with the ${side} hand first, or perform the action with the hand that holds it`,
+    });
+  // A body without that hand's bone has no frame to hold anything in.
+  function handless(): IAutoMovieMotionHumanRefusal {
+    return new AutoMovieMotionHumanRefusal({
+      kind: "participant",
+      axis: "side",
+      value: side,
+      feasible: {
+        kind: "alternatives",
+        values: (["left", "right"] as const).filter(
+          (other: AutoMovieHumanSide): boolean =>
+            readHumanBone(
+              context.body,
+              other === "left" ? "leftHand" : "rightHand",
+            ) !== undefined,
+        ),
+      },
+      reason: `the body has no ${hand} bone to hold ${prop} in`,
+      fix: "perform the action with a hand the body has, or with a body whose skeleton has that hand",
+    });
+  }
+  if (readHumanBone(context.body, hand) === undefined) throw handless();
+  const read: IAutoMovieMotionHumanPropReader = context.prop(prop);
+  const world: IAutoMovieRigidTransform = read.frame(context.entry.time);
+  const bones: IAutoMovieResolvedBones = preparePoseBones(
+    context.body,
+    humanHandFrameBones(context.body, side, "grip"),
+  )(context.entry.pose);
+  const rotation: IAutoMovieQuaternion | undefined =
+    bones[AutoMovieEngineBoneIndex[hand]]?.worldRotation;
+  if (rotation === undefined) throw handless();
+  const inverse: IAutoMovieQuaternion =
+    AutoMovieEngineQuaternion.inverse(rotation);
+  const { site, grip, axialRoll } = context.entry.holdSites?.[side] ?? {};
+  return {
+    prop,
+    side,
+    ...(site === undefined ? {} : { site }),
+    ...(grip === undefined ? {} : { grip }),
+    ...(axialRoll === undefined ? {} : { axialRoll }),
+    frame: {
+      position: AutoMovieEngineQuaternion.rotateVector(
+        inverse,
+        AutoMovieEngineVector3.subtract(
+          world.position,
+          humanHandPrepareFrame(context.body, side, "grip")(bones).point,
+        ),
+      ),
+      rotation: AutoMovieEngineQuaternion.normalize(
+        AutoMovieEngineQuaternion.multiply(inverse, world.rotation),
+      ),
+    },
+    affordances: read.prop.affordances ?? [],
+  };
+}
