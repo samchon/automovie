@@ -1,0 +1,91 @@
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanActionLaw,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareStrikingHeldDeviation } from "../striking-held/prepareStrikingHeldDeviation";
+import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+
+/*
+ * A demanded pose as a key of the grasp's choice, fitted and judged as the
+ * demanding action fits and judges its pose (`prepareStrikingReachMiss`): its own
+ * goal for the held tool (`prepareStrikingHeldGoal`), the elbow at the place of
+ * least joint strain the fit itself finds, on its own arm solution rather
+ * than the grasp's, on the demanded posture with the other limbs it shows (a
+ * support hand, which the posture resolver couples with the arm); judged by
+ * how far the tool strays from the frame (`prepareStrikingHeldDeviation`), never
+ * below a stray the demand proved before any search, within the action's own
+ * bound.
+ * Parameter body: The body.
+ * Parameter side: The hand of every demand's tool: a law reads its tool from
+ * the grip it is given (`prepareGrip`'s `tool`), which holds that grip's
+ * hand, and a use's tool is read in the use's own hand.
+ * Returns: For a demanded pose, the key.
+ */
+export function prepareGraspDemandKey(
+  body: IAutoMovieMotionHumanBody,
+  side: AutoMovieHumanSide,
+): (
+  demand: IAutoMovieMotionHumanActionLaw.IDemand,
+) => IAutoMovieMotionHumanGrasp.IKey {
+  const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
+  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+    body,
+    side,
+    "grip",
+  )().point;
+  const point: ReturnType<typeof HumanHand.preparePoint> =
+    HumanHand.preparePoint(body, side, "grip");
+  const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
+    AutoMovieMotionHumanBend.prepareHang(body, side);
+  return (
+    demand: IAutoMovieMotionHumanActionLaw.IDemand,
+  ): IAutoMovieMotionHumanGrasp.IKey => {
+    const wrist: IAutoMovieMotionHumanHand.IWrist = {
+      point: AutoMovieEngineVector3.subtract(
+        demand.frame.point,
+        AutoMovieEngineQuaternion.rotateVector(demand.frame.rotation, socket),
+      ),
+      rotation: demand.frame.rotation,
+    };
+
+    // The hanging arm's elbow, only the fallback of a fit that finds no
+    // legal swivel: the goal leaves the elbow to the body.
+    const bend: IAutoMovieVector3 = hang(demand.posture);
+    const strayed: ReturnType<typeof prepareStrikingHeldDeviation> =
+      prepareStrikingHeldDeviation(demand.tool, demand.back);
+    return {
+      posture: demand.posture,
+      wrist,
+      bend,
+      goal: prepareStrikingHeldGoal({ body }, demand.tool, demand.back)(
+        demand.frame,
+        bend,
+      ),
+      reference: false,
+      judge: (bones: IAutoMovieResolvedBones): number =>
+        Math.max(
+          demand.least ?? 0,
+          strayed(
+            {
+              point: point(bones),
+              rotation: bones[hand]!.worldRotation,
+            },
+            demand.frame,
+          ),
+        ),
+      bound: demand.bound,
+    };
+  };
+}

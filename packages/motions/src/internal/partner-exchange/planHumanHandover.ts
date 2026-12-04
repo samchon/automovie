@@ -22,7 +22,7 @@ import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHuma
 import { prepareHumanGraspReachStanding } from "../../compose/internal/prepareHumanGraspReachStanding";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
 import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
 import { prepareHandoverCarried } from "./prepareHandoverCarried";
 import { prepareHandoverGoal } from "./prepareHandoverGoal";
@@ -184,7 +184,7 @@ export function planHumanHandover(
 
   // When: the giver's offer, the receiver's reach ending no earlier, the
   // shared hold by mass, then the release.
-  const offer: number = HumanPrehension.carry(
+  const offer: number = readPrehensionCarryDuration(
     AutoMovieEngineVector3.length(shift),
   );
   const reach: number = prepareHumanTimingAimed(target.width)(

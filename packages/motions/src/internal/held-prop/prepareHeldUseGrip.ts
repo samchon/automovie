@@ -20,7 +20,7 @@ import {
 } from "@automovie/engine";
 import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
-import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
+import { prepareGraspUse } from "../grasp/prepareGraspUse";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { HELD_USE_GRIP_DIGITS } from "./HELD_USE_GRIP_DIGITS";
@@ -137,7 +137,7 @@ export function prepareHeldUseGrip(
     }
     return least;
   }
-  const use: Parameters<typeof HumanGraspUse.prepare>[0] = {
+  const use: Parameters<typeof prepareGraspUse>[0] = {
     context,
     prop,
     handle: grasp.handle,
@@ -145,7 +145,7 @@ export function prepareHeldUseGrip(
     use: { tip: point, line: grasp.line, at: { region } },
     clear,
   };
-  return HumanGraspUse.prepare(use)({
+  return prepareGraspUse(use)({
     point: hand?.worldPosition ?? { x: 0, y: 0, z: 0 },
     rotation: hand?.worldRotation ?? AutoMovieEngineQuaternion.identity(),
   });

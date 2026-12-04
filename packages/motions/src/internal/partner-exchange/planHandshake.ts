@@ -24,7 +24,9 @@ import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGrip
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { planStand } from "../../compose/locomotion/planStand";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -259,7 +261,7 @@ export function planHandshake(
     handBone
   ]!;
   const out: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       entry.worldPosition,
       clasp.point,
       palm,
@@ -268,7 +270,7 @@ export function planHandshake(
       reach,
     );
   const home: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       clasp.point,
       rest.worldPosition,
       AutoMovieEngineVector3.scale(palm, -1),
@@ -276,22 +278,22 @@ export function planHandshake(
       { from: turn, to: rest.worldRotation },
       back,
     );
-  const peak: number = HumanPrehension.peak(context.random("peak"));
+  const peak: number = readPrehensionPeak(context.random("peak"));
 
-  const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
+  const shapes: Parameters<typeof preparePrehensionShape>[0] = {
     entry: prepareHumanGripFingers(side)(context.entry.pose),
     open: offered,
     closed: fingers,
   };
-  const open: Parameters<typeof HumanPrehension.prepareShape>[0] = {
+  const open: Parameters<typeof preparePrehensionShape>[0] = {
     entry: fingers,
     open: offered,
     closed: HumanHandShape(side, "relaxed"),
   };
-  const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(shapes, peak);
-  const returnShape: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(open, 0.5);
+  const shapeAt: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(shapes, peak);
+  const returnShape: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(open, 0.5);
   const release: number = reach + shake;
   const playback: ReturnType<typeof handshakePlayback> = handshakePlayback({
     body,

@@ -19,13 +19,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanGraspUse } from "../../handling/internal/HumanGraspUse";
+import { GRASP_USE_TILTS } from "./GRASP_USE_TILTS";
+import { GRASP_USE_TURNS } from "./GRASP_USE_TURNS";
+import { prepareGraspUse } from "./prepareGraspUse";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { HUMAN_BEND_STRAIN_UNMADE } from "../bend-strain/HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanGraspFrame } from "../../compose/internal/IHumanGraspFrame";
 import type { IHumanGripCandidatesFamily } from "../../compose/internal/IHumanGripCandidatesFamily";
@@ -95,9 +97,9 @@ export function motionHumanGripChoice(
     },
   );
   const turns: readonly number[] =
-    props.use === undefined ? family.turns : HumanGraspUse.AROUND;
+    props.use === undefined ? family.turns : GRASP_USE_TURNS;
   const tilts: readonly number[] =
-    props.use === undefined ? family.tilts : HumanGraspUse.OBLIQUE;
+    props.use === undefined ? family.tilts : GRASP_USE_TILTS;
   const around: (turn: number) => IHumanGraspFrame =
     prepareHumanGraspReachAround(target);
   const wristAt: (
@@ -117,11 +119,11 @@ export function motionHumanGripChoice(
   const world = use === undefined
     ? undefined
     : context.prop(props.prop).frame(closure);
-  const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
+  const prepareUse: (() => ReturnType<typeof prepareGraspUse>) | undefined =
     use === undefined
       ? undefined
       : () =>
-          HumanGraspUse.prepare(
+          prepareGraspUse(
             {
               context,
               prop: props.prop,
@@ -149,7 +151,7 @@ export function motionHumanGripChoice(
                   : Math.max(
                       worst,
                       judged /
-                        (bound === Infinity ? StrikingRoll.MISS : bound),
+                        (bound === Infinity ? STRIKING_ROLL_LIMITS.MISS : bound),
                     ),
               0,
             ),

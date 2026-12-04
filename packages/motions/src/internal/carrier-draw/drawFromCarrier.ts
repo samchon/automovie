@@ -31,14 +31,15 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
 import { humanReachStance } from "../../handling/internal/humanReachStance";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { StrikingBlade } from "../../striking/internal/StrikingBlade";
+import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { judgeCarrierDrawGrip } from "./judgeCarrierDrawGrip";
 import { prepareCarrierDrawOver } from "./prepareCarrierDrawOver";
 import { prepareCarrierDrawPivot } from "./prepareCarrierDrawPivot";
@@ -210,8 +211,8 @@ function plan(
   );
   // The drawn wrist is reached by the body as the draw leaves it: a long
   // draw's trunk has turned away from the drawing side by then.
-  const turnedBy: ReturnType<typeof StrikingBlade.prepareTurned> | undefined =
-    pulled === null ? undefined : StrikingBlade.prepareTurned(pulled.turn);
+  const turnedBy: ReturnType<typeof prepareTurnedStrikingBlade> | undefined =
+    pulled === null ? undefined : prepareTurnedStrikingBlade(pulled.turn);
   const turnedAway: IAutoMovieMotionHumanPosture =
     turnedBy === undefined || context.carrier !== undefined
       ? context.entry.posture
@@ -264,7 +265,7 @@ function plan(
   // that holds still, along the pivoting line for a pulled one, on the
   // same minimum-jerk progress as the slider.
   const held: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const carried: number = HumanPrehension.carry(
+  const carried: number = readPrehensionCarryDuration(
     AutoMovieEngineVector3.distance(start.position, end.position),
   );
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
@@ -274,7 +275,7 @@ function plan(
   }
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
     pivot === null
-      ? HumanPrehension.prepareTransport(
+      ? preparePrehensionTransport(
           start.position,
           end.position,
           direction,

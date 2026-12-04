@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
-import { pickUpAlong } from "../../handling/internal/pickUpAlong";
+import { placePickUpTargetAlongGrip } from "./placePickUpTargetAlongGrip";
 import type { IPickUpLift } from "./IPickUpLift";
 import { planPickUpGrasp } from "./planPickUpGrasp";
 
@@ -52,7 +52,7 @@ export function planCalibratedPickUpGrasp(
   );
   if (aperture === undefined || (aperture.grip ?? "power") !== "power")
     return undefined;
-  const target = pickUpAlong(
+  const target = placePickUpTargetAlongGrip(
     context,
     HumanGraspTarget(prop, params.handle).at(reader.frame(context.offset)),
   );

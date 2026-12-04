@@ -73,8 +73,9 @@ import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPla
 import {
   prepareHumanStopScalarCurve,
 } from "../internal/prepared-tracks/prepareHumanStopScalarCurve";
-import { HumanPrehension } from "../handling/internal/HumanPrehension";
-import { HumanPreshape } from "../handling/internal/HumanPreshape";
+import { prepareOpenHandPreshape } from "../internal/grasp/prepareOpenHandPreshape";
+import { PREHENSION_APERTURE_INTERCEPT } from "../internal/prehension/PREHENSION_APERTURE_INTERCEPT";
+import { readPrehensionAperture } from "../internal/prehension/readPrehensionAperture";
 import type { IHumanGripChoiceChosen } from "../internal/grasp/IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "../internal/grasp/IHumanGripChoiceProps";
 import { motionHumanGripChoice } from "../internal/grasp/motionHumanGripChoice";
@@ -2151,7 +2152,7 @@ function apertureMargin(): IAutoMovieMotionHumanVariation.IRange {
   return {
     key: "grip.aperture",
     novice: 0.035,
-    elite: HumanPrehension.APERTURE_INTERCEPT,
+    elite: PREHENSION_APERTURE_INTERCEPT,
     unit: "m",
     source: {
       type: "provisional",
@@ -2228,8 +2229,8 @@ function prepareAffordance<Instant extends string>(
   // approach is carried into the grip socket's frame the goal is laid in.
   const setback: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "place.setback" });
-  const preshape: ReturnType<typeof HumanPreshape.prepareOpen> =
-    HumanPreshape.prepareOpen(context.body, props.side);
+  const preshape: ReturnType<typeof prepareOpenHandPreshape> =
+    prepareOpenHandPreshape(context.body, props.side);
   return (t: number): IGrasp => {
     const rides: IAutoMovieRigidTransform[] = placements(t);
     const options: IHumanGripChoiceProps = {
@@ -2420,7 +2421,7 @@ function calibrateGripCapsule(
     preparePickUpDigitTrajectory(context.body, options.side, collider).close(
       chosen.wrist,
       held.joints,
-      HumanPrehension.aperture(nominal.aperture),
+      readPrehensionAperture(nominal.aperture),
     );
   return joints === undefined
     ? undefined

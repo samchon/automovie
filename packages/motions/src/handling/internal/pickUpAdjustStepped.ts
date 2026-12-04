@@ -19,7 +19,9 @@ import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReach
 import { walkWalking } from "../../compose/locomotion/walkWalking";
 import { pickUpAdjust } from "./pickUpAdjust";
 import type { pickUpPosture } from "./pickUpPosture";
-import { pickUpStepReach } from "./pickUpStepReach";
+import type { IPickUpStepReach } from "../../internal/pickup/IPickUpStepReach";
+import type { PickUpStepDistance } from "../../internal/pickup/PickUpStepDistance";
+import { readPickUpStepReach } from "../../internal/pickup/readPickUpStepReach";
 import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
 /*
@@ -95,8 +97,8 @@ export function pickUpAdjustStepped(
   // The places the step must bring within reach, each with its reach:
   // the grip within the arm, and the lifted place near full extension or
   // else within the arm.
-  const wristReach: pickUpStepReach.IReach = [wrist, reach ?? arm];
-  const reaches: readonly (readonly pickUpStepReach.IReach[])[] =
+  const wristReach: IPickUpStepReach = [wrist, reach ?? arm];
+  const reaches: readonly (readonly IPickUpStepReach[])[] =
     lifted === undefined
       ? [[wristReach]]
       : [
@@ -205,7 +207,7 @@ export function pickUpAdjustStepped(
           );
     }
     function gap(
-      places: readonly pickUpStepReach.IReach[],
+      places: readonly IPickUpStepReach[],
       length: number,
     ): number {
       const at: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -216,16 +218,16 @@ export function pickUpAdjustStepped(
       at.y -= dropAt(length);
       return Math.max(
         ...places.map(
-          ([place, limit]: pickUpStepReach.IReach): number =>
+          ([place, limit]: IPickUpStepReach): number =>
             AutoMovieEngineVector3.length(
               AutoMovieEngineVector3.subtract(place, at),
             ) - limit,
         ),
       );
     }
-    let length: pickUpStepReach.Distance = null;
+    let length: PickUpStepDistance = null;
     for (const places of reaches) {
-      const direct: pickUpStepReach.Distance = pickUpStepReach(
+      const direct: PickUpStepDistance = readPickUpStepReach(
         from,
         toward,
         places,

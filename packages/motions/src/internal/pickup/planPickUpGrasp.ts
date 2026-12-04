@@ -41,9 +41,13 @@ import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
-import { HumanPreshape } from "../../handling/internal/HumanPreshape";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
+import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
+import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import type { IPickUpLift } from "./IPickUpLift";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import type { pickUpIntercept } from "../../handling/internal/pickUpIntercept";
@@ -108,7 +112,7 @@ export function planPickUpGrasp(
     interception === undefined
       ? close(original.found.chosen.shown, authored.colliders)
       : undefined;
-  const aperture = HumanPrehension.aperture(authored.width);
+  const aperture = readPrehensionAperture(authored.width);
   const candidate =
     first !== undefined &&
     collider !== undefined &&
@@ -208,14 +212,14 @@ export function planPickUpGrasp(
   // The use is judged at its own pose, by its own measure: how far the
   // arm, fitted there within its ranges, leaves the working point off
   // where the use asks it (`HumanGrasp.IKey.judge`), within the held-tool
-  // bound (`StrikingRoll.MISS`). What the grasp pose leaves unmet of an
+  // bound (`STRIKING_ROLL_LIMITS.MISS`). What the grasp pose leaves unmet of an
   // asked tilt is no failure of the use: the fingers close where the arm
   // shows the hand, and the use's pose is built from that hand. Its key
   // follows the grasp's and the lift's (`pickUpSearch`); the next
   // action's demands after it are judged by that action's own plan.
   // A key the search never built leaves its demand wholly unmet.
   const unmet: number = chosen.keys[lift > 0 ? 2 : 1]?.judged ?? Infinity;
-  if (context.params.use !== undefined && unmet > StrikingRoll.MISS)
+  if (context.params.use !== undefined && unmet > STRIKING_ROLL_LIMITS.MISS)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "use",
@@ -223,7 +227,7 @@ export function planPickUpGrasp(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: StrikingRoll.MISS,
+        maximum: STRIKING_ROLL_LIMITS.MISS,
         unit: "m",
       },
       reason: `no grasp of ${context.params.prop} by ${context.params.handle} lets the ${side} hand present its ${context.params.use.tip} on the ${context.params.use.line} line: the best (turned ${chosen.turn}, tilted ${chosen.tilt} degrees, the elbow ${chosen.departure.toFixed(0)} degrees off its hint) leaves the ${context.params.use.tip} ${(unmet * 1000).toFixed(1)} mm off its place at the use's pose`,
@@ -248,7 +252,7 @@ export function planPickUpGrasp(
 
   const closed =
     fingers ?? close(chosen.shown, target.colliders).joints;
-  const open: IAutoMovieMotionHumanPosture["joints"] = HumanPreshape.prepareOpen(
+  const open: IAutoMovieMotionHumanPosture["joints"] = prepareOpenHandPreshape(
     body,
     side,
   )(closed, target.width).joints;
@@ -259,7 +263,7 @@ export function planPickUpGrasp(
   // Timing: reach, load, lift.
   const reach: number =
     interception?.time ??
-    HumanPrehension.duration(
+    readPrehensionDuration(
       context.skill,
       context.random("reach"),
       AutoMovieEngineVector3.length(
@@ -299,15 +303,15 @@ export function planPickUpGrasp(
   );
   const duration: number = end + up;
   const transport: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       entry.worldPosition,
       grasp.point,
       target.approach,
-      HumanPrehension.aperture(target.width),
+      readPrehensionAperture(target.width),
       { from: entry.worldRotation, to: grasp.rotation },
       reach,
     );
-  const peak: number = HumanPrehension.peak(context.random("peak"));
+  const peak: number = readPrehensionPeak(context.random("peak"));
   /*
    * Add the support's remaining displacement as the fingers close, then brake.
    */
@@ -331,13 +335,13 @@ export function planPickUpGrasp(
     interception === undefined
       ? undefined
       : prepareInterceptionOffset(interception.velocity);
-  const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
+  const shapes: Parameters<typeof preparePrehensionShape>[0] = {
     entry: prepareHumanGripFingers(side)(context.entry.pose),
     open,
     closed,
   };
-  const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(shapes, peak);
+  const shapeAt: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(shapes, peak);
   const rest: IAutoMovieMotionHumanArmAngles.IAngles =
     prepareHumanArmAnglesAngles(side)(context.entry.pose);
   const hand: IAutoMovieMotionHumanContactWindow["part"] =

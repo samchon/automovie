@@ -32,8 +32,9 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
-import { HumanPreshape } from "../../handling/internal/HumanPreshape";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareBlendHumanJointBetween } from "../../posture/internal/prepareBlendHumanJointBetween";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
@@ -182,7 +183,7 @@ export function planHandOver(
 
   // The giver's path: out to the offer, a hold, then home or back.
   const out: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       shared.giverFrom.point,
       shared.giverAt.point,
       { x: 0, y: 0, z: 0 },
@@ -196,7 +197,7 @@ export function planHandOver(
       : shared.release;
   const back: number = shared.offer;
   const home: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       shared.giverAt.point,
       shared.giverFrom.point,
       { x: 0, y: 0, z: 0 },
@@ -218,7 +219,7 @@ export function planHandOver(
   // with its gripper's own release posture before the retreat (moveit2
   // 5399d29 `AttachedBody` `detach_posture`).
   const released: IAutoMovieMotionHumanPosture["joints"] = opens
-    ? HumanPreshape.prepareOpen(body, side)(
+    ? prepareOpenHandPreshape(body, side)(
         closed,
         prepareHumanGripAperture(body, side)(closed),
       ).joints
@@ -274,17 +275,17 @@ export function planHandOver(
       lower: lower(ratio),
     };
   }
-  const openAt: ReturnType<typeof HumanPrehension.prepareShape> | undefined =
+  const openAt: ReturnType<typeof preparePrehensionShape> | undefined =
     opens
-      ? HumanPrehension.prepareShape(
+      ? preparePrehensionShape(
           { entry: closed, open: released, closed: released },
           1,
         )
       : undefined;
   const returnShape:
-    | ReturnType<typeof HumanPrehension.prepareShape>
+    | ReturnType<typeof preparePrehensionShape>
     | undefined = opens
-      ? HumanPrehension.prepareShape(
+      ? preparePrehensionShape(
           { entry: released, open: relaxed, closed: relaxed },
           1,
         )

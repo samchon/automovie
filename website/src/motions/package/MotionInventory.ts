@@ -40,7 +40,7 @@ import { lieDown } from "../../../../packages/motions/src/floor/internal/lieDown
 import { logRoll } from "../../../../packages/motions/src/floor/internal/logRoll";
 import { turnOver } from "../../../../packages/motions/src/floor/internal/turnOver";
 import { carryHang } from "../../../../packages/motions/src/handling/internal/carryHang";
-import { regrasp } from "../../../../packages/motions/src/handling/internal/regrasp";
+import { regrasp } from "../../../../packages/motions/src/internal/prop-custody/regrasp";
 import { hug } from "../../../../packages/motions/src/internal/coupled-choreography/hug";
 import { HumanAidWalk } from "../../../../packages/motions/src/internal/mobility-aids/support-steps/HumanAidWalk";
 import { assistedTransferMutual } from "../../../../packages/motions/src/internal/assisted-transitions/assistedTransferMutual";

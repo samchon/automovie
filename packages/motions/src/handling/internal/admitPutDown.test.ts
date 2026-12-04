@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { admitPutDown } from "./admitPutDown";
+import { admitPutDown } from "../../internal/put-down/admitPutDown";
 
 describe("admitPutDown", () => {
   test("tags each saved destination and keeps its placement fields", () => {

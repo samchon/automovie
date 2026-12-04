@@ -1,26 +1,29 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPrehension,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IPutDownRoute } from "./IPutDownRoute";
+import type { IPutDownTravel } from "./IPutDownTravel";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
-import { HumanPrehension } from "./HumanPrehension";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { readPrehensionDuration } from "../prehension/readPrehensionDuration";
 
 /*
  * Time the loaded placement and the reverse of the empty-hand exit.
  */
-export function putDownTravel(
+export function preparePutDownTravel(
   context: IAutoMovieMotionHumanActionContext,
   entry: IAutoMovieRigidTransform,
   rest: IAutoMovieRigidTransform,
   home: IAutoMovieRigidTransform,
   setback: number,
   mouth?: IAutoMovieVector3,
-  route?: putDownTravel.IRoute,
-): putDownTravel.ITravel {
+  route?: IPutDownRoute,
+): IPutDownTravel {
   function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(a, b));
   }
@@ -30,7 +33,7 @@ export function putDownTravel(
     duration: number,
     finalStretch: number,
   ): IAutoMovieMotionHumanPrehension.ITransport {
-    return HumanPrehension.prepareTransport(
+    return preparePrehensionTransport(
       from.position,
       to.position,
       { x: 0, y: -1, z: 0 },
@@ -68,12 +71,12 @@ export function putDownTravel(
           return transport(
             from,
             to,
-            HumanPrehension.carry(distance(from.position, to.position)),
+            readPrehensionCarryDuration(distance(from.position, to.position)),
             0,
           );
         },
       );
-    const approach: number = HumanPrehension.duration(
+    const approach: number = readPrehensionDuration(
       context.skill,
       context.random("place"),
       distance(entry.position, first.position),
@@ -96,7 +99,7 @@ export function putDownTravel(
     };
   }
 
-  const approach: number = HumanPrehension.duration(
+  const approach: number = readPrehensionDuration(
     context.skill,
     context.random("place"),
     distance(entry.position, opening.position),
@@ -113,7 +116,7 @@ export function putDownTravel(
   const insertion: IAutoMovieMotionHumanPrehension.ITransport = transport(
     opening,
     rest,
-    HumanPrehension.carry(distance(mouth, rest.position)),
+    readPrehensionCarryDuration(distance(mouth, rest.position)),
     0,
   );
   function join(
@@ -135,67 +138,6 @@ export function putDownTravel(
     aperture: approach,
     free: { carry: approach, retreat: back },
   };
-}
-
-/*
- * The loaded and unloaded transports and the aperture's clock.
- */
-export namespace putDownTravel {
-  /*
-   * Seat-relative waypoint offsets in world metres, in travel order.
-   */
-  export interface IRoute {
-    /*
-     * Optional stops before the compulsory aperture.
-     */
-    approach: readonly IAutoMovieVector3[];
-    /*
-     * Optional stops between the aperture and seat.
-     */
-    insertion: readonly IAutoMovieVector3[];
-  }
-
-  /*
-   * The two paths and optional aperture crossing.
-   */
-  export interface ITravel {
-    /*
-     * From the displayed entry wrist to the resting wrist.
-     */
-    carry: IAutoMovieMotionHumanPrehension.ITransport;
-    /*
-     * From the hanging wrist to the resting wrist, sampled backward on exit.
-     */
-    retreat: IAutoMovieMotionHumanPrehension.ITransport;
-    /*
-     * Seconds from entry to the aperture when specified.
-     */
-    aperture?: number;
-
-    /*
-     * The free transports of an aperture's passage when one is specified:
-     * the carry's from the entry wrist to the passage's first fixed stop (its
-     * first approach stop, else the opening) and the retreat's between the
-     * hanging wrist and that stop. Only the passage between them is a route
-     * the hand must keep.
-     */
-    free?: IFree;
-  }
-
-  /*
-   * Seconds of an aperture passage's two free transports (`ITravel.free`).
-   */
-  export interface IFree {
-    /*
-     * The carry's, from its start.
-     */
-    carry: number;
-
-    /*
-     * The retreat's, before its end, sampled backward on exit.
-     */
-    retreat: number;
-  }
 }
 
 /*
@@ -231,6 +173,7 @@ function joinRoute(
     },
   };
 }
+
 /*
  * The route segment active at a path second and the second on its own clock.
  */

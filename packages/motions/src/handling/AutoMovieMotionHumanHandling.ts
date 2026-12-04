@@ -16,21 +16,18 @@ import type {
 
 import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import {
-  prepareHumanCustodyDemands,
-} from "../compose/internal/prepareHumanCustodyDemands";
+import { PUT_DOWN_CUTS } from "../internal/put-down/PUT_DOWN_CUTS";
+import { bindPutDownPlaying } from "../internal/put-down/bindPutDownPlaying";
+import { preparePutDownAction } from "../internal/put-down/preparePutDownAction";
 import { PICKUP_CUTS } from "../internal/pickup/PICKUP_CUTS";
 import { preparePickUpAction } from "../internal/pickup/preparePickUpAction";
 import { prepareTakeFromCarrierAction } from "../internal/pickup/prepareTakeFromCarrierAction";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { admitPutDown } from "./internal/admitPutDown";
 
 /** Handling action templates for grasps, placements, fasteners and instruments. */
 export namespace AutoMovieMotionHumanHandling {
@@ -39,20 +36,7 @@ export namespace AutoMovieMotionHumanHandling {
 
   /** The empty hand may leave for standing or walking once the fingers have opened. */
   export const putDownCuts: IAutoMovieMotionHumanPreparedCuts =
-    AutoMovieMotionHumanCut.table({
-      rows: [
-        {
-          target: "stand",
-          window: { start: "release", end: 1 },
-          blend: "deliberate",
-        },
-        {
-          target: "walk",
-          window: { start: "release", end: 1 },
-          blend: "deliberate",
-        },
-      ],
-    });
+    PUT_DOWN_CUTS;
 
   /**
    * Take a prop by an affordance and lift it to a carrying grip.
@@ -127,12 +111,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...AutoMovieMotionHumanCustody.preparePutDown(context),
-      family: "putDown",
-      interrupts: putDownCuts,
-      overlay: true,
-    });
+    return preparePutDownAction(context);
   }
 
   /**
@@ -149,19 +128,7 @@ export namespace AutoMovieMotionHumanHandling {
   export function putDownPlaying(
     params: IAutoMovieMotionHumanPutDown.IParams,
   ): IAutoMovieMotionHumanPlaying<IAutoMovieMotionHumanPutDown.IParams> {
-    const placement = admitPutDown(params);
-    return {
-      name: "putDown",
-      template: putDown,
-      params,
-      demands: [
-        {
-          prop: params.prop,
-          side: params.hand ?? "right",
-          prepare: (context) => prepareHumanCustodyDemands(context, placement),
-        },
-      ],
-    };
+    return bindPutDownPlaying(params, putDown);
   }
 
   /**

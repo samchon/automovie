@@ -53,12 +53,18 @@ import { prepareHumanGripPhalanges } from "../../compose/internal/prepareHumanGr
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
-import { HumanPreshape } from "../../handling/internal/HumanPreshape";
+import { prepareOpenHandPreshape } from "../../internal/grasp/prepareOpenHandPreshape";
+import { PREHENSION_APPROACH } from "../../internal/prehension/PREHENSION_APPROACH";
+import { preparePrehensionShape } from "../../internal/prehension/preparePrehensionShape";
+import { preparePrehensionTransport } from "../../internal/prehension/preparePrehensionTransport";
+import { readPrehensionAperture } from "../../internal/prehension/readPrehensionAperture";
+import { readPrehensionCarryDuration } from "../../internal/prehension/readPrehensionCarryDuration";
+import { readPrehensionDuration } from "../../internal/prehension/readPrehensionDuration";
+import { readPrehensionPeak } from "../../internal/prehension/readPrehensionPeak";
 import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
 import { pickUpLift } from "../../handling/internal/pickUpLift";
 import type { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { putDown } from "../../handling/internal/putDown";
+import { SET_DOWN_HAND_OPEN_SECONDS } from "../../internal/put-down/SET_DOWN_HAND_OPEN_SECONDS";
 import {
   type ISelectiveSetDownGrip,
   type ISelectiveSetDownGripMeasure,
@@ -1043,8 +1049,8 @@ export function planSelectiveSetDown(
     return (keys: IKeys): ((t: number) => IAutoMovieRigidTransform) => {
       const start: IAutoMovieRigidTransform = from(keys);
       const end: IAutoMovieRigidTransform = to(keys);
-      const planned: ReturnType<typeof HumanPrehension.prepareTransport> =
-        HumanPrehension.prepareTransport(
+      const planned: ReturnType<typeof preparePrehensionTransport> =
+        preparePrehensionTransport(
           start.position,
           end.position,
           down,
@@ -1104,23 +1110,23 @@ export function planSelectiveSetDown(
     raised(keys.first);
   const overSecond = (keys: IKeys): IAutoMovieRigidTransform =>
     raised(keys.second);
-  const peak: number = HumanPrehension.peak(context.random("peak"));
+  const peak: number = readPrehensionPeak(context.random("peak"));
   const timingOf: ReturnType<typeof prepareHumanTimingAimed> =
     prepareHumanTimingAimed(0);
   const rise: number = timingOf(lift);
-  const preshape: ReturnType<typeof HumanPreshape.prepareOpen> =
-    HumanPreshape.prepareOpen(body, hand);
+  const preshape: ReturnType<typeof prepareOpenHandPreshape> =
+    prepareOpenHandPreshape(body, hand);
 
   // The retained item: reached, pinched, loaded and lifted clear.
   const retainedWidth: number = 2 * keeper.shape.halfExtents.x;
-  const reaching: number = HumanPrehension.duration(
+  const reaching: number = readPrehensionDuration(
     context.skill,
     context.random("reach"),
     AutoMovieEngineVector3.distance(home.position, preferred.first.position),
     retainedWidth,
   );
-  const pinchingRetained: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(
+  const pinchingRetained: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(
       {
         entry: entryDigits,
         open: preshape(retainedDigits, retainedWidth).joints,
@@ -1130,7 +1136,7 @@ export function planSelectiveSetDown(
     );
   // Finish turning above the material plane before bringing the open pads
   // in over the lip. The posed phalanges set that approach key's height.
-  const approachShare: number = HumanPrehension.APPROACH.start;
+  const approachShare: number = PREHENSION_APPROACH.start;
   const retainedApproach: number = reaching * approachShare;
   const restWrist: IAutoMovieResolvedBone = wristAt({
     skeleton: body.skeleton.id,
@@ -1150,7 +1156,7 @@ export function planSelectiveSetDown(
   const prepareRetainedReach: ILeg["wrist"] = prepareLegTransport(
     (): IAutoMovieRigidTransform => home,
     atFirst,
-    HumanPrehension.aperture(retainedWidth),
+    readPrehensionAperture(retainedWidth),
     reaching,
   );
   const retainedReach: ILeg = leg(
@@ -1276,7 +1282,7 @@ export function planSelectiveSetDown(
   // The selected item, the retained one stabilized in the palm: reached with
   // the thumb and index opened for it, pinched, loaded and lifted clear.
   const width: number = 2 * chosen.shape.halfExtents.x;
-  const carrying: number = HumanPrehension.carry(
+  const carrying: number = readPrehensionCarryDuration(
     AutoMovieEngineVector3.distance(
       raised(preferred.first).position,
       preferred.second.position,
@@ -1292,8 +1298,8 @@ export function planSelectiveSetDown(
     ...storedDigits,
   };
   for (const bone of pinch) openPinch[bone] = opened[bone]!;
-  const pinchingSelected: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(
+  const pinchingSelected: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(
       {
         entry: storedDigits,
         open: openPinch,
@@ -1325,7 +1331,7 @@ export function planSelectiveSetDown(
 
   // The selected item carried onto its mark and let go; the retained item
   // stays stored.
-  const placing: number = HumanPrehension.carry(
+  const placing: number = readPrehensionCarryDuration(
     AutoMovieEngineVector3.distance(
       raised(preferred.second).position,
       preferred.destination.position,
@@ -1340,9 +1346,9 @@ export function planSelectiveSetDown(
   const settled: number = placed.end;
   const releasing: ILeg = leg(
     settled,
-    putDown.OPEN,
+    SET_DOWN_HAND_OPEN_SECONDS,
     still(atDestination),
-    blended(bothDigits, storedDigits, putDown.OPEN),
+    blended(bothDigits, storedDigits, SET_DOWN_HAND_OPEN_SECONDS),
   );
   const released: number = releasing.end;
   const withdrawing: ILeg = leg(

@@ -30,8 +30,12 @@ import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanG
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { trajectoryArmAtPace } from "../../compose/internal/trajectoryArmAtPace";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
-import { HumanPreshape } from "../../handling/internal/HumanPreshape";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { readPrehensionPeak } from "../prehension/readPrehensionPeak";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -173,14 +177,14 @@ export function planReceive(
   function leaned(ratio: number): IAutoMovieMotionHumanPosture {
     return posed(held, lean.share * ratio);
   }
-  const setback: number = HumanPrehension.aperture(shared.target.width);
+  const setback: number = readPrehensionAperture(shared.target.width);
   const short: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     shared.receiverAt.point,
     AutoMovieEngineVector3.scale(shared.target.approach, setback),
   );
   const arrive: IAutoMovieVector3 = takes ? shared.receiverAt.point : short;
   const out: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       shared.receiverFrom.point,
       arrive,
       shared.target.approach,
@@ -246,11 +250,11 @@ export function planReceive(
     AutoMovieEngineVector3.subtract(end, arrive),
   );
   const back: number = takes
-    ? HumanPrehension.carry(travel)
+    ? readPrehensionCarryDuration(travel)
     : prepareHumanTimingAimed(0)(travel);
 
   const home: IAutoMovieMotionHumanPrehension.ITransport =
-    HumanPrehension.prepareTransport(
+    preparePrehensionTransport(
       arrive,
       end,
       { x: 0, y: 0, z: 0 },
@@ -285,20 +289,20 @@ export function planReceive(
       }
     : relaxed;
   const open: IAutoMovieMotionHumanPosture["joints"] =
-    HumanPreshape.prepareOpen(body, side)(closed, shared.target.width).joints;
-  const peak: number = HumanPrehension.peak(context.random("peak"));
-  const shapes: Parameters<typeof HumanPrehension.prepareShape>[0] = {
+    prepareOpenHandPreshape(body, side)(closed, shared.target.width).joints;
+  const peak: number = readPrehensionPeak(context.random("peak"));
+  const shapes: Parameters<typeof preparePrehensionShape>[0] = {
     entry: prepareHumanGripFingers(side)(context.entry.pose),
     open,
     closed,
   };
-  const shapeAt: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(shapes, peak);
+  const shapeAt: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(shapes, peak);
   const returnShape:
-    | ReturnType<typeof HumanPrehension.prepareShape>
+    | ReturnType<typeof preparePrehensionShape>
     | undefined = takes
       ? undefined
-      : HumanPrehension.prepareShape(
+      : preparePrehensionShape(
           { entry: open, open: shapes.entry, closed: shapes.entry },
           1,
         );

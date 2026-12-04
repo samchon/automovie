@@ -24,9 +24,12 @@ import {
 import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanGraspDemand } from "./HumanGraspDemand";
-import { HumanGraspUse } from "./HumanGraspUse";
+import { STRIKING_ROLL_LIMITS } from "../../internal/striking-held/STRIKING_ROLL_LIMITS";
+import { GRASP_USE_TILTS } from "../../internal/grasp/GRASP_USE_TILTS";
+import { GRASP_USE_TURNS } from "../../internal/grasp/GRASP_USE_TURNS";
+import { prepareGraspDemandGrip } from "../../internal/grasp/prepareGraspDemandGrip";
+import { prepareGraspDemandKey } from "../../internal/grasp/prepareGraspDemandKey";
+import { prepareGraspUse } from "../../internal/grasp/prepareGraspUse";
 import { PickUpSearchData } from "./PickUpSearchData";
 import { pickUpPosture } from "./pickUpPosture";
 import { pickUpSearch } from "./pickUpSearch";
@@ -111,7 +114,7 @@ export function preparePickUpSearch(
               ): number =>
                 Math.max(
                   worst,
-                  judged / (bound === Infinity ? StrikingRoll.MISS : bound),
+                  judged / (bound === Infinity ? STRIKING_ROLL_LIMITS.MISS : bound),
                 ),
               0,
             ),
@@ -120,11 +123,11 @@ export function preparePickUpSearch(
   // A use's presentation shares what no candidate wrist changes across every
   // candidate of this search (`HumanGraspUse.prepare`).
   const use = context.params.use;
-  const prepareUse: (() => ReturnType<typeof HumanGraspUse.prepare>) | undefined =
+  const prepareUse: (() => ReturnType<typeof prepareGraspUse>) | undefined =
     use === undefined
       ? undefined
       : () =>
-          HumanGraspUse.prepare(
+          prepareGraspUse(
             {
               context,
               prop: context.params.prop,
@@ -134,8 +137,8 @@ export function preparePickUpSearch(
             },
             closure,
           );
-  const demanded: ReturnType<typeof HumanGraspDemand.prepareKey> =
-    HumanGraspDemand.prepareKey(body, side);
+  const demanded: ReturnType<typeof prepareGraspDemandKey> =
+    prepareGraspDemandKey(body, side);
   const reachesFrom: ReturnType<typeof pickUpPosture.prepareReaches> =
     pickUpPosture.prepareReaches(context, side);
 
@@ -189,8 +192,8 @@ export function preparePickUpSearch(
     prepareHumanGraspSearch(body, side, true);
   function prepareExpanded(): ReturnType<typeof prepareHumanGraspPlacements> {
     return prepareHumanGraspPlacements(
-      HumanGraspUse.AROUND,
-      HumanGraspUse.OBLIQUE,
+      GRASP_USE_TURNS,
+      GRASP_USE_TILTS,
       goal,
     );
   }
@@ -205,10 +208,10 @@ export function preparePickUpSearch(
     // pose is a key of the choice.
     const bend: IAutoMovieVector3 = hang(held);
     const after: IAutoMovieMotionHumanPosture = stance.at(0);
-    const gripOf: ReturnType<typeof HumanGraspDemand.prepareGrip> | undefined =
+    const gripOf: ReturnType<typeof prepareGraspDemandGrip> | undefined =
       demands === undefined
         ? undefined
-        : HumanGraspDemand.prepareGrip(
+        : prepareGraspDemandGrip(
             context,
             context.params.prop,
             side,

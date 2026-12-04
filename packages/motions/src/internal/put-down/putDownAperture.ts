@@ -1,9 +1,3 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieAffordance,
@@ -19,11 +13,19 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IPutDownRoute } from "./IPutDownRoute";
 import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
+import { preparePutDownPlan } from "./preparePutDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { putDown } from "./putDown";
-import type { putDownTravel } from "./putDownTravel";
+import { PUT_DOWN_FAMILY } from "./PUT_DOWN_FAMILY";
+import { PUT_DOWN_LEGACY_INTERRUPTS } from "./PUT_DOWN_LEGACY_INTERRUPTS";
+import { readPutDownDemands } from "./readPutDownDemands";
 
 /*
  * Register and stage an aligned solid-object insertion and seated handoff.
@@ -50,11 +52,11 @@ import type { putDownTravel } from "./putDownTravel";
 export const putDownAperture: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanPutDownAperture> =
   {
     name: "putDownAperture",
-    family: putDown.name,
+    family: PUT_DOWN_FAMILY,
     // Over a carrier, a seated rider sheathing: the hand's work alone.
     overlay: true,
-    interrupts: putDown.interrupts,
-    demands: putDown.demands,
+    interrupts: PUT_DOWN_LEGACY_INTERRUPTS,
+    demands: readPutDownDemands,
     plan,
   };
 
@@ -135,7 +137,7 @@ function plan(
   // route of fixed, aligned waypoints relative to the seat.
   const approach: readonly string[] = onto.approach ?? [];
   const insertion: readonly string[] = onto.insertion ?? [];
-  let route: putDownTravel.IRoute | undefined;
+  let route: IPutDownRoute | undefined;
   if (approach.length !== 0 || insertion.length !== 0) {
     const ids: string[] = [
       ...approach,
@@ -197,8 +199,8 @@ function plan(
       : undefined;
   const plan: IAutoMovieMotionHumanActionPlan =
     rested === undefined
-      ? putDown.plan(context, offset, route)
-      : putDown.plan(
+      ? preparePutDownPlan(context, offset, route)
+      : preparePutDownPlan(
           context,
           AutoMovieEngineVector3.subtract(offset, rested),
           route === undefined

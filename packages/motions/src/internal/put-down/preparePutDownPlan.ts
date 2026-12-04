@@ -1,9 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -25,7 +19,16 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
+import type { IPutDownRoute } from "./IPutDownRoute";
+import type { IPutDownTravel } from "./IPutDownTravel";
+import type { IPutDownWrist } from "./IPutDownWrist";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { prepareMotionIntervalProgress } from "../../compose/internal/prepareMotionIntervalProgress";
@@ -33,22 +36,24 @@ import { preparePutDownTargetCheckContact } from "../../compose/internal/prepare
 import { preparePutDownTargetSeated } from "../../compose/internal/preparePutDownTargetSeated";
 import { putDownTargetTranslation } from "../../compose/internal/putDownTargetTranslation";
 import { trajectoryArmGoal } from "../../compose/internal/trajectoryArmGoal";
+import { humanReachStance } from "../../handling/internal/humanReachStance";
+import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
-import { StrikingRoll } from "../../striking/internal/StrikingRoll";
-import { HumanCarriedHand } from "./HumanCarriedHand";
-import { HumanPrehension } from "./HumanPrehension";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import { prepareCarriedHandPlan } from "../prop-custody/prepareCarriedHandPlan";
+import { readCarriedTargetBone } from "../prop-custody/readCarriedTargetBone";
+import { prepareReachableStrikingRoll } from "../striking-held/prepareReachableStrikingRoll";
+import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import { readStrikingHeldTool } from "../striking-held/readStrikingHeldTool";
+import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { admitPutDown } from "./admitPutDown";
-import { humanReachStance } from "./humanReachStance";
-import { pickUpAdjust } from "./pickUpAdjust";
-import { pickUpPosture } from "./pickUpPosture";
+import { preparePutDownTravel } from "./preparePutDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
-import { putDownTravel } from "./putDownTravel";
 
 /*
  * Plan a put down.
@@ -64,10 +69,10 @@ import { putDownTravel } from "./putDownTravel";
  * beyond the arm's reach, or a socket placement's grasp cannot lay its socket
  * on the receiver.
  */
-export function putDownPlan(
+export function preparePutDownPlan(
   input: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   aperture?: IAutoMovieVector3,
-  route?: putDownTravel.IRoute,
+  route?: IPutDownRoute,
   rested?: IAutoMovieVector3,
 ): IAutoMovieMotionHumanActionPlan {
   const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDownPlacement> =
@@ -98,8 +103,8 @@ export function putDownPlan(
     )({ ...held, limbs: hanging }).pose,
   )[AutoMovieEngineBoneIndex[handBone]]!;
   // Carry down, open, return, from the entry's wrist to a laid wrist.
-  function travelOf(wrist: preparePutDownWrist.IWrist): putDownTravel.ITravel {
-    return putDownTravel(
+  function travelOf(wrist: IPutDownWrist): IPutDownTravel {
+    return preparePutDownTravel(
       context,
       {
         position: wrist.hand.worldPosition,
@@ -122,14 +127,14 @@ export function putDownPlan(
   // bow out between them; the hand is then laid from that body, which may
   // rest the prop at another heading or the elbow on another hint. Over a
   // carrier the carrier keeps the body.
-  const { first, refit }: preparePutDownWrist.IPrepared = preparePutDownWrist(
+  const { first, refit }: IPreparedPutDownWrist = preparePutDownWrist(
     context,
     side,
     body,
     held,
     rested,
   );
-  const initial: putDownTravel.ITravel | undefined =
+  const initial: IPutDownTravel | undefined =
     context.carrier === undefined ? travelOf(first) : undefined;
   const stance: pickUpPosture.IStance | null =
     initial !== undefined
@@ -141,9 +146,9 @@ export function putDownPlan(
         )
       : null;
   const bottom: IAutoMovieMotionHumanPosture = stance?.posture ?? held;
-  const laid: preparePutDownWrist.IWrist =
+  const laid: IPutDownWrist =
     stance === null ? first : refit(bottom);
-  const { offset, bend, on, onto, attitude, chosen }: preparePutDownWrist.IWrist =
+  const { offset, bend, on, onto, attitude, chosen }: IPutDownWrist =
     laid;
 
   // The arm keeps the configuration it carried the prop in.
@@ -158,7 +163,7 @@ export function putDownPlan(
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     onto?.via === undefined
       ? undefined
-      : StrikingHeld.of(context, side, context.params.prop, {
+      : readStrikingHeldTool(context, side, context.params.prop, {
           tip: onto.via,
         });
   const frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
@@ -174,7 +179,7 @@ export function putDownPlan(
   const constraint: IAutoMovieHumanLimbGoal | undefined =
     tool === undefined
       ? undefined
-      : StrikingHeldGoal.prepare(context, tool, 0)(frame, bend);
+      : prepareStrikingHeldGoal(context, tool, 0)(frame, bend);
   // The carried prop's origin is a hard task point throughout placement and
   // opening. Keeping the wrist position alone lets a fitted rotation swing
   // the offset origin off the mark. A requested attitude also holds a point a
@@ -183,7 +188,7 @@ export function putDownPlan(
   if (on === undefined && onto === undefined) {
     placementLimits.push({
       contact: offset.position,
-      bound: StrikingRoll.MISS,
+      bound: STRIKING_ROLL_LIMITS.MISS,
     });
     if (attitude !== undefined)
       placementLimits.push({
@@ -195,7 +200,7 @@ export function putDownPlan(
             z: 0,
           }),
         ),
-        bound: StrikingRoll.MISS,
+        bound: STRIKING_ROLL_LIMITS.MISS,
       });
   }
   const mouth: IAutoMovieVector3 | undefined =
@@ -209,7 +214,7 @@ export function putDownPlan(
         ? [aperture]
         : [...route.approach, aperture, ...route.insertion];
 
-  const travel: putDownTravel.ITravel =
+  const travel: IPutDownTravel =
     stance === null && initial !== undefined ? initial : travelOf(laid);
   const down: number = travel.carry.duration;
   const back: number = travel.retreat.duration;
@@ -223,7 +228,7 @@ export function putDownPlan(
   for (const target of targets) {
     reaches(AutoMovieEngineVector3.add(place, target));
     if (tool !== undefined)
-      StrikingRoll.prepareReachable(
+      prepareReachableStrikingRoll(
         context,
         tool,
         0,
@@ -235,17 +240,17 @@ export function putDownPlan(
   }
   // Over a carrier, a receiver this performer carries (a holster on the
   // hips of a rider rounding a marker) is still in the bone it rides, and
-  // the hand's goal rides that bone (`HumanCarriedHand.over`), so its
+  // the hand's goal rides that bone (`prepareCarriedHandPlan`), so its
   // world track is not the placement's: only a receiver in the world must
   // keep a constant-velocity track.
   const ridden: boolean =
     context.carrier !== undefined &&
     onto !== undefined &&
-    HumanCarriedHand.riding(context, onto.prop) !== undefined;
+    readCarriedTargetBone(context, onto.prop) !== undefined;
   const displacement: ((seconds: number) => IAutoMovieVector3) | undefined =
     ridden ? undefined : putDownTargetTranslation(context, duration, aperture);
   if (tool !== undefined && displacement === undefined)
-    StrikingRoll.prepareReachable(
+    prepareReachableStrikingRoll(
       context,
       tool,
       0,
@@ -301,13 +306,13 @@ export function putDownPlan(
     side,
     "relaxed",
   );
-  const openAt: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(
+  const openAt: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(
       { entry: closed, open: flat, closed: flat },
       1,
     );
-  const returnShape: ReturnType<typeof HumanPrehension.prepareShape> =
-    HumanPrehension.prepareShape(
+  const returnShape: ReturnType<typeof preparePrehensionShape> =
+    preparePrehensionShape(
       { entry: flat, open: relaxed, closed: relaxed },
       1,
     );
@@ -505,14 +510,14 @@ export function putDownPlan(
   // Over a carrier the carrier keeps the body: the hand's work alone, its
   // goal riding the bone the target rides (a holster on the hips).
   if (context.carrier !== undefined)
-    return HumanCarriedHand.over(
+    return prepareCarriedHandPlan(
       plan,
       context,
       side,
       context.params.on?.bone ??
         (onto === undefined
           ? undefined
-          : HumanCarriedHand.riding(context, onto.prop)),
+          : readCarriedTargetBone(context, onto.prop)),
     );
   return plan;
 }
@@ -527,7 +532,7 @@ export function putDownPlan(
  */
 function putDownStops(
   place: IAutoMovieVector3,
-  travel: putDownTravel.ITravel,
+  travel: IPutDownTravel,
 ): IAutoMovieVector3[] {
   if (travel.free === undefined) return [place];
   const free: number = travel.free.carry;

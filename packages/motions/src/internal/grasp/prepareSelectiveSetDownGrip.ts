@@ -49,7 +49,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareSolveHumanPinch } from "../../posture/internal/prepareSolveHumanPinch";
-import { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import { readPrehensionAperture } from "../prehension/readPrehensionAperture";
 import {
   bisectGripExterior,
   findSelectiveSetDownPalmContact,
@@ -854,7 +854,7 @@ function fitOpposed(
   // tolerance leaves each pad within it of its face.
   const goal: number = width + SELECTIVE_SET_DOWN_CONTACT;
   const closedOpening: number = -width / 2;
-  const peakOpening: number = (HumanPrehension.aperture(width) - width) / 2;
+  const peakOpening: number = (readPrehensionAperture(width) - width) / 2;
   if (
     gapOf(reached(closedOpening)) >= goal ||
     gapOf(reached(peakOpening)) < goal

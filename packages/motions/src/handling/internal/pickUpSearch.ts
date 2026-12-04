@@ -8,7 +8,7 @@ import { HUMAN_GRIP_CANDIDATES_TURNS } from "../../compose/internal/HUMAN_GRIP_C
 import {
   prepareHumanGraspPlacements,
 } from "../../compose/internal/prepareHumanGraspPlacements";
-import { HumanGraspUse } from "./HumanGraspUse";
+import { prepareGraspUse } from "../../internal/grasp/prepareGraspUse";
 import { pickUpPosture } from "./pickUpPosture";
 
 /*
@@ -48,7 +48,7 @@ export namespace pickUpSearch {
     stance: pickUpPosture.IStance;
 
     /* The use reader once a candidate first reached that key. */
-    readUse: ReturnType<typeof HumanGraspUse.prepare> | undefined;
+    readUse: ReturnType<typeof prepareGraspUse> | undefined;
 
     /* The wider wrist family once a preceding search needed it. */
     expanded: ReturnType<typeof prepareHumanGraspPlacements> | undefined;

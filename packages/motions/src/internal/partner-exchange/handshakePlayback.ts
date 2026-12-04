@@ -11,7 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { HumanPrehension } from "../../handling/internal/HumanPrehension";
+import type { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 
 /*
@@ -149,8 +149,8 @@ interface ITrack {
   reference: IAutoMovieHumanLimbReference;
   out: IAutoMovieMotionHumanPrehension.ITransport;
   home: IAutoMovieMotionHumanPrehension.ITransport;
-  shapeAt: ReturnType<typeof HumanPrehension.prepareShape>;
-  returnShape: ReturnType<typeof HumanPrehension.prepareShape>;
+  shapeAt: ReturnType<typeof preparePrehensionShape>;
+  returnShape: ReturnType<typeof preparePrehensionShape>;
   amplitude: number;
   frequency: number;
 }

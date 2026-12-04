@@ -71,7 +71,7 @@ import { planHumanAction } from "../internal/action-preparation/planHumanAction"
 import { prepareHumanLevelTrack } from "../internal/prepared-tracks/prepareHumanLevelTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { putDownPlan } from "../handling/internal/putDownPlan";
+import { preparePutDownPlan } from "../internal/put-down/preparePutDownPlan";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "./AutoMovieMotionHumanAuthoring";
@@ -350,7 +350,7 @@ export namespace AutoMovieMotionHumanCustody {
   export function preparePutDown(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPutDown.IParams>,
   ): IAutoMovieMotionHumanAuthoring.IPrepare {
-    const action: IAutoMovieMotionHumanActionPlan = putDownPlan(context);
+    const action: IAutoMovieMotionHumanActionPlan = preparePutDownPlan(context);
     const motion = planHumanAction(action, context);
     const side: AutoMovieHumanSide = context.params.hand ?? "right";
     return {

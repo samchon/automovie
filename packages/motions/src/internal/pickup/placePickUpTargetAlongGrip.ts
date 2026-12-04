@@ -1,11 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanPickUp,
-  IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
-
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IPickUpAlongContext } from "./IPickUpAlongContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*
@@ -19,9 +18,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * or the band has no length.
  * A `parameter` refusal on `along` outside [0, 1].
  */
-export function pickUpAlong<
+export function placePickUpTargetAlongGrip<
   Target extends Pick<IAutoMovieMotionHumanGrasp.ITarget, "point" | "axis">,
->(context: pickUpAlong.IContext, target: Target): Target {
+>(context: IPickUpAlongContext, target: Target): Target {
   const along: IAutoMovieMotionHumanPickUp.Along | undefined =
     context.params.along;
   if (along === undefined) return target;
@@ -39,32 +38,4 @@ export function pickUpAlong<
       AutoMovieEngineVector3.scale(target.axis, (along - 0.5) * length),
     ),
   };
-}
-
-/*
- * What sliding a grasp along a handle reads of its context.
- */
-export namespace pickUpAlong {
-  /*
-   * The asked share along, the prop and handle, and the props' records.
-   */
-  export interface IContext {
-    /*
-     * The pick-up's prop, handle and share along it.
-     */
-    params: Pick<
-      IAutoMovieMotionHumanPickUp.IParams,
-      "along" | "prop" | "handle"
-    >;
-
-    /*
-     * A prop's affordances by subject.
-     */
-    prop: (subject: string) => IContextPropResult;
-  }
-
-  /** The result of `prop` of `IContext`. */
-  export interface IContextPropResult {
-    prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-  }
 }

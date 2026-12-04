@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -17,15 +12,21 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IPreparedPutDownWrist } from "./IPreparedPutDownWrist";
+import type { IPutDownWrist } from "./IPutDownWrist";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanArmReachAttitude } from "../../compose/internal/prepareHumanArmReachAttitude";
 import { prepareHumanGraspSearch } from "../../compose/internal/prepareHumanGraspSearch";
 import { preparePutDownTarget } from "../../compose/internal/preparePutDownTarget";
+import { pickUpPosture } from "../../handling/internal/pickUpPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { pickUpPosture } from "./pickUpPosture";
-import { putDown } from "./putDown";
+import { PUT_DOWN_HEADINGS } from "./PUT_DOWN_HEADINGS";
 
 /*
  * The wrist a put down lays its prop with: the rigid hand-to-prop offset the
@@ -51,7 +52,7 @@ export function preparePutDownWrist(
   body: IAutoMovieMotionHumanBody,
   held: IAutoMovieMotionHumanPosture,
   rested?: IAutoMovieVector3,
-): preparePutDownWrist.IPrepared {
+): IPreparedPutDownWrist {
   // The hand-to-prop offset the grip keeps, from the displayed frames now.
   const handBone: `${AutoMovieHumanSide}Hand` = `${side}Hand`;
   const hand: IAutoMovieResolvedBone = preparePoseBones(body, [handBone])(
@@ -198,7 +199,7 @@ export function preparePutDownWrist(
         (turn: number) => holding(carriedHeading + turn),
         [0],
         undefined,
-        putDown.HEADINGS,
+        PUT_DOWN_HEADINGS,
         undefined,
         reaches,
       ).wrist;
@@ -209,7 +210,7 @@ export function preparePutDownWrist(
   function atPosture(
     posture: IAutoMovieMotionHumanPosture,
     bend: IAutoMovieVector3,
-  ): preparePutDownWrist.IWrist {
+  ): IPutDownWrist {
     return {
       hand,
       offset,
@@ -230,53 +231,3 @@ type Placement = (
   posture: IAutoMovieMotionHumanPosture,
   bend: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanHand.IWrist;
-
-/*
- * The records of preparePutDownWrist.
- */
-export namespace preparePutDownWrist {
-  export interface IPrepared {
-    first: IWrist;
-    refit(posture: IAutoMovieMotionHumanPosture): IWrist;
-  }
-
-  /*
-   * The wrist a put down lays its prop with, and what it was chosen from.
-   */
-  export interface IWrist {
-    /*
-     * The holding hand at the start, displayed.
-     */
-    hand: IAutoMovieResolvedBone;
-
-    /*
-     * The prop in the hand's frame, the grip's rigid offset.
-     */
-    offset: IAutoMovieRigidTransform;
-
-    /*
-     * The elbow's hint, world.
-     */
-    bend: IAutoMovieVector3;
-
-    /*
-     * The bone of the performer the prop is put on, if any.
-     */
-    on: IAutoMovieMotionHumanPutDown.IParams["on"];
-
-    /*
-     * The other prop's socket the prop is set on, if any.
-     */
-    onto: IAutoMovieMotionHumanPutDown.IParams["onto"];
-
-    /*
-     * The authored resting attitude laid exactly, if any.
-     */
-    attitude: IAutoMovieQuaternion | undefined;
-
-    /*
-     * The placing wrist.
-     */
-    chosen: IAutoMovieMotionHumanHand.IWrist;
-  }
-}
