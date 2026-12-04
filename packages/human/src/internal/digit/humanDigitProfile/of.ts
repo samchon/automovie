@@ -8,23 +8,19 @@ import { AutoMovieHumanNailFold } from "../../../generation/AutoMovieHumanNailFo
 
 import { creasesOf } from "./creasesOf";
 import { plateOf } from "./plateOf";
+import { readDigitJointRadius } from "./readDigitJointRadius";
 
 export function of(
   input: IAutoMovieHumanDigitProfile.IInput,
 ): IAutoMovieHumanDigitProfile.OfResult {
   const j1: number = input.joints[1];
-  function radiusAt(s: number): number {
-    const [w, p, d] = input.base(s);
-
-    return (w + (p + d) / 2) / 2;
-  }
 
   // Joint windows: centred on each joint, half a turn's length either side.
   const reliefs: IAutoMovieHumanDigitJointRelief.IInput[] = input.joints.map(
     (at: number): IAutoMovieHumanDigitJointRelief.IInput => ({
       at,
-      half: Math.max(1, input.softness * radiusAt(at)),
-      radius: radiusAt(at),
+      half: Math.max(1, input.softness * readDigitJointRadius(input, at)),
+      radius: readDigitJointRadius(input, at),
     }),
   );
 

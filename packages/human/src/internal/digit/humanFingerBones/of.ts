@@ -1,4 +1,6 @@
-import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
+
+import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanFingerBones, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandFingerPosture, IAutoMovieHumanHandFrame, IAutoMovieHumanHandScales } from "@automovie/interface";
 import { AutoMovieHumanArmPrior } from "../../../generation/AutoMovieHumanArmPrior";
 import { AutoMovieHumanHandDigitBones } from "../../../generation/AutoMovieHumanHandDigitBones";
@@ -25,12 +27,12 @@ export function of(
     index,
     frame,
   );
-  const d2: AutoMovieVector3Tuple = bend(
+  const d2: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     d1,
     frame.palmar,
     posture.pip[index - 1]!,
   );
-  const d3: AutoMovieVector3Tuple = bend(
+  const d3: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     d2,
     frame.palmar,
     posture.dip[index - 1]!,
@@ -75,30 +77,4 @@ export function of(
     joints: [mcp, ...out.joints.slice(0, 2)],
     external: beyond,
   };
-}
-
-/*
- * A direction turned toward the palm, square to itself, by degrees.
- */
-function bend(
-  dir: AutoMovieVector3Tuple,
-  palmar: AutoMovieVector3Tuple,
-  degrees: number,
-): AutoMovieVector3Tuple {
-  const n: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
-      palmar,
-      AutoMovieEngineSolidVector.scale(
-        dir,
-        AutoMovieEngineSolidVector.dot(palmar, dir),
-      ),
-    ),
-  );
-  const r: number = (degrees * Math.PI) / 180;
-  return AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(dir, Math.cos(r)),
-      AutoMovieEngineSolidVector.scale(n, Math.sin(r)),
-    ),
-  );
 }
