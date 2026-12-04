@@ -51,10 +51,12 @@ import {
   prepareHumanVariationDrawUniforms,
 } from "../../internal/seeded-variation/prepareHumanVariationDrawUniforms";
 import { touchPrimitive } from "../../compose/internal/touchPrimitive";
-import { HumanHeld } from "../../handling/internal/HumanHeld";
-import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
+import { keepHumanHeldContact } from "../../internal/held-prop/keepHumanHeldContact";
+import { planHumanHeldSupport } from "../../internal/held-prop/planHumanHeldSupport";
+import { prepareHeldPropEffector } from "../../internal/held-prop/prepareHeldPropEffector";
+import { readHumanHeldContactSides } from "../../internal/held-prop/readHumanHeldContactSides";
+import { selectSteadiestHeldEffector } from "../../internal/held-prop/selectSteadiestHeldEffector";
 import { HumanHeldUse } from "../../handling/internal/HumanHeldUse";
-import { planHumanHeldSupport } from "../../handling/internal/planHumanHeldSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
@@ -307,7 +309,7 @@ export namespace handToFace {
     function grasped(subject: string): IGrasped {
       if (firstName === null)
         return {
-          effector: HumanHeldEffector(context, row, first, subject, p.point)(),
+          effector: prepareHeldPropEffector(context, row, first, subject, p.point)(),
         };
       // A vessel is drunk from with the grip it was taken for drinking: the
       // drinking task grasps the glass in its reach phase and transports it
@@ -330,7 +332,7 @@ export namespace handToFace {
         });
       if (row.upright !== true)
         return {
-          effector: HumanHeld.steadiest(
+          effector: selectSteadiestHeldEffector(
             context,
             row,
             first,
@@ -345,8 +347,8 @@ export namespace handToFace {
         body,
         first,
         kept === null
-          ? HumanHeld.sides(context, row, first, subject, p.point)
-          : [HumanHeldEffector(context, row, first, subject, p.point, true)()],
+          ? readHumanHeldContactSides(context, row, first, subject, p.point)
+          : [prepareHeldPropEffector(context, row, first, subject, p.point, true)()],
       )(
         atFace,
         firstPlace(atFace, 0),
@@ -570,7 +572,7 @@ export namespace handToFace {
     // With a prop, the hand grips it through the whole task and keeps it after.
     return p.prop === undefined
       ? plan
-      : HumanHeld.kept(context, plan, first, p.prop);
+      : keepHumanHeldContact(context, plan, first, p.prop);
   }
 }
 

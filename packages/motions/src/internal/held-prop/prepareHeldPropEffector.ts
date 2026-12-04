@@ -1,4 +1,3 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanTouchEffectorAxis,
@@ -9,13 +8,13 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
-import { prepareHumanTouchEffectorAxis } from "../../internal/touch-placement/prepareHumanTouchEffectorAxis";
-import { prepareHumanTouchEffectorDirection } from "../../internal/touch-placement/prepareHumanTouchEffectorDirection";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
+import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
 
 /*
  * Prepare the effector of a held prop's point: the point
@@ -36,7 +35,7 @@ import { HumanHand } from "../../posture/internal/HumanHand";
  * (`motionHumanHeld`), no point is named, or the prop lacks the
  * contact.
  */
-export function HumanHeldEffector(
+export function prepareHeldPropEffector(
   context: Pick<IAutoMovieMotionHumanActionContext, HumanHeldEffectorContext>,
   row: IAutoMovieMotionHumanHeld.IUse,
   side: AutoMovieHumanSide,
@@ -148,6 +147,7 @@ export function HumanHeldEffector(
  * The alternatives of `HumanHeldEffectorContext`'s site.
  */
 type HumanHeldEffectorContext = "body" | "entry" | "prop";
+
 /*
  * The record of `IGeometryRing`'s site.
  */
@@ -223,6 +223,7 @@ interface IGeometry {
  * normal is taken instead).
  */
 const ACROSS: number = 0.3;
+
 /*
  * The alternatives of `AcrossSpareAxis`'s site.
  */
@@ -297,6 +298,7 @@ function turning(
     };
   };
 }
+
 /*
  * The alternatives of `WeightsEntryResult`'s site.
  */

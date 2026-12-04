@@ -32,8 +32,9 @@ import { prepareHandToFaceArm } from "../../daily/internal/prepareHandToFaceArm"
 import { prepareHandToFaceHeldPhone } from "../../daily/internal/prepareHandToFaceHeldPhone";
 import { prepareHandToFaceRegion } from "../../daily/internal/prepareHandToFaceRegion";
 import { prepareHandToFaceVessel } from "../../daily/internal/prepareHandToFaceVessel";
-import { HumanHeld } from "../../handling/internal/HumanHeld";
-import { HumanHeldEffector } from "../../handling/internal/HumanHeldEffector";
+import { keepHumanHeldContact } from "../../internal/held-prop/keepHumanHeldContact";
+import { prepareHeldPropEffector } from "../../internal/held-prop/prepareHeldPropEffector";
+import { readHumanHeldContactSides } from "../../internal/held-prop/readHumanHeldContactSides";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { AutoMovieMotionHumanBend } from "../AutoMovieMotionHumanBend";
@@ -142,7 +143,7 @@ export function prepareHumanReachFace<Instant extends string>(
   const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
     vessel?.effector ??
     (prop !== undefined
-      ? HumanHeldEffector(
+      ? prepareHeldPropEffector(
           context,
           row,
           side,
@@ -214,7 +215,7 @@ export function prepareHumanReachFace<Instant extends string>(
     primitives: [...(row.head === 0 ? [] : [turn]), ...touchPrimitive(stroke)],
   });
   const kept: IAutoMovieMotionHumanActionPlan =
-    prop === undefined ? plan : HumanHeld.kept(context, plan, side, prop);
+    prop === undefined ? plan : keepHumanHeldContact(context, plan, side, prop);
   const verify: IAutoMovieMotionHumanActionPlan["verifyDisplayed"] =
     heldPhone && prop !== undefined && sameEar && body.profile.earRayOrigin !== undefined
       ? prepareHandToFaceHeldPhone(context, side, prop, clock)
@@ -292,7 +293,7 @@ function prepareHeldVessel(
   const { side } = props;
   const site: string = facePropSite(context, props, prop);
   const sides: readonly IAutoMovieMotionHumanTouchEffector.IEffector[] =
-    HumanHeld.sides(context, row, side, prop, site);
+    readHumanHeldContactSides(context, row, side, prop, site);
   return prepareHandToFaceVessel(context.body, side, sides)(
     atFace,
     place(atFace, ready),

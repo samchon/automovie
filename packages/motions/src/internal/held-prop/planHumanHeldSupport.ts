@@ -1,10 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -33,15 +26,22 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
+import type { IHeldSupportMaterial } from "./IHeldSupportMaterial";
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
-import { motionClock } from "../../internal/phase-clock/motionClock";
+import { HumanGraspTarget } from "../../compose/internal/HumanGraspTarget";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
 import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
@@ -50,14 +50,16 @@ import { prepareHumanGraspReachAround } from "../../compose/internal/prepareHuma
 import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanPoseBones } from "../../posture/internal/IHumanPoseBones";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareHumanLimbReference } from "../../posture/internal/prepareHumanLimbReference";
 import { prepareHumanShapeBlend } from "../../posture/internal/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
-import { heldSupportGrip } from "./heldSupportGrip";
+import { motionClock } from "../phase-clock/motionClock";
+import { iterateHeldSupportStations } from "./iterateHeldSupportStations";
+import { readHeldSupportHandMaterial } from "./readHeldSupportHandMaterial";
+import { readHeldSupportMaterial } from "./readHeldSupportMaterial";
 
 /*
  * Plan the support grip while the primary arm holds a tool at its use.
@@ -159,7 +161,7 @@ export function planHumanHeldSupport(
     visible[AutoMovieEngineBoneIndex[leadBone]]!;
   const presentedTool: IAutoMovieRigidTransform = tool(wrist);
   const used: IAutoMovieMotionHumanGrasp.ITarget = target.at(presentedTool);
-  const holding: heldSupportGrip.IMaterial[] = heldSupportGrip.handMaterial(
+  const holding: IHeldSupportMaterial[] = readHeldSupportHandMaterial(
     body,
     visible,
     leadBone,
@@ -213,7 +215,7 @@ export function planHumanHeldSupport(
     );
   }
   let selected: IPlanHumanHeldSupportSelected | undefined;
-  for (const { grip, station, tilt, turns } of heldSupportGrip.stations(
+  for (const { grip, station, tilt, turns } of iterateHeldSupportStations(
     used,
     length,
   )) {
@@ -288,7 +290,7 @@ export function planHumanHeldSupport(
           }),
         ),
       };
-      const support: heldSupportGrip.IMaterial[] = heldSupportGrip.material(
+      const support: IHeldSupportMaterial[] = readHeldSupportMaterial(
         body,
         posed,
         other,
