@@ -30,9 +30,9 @@ import { HUMAN_GRIP_CANDIDATES_STEP } from "../../compose/internal/HUMAN_GRIP_CA
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { keyHumanLimbPoint } from "../../internal/prepared-tracks/keyHumanLimbPoint";
 import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";

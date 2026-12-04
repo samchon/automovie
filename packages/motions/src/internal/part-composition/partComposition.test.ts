@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { admitHumanInputs } from "./admitHumanInputs";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";

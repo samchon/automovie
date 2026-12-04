@@ -66,9 +66,9 @@ import { prepareHumanGripClearance } from "../compose/internal/prepareHumanGripC
 import { prepareHumanGripOnAt } from "../compose/internal/prepareHumanGripOnAt";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import {
   prepareHumanStopScalarCurve,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { retimeHumanCurve } from "./retimeHumanCurve";
 
 test(

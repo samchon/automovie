@@ -28,7 +28,7 @@ import type {
 import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
 import type { IHumanBeneathLimbKey } from "../../internal/prepared-tracks/IHumanBeneathLimbKey";
 import { prepareHumanBeneathLimbTrack } from "../../internal/prepared-tracks/prepareHumanBeneathLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { HumanHand } from "../../posture/internal/HumanHand";

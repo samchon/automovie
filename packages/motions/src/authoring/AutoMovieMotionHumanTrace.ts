@@ -43,7 +43,7 @@ import {
   prepareHumanTraceDefaulted,
 } from "../internal/trace-placement/prepareHumanTraceDefaulted";
 import { prepareHumanTraceTimed } from "../internal/trace-timing/prepareHumanTraceTimed";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";
 import {

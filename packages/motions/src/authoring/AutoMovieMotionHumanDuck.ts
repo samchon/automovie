@@ -32,9 +32,9 @@ import { prepareHumanTrunkPoseCrouch } from "../internal/trunk-pose/prepareHuman
 import { prepareHumanTrunkPoseCrouched } from "../internal/trunk-pose/prepareHumanTrunkPoseCrouched";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";

@@ -16,7 +16,7 @@ import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
 import { planHumanShuffle } from "./planHumanShuffle";
 import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanShuffleRoot } from "./prepareHumanShuffleRoot";
 import { prepareRangedShuffleFoot } from "./prepareRangedShuffleFoot";
 import { prepareRangedShuffleToes } from "./prepareRangedShuffleToes";

@@ -17,7 +17,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareBaseRopeStations } from "../../authoring/internal/prepareBaseRopeStations";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFrameForward } from "../../posture/internal/humanFrameForward";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";

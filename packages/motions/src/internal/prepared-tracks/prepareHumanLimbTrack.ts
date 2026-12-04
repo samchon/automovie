@@ -9,7 +9,7 @@ import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { admitHumanLimbSpeed } from "../action-preparation/admitHumanLimbSpeed";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 

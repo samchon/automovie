@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanCurve } from "../../../../../packages/motions/src/compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanCurve";
 import { HumanPerformanceObject } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceObject";
 import { drivenDoorState } from "../../internal/fixtures/drivenDoorState";
 

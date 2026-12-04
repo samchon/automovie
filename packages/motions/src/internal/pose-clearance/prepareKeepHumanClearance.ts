@@ -30,8 +30,8 @@ import type { IHumanChainPrepared } from "../../compose/internal/IHumanChainPrep
 import { prepareHumanChain } from "../../compose/internal/prepareHumanChain";
 import { prepareHumanChainPlace } from "../../compose/internal/prepareHumanChainPlace";
 import { prepareHumanChainWrite } from "../../compose/internal/prepareHumanChainWrite";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_BONES_ARMS } from "../body-kinematics/HUMAN_BONES_ARMS";
 import { humanSampledKnotLimit } from "../../posture/internal/humanSampledKnotLimit";

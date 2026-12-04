@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPreparedJoint } from "@automovie/interface";
 
-import type { IHumanJointTrackKeys } from "../../internal/prepared-tracks/IHumanJointTrackKeys";
+import type { IHumanJointTrackKeys } from "./IHumanJointTrackKeys";
 import { prepareHumanCurve } from "./prepareHumanCurve";
-import { prepareHumanTrackBase } from "../../internal/prepared-tracks/prepareHumanTrackBase";
+import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
 /*
  * A joint's clinical angles as a joint track, from their keys: `x` flexion,

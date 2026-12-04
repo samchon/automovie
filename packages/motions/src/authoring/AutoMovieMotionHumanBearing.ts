@@ -33,8 +33,8 @@ import type {
 import { motionHumanBearingCouple } from "../compose/internal/motionHumanBearingCouple";
 import { prepareResolveHumanTrunk } from "../compose/internal/prepareResolveHumanTrunk";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanTrackBase } from "../internal/prepared-tracks/prepareHumanTrackBase";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../posture/internal/HumanHand";

@@ -8,8 +8,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

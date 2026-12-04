@@ -23,7 +23,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { planHumanAction } from "../../compose/prepared/planHumanAction";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../compose/prepared/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pourLipTrajectory } from "./pourLipTrajectory";

@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanHand } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 

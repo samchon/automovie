@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanRangeConstraintAxes } from "./humanRangeConstraintAxes";
 import { humanRangeConstraintOf } from "./humanRangeConstraintOf";

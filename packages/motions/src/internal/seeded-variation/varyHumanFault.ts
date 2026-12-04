@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanSkill,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { varyHumanQuantity as quantity } from "./varyHumanQuantity";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";

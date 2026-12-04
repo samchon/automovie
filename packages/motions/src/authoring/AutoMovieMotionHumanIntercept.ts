@@ -26,9 +26,9 @@ import type {
 } from "@automovie/interface";
 import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {
   HUMAN_INTERCEPT_ZERO as ZERO,

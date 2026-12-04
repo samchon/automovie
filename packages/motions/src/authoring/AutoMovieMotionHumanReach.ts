@@ -78,10 +78,10 @@ import type { IHumanLimbKey } from "../internal/prepared-tracks/IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "../internal/prepared-tracks/IHumanLimbTrackKeys";
 import { polynomialThroughReads } from "../internal/prepared-tracks/polynomialThroughReads";
 import { prepareHumanAimTrack } from "../internal/prepared-tracks/prepareHumanAimTrack";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPathKeys } from "../internal/prepared-tracks/prepareHumanPathKeys";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {

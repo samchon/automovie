@@ -9,7 +9,7 @@ import type {
 
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
 import { partitionHumanTracePath } from "./partitionHumanTracePath";

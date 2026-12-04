@@ -19,7 +19,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFastenGeometry } from "./prepareHumanFastenGeometry";
 import { prepareHumanHandFasten } from "./prepareHumanHandFasten";

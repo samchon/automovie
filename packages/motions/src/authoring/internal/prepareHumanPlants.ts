@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "./prepareHumanLimbBeneath";
 

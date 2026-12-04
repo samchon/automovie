@@ -19,7 +19,7 @@ import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanReach } from "../../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*

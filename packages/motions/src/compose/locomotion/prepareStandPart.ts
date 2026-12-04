@@ -24,9 +24,9 @@ import { prepareHumanArmSwing } from "../../posture/internal/prepareHumanArmSwin
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../internal/motionHumanChannel";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import type { IHumanStandFoot } from "../../internal/foot-support/IHumanStandFoot";
 import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";

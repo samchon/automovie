@@ -49,7 +49,7 @@ import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { findHumanContactLimb } from "../../internal/action-preparation/findHumanContactLimb";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";
 import { retimeHumanPart } from "../../internal/prepared-motion-travel/retimeHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

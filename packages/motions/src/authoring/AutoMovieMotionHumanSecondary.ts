@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFollow } from "../internal/action-preparation/prepareHumanFollow";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { humanInfluenceKeys } from "./internal/humanInfluenceKeys";

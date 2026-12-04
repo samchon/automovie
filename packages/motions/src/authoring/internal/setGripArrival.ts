@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareClosePreparedLimb } from "../../perform/internal/prepareClosePreparedLimb";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";

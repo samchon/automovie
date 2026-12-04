@@ -18,7 +18,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { motionClock } from "../../../../../packages/motions/src/internal/phase-clock/motionClock";
 import { planHumanAction } from "../../../../../packages/motions/src/compose/prepared/planHumanAction";
-import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPlan";
 import { planStretchHoldClock } from "../../../../../packages/motions/src/internal/stretching/planStretchHoldClock";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

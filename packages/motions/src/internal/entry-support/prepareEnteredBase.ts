@@ -9,7 +9,7 @@ import type {
   IAutoMovieJointPose,
   AutoMovieMotionHumanChannel,
 } from "@automovie/interface";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import { findHumanContactLimb } from "../action-preparation/findHumanContactLimb";
 

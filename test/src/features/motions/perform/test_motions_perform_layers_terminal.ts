@@ -23,8 +23,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareHumanJointTrack } from "../../../../../packages/motions/src/compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../../../../packages/motions/src/compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPart";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";

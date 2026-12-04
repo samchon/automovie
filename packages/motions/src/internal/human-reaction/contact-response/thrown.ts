@@ -26,7 +26,7 @@ import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHu
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { LIE_DOWN_POSES } from "../../floor-support/recovery/LIE_DOWN_POSES";
-import { prepareHumanPart } from "../../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /*

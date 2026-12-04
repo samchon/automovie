@@ -26,7 +26,7 @@ import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanT
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_FOOT_STANCE_RISE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 import { WALK_LEAN } from "../../compose/locomotion/WALK_LEAN";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { prepareReadPreparedScalar } from "../../perform/internal/prepareReadPreparedScalar";
 import { HUMAN_FOOT_SOCKETS } from "../../posture/internal/HUMAN_FOOT_SOCKETS";
 import { HUMAN_POSTURE_KNEE } from "../../posture/internal/HUMAN_POSTURE_KNEE";

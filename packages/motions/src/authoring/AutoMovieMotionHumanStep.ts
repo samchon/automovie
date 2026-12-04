@@ -57,7 +57,7 @@ import type { IHumanPlan } from "../internal/action-preparation/IHumanPlan";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import { planHumanAction } from "../compose/prepared/planHumanAction";
 import { prepareHumanLegTrack } from "../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { prepareHumanShuffle } from "../internal/locomotion-shuffle/prepareHumanShuffle";

@@ -13,7 +13,7 @@ import type {
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareKeyHumanPath } from "../prepared-tracks/prepareKeyHumanPath";
 
 /*

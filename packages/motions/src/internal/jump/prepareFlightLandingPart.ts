@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngi
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
 import { prepareStandRoot } from "../../compose/locomotion/prepareStandRoot";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";

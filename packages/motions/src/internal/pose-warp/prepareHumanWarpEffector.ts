@@ -36,7 +36,7 @@ import { prepareHumanNaturalBend } from "../../authoring/internal/prepareHumanNa
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
 import { prepareReadPosedLimb } from "../../perform/internal/prepareReadPosedLimb";

@@ -22,10 +22,10 @@ import type {
 import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";

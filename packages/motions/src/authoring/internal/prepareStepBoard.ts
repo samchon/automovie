@@ -25,9 +25,9 @@ import type {
 
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
 import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../../posture/internal/HumanFootRotation";

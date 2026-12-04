@@ -22,7 +22,7 @@ import type {
 import { humanCustodyGrip } from "../../compose/internal/humanCustodyGrip";
 import { humanHeldHold } from "../../compose/internal/humanHeldHold";
 import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoleVaultLinks } from "../../sport/poleVault/preparePoleVaultLinks";

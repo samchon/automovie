@@ -12,7 +12,7 @@ import type {
 import { HUMAN_CHANNEL_ORDER } from "../internal/HUMAN_CHANNEL_ORDER";
 import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
 import type { IHumanPlanOver } from "../../internal/action-preparation/IHumanPlanOver";
-import { prepareHumanPart } from "./prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 
 /*
  * A planner's motion as a part: a posture track and its goals' track, its

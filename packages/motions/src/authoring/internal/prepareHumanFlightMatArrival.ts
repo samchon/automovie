@@ -20,8 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../posture/internal/HUMAN_MATERIAL_CONTACT_NORMAL";

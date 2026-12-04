@@ -33,7 +33,7 @@ import { humanTraceRatioTimes } from "../../internal/trace-timing/humanTraceRati
 import { admitHumanTraceKeySeconds } from "../../internal/trace-timing/admitHumanTraceKeySeconds";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareAssembleHumanPosture,

@@ -22,8 +22,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitHumanBinding } from "../../law/internal/admitHumanBinding";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareFindPreparedJoint } from "../../perform/internal/prepareFindPreparedJoint";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import type { IHumanShownGoalKey } from "../prepared-tracks/IHumanShownGoalKey";
 
 /*

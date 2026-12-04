@@ -25,7 +25,7 @@ import { prepareHumanBalanceReadingHeading } from "../internal/balance-reading/p
 import { prepareHumanBalanceReadingPlacement } from "../internal/balance-reading/prepareHumanBalanceReadingPlacement";
 import type { IHumanChangeKey } from "../internal/prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../internal/prepared-tracks/prepareHumanChange";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareGroundedBalance } from "../everyday/internal/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareMixHumanPosture } from "../posture/internal/prepareMixHumanPosture";

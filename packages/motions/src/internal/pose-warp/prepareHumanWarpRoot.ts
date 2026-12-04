@@ -33,7 +33,7 @@ import { prepareHumanBeneath } from "../../authoring/internal/prepareHumanBeneat
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";

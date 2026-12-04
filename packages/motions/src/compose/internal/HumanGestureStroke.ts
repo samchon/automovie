@@ -45,7 +45,7 @@ import { humanHandEmblem } from "../../posture/internal/humanHandEmblem";
 import { prepareHumanHandDigit } from "../../posture/internal/prepareHumanHandDigit";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { prepareStand } from "../locomotion/prepareStand";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { humanBaseUnder } from "./humanBaseUnder";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { humanTimingTransport } from "./humanTimingTransport";

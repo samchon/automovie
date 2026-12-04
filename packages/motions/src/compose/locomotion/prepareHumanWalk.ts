@@ -39,10 +39,10 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP
 import type { IHumanLegKey } from "../../internal/prepared-tracks/IHumanLegKey";
 import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
-import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { type IHumanWalkBearing } from "./IHumanWalkBearing";
 import type { IHumanWalkFootKey } from "../../internal/walk-foot-contacts/IHumanWalkFootKey";

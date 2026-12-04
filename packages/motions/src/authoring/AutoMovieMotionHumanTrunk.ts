@@ -122,7 +122,7 @@ import {
 import type { IHumanChangeKey } from "../internal/prepared-tracks/IHumanChangeKey";
 import { prepareHumanChange } from "../internal/prepared-tracks/prepareHumanChange";
 import { prepareHumanJointChange } from "../internal/prepared-tracks/prepareHumanJointChange";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { joinHumanParts } from "../internal/part-composition/joinHumanParts";
 import {
   findHumanLateralReachLean,

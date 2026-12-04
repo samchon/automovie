@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngine
 import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, AutoMovieHumanoidSocket, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareJumpPath } from "./prepareJumpPath";
 import { HUMAN_CHANNEL_ORDER } from "../../compose/internal/HUMAN_CHANNEL_ORDER";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_ROTATION_PITCH } from "../../posture/internal/HUMAN_FOOT_ROTATION_PITCH";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

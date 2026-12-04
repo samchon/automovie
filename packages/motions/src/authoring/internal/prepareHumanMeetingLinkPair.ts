@@ -34,7 +34,7 @@ import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomia
 import {
   prepareBernsteinHumanSegment,
 } from "../../internal/prepared-tracks/prepareBernsteinHumanSegment";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../../perform/internal/prepareReadPreparedVector";

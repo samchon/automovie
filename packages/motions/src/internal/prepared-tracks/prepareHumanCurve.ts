@@ -1,10 +1,10 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { type IHumanKeyTrack } from "../../internal/prepared-tracks/IHumanKeyTrack";
-import { polynomialThroughReads } from "../../internal/prepared-tracks/polynomialThroughReads";
-import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
-import { prepareRelateHumanRotation } from "../../internal/action-preparation/prepareRelateHumanRotation";
+import { type IHumanKeyTrack } from "./IHumanKeyTrack";
+import { polynomialThroughReads } from "./polynomialThroughReads";
+import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
 
 /*
  * A channel's stop, pass and velocity keys as a prepared curve's coefficients,

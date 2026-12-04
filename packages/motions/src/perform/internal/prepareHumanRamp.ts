@@ -1,7 +1,7 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 
 /*
  * A weight that rises from 0 at `start` to 1 over `fade` and falls back to 0

@@ -14,7 +14,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {

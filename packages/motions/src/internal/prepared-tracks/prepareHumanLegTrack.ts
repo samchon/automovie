@@ -34,7 +34,7 @@ import type { IHumanLegKey } from "./IHumanLegKey";
 import type { IHumanLegKeys } from "./IHumanLegKeys";
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 import { settleHumanLegAngle } from "../action-preparation/settleHumanLegAngle";
 
 /**

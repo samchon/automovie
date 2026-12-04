@@ -37,9 +37,9 @@ import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGrip
 import { prepareHumanGripOnAt } from "../../compose/internal/prepareHumanGripOnAt";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPropTrack } from "../../internal/prepared-tracks/prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../../perform/internal/prepareReadPreparedRotation";

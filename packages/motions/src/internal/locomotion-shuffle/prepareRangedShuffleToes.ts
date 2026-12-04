@@ -9,7 +9,7 @@ import {
   prepareReadPreparedRotation,
 } from "../../perform/internal/prepareReadPreparedRotation";
 import { humanFootPitch } from "../../posture/internal/humanFootPitch";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 
 /** Extend the toes by the swing's heel rise about the toe joint. */
 export function prepareRangedShuffleToes(

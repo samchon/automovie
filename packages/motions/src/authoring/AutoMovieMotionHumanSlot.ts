@@ -14,7 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { seated } from "../everyday/internal/seated";
 import { humanPostureHeading } from "../posture/internal/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../posture/internal/humanPostureHeadingAngles";

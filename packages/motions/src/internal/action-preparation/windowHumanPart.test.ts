@@ -5,8 +5,8 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "./prepareHumanPart";
 import { windowHumanPart } from "./windowHumanPart";
 
 test(

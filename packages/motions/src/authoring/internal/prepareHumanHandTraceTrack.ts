@@ -25,7 +25,7 @@ import type {
 
 import { HUMAN_PATH_FINEST } from "../../internal/action-preparation/HUMAN_PATH_FINEST";
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { worldHumanLimbGoal } from "../../internal/action-preparation/worldHumanLimbGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

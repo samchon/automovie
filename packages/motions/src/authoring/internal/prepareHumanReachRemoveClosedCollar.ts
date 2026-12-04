@@ -21,7 +21,7 @@ import type {
 
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
 import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
 import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
 import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";

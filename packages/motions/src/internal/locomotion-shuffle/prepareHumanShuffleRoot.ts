@@ -28,7 +28,7 @@ import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { WALK_LEG_ANKLE } from "../../compose/locomotion/WALK_LEG_ANKLE";
 import { prepareWalkLegLean } from "../../compose/locomotion/prepareWalkLegLean";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";

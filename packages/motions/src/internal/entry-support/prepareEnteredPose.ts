@@ -13,9 +13,9 @@ import {
 } from "../../authoring/internal/prepareBaseAstrideRide";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import { AutoMovieEngineRigidTransform } from "@automovie/engine";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 
 /** Read the displayed pose in the material frame when the entry is carried. */
 export function prepareEnteredPose(

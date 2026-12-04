@@ -13,8 +13,8 @@ import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeStops } from "./humanStrokeStops";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /** Prepare a repeated swing or orbit as additive joint tracks. */
 export function prepareHumanRepeatedJoints<Instant extends string>(

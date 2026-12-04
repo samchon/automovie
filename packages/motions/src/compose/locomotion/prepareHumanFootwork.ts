@@ -55,7 +55,7 @@ import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
 import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPathError } from "../../internal/action-preparation/prepareHumanPathError";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";

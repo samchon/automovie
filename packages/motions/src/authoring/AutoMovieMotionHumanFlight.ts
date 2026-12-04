@@ -24,8 +24,8 @@ import type {
 
 import { HUMAN_CHANNEL_ORDER } from "../compose/internal/HUMAN_CHANNEL_ORDER";
 import { placeHumanKeys } from "../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../perform/internal/prepareReadPreparedRotation";
 import type { IHumanPoseBones } from "../posture/internal/IHumanPoseBones";

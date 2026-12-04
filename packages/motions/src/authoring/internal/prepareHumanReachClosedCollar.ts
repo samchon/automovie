@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanCustody } from "../AutoMovieMotionHumanCustody";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";

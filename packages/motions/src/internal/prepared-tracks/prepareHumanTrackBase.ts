@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedTrackBase } from "@automovie/interface";
 
 import type { IHumanTrackKeys } from "./IHumanTrackKeys";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 
 /*
  * A track's window and weight curve from its keys.

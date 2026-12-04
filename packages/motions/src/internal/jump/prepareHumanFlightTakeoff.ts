@@ -3,7 +3,7 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovie
 import { prepareJumpPath } from "./prepareJumpPath";
 import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
 import { prepareHumanLegReader } from "../../compose/internal/prepareHumanLegReader";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";

@@ -18,7 +18,7 @@ import type { IHumanFollow } from "./IHumanFollow";
 import type { IHumanFollowKey } from "../prepared-tracks/IHumanFollowKey";
 import { prepareFrameHumanBone } from "./prepareFrameHumanBone";
 import { prepareHumanFollowChain } from "./prepareHumanFollowChain";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { preparePlaceHumanBeneath } from "./preparePlaceHumanBeneath";
 import { prepareSwingHumanChain } from "./prepareSwingHumanChain";
 

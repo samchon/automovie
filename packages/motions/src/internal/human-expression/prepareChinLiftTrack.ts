@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPreparedJoint,
 } from "@automovie/interface";
 
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { gestureJoints } from "../../everyday/internal/gestureJoints";
 
 /* A chin lift's minimum-jerk head extension over the posture beneath it. */

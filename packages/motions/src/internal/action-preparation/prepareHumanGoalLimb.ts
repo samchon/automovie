@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IPreparedLimbGoal } from "../../perform/internal/IPreparedLimbGoal";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareReadHumanGoalLimb } from "./prepareReadHumanGoalLimb";
 import { unwrapHumanAngle } from "./unwrapHumanAngle";
 import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";

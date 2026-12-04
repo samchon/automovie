@@ -31,7 +31,7 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanMeetingKind } from "../compose/internal/motionHumanMeetingKind";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { HumanHoldMesh } from "../posture/internal/HumanHoldMesh";
 import { prepareHumanFramePoint } from "../posture/internal/prepareHumanFramePoint";

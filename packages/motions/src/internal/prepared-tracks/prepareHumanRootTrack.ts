@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 
 import type { IHumanRootTrackKeys } from "./IHumanRootTrackKeys";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
 /*

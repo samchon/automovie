@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { crossAnkleEntry } from "../../compose/internal/crossAnkleEntry";
 import { fitSeatedAnkleCross } from "../../compose/internal/fitSeatedAnkleCross";
 

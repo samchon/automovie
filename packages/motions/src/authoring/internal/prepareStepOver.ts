@@ -21,10 +21,10 @@ import type {
 
 import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanCurve } from "../../compose/prepared/prepareHumanCurve";
-import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
 import type { HumanObstacle } from "../../everyday/internal/HumanObstacle";
 import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";

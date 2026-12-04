@@ -45,11 +45,11 @@ import { prepareHumanStanceFeet } from "../compose/internal/prepareHumanStanceFe
 import { prepareHumanStanceSink } from "../compose/internal/prepareHumanStanceSink";
 import type { IHumanLegKey } from "../internal/prepared-tracks/IHumanLegKey";
 import type { IHumanPathKey } from "../internal/prepared-tracks/IHumanPathKey";
-import { prepareHumanCurve } from "../compose/prepared/prepareHumanCurve";
+import { prepareHumanCurve } from "../internal/prepared-tracks/prepareHumanCurve";
 import { prepareHumanGoalLimb } from "../internal/action-preparation/prepareHumanGoalLimb";
-import { prepareHumanJointTrack } from "../compose/prepared/prepareHumanJointTrack";
+import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanLegTrack } from "../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
 import { prepareHumanPathKeys } from "../internal/prepared-tracks/prepareHumanPathKeys";
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import {

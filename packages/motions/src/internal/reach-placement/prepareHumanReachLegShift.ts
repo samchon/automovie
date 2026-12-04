@@ -19,7 +19,7 @@ import { humanPostureHeading } from "../../posture/internal/humanPostureHeading"
 import { prepareHipJoints } from "../../posture/internal/prepareHipJoints";
 import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import { prepareHumanLegGoal } from "../../compose/internal/prepareHumanLegGoal";

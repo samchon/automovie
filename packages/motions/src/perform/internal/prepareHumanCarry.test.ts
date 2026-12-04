@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";
+import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { prepareHumanCarry } from "./prepareHumanCarry";
 
 test("an earlier riding hold blocks only its own hand through the fade", () => {
