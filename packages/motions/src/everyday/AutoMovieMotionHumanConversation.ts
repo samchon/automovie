@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanLook,
 } from "@automovie/interface";
 import { planConversationGaze } from "../internal/human-gesture/planConversationGaze";
-import { planConversationGroupGaze } from "../internal/human-gesture/planConversationGroupGaze";
-import { readConversationGazeShare } from "../internal/human-gesture/readConversationGazeShare";
+import { planGroupGlances } from "../authoring/internal/planGroupGlances";
+import { readHumanGazeShare } from "../internal/gaze/readHumanGazeShare";
 
 /** Plans and measures a participant's attention during conversation. */
 export namespace AutoMovieMotionHumanConversation {
@@ -49,7 +49,7 @@ export namespace AutoMovieMotionHumanConversation {
   export function groupGaze(
     props: IAutoMovieMotionHumanConversation.IGroupGaze,
   ): IAutoMovieMotionHumanGaze.ILayer[] {
-    return planConversationGroupGaze(props);
+    return planGroupGlances(props);
   }
 
   /**
@@ -67,6 +67,6 @@ export namespace AutoMovieMotionHumanConversation {
    *   or an `end` outside the finite seconds after `start`.
    */
   export function share(props: IAutoMovieMotionHumanLook.IShare): number {
-    return readConversationGazeShare(props);
+    return readHumanGazeShare(props);
   }
 }
