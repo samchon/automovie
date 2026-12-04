@@ -7,6 +7,11 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { DraggedRecipe } from "../DraggedRecipe";
 import { AutoMovieArchetypeDragged } from "../../../vehicles/AutoMovieArchetypeDragged";
 
+/**
+ * A load drawn along the ground by a horse's traces rather than rolled on
+ * wheels: a walking mouldboard plough, a harrow, a chained log or a sledge on
+ * runners.
+ */
 export function createDraggedArchetype(
   params: AutoMovieArchetypeDragged.IParams,
 ): AutoMovieArchetype<

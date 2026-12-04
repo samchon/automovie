@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { contacts } from "../TabletopStack";
 import { AutoMovieArchetypeGamingChip } from "../../../props/AutoMovieArchetypeGamingChip";
 
+/** Build one plastic chip lying flat in the XZ plane. */
 export function createGamingChipArchetype(
   params: AutoMovieArchetypeGamingChip.IParams = {},
 ): AutoMovieArchetype<

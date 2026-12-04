@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeGate } from "../../../architecture/AutoMovieArchetypeGate";
 
+/**
+ * Build a turnstile with one cabinet and an arm, or a speed gate with opposed
+ * cabinets and two wings.
+ */
 export function createGateArchetype(
   params: AutoMovieArchetypeGate.IParams,
   seed?: number,

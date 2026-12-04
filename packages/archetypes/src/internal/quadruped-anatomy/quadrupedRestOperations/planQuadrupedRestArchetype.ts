@@ -20,6 +20,7 @@ import type * as QuadrupedPosePlan from "../../quadruped-placement/QuadrupedPose
 import { type PartFloor, preparePose } from "../../quadruped-footing/QuadrupedRestFloor";
 import { QuadrupedRestLimb } from "../QuadrupedRestLimb";
 
+/** Plans a symmetric sternal-rest cycle at fixed foot footprints. */
 export function planQuadrupedRestArchetype<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
   params: AutoMovieArchetypeQuadrupedRestPlan.IParams,

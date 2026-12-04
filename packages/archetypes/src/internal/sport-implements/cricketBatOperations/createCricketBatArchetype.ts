@@ -4,6 +4,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import { draw, contacts } from "../StickBuild";
 import { AutoMovieArchetypeCricketBat } from "../../../sport/AutoMovieArchetypeCricketBat";
 
+/** A cricket bat with a flat blade and two-hand handle grip. */
 export function createCricketBatArchetype(
   params: AutoMovieArchetypeCricketBat.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { type AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGo
 import { draw, posts } from "../GoalBuild";
 import { AutoMovieArchetypeVolleyballNet } from "../../../sport/AutoMovieArchetypeVolleyballNet";
 
+/** A volleyball net with class-specific height, side antennas and post grips. */
 export function createVolleyballNetArchetype(
   params: AutoMovieArchetypeVolleyballNet.IParams = {},
   seed?: number,

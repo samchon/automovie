@@ -6,6 +6,7 @@ import { elevation, collected } from "../QuadrupedGaitAdmission";
 import { refuse } from "./refuse";
 import { positive } from "./positive";
 
+/** Validates and copies the clock and pose inputs for a complete gait table. */
 export function admitQuadrupedLocomotionArchetype(
   table: AutoMovieArchetypeQuadrupedGait.ITable,
 ): AutoMovieArchetypeQuadrupedGait.ITable {

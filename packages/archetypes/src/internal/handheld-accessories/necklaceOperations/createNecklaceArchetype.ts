@@ -6,6 +6,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeNecklace } from "../../../props/AutoMovieArchetypeNecklace";
 
+/**
+ * Build a rigid elliptical necklace lying in model XZ with its back at the
+ * origin and its pendant toward `+Z`.
+ */
 export function createNecklaceArchetype(
   params: AutoMovieArchetypeNecklace.IParams = {},
   seed?: number,

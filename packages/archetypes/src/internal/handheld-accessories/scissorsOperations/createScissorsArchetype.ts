@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeScissors } from "../../../props/AutoMovieArchetypeScissors";
 
+/** A pair of scissors lying flat, its two blades on one pivot. */
 export function createScissorsArchetype(
   params: AutoMovieArchetypeScissors.IParams = {},
 ): AutoMovieArchetype<

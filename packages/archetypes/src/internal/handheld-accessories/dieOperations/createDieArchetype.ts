@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { contacts } from "../TabletopStack";
 import { AutoMovieArchetypeDie } from "../../../props/AutoMovieArchetypeDie";
 
+/** Build a six-sided plastic die resting on its lower face at Y zero. */
 export function createDieArchetype(
   params: AutoMovieArchetypeDie.IParams = {},
 ): AutoMovieArchetype<

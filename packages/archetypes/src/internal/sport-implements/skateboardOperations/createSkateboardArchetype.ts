@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSkateboard } from "../../../sport/AutoMovieArchetypeSkateboard";
 
+/** A skateboard standing on its wheels, its nose toward `-Z`. */
 export function createSkateboardArchetype(
   params: AutoMovieArchetypeSkateboard.IParams = {},
   seed?: number,

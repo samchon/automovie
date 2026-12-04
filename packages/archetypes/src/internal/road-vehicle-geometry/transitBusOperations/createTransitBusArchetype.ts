@@ -9,6 +9,10 @@ import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeB
 import { addTransitBusSeating } from "../addTransitBusSeating";
 import { AutoMovieArchetypeTransitBus } from "../../../vehicles/AutoMovieArchetypeTransitBus";
 
+/**
+ * Builds a rigid, two-door low-floor city bus for boarding, standing and seated
+ * passenger scenes.
+ */
 export function createTransitBusArchetype(
   params: AutoMovieArchetypeTransitBus.IParams = {},
   seed?: number,

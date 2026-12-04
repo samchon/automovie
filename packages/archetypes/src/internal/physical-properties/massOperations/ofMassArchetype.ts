@@ -16,6 +16,7 @@ import { contributions } from "./contributions";
 import type { Axis } from "./Axis";
 import { AXES } from "./AXES";
 
+/** The mass properties of parts under a total mass. */
 export function ofMassArchetype(
   parts: readonly IAutoMovieModelPart[],
   mass: number,

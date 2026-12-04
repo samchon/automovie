@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeChopsticks } from "../../../props/AutoMovieArchetypeChopsticks";
 
+/** Build two equal wooden sticks around the fixed lower stick's `+Z` axis. */
 export function createChopsticksArchetype(
   params: AutoMovieArchetypeChopsticks.IParams = {},
 ): AutoMovieArchetype<

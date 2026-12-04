@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFireExtinguisher } from "../../../props/AutoMovieArchetypeFireExtinguisher";
 
+/** A stored-pressure fire extinguisher standing on its base. */
 export function createFireExtinguisherArchetype(
   params: AutoMovieArchetypeFireExtinguisher.IParams = {},
 ): AutoMovieArchetype<

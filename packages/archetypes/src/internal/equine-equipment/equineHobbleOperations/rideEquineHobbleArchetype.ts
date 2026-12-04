@@ -11,6 +11,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import { ids } from "../AnnularFitting";
 import { AutoMovieArchetypeEquineHobble } from "../../../animals/AutoMovieArchetypeEquineHobble";
 
+/** The hobble's ride on an equid's ride. */
 export function rideEquineHobbleArchetype<Id extends string, D extends string>(
   hobble: AutoMovieArchetype<never, never>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

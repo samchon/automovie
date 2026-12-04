@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeEasel } from "../../../props/AutoMovieArchetypeEasel";
 
+/** An easel standing on the floor with a canvas upright on it. */
 export function createEaselArchetype(
   params: AutoMovieArchetypeEasel.IParams = {},
 ): AutoMovieArchetype<

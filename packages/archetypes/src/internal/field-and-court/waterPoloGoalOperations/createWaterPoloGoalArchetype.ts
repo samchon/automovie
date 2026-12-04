@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeWaterPoloGoalData } from "../AutoMovieArchetypeWaterPoloGoalData";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../../sport/AutoMovieArchetypeWaterPoloGoal";
 
+/** One floating water polo goal for deep water. */
 export function createWaterPoloGoalArchetype(
   params: AutoMovieArchetypeWaterPoloGoal.IParams = {},
   seed?: number,

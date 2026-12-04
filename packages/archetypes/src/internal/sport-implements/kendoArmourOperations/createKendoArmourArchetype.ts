@@ -5,6 +5,11 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeKendoArmour } from "../../../sport/AutoMovieArchetypeKendoArmour";
 
+/**
+ * A piece of kendo armour (bogu), worn on one body region: the helmet (`men`),
+ * the trunk protector (`do`), the padded gauntlet (`kote`) or the waist flaps
+ * (`tare`).
+ */
 export function createKendoArmourArchetype(
   params: AutoMovieArchetypeKendoArmour.IParams,
   seed?: number,

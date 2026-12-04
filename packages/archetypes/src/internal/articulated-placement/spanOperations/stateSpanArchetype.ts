@@ -7,6 +7,7 @@ import type {
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "../../../core/AutoMovieArchetypeSpan";
 
+/** A span's ends and slack in a pose. */
 export function stateSpanArchetype(
   archetype: string,
   span: AutoMovieArchetypeSpan.ISpan,

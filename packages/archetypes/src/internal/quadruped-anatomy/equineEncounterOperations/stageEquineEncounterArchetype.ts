@@ -18,6 +18,7 @@ import * as QuadrupedBarrel from "../QuadrupedBarrel";
 
 import type { Pair } from "./Pair";
 
+/** Stage an encounter. */
 export function stageEquineEncounterArchetype<Id extends string, D extends string>(
   animals: Pair<AutoMovieArchetype<Id, D>>,
   horses: Pair<AutoMovieArchetypeEquineEncounterCue.IHorse<Id, D>>,

@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMotorcycle } from "../../../vehicles/AutoMovieArchetypeMotorcycle";
 
+/** A motorcycle or a step-through scooter. */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
   seed?: number,

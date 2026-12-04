@@ -22,6 +22,7 @@ import * as QuadrupedBarrel from "../QuadrupedBarrel";
 import { of } from "../../quadruped-placement/QuadrupedCarriage";
 import type { AutoMovieArchetypeEquineBreathing } from "../../../animals/AutoMovieArchetypeEquineBreathing";
 
+/** Layer breathing over an equid's ride. */
 export function layerEquineBreathingArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCrutch } from "../../../props/AutoMovieArchetypeCrutch";
 
+/**
+ * A single digital forearm crutch with an open half cuff, a handle along `+Z`
+ * and a base that stands at the origin.
+ */
 export function createCrutchArchetype(
   params: AutoMovieArchetypeCrutch.IParams = {},
   seed?: number,

@@ -27,6 +27,7 @@ import type { IGeometry } from "./IGeometry";
 import type { Verify } from "./Verify";
 import type { Interval } from "./Interval";
 
+/** Snapshot the route's requested terrain and make its two independent queries. */
 export function prepareQuadrupedFootingArchetype(
   archetype: string,
   scene: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,

@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeChessPiece } from "../../../props/AutoMovieArchetypeChessPiece";
 
+/** Build a wooden chess piece standing on its base at Y zero. */
 export function createChessPieceArchetype(
   params: AutoMovieArchetypeChessPiece.IParams,
 ): AutoMovieArchetype<

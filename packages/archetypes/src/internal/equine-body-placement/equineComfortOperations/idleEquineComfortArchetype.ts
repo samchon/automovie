@@ -3,6 +3,7 @@ import type { AutoMovieArchetypeEquineComfortCue } from "../../../animals/AutoMo
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
+/** A seeded idle cycle of comfort acts. */
 export function idleEquineComfortArchetype(
   seed: number,
   from: number,

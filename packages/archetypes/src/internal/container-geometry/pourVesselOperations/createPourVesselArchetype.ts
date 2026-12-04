@@ -11,6 +11,7 @@ import { AutoMovieArchetypePourVessel } from "../../../props/AutoMovieArchetypeP
 import type { Affordance } from "./Affordance";
 import type { Dimension } from "./Dimension";
 
+/** Build a rigid, empty ceramic serving cup or pouring pitcher. */
 export function createPourVesselArchetype(
   params: AutoMovieArchetypePourVessel.IParams,
   seed?: number,

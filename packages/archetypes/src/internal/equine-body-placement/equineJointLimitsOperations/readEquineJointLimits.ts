@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeEquineJointLimits } from "../../../animals/AutoMovieArchetypeEquineJointLimits";
 
-/*
+/**
  * Look up clinical horse joint-angle observations for a distal bone.
  *
  * The bone identifies its proximal joint. Right-side lookup returns the same

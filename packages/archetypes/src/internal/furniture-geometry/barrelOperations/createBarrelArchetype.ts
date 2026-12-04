@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBarrel } from "../../../furniture/AutoMovieArchetypeBarrel";
 
+/** Build an upright empty barrel with its axis along model `+Y`. */
 export function createBarrelArchetype(
   params: AutoMovieArchetypeBarrel.IParams,
   seed?: number,

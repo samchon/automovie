@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeMass } from "../../../core/AutoMovieArchetypeMass";
 
-/*
+/**
  * Keep each tensor contribution until its one complete reduction can decide
  * representability.
  */

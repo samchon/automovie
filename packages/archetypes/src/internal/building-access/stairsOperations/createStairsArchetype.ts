@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeStairs } from "../../../architecture/AutoMovieArchetypeStairs";
 
+/** Creates a straight flight rising along `+Z`, with a level landing at its top. */
 export function createStairsArchetype(
   params: AutoMovieArchetypeStairs.IParams = {},
   seed?: number,

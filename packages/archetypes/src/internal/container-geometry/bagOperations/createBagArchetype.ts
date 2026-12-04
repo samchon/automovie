@@ -7,6 +7,12 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { BagRecipe } from "../BagRecipe";
 import { AutoMovieArchetypeBag } from "../../../props/AutoMovieArchetypeBag";
 
+/**
+ * A carried bag: a tote open at the top with handles and a shoulder strap, its
+ * hollow reached through its `opening` and its floor the `inside` surface, a
+ * backpack, a cabin suitcase with a telescopic handle, a briefcase, a toolbox,
+ * a handbag or a duffel.
+ */
 export function createBagArchetype(
   params: AutoMovieArchetypeBag.IParams,
   seed?: number,

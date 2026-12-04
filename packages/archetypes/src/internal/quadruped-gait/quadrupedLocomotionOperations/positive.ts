@@ -1,6 +1,6 @@
 import { refuse } from "./refuse";
 
-/*
+/**
    * A positive SI time, speed or reference length.
    */
 export function positive(value: number, axis: string): void {

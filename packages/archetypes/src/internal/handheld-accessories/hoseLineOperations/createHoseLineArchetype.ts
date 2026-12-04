@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHoseLine } from "../../../props/AutoMovieArchetypeHoseLine";
 
+/** A straight run of charged hose ending in a nozzle. */
 export function createHoseLineArchetype(
   params: AutoMovieArchetypeHoseLine.IParams = {},
 ): AutoMovieArchetype<

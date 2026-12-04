@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { contacts } from "../TabletopStack";
 import { AutoMovieArchetypeBanknote } from "../../../props/AutoMovieArchetypeBanknote";
 
+/** One banknote lying flat. */
 export function createBanknoteArchetype(
   params: AutoMovieArchetypeBanknote.IParams = {},
 ): AutoMovieArchetype<

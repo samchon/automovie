@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTransitionRack } from "../../../sport/AutoMovieArchetypeTransitionRack";
 
+/** One bay of a triathlon transition rack: a horizontal bar on two A-frame ends. */
 export function createTransitionRackArchetype(
   params: AutoMovieArchetypeTransitionRack.IParams = {},
   seed?: number,

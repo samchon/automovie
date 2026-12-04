@@ -3,6 +3,11 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import { rideMovingWalkway } from "../rideMovingWalkway";
 import { AutoMovieArchetypeMovingWalkway } from "../../../architecture/AutoMovieArchetypeMovingWalkway";
 
+/**
+ * A moving walkway's band running at a constant speed, read on the ride's
+ * clock: at second 0 the band model (`AutoMovieArchetypeMovingWalkway.belt`)
+ * lies on the walkway.
+ */
 export function rideMovingWalkwayArchetype(
   walkway: AutoMovieArchetype<
     AutoMovieArchetypeMovingWalkway.Affordance,

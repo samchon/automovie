@@ -6,6 +6,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeVaultingPole } from "../../../sport/AutoMovieArchetypeVaultingPole";
 
+/**
+ * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
+ * and swings on.
+ */
 export function createVaultingPoleArchetype(
   params: AutoMovieArchetypeVaultingPole.IParams = {},
   seed?: number,

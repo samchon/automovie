@@ -7,6 +7,7 @@ import { AutoMovieArchetypeQuadruped } from "../../../animals/AutoMovieArchetype
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeEquineFoal } from "../../../animals/AutoMovieArchetypeEquineFoal";
 
+/** A foal's ride following a mare. */
 export function followEquineFoalArchetype<Id extends string, D extends string>(
   foal: AutoMovieArchetype<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
   mare: AutoMovieArchetypeRide.IRide<

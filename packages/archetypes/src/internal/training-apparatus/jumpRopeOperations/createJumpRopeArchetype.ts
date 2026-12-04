@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeJumpRope } from "../../../gym/AutoMovieArchetypeJumpRope";
 
+/** A skipping rope:two handles joined by a cord, laid straight on the floor. */
 export function createJumpRopeArchetype(
   params: AutoMovieArchetypeJumpRope.IParams = {},
   seed?: number,

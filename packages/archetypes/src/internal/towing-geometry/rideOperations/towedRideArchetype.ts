@@ -13,6 +13,11 @@ import { AutoMovieArchetypeSpan } from "../../../core/AutoMovieArchetypeSpan";
 import * as ArchetypeTowing from "../ArchetypeTowing";
 import type { AutoMovieArchetypeRide } from "../../../core/AutoMovieArchetypeRide";
 
+/**
+ * A trailer towed by a leader: the trailer's coupling held on the leader's
+ * hitch at every second, and its axle following as a single-axle trailer does,
+ * its heading lagging into the turns.
+ */
 export function towedRideArchetype<
   LeaderId extends string,
   LeaderDimension extends string,

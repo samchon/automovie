@@ -11,6 +11,7 @@ import type { AutoMovieArchetypeQuadrupedLameness } from "../../../animals/AutoM
 import { pelvisQuadrupedLamenessArchetype } from "./pelvisQuadrupedLamenessArchetype";
 import { headQuadrupedLamenessArchetype } from "./headQuadrupedLamenessArchetype";
 
+/** Admit a lameness and prepare its offsets from the animal's neutral geometry. */
 export function prepareQuadrupedLamenessArchetype(
   archetype: string,
   lameness: AutoMovieArchetypeQuadrupedLameness.ILameness | undefined,

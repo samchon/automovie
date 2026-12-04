@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
 import type { AutoMovieArchetypeQuadrupedEars } from "../../../animals/AutoMovieArchetypeQuadrupedEars";
 
+/** Admit complete roots once and retain the dimensions used for emission. */
 export function prepareQuadrupedEarsArchetype(
   head: Pick<
     AutoMovieArchetypeQuadrupedBody.IRig,

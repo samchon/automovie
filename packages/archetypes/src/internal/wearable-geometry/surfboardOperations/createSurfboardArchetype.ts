@@ -6,6 +6,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { SurfboardRecipe } from "../SurfboardRecipe";
 import { AutoMovieArchetypeSurfboard } from "../../../sport/AutoMovieArchetypeSurfboard";
 
+/**
+ * A shortboard lying flat on the ground, its length along `Z` and its nose
+ * toward `-Z`.
+ */
 export function createSurfboardArchetype(
   params: AutoMovieArchetypeSurfboard.IParams = {},
   seed?: number,

@@ -5,6 +5,10 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { type IFixture, begin } from "../StreetFixtureDraw";
 import { AutoMovieArchetypeFireHydrant } from "../../../architecture/AutoMovieArchetypeFireHydrant";
 
+/**
+ * A ground-standing hydrant with one pumper and two hose socket frames, plus
+ * its operating nut.
+ */
 export function createFireHydrantArchetype(
   params: AutoMovieArchetypeFireHydrant.IParams = {},
   seed?: number,

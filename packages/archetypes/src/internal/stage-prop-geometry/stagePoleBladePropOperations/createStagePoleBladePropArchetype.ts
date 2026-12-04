@@ -7,6 +7,7 @@ import { type AutoMovieArchetypeStageWeaponProp } from "../../../props/AutoMovie
 import { StageShaftConstruction } from "../StageShaftConstruction";
 import { AutoMovieArchetypeStagePoleBladeProp } from "../../../props/AutoMovieArchetypeStagePoleBladeProp";
 
+/** Padded pole-blade silhouette. */
 export function createStagePoleBladePropArchetype(
   params: AutoMovieArchetypeStagePoleBladeProp.IParams,
   seed?: number,

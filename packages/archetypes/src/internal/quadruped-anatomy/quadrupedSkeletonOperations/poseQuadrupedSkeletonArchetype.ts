@@ -10,6 +10,10 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../../animals/AutoMovieA
 
 import type { Rotation } from "./Rotation";
 
+/**
+ * Pose an animal's real links and explicitly attached parts/contacts by generic
+ * FK.
+ */
 export function poseQuadrupedSkeletonArchetype<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
   joints: readonly (Rotation | undefined)[],

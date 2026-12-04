@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { SwordRecipe } from "../SwordRecipe";
 import { AutoMovieArchetypeSword } from "../../../weapons/AutoMovieArchetypeSword";
 
+/**
+ * A blade held by its hilt: a longsword, an arming sword, a sabre, a katana, a
+ * rapier, a dagger or a knife.
+ */
 export function createSwordArchetype(
   params: AutoMovieArchetypeSword.IParams,
   seed?: number,

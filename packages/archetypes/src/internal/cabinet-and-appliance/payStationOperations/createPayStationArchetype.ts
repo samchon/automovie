@@ -3,6 +3,10 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import * as ServiceCabinet from "../ServiceCabinet";
 import { AutoMovieArchetypePayStation } from "../../../architecture/AutoMovieArchetypePayStation";
 
+/**
+ * A parking pay station with a raised control head, a front contact and a side
+ * contact.
+ */
 export function createPayStationArchetype(
   params: AutoMovieArchetypePayStation.IParams = {},
   seed?: number,

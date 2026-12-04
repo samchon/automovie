@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeControl } from "../../../architecture/AutoMovieArchetypeControl";
 
+/** A hand control on a panel: a ball lever or a selector dial. */
 export function createControlArchetype(
   params: AutoMovieArchetypeControl.IParams,
   seed?: number,

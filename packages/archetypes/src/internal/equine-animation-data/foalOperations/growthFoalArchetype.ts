@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeFoal } from "../../../animals/AutoMovieArchetypeFoal";
 
+/** The growth fractions at an age, linear between birth and weaning. */
 export function growthFoalArchetype(age: number): AutoMovieArchetypeFoal.IGrowth {
   const u: number = age / AutoMovieArchetypeFoal.WEANING;
   const withers: number = HEIGHT.birth + (HEIGHT.weaning - HEIGHT.birth) * u;

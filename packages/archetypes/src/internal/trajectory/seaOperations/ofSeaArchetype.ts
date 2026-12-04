@@ -4,6 +4,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeSea } from "../../../core/AutoMovieArchetypeSea";
 
+/** A sea from its significant height, heading and seed. */
 export function ofSeaArchetype(options: AutoMovieArchetypeSea.IOptions): AutoMovieArchetypeSea.ISea {
   const height: number = options.height;
   if (height < 0)

@@ -3,6 +3,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import * as BallBuild from "../BallBuild";
 import { AutoMovieArchetypeSphericalBall } from "../../../sport/AutoMovieArchetypeSphericalBall";
 
+/** A spherical ball with a centre grip and upper surface. */
 export function createSphericalBallArchetype(
   params: AutoMovieArchetypeSphericalBall.IParams = {},
   seed?: number,

@@ -14,6 +14,7 @@ import { ArchetypeFractureEnergy } from "../ArchetypeFractureEnergy";
 import { sum } from "../ArchetypeMassArithmetic";
 import type { AutoMovieArchetypeFracture } from "../../../core/AutoMovieArchetypeFracture";
 
+/** Split an archetype's rest record by a hit. */
 export function splitFractureArchetype<Id extends string, Dimension extends string>(
   rest: AutoMovieArchetype.IProps<Id, Dimension>,
   hit: AutoMovieArchetypeFracture.IHit,

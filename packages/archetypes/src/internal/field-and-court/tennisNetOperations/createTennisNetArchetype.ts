@@ -8,6 +8,7 @@ import { draw, posts } from "../GoalBuild";
 import { buildTennisNet } from "../../racquet-geometry/buildTennisNet";
 import { AutoMovieArchetypeTennisNet } from "../../../sport/AutoMovieArchetypeTennisNet";
 
+/** A tennis net with centre strap, sagging cord and post grips. */
 export function createTennisNetArchetype(
   params: AutoMovieArchetypeTennisNet.IParams = {},
   seed?: number,

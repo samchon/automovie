@@ -6,6 +6,7 @@ import { prepareModel } from "./prepareModel";
 import type { IPosedState } from "./IPosedState";
 import { copyMotion } from "./copyMotion";
 
+/** Expose contact frames and owned motions for a resolved articulation state. */
 export function prepareProjection(
   rest: AutoMovieArchetypeArticulation.IPosed,
   { byId, project }: ReturnType<typeof prepareModel>,

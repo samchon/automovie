@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeStageCasing } from "../../../weapons/AutoMovieArchetypeStageCasing";
 
+/** An inert spent rifle casing for the screen. */
 export function createStageCasingArchetype(
   params: AutoMovieArchetypeStageCasing.IParams = {},
 ): AutoMovieArchetype<

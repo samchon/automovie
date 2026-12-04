@@ -21,6 +21,7 @@ import { rest as equineHeadTrajectoryRest, prepareLeg } from "../EquineHeadTraje
 import { prepareQuadrupedFrames } from "../../quadruped-placement/prepareQuadrupedFrames";
 import type { AutoMovieArchetypeCanineAttention } from "../../../animals/AutoMovieArchetypeCanineAttention";
 
+/** Layer attention cues over a dog's ride. */
 export function layerCanineAttentionArchetype<Id extends string, D extends string>(
   dog: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

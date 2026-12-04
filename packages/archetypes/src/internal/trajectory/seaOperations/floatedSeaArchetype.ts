@@ -6,6 +6,10 @@ import { AutoMovieArchetypeSea } from "../../../core/AutoMovieArchetypeSea";
 
 import { motionSeaArchetype } from "./motionSeaArchetype";
 
+/**
+ * Place a level support on the sampled sea tangent, without posing the
+ * support's own parts.
+ */
 export function floatedSeaArchetype(
   sea: AutoMovieArchetypeSea.ISea,
   level: IAutoMovieTransform,

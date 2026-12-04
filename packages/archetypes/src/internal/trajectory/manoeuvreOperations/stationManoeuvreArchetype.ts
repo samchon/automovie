@@ -4,6 +4,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 
 import { sampled } from "./sampled";
 
+/**
+ * The samples of a station kept on a moving carrier: a point fixed in the
+ * carrier's frame, such as an escort beside a carriage's wheel.
+ */
 export function stationManoeuvreArchetype(
   plan: AutoMovieArchetypeTrajectory.IPlan,
   offset: IAutoMovieVector3,

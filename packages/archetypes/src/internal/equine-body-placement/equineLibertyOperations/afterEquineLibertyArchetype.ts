@@ -12,6 +12,7 @@ import { AutoMovieArchetypeQuadrupedRest } from "../../../animals/AutoMovieArche
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeEquineLiberty } from "../../../animals/AutoMovieArchetypeEquineLiberty";
 
+/** Play liberty rows and an optional recline over a horse's ride after it halts. */
 export function afterEquineLibertyArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

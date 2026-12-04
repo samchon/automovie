@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../../animals/Aut
 import { refuse } from "./refuse";
 import { positive } from "./positive";
 
-/*
+/**
    * Convert required authored seconds to common gait rows, retaining named walk
    * construction proxies.
    */

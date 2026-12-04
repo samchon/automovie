@@ -7,6 +7,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeIceSkate } from "../../../sport/AutoMovieArchetypeIceSkate";
 
+/**
+ * One coarse hockey skate, resting on the runner with the toe toward +Z. Its
+ * intended foot length and runner length are from the CCM 2016 size guide.
+ */
 export function createIceSkateArchetype(
   params: AutoMovieArchetypeIceSkate.IParams = {},
   seed?: number,

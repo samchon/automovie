@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCue } from "../../../sport/AutoMovieArchetypeCue";
 
+/** A two-piece pool cue lying on the floor along `X`, its tip toward `+X`. */
 export function createCueArchetype(
   params: AutoMovieArchetypeCue.IParams = {},
   seed?: number,

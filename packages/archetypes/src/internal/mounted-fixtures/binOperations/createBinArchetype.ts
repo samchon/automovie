@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBin } from "../../../architecture/AutoMovieArchetypeBin";
 
+/**
+ * A waste container standing on the ground: a two-wheeled bin or a front-load
+ * dumpster.
+ */
 export function createBinArchetype(
   params: AutoMovieArchetypeBin.IParams,
   seed?: number,

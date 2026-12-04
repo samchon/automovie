@@ -5,6 +5,11 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSeesaw } from "../../../architecture/AutoMovieArchetypeSeesaw";
 
+/**
+ * The beam with its seats and handles as one rigid model whose origin is the
+ * pivot: the front seat at `+z`, the rear seat at `-z`, each rider facing the
+ * pivot with a handle inboard of the seat.
+ */
 export function beamSeesawArchetype(
   seesaw: Pick<AutoMovieArchetype<AutoMovieArchetypeSeesaw.Affordance, AutoMovieArchetypeSeesaw.Dimension>, "dimensions">,
 ): AutoMovieArchetype<AutoMovieArchetypeSeesaw.BeamAffordance, AutoMovieArchetypeSeesaw.BeamDimension> {

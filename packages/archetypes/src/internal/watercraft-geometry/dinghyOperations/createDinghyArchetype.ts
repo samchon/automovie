@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDinghyData } from "../AutoMovieArchetypeDinghyData";
 import { AutoMovieArchetypeDinghy } from "../../../vehicles/AutoMovieArchetypeDinghy";
 
+/** Build a two-person sailing dinghy with an open footwell. */
 export function createDinghyArchetype(
   params: AutoMovieArchetypeDinghy.IParams = {},
   seed?: number,

@@ -7,6 +7,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpacecraft } from "../../../vehicles/AutoMovieArchetypeSpacecraft";
 
+/**
+ * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
+ * hatch and forward crew station.
+ */
 export function createSpacecraftArchetype(
   params: AutoMovieArchetypeSpacecraft.IParams = {},
   seed?: number,

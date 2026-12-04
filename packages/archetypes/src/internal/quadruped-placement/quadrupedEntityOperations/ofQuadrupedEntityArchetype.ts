@@ -29,6 +29,7 @@ import { QuadrupedRecord } from "../QuadrupedRecord";
 import { BONES } from "../../quadruped-anatomy/QuadrupedScapula";
 import type { AutoMovieArchetypeQuadrupedEntity } from "../../../animals/AutoMovieArchetypeQuadrupedEntity";
 
+/** Derive an animal's entity. */
 export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Affordance, Dimension>,
   options?: AutoMovieArchetypeQuadrupedEntity.IOptions,

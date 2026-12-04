@@ -6,6 +6,7 @@ import { rate } from "./rate";
 import { admitSpeed } from "./admitSpeed";
 import { arcManoeuvreArchetype } from "./arcManoeuvreArchetype";
 
+/** A wheel's files' samples, the pivot flank's first. */
 export function wheelManoeuvreArchetype(
   archetype: string,
   wheel: AutoMovieArchetypeManoeuvre.IWheel,

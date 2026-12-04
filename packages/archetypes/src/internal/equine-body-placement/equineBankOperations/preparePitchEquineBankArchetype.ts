@@ -4,6 +4,10 @@ import { AutoMovieArchetypeEquineBank } from "../../../animals/AutoMovieArchetyp
 import { prepareShareEquineBankArchetype } from "./prepareShareEquineBankArchetype";
 import type { ISpan } from "./ISpan";
 
+/**
+ * The trunk's pitch the slides add at a film second, degrees, positive
+ * nose-down: the active slide's sit by its share.
+ */
 export function preparePitchEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
 ): (t: number) => number {

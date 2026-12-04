@@ -13,6 +13,10 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMo
 import type { IGoal } from "../QuadrupedRidePose";
 import { AutoMovieArchetypeEquineScramble } from "../../../animals/AutoMovieArchetypeEquineScramble";
 
+/**
+ * A hoof's goal while the horse scrambles: standing on its world foothold, or
+ * swinging between two, raised clear of the face.
+ */
 export function prepareGoalEquineScrambleArchetype(
   windows: readonly AutoMovieArchetypeEquineScramble.IWindow[],
   fore: boolean,

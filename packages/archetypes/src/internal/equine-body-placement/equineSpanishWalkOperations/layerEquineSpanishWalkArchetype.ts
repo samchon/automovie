@@ -14,6 +14,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
+/** Layer the Spanish walk over a walk. */
 export function layerEquineSpanishWalkArchetype<Id extends string, D extends string>(
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
 ): AutoMovieArchetypeRide.IRide<Id, D> {

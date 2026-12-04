@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeStageJacket } from "../../../props/AutoMovieArchetypeStageJacket";
 
+/** An open-front short-sleeve stage jacket with two hollow sleeve passages. */
 export function createStageJacketArchetype(
   params: AutoMovieArchetypeStageJacket.IParams = {},
   seed?: number,

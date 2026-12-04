@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovie
 import type { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "../../../animals/AutoMovieArchetypeEquineGaitedProfile";
 
+/** A breed's table: the ordinary horse's, with its ambling gait explicit-only. */
 export function tableEquineGaitedProfileArchetype(breed: AutoMovieArchetypeEquineGaitedProfile.Breed): AutoMovieArchetypeQuadrupedGait.ITable {
   const [name, entry] = GAITS[breed];
   return {

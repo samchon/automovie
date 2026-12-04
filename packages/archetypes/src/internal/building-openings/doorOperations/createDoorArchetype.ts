@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { DOOR_SIZES } from "../../../architecture/constants/DOOR_SIZES";
 import { AutoMovieArchetypeDoor } from "../../../architecture/AutoMovieArchetypeDoor";
 
+/** Creates a framed door with a moving leaf and matching hand contacts. */
 export function createDoorArchetype(
   params: AutoMovieArchetypeDoor.IParams = {},
   seed?: number,

@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStartingBlock } from "../../../sport/AutoMovieArchetypeStartingBlock";
 
+/**
+ * A sprinter's starting block: a rail along the lane with a front and a rear
+ * foot plate.
+ */
 export function createStartingBlockArchetype(
   params: AutoMovieArchetypeStartingBlock.IParams = {},
   seed?: number,

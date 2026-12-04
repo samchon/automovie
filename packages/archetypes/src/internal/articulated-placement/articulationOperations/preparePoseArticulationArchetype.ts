@@ -10,6 +10,7 @@ import { prepareModel } from "./prepareModel";
 import type { IPosedState } from "./IPosedState";
 import { prepareProjection } from "./prepareProjection";
 
+/** Prepare a rest model's complete posed representation. */
 export function preparePoseArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,

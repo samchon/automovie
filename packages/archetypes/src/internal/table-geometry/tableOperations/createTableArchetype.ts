@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { TableRecipe } from "../TableRecipe";
 import { AutoMovieArchetypeTable } from "../../../furniture/AutoMovieArchetypeTable";
 
+/** Creates a table or counter with its physical top and contact frames. */
 export function createTableArchetype(
   params: AutoMovieArchetypeTable.IParams,
   seed?: number,

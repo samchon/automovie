@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeWindow } from "../../../architecture/AutoMovieArchetypeWindow";
 
+/** Build a casement, hung or sliding window above its floor-level base. */
 export function createWindowArchetype(
   params: AutoMovieArchetypeWindow.IParams,
   seed?: number,

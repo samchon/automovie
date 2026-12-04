@@ -8,6 +8,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { PuttingGreenRecipe } from "../PuttingGreenRecipe";
 import { AutoMovieArchetypePuttingGreen } from "../../../sport/AutoMovieArchetypePuttingGreen";
 
+/**
+ * A square putting green with its cup at the centre, the putting surface at Y =
+ * 0 and the turf below it.
+ */
 export function createPuttingGreenArchetype(
   params: AutoMovieArchetypePuttingGreen.IParams = {},
   seed?: number,

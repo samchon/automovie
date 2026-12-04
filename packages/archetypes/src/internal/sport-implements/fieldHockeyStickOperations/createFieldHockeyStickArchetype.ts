@@ -4,6 +4,7 @@ import type { AutoMovieArchetype } from "../../../core/AutoMovieArchetype";
 import { draw, contacts } from "../StickBuild";
 import { AutoMovieArchetypeFieldHockeyStick } from "../../../sport/AutoMovieArchetypeFieldHockeyStick";
 
+/** A field hockey stick with a flat head face and round shaft grip. */
 export function createFieldHockeyStickArchetype(
   params: AutoMovieArchetypeFieldHockeyStick.IParams = {},
   seed?: number,

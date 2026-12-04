@@ -27,6 +27,7 @@ import * as QuadrupedBarrel from "../../quadruped-anatomy/QuadrupedBarrel";
 import { prepareQuadrupedFrames } from "../../quadruped-placement/prepareQuadrupedFrames";
 import type { AutoMovieArchetypeEquineExpression } from "../../../animals/AutoMovieArchetypeEquineExpression";
 
+/** Layer cues over an equid's ride. */
 export function layerEquineExpressionArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

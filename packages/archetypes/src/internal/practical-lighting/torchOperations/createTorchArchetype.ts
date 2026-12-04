@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { TorchRecipe } from "../TorchRecipe";
 import { AutoMovieArchetypeTorch } from "../../../props/AutoMovieArchetypeTorch";
 
+/** Build a Maglite-style flashlight standing on its tail along `+Y`. */
 export function createTorchArchetype(
   params: AutoMovieArchetypeTorch.IParams = {},
   seed?: number,

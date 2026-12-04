@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import * as StagePeriodGunConstruction from "../StagePeriodGunConstruction";
 import { AutoMovieArchetypeStageMatchlock } from "../../../weapons/AutoMovieArchetypeStageMatchlock";
 
+/** An inert matchlock silhouette for the screen. */
 export function createStageMatchlockArchetype(
   params: AutoMovieArchetypeStageMatchlock.IParams = {},
 ): AutoMovieArchetype<

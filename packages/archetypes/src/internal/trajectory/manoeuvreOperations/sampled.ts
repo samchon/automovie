@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchetypeTrajectory";
 
-/*
+/**
  * Samples every `step` seconds from `from` and at `to`, each placed by its
  * fraction of the window.
  */

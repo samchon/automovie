@@ -3,6 +3,7 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArchetypeQuadrupedGait";
 
+/** Bind an admitted gait table and height to read stride timing by speed. */
 export function prepareTimingQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,

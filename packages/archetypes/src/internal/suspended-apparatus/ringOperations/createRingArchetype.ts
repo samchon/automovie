@@ -6,6 +6,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRing } from "../../../gym/AutoMovieArchetypeRing";
 
+/**
+ * A boxing or kickboxing ring: a square raised platform with a corner post at
+ * each corner and ropes along its four sides.
+ */
 export function createRingArchetype(
   params: AutoMovieArchetypeRing.IParams = {},
   seed?: number,

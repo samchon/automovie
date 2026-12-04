@@ -7,6 +7,11 @@ import { AutoMovieArchetypeMovingWalkway } from "../../../architecture/AutoMovie
 
 import { PLATE } from "./PLATE";
 
+/**
+ * The moving pallet band as its own rigid model, the size of the walkway's
+ * band, whose `band` surface lies at the same local point as the walkway's, so
+ * at rest the two coincide.
+ */
 export function beltMovingWalkwayArchetype(
   walkway: Pick<AutoMovieArchetype<AutoMovieArchetypeMovingWalkway.Affordance, AutoMovieArchetypeMovingWalkway.Dimension>, "dimensions">,
 ): AutoMovieArchetype<"band", AutoMovieArchetypeMovingWalkway.BeltDimension> {

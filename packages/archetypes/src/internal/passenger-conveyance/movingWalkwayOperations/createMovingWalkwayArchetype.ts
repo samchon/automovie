@@ -7,6 +7,10 @@ import { AutoMovieArchetypeMovingWalkway } from "../../../architecture/AutoMovie
 
 import { PLATE } from "./PLATE";
 
+/**
+ * A horizontal moving walkway (autowalk): a level pallet band between two
+ * combs, flush with the landings at `y = 0`.
+ */
 export function createMovingWalkwayArchetype(
   params: AutoMovieArchetypeMovingWalkway.IParams = {},
   seed?: number,

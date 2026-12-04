@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import * as QuadrupedAttachments from "../../quadruped-equipment/QuadrupedAttachments";
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
+/** The barrel of a rest rig. */
 export function barrelQuadrupedBodyArchetype(
   rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "back" | "trunk" | "barrel" | "quarters">,
 ): AutoMovieArchetypeQuadrupedBody.IBarrel {

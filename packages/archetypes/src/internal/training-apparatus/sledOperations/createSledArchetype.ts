@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSled } from "../../../gym/AutoMovieArchetypeSled";
 
+/**
+ * A push sled: a weighted base on the floor with two upright poles a pusher
+ * leans into.
+ */
 export function createSledArchetype(
   params: AutoMovieArchetypeSled.IParams = {},
   seed?: number,

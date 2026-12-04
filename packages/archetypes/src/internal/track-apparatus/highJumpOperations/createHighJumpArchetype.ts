@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeHighJump } from "../../../sport/AutoMovieArchetypeHighJump";
 
+/**
+ * A vertical jump's apparatus: the high jump's two uprights and crossbar, or
+ * the pole vault's standards, crossbar and planting box.
+ */
 export function createHighJumpArchetype(
   params: AutoMovieArchetypeHighJump.IParams = {},
   seed?: number,

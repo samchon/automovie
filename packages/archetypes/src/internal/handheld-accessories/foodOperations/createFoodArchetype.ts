@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFood } from "../../../props/AutoMovieArchetypeFood";
 
+/**
+ * Food a hand takes to the mouth: a loaf of bread, an apple or a chicken
+ * drumstick.
+ */
 export function createFoodArchetype(
   params: AutoMovieArchetypeFood.IParams,
   seed?: number,

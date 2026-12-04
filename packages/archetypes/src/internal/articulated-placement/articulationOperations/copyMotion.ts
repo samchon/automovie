@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
-/* Give callers a writable motion without lending the identity or a cached row. */
+/** Give callers a writable motion without lending the identity or a cached row. */
 export function copyMotion(
   value: AutoMovieArchetypeFrame.IMotion,
 ): AutoMovieArchetypeFrame.IMotion {

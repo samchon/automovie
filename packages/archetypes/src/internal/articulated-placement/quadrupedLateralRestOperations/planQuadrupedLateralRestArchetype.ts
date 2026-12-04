@@ -20,6 +20,7 @@ import { AutoMovieArchetypeQuadrupedSkeleton } from "../../../animals/AutoMovieA
 import { QuadrupedRecord } from "../../quadruped-placement/QuadrupedRecord";
 import { prepare } from "../../quadruped-footing/QuadrupedRestFloor";
 
+/** Insert a supported lateral hold and authored roll into a sternal rest clip. */
 export function planQuadrupedLateralRestArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   restParams: AutoMovieArchetypeQuadrupedRestPlan.IParams,

@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeLectern } from "../../../furniture/AutoMovieArchetypeLectern";
 
+/** Build a wooden lectern centred at the floor origin. */
 export function createLecternArchetype(
   params: AutoMovieArchetypeLectern.IParams = {},
   seed?: number,

@@ -7,6 +7,7 @@ import { refuse } from "./refuse";
 import { authored } from "./authored";
 import { admitQuadrupedLocomotionArchetype } from "./admitQuadrupedLocomotionArchetype";
 
+/** Adds an authored diagonal trot, rotary gallop or both above the sika walk. */
 export function deerQuadrupedLocomotionArchetype(params: AutoMovieArchetypeQuadrupedLocomotion.IDeer): AutoMovieArchetypeQuadrupedGait.ITable {
   if (params.trot === undefined && params.gallop === undefined)
     refuse("deer", params, "supply trot and/or rotary-gallop clocks");

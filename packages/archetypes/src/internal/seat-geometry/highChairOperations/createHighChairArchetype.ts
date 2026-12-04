@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHighChair } from "../../../furniture/AutoMovieArchetypeHighChair";
 
+/** Build a high chair with a seat shell, back and four splayed legs. */
 export function createHighChairArchetype(
   params: AutoMovieArchetypeHighChair.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTableware } from "../../../props/AutoMovieArchetypeTableware";
 
+/** Build a level ceramic plate, platter or saucer with its base at model Y zero. */
 export function createTablewareArchetype(
   params: AutoMovieArchetypeTableware.IParams,
   seed?: number,

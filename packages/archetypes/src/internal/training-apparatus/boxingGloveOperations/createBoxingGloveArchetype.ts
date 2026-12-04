@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBoxingGlove } from "../../../gym/AutoMovieArchetypeBoxingGlove";
 
+/**
+ * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff back
+ * along `-Z`.
+ */
 export function createBoxingGloveArchetype(
   params: AutoMovieArchetypeBoxingGlove.IParams = {},
   seed?: number,

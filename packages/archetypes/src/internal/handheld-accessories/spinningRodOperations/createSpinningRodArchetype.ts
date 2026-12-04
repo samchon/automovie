@@ -6,6 +6,11 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpinningRod } from "../../../props/AutoMovieArchetypeSpinningRod";
 
+/**
+ * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
+ * reel hanging under it toward `-Z` just above the grip, its handle on the left
+ * (`-X`) turning about the reel's axis across the rod.
+ */
 export function createSpinningRodArchetype(
   params: AutoMovieArchetypeSpinningRod.IParams = {},
   seed?: number,

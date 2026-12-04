@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFoodPortion } from "../../../props/AutoMovieArchetypeFoodPortion";
 
+/**
+ * A plated portion of food: a steak cut at the table, a bite-sized piece of it,
+ * or a morsel taken with chopsticks or a serving spoon.
+ */
 export function createFoodPortionArchetype(
   params: AutoMovieArchetypeFoodPortion.IParams,
 ): AutoMovieArchetype<

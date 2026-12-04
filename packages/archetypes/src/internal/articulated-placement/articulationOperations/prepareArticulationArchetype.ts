@@ -3,6 +3,7 @@ import { AutoMovieArchetypeArticulation } from "../../../core/AutoMovieArchetype
 import { prepareProjection } from "./prepareProjection";
 import { prepareModel } from "./prepareModel";
 
+/** Prepares a rest model to evaluate independent travel states and contacts. */
 export function prepareArticulationArchetype(
   archetype: string,
   rest: AutoMovieArchetypeArticulation.IPosed,

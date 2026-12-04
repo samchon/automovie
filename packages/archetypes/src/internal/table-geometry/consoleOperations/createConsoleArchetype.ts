@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { CONSOLE } from "../AutoMovieArchetypeConsoleData";
 import { AutoMovieArchetypeConsole } from "../../../furniture/AutoMovieArchetypeConsole";
 
+/** Build a console with two end panels and a recessed equipment body. */
 export function createConsoleArchetype(
   params: AutoMovieArchetypeConsole.IParams = {},
   seed?: number,

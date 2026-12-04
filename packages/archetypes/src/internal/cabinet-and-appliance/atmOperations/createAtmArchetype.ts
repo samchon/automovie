@@ -7,6 +7,10 @@ import type { AutoMovieArchetypeMachine } from "../../../architecture/AutoMovieA
 import * as ServiceCabinet from "../ServiceCabinet";
 import { AutoMovieArchetypeAtm } from "../../../architecture/AutoMovieArchetypeAtm";
 
+/**
+ * A cash machine with a shelf, keypad button, card, cash and receipt sockets
+ * and an exposed touchscreen.
+ */
 export function createAtmArchetype(
   params: AutoMovieArchetypeAtm.IParams = {},
   seed?: number,

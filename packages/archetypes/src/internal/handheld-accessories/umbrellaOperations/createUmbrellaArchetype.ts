@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUmbrellaRunner } from "../../../props/AutoMovieArchetypeUmbrellaRunner";
 import { AutoMovieArchetypeUmbrella } from "../../../props/AutoMovieArchetypeUmbrella";
 
+/** A stick umbrella, open over the head or closed and carried. */
 export function createUmbrellaArchetype(
   params: AutoMovieArchetypeUmbrella.IParams = {},
   seed?: number,

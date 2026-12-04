@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePolearm } from "../../../weapons/AutoMovieArchetypePolearm";
 
+/**
+ * A weapon on a long shaft: a staff or a spear held in two hands, or a cavalry
+ * lance couched in one.
+ */
 export function createPolearmArchetype(
   params: AutoMovieArchetypePolearm.IParams,
   seed?: number,

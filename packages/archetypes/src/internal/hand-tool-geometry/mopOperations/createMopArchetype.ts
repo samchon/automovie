@@ -4,6 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import * as LongImplementDraw from "../LongImplementDraw";
 import { AutoMovieArchetypeMop } from "../../../props/AutoMovieArchetypeMop";
 
+/** Mop with a wide pad and a two-hand shaft. */
 export function createMopArchetype(
   params: Pick<
     LongImplementDraw.IParams,

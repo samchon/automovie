@@ -2,6 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as AutoMovieArchetypePassageSearch from "../AutoMovieArchetypePassageSearch";
 import type { AutoMovieArchetypePassage } from "../../../core/AutoMovieArchetypePassage";
 
+/**
+ * Every interval in which a pair of bodies comes inside its margin, in time
+ * order.
+ */
 export function conflictsPassageArchetype(archetype: string, props: AutoMovieArchetypePassage.IProps): AutoMovieArchetypePassage.IConflict[] {
   const participants: readonly AutoMovieArchetypePassage.IParticipant[] = props.participants;
   if (participants.length === 0) return [];

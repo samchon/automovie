@@ -22,6 +22,7 @@ import * as EquineStanceRows from "../EquineStanceRows";
 import { still } from "../EquineStanceSupport";
 import { type IBar, find } from "../../quadruped-anatomy/QuadrupedBarrel";
 
+/** Play responses after a ride halts. */
 export function afterEquineStanceArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

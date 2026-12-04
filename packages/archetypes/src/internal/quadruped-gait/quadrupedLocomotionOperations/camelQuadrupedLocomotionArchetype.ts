@@ -6,6 +6,7 @@ import type { AutoMovieArchetypeQuadrupedLocomotion } from "../../../animals/Aut
 import { admitQuadrupedLocomotionArchetype } from "./admitQuadrupedLocomotionArchetype";
 import { authored } from "./authored";
 
+/** Adds authored running-pace clocks above the measured camel walk. */
 export function camelQuadrupedLocomotionArchetype(
   params: AutoMovieArchetypeQuadrupedLocomotion.ICamel,
 ): AutoMovieArchetypeQuadrupedGait.ITable {

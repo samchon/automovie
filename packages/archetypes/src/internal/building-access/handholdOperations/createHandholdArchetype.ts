@@ -6,6 +6,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeHandholdData } from "../AutoMovieArchetypeHandholdData";
 import { AutoMovieArchetypeHandhold } from "../../../architecture/AutoMovieArchetypeHandhold";
 
+/**
+ * A handhold a standing passenger holds in a bus or a train: an upright pole,
+ * or a strap hanging from the overhead rail.
+ */
 export function createHandholdArchetype(
   params: AutoMovieArchetypeHandhold.IParams,
   seed?: number,

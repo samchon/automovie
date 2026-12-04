@@ -17,6 +17,11 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArche
 import * as EquineHarness from "../EquineHarness";
 import { EquineTeamTrajectory } from "../../equine-body-placement/EquineTeamTrajectory";
 
+/**
+ * A team of harnessed horses put to one pole vehicle: a pair, a tandem, a
+ * four-in-hand, a six-up or a quadriga, each horse on its own ride in its own
+ * place, the vehicle drawn by its pole head.
+ */
 export function createEquineTeamArchetype(
   horses: readonly AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,

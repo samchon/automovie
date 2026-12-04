@@ -7,6 +7,11 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeDeck } from "../../../vehicles/AutoMovieArchetypeDeck";
 
+/**
+ * A stretch of a ship's flush weather deck between its two sides, with a
+ * guardrail along each side: a steel tube toprail and round-bar lower rails on
+ * flat-bar stanchions.
+ */
 export function createDeckArchetype(
   params: AutoMovieArchetypeDeck.IParams,
   seed?: number,

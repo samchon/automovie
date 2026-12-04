@@ -6,6 +6,7 @@ import { type AutoMovieArchetypeGoal } from "../../../sport/AutoMovieArchetypeGo
 import { draw, posts } from "../GoalBuild";
 import { AutoMovieArchetypeFieldGoal } from "../../../sport/AutoMovieArchetypeFieldGoal";
 
+/** A rectangular field, court or ice goal with a scoring opening. */
 export function createFieldGoalArchetype(
   params: AutoMovieArchetypeFieldGoal.IParams = {},
   seed?: number,

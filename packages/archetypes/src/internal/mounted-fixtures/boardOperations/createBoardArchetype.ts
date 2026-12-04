@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBoard } from "../../../architecture/AutoMovieArchetypeBoard";
 
+/** A wall board: a whiteboard, a blackboard or a cork notice board. */
 export function createBoardArchetype(
   params: AutoMovieArchetypeBoard.IParams,
   seed?: number,

@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFoldingKnife } from "../../../props/AutoMovieArchetypeFoldingKnife";
 
+/**
+ * A folding knife whose blade swings from inside its handle to open and locks
+ * there.
+ */
 export function createFoldingKnifeArchetype(
   params: AutoMovieArchetypeFoldingKnife.IParams = {},
 ): AutoMovieArchetype<

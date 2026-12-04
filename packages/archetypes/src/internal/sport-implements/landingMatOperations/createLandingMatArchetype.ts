@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLandingMat } from "../../../sport/AutoMovieArchetypeLandingMat";
 
+/** A landing mat: the foam bed a high jumper or a pole vaulter comes down on. */
 export function createLandingMatArchetype(
   params: AutoMovieArchetypeLandingMat.IParams,
   seed?: number,

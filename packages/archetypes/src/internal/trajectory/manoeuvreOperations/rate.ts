@@ -2,7 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeManoeuvre } from "../../../core/AutoMovieArchetypeManoeuvre";
 
-/*
+/**
  * An arc's angular rate, radians per second, refusing a window that does not
  * run forward.
  */

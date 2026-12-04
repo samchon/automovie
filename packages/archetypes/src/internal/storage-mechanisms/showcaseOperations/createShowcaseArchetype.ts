@@ -7,6 +7,7 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { ShowcaseRecipe } from "../ShowcaseRecipe";
 import { AutoMovieArchetypeShowcase } from "../../../furniture/AutoMovieArchetypeShowcase";
 
+/** Build a closed display-case model from a Full Vision catalogue entry. */
 export function createShowcaseArchetype(
   params: AutoMovieArchetypeShowcase.IParams = {},
   seed?: number,

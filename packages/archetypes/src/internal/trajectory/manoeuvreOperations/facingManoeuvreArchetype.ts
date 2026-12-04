@@ -4,6 +4,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeManoeuvre } from "../../../core/AutoMovieArchetypeManoeuvre";
 
+/**
+ * The windows in which a body on a trajectory faces a target within a half
+ * angle of an aim direction, such as a rider loosing to the left.
+ */
 export function facingManoeuvreArchetype(
   plan: AutoMovieArchetypeTrajectory.IPlan,
   target: IAutoMovieVector3,

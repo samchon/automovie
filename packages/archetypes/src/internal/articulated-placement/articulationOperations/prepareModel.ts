@@ -12,6 +12,10 @@ import { prepareMotion } from "./prepareMotion";
 import type { IPosedState } from "./IPosedState";
 import { TURNING } from "./TURNING";
 
+/**
+ * Index rest contacts and their part ownership for repeated articulation
+ * states.
+ */
 export function prepareModel(archetype: string, rest: AutoMovieArchetypeArticulation.IPosed) {
   const byId: Map<string, number> = new Map();
   const restById: Map<string, IAutoMovieAffordance> = new Map();

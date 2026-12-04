@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeKayakData } from "../AutoMovieArchetypeKayakData";
 import { AutoMovieArchetypeKayak } from "../../../vehicles/AutoMovieArchetypeKayak";
 
+/** Build a sit-inside kayak with an open cockpit and fixed footbraces. */
 export function createKayakArchetype(
   params: AutoMovieArchetypeKayak.IParams = {},
   seed?: number,

@@ -12,6 +12,11 @@ import type { DoorPair } from "./DoorPair";
 import { DOORS } from "./DOORS";
 import type { DoorId } from "./DoorId";
 
+/**
+ * A rapid-transit middle car based on the Southern California Rapid Transit
+ * District's 1968 preliminary design, §§I.B and II.C.3–5 and II.C.10
+ * (https://libraryarchives.metro.net/DPGTL/scrtd/1968-metro-rail-preliminary-design-criteria-and-outline-specifications.pdf).
+ */
 export function createRailCarriageArchetype(
   params: AutoMovieArchetypeRailCarriage.IParams = {},
   seed?: number,

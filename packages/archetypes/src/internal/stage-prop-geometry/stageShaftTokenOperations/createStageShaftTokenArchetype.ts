@@ -6,6 +6,7 @@ import { StageTokenConstruction } from "../StageTokenConstruction";
 import { projectileFlight } from "../projectileFlight";
 import { AutoMovieArchetypeStageShaftToken } from "../../../weapons/AutoMovieArchetypeStageShaftToken";
 
+/** Slender shaft stage token. */
 export function createStageShaftTokenArchetype(
   params: AutoMovieArchetypeStageShaftToken.IParams,
   seed?: number,

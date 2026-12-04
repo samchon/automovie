@@ -9,6 +9,11 @@ import { build } from "../CarRear";
 import * as CarRecipe from "../CarRecipe";
 import { AutoMovieArchetypeCar } from "../../../vehicles/AutoMovieArchetypeCar";
 
+/**
+ * Builds a car: a sedan, hatchback, panel van or crew-cab pickup, with doors,
+ * windows, a bonnet and a boot, tailgate or sliding door that open, reclining
+ * seats, the driver's controls, and road wheels that steer and spin.
+ */
 export function createCarArchetype(
   params: AutoMovieArchetypeCar.IParams,
   seed?: number,

@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePotteryWheel } from "../../../props/AutoMovieArchetypePotteryWheel";
 
+/**
+ * A potter's wheel: a wheel head turning on a stand, with a form of clay thrown
+ * on it whose wall rises as the hands draw it up.
+ */
 export function createPotteryWheelArchetype(
   params: AutoMovieArchetypePotteryWheel.IParams = {},
 ): AutoMovieArchetype<

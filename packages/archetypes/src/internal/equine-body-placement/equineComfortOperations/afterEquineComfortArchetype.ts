@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../../animals/Aut
 import { AutoMovieArchetypeEquineStance } from "../../../animals/AutoMovieArchetypeEquineStance";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../../animals/AutoMovieArchetypeEquineStanceCue";
 
+/** Play acts over a horse's ride after it halts. */
 export function afterEquineComfortArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   ride: AutoMovieArchetypeRide.IRide<Id, D>,

@@ -3,6 +3,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 
 import { sampled } from "./sampled";
 
+/**
+ * The samples of a place kept a fixed distance behind a leader along the
+ * leader's own path, as a string of animals tied head to tail follows its lead.
+ */
 export function followManoeuvreArchetype(
   plan: AutoMovieArchetypeTrajectory.IPlan,
   gap: number,

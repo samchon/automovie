@@ -7,6 +7,10 @@ import { admitSpeed } from "./admitSpeed";
 import { rate } from "./rate";
 import { sampled } from "./sampled";
 
+/**
+ * An arc's samples, every `step` seconds and at its end, admitted against a
+ * gait's speeds.
+ */
 export function arcManoeuvreArchetype(
   archetype: string,
   arc: AutoMovieArchetypeManoeuvre.IArc,

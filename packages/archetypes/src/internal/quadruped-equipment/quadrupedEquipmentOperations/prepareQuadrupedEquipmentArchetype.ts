@@ -8,6 +8,7 @@ import {
 import { QuadrupedEquipmentPlan } from "../QuadrupedEquipmentPlan";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../../animals/AutoMovieArchetypeQuadrupedEquipment";
 
+/** Admit and plan complete authored equipment without mutating a builder. */
 export function prepareQuadrupedEquipmentArchetype(
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
   params: AutoMovieArchetypeQuadrupedEquipment.IParams,

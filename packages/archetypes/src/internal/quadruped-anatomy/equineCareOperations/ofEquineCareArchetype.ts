@@ -17,6 +17,7 @@ import {
 } from "../QuadrupedBarrel";
 import type { AutoMovieArchetypeEquineCare } from "../../../animals/AutoMovieArchetypeEquineCare";
 
+/** Read an equid's care points. */
 export function ofEquineCareArchetype(
   animal: Pick<AutoMovieArchetype, "archetype" | "record" | "parts">,
 ): AutoMovieArchetypeEquineCare.IPoints {

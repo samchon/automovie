@@ -7,6 +7,7 @@ import { StageBowConstruction } from "../StageBowConstruction";
 import { bowLimbs } from "../bowLimbs";
 import { AutoMovieArchetypeStageHandBowProp } from "../../../weapons/AutoMovieArchetypeStageHandBowProp";
 
+/** Hand-held bow silhouette for screen staging. */
 export function createStageHandBowPropArchetype(
   params: AutoMovieArchetypeStageHandBowProp.IParams,
   seed?: number,

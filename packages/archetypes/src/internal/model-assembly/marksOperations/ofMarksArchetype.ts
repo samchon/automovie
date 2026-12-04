@@ -8,6 +8,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMarks } from "../../../core/AutoMovieArchetypeMarks";
 
+/** The marks of affordances. */
 export function ofMarksArchetype(
   path: string,
   affordances: readonly IAutoMovieAffordance[],

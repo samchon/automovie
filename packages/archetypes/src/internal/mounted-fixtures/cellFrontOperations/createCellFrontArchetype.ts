@@ -6,6 +6,11 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeCellFront } from "../../../architecture/AutoMovieArchetypeCellFront";
 
+/**
+ * A prison cell's barred front across the cell's width: upright round bars at
+ * the maker's centres from the floor to the cell's ceiling, braced by
+ * horizontal flat bars at the maker's spacing.
+ */
 export function createCellFrontArchetype(
   params: AutoMovieArchetypeCellFront.IParams,
   seed?: number,

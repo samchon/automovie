@@ -27,6 +27,7 @@ import { prepareTerrainGrades } from "../prepareTerrainGrades";
 import { terrainTrees } from "../terrainTrees";
 import { terrainWoods } from "../terrainWoods";
 
+/** Create a world-aligned terrain module with named placement and route frames. */
 export function terrainEnvironmentArchetype(
   recipe: IAutoMovieTerrainRecipe,
 ): IAutoMovieEnvironmentModule {

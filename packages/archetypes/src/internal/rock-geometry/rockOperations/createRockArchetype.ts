@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { irregularRockForm } from "../irregularRockForm";
 import { AutoMovieArchetypeRock } from "../../../nature/AutoMovieArchetypeRock";
 
+/**
+ * A loose stone: a cobble a hand picks up, or a boulder a person sits on, hides
+ * behind or climbs.
+ */
 export function createRockArchetype(
   params: AutoMovieArchetypeRock.IParams,
   seed?: number,

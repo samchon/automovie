@@ -18,6 +18,10 @@ import { AutoMovieArchetypeEquineFoal } from "../../../animals/AutoMovieArchetyp
 
 import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
 
+/**
+ * The foaling: the mare lies down on her side, the foal is delivered lying
+ * behind her and rises.
+ */
 export function foalingEquineFoalArchetype<Id extends string, D extends string>(
   mare: AutoMovieArchetype<Id, D | AutoMovieArchetypeQuadrupedBody.Dimension>,
   ride: AutoMovieArchetypeRide.IRide<

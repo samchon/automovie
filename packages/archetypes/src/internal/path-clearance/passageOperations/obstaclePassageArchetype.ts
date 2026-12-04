@@ -5,6 +5,10 @@ import type { AutoMovieArchetypeTrajectory } from "../../../core/AutoMovieArchet
 import * as AutoMovieArchetypePassageSearch from "../AutoMovieArchetypePassageSearch";
 import type { AutoMovieArchetypePassage } from "../../../core/AutoMovieArchetypePassage";
 
+/**
+ * A participant as a moving obstacle crowd steering walks round: its
+ * footprint's hull in its own frame, carried by its plan.
+ */
 export function obstaclePassageArchetype(
   participant: AutoMovieArchetypePassage.IParticipant,
 ): IAutoMovieCrowdAgent.IObstacle {

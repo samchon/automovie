@@ -4,6 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { type IFixture, begin } from "../StreetFixtureDraw";
 import { AutoMovieArchetypeTrafficCone } from "../../../architecture/AutoMovieArchetypeTrafficCone";
 
+/** A stepped traffic cone with its top grasp and square base on the pavement. */
 export function createTrafficConeArchetype(
   params: AutoMovieArchetypeTrafficCone.IParams = {},
   seed?: number,

@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMirror } from "../../../architecture/AutoMovieArchetypeMirror";
 
+/**
+ * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
+ * floor.
+ */
 export function createMirrorArchetype(
   params: AutoMovieArchetypeMirror.IParams,
   seed?: number,

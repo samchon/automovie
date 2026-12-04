@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFingerRing } from "../../../props/AutoMovieArchetypeFingerRing";
 
+/** Build a plain ring centred in the model XY plane. */
 export function createFingerRingArchetype(
   params: AutoMovieArchetypeFingerRing.IParams = {},
   seed?: number,

@@ -3,6 +3,10 @@ import { AutoMovieArchetypeHorse } from "../../../animals/AutoMovieArchetypeHors
 import { HORSE_BANDS } from "../HORSE_BANDS";
 import { AutoMovieArchetypeFoal } from "../../../animals/AutoMovieArchetypeFoal";
 
+/**
+ * A foal's profile at a height and growth: the horse's body with its bone
+ * fractions scaled by each bone's growth over the height's.
+ */
 export function profileFoalArchetype(
   withers: number,
   growth: AutoMovieArchetypeFoal.IGrowth,

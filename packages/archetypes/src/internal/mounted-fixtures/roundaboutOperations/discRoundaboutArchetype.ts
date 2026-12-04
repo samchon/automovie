@@ -5,6 +5,12 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRoundabout } from "../../../architecture/AutoMovieArchetypeRoundabout";
 
+/**
+ * The disc with its four grab bars as one rigid model whose origin is on the
+ * spindle at ground level: the platform's top at the roundabout's height, bar
+ * `k` at the angle `k` quarter turns from `+z` toward `+x`, just inboard of the
+ * rim.
+ */
 export function discRoundaboutArchetype(
   roundabout: Pick<AutoMovieArchetype<AutoMovieArchetypeRoundabout.Affordance, AutoMovieArchetypeRoundabout.Dimension>, "dimensions">,
 ): AutoMovieArchetype<AutoMovieArchetypeRoundabout.DiscAffordance, AutoMovieArchetypeRoundabout.DiscDimension> {

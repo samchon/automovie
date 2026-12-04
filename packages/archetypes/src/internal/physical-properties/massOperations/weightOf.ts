@@ -1,6 +1,6 @@
 import * as ArchetypeMassArithmetic from "../ArchetypeMassArithmetic";
 
-/*
+/**
  * An explicit share replaces density; otherwise a positive density scales the
  * representable solid volume.
  */

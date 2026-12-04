@@ -2,6 +2,11 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSea } from "../../../core/AutoMovieArchetypeSea";
 
+/**
+ * How a support level on still water moves on the sea at a second: the
+ * elevation under its root and the coupled pitch and roll matching the surface
+ * normal.
+ */
 export function motionSeaArchetype(
   sea: AutoMovieArchetypeSea.ISea,
   placement: IAutoMovieTransform,

@@ -4,6 +4,7 @@ import { AutoMovieArchetypeSpan } from "../../../core/AutoMovieArchetypeSpan";
 
 import { stateSpanArchetype } from "./stateSpanArchetype";
 
+/** The parts with every span laid straight between its ends in a pose. */
 export function laySpanArchetype(
   archetype: string,
   spans: readonly AutoMovieArchetypeSpan.ISpan[],

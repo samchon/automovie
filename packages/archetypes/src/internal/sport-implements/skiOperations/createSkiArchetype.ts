@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSki } from "../../../sport/AutoMovieArchetypeSki";
 
+/** An alpine ski lying flat on the snow, its tip toward `-Z`. */
 export function createSkiArchetype(
   params: AutoMovieArchetypeSki.IParams = {},
   seed?: number,

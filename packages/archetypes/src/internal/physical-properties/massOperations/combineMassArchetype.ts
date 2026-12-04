@@ -8,6 +8,10 @@ import { contributions } from "./contributions";
 import type { Axis } from "./Axis";
 import { AXES } from "./AXES";
 
+/**
+ * The mass properties of rigid bodies placed together, such as the members of
+ * an assembly.
+ */
 export function combineMassArchetype(bodies: readonly AutoMovieArchetypeMass.IPlaced[]): AutoMovieArchetypeMass.IProperties {
   if (bodies.length === 0)
     throw new Error("Mass properties combine at least one body");

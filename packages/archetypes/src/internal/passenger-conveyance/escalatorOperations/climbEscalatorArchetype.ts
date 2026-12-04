@@ -2,6 +2,10 @@ import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEscalator } from "../../../architecture/AutoMovieArchetypeEscalator";
 
+/**
+ * The moving flight a climb in `heading` reads, refused against the running
+ * direction unless the author asks for it.
+ */
 export function climbEscalatorArchetype(
   ride: AutoMovieArchetypeEscalator.IRideResult,
   heading: AutoMovieArchetypeEscalator.RideDirection,

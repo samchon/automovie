@@ -7,6 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSnowboard } from "../../../sport/AutoMovieArchetypeSnowboard";
 
+/** A coarse snowboard with distinct binding sites and visible raised ends. */
 export function createSnowboardArchetype(
   params: AutoMovieArchetypeSnowboard.IParams = {},
   seed?: number,

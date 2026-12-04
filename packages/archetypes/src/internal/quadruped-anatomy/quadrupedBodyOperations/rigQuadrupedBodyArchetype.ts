@@ -5,6 +5,7 @@ import * as QuadrupedAttachments from "../../quadruped-equipment/QuadrupedAttach
 import * as QuadrupedBarrel from "../QuadrupedBarrel";
 import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArchetypeQuadrupedBody";
 
+/** A quadruped's joints and landmarks at rest. */
 export function rigQuadrupedBodyArchetype(
   body: AutoMovieArchetypeQuadrupedBody.IBody,
   dimensions: Readonly<Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>>,

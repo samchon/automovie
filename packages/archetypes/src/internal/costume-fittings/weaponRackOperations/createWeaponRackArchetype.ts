@@ -6,6 +6,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { WeaponRackRecipe } from "../WeaponRackRecipe";
 import { AutoMovieArchetypeWeaponRack } from "../../../weapons/AutoMovieArchetypeWeaponRack";
 
+/**
+ * A floor weapon rack: a base with a row of slots and a top rail with a notch
+ * over each, where swords, clubs and bats stand upright.
+ */
 export function createWeaponRackArchetype(
   params: AutoMovieArchetypeWeaponRack.IParams = {},
   seed?: number,

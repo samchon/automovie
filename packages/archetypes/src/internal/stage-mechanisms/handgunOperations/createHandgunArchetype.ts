@@ -7,6 +7,11 @@ import * as HandgunActions from "../HandgunActions";
 import { HandgunRecipe } from "../HandgunRecipe";
 import { AutoMovieArchetypeHandgun } from "../../../weapons/AutoMovieArchetypeHandgun";
 
+/**
+ * A handgun as a film prop: a self-loading pistol, a slide over a frame with a
+ * grip, a trigger and sights; a revolver, its hammer cocking and its cylinder
+ * turning; or a flintlock pistol with the musket's lock.
+ */
 export function createHandgunArchetype(
   params: AutoMovieArchetypeHandgun.IParams,
   seed?: number,

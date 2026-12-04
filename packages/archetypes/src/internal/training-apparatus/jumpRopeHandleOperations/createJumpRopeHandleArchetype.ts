@@ -7,6 +7,7 @@ import { AutoMovieArchetypeJumpRope } from "../../../gym/AutoMovieArchetypeJumpR
 
 import type { Dimension } from "./Dimension";
 
+/** Build one skipping-rope handle in its mounting frame. */
 export function createJumpRopeHandleArchetype(
   params: Pick<
     AutoMovieArchetypeJumpRope.IParams,

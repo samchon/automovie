@@ -5,6 +5,7 @@ import * as BoatOars from "../BoatOars";
 import * as BoatRecipe from "../BoatRecipe";
 import { AutoMovieArchetypeRowboat } from "../../../vehicles/AutoMovieArchetypeRowboat";
 
+/** Fixed-seat rowboat. */
 export function createRowboatArchetype(
   params: AutoMovieArchetypeRowboat.IParams = {},
   seed?: number,

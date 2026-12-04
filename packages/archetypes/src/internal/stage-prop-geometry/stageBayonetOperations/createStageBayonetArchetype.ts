@@ -8,6 +8,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { AutoMovieArchetypeLongGun } from "../../../weapons/AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "../../../weapons/AutoMovieArchetypeStageBayonet";
 
+/** Fit an inert socket bayonet to a separately generated musket's muzzle. */
 export function createStageBayonetArchetype(
   params: AutoMovieArchetypeStageBayonet.IParams,
 ): AutoMovieArchetype<

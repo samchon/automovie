@@ -7,6 +7,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { DrinkwareRecipe } from "../DrinkwareRecipe";
 import { AutoMovieArchetypeDrinkware } from "../../../props/AutoMovieArchetypeDrinkware";
 
+/** Creates a drinking vessel with its contacts on the generated geometry. */
 export function createDrinkwareArchetype(
   params: AutoMovieArchetypeDrinkware.IParams,
   seed?: number,

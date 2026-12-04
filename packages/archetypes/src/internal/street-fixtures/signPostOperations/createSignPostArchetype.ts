@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { type IFixture, begin } from "../StreetFixtureDraw";
 import { AutoMovieArchetypeSignPost } from "../../../architecture/AutoMovieArchetypeSignPost";
 
+/** An upright square post carrying a STOP sign blank above its grip span. */
 export function createSignPostArchetype(
   params: AutoMovieArchetypeSignPost.IParams = {},
   seed?: number,

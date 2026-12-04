@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeGroomingBrush } from "../../../animals/AutoMovieArchetypeGroomingBrush";
 
+/**
+ * A horse's body brush: a flat wooden back held in the palm and a block of
+ * bristles under it.
+ */
 export function createGroomingBrushArchetype(
   params: AutoMovieArchetypeGroomingBrush.IParams = {},
   seed?: number,

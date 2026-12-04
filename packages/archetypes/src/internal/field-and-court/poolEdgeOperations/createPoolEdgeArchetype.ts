@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypePoolEdge } from "../../../sport/AutoMovieArchetypePoolEdge";
 
+/** Build a pool end-wall segment and its deck and water contacts. */
 export function createPoolEdgeArchetype(
   params: AutoMovieArchetypePoolEdge.IParams,
   seed?: number,

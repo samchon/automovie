@@ -7,6 +7,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeRowingMachine } from "../../../gym/AutoMovieArchetypeRowingMachine";
 
+/**
+ * A rowing machine (an ergometer): a monorail with a sliding seat, a flywheel
+ * at the front, two foot stretchers and a handle on its chain.
+ */
 export function createRowingMachineArchetype(
   params: AutoMovieArchetypeRowingMachine.IParams = {},
   seed?: number,

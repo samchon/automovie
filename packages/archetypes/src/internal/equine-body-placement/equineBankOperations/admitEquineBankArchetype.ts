@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeQuadruped } from "../../../animals/AutoMovieArch
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeEquineBank } from "../../../animals/AutoMovieArchetypeEquineBank";
 
+/** Admit a slide on one trajectory leg. */
 export function admitEquineBankArchetype(
   archetype: string,
   index: number,

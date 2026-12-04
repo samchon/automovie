@@ -9,6 +9,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 
 import { barrelQuadrupedBodyArchetype } from "./barrelQuadrupedBodyArchetype";
 
+/** Lay the neutral bone bars, withers and explicitly profiled coarse ear plates. */
 export function layQuadrupedBodyArchetype<Affordance extends string, D extends string>(
   body: AutoMovieArchetypeQuadrupedBody.IBody,
   builder: AutoMovieArchetypeBuilder<Affordance, D>,

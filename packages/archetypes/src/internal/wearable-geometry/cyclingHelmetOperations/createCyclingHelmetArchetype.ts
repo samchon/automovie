@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import * as WornPropDraw from "../WornPropDraw";
 import { AutoMovieArchetypeCyclingHelmet } from "../../../props/AutoMovieArchetypeCyclingHelmet";
 
+/** Build a cycling helmet with its rim at model Y zero and front along `+Z`. */
 export function createCyclingHelmetArchetype(
   params: AutoMovieArchetypeCyclingHelmet.IParams = {},
   seed?: number,

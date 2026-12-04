@@ -10,6 +10,7 @@ import { AutoMovieArchetypeScenicParadeBanner } from "../../../props/AutoMovieAr
 import type { Affordance } from "./Affordance";
 import type { Dimension } from "./Dimension";
 
+/** A wide parade banner carried as one rigid prop by two performers. */
 export function createScenicParadeBannerArchetype(
   params: AutoMovieArchetypeScenicParadeBanner.IParams = {},
   seed?: number,

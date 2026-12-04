@@ -8,6 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeScenicShip } from "../../../vehicles/AutoMovieArchetypeScenicShip";
 
+/** A rigid, fictional ship for people on deck. */
 export function createScenicShipArchetype(
   params: AutoMovieArchetypeScenicShip.IParams,
   seed?: number,

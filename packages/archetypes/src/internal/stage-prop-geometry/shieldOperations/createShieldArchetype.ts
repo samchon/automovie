@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeShield } from "../../../weapons/AutoMovieArchetypeShield";
 
+/** A buckler, round shield or strapped digital stage shield. */
 export function createShieldArchetype(
   params: AutoMovieArchetypeShield.IParams,
   seed?: number,

@@ -5,6 +5,11 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePalette } from "../../../props/AutoMovieArchetypePalette";
 
+/**
+ * A flat board held by one edge: a painter's palette on the thumb, a piece of
+ * cloth pinched at its edge while it is sewn, or a ribbon's length stretched
+ * for a ceremonial cut.
+ */
 export function createPaletteArchetype(
   params: AutoMovieArchetypePalette.IParams,
 ): AutoMovieArchetype<

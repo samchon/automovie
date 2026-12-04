@@ -6,6 +6,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { WeaponLoopRecipe } from "../WeaponLoopRecipe";
 import { AutoMovieArchetypeWeaponLoop } from "../../../weapons/AutoMovieArchetypeWeaponLoop";
 
+/**
+ * A carrier worn on the body (`IHumanProp.worn`) for a club: a belt loop a
+ * baton hangs through, or a back sleeve a bat stands in.
+ */
 export function createWeaponLoopArchetype(
   params: AutoMovieArchetypeWeaponLoop.IParams,
   seed?: number,

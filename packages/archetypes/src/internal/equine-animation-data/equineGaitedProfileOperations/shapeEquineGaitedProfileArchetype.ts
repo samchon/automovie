@@ -4,6 +4,10 @@ import type { AutoMovieArchetypeEquineGaitedProfile } from "../../../animals/Aut
 
 import { tableEquineGaitedProfileArchetype } from "./tableEquineGaitedProfileArchetype";
 
+/**
+ * Give the horse the gaited cohort's height band and names and the breed's
+ * gaits (`table`); the body, girth and mass laws stay the horse's.
+ */
 export function shapeEquineGaitedProfileArchetype(
   base: AutoMovieArchetypeEquine.IProfile,
   breed: AutoMovieArchetypeEquineGaitedProfile.Breed,

@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { buildTennisRacketHead } from "../buildTennisRacketHead";
 import { AutoMovieArchetypeRacket } from "../../../sport/AutoMovieArchetypeRacket";
 
+/** A tennis, badminton, squash or padel racket, or a table tennis bat. */
 export function createRacketArchetype(
   params: AutoMovieArchetypeRacket.IParams,
   seed?: number,

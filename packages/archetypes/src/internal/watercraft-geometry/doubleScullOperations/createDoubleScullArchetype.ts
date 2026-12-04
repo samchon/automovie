@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDoubleScullData } from "../AutoMovieArchetypeDoubleScullData";
 import { AutoMovieArchetypeDoubleScull } from "../../../vehicles/AutoMovieArchetypeDoubleScull";
 
+/** Build a two-station racing shell with four articulated sculls. */
 export function createDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IParams = {},
   seed?: number,

@@ -4,6 +4,7 @@ import { thwart } from "../BoatHull";
 import { CANOE, ESTIMATES } from "../BoatRecipe";
 import { AutoMovieArchetypeCanoe } from "../../../vehicles/AutoMovieArchetypeCanoe";
 
+/** Build a tandem canoe with two fixed seats facing the bow. */
 export function createCanoeArchetype(
   params: AutoMovieArchetypeCanoe.IParams = {},
   seed?: number,

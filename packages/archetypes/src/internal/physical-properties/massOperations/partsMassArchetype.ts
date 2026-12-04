@@ -7,6 +7,10 @@ import * as ArchetypeMassRecord from "../ArchetypeMassRecord";
 import type { ILocal } from "./ILocal";
 import { weightOf } from "./weightOf";
 
+/**
+ * Each part's own mass under a total mass, by the same weights `of` shares it
+ * by.
+ */
 export function partsMassArchetype(
   parts: readonly IAutoMovieModelPart[],
   mass: number,

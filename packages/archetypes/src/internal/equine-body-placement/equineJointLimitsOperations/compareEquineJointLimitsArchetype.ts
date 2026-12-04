@@ -3,6 +3,7 @@ import { AutoMovieArchetypeEquineJointLimits } from "../../../animals/AutoMovieA
 
 import { readEquineJointLimits } from "./readEquineJointLimits";
 
+/** Compare an independently measured angle in one selected study's convention. */
 export function compareEquineJointLimitsArchetype(
   bone: AutoMovieArchetypeQuadrupedBody.Bone,
   studyDoi: AutoMovieArchetypeEquineJointLimits.IStudy["doi"],

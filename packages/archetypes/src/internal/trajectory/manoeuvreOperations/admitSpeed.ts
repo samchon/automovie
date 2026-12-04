@@ -2,7 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeManoeuvre } from "../../../core/AutoMovieArchetypeManoeuvre";
 
-/*
+/**
  * Refuse a radius whose even speed, or that of a line `width` beyond it, leaves
  * the range; name the radii it allows.
  */

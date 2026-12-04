@@ -8,6 +8,11 @@ import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import * as WheelchairRecipe from "../WheelchairRecipe";
 import { AutoMovieArchetypeWheelchair } from "../../../vehicles/AutoMovieArchetypeWheelchair";
 
+/**
+ * A manual wheelchair: a self-propelled chair on large rear wheels with
+ * handrims, or an attendant-propelled transport chair on small ones, each with
+ * its seat, back, armrests, footplates and push handles.
+ */
 export function createWheelchairArchetype(
   params: AutoMovieArchetypeWheelchair.IParams = {},
   seed?: number,

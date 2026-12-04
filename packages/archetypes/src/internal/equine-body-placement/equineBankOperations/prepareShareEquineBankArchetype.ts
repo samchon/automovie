@@ -6,6 +6,7 @@ import { AutoMovieArchetypeEquineBank } from "../../../animals/AutoMovieArchetyp
 
 import type { ISpan } from "./ISpan";
 
+/** How far the horse is sat back at a film second, from zero to one. */
 export function prepareShareEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
 ): (t: number) => number {

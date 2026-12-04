@@ -5,6 +5,10 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeElevator } from "../../../architecture/AutoMovieArchetypeElevator";
 
+/**
+ * A passenger lift's car at a landing: the accessible car with a centred,
+ * centre-opening door.
+ */
 export function createElevatorArchetype(
   params: AutoMovieArchetypeElevator.IParams = {},
   seed?: number,

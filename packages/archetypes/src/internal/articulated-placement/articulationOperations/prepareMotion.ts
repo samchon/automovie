@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 
 import { TURNING } from "./TURNING";
 
-/* Prepare the rest-frame axis and origin only for an articulation that moves. */
+/** Prepare the rest-frame axis and origin only for an articulation that moves. */
 export function prepareMotion(
   affordance: IAutoMovieAffordance,
 ): ((travel: number) => AutoMovieArchetypeFrame.IMotion) | undefined {

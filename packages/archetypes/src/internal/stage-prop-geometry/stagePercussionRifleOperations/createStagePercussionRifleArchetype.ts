@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import * as StagePeriodGunConstruction from "../StagePeriodGunConstruction";
 import { AutoMovieArchetypeStagePercussionRifle } from "../../../weapons/AutoMovieArchetypeStagePercussionRifle";
 
+/** An inert percussion rifle silhouette for the screen. */
 export function createStagePercussionRifleArchetype(
   params: AutoMovieArchetypeStagePercussionRifle.IParams = {},
 ): AutoMovieArchetype<

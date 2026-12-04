@@ -5,6 +5,11 @@ import { AutoMovieArchetypeEquine } from "../../../animals/AutoMovieArchetypeEqu
 import { AutoMovieArchetypeHorse } from "../../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFoal } from "../../../animals/AutoMovieArchetypeFoal";
 
+/**
+ * A foal from birth to weaning: the horse's body at a fraction of a mature
+ * horse's height, its distal limbs relatively longer, its trunk relatively
+ * shorter.
+ */
 export function createFoalArchetype(
   params: AutoMovieArchetypeFoal.IParams = {},
   seed?: number,

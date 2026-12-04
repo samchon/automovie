@@ -20,6 +20,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../../animals/AutoMovieArche
 import { AutoMovieArchetypeQuadrupedGait } from "../../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeEquineLunge } from "../../../animals/AutoMovieArchetypeEquineLunge";
 
+/** Plan the lunge. */
 export function rideEquineLungeArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<
     Id,

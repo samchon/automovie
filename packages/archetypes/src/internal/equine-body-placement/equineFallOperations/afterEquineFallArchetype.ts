@@ -20,6 +20,7 @@ import { AutoMovieArchetypeQuadrupedLateralRest } from "../../../animals/AutoMov
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { prepareEquineBlend } from "../prepareEquineBlend";
 
+/** Stage a fall over a horse's ride. */
 export function afterEquineFallArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<
     Id,

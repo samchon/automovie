@@ -4,6 +4,10 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../../core/AutoMovieArchetypeRide";
 import * as QuadrupedBarrel from "../../quadruped-anatomy/QuadrupedBarrel";
 
+/**
+ * The mare's udder in a sample, world metres: `HANG` below the underside of her
+ * trunk bar at `UDDER` of it from the rear.
+ */
 export function udderEquineFoalArchetype<Id extends string, D extends string>(
   mare: AutoMovieArchetypeRide.IPose<Id, D>,
 ): IAutoMovieVector3 {

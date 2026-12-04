@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeStageFittedCarrier } from "../../../props/AutoMovieArchetypeStageFittedCarrier";
 
+/** Fit a hollow digital carrier to a separate padded two-handed display model. */
 export function createStageFittedCarrierArchetype(
   params: AutoMovieArchetypeStageFittedCarrier.IParams,
 ): AutoMovieArchetype<

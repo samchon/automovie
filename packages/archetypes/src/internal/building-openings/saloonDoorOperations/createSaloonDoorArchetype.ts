@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSaloonDoor } from "../../../architecture/AutoMovieArchetypeSaloonDoor";
 
+/** Build two independently hinged leaves across a selected opening. */
 export function createSaloonDoorArchetype(
   params: AutoMovieArchetypeSaloonDoor.IParams = {},
   seed?: number,

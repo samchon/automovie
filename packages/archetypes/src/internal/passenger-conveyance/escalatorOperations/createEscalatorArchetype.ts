@@ -8,6 +8,12 @@ import { AutoMovieArchetypeRefusal } from "../../../core/AutoMovieArchetypeRefus
 import { AutoMovieArchetypeEscalatorData } from "../AutoMovieArchetypeEscalatorData";
 import { AutoMovieArchetypeEscalator } from "../../../architecture/AutoMovieArchetypeEscalator";
 
+/**
+ * An escalator between two floors: a lower landing at `y = 0` before the lower
+ * comb, horizontal steps, a lower transition curve, the inclined run, an upper
+ * transition curve, horizontal steps and the upper comb with its landing at `y
+ * = rise`.
+ */
 export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams = {},
   seed?: number,

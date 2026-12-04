@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRamp } from "../../../architecture/AutoMovieArchetypeRamp";
 
+/** Creates a straight ramp that rises along `+Z` from nominal floor level. */
 export function createRampArchetype(
   params: AutoMovieArchetypeRamp.IParams = {},
   seed?: number,

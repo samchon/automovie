@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../../core/AutoMovieArchetypeD
 import { contacts } from "../TabletopStack";
 import { AutoMovieArchetypePlayingCard } from "../../../props/AutoMovieArchetypePlayingCard";
 
+/** Build one face-down paper card in the XZ plane with its long edge along Z. */
 export function createPlayingCardArchetype(
   params: AutoMovieArchetypePlayingCard.IParams = {},
 ): AutoMovieArchetype<

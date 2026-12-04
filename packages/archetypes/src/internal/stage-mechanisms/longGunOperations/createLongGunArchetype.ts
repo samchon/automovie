@@ -7,6 +7,10 @@ import * as LongGunLock from "../LongGunLock";
 import { LongGunRecipe } from "../LongGunRecipe";
 import { AutoMovieArchetypeLongGun } from "../../../weapons/AutoMovieArchetypeLongGun";
 
+/**
+ * A long gun as a film prop: a carbine with a sliding stock, a pump shotgun, a
+ * flintlock musket, a bolt-action rifle or a lever action.
+ */
 export function createLongGunArchetype(
   params: AutoMovieArchetypeLongGun.IParams,
   seed?: number,

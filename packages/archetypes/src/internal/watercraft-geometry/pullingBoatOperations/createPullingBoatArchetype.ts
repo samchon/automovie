@@ -5,6 +5,7 @@ import { thwart } from "../BoatHull";
 import * as BoatRecipe from "../BoatRecipe";
 import { AutoMovieArchetypePullingBoat } from "../../../vehicles/AutoMovieArchetypePullingBoat";
 
+/** Pulling boat. */
 export function createPullingBoatArchetype(
   params: AutoMovieArchetypePullingBoat.IParams = {},
   seed?: number,

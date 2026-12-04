@@ -6,6 +6,11 @@ import { AutoMovieArchetypeFrame } from "../../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeRailCarriage } from "../../../vehicles/AutoMovieArchetypeRailCarriage";
 
+/**
+ * A one-car segment of a level-boarding station platform, aligned with
+ * `AutoMovieArchetypeRailCarriage.create` at the parked carriage's origin and
+ * orientation.
+ */
 export function createPlatformRailCarriageArchetype(
   params: AutoMovieArchetypeRailCarriage.IPlatformParams = {},
 ): AutoMovieArchetype<"platform" | "platformEdge", never> {

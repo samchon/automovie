@@ -1,4 +1,4 @@
-/*
+/**
    * All slider pairs from negative to positive Z on the two sides.
    */
 export const DOORS = {
