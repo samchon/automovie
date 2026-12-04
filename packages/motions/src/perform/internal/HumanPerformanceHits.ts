@@ -82,14 +82,11 @@ export namespace HumanPerformanceHits {
   export function solve(
     self: IAutoMovieMotionHumanPerformanceState,
   ): IAutoMovieInteractionEvent[] {
-    const people: readonly IStruck[] = self.people.map(
-      (person: IAutoMovieMotionHumanSegment.IPerson): IStruck =>
-        prepareStruck(self, person),
-    );
+    const targets: ITargetReaders = prepareTargets(self);
     return [
-      ...melee(self, people),
-      ...blasts(self, people),
-      ...flights(self, people),
+      ...melee(self, targets),
+      ...blasts(self, targets),
+      ...flights(self, targets),
     ].sort(
       (a: IAutoMovieInteractionEvent, b: IAutoMovieInteractionEvent): number =>
         a.time - b.time || AutoMovieEngineText.compareCodeUnits(a.id, b.id),
@@ -101,7 +98,7 @@ export namespace HumanPerformanceHits {
    */
   function melee(
     self: IAutoMovieMotionHumanPerformanceState,
-    people: readonly IStruck[],
+    targets: ITargetReaders,
   ): IAutoMovieInteractionEvent[] {
     return self.strikes.map(
       (
@@ -118,11 +115,12 @@ export namespace HumanPerformanceHits {
         );
         const { position: point, tail }: ReturnType<typeof swept.carried> =
           swept.carried(t);
-        const struck: IPersonResult = named(
-          self,
-          people,
+        const struck: IPersonResult = targets.nearest(
           strike.against,
-        ).nearest(t, point, tail ?? point);
+          t,
+          point,
+          tail ?? point,
+        );
         const mass: number | undefined = distalMass(
           striker.performer.body,
           distal(motionHumanChannel(strike.weapon.bone)),
@@ -155,13 +153,19 @@ export namespace HumanPerformanceHits {
    */
   function blasts(
     self: IAutoMovieMotionHumanPerformanceState,
-    people: readonly IStruck[],
+    targets: ITargetReaders,
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const blast of self.blasts) {
       const t: number = HumanPerformanceLayers.instant(self, blast.time);
-      for (const { subject, nearest } of people) {
-        const struck: IPersonResult = nearest(t, blast.point, blast.point);
+      for (const { performer } of self.people) {
+        const { subject } = performer;
+        const struck: IPersonResult = targets.nearest(
+          subject,
+          t,
+          blast.point,
+          blast.point,
+        );
         if (struck.distance > blast.radius) continue;
         const away: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           struck.point,
@@ -202,7 +206,7 @@ export namespace HumanPerformanceHits {
    */
   function flights(
     self: IAutoMovieMotionHumanPerformanceState,
-    people: readonly IStruck[],
+    targets: ITargetReaders,
   ): IAutoMovieInteractionEvent[] {
     const out: IAutoMovieInteractionEvent[] = [];
     for (const { prop } of self.props) {
@@ -225,7 +229,7 @@ export namespace HumanPerformanceHits {
             contact.struck;
           const region: AutoMovieHumanoidRegion | undefined =
             struck.kind === "person"
-              ? named(self, people, struck.subject).region(time, contact.point)
+              ? targets.region(struck.subject, time, contact.point)
               : undefined;
           out.push({
             id: index === 0 ? id : `${id}:${index}`,
@@ -260,97 +264,86 @@ export namespace HumanPerformanceHits {
     return out;
   }
 
-  /*
-   * A person as the hit record reads them.
-   */
-  interface IStruck {
-    /*
-     * Their subject.
-     */
-    subject: string;
-
-    /*
-     * Where a segment meets them at a film second: the bone, the surface point,
-     * its normal and the nearest region.
-     */
+  interface ITargetReaders {
     nearest: (
+      subject: string,
       t: number,
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
     ) => IPersonResult;
-
-    /*
-     * Their region nearest a point at a film second.
-     */
     region: (
+      subject: string,
       t: number,
       point: IAutoMovieVector3,
     ) => AutoMovieHumanoidRegion | undefined;
   }
 
-  /*
-   * A person as the hit record reads them: the bones each reading resolves are
-   * the regions' owners, and for contact the colliders' too.
-   */
-  function prepareStruck(
+  /** Prepare only the projections the hit sources request in this solve. */
+  function prepareTargets(
     self: IAutoMovieMotionHumanPerformanceState,
-    person: IAutoMovieMotionHumanSegment.IPerson,
-  ): IStruck {
-    const { subject, body } = person.performer;
-    const frames: IRegions = regionFrames(body);
-    const owners: readonly AutoMovieHumanoidBone[] = frames.map(
-      ([, frame]): AutoMovieHumanoidBone => frame.bone,
-    );
-    const contact: (t: number) => IAutoMovieResolvedBones =
-      HumanPerformanceRead.prepareBones(self, subject, [
-        ...body.colliders.bones,
-        ...owners,
-      ]);
-    const regions: (t: number) => IAutoMovieResolvedBones =
-      HumanPerformanceRead.prepareBones(self, subject, owners);
-    const nearestRegion: ReturnType<typeof prepareNearestRegion> =
-      prepareNearestRegion(frames);
-    const nearestOf: ReturnType<typeof prepareHumanCollidersNearest> =
-      prepareHumanCollidersNearest(body);
+  ): ITargetReaders {
+    const prepared: Map<string, ITarget> = new Map();
+    function targetOf(subject: string): ITarget {
+      const known: ITarget | undefined = prepared.get(subject);
+      if (known !== undefined) return known;
+      const { body }: IAutoMovieMotionHumanSegment.IPerson["performer"] =
+        HumanPerformanceRead.person(self, subject).performer;
+      const frames: IRegions = regionFrames(body);
+      const target: ITarget = {
+        body,
+        owners: frames.map(([, frame]): AutoMovieHumanoidBone => frame.bone),
+        readRegion: prepareNearestRegion(frames),
+      };
+      prepared.set(subject, target);
+      return target;
+    }
     return {
-      subject,
       nearest: (
+        subject: string,
         t: number,
         a: IAutoMovieVector3,
         b: IAutoMovieVector3,
       ): IPersonResult => {
+        const target: ITarget = targetOf(subject);
+        const { contact, nearest }: IContactTarget = (target.contact ??= {
+          contact: HumanPerformanceRead.prepareBones(self, subject, [
+            ...target.body.colliders.bones,
+            ...target.owners,
+          ]),
+          nearest: prepareHumanCollidersNearest(target.body),
+        });
         const bones: IAutoMovieResolvedBones = contact(t);
-        const near = nearestOf(bones)(a, b);
-        const region: AutoMovieHumanoidRegion | undefined = nearestRegion(
+        const near = nearest(bones)(a, b);
+        const region: AutoMovieHumanoidRegion | undefined = target.readRegion(
           bones,
           near.point,
         );
         return { ...near, ...(region === undefined ? {} : { region }) };
       },
       region: (
+        subject: string,
         t: number,
         point: IAutoMovieVector3,
-      ): AutoMovieHumanoidRegion | undefined =>
-        nearestRegion(regions(t), point),
+      ): AutoMovieHumanoidRegion | undefined => {
+        const target: ITarget = targetOf(subject);
+        const regions: NonNullable<ITarget["regions"]> = (target.regions ??=
+          HumanPerformanceRead.prepareBones(self, subject, target.owners));
+        return target.readRegion(regions(t), point);
+      },
     };
   }
 
-  /*
-   * A person a hit names, resolved from the subject once; refused, listing the
-   * available performers, where the performance declares none under it.
-   */
-  function named(
-    self: IAutoMovieMotionHumanPerformanceState,
-    people: readonly IStruck[],
-    subject: string,
-  ): IStruck {
-    const place: number = self.people.findIndex(
-      ({ performer }: IAutoMovieMotionHumanSegment.IPerson): boolean =>
-        performer.subject === subject,
-    );
-    // A subject no person of the performance has is refused by the owner.
-    if (place < 0) HumanPerformanceRead.person(self, subject);
-    return people[place]!;
+  interface ITarget {
+    readonly body: IAutoMovieMotionHumanBody;
+    readonly owners: readonly AutoMovieHumanoidBone[];
+    readonly readRegion: ReturnType<typeof prepareNearestRegion>;
+    contact?: IContactTarget;
+    regions?: (t: number) => IAutoMovieResolvedBones;
+  }
+
+  interface IContactTarget {
+    readonly contact: (t: number) => IAutoMovieResolvedBones;
+    readonly nearest: ReturnType<typeof prepareHumanCollidersNearest>;
   }
 
   /*

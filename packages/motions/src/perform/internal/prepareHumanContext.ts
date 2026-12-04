@@ -35,6 +35,7 @@ import { HumanPerformanceMeeting } from "./HumanPerformanceMeeting";
 import { HumanPerformancePlaceAction } from "./HumanPerformancePlaceAction";
 import { HumanPerformancePlaceCue } from "./HumanPerformancePlaceCue";
 import { HumanPerformancePlacePerformer } from "./HumanPerformancePlacePerformer";
+import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
 import { HumanPerformancePlaceProp } from "./HumanPerformancePlaceProp";
 import { HumanPerformanceStyle } from "./HumanPerformanceStyle";
 import { composeHumanSegment } from "./composeHumanSegment";
@@ -55,10 +56,11 @@ export function prepareHumanContext(
   const origin: number = props.start;
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const body: IAutoMovieMotionHumanBody = person.performer.body;
-  const instance: number = [...person.segments, ...person.overlays].filter(
-    (segment: IAutoMovieMotionHumanSegment): boolean =>
-      segment.id === (intent.anchor ?? name),
-  ).length;
+  const instance: number = HumanPerformanceIndex.occurrence(
+    self,
+    person,
+    intent.anchor ?? name,
+  );
   const meetings: readonly (number | undefined)[] = waiting(
     self,
     intent.subject,

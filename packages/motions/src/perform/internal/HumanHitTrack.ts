@@ -1,6 +1,5 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
 import {
-  type AutoMovieHumanoidBone,
   type IAutoMovieInteractionEvent,
   type IAutoMovieMotionHumanHitTrack,
   type IAutoMovieMotionHumanPerformanceState,
@@ -102,12 +101,7 @@ export namespace HumanHitTrack {
   ): IAutoMovieInteractionEvent[] {
     const struck = findHumanPerson(self, on);
     if (struck === undefined) return [];
-    const requested: readonly AutoMovieHumanoidBone[] =
-      struck.performer.body.colliders.bones;
-    const bones: ReturnType<typeof HumanPerformanceRead.prepareBones> =
-      HumanPerformanceRead.prepareBones(self, on, requested);
-    const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
-      prepareHumanCollidersDistance(struck.performer.body);
+    let target: IProvisionalTarget | undefined;
     const out: IAutoMovieInteractionEvent[] = [];
     for (const person of self.people) {
       if (person === struck) continue;
@@ -125,6 +119,14 @@ export namespace HumanHitTrack {
                 weapon.end > weapon.start,
             );
         if (swept.length !== 0) {
+          const { bones, distanceOf }: IProvisionalTarget = (target ??= {
+            bones: HumanPerformanceRead.prepareBones(
+              self,
+              on,
+              struck.performer.body.colliders.bones,
+            ),
+            distanceOf: prepareHumanCollidersDistance(struck.performer.body),
+          });
           const events: IAutoMovieResolveContactEvents.IEvent[] =
             AutoMovieEngineCompositionContact.prepareResolveEvents({
               weapons: [...swept],
@@ -181,5 +183,10 @@ export namespace HumanHitTrack {
       }
     }
     return out;
+  }
+
+  interface IProvisionalTarget {
+    readonly bones: ReturnType<typeof HumanPerformanceRead.prepareBones>;
+    readonly distanceOf: ReturnType<typeof prepareHumanCollidersDistance>;
   }
 }

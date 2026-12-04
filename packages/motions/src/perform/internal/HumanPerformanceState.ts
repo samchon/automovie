@@ -25,6 +25,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanForce } from "./HumanForce";
 import { HumanPerformanceBonds } from "./HumanPerformanceBonds";
 import { HumanPerformanceHold } from "./HumanPerformanceHold";
+import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
 import { HumanPerformanceLayers } from "./HumanPerformanceLayers";
 import { HumanPerformanceObject } from "./HumanPerformanceObject";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
@@ -212,28 +213,25 @@ export class HumanPerformanceState {
     exerted: readonly IAutoMovieMotionHumanForce[] = [],
   ) {
     this.entities = entities;
-    const declared: readonly IAutoMovieMotionHumanProp[] = input.props ?? [];
-    const props: readonly IAutoMovieMotionHumanProp[] = declared
-      .filter(
-        ({ subject }: IAutoMovieMotionHumanProp, i: number): boolean =>
-          declared.findIndex(
-            (other: IAutoMovieMotionHumanProp): boolean =>
-              other.subject === subject,
-          ) === i,
-      )
-      .map(
-        ({ subject }: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanProp =>
-          [...declared].reverse().find(
-            (other: IAutoMovieMotionHumanProp): boolean =>
-              other.subject === subject,
-          )!,
-      );
+    const indexed: HumanPerformanceIndex.IIndex = HumanPerformanceIndex.bind(this);
+    const declared: Map<string, IAutoMovieMotionHumanProp> = new Map();
+    // The last declaration of a prop owns its first declaration's position.
+    for (const prop of input.props ?? []) declared.set(prop.subject, prop);
+    const props: readonly IAutoMovieMotionHumanProp[] = [...declared.values()];
     validateInitialPropMounts(props);
+    const held: Map<string, IAutoMovieMotionHumanProp[]> = new Map();
     this.props = props.map(
       (
         prop: IAutoMovieMotionHumanProp,
         index: number,
       ): IAutoMovieMotionHumanPerformanceState.IPropState => {
+        indexed.props.set(prop.subject, index);
+        if (prop.held !== undefined) {
+          const subject: string = prop.held.subject;
+          const owned: IAutoMovieMotionHumanProp[] | undefined = held.get(subject);
+          if (owned === undefined) held.set(subject, [prop]);
+          else owned.push(prop);
+        }
         const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
           prop,
           sharedCarry: [],
@@ -271,16 +269,20 @@ export class HumanPerformanceState {
     const people: IAutoMovieMotionHumanSegment.IPerson[] = [];
     this.people = people;
     for (const performer of input.performers) {
-      if (findHumanPerson(this, performer.subject) !== undefined)
+      const subject: string = performer.subject;
+      if (indexed.people.has(subject))
         throw new AutoMovieMotionHumanRefusal({
           kind: "participant",
-          performer: performer.subject,
+          performer: subject,
           axis: "performers",
-          value: performer.subject,
-          reason: `two performers are named ${performer.subject}`,
+          value: subject,
+          reason: `two performers are named ${subject}`,
           fix: "give every performer its own subject id",
         });
-      people.push(createHumanPerformancePerson(this, performer, input.seed));
+      const person: IAutoMovieMotionHumanSegment.IPerson =
+        createHumanPerformancePerson(this, performer, input.seed, held.get(subject) ?? []);
+      indexed.people.set(subject, people.length);
+      people.push(person);
     }
     const placeGroupContacts = input.groupContacts?.length
       ? prepareHumanGroupContacts(people, input.groupContacts)
@@ -377,11 +379,11 @@ export class HumanPerformanceState {
     for (const entry of this.schedule.entries) {
       const person: IAutoMovieMotionHumanSegment.IPerson =
         HumanPerformanceRead.person(this, entry.subject);
+      const placed: HumanPerformanceIndex.IActions | undefined =
+        indexed.actions.get(person);
       const segment: IAutoMovieMotionHumanSegment | undefined = (
-        this.riding[entry.index] === true ? person.overlays : person.segments
-      ).find(
-        (s: IAutoMovieMotionHumanSegment): boolean => s.entry === entry.index,
-      );
+        this.riding[entry.index] === true ? placed?.overlays : placed?.segments
+      )?.get(entry.index);
       if (segment !== undefined)
         segment.end = this.clipped[entry.index] ?? entry.end;
     }

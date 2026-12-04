@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
 import { findHumanPerson } from "./findHumanPerson";
 
 /*
@@ -22,11 +23,9 @@ export function HumanPerformanceReadWhere(
   const id: string = intent.anchor ?? intent.capability;
   const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
     findHumanPerson(self, intent.subject);
-  let instance: number = 1;
-  if (person !== undefined) {
-    for (const segment of person.segments) if (segment.id === id) ++instance;
-    for (const overlay of person.overlays) if (overlay.id === id) ++instance;
-  }
+  const instance: number =
+    1 +
+    (person === undefined ? 0 : HumanPerformanceIndex.occurrence(self, person, id));
   return {
     performer: intent.subject,
     act: intent.capability,

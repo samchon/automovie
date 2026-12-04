@@ -49,8 +49,8 @@ import { HumanPerformanceHold } from "./HumanPerformanceHold";
 import { HumanPerformanceTether } from "./HumanPerformanceTether";
 import { HumanPropHold } from "./HumanPropHold";
 import type { IHumanFrame } from "./IHumanFrame";
-import { findHumanPerson } from "./findHumanPerson";
-import { findHumanProp } from "./findHumanProp";
+import { findHumanPerson, findHumanPersonSlot } from "./findHumanPerson";
+import { findHumanProp, findHumanPropSlot } from "./findHumanProp";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { prepareReadHumanFrame } from "./prepareReadHumanFrame";
 import { refuseHumanMissing } from "./refuseHumanMissing";
@@ -739,9 +739,7 @@ function prepareDisplayBatch(
     (row) => row.subject,
   )) {
     const subject: string = rows[0]!.subject;
-    const index: number = self.people.findIndex(
-      (p) => p.performer.subject === subject,
-    );
+    const index: number = findHumanPersonSlot(self, subject);
     if (index < 0)
       throw refuseHumanMissing(
         "performer",
@@ -776,9 +774,7 @@ function prepareDisplayBatch(
     (row) => row.subject,
   )) {
     const subject: string = rows[0]!.subject;
-    const index: number = self.props.findIndex(
-      (p) => p.prop.subject === subject,
-    );
+    const index: number = findHumanPropSlot(self, subject);
     if (index < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
@@ -827,9 +823,7 @@ function prepareDisplayBatch(
       for (const grip of prop.state.grips ?? []) {
         let carrier: number | undefined = carriers.get(grip.subject);
         if (carrier === undefined) {
-          carrier = self.people.findIndex(
-            (person) => person.performer.subject === grip.subject,
-          );
+          carrier = findHumanPersonSlot(self, grip.subject);
           carriers.set(grip.subject, carrier);
         }
         if (carrier < 0) continue;
@@ -850,17 +844,13 @@ function prepareDisplayBatch(
     : [];
   const contacts: IBoundContact[] = [];
   for (const window of contactIds) {
-    const person: number = self.people.findIndex(
-      (p) => p.performer.subject === window.subject,
-    );
+    const person: number = findHumanPersonSlot(self, window.subject);
     const owner: IPersonDemand | undefined = people[person];
     if (owner?.contacts !== true) continue;
     const effector = prepareDisplayEffector(owner, window.contact);
     const declared = window.contact.support;
     if (declared.kind === "person") {
-      const supporting: number = self.people.findIndex(
-        (p) => p.performer.subject === declared.subject,
-      );
+      const supporting: number = findHumanPersonSlot(self, declared.subject);
       if (supporting < 0)
         contacts.push({
           window,
@@ -884,9 +874,7 @@ function prepareDisplayBatch(
         });
       }
     } else if (declared.kind === "prop") {
-      const supporting: number = self.props.findIndex(
-        (p) => p.prop.subject === declared.subject,
-      );
+      const supporting: number = findHumanPropSlot(self, declared.subject);
       const prop: IPropDemand | undefined =
         supporting < 0 ? undefined : propAt(supporting);
       const slot: number =

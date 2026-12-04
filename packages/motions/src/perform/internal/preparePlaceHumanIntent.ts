@@ -20,6 +20,7 @@ import type {
 import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceContacts } from "./HumanPerformanceContacts";
+import { HumanPerformanceIndex } from "./HumanPerformanceIndex";
 import { HumanPerformanceOverlays } from "./HumanPerformanceOverlays";
 import { HumanPerformanceRead } from "./HumanPerformanceRead";
 import { HumanPerformanceReadWhere } from "./HumanPerformanceReadWhere";
@@ -205,8 +206,11 @@ export function preparePlaceHumanIntent(
     const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
       composed: composeHumanSegment(person, bare),
     });
-    if (over && previous !== undefined)
-      HumanPerformanceOverlays.place(self, person, previous, segment);
+    const carrier: IAutoMovieMotionHumanSegment | undefined = over
+      ? previous
+      : undefined;
+    if (carrier !== undefined)
+      HumanPerformanceOverlays.place(self, person, carrier, segment);
     else {
       if (previous !== undefined)
         segment.transition = prepareHumanTransition(
@@ -218,8 +222,20 @@ export function preparePlaceHumanIntent(
       HumanPerformanceContacts.hold(person, segment, false);
       person.segments.push(segment);
     }
-    if (intent.anchor !== undefined)
-      self.anchors.push(Object.assign(segment, { subject: intent.subject }));
+    const anchor:
+      | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
+      | undefined =
+      intent.anchor === undefined
+        ? undefined
+        : Object.assign(segment, { subject: intent.subject });
+    if (anchor !== undefined) self.anchors.push(anchor);
+    HumanPerformanceIndex.place(
+      self,
+      person,
+      segment,
+      carrier !== undefined,
+      anchor,
+    );
     composeHumanPerson(person);
     return timing;
   };

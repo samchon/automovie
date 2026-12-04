@@ -37,25 +37,21 @@ import { prepareInitialPropHolds } from "./prepareInitialPropHolds";
  * Parameter self: The performance's state the person's layer reader reads.
  * Parameter performer: The performer.
  * Parameter seed: The performance seed.
- * Parameter layers: The subject's admitted layer sources.
+ * Parameter initiallyHeld: This person's held props in declaration order.
  * Returns: The person.
  */
 export function createHumanPerformancePerson(
   self: IAutoMovieMotionHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
+  initiallyHeld: readonly IAutoMovieMotionHumanProp[],
 ): IAutoMovieMotionHumanSegment.IPerson {
   // The props this performer holds from the film's start, their digits closed
   // on them in the standing posture the first action enters from.
   const held: prepareInitialPropHolds.IHeld[] = prepareInitialPropHolds(
     performer.body,
     performer.subject,
-    self.props.map(
-      ({
-        prop,
-      }: IAutoMovieMotionHumanPerformanceState.IPropState): IAutoMovieMotionHumanProp =>
-        prop,
-    ),
+    initiallyHeld,
   );
   const standing: IAutoMovieMotionHumanPosture = prepareStandPosture(
     performer.body,
