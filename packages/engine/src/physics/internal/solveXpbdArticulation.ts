@@ -5,13 +5,18 @@ import type {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { readXpbdSpatialImpulse } from "../../internal/xpbd-articulation/readXpbdSpatialImpulse";
+import { commitXpbdArticulationSupport } from "../../internal/xpbd-articulation/commitXpbdArticulationSupport";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
 import { solveXpbdArticulationContacts } from "./solveXpbdArticulationContacts";
-import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { prepareXpbdArticulationFactor } from "../../internal/xpbd-articulation/prepareXpbdArticulationFactor";
+import { prepareXpbdArticulationPropagation } from "../../internal/xpbd-articulation/prepareXpbdArticulationPropagation";
+import { readXpbdArticulationPointChange } from "../../internal/xpbd-articulation/readXpbdArticulationPointChange";
+import { readXpbdSpatialInertia } from "../../internal/xpbd-articulation/readXpbdSpatialInertia";
 
 /*
  * The joint motors' velocity pass over whole articulations, by the
@@ -90,8 +95,8 @@ export namespace solveXpbdArticulation {
   ) => void {
     // An instant's impulse: no motor's damping acts over it.
     const factor: ReturnType<
-      typeof solveXpbdArticulationResponse.prepareFactor
-    > = solveXpbdArticulationResponse.prepareFactor(0);
+      typeof prepareXpbdArticulationFactor
+    > = prepareXpbdArticulationFactor(0);
     return (body, point, impulse) => {
       if (!body.dynamic) return;
       const kept: IForest = forestAt();
@@ -104,9 +109,9 @@ export namespace solveXpbdArticulation {
         throw new Error("A struck articulation has a singular inertia");
       apply(
         tree,
-        solveXpbdArticulationResponse.preparePropagate(tree, factored, false)({
+        prepareXpbdArticulationPropagation(tree, factored, false)({
           state: tree.places[body.handle]!,
-          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
+          impulse: readXpbdSpatialImpulse(
             AutoMovieEngineVector3.subtract(point, tree.origin),
             impulse,
           ),
@@ -301,7 +306,7 @@ export namespace solveXpbdArticulation {
         );
         body.velocity = AutoMovieEngineVector3.add(
           body.velocity,
-          solveXpbdArticulationResponse.pointChange(
+          readXpbdArticulationPointChange(
             change,
             AutoMovieEngineVector3.subtract(body.center, tree.origin),
           ),
@@ -330,8 +335,8 @@ export namespace solveXpbdArticulation {
     warm: AutoMovieEngineXpbdSupportRows.IWarm | undefined,
   ) => void {
     const factor: ReturnType<
-      typeof solveXpbdArticulationResponse.prepareFactor
-    > = solveXpbdArticulationResponse.prepareFactor(h);
+      typeof prepareXpbdArticulationFactor
+    > = prepareXpbdArticulationFactor(h);
     const solve: ReturnType<typeof solveXpbdArticulationContacts.prepareSolve> =
       solveXpbdArticulationContacts.prepareSolve(h);
     const clamp: ReturnType<typeof prepareClamp> = prepareClamp(h);
@@ -355,7 +360,7 @@ export namespace solveXpbdArticulation {
         held = solve(
           tree,
           factored,
-          solveXpbdArticulationResponse.preparePropagate(tree, factored, true)(),
+          prepareXpbdArticulationPropagation(tree, factored, true)(),
           patches,
           task,
           warm,
@@ -364,7 +369,7 @@ export namespace solveXpbdArticulation {
         clamp(tree, factored, held.response) ||
         lock(tree, held.response)
       );
-      AutoMovieEngineXpbdArticulation.commit(held);
+      commitXpbdArticulationSupport(held);
       apply(tree, held.response);
     };
   }
@@ -378,7 +383,7 @@ export namespace solveXpbdArticulation {
   ): AutoMovieEngineXpbdArticulation.IState {
     return {
       body,
-      own: solveXpbdArticulationResponse.spatialInertia(body, origin),
+      own: readXpbdSpatialInertia(body, origin),
     };
   }
 

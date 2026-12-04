@@ -1,4 +1,5 @@
-import { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
+import { readXpbdSpatialImpulse } from "../xpbd-articulation/readXpbdSpatialImpulse";
 
 /** A row's spatial impulse about the tree origin. */
 export function readXpbdSupportImpulse(
@@ -9,5 +10,5 @@ export function readXpbdSupportImpulse(
 ): number[] {
   return row.moment === true
     ? [row.direction.x, row.direction.y, row.direction.z, 0, 0, 0]
-    : AutoMovieEngineXpbdArticulation.spatialImpulse(row.point, row.direction);
+    : readXpbdSpatialImpulse(row.point, row.direction);
 }

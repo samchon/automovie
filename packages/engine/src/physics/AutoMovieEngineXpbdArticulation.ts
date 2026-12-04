@@ -1,12 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { commitXpbdArticulationSupport } from "../internal/xpbd-articulation/commitXpbdArticulationSupport";
+import { prepareXpbdSupportRoom } from "../internal/xpbd-articulation/prepareXpbdSupportRoom";
+import { readXpbdSpatialImpulse } from "../internal/xpbd-articulation/readXpbdSpatialImpulse";
+import { readXpbdSupportObjectiveRow } from "../internal/xpbd-articulation/readXpbdSupportObjectiveRow";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationContactResponse,
-} from "./internal/readXpbdArticulationContactResponse";
 import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
 
 /**
@@ -396,11 +396,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     point: IAutoMovieVector3,
     force: IAutoMovieVector3,
   ): number[] {
-    const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      point,
-      force,
-    );
-    return [moment.x, moment.y, moment.z, force.x, force.y, force.z];
+    return readXpbdSpatialImpulse(point, force);
   }
 
   /**
@@ -412,14 +408,14 @@ export namespace AutoMovieEngineXpbdArticulation {
    * the floor's, and the controller cannot take it back through the other
    * supports (unilateral contact).
    *
-   * @param input The bound, newtons; the substep, seconds; and the impulse the
-   *   contact passes gave the group, newton seconds.
-   * @returns The impulse left, newton seconds.
+   * @param h The substep, seconds.
+   * @returns A reader of the force bound and prior impulse that returns the
+   *   impulse left, newton seconds.
    */
   export function prepareRoom(
     h: number,
   ): (input: AutoMovieEngineXpbdArticulation.IRoomInput) => number {
-    return (input) => Math.max(0, Math.max(0, input.force) * h - input.given);
+    return prepareXpbdSupportRoom(h);
   }
 
   /**
@@ -446,14 +442,7 @@ export namespace AutoMovieEngineXpbdArticulation {
     body: AutoMovieEngineXpbdBody,
     objective: AutoMovieEngineXpbdWorld.IObjective,
   ): number[] {
-    const bodies: readonly AutoMovieEngineXpbdBody[] | undefined =
-      objective.pressure?.bodies;
-    const counted: boolean = bodies === undefined || bodies.includes(body);
-    return readXpbdArticulationContactResponse.prepareObjectiveRow(objective)(
-      row,
-      point,
-      counted,
-    );
+    return readXpbdSupportObjectiveRow(row, point, body, objective);
   }
 
   /**
@@ -465,16 +454,7 @@ export namespace AutoMovieEngineXpbdArticulation {
    * @param held The solve to record.
    */
   export function commit(held: AutoMovieEngineXpbdArticulation.IHeld): void {
-    /*
-     * Record the supports' impulses on their contacts, so the step's receipts
-     * carry the momentum they gave: a normal row's impulse joins its point's
-     * velocity impulse, a patch's tangential impulse joins its dynamic friction
-     * impulse.
-     * Parameter held: The solve to record.
-     */
-    for (const record of held.records)
-      if (record.normal) record.contact.velocityImpulse += record.impulse;
-      else record.contact.tangentImpulse += record.impulse;
+    commitXpbdArticulationSupport(held);
   }
 
   /**

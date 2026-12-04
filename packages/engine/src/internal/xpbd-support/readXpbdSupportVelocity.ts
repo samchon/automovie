@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { solveXpbdArticulationResponse } from "../../physics/internal/solveXpbdArticulationResponse";
+import { readXpbdArticulationPointChange } from "../xpbd-articulation/readXpbdArticulationPointChange";
 
 /** The component of a spatial response that the row measures. */
 export function readXpbdSupportVelocity(
@@ -19,6 +19,6 @@ export function readXpbdSupportVelocity(
     );
   return AutoMovieEngineVector3.dot(
     row.direction,
-    solveXpbdArticulationResponse.pointChange(change, row.point),
+    readXpbdArticulationPointChange(change, row.point),
   );
 }

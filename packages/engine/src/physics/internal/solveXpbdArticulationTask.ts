@@ -1,17 +1,17 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { readXpbdSupportImpulse } from "../../internal/xpbd-support/readXpbdSupportImpulse";
 import { readXpbdSupportVelocity } from "../../internal/xpbd-support/readXpbdSupportVelocity";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationContactResponse,
-} from "./readXpbdArticulationContactResponse";
-import type { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { combineXpbdArticulationContactResponse } from "../../internal/xpbd-articulation/combineXpbdArticulationContactResponse";
+import { prepareXpbdSupportObjectiveRow } from "../../internal/xpbd-articulation/prepareXpbdSupportObjectiveRow";
+import { prepareXpbdSupportRoom } from "../../internal/xpbd-articulation/prepareXpbdSupportRoom";
+import type { prepareXpbdArticulationPropagation } from "../../internal/xpbd-articulation/prepareXpbdArticulationPropagation";
 import { solveXpbdSupportCascade } from "../../internal/xpbd-support/solveXpbdSupportCascade";
 
 /*
@@ -56,11 +56,11 @@ export namespace solveXpbdArticulationTask {
     set: ISet,
     task: AutoMovieEngineXpbdWorld.IRootTask,
     warm: AutoMovieEngineXpbdSupportRows.IWarm,
-    propagate: ReturnType<typeof solveXpbdArticulationResponse.preparePropagate>,
+    propagate: ReturnType<typeof prepareXpbdArticulationPropagation>,
   ) => IHeld | null {
     const chain: ReturnType<typeof prepareChain> = prepareChain(h);
-    const room: ReturnType<typeof AutoMovieEngineXpbdArticulation.prepareRoom> =
-      AutoMovieEngineXpbdArticulation.prepareRoom(h);
+    const room: ReturnType<typeof prepareXpbdSupportRoom> =
+      prepareXpbdSupportRoom(h);
     return (tree, factored, base, set, task, warm, propagate) => {
       const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
       const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
@@ -87,7 +87,7 @@ export namespace solveXpbdArticulationTask {
           factored.edges[actuator.edge]!.impulse[actuator.axis]!,
       );
       const free: AutoMovieEngineXpbdArticulation.IResponse =
-        readXpbdArticulationContactResponse.combine(
+        combineXpbdArticulationContactResponse(
           base,
           responses.slice(set.rows.length),
           drive.map((value: number): number => -value),
@@ -142,7 +142,7 @@ export namespace solveXpbdArticulationTask {
         task.objective;
       const objectiveRow = objective === undefined
         ? undefined
-        : readXpbdArticulationContactResponse.prepareObjectiveRow(objective);
+        : prepareXpbdSupportObjectiveRow(objective);
       const pressureMembers: boolean[] | undefined =
         objective?.pressure?.bodies === undefined
           ? undefined
@@ -294,7 +294,7 @@ export namespace solveXpbdArticulationTask {
         warm,
       });
       if (x === null) return null;
-      return readXpbdArticulationContactResponse.combine(
+      return combineXpbdArticulationContactResponse(
         free,
         responses,
         x,

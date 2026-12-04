@@ -4,11 +4,9 @@ import { readXpbdSupportImpulse } from "../../internal/xpbd-support/readXpbdSupp
 import { readXpbdSupportVelocity } from "../../internal/xpbd-support/readXpbdSupportVelocity";
 import type { AutoMovieEngineXpbdSupportRows } from "../AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import {
-  readXpbdArticulationContactResponse,
-} from "./readXpbdArticulationContactResponse";
+import { combineXpbdArticulationContactResponse } from "../../internal/xpbd-articulation/combineXpbdArticulationContactResponse";
 import { prepareCollectXpbdSupportRows } from "../../internal/xpbd-support/prepareCollectXpbdSupportRows";
-import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { prepareXpbdArticulationPropagation } from "../../internal/xpbd-articulation/prepareXpbdArticulationPropagation";
 import { solveXpbdArticulationTask } from "./solveXpbdArticulationTask";
 import { solveXpbdSupportComplementarity } from "../../internal/xpbd-support/solveXpbdSupportComplementarity";
 
@@ -73,7 +71,7 @@ export namespace solveXpbdArticulationContacts {
         ? undefined
         : keep(tree, supports, task.released, true);
       if (kept?.rows.length === 0) return { response: base, records: [] };
-      const propagate = solveXpbdArticulationResponse.preparePropagate(
+      const propagate = prepareXpbdArticulationPropagation(
         tree,
         factored,
         false,
@@ -126,7 +124,7 @@ export namespace solveXpbdArticulationContacts {
         },
       );
       if (lambda === null) return { response: base, records: [] };
-      return readXpbdArticulationContactResponse.combine(
+      return combineXpbdArticulationContactResponse(
         base,
         responses,
         lambda,

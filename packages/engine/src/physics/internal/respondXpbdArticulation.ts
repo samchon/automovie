@@ -7,12 +7,15 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalRotationVector } from "../AutoMovieEnginePhysicalRotationVector";
-import { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
+import { readXpbdSpatialImpulse } from "../../internal/xpbd-articulation/readXpbdSpatialImpulse";
+import type { AutoMovieEngineXpbdArticulation } from "../AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../AutoMovieEngineXpbdJoint";
 import { AutoMovieEngineXpbdMath } from "../AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../AutoMovieEngineXpbdWorld";
-import { solveXpbdArticulationResponse } from "./solveXpbdArticulationResponse";
+import { prepareXpbdArticulationFactor } from "../../internal/xpbd-articulation/prepareXpbdArticulationFactor";
+import { prepareXpbdArticulationPropagation } from "../../internal/xpbd-articulation/prepareXpbdArticulationPropagation";
+import { readXpbdArticulationPointChange } from "../../internal/xpbd-articulation/readXpbdArticulationPointChange";
 
 export namespace respondXpbdArticulation {
   /*
@@ -39,7 +42,7 @@ export namespace respondXpbdArticulation {
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
   ) => AutoMovieEngineXpbdWorld.IArticulationResponder {
     // An instant's impulse: no motor damps it.
-    const factor: Factor = solveXpbdArticulationResponse.prepareFactor(0);
+    const factor: Factor = prepareXpbdArticulationFactor(0);
     return (kept, contacts) => {
       // Each tree a contact touches, prepared once for the pass, and the touched
       // tree of each body, by its handle.
@@ -166,7 +169,7 @@ export namespace respondXpbdArticulation {
 /*
  * A tree's factor for an instant's impulse.
  */
-type Factor = ReturnType<typeof solveXpbdArticulationResponse.prepareFactor>;
+type Factor = ReturnType<typeof prepareXpbdArticulationFactor>;
 
 /*
  * A tree a contact touches, by its preparation: null once it cannot be
@@ -188,7 +191,7 @@ interface IPrepared {
   /*
    * Propagation at `h = 0`, with the axes held so far.
    */
-  propagate: ReturnType<typeof solveXpbdArticulationResponse.preparePropagate>;
+  propagate: ReturnType<typeof prepareXpbdArticulationPropagation>;
 
   /*
    * Each edge's free coordinates as the pass has moved them
@@ -226,7 +229,7 @@ function build(
   if (factored === null) return null;
   return {
     tree,
-    propagate: solveXpbdArticulationResponse.preparePropagate(
+    propagate: prepareXpbdArticulationPropagation(
       tree,
       factored,
       false,
@@ -285,7 +288,7 @@ function prepareRespond(
       const response: AutoMovieEngineXpbdArticulation.IResponse = tree.propagate(
         {
           state,
-          impulse: AutoMovieEngineXpbdArticulation.spatialImpulse(
+          impulse: readXpbdSpatialImpulse(
             arm,
             direction,
           ),
@@ -307,7 +310,7 @@ function prepareRespond(
     for (const { at, state, arm, direction } of rows)
       weight += AutoMovieEngineVector3.dot(
         direction,
-        solveXpbdArticulationResponse.pointChange(
+        readXpbdArticulationPointChange(
           moves[at]!.change[state]!,
           arm,
         ),
@@ -357,7 +360,7 @@ function prepareLimit(
         factor(tree.tree);
       if (factored === null) touched[at]!.prepared = null;
       else
-        tree.propagate = solveXpbdArticulationResponse.preparePropagate(
+        tree.propagate = prepareXpbdArticulationPropagation(
           tree.tree,
           factored,
           false,
@@ -392,7 +395,7 @@ function prepareAdvance(
       AutoMovieEngineXpbdMath.displace(
         top,
         AutoMovieEngineVector3.scale(
-          solveXpbdArticulationResponse.pointChange(
+          readXpbdArticulationPointChange(
             c,
             AutoMovieEngineVector3.subtract(top.center, tree.tree.origin),
           ),
