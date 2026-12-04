@@ -8,7 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { fitSeatedAnkleCrossShape } from "./fitSeatedAnkleCrossShape";
+import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
+import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
+import { SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE } from "./SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE";
 
 /*
  * An axis from a real material witness certifies a pair only when the actual
@@ -21,14 +23,20 @@ import { fitSeatedAnkleCrossShape } from "./fitSeatedAnkleCrossShape";
  * alongside a displacement bound as in Tang, Kim and Manocha (2009),
  * https://gamma-web.iacs.umd.edu/papers/documents/articles/2009/tang09.pdf.
  */
+/**
+ * Prepare conservative swept clearance for a seated ankle cross.
+ *
+ * Use a projected gap only above the displacement bound.
+ * Read the exact collider pair when projection cannot certify separation.
+ */
 export function fitSeatedAnkleCrossSweep(
-  carrying: readonly fitSeatedAnkleCrossShape.IShape[],
+  carrying: readonly ISeatedAnkleCrossShape[],
   movingShapes: readonly IAutoMoviePhysicalShape[],
   contactNormal: IAutoMovieVector3,
-  distances: ReturnType<typeof fitSeatedAnkleCrossShape.prepareDistances>,
+  distances: ReturnType<typeof prepareSeatedAnkleCrossDistances>,
 ): (
   index: number,
-  moving: fitSeatedAnkleCrossShape.IShape,
+  moving: ISeatedAnkleCrossShape,
   sweep: number,
 ) => number {
   // Each carrying collider's bounds and nearest-point readers, prepared once.
@@ -63,17 +71,15 @@ export function fitSeatedAnkleCrossSweep(
   };
 }
 
-const RAD = Math.PI / 180;
-
 interface ISweepPlane {
-  rotation: fitSeatedAnkleCrossShape.IShape["pose"]["rotation"];
+  rotation: ISeatedAnkleCrossShape["pose"]["rotation"];
   fixedMaximum: number;
   fixedScale: number;
 }
 
 function sweepPlane(
   direction: IAutoMovieVector3,
-  fixed: fitSeatedAnkleCrossShape.IShape,
+  fixed: ISeatedAnkleCrossShape,
   boundsOf: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>,
 ): ISweepPlane | undefined {
   const normal = AutoMovieEngineVector3.normalize(direction);
@@ -83,7 +89,7 @@ function sweepPlane(
   const rotation =
     sine > Number.EPSILON
       ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-          Math.atan2(sine, normal.y) / RAD,
+          Math.atan2(sine, normal.y) / SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE,
         )
       : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
           normal.y >= 0 ? 0 : 180,
@@ -101,7 +107,7 @@ function sweepPlane(
 
 function projectedGap(
   plane: ISweepPlane | undefined,
-  moving: fitSeatedAnkleCrossShape.IShape,
+  moving: ISeatedAnkleCrossShape,
   lowest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent>,
 ): number {
   if (plane === undefined) return -Infinity;
@@ -123,7 +129,7 @@ function projectedGap(
   return movingMinimum - plane.fixedMaximum - roundoff;
 }
 
-function projectionScale(row: fitSeatedAnkleCrossShape.IShape): number {
+function projectionScale(row: ISeatedAnkleCrossShape): number {
   const { position } = row.pose;
   const origin = row.shape.transform.position;
   const { min, max } = row.bounds;

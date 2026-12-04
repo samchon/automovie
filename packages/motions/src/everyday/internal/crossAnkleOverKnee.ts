@@ -14,8 +14,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { crossAnkleEntry } from "../../compose/internal/crossAnkleEntry";
-import { fitSeatedAnkleCross } from "../../compose/internal/fitSeatedAnkleCross";
+import { crossAnkleEntry } from "../../internal/seated-ankle-cross/crossAnkleEntry";
+import { fitSeatedAnkleCross } from "../../internal/seated-ankle-cross/fitSeatedAnkleCross";
+import { prepareSeatedAnkleCrossInterpolation } from "../../internal/seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { CrossAnkleOverKneeData } from "./CrossAnkleOverKneeData";
 
@@ -141,15 +142,15 @@ function planCrossAnkleOverKnee(
       fix: "use a seated stance and calibrated hip range that reach the other knee, or choose the other raised leg",
     });
   // The fitted segments' readers, made once beside the path they follow.
-  const between: ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate>[] =
+  const between: ReturnType<typeof prepareSeatedAnkleCrossInterpolation>[] =
     path
       .slice(0, -1)
       .map(
         (
           a: (typeof path)[number],
           i: number,
-        ): ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate> =>
-          fitSeatedAnkleCross.prepareInterpolate(a, path[i + 1]!),
+        ): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
+          prepareSeatedAnkleCrossInterpolation(a, path[i + 1]!),
       );
   const { share }: ReturnType<
     typeof AutoMovieEngineMotionSampling.prepareMinimumJerk

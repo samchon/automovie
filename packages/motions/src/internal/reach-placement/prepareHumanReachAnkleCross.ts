@@ -18,8 +18,9 @@ import type {
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { crossAnkleEntry } from "../../compose/internal/crossAnkleEntry";
-import { fitSeatedAnkleCross } from "../../compose/internal/fitSeatedAnkleCross";
+import { crossAnkleEntry } from "../seated-ankle-cross/crossAnkleEntry";
+import { fitSeatedAnkleCross } from "../seated-ankle-cross/fitSeatedAnkleCross";
+import { prepareSeatedAnkleCrossInterpolation } from "../seated-ankle-cross/prepareSeatedAnkleCrossInterpolation";
 
 /** Fit and certify an ankle's approach to the opposite thigh and its return. */
 export function prepareHumanReachAnkleCross<Instant extends string>(
@@ -127,8 +128,8 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
     if (joint.bone === lifted || joint.bone === `${side}Toes`)
       joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
   const segments = path.slice(0, -1).map(
-    (from, i): ReturnType<typeof fitSeatedAnkleCross.prepareInterpolate> =>
-      fitSeatedAnkleCross.prepareInterpolate(from, path[i + 1]!),
+    (from, i): ReturnType<typeof prepareSeatedAnkleCrossInterpolation> =>
+      prepareSeatedAnkleCrossInterpolation(from, path[i + 1]!),
   );
   const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
   return prepareHumanPart({
