@@ -8,8 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
+import { type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type {
   HumanArmTrajectoryLinksOwner,
 } from "./HumanArmTrajectoryLinksOwner";
@@ -33,7 +33,7 @@ export function prepareHumanArmTrajectoryLinks(
   k: number,
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  colliders?: HumanArmShapes.IPlacedColliders,
+  colliders?: IPlacedHumanArmColliders,
 ) => IHumanArmTrajectoryLinksLink[] {
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const shapes: ReturnType<typeof prepareHumanArmLinkShapes> =
@@ -43,7 +43,7 @@ export function prepareHumanArmTrajectoryLinks(
   const groups: readonly IGroup[] = grouped(frame, c.setups[a]!.body.tangle);
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    colliders?: HumanArmShapes.IPlacedColliders,
+    colliders?: IPlacedHumanArmColliders,
   ): IHumanArmTrajectoryLinksLink[] => {
     // A placement without its collider probes has no parts.
     if (placed.probes.length <= HUMAN_ARM_SURFACE_PROBE) return [];

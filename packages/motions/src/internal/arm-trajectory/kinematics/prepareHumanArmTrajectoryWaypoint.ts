@@ -10,7 +10,10 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "./HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "../../../posture/internal/HumanArmSegment";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import {
+  prepareHumanArmColliderReaders,
+  prepareReachableHumanArmShapes,
+} from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../../posture/internal/IHumanArmTrajectoryContextProblem";
 import type { IHumanArmTrajectoryWaypoint } from "./IHumanArmTrajectoryWaypoint";
@@ -58,7 +61,7 @@ export function prepareHumanArmTrajectoryWaypoint(
       frame: IAutoMovieMotionHumanArmGeometry.IFrame,
       a: number,
     ): IAutoMovieMotionHumanArmGeometry.IShape[] =>
-      HumanArmShapes.prepareColliders(frame)(placed[a]!),
+      prepareHumanArmColliderReaders(frame)(placed[a]!),
   );
     const touches: ITouch[] = sites.map(
     (site: HumanArmTrajectoryModel.ISite | undefined, a: number): ITouch => {
@@ -121,7 +124,7 @@ export function prepareHumanArmTrajectoryWaypoint(
       ),
       reachable: frames.map(
         (frame: IAutoMovieMotionHumanArmGeometry.IFrame, a: number): number[] =>
-          HumanArmShapes.prepareReachable(frame, HUMAN_ARM_TRAJECTORY_REACH)(
+          prepareReachableHumanArmShapes(frame, HUMAN_ARM_TRAJECTORY_REACH)(
             placed[a]!,
           ),
       ),

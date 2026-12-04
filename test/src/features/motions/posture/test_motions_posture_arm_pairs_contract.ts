@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
+import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
@@ -256,8 +256,8 @@ function readClusterCertificate(
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
     arm,
   )(frame)(fixture.zero());
-  const colliders: HumanArmShapes.IPlacedColliders =
-    HumanArmShapes.preparePlacedColliders(frame)(placed);
+  const colliders: IPlacedHumanArmColliders =
+    preparePlacedHumanArmColliders(frame)(placed);
   const context: HumanArmTrajectoryModel.IContext = fixture.context(
     [arm],
     [[frame]],
@@ -265,7 +265,7 @@ function readClusterCertificate(
     true,
   );
   let solids: number = 0;
-  const reads: HumanArmShapes.IPlacedColliders = {
+  const reads: IPlacedHumanArmColliders = {
     ...colliders,
     solid: (index: number): ReturnType<typeof colliders.solid> => {
       ++solids;

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_ACCELERATION } from "../timing/HUMAN_ARM_TRAJECTORY_ACCELERATION";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "./HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_LENGTH } from "./HUMAN_ARM_TRAJECTORY_LENGTH";
@@ -19,7 +19,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_T
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
@@ -28,7 +28,7 @@ import { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTraje
 import type { IHumanArmSurfaceLiftReading } from "../../../posture/internal/IHumanArmSurfaceLiftReading";
 import { humanArmSwingRadius } from "../../../posture/internal/humanArmSwingRadius";
 import { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
-import { prepareHumanArmSurfaceLift } from "../../../posture/internal/prepareHumanArmSurfaceLift";
+import { prepareHumanArmSurfaceLift } from "../../arm-contact/surface/prepareHumanArmSurfaceLift";
 import { prepareHumanArmTrajectoryLimits } from "./prepareHumanArmTrajectoryLimits";
 import { prepareHumanArmTrajectoryMaterialSweep } from "../clearance/prepareHumanArmTrajectoryMaterialSweep";
 import { prepareHumanArmTrajectoryRangeExcess } from "./prepareHumanArmTrajectoryRangeExcess";
@@ -127,7 +127,7 @@ export function prepareHumanArmTrajectoryEvaluate(
           ): ReturnType<ReturnType<typeof preparePlaceHumanArm>> =>
             place(frame),
         ),
-        colliders: c.frames[a]!.map(HumanArmShapes.preparePlacedColliders),
+        colliders: c.frames[a]!.map(preparePlacedHumanArmColliders),
         travel: c.frames[a]!.map(
           (
             frame: IAutoMovieMotionHumanArmGeometry.IFrame,
@@ -267,10 +267,10 @@ export function prepareHumanArmTrajectoryEvaluate(
     // The sweeps, forward probes and the reverse tests read the same collider
     // placement within this evaluation. Resolve its solids in the visiting
     // reader's order, so an unused solid cannot supply the first refusal.
-    const shaped: (HumanArmShapes.IPlacedColliders | undefined)[][] = x.map(
+    const shaped: (IPlacedHumanArmColliders | undefined)[][] = x.map(
       () => [],
     );
-    function colliders(a: number, k: number): HumanArmShapes.IPlacedColliders {
+    function colliders(a: number, k: number): IPlacedHumanArmColliders {
       return (shaped[a]![k] ??= arms[a]!.colliders[k]!(placed[a]![k]!));
     }
     // A native material encounter can change when a remote knot changes the
@@ -764,7 +764,7 @@ interface IArm {
    */
   placing: readonly ReturnType<ReturnType<typeof preparePlaceHumanArm>>[];
 
-  colliders: readonly ReturnType<typeof HumanArmShapes.preparePlacedColliders>[];
+  colliders: readonly ReturnType<typeof preparePlacedHumanArmColliders>[];
 
   /*
    * A probe's step from each waypoint to the next, in the waypoint's base;

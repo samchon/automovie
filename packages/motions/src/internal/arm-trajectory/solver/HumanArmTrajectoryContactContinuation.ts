@@ -12,7 +12,7 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SPEED";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmContactConfigurations } from "../../../posture/internal/HumanArmContactConfigurations";
+import { HumanArmContactConfigurations } from "../../arm-contact/HumanArmContactConfigurations";
 import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
 import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import { HumanArmTrajectoryLaid } from "../../../posture/internal/HumanArmTrajectoryLaid";
@@ -23,7 +23,7 @@ import {
   prepareHumanArmTrajectoryContactCircle,
 } from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
-import { preparePinnedHumanArmContact } from "../../../posture/internal/preparePinnedHumanArmContact";
+import { preparePinnedHumanArmContact } from "../../arm-contact/preparePinnedHumanArmContact";
 import { prepareReadHumanArmTravelStep } from "../../../posture/internal/prepareReadHumanArmTravelStep";
 import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmDifferentialStep } from "../../../posture/internal/prepareSolveHumanArmDifferentialStep";

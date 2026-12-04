@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { HumanArmConnect } from "../../../../../packages/motions/src/posture/internal/HumanArmConnect";
 import {
@@ -35,7 +35,7 @@ import {
 import type {
   IHumanArmMotionBoundRead,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/IHumanArmMotionBoundRead";
-import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
+import { prepareHumanArmColliderReaders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmSeedSpace } from "../../../../../packages/motions/src/posture/internal/IHumanArmSeedSpace";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/posture/internal/IHumanArmTrajectoryContextProblem";
@@ -293,7 +293,7 @@ function points(
     (collider: IAutoMovieMotionHumanArmGeometry.IFrameCollider): number[] =>
       collider.shapes.map((): number => segment(collider.owner)),
   );
-  HumanArmShapes.prepareColliders(frame)(placed).forEach(
+  prepareHumanArmColliderReaders(frame)(placed).forEach(
     (shape: IAutoMovieMotionHumanArmGeometry.IShape, j: number): void => {
       out.push({ point: shape.centre, segment: owners[j]! });
       for (const axis of AXES)

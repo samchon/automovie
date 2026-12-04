@@ -13,7 +13,7 @@ import type {
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { prepareHumanArmColliderReaders, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
@@ -127,7 +127,7 @@ function prepareSkin(
   point: IAutoMovieVector3,
 ) => IHumanArmTrajectoryLimitsRead {
   // The hand's and the digits' colliders alone, placed with the arm.
-  const colliders = HumanArmShapes.prepareColliders(
+  const colliders = prepareHumanArmColliderReaders(
     {
       ...frame,
       colliders: frame.colliders.filter(
@@ -137,7 +137,7 @@ function prepareSkin(
       ),
     },
     (collider, shape) => {
-      const bounded = HumanArmShapes.prepareBounded(
+      const bounded = prepareBoundedHumanArmShape(
         collider.bone,
         collider.part,
         shape,

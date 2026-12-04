@@ -14,10 +14,10 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_DIMENSIONS } from "../../posture/internal/HUMAN_ARM_DIMENSIONS";
-import { HUMAN_ARM_ELBOW_PROBE } from "../../posture/internal/HUMAN_ARM_ELBOW_PROBE";
+import { HUMAN_ARM_ELBOW_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_ELBOW_PROBE";
 import { HUMAN_ARM_TIP_PROBE } from "../../posture/internal/HUMAN_ARM_TIP_PROBE";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HUMAN_ARM_WRIST_PROBE } from "../../posture/internal/HUMAN_ARM_WRIST_PROBE";
+import { HUMAN_ARM_WRIST_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_WRIST_PROBE";
 import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../posture/internal/IHumanArmTrajectoryContextProblem";
 import { prepareDecodeHumanArm } from "../../posture/internal/prepareDecodeHumanArm";

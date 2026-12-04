@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanArmWristShellRadius } from "../../internal/arm-shape/humanArmWristShellRadius";
-import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
+import { prepareClampHumanArmJoint } from "../../posture/internal/prepareClampHumanArmJoint";
 
 /*
  * The native wrist's inner reach radius. A flexion hinge with locked abduction

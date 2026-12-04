@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 
 /*

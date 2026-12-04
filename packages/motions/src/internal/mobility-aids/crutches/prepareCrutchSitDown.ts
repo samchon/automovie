@@ -31,7 +31,7 @@ import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { humanTimingTransport } from "../../../compose/internal/humanTimingTransport";
 import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanArmWristShell } from "../../../posture/internal/HumanArmWristShell";
+import { HumanArmWristShell } from "../../arm-shape/HumanArmWristShell";
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanArmSetup } from "../../../posture/internal/prepareHumanArmSetup";
 import { prepareHumanLimbReference } from "../../../posture/internal/prepareHumanLimbReference";

@@ -16,7 +16,12 @@ import { HUMAN_ARM_TRAJECTORY_DEPTH } from "./HUMAN_ARM_TRAJECTORY_DEPTH";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmPart } from "./HumanArmPart";
 import type { HumanArmSegment } from "./HumanArmSegment";
-import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  type IPlacedHumanArmColliders,
+  prepareFixedArmCollisionSolid,
+  preparePlacedHumanArmColliders,
+  readHumanArmShapeSegment,
+} from "../../internal/arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryShapeOwners } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryShapeOwners";
@@ -32,7 +37,7 @@ import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/cleara
 import { includeHumanArmTrajectoryBall } from "../../internal/arm-trajectory/clearance/includeHumanArmTrajectoryBall";
 import { noteHumanArmExcess } from "../../internal/arm-trajectory/solver/noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/noteHumanArmExcessExact";
-import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmShapeBoxDistance } from "../../internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanArmTrajectoryClusters } from "../../internal/arm-trajectory/solver/prepareHumanArmTrajectoryClusters";
 import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanLinkCertificateCertify } from "./prepareHumanLinkCertificateCertify";
@@ -47,7 +52,7 @@ interface ICrossingArm {
   frame: IAutoMovieMotionHumanArmGeometry.IFrame;
   place: (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  ) => HumanArmShapes.IPlacedColliders;
+  ) => IPlacedHumanArmColliders;
   owners: readonly HumanArmTrajectoryShapeOwnersOwner[];
   bounds: readonly IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry[];
   centres: (
@@ -55,7 +60,7 @@ interface ICrossingArm {
   ) => readonly IAutoMovieVector3[];
   links: (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    colliders?: HumanArmShapes.IPlacedColliders,
+    colliders?: IPlacedHumanArmColliders,
   ) => IHumanArmTrajectoryLinksLink[];
 }
 
@@ -69,7 +74,7 @@ interface IClusterPart {
   bounds: HumanArmTrajectoryBox;
   certify: ReturnType<typeof prepareHumanLinkCertificateCertify>;
   related: readonly boolean[];
-  shapes: readonly ReturnType<typeof HumanArmShapes.prepareFixedSolid>[];
+  shapes: readonly ReturnType<typeof prepareFixedArmCollisionSolid>[];
 }
 
 /*
@@ -183,7 +188,7 @@ export namespace HumanArmTrajectoryOverlap {
     first: IAutoMovieMotionHumanArmGeometry.IPlaced,
     second: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
-    colliders?: readonly HumanArmShapes.IPlacedColliders[],
+    colliders?: readonly IPlacedHumanArmColliders[],
   ) => ICrossing[] {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
@@ -193,7 +198,7 @@ export namespace HumanArmTrajectoryOverlap {
       first: IAutoMovieMotionHumanArmGeometry.IPlaced,
       second: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
-      colliders?: readonly HumanArmShapes.IPlacedColliders[],
+      colliders?: readonly IPlacedHumanArmColliders[],
     ) => ICrossing[]) => {
       const arms: readonly ICrossingArm[] = [0, 1].map(
         (a: number): ICrossingArm => {
@@ -203,7 +208,7 @@ export namespace HumanArmTrajectoryOverlap {
             c.frames[1 - a]![k]!;
           return {
             frame,
-            place: HumanArmShapes.preparePlacedColliders(other),
+            place: preparePlacedHumanArmColliders(other),
             owners: HumanArmTrajectoryShapeOwners(other.colliders),
             bounds: boundsOf(frame),
             centres: prepareCentres(frame),
@@ -215,7 +220,7 @@ export namespace HumanArmTrajectoryOverlap {
         first: IAutoMovieMotionHumanArmGeometry.IPlaced,
         second: IAutoMovieMotionHumanArmGeometry.IPlaced,
         excess?: IHumanArmExcess,
-        colliders?: readonly HumanArmShapes.IPlacedColliders[],
+        colliders?: readonly IPlacedHumanArmColliders[],
       ): ICrossing[] => {
         const out: ICrossing[] = [];
         const placed: IAutoMovieMotionHumanArmGeometry.IPlaced[] = [
@@ -225,7 +230,7 @@ export namespace HumanArmTrajectoryOverlap {
         for (let a: number = 0; a < 2; ++a) {
           const arm: ICrossingArm = arms[a]!;
           const { frame, owners }: ICrossingArm = arm;
-          const other: HumanArmShapes.IPlacedColliders =
+          const other: IPlacedHumanArmColliders =
             colliders?.[1 - a] ?? arm.place(placed[1 - a]!);
           const theirs: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
             other.shapes;
@@ -266,7 +271,7 @@ export namespace HumanArmTrajectoryOverlap {
             const mine: readonly boolean[] = screened[l]!;
             const gaps: readonly number[] = spaced[l]!;
             const segment: HumanArmTrajectoryModel.Segment =
-              HumanArmShapes.segment(frame, link.probes[0]!);
+              readHumanArmShapeSegment(frame, link.probes[0]!);
             const row: number[] =
               places[
                 segment === "upperArm" ? 0 : segment === "lowerArm" ? 1 : 2
@@ -444,7 +449,7 @@ export namespace HumanArmTrajectoryOverlap {
   ) => (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     excess?: IHumanArmExcess,
-    existing?: HumanArmShapes.IPlacedColliders,
+    existing?: IPlacedHumanArmColliders,
   ) => IEmbedded[] {
     const model: IAutoMovieMotionHumanAuditTangleModel.IModel =
       c.setups[a]!.body.tangle;
@@ -465,13 +470,13 @@ export namespace HumanArmTrajectoryOverlap {
     ): ((
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       excess?: IHumanArmExcess,
-      existing?: HumanArmShapes.IPlacedColliders,
+      existing?: IPlacedHumanArmColliders,
     ) => IEmbedded[]) => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const place: (
         placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-      ) => HumanArmShapes.IPlacedColliders =
-        HumanArmShapes.preparePlacedColliders(frame);
+      ) => IPlacedHumanArmColliders =
+        preparePlacedHumanArmColliders(frame);
       const owners: readonly HumanArmTrajectoryShapeOwnersOwner[] =
         HumanArmTrajectoryShapeOwners(frame.colliders);
       const segments: readonly number[] = owners.map(indexOf);
@@ -563,7 +568,7 @@ export namespace HumanArmTrajectoryOverlap {
             shapes: modelled
               ? frame.shapes.flatMap((shape, index) =>
                   shape.part === part
-                    ? [HumanArmShapes.prepareFixedSolid(frame, index)]
+                    ? [prepareFixedArmCollisionSolid(frame, index)]
                     : [],
                 )
               : [],
@@ -573,10 +578,10 @@ export namespace HumanArmTrajectoryOverlap {
       return (
         placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
         excess?: IHumanArmExcess,
-        existing?: HumanArmShapes.IPlacedColliders,
+        existing?: IPlacedHumanArmColliders,
       ): IEmbedded[] => {
         const out: IEmbedded[] = [];
-        const colliding: HumanArmShapes.IPlacedColliders = existing ?? place(placed);
+        const colliding: IPlacedHumanArmColliders = existing ?? place(placed);
         const mine: readonly IAutoMovieMotionHumanArmGeometry.IShape[] =
           colliding.shapes;
         // Where each obstacle part's pair with each of the arm's shapes lies

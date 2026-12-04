@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../internal/arm-clearance/obstacles/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 import { prepareHumanArmOvershoot } from "./prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";

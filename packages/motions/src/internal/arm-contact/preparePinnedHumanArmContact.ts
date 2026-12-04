@@ -4,12 +4,12 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
+import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
+import { HumanArmTrajectoryPairs } from "../../posture/internal/HumanArmTrajectoryPairs";
 import {
   prepareHumanContactFreedomHeld,
-} from "./prepareHumanContactFreedomHeld";
-import { prepareResolveHumanArmChain } from "./prepareResolveHumanArmChain";
+} from "../../posture/internal/prepareHumanContactFreedomHeld";
+import { prepareResolveHumanArmChain } from "../../posture/internal/prepareResolveHumanArmChain";
 
 /*
  * Whether an arm at a frame holds the hand's frame its site asks: no site,

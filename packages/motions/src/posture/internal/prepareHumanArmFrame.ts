@@ -22,12 +22,12 @@ import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanGripChain } from "../../compose/internal/prepareHumanGripChain";
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "./HumanArmSegment";
-import { HumanArmShapes } from "./HumanArmShapes";
+import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../internal/arm-shape/HumanArmShapes";
 import { HumanColliderCorners } from "./HumanColliderCorners";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IHumanBall } from "./IHumanBall";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import { prepareHumanArmShapeBox } from "./prepareHumanArmShapeBox";
+import { prepareHumanArmShapeBox } from "../../internal/arm-shape/prepareHumanArmShapeBox";
 import { prepareHumanColliderPlacementPlace } from "./prepareHumanColliderPlacementPlace";
 import { prepareHumanShapeFramingSphere } from "./prepareHumanShapeFramingSphere";
 import { preparePoseBones } from "./preparePoseBones";
@@ -140,8 +140,8 @@ export function prepareHumanArmFrame(
           owner !== undefined || left
             ? []
             : part.shapes.map(
-                (shape: Shape): HumanArmShapes.Bounded =>
-                  HumanArmShapes.prepareBounded(
+                (shape: Shape): ReadBoundedHumanArmShape =>
+                  prepareBoundedHumanArmShape(
                     part.bone,
                     index,
                     shape,
@@ -339,7 +339,7 @@ export function prepareHumanArmFrame(
       (segment: IAutoMovieMotionHumanColliders.IPlaced, i: number): void => {
         for (const shape of segment.shapes)
           shapes.push(
-            HumanArmShapes.prepareBounded(
+            prepareBoundedHumanArmShape(
               segment.bone,
               model.parts.length + i,
               shape,
@@ -361,7 +361,7 @@ export function prepareHumanArmFrame(
       (segment: IAutoMovieMotionHumanColliders.IExternal, i: number): void => {
         for (const shape of segment.shapes)
           shapes.push({
-            ...HumanArmShapes.prepareBounded(
+            ...prepareBoundedHumanArmShape(
               `${segment.subject}:${segment.part}`,
               model.parts.length + others.length + i,
               shape,
@@ -535,7 +535,7 @@ interface IOwnPart {
   /*
    * Its shapes at its segment's pose.
    */
-  bounded: readonly HumanArmShapes.Bounded[];
+  bounded: readonly ReadBoundedHumanArmShape[];
 
   /*
    * The bounding sphere of each of its shapes, from its pose.

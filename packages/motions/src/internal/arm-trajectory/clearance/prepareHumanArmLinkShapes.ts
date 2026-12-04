@@ -1,7 +1,7 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
 
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 
 /*
  * An arm's own collider shapes placed, as convex solids, by the audit part
@@ -14,12 +14,12 @@ export function prepareHumanArmLinkShapes(
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): (
   placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-  existing?: HumanArmShapes.IPlacedColliders,
+  existing?: IPlacedHumanArmColliders,
 ) => (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] {
   // The placement's own solids (`HumanArmShapes.preparePlacedColliders`), in
   // the same collider and shape order.
-  const colliders: ReturnType<typeof HumanArmShapes.preparePlacedColliders> =
-    HumanArmShapes.preparePlacedColliders(frame);
+  const colliders: ReturnType<typeof preparePlacedHumanArmColliders> =
+    preparePlacedHumanArmColliders(frame);
   // Each part's solids by their places in that order.
   const places: (readonly number[] | undefined)[] = [];
   let count: number = 0;
@@ -34,9 +34,9 @@ export function prepareHumanArmLinkShapes(
   }
   return (
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-    existing?: HumanArmShapes.IPlacedColliders,
+    existing?: IPlacedHumanArmColliders,
   ): (AutoMovieEnginePhysicsGjkTypes.ISolid[] | undefined)[] => {
-    const { solid }: HumanArmShapes.IPlacedColliders = existing ?? colliders(placed);
+    const { solid }: IPlacedHumanArmColliders = existing ?? colliders(placed);
     return places.map(
       (
         list: readonly number[] | undefined,

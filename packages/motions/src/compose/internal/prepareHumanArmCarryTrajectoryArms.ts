@@ -10,11 +10,11 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_CLEARING_BESIDE } from "../../posture/internal/HUMAN_ARM_CLEARING_BESIDE";
+import { HUMAN_ARM_CLEARING_BESIDE } from "../../internal/arm-clearance/HUMAN_ARM_CLEARING_BESIDE";
 import { HumanArmClearance } from "../../posture/internal/HumanArmClearance";
 import { clearHumanLimbGoal } from "../../posture/internal/clearHumanLimbGoal";
-import { prepareHumanArmClearing } from "../../posture/internal/prepareHumanArmClearing";
-import { prepareSolveHumanArmClearingAt } from "../../posture/internal/prepareSolveHumanArmClearingAt";
+import { prepareHumanArmClearing } from "../../internal/arm-clearance/prepareHumanArmClearing";
+import { prepareSolveHumanArmClearingAt } from "../../internal/arm-clearance/prepareSolveHumanArmClearingAt";
 import { prepareHumanArmAnglesAngles } from "./prepareHumanArmAnglesAngles";
 import { prepareHumanArmChainBlend } from "./prepareHumanArmChainBlend";
 

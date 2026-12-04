@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "./HUMAN_ARM_OBSTACLE_BONES_TRUNK";
+import { HUMAN_ARM_OBSTACLE_BONES_TRUNK } from "../../internal/arm-clearance/obstacles/HUMAN_ARM_OBSTACLE_BONES_TRUNK";
 
 /*
  * Bone frames whose colliders the forearm clearance reads: the trunk and both

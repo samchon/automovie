@@ -18,7 +18,7 @@ import type { HumanArmTrajectorySweep } from "../../../../../packages/motions/sr
 import type { IHumanArmTrajectoryLinksLink } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryLinksLink";
 import {
   prepareHumanArmShapeBox,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
+} from "../../../../../packages/motions/src/internal/arm-shape/prepareHumanArmShapeBox";
 import { prepareHumanArmTrajectoryDeepestStep } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryDeepestStep";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

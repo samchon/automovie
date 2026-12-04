@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanArmSurfaceProbe } from "./placeHumanArmSurfaceProbe";
+import { placeHumanArmSurfaceProbe } from "../../internal/arm-contact/surface/placeHumanArmSurfaceProbe";
 
 /*
  * Attach the existing axis and optional collider probes to a completed arm

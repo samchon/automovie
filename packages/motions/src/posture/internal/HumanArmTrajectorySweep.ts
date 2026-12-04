@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
-import { HumanArmShapes } from "./HumanArmShapes";
+import { type IPlacedHumanArmColliders, prepareFixedArmCollisionSolid } from "../../internal/arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import { HumanArmTrajectoryHalfStep } from "./HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
@@ -158,7 +158,7 @@ export namespace HumanArmTrajectorySweep {
   ) => (
     placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
     near: HumanArmTrajectoryHalfStep.INear,
-    colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+    colliders?: (at: number) => IPlacedHumanArmColliders,
   ) => ISwept[] {
     return (
       k: number,
@@ -166,7 +166,7 @@ export namespace HumanArmTrajectorySweep {
     ): ((
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       near: HumanArmTrajectoryHalfStep.INear,
-      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+      colliders?: (at: number) => IPlacedHumanArmColliders,
     ) => ISwept[]) => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const frames: readonly number[] = [k, ...path];
@@ -236,7 +236,7 @@ export namespace HumanArmTrajectorySweep {
           ),
           index: shape,
           shape: s,
-          fixedSolid: HumanArmShapes.prepareFixedSolid(frame, shape),
+          fixedSolid: prepareFixedArmCollisionSolid(frame, shape),
           related: audited.map(
             (part: number): boolean => frame.related[part]?.[s.part] === true,
           ),
@@ -248,7 +248,7 @@ export namespace HumanArmTrajectorySweep {
       return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       near: HumanArmTrajectoryHalfStep.INear,
-      colliders?: (at: number) => HumanArmShapes.IPlacedColliders,
+      colliders?: (at: number) => IPlacedHumanArmColliders,
     ): ISwept[] => {
         const from: IAutoMovieMotionHumanArmGeometry.IPlaced = placed[k]!;
         const out: ISwept[] = [];
@@ -404,7 +404,7 @@ interface IReachable {
   box: HumanArmTrajectoryBox;
   slot: number;
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
-  fixedSolid: ReturnType<typeof HumanArmShapes.prepareFixedSolid>;
+  fixedSolid: ReturnType<typeof prepareFixedArmCollisionSolid>;
   carries: readonly ReturnType<typeof HumanArmTrajectoryHalfStep.prepareCarry>[];
   bound: ReturnType<typeof prepareHumanArmSweepBound>;
   steps: readonly ReturnType<ReturnType<typeof prepareHumanArmTrajectoryDeepestStep>>[];

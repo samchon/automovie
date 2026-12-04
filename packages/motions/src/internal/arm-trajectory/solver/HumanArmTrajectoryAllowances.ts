@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuditTangleModel } from "../../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_DEPTH";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { readHumanArmShapeSegment, prepareHumanArmColliderReaders } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryAllowancesReaders } from "./IHumanArmTrajectoryAllowancesReaders";
 import type { IHumanArmTrajectoryAllowancesScope } from "./IHumanArmTrajectoryAllowancesScope";
@@ -131,7 +131,7 @@ export function HumanArmTrajectoryAllowances(
           );
           for (let probe: number = 0; probe < segments.length; ++probe)
             segments[probe] = segmentIndex(
-              HumanArmShapes.segment(frame, probe),
+              readHumanArmShapeSegment(frame, probe),
             );
           return segments;
         },
@@ -431,7 +431,7 @@ export function HumanArmTrajectoryAllowances(
           a: number,
         ): (Float64Array | undefined)[] => {
           const theirs: IAutoMovieMotionHumanArmGeometry.IShape[] =
-            HumanArmShapes.prepareColliders(frames[1 - a]![k]!)(held[1 - a]!);
+            prepareHumanArmColliderReaders(frames[1 - a]![k]!)(held[1 - a]!);
           return meeting[a]!.map((meets: boolean, own: number): Float64Array | undefined =>
             meets
               ? Float64Array.from(

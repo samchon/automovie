@@ -7,19 +7,19 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { HUMAN_ARM_TRAJECTORY_CHECK } from "../solver/HUMAN_ARM_TRAJECTORY_CHECK";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { prepareHumanArmShapeGap } from "../../arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTrajectoryHalfStep";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanRelativePlace } from "../../../posture/internal/IHumanRelativePlace";
-import { placeHumanArmSurfaceProbe } from "../../../posture/internal/placeHumanArmSurfaceProbe";
+import { placeHumanArmSurfaceProbe } from "../../arm-contact/surface/placeHumanArmSurfaceProbe";
 import type { prepareHumanArmHermite } from "../../../posture/internal/prepareHumanArmHermite";
-import { prepareHumanArmShapeBoxDistance } from "../../../posture/internal/prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareResolveHumanArmChain } from "../../../posture/internal/prepareResolveHumanArmChain";
 
 /*
@@ -78,7 +78,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
         ? undefined
         : {
             shape,
-            gap: HumanArmShapes.prepareGap(frame, s),
+            gap: prepareHumanArmShapeGap(frame, s),
             nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(
               shape.shape,
             ),
@@ -253,7 +253,7 @@ export function prepareHumanArmTrajectoryMaterialSweep(
           actual.surface[sweep.probe - HUMAN_ARM_SURFACE_PROBE]!,
         );
         const clear: number =
-          HumanArmShapes.prepareGap(actual, sweep.shape)(point, point) - radius;
+          prepareHumanArmShapeGap(actual, sweep.shape)(point, point) - radius;
         return 1000 * (sweep.lower - clear) > HUMAN_ARM_TRAJECTORY_TOLERANCE
           ? [sweep]
           : [];
@@ -274,7 +274,7 @@ interface IObstacle {
   /*
    * A segment's signed distance to it.
    */
-  gap: ReturnType<typeof HumanArmShapes.prepareGap>;
+  gap: ReturnType<typeof prepareHumanArmShapeGap>;
 
   /*
    * The nearest point of it to a segment.

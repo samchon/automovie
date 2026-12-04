@@ -10,8 +10,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_DIMENSIONS";
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_SURFACE_PROBE";
-import { HumanArmShapes } from "../../../../../packages/motions/src/posture/internal/HumanArmShapes";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
+import { prepareHumanArmShapeGap } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/posture/internal/prepareDecodeHumanArm";
@@ -125,12 +125,12 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
     TestValidator.predicate(
       "the probe is outside the declared rest and inside the other hull",
       nclose(
-        HumanArmShapes.prepareGap(frame, first)(point, point),
+        prepareHumanArmShapeGap(frame, first)(point, point),
         (2.5 * h) / Math.sqrt(3),
         1e-12,
       ) &&
         nclose(
-          HumanArmShapes.prepareGap(frame, second)(point, point),
+          prepareHumanArmShapeGap(frame, second)(point, point),
           (-0.5 * h) / Math.sqrt(3),
           1e-12,
         ),

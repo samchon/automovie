@@ -4,7 +4,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_T
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { prepareHumanArmShapeNormal } from "../../arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
@@ -190,7 +190,7 @@ function prepareOfArm(
     for (const pair of pairs.deepest) {
       if (pair.rested || pair.short < -HUMAN_ARM_TRAJECTORY_TOLERANCE)
         continue;
-      const g: IAutoMovieVector3 = HumanArmShapes.prepareNormal(
+      const g: IAutoMovieVector3 = prepareHumanArmShapeNormal(
         frame,
         pair.shape,
       )(placed.probes[pair.probe]![0]);

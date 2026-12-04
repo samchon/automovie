@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import type { IHumanArmSurfaceLiftReading } from "../../../../../packages/motions/src/posture/internal/IHumanArmSurfaceLiftReading";
-import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSurfaceLift";
+import { prepareHumanArmSurfaceLift } from "../../../../../packages/motions/src/internal/arm-contact/surface/prepareHumanArmSurfaceLift";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { nclose } from "../../internal/nclose";
 

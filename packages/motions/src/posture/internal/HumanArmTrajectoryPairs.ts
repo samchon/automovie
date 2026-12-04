@@ -11,7 +11,12 @@ import type {
 
 import { HUMAN_ARM_TRAJECTORY_REACH } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_REACH";
 import type { HumanArmSegment } from "./HumanArmSegment";
-import { HumanArmShapes } from "./HumanArmShapes";
+import {
+  type IPlacedHumanArmColliders,
+  prepareFixedArmCollisionSolid,
+  prepareHumanArmShapeGap,
+  prepareHumanArmColliderReaders,
+} from "../../internal/arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryBox } from "../../internal/arm-trajectory/clearance/HumanArmTrajectoryBox";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "./HumanArmTrajectoryOverlap";
@@ -22,7 +27,7 @@ import { humanArmTrajectoryProbeBox } from "../../internal/arm-trajectory/cleara
 import { humanArmTrajectoryShapeBox } from "../../internal/arm-trajectory/clearance/humanArmTrajectoryShapeBox";
 import { noteHumanArmExcess } from "../../internal/arm-trajectory/solver/noteHumanArmExcess";
 import { noteHumanArmExcessExact } from "../../internal/arm-trajectory/solver/noteHumanArmExcessExact";
-import { prepareHumanArmShapeBoxDistance } from "./prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmShapeBoxDistance } from "../../internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import { prepareHumanArmTrajectoryLinks } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryLinks";
 import { prepareHumanContactFreedomHeld } from "./prepareHumanContactFreedomHeld";
 import { prepareHumanContactFreedomPoint } from "./prepareHumanContactFreedomPoint";
@@ -179,7 +184,7 @@ export namespace HumanArmTrajectoryPairs {
     placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     stop?: (short: number) => boolean,
     excess?: IHumanArmExcess,
-    colliders?: HumanArmShapes.IPlacedColliders,
+    colliders?: IPlacedHumanArmColliders,
   ) => IPair[] {
     const floor: number = cut / 1000;
     const certifies: boolean = floor < Infinity;
@@ -194,12 +199,12 @@ export namespace HumanArmTrajectoryPairs {
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
       stop?: (short: number) => boolean,
       excess?: IHumanArmExcess,
-      colliders?: HumanArmShapes.IPlacedColliders,
+      colliders?: IPlacedHumanArmColliders,
     ) => IPair[]) => {
       const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
       const links: (
         placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
-        colliders?: HumanArmShapes.IPlacedColliders,
+        colliders?: IPlacedHumanArmColliders,
       ) => IHumanArmTrajectoryLinksLink[] = prepareHumanArmTrajectoryLinks(
         c,
         a,
@@ -220,8 +225,8 @@ export namespace HumanArmTrajectoryPairs {
               shape: s,
               box: prepareHumanArmShapeBoxDistance(s),
               bounds: certifies ? humanArmTrajectoryShapeBox(s) : undefined,
-              solid: certifies ? HumanArmShapes.prepareFixedSolid(frame, shape) : undefined,
-              query: HumanArmShapes.prepareGap(frame, shape),
+              solid: certifies ? prepareFixedArmCollisionSolid(frame, shape) : undefined,
+              query: prepareHumanArmShapeGap(frame, shape),
             },
           ];
         },
@@ -230,7 +235,7 @@ export namespace HumanArmTrajectoryPairs {
         placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
         stop?: (short: number) => boolean,
         excess?: IHumanArmExcess,
-        colliders?: HumanArmShapes.IPlacedColliders,
+        colliders?: IPlacedHumanArmColliders,
       ): IPair[] => {
         const out: IPair[] = [];
         for (const link of links(placed, colliders)) {
@@ -404,7 +409,7 @@ export namespace HumanArmTrajectoryPairs {
       const collidersAt: (
       placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
     ) => IAutoMovieMotionHumanArmGeometry.IShape[] =
-      HumanArmShapes.prepareColliders(c.frames[on.arm]![k]!);
+      prepareHumanArmColliderReaders(c.frames[on.arm]![k]!);
       return (placed: LocatedPlaced): ILocated => {
         const theirs: IAutoMovieMotionHumanArmGeometry.IPlaced = placed(on.arm);
         const [origin, turn]: [IAutoMovieVector3, IAutoMovieQuaternion] =
@@ -578,8 +583,8 @@ interface INear {
   shape: IAutoMovieMotionHumanArmGeometry.IShape;
   box: (p: IAutoMovieVector3) => number;
   bounds: HumanArmTrajectoryBox | undefined;
-  solid: ReturnType<typeof HumanArmShapes.prepareFixedSolid> | undefined;
-  query: ReturnType<typeof HumanArmShapes.prepareGap>;
+  solid: ReturnType<typeof prepareFixedArmCollisionSolid> | undefined;
+  query: ReturnType<typeof prepareHumanArmShapeGap>;
 }
 
 /*

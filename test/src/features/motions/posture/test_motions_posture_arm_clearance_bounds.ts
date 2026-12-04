@@ -7,10 +7,10 @@ import { TestValidator } from "@nestia/e2e";
 import type { IHumanArmTrajectoryClustersCluster } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IHumanArmTrajectoryClustersCluster";
 import {
   prepareHumanArmShapeBox,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBox";
+} from "../../../../../packages/motions/src/internal/arm-shape/prepareHumanArmShapeBox";
 import {
   prepareHumanArmShapeBoxDistance,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmShapeBoxDistance";
+} from "../../../../../packages/motions/src/internal/arm-shape/prepareHumanArmShapeBoxDistance";
 import {
   prepareHumanArmSweepEnds,
 } from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSweepEnds";

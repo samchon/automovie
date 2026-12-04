@@ -16,7 +16,7 @@ import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/pos
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import {
   preparePinnedHumanArmContact,
-} from "../../../../../packages/motions/src/posture/internal/preparePinnedHumanArmContact";
+} from "../../../../../packages/motions/src/internal/arm-contact/preparePinnedHumanArmContact";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/posture/internal/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

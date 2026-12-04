@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "./HUMAN_ARM_SURFACE_PROBE";
-import { HumanArmShapes } from "./HumanArmShapes";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
+import { prepareRelativeHumanArmShape } from "../../internal/arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
 
@@ -245,7 +245,7 @@ export namespace HumanArmTrajectoryHalfStep {
     here: number,
     there: number,
     shape: number,
-  ): ReturnType<typeof HumanArmShapes.prepareRelative> {
+  ): ReturnType<typeof prepareRelativeHumanArmShape> {
     const now: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
       c.frames[a]![here]!.shapes[shape];
     const next: IAutoMovieMotionHumanArmGeometry.IShape | undefined =
@@ -261,6 +261,6 @@ export namespace HumanArmTrajectoryHalfStep {
         point: p,
         turn: AutoMovieEngineQuaternion.identity(),
       });
-    return HumanArmShapes.prepareRelative(now, next);
+    return prepareRelativeHumanArmShape(now, next);
   }
 }

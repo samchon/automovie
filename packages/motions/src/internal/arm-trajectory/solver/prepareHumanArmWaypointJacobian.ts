@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_SURFACE_PROBE } from "../../../posture/internal/HUMAN_ARM_SURFACE_PROBE";
+import { HUMAN_ARM_SURFACE_PROBE } from "../../arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { prepareHumanArmJacobianColumns } from "../kinematics/prepareHumanArmJacobianColumns";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { readHumanArmShapeSegment } from "../../arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
@@ -89,7 +89,7 @@ function waypointJacobian(
   const riding: readonly HumanArmTrajectoryModel.Segment[] = Array.from(
     { length: HUMAN_ARM_SURFACE_PROBE + frame.surface.length },
     (_: unknown, i: number): HumanArmTrajectoryModel.Segment =>
-      HumanArmShapes.segment(frame, i),
+      readHumanArmShapeSegment(frame, i),
   );
   // What the site is read by: its contact's point on the arm placed, and, for
   // a site that asks a rotation, the site as the arms placed put it and the

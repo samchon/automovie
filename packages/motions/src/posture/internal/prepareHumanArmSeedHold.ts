@@ -7,12 +7,12 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_SEED_RESTARTS_RESTARTS } from "./HUMAN_ARM_SEED_RESTARTS_RESTARTS";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "./HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmContactConfigurations } from "./HumanArmContactConfigurations";
+import { HumanArmContactConfigurations } from "../../internal/arm-contact/HumanArmContactConfigurations";
 import { HumanArmOptimiser } from "./HumanArmOptimiser";
 import type { HumanArmSeed } from "./HumanArmSeed";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
-import { HumanArmWristShell } from "./HumanArmWristShell";
+import { HumanArmWristShell } from "../../internal/arm-shape/HumanArmWristShell";
 import { prepareEncodeHumanArm } from "./prepareEncodeHumanArm";
 import { prepareHumanArmSeedContinuation } from "./prepareHumanArmSeedContinuation";
 import type { prepareHumanArmSeedInstant } from "./prepareHumanArmSeedInstant";

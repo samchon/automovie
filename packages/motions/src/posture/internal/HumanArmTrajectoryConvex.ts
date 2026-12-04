@@ -17,7 +17,7 @@ import { HUMAN_ARM_TRAJECTORY_PATH } from "../../internal/arm-trajectory/kinemat
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
 import { HUMAN_ARM_TRAJECTORY_SITE } from "../../internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_SITE";
 import { HUMAN_ARM_TRAJECTORY_SPEED } from "./HUMAN_ARM_TRAJECTORY_SPEED";
-import { HumanArmShapes } from "./HumanArmShapes";
+import { prepareHumanArmShapeNormals } from "../../internal/arm-shape/HumanArmShapes";
 import { HumanArmTrajectoryModel } from "./HumanArmTrajectoryModel";
 import { HumanArmTrajectoryPairs } from "./HumanArmTrajectoryPairs";
 import {
@@ -134,7 +134,7 @@ export namespace HumanArmTrajectoryConvex {
             for (const shape of c.still ? [] : among)
               ends[shape] = prepareHumanArmSweepEnds(frame.shapes[shape]!);
             return {
-              normals: HumanArmShapes.prepareNormals(frame, among),
+              normals: prepareHumanArmShapeNormals(frame, among),
               ends,
               idx: c.free[a]!.map((_: number, f: number): number =>
                 index(a, k, f),
@@ -684,7 +684,7 @@ interface IWaypoint {
   /*
    * Its shapes' outward normals, at the shape's index.
    */
-  normals: ReturnType<typeof HumanArmShapes.prepareNormals>;
+  normals: ReturnType<typeof prepareHumanArmShapeNormals>;
 
   /*
    * A sweep's gradients in its two ends off each of its shapes, at the shape's

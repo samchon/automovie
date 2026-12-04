@@ -4,7 +4,7 @@ import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../../posture/internal/HUMAN_ARM_T
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmShapes } from "../../../posture/internal/HumanArmShapes";
+import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
@@ -104,7 +104,7 @@ export function prepareHumanArmTrajectoryInvalid(
         place(c.frames[a]![k]!),
     );
     const placeColliders = c.frames.map((frames) =>
-      HumanArmShapes.preparePlacedColliders(frames[k]!),
+      preparePlacedHumanArmColliders(frames[k]!),
     );
     const deepest = forwardCertified ? undefined : deepestAt.map((at) => at(k));
     const embedded = embeddedAt.map((at) => at(k));
@@ -121,7 +121,7 @@ export function prepareHumanArmTrajectoryInvalid(
           a: number,
         ): IAutoMovieMotionHumanArmGeometry.IPlaced => placeAt[a]!(v),
       );
-      const colliders: HumanArmShapes.IPlacedColliders[] = [];
+      const colliders: IPlacedHumanArmColliders[] = [];
       let worst: IValidityReading = { value: -Infinity, what: "" };
       for (let a: number = 0; a < q.length; ++a) {
         const task: ITask | undefined = tasks ? held[a] : undefined;
@@ -139,7 +139,7 @@ export function prepareHumanArmTrajectoryInvalid(
               () =>
                 `a task point lies ${limit.distance.toFixed(1)} mm from its goal`,
             );
-        const shapes: HumanArmShapes.IPlacedColliders = placeColliders[a]!(
+        const shapes: IPlacedHumanArmColliders = placeColliders[a]!(
           placed[a]!,
         );
         colliders.push(shapes);

@@ -15,7 +15,7 @@ import { HumanArmTrajectoryHalfStep } from "../../../posture/internal/HumanArmTr
 import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
-import { prepareHumanArmShapeBoxDistance } from "../../../posture/internal/prepareHumanArmShapeBoxDistance";
+import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
 
 /*
  * A part's deepest probe past its allowance over one frame step, as a sweep
