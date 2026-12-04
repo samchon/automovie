@@ -638,7 +638,7 @@ function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification
     fixture: fixture.timing, firstPrepare: cold.timing, bind: bind.timing, sample, verify: verify.timing,
   });
   if (representation === "instanced") {
-    verifyStagedFormations(specification, source);
+    verifyStagedFormations(specification, source, inputHash);
     const refusal = measure(() => stagedCrowd.verifyStagedCrowdRefusal(fixture.value, specification.duration));
     assert.equal(refusal.value.time, 4.5);
     assert("first" in refusal.value && "second" in refusal.value, "Expected the refused collision pair");
@@ -658,7 +658,7 @@ function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification
   }
 }
 
-function verifyStagedFormations(specification: StagedCrowd.IStagedCrowdSpecification, source: IStagedSource): void {
+function verifyStagedFormations(specification: StagedCrowd.IStagedCrowdSpecification, source: IStagedSource, inputHash: string): void {
   const { stagedCrowd, THREE } = source;
   const built = measure(() => stagedCrowd.buildStagedFormations(specification));
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 150);
@@ -692,7 +692,8 @@ function verifyStagedFormations(specification: StagedCrowd.IStagedCrowdSpecifica
       samples.push({ start, end, dirtyGenerations: versions() - before });
     }
     print("formation-witness", {
-      workload: "staged-crowd", count: specification.count, anonymous: counts.reduce((a, b) => a + b, 0),
+      workload: "staged-crowd", count: specification.count, groupMaterial: specification.groupMaterial,
+      inputHash, anonymous: counts.reduce((a, b) => a + b, 0),
       build: built.timing, verify: verified.timing, outputHash: verified.value,
       instanceBuffers: matrices.length, animatedTextureSources: textures.length, samples,
     });
@@ -878,7 +879,9 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
   } else if (source.checkSceneTakes !== undefined) {
     const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
     if (workload === "wardrobe") {
-      const takes = takeSource.list(["wardrobe-change"]).map((job) => ({
+      const jobs = takeSource.list(["wardrobe-change"]);
+      print("wardrobe-jobs", { workload, jobs });
+      const takes = jobs.map((job) => ({
         job, composition: measure(() => takeSource.compose(job)),
       }));
       if (!measureGallery("wardrobe", takeSource, takes)) process.exitCode = 1;

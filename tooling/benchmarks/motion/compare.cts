@@ -39,11 +39,11 @@ interface IExitStatus {
 interface IObservation {
   [key: string]: unknown;
   stage: "result" | "formation-witness" | "contact-refusal" |
-    "office-acceptance" | "office-refusal";
+    "office-acceptance" | "office-refusal" | "wardrobe-jobs";
   count?: number;
   representation?: string;
   groupMaterial?: string;
-  job?: { id: string; index: number };
+  job?: { id: string; index: number; label: string };
   inputHash?: string;
   outputHash?: string;
   cueHash?: string;
@@ -119,12 +119,13 @@ async function run(arm: IArm, workload: Workload, args: readonly string[], seed:
   record({ type: "exit", ...trial, ...status });
   const result = observed.find(({ stage }) => stage === "result");
   const acceptsOffice = workload !== "office" || args.includes("--owner-counts") ||
-    observed.some((item) => item.stage === "office-acceptance" &&
-      item.inputHash === result?.inputHash && item.judgment === null &&
-      typeof item.outputHash === "string");
+    observed.filter((item) => item.stage === "office-acceptance").length === 1 &&
+    observed.some((item) => item.stage === "office-acceptance" && officeJob(item) &&
+      item.inputHash === result?.inputHash && item.judgment === null && digest(item.outputHash) &&
+      hasTiming(item.take) && hasTiming(item.verify));
   const officeBaselineRefusal = arm.name === "base" && workload === "office" &&
     arm.revision === officeRelease.revision && status.code === 1 && result === undefined
-    ? observed.find((item) => item.stage === "office-refusal" &&
+    ? observed.find((item) => item.stage === "office-refusal" && officeJob(item) &&
       item.inputHash === officeRelease.inputHash && item.kind === "missing-action" &&
       item.action === officeRelease.action)
     : undefined;
@@ -135,22 +136,85 @@ async function run(arm: IArm, workload: Workload, args: readonly string[], seed:
   };
 }
 
+function officeJob({ job }: IObservation): boolean {
+  return job?.id === "office" && job.index === 0;
+}
+
+function digest(value: unknown): boolean {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+}
+
+function fields(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null ? value as Record<string, unknown> : undefined;
+}
+
+function duration(value: unknown): boolean {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+function positiveCount(value: unknown): boolean {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function hasTiming(value: unknown): boolean {
+  const timing = fields(value);
+  return duration(timing?.wallMs) && duration(timing?.cpuMs);
+}
+
+function hasSample(value: unknown): boolean {
+  const sample = fields(value);
+  return hasTiming(sample) && positiveCount(sample?.frames) &&
+    [sample?.p50Ms, sample?.p95Ms, sample?.p99Ms].every(duration);
+}
+
+function wardrobeCoverage(results: readonly IObservation[], observed: readonly IObservation[]): boolean {
+  const manifests = observed.filter(({ stage }) => stage === "wardrobe-jobs");
+  const jobs: unknown = manifests[0]?.jobs;
+  return manifests.length === 1 && Array.isArray(jobs) && jobs.length > 0 &&
+    results.length === jobs.length && jobs.every((entry: unknown, index) => {
+      const job = fields(entry);
+      return job?.id === "wardrobe-change" && job.index === index && typeof job.label === "string" &&
+        results.some((row) => row.job?.id === job.id && row.job?.index === index &&
+          row.job.label === job.label && row.judgment === null && hasTiming(row.take) && hasTiming(row.verify));
+    });
+}
+
+function stagedCoverage(counts: readonly number[], args: readonly string[], results: readonly IObservation[], observed: readonly IObservation[]): boolean {
+  const representations = args[args.indexOf("--representation") + 1] === "both"
+    ? ["individual", "instanced"] : ["instanced"];
+  const materialOption = args.indexOf("--group-material");
+  const material = materialOption < 0 ? "canonical" : args[materialOption + 1];
+  const formations = observed.filter(({ stage }) => stage === "formation-witness");
+  const refusals = observed.filter(({ stage }) => stage === "contact-refusal");
+  return results.length === counts.length * representations.length &&
+    formations.length === counts.length && refusals.length === counts.length && counts.every((count) => {
+      const instanced = results.find((row) => row.count === count && row.representation === "instanced");
+      return instanced !== undefined && formations.some((row) => row.count === count &&
+        row.groupMaterial === material && row.inputHash === instanced.inputHash && digest(row.outputHash) &&
+        positiveCount(row.instanceBuffers) && positiveCount(row.animatedTextureSources) &&
+        hasTiming(row.build) && hasTiming(row.verify)) && refusals.some((row) => {
+        const witness = fields(row.witness);
+        const first = fields(witness?.first);
+        const second = fields(witness?.second);
+        return row.count === count && row.groupMaterial === material && hasTiming(row.timing) &&
+          witness?.time === 4.5 && first?.subject === "contact-0-0" && first.bone === "hips" &&
+          second?.subject === "contact-0-2" && second.bone === "hips";
+      }) && representations.every((representation) => results.some((row) => row.count === count &&
+        row.representation === representation && row.groupMaterial === material && digest(row.cueHash) &&
+        [row.fixture, row.firstPrepare, row.bind, row.verify].every(hasTiming) && hasSample(row.sample)));
+    });
+}
+
 function resultCoverage(workload: Workload, args: readonly string[], observed: readonly IObservation[]): boolean {
   const results = observed.filter(({ stage }) => stage === "result");
-  const digest = (value: unknown): boolean => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
   if (!results.every(({ inputHash, outputHash }) => digest(inputHash) && digest(outputHash))) return false;
-  if (workload === "wardrobe")
-    return results.length !== 0 && results.every(({ job }, index) =>
-      job?.id === "wardrobe-change" && job.index === index);
+  if (workload === "wardrobe") return wardrobeCoverage(results, observed);
+  if (!results.every((row) => hasTiming(row.fixture))) return false;
   if (workload === "humans" || workload === "formations" || workload === "staged-crowd") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
-    if (workload !== "staged-crowd")
-      return results.length === counts.length && counts.every((count) => results.some((row) => row.count === count));
-    const representations = args[args.indexOf("--representation") + 1] === "both"
-      ? ["individual", "instanced"] : ["instanced"];
-    return results.length === counts.length * representations.length && counts.every((count) =>
-      representations.every((representation) => results.some((row) => row.count === count &&
-        row.representation === representation && digest(row.cueHash))));
+    if (workload === "staged-crowd") return stagedCoverage(counts, args, results, observed);
+    return results.length === counts.length && counts.every((count) => results.some((row) =>
+      row.count === count && hasSample(row.sample) && hasTiming(row.verify)));
   }
   return results.length === 1;
 }
@@ -158,7 +222,7 @@ function resultCoverage(workload: Workload, args: readonly string[], observed: r
 function isObservation(value: unknown): value is IObservation {
   if (typeof value !== "object" || value === null || !("stage" in value)) return false;
   return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal" ||
-    value.stage === "office-acceptance" || value.stage === "office-refusal";
+    value.stage === "office-acceptance" || value.stage === "office-refusal" || value.stage === "wardrobe-jobs";
 }
 
 function accepted(workload: Workload, args: readonly string[], trials: readonly ITrial[]): boolean {
@@ -181,31 +245,38 @@ function rowKey({ stage, count, representation, groupMaterial, job }: IObservati
   return JSON.stringify({ stage, count, representation, groupMaterial, job });
 }
 
-function compare(workload: Workload, args: readonly string[], trials: readonly ITrial[]): void {
+function compare(workload: Workload, args: readonly string[], trials: readonly ITrial[]): boolean {
   const rows = new Map<string, Row>();
   for (const { arm, repeat, observed } of trials)
     for (const result of observed) {
+      if (result.stage === "wardrobe-jobs") continue;
       const key = rowKey(result);
       const row: Row = rows.get(key) ?? { base: [], head: [] };
       row[arm].push({ repeat, ...result });
       rows.set(key, row);
     }
+  let passed = true;
   for (const [key, row] of rows) {
+    const observation = row.base[0] ?? row.head[0]!;
     const inputStatus = parity(row, "inputHash");
     const outputStatus = parity(row, "outputHash");
     const cueStatus = parity(row, "cueHash");
     const fidelityStatus = parity(row, "fidelityHash");
-    // A timing comparison needs the same workload input. Exact output
-    // differences remain visible even when each arm meets its assertions.
+    const comparable = inputStatus === "equal" && outputStatus === "equal" &&
+      [cueStatus, fidelityStatus].every((status) => status === "equal" || status === "unreported");
+    const crowd = observation.count === 100 || observation.count === 300;
+    const requiresParity = crowd && (workload === "humans" || workload === "formations" || workload === "staged-crowd") &&
+      (observation.stage === "result" || observation.stage === "formation-witness");
+    const parityPassed = !requiresParity || comparable;
+    passed = parityPassed && passed;
     record({
       type: "comparison", workload, args, row: JSON.parse(key),
-      inputStatus, outputStatus, cueStatus, fidelityStatus,
+      inputStatus, outputStatus, cueStatus, fidelityStatus, requiresParity, parityPassed,
       variants: row,
-      deltas: inputStatus === "equal" && outputStatus === "equal" &&
-        [cueStatus, fidelityStatus].every((status) => status === "equal" || status === "unreported")
-        ? pairedTimes(row) : [],
+      deltas: comparable ? pairedTimes(row) : [],
     });
   }
+  return passed;
 }
 
 function parity(row: Row, key: Digest): Parity {
@@ -235,7 +306,7 @@ function pairedTimes({ base, head }: Row): IPairedTimes[] {
       }
       if (Object.keys(changes).length) stages.push({ stage, changes });
     }
-    return [{ repeat: previous.repeat, stages }];
+    return stages.length > 0 ? [{ repeat: previous.repeat, stages }] : [];
   });
 }
 
@@ -275,8 +346,8 @@ async function main(): Promise<void> {
         for (const arm of order)
           trials.push(await run(arm, workload, args, values.seed, repeat));
       }
-      compare(workload, args, trials);
-      succeeded = accepted(workload, args, trials) && succeeded;
+      const parityPassed = compare(workload, args, trials);
+      succeeded = accepted(workload, args, trials) && parityPassed && succeeded;
       if (values["owner-counts"] && ["office", "office-40", "selective-set-down", "monkey"].includes(workload)) {
         const diagnosticArgs = [...args, "--owner-counts"];
         const diagnostics = [];
