@@ -16,7 +16,9 @@ import { humanContactSeconds } from "../../compose/internal/humanContactSeconds"
 import { motionPrepared } from "../../compose/internal/motionPrepared";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { StrikingLegGoals } from "../../striking/internal/StrikingLegGoals";
-import { StrikingSkill } from "../../striking/internal/StrikingSkill";
+import { STRIKING_SKILL_TIMING } from "../striking-timing/STRIKING_SKILL_TIMING";
+import { readStrikingDefenceDuration } from "../striking-timing/readStrikingDefenceDuration";
+import { readStrikingRecoveryFactor } from "../striking-timing/readStrikingRecoveryFactor";
 import { StrikingStance } from "../../striking/internal/StrikingStance";
 import { StrikingTarget } from "../../striking/internal/StrikingTarget";
 import { strikingReadBack } from "../striking-actions/strikingReadBack";
@@ -72,7 +74,7 @@ export function prepareStrikingDefence(
     attack.offset +
     (attack.motion.events.find((e) => e.name === "launch")?.time ?? 0);
   const hit: number = attack.offset + decisive;
-  const movement: number = StrikingSkill.defence(context.skill);
+  const movement: number = readStrikingDefenceDuration(context.skill);
   const decided: IAutoMovieMotionHumanDefenceOutcome.IDecision =
     AutoMovieMotionHumanWeapon.defend(context, {
       attack: { launch, hit, telegraph: readStrikingDefenceTelegraph(attack) },
@@ -83,7 +85,7 @@ export function prepareStrikingDefence(
   const contact: number = hit - context.offset;
   const hold: number = Math.max(begin + movement, contact + 0.05);
   const recovery: number =
-    StrikingSkill.HAND_RECOVERY * StrikingSkill.recovery(context.skill);
+    STRIKING_SKILL_TIMING.HAND_RECOVERY * readStrikingRecoveryFactor(context.skill);
   const end: number = hold + recovery;
   const events: IAutoMovieMotionEvent[] = [
     { name: "read", time: begin },

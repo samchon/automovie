@@ -7,7 +7,7 @@ import { motionClockPhrase } from "../../../compose/internal/motionClockPhrase";
 import { motionManner } from "../../../compose/internal/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { HumanSkill } from "../../../skill/internal/HumanSkill";
-import { StrikingSkill } from "../../../striking/internal/StrikingSkill";
+import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import { humanSwordTimingPeak } from "./humanSwordTimingPeak";
 import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
 
@@ -44,7 +44,7 @@ export function humanSwordTimingTimed(
     context.random("attack"),
     humanSwordTimingPeak(length, carried) / speed,
   );
-  const recovery: number = StrikingSkill.recovery(context.skill);
+  const recovery: number = readStrikingRecoveryFactor(context.skill);
   return motionMannerTime(
     motionClockPhrase({
       prepare: (recovery * HUMAN_SWORD_TIMING_UNIT * ready) / speed,

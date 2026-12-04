@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../posture/internal/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
-import { StrikingSkill } from "../../../striking/internal/StrikingSkill";
+import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import {
   humanSwordSetup,
   humanSwordHeld,
@@ -35,7 +35,7 @@ export const humanSwordGuardGuard: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwordGuard.IParams>,
     ): IAutoMovieMotionHumanActionPlan => {
       const s: IAutoMovieMotionHumanSword.ISetup = humanSwordSetup(context);
-      const set: number = 0.5 * StrikingSkill.recovery(context.skill);
+      const set: number = 0.5 * readStrikingRecoveryFactor(context.skill);
       const duration: number = Math.max(set, context.params.duration ?? 1);
       AutoMovieMotionHumanRefusal.Bound.least("duration", context.params.duration ?? 1, 0, "s");
       const row: (typeof HUMAN_SWORD_GUARD_GUARDS)[IAutoMovieMotionHumanSwordGuard.Guard] =

@@ -30,7 +30,7 @@ import { StrikingBlade } from "../../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../../striking/internal/StrikingHeld";
 import { StrikingRoll } from "../../../striking/internal/StrikingRoll";
 import { StrikingRollHand } from "../../../striking/internal/StrikingRollHand";
-import { StrikingSkill } from "../../../striking/internal/StrikingSkill";
+import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
 import {
   HUMAN_SWORD_THIRDS,
   humanSwordSetup,
@@ -173,7 +173,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
           )) /
         speed;
       const lead: number = met.lead ?? natural;
-      const recovery: number = StrikingSkill.recovery(context.skill);
+      const recovery: number = readStrikingRecoveryFactor(context.skill);
       const clock: IAutoMovieMotionClock = motionMannerTime(
         motionClockPhrase({
           prepare: Math.max(0, lead - natural),
