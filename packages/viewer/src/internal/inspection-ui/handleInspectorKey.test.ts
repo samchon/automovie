@@ -73,4 +73,32 @@ describe("inspector keyboard controls", (): void => {
     control.seek(1);
     assert.equal(press(control, ",", null).seconds, 1 - 1 / 24);
   });
+
+  test("leaves keys with focused controls and their descendants", (): void => {
+    const control = playhead();
+    control.seek(1);
+    const snapshot = control.getSnapshot();
+    for (const match of ["button", "summary", "a[href]", "input", "[role=slider]"]) {
+      const ancestor = { selector: match };
+      const focused = {
+        closest: (selectors: string): unknown =>
+          selectors.split(",").map((entry) => entry.trim()).includes(match)
+            ? ancestor
+            : null,
+      };
+      for (const key of [" ", "l"])
+        assert.deepEqual(press(control, key, 24, { target: focused }), {
+          handled: false,
+          seconds: null,
+        });
+    }
+    assert.equal(control.getSnapshot(), snapshot);
+    assert.equal(press(control, "l", 24, { target: { closest: () => null } }).seconds, 2);
+    assert.equal(press(control, "Home", 24).seconds, 0);
+    control.seek(1);
+    control.play();
+    assert.equal(press(control, ".").seconds, 25 / 24);
+    assert.equal(control.getSnapshot().playing, false);
+    assert.equal(press(control, ",").seconds, 1);
+  });
 });
