@@ -5,6 +5,8 @@ import type {
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
 import { prepareRecoverySlabGraph } from "./prepareRecoverySlabGraph";
+import { findRecoverySlabComponent } from "./findRecoverySlabComponent";
+import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
  * Prepares one immutable source for open-slab incidence queries.
@@ -206,24 +208,6 @@ export function prepareRecoveryOpenSlabGraph(
       (_: number, i: number): number => i,
     );
     const rank: Uint8Array = new Uint8Array(active.length);
-    function root(i: number): number {
-      let r: number = i;
-      while (parent[r] !== r) r = parent[r]!;
-      while (parent[i] !== i) {
-        const next: number = parent[i]!;
-        parent[i] = r;
-        i = next;
-      }
-      return r;
-    }
-    function join(a: number, b: number): void {
-      let u: number = root(a),
-        v: number = root(b);
-      if (u === v) return;
-      if (rank[u]! < rank[v]!) [u, v] = [v, u];
-      parent[v] = u;
-      if (rank[u] === rank[v]) rank[u] = rank[u]! + 1;
-    }
     const vertexOwner: Map<number, number> = new Map();
     const nodes: [string, string][] = [];
     const contacts: Map<string, number[]> = new Map();
@@ -237,7 +221,7 @@ export function prepareRecoveryOpenSlabGraph(
           pair.push(`v:${vertex}`);
           const prior: number | undefined = vertexOwner.get(vertex);
           if (prior === undefined) vertexOwner.set(vertex, slot);
-          else join(slot, prior);
+          else joinRecoverySlabComponents(parent, rank, slot, prior);
         } else {
           const side: "before" | "after" =
             h <= input.beforeMm ? "before" : "after";
@@ -256,7 +240,7 @@ export function prepareRecoveryOpenSlabGraph(
     const components: IPrepareComponent[] = [];
     const ordinal: Map<number, number> = new Map();
     for (let slot: number = 0; slot < active.length; slot++) {
-      const r: number = root(slot);
+      const r: number = findRecoverySlabComponent(parent, slot);
       if (!ordinal.has(r)) {
         ordinal.set(r, components.length);
         components.push({
@@ -276,7 +260,7 @@ export function prepareRecoveryOpenSlabGraph(
         component.degrees.set(node, (component.degrees.get(node) ?? 0) + 1);
     }
     for (const end of ends)
-      components[ordinal.get(root(end.slot))!]![end.side]++;
+      components[ordinal.get(findRecoverySlabComponent(parent, end.slot))!]![end.side]++;
     const valid: boolean[] = components.map(
       (component: (typeof components)[number]): boolean =>
         component.before === 1 &&
@@ -304,7 +288,7 @@ export function prepareRecoveryOpenSlabGraph(
       const key: string = `${side}:${end.a === end.b ? `v:${end.a}` : `e:${edgeKey(end.a, end.b)}`}`;
       const found: Set<number> = new Set(
         (contacts.get(key) ?? []).map(
-          (slot: number): number => ordinal.get(root(slot))!,
+          (slot: number): number => ordinal.get(findRecoverySlabComponent(parent, slot))!,
         ),
       );
       return found.size === 1 ? found.values().next().value : undefined;

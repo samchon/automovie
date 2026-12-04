@@ -1,4 +1,5 @@
 import type { IAutoMovieRecoveryChartFitRows } from "@automovie/interface";
+import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 
 /*
  * Stream one position row and its optional two physical-gradient rows. Signed
@@ -17,9 +18,6 @@ export function* streamRecoveryChartFitRows(
 ): Generator<IAutoMovieRecoveryChartFitRows.IRow, void, void> {
   if (sample.u < 0 || sample.u > 1 || sample.v < 0 || sample.v > 1)
     throw new Error("Unit-chart position observations are required");
-  function basis(t: number): number[] {
-    return [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3];
-  }
   function derivative(t: number): number[] {
     return [
       -3 * (1 - t) ** 2,
@@ -28,8 +26,8 @@ export function* streamRecoveryChartFitRows(
       3 * t ** 2,
     ];
   }
-  const u: number[] = basis(sample.u),
-    v: number[] = basis(sample.v),
+  const u: number[] = computeRecoveryCubicBasis(sample.u),
+    v: number[] = computeRecoveryCubicBasis(sample.v),
     du: number[] = derivative(sample.u),
     dv: number[] = derivative(sample.v);
   const position: number[] = Array.from(

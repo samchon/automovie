@@ -5,6 +5,7 @@ import type {
   IAutoMovieRecoveryChartFitPrepare,
 } from "@automovie/interface";
 import { relateRecoveryChartControls } from "../chart-constraints/relateRecoveryChartControls";
+import { computeRecoveryCubicBasis } from "./computeRecoveryCubicBasis";
 
 /**
  * Admit one chart enclosure, control registry and weighted observations
@@ -147,9 +148,6 @@ export function prepareRecoveryChartFit(
         ];
       },
     );
-  function basis(t: number): number[] {
-    return [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t ** 2 * (1 - t), t ** 3];
-  }
 
   return {
     lower,
@@ -162,6 +160,6 @@ export function prepareRecoveryChartFit(
     unknowns,
     normalizedConstants,
     totalWeight,
-    basis,
+    basis: computeRecoveryCubicBasis,
   };
 }

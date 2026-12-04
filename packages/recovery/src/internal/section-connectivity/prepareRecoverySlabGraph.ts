@@ -2,6 +2,8 @@ import type {
   IAutoMovieRecoverySlabConnectivityGroup,
   IAutoMovieRecoverySlabGraph,
 } from "@automovie/interface";
+import { findRecoverySlabComponent } from "./findRecoverySlabComponent";
+import { joinRecoverySlabComponents } from "./joinRecoverySlabComponents";
 
 /**
  * Prepare one source of millimetre heights and integer face incidence for
@@ -48,24 +50,6 @@ export function prepareRecoverySlabGraph(
     const parent: Int32Array = new Int32Array(capacity).fill(-1);
     const rank: Uint8Array = new Uint8Array(capacity);
     const slots: Map<number, number> = new Map();
-    function root(i: number): number {
-      let result: number = i;
-      while (parent[result] !== result) result = parent[result]!;
-      while (parent[i] !== i) {
-        const next: number = parent[i]!;
-        parent[i] = result;
-        i = next;
-      }
-      return result;
-    }
-    function join(a: number, b: number): void {
-      let u: number = root(a),
-        v: number = root(b);
-      if (u === v) return;
-      if (rank[u]! < rank[v]!) [u, v] = [v, u];
-      parent[v] = u;
-      if (rank[u] === rank[v]) rank[u] = rank[u]! + 1;
-    }
     const edgeOwner: Map<string, IPrepareEdgeOwnerEntry> = new Map();
     const vertexOwner: Map<number, number> = new Map();
     const invalid: Set<number> = new Set();
@@ -96,7 +80,7 @@ export function prepareRecoverySlabGraph(
         if (h[k]! > input.beforeMm && h[k]! < input.afterMm) {
           const priorVertex: number | undefined = vertexOwner.get(vertex);
           if (priorVertex === undefined) vertexOwner.set(vertex, ti);
-          else join(ti, priorVertex);
+          else joinRecoverySlabComponents(parent, rank, ti, priorVertex);
         }
         if (
           Math.max(h[k]!, h[(k + 1) % 3]!) <= input.beforeMm ||
@@ -110,7 +94,7 @@ export function prepareRecoverySlabGraph(
         if (prior === undefined)
           edgeOwner.set(key, { triangle: ti, count: 1 });
         else {
-          join(ti, prior.triangle);
+          joinRecoverySlabComponents(parent, rank, ti, prior.triangle);
           prior.count++;
           if (prior.count > 2) invalid.add(ti);
         }
@@ -126,7 +110,7 @@ export function prepareRecoverySlabGraph(
             "Slab boundary support contains an invalid source face",
           );
         const slot: number | undefined = slots.get(triangle);
-        if (slot !== undefined && parent[slot] !== -1) result.add(root(slot));
+        if (slot !== undefined && parent[slot] !== -1) result.add(findRecoverySlabComponent(parent, slot));
       }
       return result;
     }
@@ -190,7 +174,7 @@ export function prepareRecoverySlabGraph(
       }
     for (const triangle of invalid) {
       const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-        root(triangle),
+        findRecoverySlabComponent(parent, triangle),
       );
       group.supported = false;
       group.reason =
@@ -201,7 +185,7 @@ export function prepareRecoverySlabGraph(
     for (let ti: number = 0; ti < capacity; ti++)
       if (parent[ti] !== -1) {
         const group: IAutoMovieRecoverySlabConnectivityGroup = ensure(
-          root(ti),
+          findRecoverySlabComponent(parent, ti),
         );
         if (group.before.length === 0 && group.after.length === 0) {
           group.supported = false;
