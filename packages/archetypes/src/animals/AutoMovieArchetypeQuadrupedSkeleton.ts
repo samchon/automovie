@@ -13,9 +13,9 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { ApplyQuadrupedCarrierPose } from "./quadruped/ApplyQuadrupedCarrierPose";
-import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
-import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
+import { ApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/ApplyQuadrupedCarrierPose";
+import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
+import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
 export namespace AutoMovieArchetypeQuadrupedSkeleton {

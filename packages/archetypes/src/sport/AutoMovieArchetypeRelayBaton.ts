@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRelayBatonData } from "./internal/AutoMovieArchetypeRelayBatonData";
+import { AutoMovieArchetypeRelayBatonData } from "../internal/sport-implements/AutoMovieArchetypeRelayBatonData";
 
 /** Constructs the relay baton archetype from its recipe. */
 export namespace AutoMovieArchetypeRelayBaton {

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeThrowingCircleData } from "./internal/AutoMovieArchetypeThrowingCircleData";
+import { AutoMovieArchetypeThrowingCircleData } from "../internal/track-apparatus/AutoMovieArchetypeThrowingCircleData";
 
 /** Constructs the throwing circle archetype from its recipe. */
 export namespace AutoMovieArchetypeThrowingCircle {

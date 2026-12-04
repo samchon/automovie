@@ -1,7 +1,7 @@
 import type { AutoMovieAcousticMaterial } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeMaterialData } from "./internal/AutoMovieArchetypeMaterialData";
+import { AutoMovieArchetypeMaterialData } from "../internal/physical-properties/AutoMovieArchetypeMaterialData";
 
 /**
  * Resolves physical material names, measured friction and authored restitution.

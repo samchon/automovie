@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
-import { StationeryDraw } from "./internal/StationeryDraw";
-import { StationeryRecipe } from "./internal/StationeryRecipe";
+import { StationeryDraw } from "../internal/handheld-accessories/StationeryDraw";
+import { StationeryRecipe } from "../internal/handheld-accessories/StationeryRecipe";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {

@@ -2,11 +2,11 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
-import { BowRecipe } from "./internal/BowRecipe";
-import { bowLimbs } from "./internal/bowLimbs";
+import { BowRecipe } from "../internal/stage-prop-geometry/BowRecipe";
+import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {

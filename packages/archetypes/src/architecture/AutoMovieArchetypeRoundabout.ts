@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRoundaboutData } from "./internal/AutoMovieArchetypeRoundaboutData";
+import { AutoMovieArchetypeRoundaboutData } from "../internal/playground-mechanisms/AutoMovieArchetypeRoundaboutData";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {

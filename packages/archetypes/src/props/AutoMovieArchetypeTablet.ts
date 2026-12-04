@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
 
 /**
  * Constructs an upright iPad-sized case with a front screen and full-height

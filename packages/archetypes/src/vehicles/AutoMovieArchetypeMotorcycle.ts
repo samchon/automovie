@@ -11,7 +11,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMotorcycleData } from "./internal/AutoMovieArchetypeMotorcycleData";
+import { AutoMovieArchetypeMotorcycleData } from "../internal/road-vehicle-geometry/AutoMovieArchetypeMotorcycleData";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {

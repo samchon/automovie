@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStartingGateData } from "./internal/AutoMovieArchetypeStartingGateData";
+import { AutoMovieArchetypeStartingGateData } from "../internal/field-and-court/AutoMovieArchetypeStartingGateData";
 
 /** Constructs the starting gate archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingGate {

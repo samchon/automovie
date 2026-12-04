@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWallData } from "./internal/AutoMovieArchetypeWallData";
+import { AutoMovieArchetypeWallData } from "../internal/building-openings/AutoMovieArchetypeWallData";
 
 /** Constructs the wall archetype from its recipe. */
 export namespace AutoMovieArchetypeWall {

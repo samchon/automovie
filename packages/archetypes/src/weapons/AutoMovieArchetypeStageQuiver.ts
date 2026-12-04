@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
+import { StageCarrierConstruction } from "../internal/stage-prop-geometry/StageCarrierConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Quiver. */
 export namespace AutoMovieArchetypeStageQuiver {

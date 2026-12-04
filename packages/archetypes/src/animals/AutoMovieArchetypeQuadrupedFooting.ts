@@ -16,9 +16,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { QuadrupedFootingClip } from "./quadruped/QuadrupedFootingClip";
-import { QuadrupedObstacleShape } from "./quadruped/QuadrupedObstacleShape";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedFootingClip } from "../internal/quadruped-footing/QuadrupedFootingClip";
+import { QuadrupedObstacleShape } from "../internal/quadruped-footing/QuadrupedObstacleShape";
+import { QuadrupedRestFloor } from "../internal/quadruped-footing/QuadrupedRestFloor";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {

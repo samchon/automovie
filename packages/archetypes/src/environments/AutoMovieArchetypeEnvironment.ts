@@ -30,16 +30,16 @@ import type { AutoMovieArchetypeDoor } from "../architecture/AutoMovieArchetypeD
 import type { AutoMovieArchetypeElevator } from "../architecture/AutoMovieArchetypeElevator";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";
-import { createBuilding } from "./buildings/createBuilding";
-import { createPassage } from "./buildings/createPassage";
-import { createEnvironment } from "./internal/createEnvironment";
-import { environmentModel } from "./internal/environmentModel";
-import { createLift } from "./lifts/createLift";
-import { admitTerrainRoute } from "./terrain/admitTerrainRoute";
-import { bakeTerrainHeight } from "./terrain/bakeTerrainHeight";
-import { prepareTerrainGrades } from "./terrain/prepareTerrainGrades";
-import { terrainTrees } from "./terrain/terrainTrees";
-import { terrainWoods } from "./terrain/terrainWoods";
+import { createBuilding } from "../internal/building-construction/createBuilding";
+import { createPassage } from "../internal/building-construction/createPassage";
+import { createEnvironment } from "../internal/environment-assembly/createEnvironment";
+import { environmentModel } from "../internal/environment-assembly/environmentModel";
+import { createLift } from "../internal/lift-construction/createLift";
+import { admitTerrainRoute } from "../internal/terrain-grading/admitTerrainRoute";
+import { bakeTerrainHeight } from "../internal/terrain-grading/bakeTerrainHeight";
+import { prepareTerrainGrades } from "../internal/terrain-grading/prepareTerrainGrades";
+import { terrainTrees } from "../internal/terrain-grading/terrainTrees";
+import { terrainWoods } from "../internal/terrain-grading/terrainWoods";
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {

@@ -5,14 +5,14 @@ import {
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-import { createBedroomKit } from "./furnishings/createBedroomKit";
-import { createCafeKit } from "./furnishings/createCafeKit";
-import { createFurnishedRoom } from "./furnishings/createFurnishedRoom";
-import { createGymKit } from "./furnishings/createGymKit";
-import { createKitchenKit } from "./furnishings/createKitchenKit";
-import { createLivingRoomKit } from "./furnishings/createLivingRoomKit";
-import { createOfficeKit } from "./furnishings/createOfficeKit";
-import { createEnvironmentProp } from "./furnishings/internal/createEnvironmentProp";
+import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
+import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
+import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
+import { createGymKit } from "../internal/room-furnishing/createGymKit";
+import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
+import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
+import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
+import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
 
 /** Public operations for Auto Movie Environment Furnishing. */
 export namespace AutoMovieArchetypeEnvironmentFurnishing {

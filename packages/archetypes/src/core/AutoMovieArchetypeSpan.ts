@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { poseArchetypeSpanGrips } from "./internal/poseArchetypeSpanGrips";
-import { prepareResolveArchetypeSpanParts } from "./internal/prepareResolveArchetypeSpanParts";
+import { poseArchetypeSpanGrips } from "../internal/articulated-placement/poseArchetypeSpanGrips";
+import { prepareResolveArchetypeSpanParts } from "../internal/articulated-placement/prepareResolveArchetypeSpanParts";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a

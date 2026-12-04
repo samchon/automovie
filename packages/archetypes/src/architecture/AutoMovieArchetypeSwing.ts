@@ -8,8 +8,8 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSwingData } from "./internal/AutoMovieArchetypeSwingData";
-import { rideSwing } from "./internal/rideSwing";
+import { AutoMovieArchetypeSwingData } from "../internal/playground-mechanisms/AutoMovieArchetypeSwingData";
+import { rideSwing } from "../internal/playground-mechanisms/rideSwing";
 
 /** Constructs the swing archetype from its recipe. */
 export namespace AutoMovieArchetypeSwing {

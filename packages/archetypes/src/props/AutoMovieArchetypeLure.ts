@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLureData } from "./internal/AutoMovieArchetypeLureData";
+import { AutoMovieArchetypeLureData } from "../internal/hand-tool-geometry/AutoMovieArchetypeLureData";
 
 /** Constructs the lure archetype from its recipe. */
 export namespace AutoMovieArchetypeLure {

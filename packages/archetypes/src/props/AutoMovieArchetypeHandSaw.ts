@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Constructs a hand-saw proxy with a heel grip and a full-length tooth edge. */
 export namespace AutoMovieArchetypeHandSaw {

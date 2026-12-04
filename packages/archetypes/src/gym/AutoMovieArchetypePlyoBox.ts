@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePlyoBoxData } from "./internal/AutoMovieArchetypePlyoBoxData";
+import { AutoMovieArchetypePlyoBoxData } from "../internal/load-models/AutoMovieArchetypePlyoBoxData";
 
 /** Constructs the plyo box archetype from its recipe. */
 export namespace AutoMovieArchetypePlyoBox {

@@ -1,15 +1,15 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { projectileFlight } from "./internal/projectileFlight";
+import { ProjectileRecipe } from "../internal/stage-prop-geometry/ProjectileRecipe";
+import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
 
 /** Constructs the projectile archetype from its recipe. */
 export namespace AutoMovieArchetypeProjectile {
@@ -85,7 +85,7 @@ export namespace AutoMovieArchetypeProjectile {
           {
             ...p,
             kind: "arrow",
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
+            model: admitVariantOption("projectile", "model", p.model, [
               "westminster",
               "az472",
               "nmm11461",
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeProjectile {
           {
             ...p,
             kind: "bolt",
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
+            model: admitVariantOption("projectile", "model", p.model, [
               "westminster",
               "az472",
               "nmm11461",
@@ -112,7 +112,7 @@ export namespace AutoMovieArchetypeProjectile {
         AutoMovieArchetypeStageRoundProp.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("projectile", "model", p.model, [
+            model: admitVariantOption("projectile", "model", p.model, [
               "sixPounder",
               "twelvePounder",
             ] as const),

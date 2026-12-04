@@ -3,7 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 
 /**
  * Constructs the foal archetype from its recipe, with its types, growth and

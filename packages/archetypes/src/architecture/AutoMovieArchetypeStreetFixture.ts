@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeBollard } from "./AutoMovieArchetypeBollard";
 import { AutoMovieArchetypeFireHydrant } from "./AutoMovieArchetypeFireHydrant";
 import { AutoMovieArchetypeLampPost } from "./AutoMovieArchetypeLampPost";
@@ -8,7 +8,7 @@ import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
 import { STREET_FIXTURE_BANDS } from "./constants/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./constants/STREET_FIXTURE_MODELS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
 
 /**
  * Creates a deterministic street fixture fixture and exposes its construction
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeStreetFixture {
         AutoMovieArchetypeTrafficCone.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
+            model: admitVariantOption("streetFixture", "model", p.model, [
               "cone 18 in",
               "cone 28 in",
             ] as const),
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeStreetFixture {
         AutoMovieArchetypeBollard.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
+            model: admitVariantOption("streetFixture", "model", p.model, [
               "R-1007-04",
               "R-1007-06",
               "R-1007-08",
@@ -81,7 +81,7 @@ export namespace AutoMovieArchetypeStreetFixture {
         AutoMovieArchetypeSignPost.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("streetFixture", "model", p.model, [
+            model: admitVariantOption("streetFixture", "model", p.model, [
               "STOP 30 in",
               "STOP 36 in",
             ] as const),

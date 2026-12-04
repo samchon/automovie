@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "./constants/ADA_RANGES";
-import { AutoMovieArchetypeElevatorData } from "./internal/AutoMovieArchetypeElevatorData";
+import { AutoMovieArchetypeElevatorData } from "../internal/passenger-conveyance/AutoMovieArchetypeElevatorData";
 
 /** A passenger lift car, with its construction and companion types. */
 export namespace AutoMovieArchetypeElevator {

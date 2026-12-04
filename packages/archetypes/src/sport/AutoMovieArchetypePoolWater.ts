@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PoolWaterRecipe } from "./internal/PoolWaterRecipe";
+import { PoolWaterRecipe } from "../internal/field-and-court/PoolWaterRecipe";
 
 /** Public operations for Auto Movie Archetype Pool Water. */
 export namespace AutoMovieArchetypePoolWater {

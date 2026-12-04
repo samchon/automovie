@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBenchData } from "./internal/AutoMovieArchetypeBenchData";
+import { AutoMovieArchetypeBenchData } from "../internal/load-models/AutoMovieArchetypeBenchData";
 
 /** Constructs the bench archetype from its recipe. */
 export namespace AutoMovieArchetypeBench {

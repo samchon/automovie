@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeClub } from "./AutoMovieArchetypeClub";
-import { ClubBuild } from "./internal/ClubBuild";
+import { ClubBuild } from "../internal/stage-prop-geometry/ClubBuild";
 
 /** Public operations for Auto Movie Archetype Practice Baton. */
 export namespace AutoMovieArchetypePracticeBaton {

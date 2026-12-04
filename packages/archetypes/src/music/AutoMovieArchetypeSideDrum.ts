@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { MarchingConstruction } from "./internal/MarchingConstruction";
+import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
+import { MarchingConstruction } from "../internal/percussion-geometry/MarchingConstruction";
 
 /** Public operations for Auto Movie Archetype Side Drum. */
 export namespace AutoMovieArchetypeSideDrum {

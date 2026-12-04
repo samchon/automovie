@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCueTableData } from "./internal/AutoMovieArchetypeCueTableData";
+import { AutoMovieArchetypeCueTableData } from "../internal/sport-implements/AutoMovieArchetypeCueTableData";
 
 /** Canonical producer and authoring contract for CueTable. */
 export namespace AutoMovieArchetypeCueTable {

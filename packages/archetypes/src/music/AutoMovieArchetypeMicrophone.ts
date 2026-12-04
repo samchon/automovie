@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMicrophoneData } from "./internal/AutoMovieArchetypeMicrophoneData";
+import { AutoMovieArchetypeMicrophoneData } from "../internal/instrument-construction/AutoMovieArchetypeMicrophoneData";
 
 /** Constructs the microphone archetype from its recipe. */
 export namespace AutoMovieArchetypeMicrophone {

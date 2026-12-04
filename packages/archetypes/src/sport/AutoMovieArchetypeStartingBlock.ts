@@ -14,7 +14,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStartingBlockData } from "./internal/AutoMovieArchetypeStartingBlockData";
+import { AutoMovieArchetypeStartingBlockData } from "../internal/track-apparatus/AutoMovieArchetypeStartingBlockData";
 
 /** Constructs the starting block archetype from its recipe. */
 export namespace AutoMovieArchetypeStartingBlock {

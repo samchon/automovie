@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTentData } from "./internal/AutoMovieArchetypeTentData";
+import { AutoMovieArchetypeTentData } from "../internal/outdoor-structures/AutoMovieArchetypeTentData";
 
 /** Constructs the tent archetype from its recipe. */
 export namespace AutoMovieArchetypeTent {

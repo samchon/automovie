@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { EquineSaddleProp } from "../../../../../packages/archetypes/src/animals/equine/EquineSaddleProp";
+import { EquineSaddleProp } from "../../../../../packages/archetypes/src/internal/equine-equipment/EquineSaddleProp";
 import { nclose } from "../../internal/nclose";
 import { observeBarrelCell } from "../../internal/observeBarrelCell";
 

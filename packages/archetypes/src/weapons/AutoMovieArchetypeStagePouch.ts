@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { CartridgeBox } from "./internal/CartridgeBox";
-import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
+import { CartridgeBox } from "../internal/stage-mechanisms/CartridgeBox";
+import { StageCarrierConstruction } from "../internal/stage-prop-geometry/StageCarrierConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {

@@ -1,12 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeComb } from "./AutoMovieArchetypeComb";
 import { AutoMovieArchetypeLipstick } from "./AutoMovieArchetypeLipstick";
 import { AutoMovieArchetypeShavingRazor } from "./AutoMovieArchetypeShavingRazor";
 import { AutoMovieArchetypeSqueezeTube } from "./AutoMovieArchetypeSqueezeTube";
 import { AutoMovieArchetypeTissue } from "./AutoMovieArchetypeTissue";
 import { AutoMovieArchetypeToothbrush } from "./AutoMovieArchetypeToothbrush";
-import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Replays six saved personal-care recipes through their named producers. */
 export namespace AutoMovieArchetypeCareItem {
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCareItem {
         AutoMovieArchetypeSqueezeTube.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("careItem", "model", p.model, [
+            model: admitVariantOption("careItem", "model", p.model, [
               "alltub13_5",
               "alltub19",
               "alltub22",
@@ -75,7 +75,7 @@ export namespace AutoMovieArchetypeCareItem {
         AutoMovieArchetypeShavingRazor.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("careItem", "model", p.model, [
+            model: admitVariantOption("careItem", "model", p.model, [
               "edwinJagger",
               "gilletteMach3",
             ] as const),

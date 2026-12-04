@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHatchData } from "./internal/AutoMovieArchetypeHatchData";
+import { AutoMovieArchetypeHatchData } from "../internal/building-openings/AutoMovieArchetypeHatchData";
 
 /**
  * Constructs a steel roof hatch with a hinged cover, underside push site and

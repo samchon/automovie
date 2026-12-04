@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBoxingGloveData } from "./internal/AutoMovieArchetypeBoxingGloveData";
+import { AutoMovieArchetypeBoxingGloveData } from "../internal/training-apparatus/AutoMovieArchetypeBoxingGloveData";
 
 /** Constructs the boxing glove archetype from its recipe. */
 export namespace AutoMovieArchetypeBoxingGlove {

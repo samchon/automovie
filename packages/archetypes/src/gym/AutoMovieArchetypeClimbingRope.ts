@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ClimbingRopeRecipe } from "./internal/ClimbingRopeRecipe";
-import { createClimbingRope } from "./internal/createClimbingRope";
+import { ClimbingRopeRecipe } from "../internal/suspended-apparatus/ClimbingRopeRecipe";
+import { createClimbingRope } from "../internal/suspended-apparatus/createClimbingRope";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
 export namespace AutoMovieArchetypeClimbingRope {

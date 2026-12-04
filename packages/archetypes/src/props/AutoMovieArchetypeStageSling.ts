@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
-import { Throwers } from "./internal/Throwers";
+import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
+import { Throwers } from "../internal/handheld-accessories/Throwers";
 
 /** Public operations for Auto Movie Archetype Stage Sling. */
 export namespace AutoMovieArchetypeStageSling {

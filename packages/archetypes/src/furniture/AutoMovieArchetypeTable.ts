@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TableRecipe } from "./internal/TableRecipe";
+import { TableRecipe } from "../internal/table-geometry/TableRecipe";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {

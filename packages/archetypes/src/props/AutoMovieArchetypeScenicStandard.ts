@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeScenicStandardData } from "./internal/AutoMovieArchetypeScenicStandardData";
+import { AutoMovieArchetypeScenicStandardData } from "../internal/stage-prop-geometry/AutoMovieArchetypeScenicStandardData";
 
 /** Constructs the scenic standard archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicStandard {

@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
 export namespace AutoMovieArchetypeLipstick {

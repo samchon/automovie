@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { PaletteRecipe } from "./internal/PaletteRecipe";
+import { PaletteRecipe } from "../internal/handheld-accessories/PaletteRecipe";
 
 /** Public operations for Auto Movie Archetype Palette. */
 export namespace AutoMovieArchetypePalette {

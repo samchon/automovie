@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeLight } from "./AutoMovieArchetypeLight";
-import { PracticalLightConstruction } from "./internal/PracticalLightConstruction";
+import { PracticalLightConstruction } from "../internal/practical-lighting/PracticalLightConstruction";
 
 /** Constructs a period scene torch with a shaft hold and an upward tip socket. */
 export namespace AutoMovieArchetypeFireTorch {

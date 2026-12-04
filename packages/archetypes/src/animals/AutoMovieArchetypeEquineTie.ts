@@ -12,7 +12,7 @@ import type {
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { EquineLine } from "./equine/EquineLine";
+import { EquineLine } from "../internal/equine-equipment/EquineLine";
 
 /**
  * An equid tied by its lead to a ring or rail and untied again: the lead's held

@@ -4,10 +4,10 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { EquineEarProfiles } from "./equine/EquineEarProfiles";
-import { EquineSegments } from "./equine/EquineSegments";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
-import { AutoMovieArchetypeDonkeyData } from "./internal/AutoMovieArchetypeDonkeyData";
+import { EquineEarProfiles } from "../internal/equine-animation-data/EquineEarProfiles";
+import { EquineSegments } from "../internal/equine-body-placement/EquineSegments";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { AutoMovieArchetypeDonkeyData } from "../internal/quadruped-anatomy/AutoMovieArchetypeDonkeyData";
 
 /**
  * Constructs the donkey archetype from its recipe, with its constants and

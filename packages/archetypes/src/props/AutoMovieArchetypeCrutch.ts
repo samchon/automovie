@@ -8,7 +8,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCrutchData } from "./internal/AutoMovieArchetypeCrutchData";
+import { AutoMovieArchetypeCrutchData } from "../internal/mobility-aid-geometry/AutoMovieArchetypeCrutchData";
 
 /** Constructs the crutch archetype from its recipe. */
 export namespace AutoMovieArchetypeCrutch {

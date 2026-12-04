@@ -10,9 +10,9 @@ import type {
 
 import type { AutoMovieArchetypeConvexCell } from "./AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
-import { ArchetypeMassLocal } from "./internal/ArchetypeMassLocal";
-import { ArchetypeMassRecord } from "./internal/ArchetypeMassRecord";
+import { ArchetypeMassArithmetic } from "../internal/physical-properties/ArchetypeMassArithmetic";
+import { ArchetypeMassLocal } from "../internal/physical-properties/ArchetypeMassLocal";
+import { ArchetypeMassRecord } from "../internal/physical-properties/ArchetypeMassRecord";
 
 /**
  * The mass properties of primitive or convex-cell parts under one total mass.

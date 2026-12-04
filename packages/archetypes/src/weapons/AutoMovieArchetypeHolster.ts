@@ -1,12 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeStageBladeCarrier } from "./AutoMovieArchetypeStageBladeCarrier";
 import { AutoMovieArchetypeStageHolster } from "./AutoMovieArchetypeStageHolster";
 import { AutoMovieArchetypeStagePouch } from "./AutoMovieArchetypeStagePouch";
 import { AutoMovieArchetypeStageQuiver } from "./AutoMovieArchetypeStageQuiver";
-import { HolsterRecipe } from "./internal/HolsterRecipe";
+import { HolsterRecipe } from "../internal/costume-fittings/HolsterRecipe";
 
 /** Constructs the holster archetype from its recipe. */
 export namespace AutoMovieArchetypeHolster {

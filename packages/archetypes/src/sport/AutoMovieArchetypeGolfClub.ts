@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GolfClubRecipe } from "./internal/GolfClubRecipe";
+import { GolfClubRecipe } from "../internal/sport-implements/GolfClubRecipe";
 
 /** Public operations for Auto Movie Archetype Golf Club. */
 export namespace AutoMovieArchetypeGolfClub {

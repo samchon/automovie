@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FIELD_IMPLEMENTS } from "./constants/FIELD_IMPLEMENTS";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Public operations for Auto Movie Archetype Stage Worm. */
 export namespace AutoMovieArchetypeStageWorm {

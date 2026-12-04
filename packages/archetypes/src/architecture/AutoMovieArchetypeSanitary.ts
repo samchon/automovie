@@ -5,8 +5,8 @@ import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { SanitaryConstruction } from "../internal/plumbing-fixtures/SanitaryConstruction";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {

@@ -1,10 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
-import { TrayRecipe } from "./internal/TrayRecipe";
+import { TrayRecipe } from "../internal/tableware-geometry/TrayRecipe";
 
 /** Constructs the tray archetype from its recipe. */
 export namespace AutoMovieArchetypeTray {
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeTray {
         AutoMovieArchetypeServingTray.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("tray", "model", p.model, [
+            model: admitVariantOption("tray", "model", p.model, [
               "smorling",
               "grilltider",
               "smula",
@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeTray {
         AutoMovieArchetypeCarryBasket.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("tray", "model", p.model, [
+            model: admitVariantOption("tray", "model", p.model, [
               "risatorp25",
               "risatorp42",
             ] as const),

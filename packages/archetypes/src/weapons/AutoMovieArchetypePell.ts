@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PellRecipe } from "./internal/PellRecipe";
+import { PellRecipe } from "../internal/stage-prop-geometry/PellRecipe";
 
 /** Public operations for Auto Movie Archetype Pell. */
 export namespace AutoMovieArchetypePell {

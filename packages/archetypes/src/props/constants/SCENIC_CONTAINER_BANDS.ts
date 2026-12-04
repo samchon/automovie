@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { createScenicContainer } from "../internal/createScenicContainer";
+import type { createScenicContainer } from "../../internal/container-geometry/createScenicContainer";
 import { ScenicContainerBandsData } from "./internal/ScenicContainerBandsData";
 
 /*

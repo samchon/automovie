@@ -10,7 +10,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WheelchairRecipe } from "./internal/WheelchairRecipe";
+import { WheelchairRecipe } from "../internal/wheeled-carriages/WheelchairRecipe";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../animals/AutoMovieArchetypeEquine";
-import { EquineHarness } from "../animals/equine/EquineHarness";
-import { HORSE_BANDS } from "../animals/equine/HORSE_BANDS";
+import { EquineHarness } from "../internal/equine-equipment/EquineHarness";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
@@ -15,9 +15,9 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeSpan } from "../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
-import { towingAxle } from "../core/internal/towingAxle";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
+import type { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
+import { towingAxle } from "../internal/towing-geometry/towingAxle";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -26,13 +26,13 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import type { ICartAxleWheels } from "./internal/ICartAxleWheels";
-import type { ICartCarriage } from "./internal/ICartCarriage";
-import type { ICartLimber } from "./internal/ICartLimber";
-import type { ICartModels } from "./internal/ICartModels";
-import type { ICartRest } from "./internal/ICartRest";
-import type { ICartWagon } from "./internal/ICartWagon";
-import { spreadCartFigures } from "./internal/spreadCartFigures";
+import type { ICartAxleWheels } from "../internal/wheeled-carriages/ICartAxleWheels";
+import type { ICartCarriage } from "../internal/wheeled-carriages/ICartCarriage";
+import type { ICartLimber } from "../internal/wheeled-carriages/ICartLimber";
+import type { ICartModels } from "../internal/wheeled-carriages/ICartModels";
+import type { ICartRest } from "../internal/wheeled-carriages/ICartRest";
+import type { ICartWagon } from "../internal/wheeled-carriages/ICartWagon";
+import { spreadCartFigures } from "../internal/wheeled-carriages/spreadCartFigures";
 
 /** Constructs the cart archetype from its recipe. */
 export namespace AutoMovieArchetypeCart {
@@ -88,7 +88,7 @@ export namespace AutoMovieArchetypeCart {
         return AutoMovieArchetypeHorseCart.create(
           {
             ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
+            model: admitVariantOption("cart", "model", params.model, [
               "multiUse",
               "dennettGig",
             ] as const),
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeCart {
         return AutoMovieArchetypeRickshaw.create(
           {
             ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
+            model: admitVariantOption("cart", "model", params.model, [
               "edo89210382",
               "edo90360001",
               "powerhouse245268",
@@ -111,7 +111,7 @@ export namespace AutoMovieArchetypeCart {
         return AutoMovieArchetypeChariot.create(
           {
             ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
+            model: admitVariantOption("cart", "model", params.model, [
               "carter120",
               "carter121",
               "carter122",
@@ -130,7 +130,7 @@ export namespace AutoMovieArchetypeCart {
         return AutoMovieArchetypeCarriage.create(
           {
             ...params,
-            model: ArchetypeDraw.admit("cart", "model", params.model, [
+            model: admitVariantOption("cart", "model", params.model, [
               "brewster",
               "minerStevens",
               "peters",

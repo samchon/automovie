@@ -14,7 +14,7 @@ import type {
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "./AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypePassageSearch } from "./internal/AutoMovieArchetypePassageSearch";
+import { AutoMovieArchetypePassageSearch } from "../internal/path-clearance/AutoMovieArchetypePassageSearch";
 
 /**
  * Clearance between bodies that pass one another on planned trajectories: ridden or

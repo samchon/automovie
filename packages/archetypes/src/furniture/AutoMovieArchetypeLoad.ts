@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLoadData } from "./internal/AutoMovieArchetypeLoadData";
+import { AutoMovieArchetypeLoadData } from "../internal/load-models/AutoMovieArchetypeLoadData";
 
 /**
  * Constructs a crate or sack proxy with paired end grips and a stacking

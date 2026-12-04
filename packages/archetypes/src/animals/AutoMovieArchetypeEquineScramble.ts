@@ -15,7 +15,7 @@ import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTra
 import { AutoMovieArchetypeEquineBank } from "./AutoMovieArchetypeEquineBank";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
+import type { QuadrupedRidePose } from "../internal/quadruped-placement/QuadrupedRidePose";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep

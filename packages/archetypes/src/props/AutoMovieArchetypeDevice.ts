@@ -1,12 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
-import { DeviceRecipe } from "./internal/DeviceRecipe";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import { DeviceRecipe } from "../internal/handheld-electronics/DeviceRecipe";
+import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -53,7 +53,7 @@ export namespace AutoMovieArchetypeDevice {
         AutoMovieArchetypeCamera.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
+            model: admitVariantOption("device", "model", p.model, [
               "grIII",
               "x100vi",
             ] as const),
@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeDevice {
         AutoMovieArchetypeTablet.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
+            model: admitVariantOption("device", "model", p.model, [
               "wifi",
               "cellular",
             ] as const),
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeDevice {
         AutoMovieArchetypeRadio.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("device", "model", p.model, [
+            model: admitVariantOption("device", "model", p.model, [
               "nimh1400",
               "liIon1600",
               "liIon2250",

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeGroomingBrushData } from "./internal/AutoMovieArchetypeGroomingBrushData";
+import { AutoMovieArchetypeGroomingBrushData } from "../internal/animal-care-props/AutoMovieArchetypeGroomingBrushData";
 
 /**
  * Constructs the grooming brush archetype from its recipe, with its types and

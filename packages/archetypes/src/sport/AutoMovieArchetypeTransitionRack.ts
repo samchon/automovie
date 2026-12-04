@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTransitionRackData } from "./internal/AutoMovieArchetypeTransitionRackData";
+import { AutoMovieArchetypeTransitionRackData } from "../internal/track-apparatus/AutoMovieArchetypeTransitionRackData";
 
 /** Constructs the transition rack archetype from its recipe. */
 export namespace AutoMovieArchetypeTransitionRack {

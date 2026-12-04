@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "./internal/StickBuild";
+import { StickBuild } from "../internal/sport-implements/StickBuild";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {

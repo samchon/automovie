@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ScenicShipRecipe } from "./internal/ScenicShipRecipe";
+import { ScenicShipRecipe } from "../internal/watercraft-geometry/ScenicShipRecipe";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
 export namespace AutoMovieArchetypeScenicShip {

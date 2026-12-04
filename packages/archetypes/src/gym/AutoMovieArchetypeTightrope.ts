@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TightropeRecipe } from "./internal/TightropeRecipe";
-import { createTightrope } from "./internal/createTightrope";
+import { TightropeRecipe } from "../internal/balance-apparatus/TightropeRecipe";
+import { createTightrope } from "../internal/balance-apparatus/createTightrope";
 
 /** Public operations for Auto Movie Archetype Tightrope. */
 export namespace AutoMovieArchetypeTightrope {

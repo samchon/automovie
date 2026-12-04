@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
+import { StreetFixtureDraw } from "../internal/street-fixtures/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Fire Hydrant. */
 export namespace AutoMovieArchetypeFireHydrant {

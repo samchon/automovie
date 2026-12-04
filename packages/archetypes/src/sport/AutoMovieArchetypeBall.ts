@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeOvalBall } from "./AutoMovieArchetypeOvalBall";
 import { AutoMovieArchetypePuck } from "./AutoMovieArchetypePuck";
 import { AutoMovieArchetypeSphericalBall } from "./AutoMovieArchetypeSphericalBall";
-import { BallBuild } from "./internal/BallBuild";
+import { BallBuild } from "../internal/ball-equipment/BallBuild";
 
 /** Constructs the ball archetype from its recipe. */
 export namespace AutoMovieArchetypeBall {

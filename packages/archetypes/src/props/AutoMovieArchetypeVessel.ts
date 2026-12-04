@@ -1,12 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
-import { AutoMovieArchetypeVesselData } from "./internal/AutoMovieArchetypeVesselData";
+import { AutoMovieArchetypeVesselData } from "../internal/container-geometry/AutoMovieArchetypeVesselData";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeVessel {
         AutoMovieArchetypeBowl.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("vessel", "model", p.model, [
+            model: admitVariantOption("vessel", "model", p.model, [
               "ikea365",
               "sunnyDay18",
               "sunnyDayCereal",
@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeVessel {
         AutoMovieArchetypeAshtray.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("vessel", "model", p.model, [
+            model: admitVariantOption("vessel", "model", p.model, [
               "nachtmann",
               "harris",
             ] as const),

@@ -9,12 +9,12 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { EquineNodding } from "./equine/EquineNodding";
-import { EquinePack } from "./equine/EquinePack";
-import { EquineTack } from "./equine/EquineTack";
-import { selectEquineTack } from "./fittings/selectEquineTack";
-import { HorseRecipe } from "./horse/HorseRecipe";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { EquineNodding } from "../internal/equine-body-placement/EquineNodding";
+import { EquinePack } from "../internal/equine-equipment/EquinePack";
+import { EquineTack } from "../internal/equine-equipment/EquineTack";
+import { selectEquineTack } from "../internal/equine-equipment/selectEquineTack";
+import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * The equid model `AutoMovieArchetypeHorse`, `AutoMovieArchetypePony`,

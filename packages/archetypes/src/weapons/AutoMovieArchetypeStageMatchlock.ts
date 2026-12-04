@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StagePeriodGunConstruction } from "./internal/StagePeriodGunConstruction";
+import { StagePeriodGunConstruction } from "../internal/stage-prop-geometry/StagePeriodGunConstruction";
 
 /** Public operations for Auto Movie Archetype Stage Matchlock. */
 export namespace AutoMovieArchetypeStageMatchlock {

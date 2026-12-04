@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpinningRodData } from "./internal/AutoMovieArchetypeSpinningRodData";
+import { AutoMovieArchetypeSpinningRodData } from "../internal/hand-tool-geometry/AutoMovieArchetypeSpinningRodData";
 
 /** Constructs the spinning rod archetype from its recipe. */
 export namespace AutoMovieArchetypeSpinningRod {

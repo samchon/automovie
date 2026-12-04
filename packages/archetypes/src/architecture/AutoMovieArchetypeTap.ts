@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTapData } from "./internal/AutoMovieArchetypeTapData";
+import { AutoMovieArchetypeTapData } from "../internal/plumbing-fixtures/AutoMovieArchetypeTapData";
 
 /** Constructs the tap archetype from its recipe. */
 export namespace AutoMovieArchetypeTap {

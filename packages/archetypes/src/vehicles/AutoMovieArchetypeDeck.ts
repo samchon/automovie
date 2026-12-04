@@ -9,7 +9,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDeckData } from "./internal/AutoMovieArchetypeDeckData";
+import { AutoMovieArchetypeDeckData } from "../internal/watercraft-geometry/AutoMovieArchetypeDeckData";
 
 /** Constructs the deck archetype from its recipe. */
 export namespace AutoMovieArchetypeDeck {

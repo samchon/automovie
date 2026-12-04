@@ -6,12 +6,12 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCanoe } from "./AutoMovieArchetypeCanoe";
 import { AutoMovieArchetypePullingBoat } from "./AutoMovieArchetypePullingBoat";
 import { AutoMovieArchetypeRowboat } from "./AutoMovieArchetypeRowboat";
-import { BoatOars } from "./internal/BoatOars";
-import { BoatRecipe } from "./internal/BoatRecipe";
+import { BoatOars } from "../internal/watercraft-geometry/BoatOars";
+import { BoatRecipe } from "../internal/watercraft-geometry/BoatRecipe";
 
 /** The canonical producer and authoring contract for boats. */
 export namespace AutoMovieArchetypeBoat {
@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeBoat {
         AutoMovieArchetypeRowboat.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("boat", "model", p.model, [
+            model: admitVariantOption("boat", "model", p.model, [
               "thamesSkiff",
               "whitehallSkiff",
               "whitehall17",
@@ -73,7 +73,7 @@ export namespace AutoMovieArchetypeBoat {
         AutoMovieArchetypeCanoe.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("boat", "model", p.model, [
+            model: admitVariantOption("boat", "model", p.model, [
               "prospector16",
               "discovery169",
               "spiritII",

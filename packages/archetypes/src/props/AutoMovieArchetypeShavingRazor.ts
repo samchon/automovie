@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {

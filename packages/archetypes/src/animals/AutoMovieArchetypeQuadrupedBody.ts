@@ -4,11 +4,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { QuadrupedAttachments } from "./quadruped/QuadrupedAttachments";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
-import { QuadrupedHead } from "./quadruped/QuadrupedHead";
-import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
-import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
+import { QuadrupedAttachments } from "../internal/quadruped-equipment/QuadrupedAttachments";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { QuadrupedHead } from "../internal/quadruped-anatomy/QuadrupedHead";
+import type { QuadrupedProportions } from "../internal/quadruped-anatomy/QuadrupedProportions";
+import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
 
 /**
  * A four-legged animal's body as one bar per bone, built from its species'

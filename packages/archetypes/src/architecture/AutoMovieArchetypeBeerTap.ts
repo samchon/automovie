@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BeerTapRecipe } from "./internal/BeerTapRecipe";
-import { createBeerTap } from "./internal/createBeerTap";
+import { BeerTapRecipe } from "../internal/plumbing-fixtures/BeerTapRecipe";
+import { createBeerTap } from "../internal/plumbing-fixtures/createBeerTap";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {

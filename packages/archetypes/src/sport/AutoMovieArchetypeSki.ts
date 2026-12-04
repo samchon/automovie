@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSkiData } from "./internal/AutoMovieArchetypeSkiData";
+import { AutoMovieArchetypeSkiData } from "../internal/wearable-geometry/AutoMovieArchetypeSkiData";
 
 /** Constructs the ski archetype from its recipe. */
 export namespace AutoMovieArchetypeSki {

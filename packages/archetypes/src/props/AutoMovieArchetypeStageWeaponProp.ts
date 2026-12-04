@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeStageHammerProp } from "./AutoMovieArchetypeStageHammerProp";
 import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLinkedProp";
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";

@@ -20,10 +20,10 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { ArchetypeBuilderParts } from "./internal/ArchetypeBuilderParts";
-import type { ArchetypeBuilderTypes } from "./internal/ArchetypeBuilderTypes";
-import { archetypeSpanAnchor } from "./internal/archetypeSpanAnchor";
-import { buildNativeArchetype } from "./internal/buildNativeArchetype";
+import { ArchetypeBuilderParts } from "../internal/model-assembly/ArchetypeBuilderParts";
+import type { ArchetypeBuilderTypes } from "../internal/model-assembly/ArchetypeBuilderTypes";
+import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
+import { buildNativeArchetype } from "../internal/model-assembly/buildNativeArchetype";
 
 /**
  * What every producer assembles an archetype with: dimensioned primitives,

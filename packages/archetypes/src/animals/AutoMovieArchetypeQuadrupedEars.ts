@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { ArchetypeMassPrimitive } from "../core/internal/ArchetypeMassPrimitive";
+import { ArchetypeMassPrimitive } from "../internal/physical-properties/ArchetypeMassPrimitive";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
 

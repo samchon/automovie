@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRakeData } from "./internal/AutoMovieArchetypeRakeData";
+import { AutoMovieArchetypeRakeData } from "../internal/hand-tool-geometry/AutoMovieArchetypeRakeData";
 
 /** Constructs the rake archetype from its recipe. */
 export namespace AutoMovieArchetypeRake {

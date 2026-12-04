@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBoxData } from "./internal/AutoMovieArchetypeBoxData";
+import { AutoMovieArchetypeBoxData } from "../internal/container-geometry/AutoMovieArchetypeBoxData";
 
 /** Constructs the box archetype from its recipe. */
 export namespace AutoMovieArchetypeBox {

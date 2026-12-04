@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartWagon } from "./internal/buildCartWagon";
+import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
+import { buildCartWagon } from "../internal/wheeled-carriages/buildCartWagon";
 
 /** Canonical producer and authoring contract for Wagon. */
 export namespace AutoMovieArchetypeWagon {

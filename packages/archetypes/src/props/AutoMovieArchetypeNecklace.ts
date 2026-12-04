@@ -11,7 +11,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeNecklaceData } from "./internal/AutoMovieArchetypeNecklaceData";
+import { AutoMovieArchetypeNecklaceData } from "../internal/wearable-geometry/AutoMovieArchetypeNecklaceData";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired

@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePramData } from "./internal/AutoMovieArchetypePramData";
+import { AutoMovieArchetypePramData } from "../internal/wheeled-carriages/AutoMovieArchetypePramData";
 
 /** Constructs the pram archetype from its recipe. */
 export namespace AutoMovieArchetypePram {

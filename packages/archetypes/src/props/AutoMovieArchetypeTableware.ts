@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTablewareData } from "./internal/AutoMovieArchetypeTablewareData";
+import { AutoMovieArchetypeTablewareData } from "../internal/tableware-geometry/AutoMovieArchetypeTablewareData";
 
 /**
  * Constructs flat ceramic plates, platters and saucers with stacking and

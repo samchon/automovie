@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartLimber } from "./internal/buildCartLimber";
+import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
+import { buildCartLimber } from "../internal/wheeled-carriages/buildCartLimber";
 
 /** Canonical producer and authoring contract for Limber. */
 export namespace AutoMovieArchetypeLimber {

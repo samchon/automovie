@@ -4,7 +4,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
-import { MobilityAidRecipe } from "./internal/MobilityAidRecipe";
+import { MobilityAidRecipe } from "../internal/mobility-aid-geometry/MobilityAidRecipe";
 
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {

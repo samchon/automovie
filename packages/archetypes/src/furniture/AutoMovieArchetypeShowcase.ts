@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { ShowcaseRecipe } from "./internal/ShowcaseRecipe";
+import { ShowcaseRecipe } from "../internal/storage-mechanisms/ShowcaseRecipe";
 
 /** Constructs a display counter with catalogue size and mass. */
 export namespace AutoMovieArchetypeShowcase {

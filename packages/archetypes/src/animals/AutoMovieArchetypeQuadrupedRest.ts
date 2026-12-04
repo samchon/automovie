@@ -15,11 +15,11 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
-import { QuadrupedPose } from "./quadruped/QuadrupedPose";
-import type { QuadrupedPosePlan } from "./quadruped/QuadrupedPosePlan";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
-import { QuadrupedRestLimb } from "./quadruped/QuadrupedRestLimb";
+import { QuadrupedJoints } from "../internal/quadruped-anatomy/QuadrupedJoints";
+import { QuadrupedPose } from "../internal/quadruped-placement/QuadrupedPose";
+import type { QuadrupedPosePlan } from "../internal/quadruped-placement/QuadrupedPosePlan";
+import { QuadrupedRestFloor } from "../internal/quadruped-footing/QuadrupedRestFloor";
+import { QuadrupedRestLimb } from "../internal/quadruped-anatomy/QuadrupedRestLimb";
 
 /** Plans an authored standing, sternal-rest and rise cycle for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedRest {

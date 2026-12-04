@@ -4,10 +4,10 @@ import type { IAutoMovieAffordanceCoupling } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { BowRecipe } from "./internal/BowRecipe";
-import { StageBowConstruction } from "./internal/StageBowConstruction";
-import { StageHandBowPropRecipe } from "./internal/StageHandBowPropRecipe";
-import { bowLimbs } from "./internal/bowLimbs";
+import { BowRecipe } from "../internal/stage-prop-geometry/BowRecipe";
+import { StageBowConstruction } from "../internal/stage-prop-geometry/StageBowConstruction";
+import { StageHandBowPropRecipe } from "../internal/stage-prop-geometry/StageHandBowPropRecipe";
+import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
 
 /** Public operations for Auto Movie Archetype Stage Hand Bow Prop. */
 export namespace AutoMovieArchetypeStageHandBowProp {

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRhythmicBallData } from "./internal/AutoMovieArchetypeRhythmicBallData";
+import { AutoMovieArchetypeRhythmicBallData } from "../internal/training-apparatus/AutoMovieArchetypeRhythmicBallData";
 
 /** Constructs the rhythmic ball archetype from its recipe. */
 export namespace AutoMovieArchetypeRhythmicBall {

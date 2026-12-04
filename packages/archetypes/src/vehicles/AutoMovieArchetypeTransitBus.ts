@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { addTransitBusSeating } from "./internal/addTransitBusSeating";
+import { addTransitBusSeating } from "../internal/road-vehicle-geometry/addTransitBusSeating";
 
 /** Constructs a low-floor city bus with passenger contacts and door controls. */
 export namespace AutoMovieArchetypeTransitBus {

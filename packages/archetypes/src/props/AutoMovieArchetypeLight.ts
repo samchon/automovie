@@ -1,13 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypeFireTorch } from "./AutoMovieArchetypeFireTorch";
 import { AutoMovieArchetypeLantern } from "./AutoMovieArchetypeLantern";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { LightRecipe } from "./internal/LightRecipe";
+import { LightRecipe } from "../internal/practical-lighting/LightRecipe";
 
 /** Replays saved practical-light recipes as props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {

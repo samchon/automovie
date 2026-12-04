@@ -5,8 +5,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "./internal/GoalBuild";
-import { buildTennisNet } from "./internal/buildTennisNet";
+import { GoalBuild } from "../internal/field-and-court/GoalBuild";
+import { buildTennisNet } from "../internal/racquet-geometry/buildTennisNet";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
 export namespace AutoMovieArchetypeTennisNet {

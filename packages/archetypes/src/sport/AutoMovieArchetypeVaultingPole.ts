@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeVaultingPoleData } from "./internal/AutoMovieArchetypeVaultingPoleData";
+import { AutoMovieArchetypeVaultingPoleData } from "../internal/track-apparatus/AutoMovieArchetypeVaultingPoleData";
 
 /** Constructs the vaulting pole archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingPole {

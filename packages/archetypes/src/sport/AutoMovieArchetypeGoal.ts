@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
+import type { IArchetypeDispatch } from "../internal/seeded-parameters/IArchetypeDispatch";
 import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import { GoalBuild } from "./internal/GoalBuild";
+import { GoalBuild } from "../internal/field-and-court/GoalBuild";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {

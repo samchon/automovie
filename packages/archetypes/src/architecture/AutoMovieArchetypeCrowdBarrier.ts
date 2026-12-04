@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { CrowdBarrierRecipe } from "./internal/CrowdBarrierRecipe";
-import { ObstacleDraw } from "./internal/ObstacleDraw";
+import { CrowdBarrierRecipe } from "../internal/street-fixtures/CrowdBarrierRecipe";
+import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
 
 /** Public operations for Auto Movie Archetype Crowd Barrier. */
 export namespace AutoMovieArchetypeCrowdBarrier {

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTrampolineData } from "./internal/AutoMovieArchetypeTrampolineData";
+import { AutoMovieArchetypeTrampolineData } from "../internal/balance-apparatus/AutoMovieArchetypeTrampolineData";
 
 /** Constructs the trampoline archetype from its recipe. */
 export namespace AutoMovieArchetypeTrampoline {

@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHammerThrowData } from "./internal/AutoMovieArchetypeHammerThrowData";
+import { AutoMovieArchetypeHammerThrowData } from "../internal/sport-implements/AutoMovieArchetypeHammerThrowData";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
 export namespace AutoMovieArchetypeHammerThrow {

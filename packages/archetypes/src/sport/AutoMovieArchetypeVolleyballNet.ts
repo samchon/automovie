@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
-import { GoalBuild } from "./internal/GoalBuild";
+import { GoalBuild } from "../internal/field-and-court/GoalBuild";
 
 /** Public operations for Auto Movie Archetype Volleyball Net. */
 export namespace AutoMovieArchetypeVolleyballNet {

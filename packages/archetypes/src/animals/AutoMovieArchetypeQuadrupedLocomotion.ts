@@ -3,9 +3,9 @@ import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { CamelGait } from "./camel/CamelGait";
-import { DeerGait } from "./deer/DeerGait";
-import { QuadrupedGaitAdmission } from "./quadruped/QuadrupedGaitAdmission";
+import { CamelGait } from "../internal/quadruped-gait/CamelGait";
+import { DeerGait } from "../internal/quadruped-gait/DeerGait";
+import { QuadrupedGaitAdmission } from "../internal/quadruped-gait/QuadrupedGaitAdmission";
 
 /**
  * Builds camel and sika speed tables from authored periods and contact times

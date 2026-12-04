@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SurfboardRecipe } from "./internal/SurfboardRecipe";
+import { SurfboardRecipe } from "../internal/wearable-geometry/SurfboardRecipe";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
 export namespace AutoMovieArchetypeSurfboard {

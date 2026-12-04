@@ -8,7 +8,7 @@ import { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCe
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpacecraftData } from "./internal/AutoMovieArchetypeSpacecraftData";
+import { AutoMovieArchetypeSpacecraftData } from "../internal/vehicle-structures/AutoMovieArchetypeSpacecraftData";
 
 /** Constructs the spacecraft archetype from its recipe. */
 export namespace AutoMovieArchetypeSpacecraft {

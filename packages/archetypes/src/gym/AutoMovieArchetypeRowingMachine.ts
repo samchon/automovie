@@ -11,7 +11,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRowingMachineData } from "./internal/AutoMovieArchetypeRowingMachineData";
+import { AutoMovieArchetypeRowingMachineData } from "../internal/training-apparatus/AutoMovieArchetypeRowingMachineData";
 
 /** Constructs the rowing machine archetype from its recipe. */
 export namespace AutoMovieArchetypeRowingMachine {

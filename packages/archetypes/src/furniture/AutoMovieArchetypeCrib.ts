@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
-import { BedConstruction } from "./internal/BedConstruction";
+import { BedConstruction } from "../internal/bed-geometry/BedConstruction";
 
 /** Constructs an enclosed crib with a mattress surface and graspable side rails. */
 export namespace AutoMovieArchetypeCrib {

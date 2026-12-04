@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { KeyboardConstruction } from "./internal/KeyboardConstruction";
+import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
+import { KeyboardConstruction } from "../internal/keyboard-mechanisms/KeyboardConstruction";
 
 /** Public operations for Auto Movie Archetype Upright Piano. */
 export namespace AutoMovieArchetypeUprightPiano {

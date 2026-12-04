@@ -6,7 +6,7 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 import { OBSTACLE_BANDS } from "./constants/OBSTACLE_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
 
 /**
  * Creates a deterministic obstacle fixture and exposes its construction

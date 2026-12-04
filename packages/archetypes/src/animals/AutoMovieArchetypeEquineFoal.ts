@@ -20,8 +20,8 @@ import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { EquineRecumbency } from "./equine/EquineRecumbency";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { EquineRecumbency } from "../internal/equine-body-placement/EquineRecumbency";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.

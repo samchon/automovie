@@ -12,8 +12,8 @@ import type {
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "./AutoMovieArchetypeUnits";
-import { ArchetypeTrajectoryLegs } from "./internal/ArchetypeTrajectoryLegs";
-import { ArchetypeTrajectoryTimed } from "./internal/ArchetypeTrajectoryTimed";
+import { ArchetypeTrajectoryLegs } from "../internal/trajectory/ArchetypeTrajectoryLegs";
+import { ArchetypeTrajectoryTimed } from "../internal/trajectory/ArchetypeTrajectoryTimed";
 
 /**
  * The path a moving support follows and how fast it goes along it: straight

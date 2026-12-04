@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { PRIMING_WIRE } from "./constants/PRIMING_WIRE";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Public operations for Auto Movie Archetype Stage Priming Wire. */
 export namespace AutoMovieArchetypeStagePrimingWire {

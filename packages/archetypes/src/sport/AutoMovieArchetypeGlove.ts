@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GloveRecipe } from "./internal/GloveRecipe";
+import { GloveRecipe } from "../internal/wearable-geometry/GloveRecipe";
 
 /** Public operations for Auto Movie Archetype Glove. */
 export namespace AutoMovieArchetypeGlove {

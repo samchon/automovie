@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeConsoleData } from "./internal/AutoMovieArchetypeConsoleData";
+import { AutoMovieArchetypeConsoleData } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
 
 /** Constructs a Winsted-style control console with a deep front work surface. */
 export namespace AutoMovieArchetypeConsole {

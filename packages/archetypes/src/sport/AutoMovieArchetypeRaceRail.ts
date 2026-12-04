@@ -8,7 +8,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeOval } from "../core/AutoMovieArchetypeOval";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRaceRailData } from "./internal/AutoMovieArchetypeRaceRailData";
+import { AutoMovieArchetypeRaceRailData } from "../internal/field-and-court/AutoMovieArchetypeRaceRailData";
 
 /** Constructs the race rail archetype from its recipe. */
 export namespace AutoMovieArchetypeRaceRail {

@@ -18,14 +18,14 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
-import { EquineExpressionConstants } from "./equine/EquineExpressionConstants";
-import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { EquineHeadReach } from "./equine/EquineHeadReach";
-import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
-import { prepareEquineHeadClearance } from "./equine/prepareEquineHeadClearance";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
-import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
+import { EquineExpressionAdmission } from "../internal/equine-body-placement/EquineExpressionAdmission";
+import { EquineExpressionConstants } from "../internal/equine-animation-data/EquineExpressionConstants";
+import { EquineExpressionPose } from "../internal/equine-body-placement/EquineExpressionPose";
+import { EquineHeadReach } from "../internal/equine-body-placement/EquineHeadReach";
+import { EquineHeadTrajectory } from "../internal/equine-body-placement/EquineHeadTrajectory";
+import { prepareEquineHeadClearance } from "../internal/equine-body-placement/prepareEquineHeadClearance";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /**
  * An equid's expression layer over any of its rides: attention, muzzle reaches

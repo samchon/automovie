@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMedalData } from "./internal/AutoMovieArchetypeMedalData";
+import { AutoMovieArchetypeMedalData } from "../internal/wearable-geometry/AutoMovieArchetypeMedalData";
 
 /** Constructs a hanging ribbon medal with a ribbon pinch and rear disc socket. */
 export namespace AutoMovieArchetypeMedal {

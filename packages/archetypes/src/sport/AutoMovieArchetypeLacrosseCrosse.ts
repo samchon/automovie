@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "./internal/StickBuild";
+import { StickBuild } from "../internal/sport-implements/StickBuild";
 
 /** Public operations for Auto Movie Archetype Lacrosse Crosse. */
 export namespace AutoMovieArchetypeLacrosseCrosse {

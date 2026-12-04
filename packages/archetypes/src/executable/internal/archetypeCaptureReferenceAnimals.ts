@@ -8,9 +8,9 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
-import { buildCamelBody } from "../../animals/camel/buildCamelBody";
-import { buildDeerBody } from "../../animals/deer/buildDeerBody";
-import { buildOxBody } from "../../animals/ox/buildOxBody";
+import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
+import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
+import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
 import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
 

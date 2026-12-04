@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSnorkelData } from "./internal/AutoMovieArchetypeSnorkelData";
+import { AutoMovieArchetypeSnorkelData } from "../internal/wearable-geometry/AutoMovieArchetypeSnorkelData";
 
 /** Constructs the snorkel archetype from its recipe. */
 export namespace AutoMovieArchetypeSnorkel {

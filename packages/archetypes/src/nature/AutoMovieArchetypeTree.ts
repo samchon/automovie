@@ -8,7 +8,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTreeData } from "./internal/AutoMovieArchetypeTreeData";
+import { AutoMovieArchetypeTreeData } from "../internal/vegetation-geometry/AutoMovieArchetypeTreeData";
 
 /** Constructs the tree archetype from its recipe. */
 export namespace AutoMovieArchetypeTree {

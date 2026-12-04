@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Constructs an axial screwdriver with a round handle and shank tip. */
 export namespace AutoMovieArchetypeScrewdriver {

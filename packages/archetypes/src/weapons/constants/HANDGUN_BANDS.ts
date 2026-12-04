@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandgun } from "../AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeFirearm } from "../internal/AutoMovieArchetypeFirearm";
+import { AutoMovieArchetypeFirearm } from "../../internal/stage-mechanisms/AutoMovieArchetypeFirearm";
 import { HANDGUN_MODELS } from "./HANDGUN_MODELS";
 import { HandgunBandsData } from "./internal/HandgunBandsData";
 

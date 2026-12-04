@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHighChairData } from "./internal/AutoMovieArchetypeHighChairData";
+import { AutoMovieArchetypeHighChairData } from "../internal/seat-geometry/AutoMovieArchetypeHighChairData";
 
 /** Constructs a floor-standing high chair with a front-edge seat contact. */
 export namespace AutoMovieArchetypeHighChair {

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import { ClubBuild } from "./internal/ClubBuild";
+import { ClubBuild } from "../internal/stage-prop-geometry/ClubBuild";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeClub {
         AutoMovieArchetypeBaseballBat.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("club", "model", p.model, [
+            model: admitVariantOption("club", "model", p.model, [
               "s154",
               "s155",
               "t153",
@@ -57,7 +57,7 @@ export namespace AutoMovieArchetypeClub {
         AutoMovieArchetypePracticeBaton.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("club", "model", p.model, [
+            model: admitVariantOption("club", "model", p.model, [
               "mp24",
               "mp26",
             ] as const),

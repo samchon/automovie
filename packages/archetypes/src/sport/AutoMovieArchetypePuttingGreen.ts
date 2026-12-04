@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { PuttingGreenRecipe } from "./internal/PuttingGreenRecipe";
+import { PuttingGreenRecipe } from "../internal/field-and-court/PuttingGreenRecipe";
 
 /** Public operations for Auto Movie Archetype Putting Green. */
 export namespace AutoMovieArchetypePuttingGreen {

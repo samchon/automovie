@@ -10,7 +10,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLecternData } from "./internal/AutoMovieArchetypeLecternData";
+import { AutoMovieArchetypeLecternData } from "../internal/table-geometry/AutoMovieArchetypeLecternData";
 
 /**
  * Constructs a floor lectern with a sloped reading plane and lower-edge

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWaterPoloBallData } from "./internal/AutoMovieArchetypeWaterPoloBallData";
+import { AutoMovieArchetypeWaterPoloBallData } from "../internal/ball-equipment/AutoMovieArchetypeWaterPoloBallData";
 
 /** Constructs the water polo ball archetype from its recipe. */
 export namespace AutoMovieArchetypeWaterPoloBall {

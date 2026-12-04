@@ -11,8 +11,8 @@ import type { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
-import { ArchetypeFractureEnergy } from "./internal/ArchetypeFractureEnergy";
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
+import { ArchetypeFractureEnergy } from "../internal/physical-properties/ArchetypeFractureEnergy";
+import { ArchetypeMassArithmetic } from "../internal/physical-properties/ArchetypeMassArithmetic";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,

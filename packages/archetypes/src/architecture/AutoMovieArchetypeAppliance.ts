@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {

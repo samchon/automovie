@@ -23,11 +23,11 @@ import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { ArchetypeBody } from "./internal/ArchetypeBody";
-import { ArchetypeShapes } from "./internal/ArchetypeShapes";
-import { archetypeAffordance } from "./internal/archetypeAffordance";
-import { preparePoseArchetype } from "./internal/preparePoseArchetype";
-import { reposeArchetype } from "./internal/reposeArchetype";
+import { ArchetypeBody } from "../internal/model-assembly/ArchetypeBody";
+import { ArchetypeShapes } from "../internal/path-clearance/ArchetypeShapes";
+import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
+import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
+import { reposeArchetype } from "../internal/articulated-placement/reposeArchetype";
 
 /**
  * What a producer returns: a model of one thing people hold, use, sit on, ride

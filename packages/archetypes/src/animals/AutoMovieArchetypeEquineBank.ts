@@ -15,7 +15,7 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { QuadrupedRidePose } from "./quadruped/QuadrupedRidePose";
+import type { QuadrupedRidePose } from "../internal/quadruped-placement/QuadrupedRidePose";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep

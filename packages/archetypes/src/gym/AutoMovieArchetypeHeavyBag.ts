@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHeavyBagData } from "./internal/AutoMovieArchetypeHeavyBagData";
+import { AutoMovieArchetypeHeavyBagData } from "../internal/suspended-apparatus/AutoMovieArchetypeHeavyBagData";
 
 /** Constructs the heavy bag archetype from its recipe. */
 export namespace AutoMovieArchetypeHeavyBag {

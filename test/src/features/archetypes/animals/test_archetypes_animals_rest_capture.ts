@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedJoints } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedJoints";
+import { QuadrupedJoints } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
 import { archetypeCaptureRest } from "../../../../../packages/archetypes/src/executable/internal/archetypeCaptureRest";
 import { archetypeQuadrupedMarks } from "../../../../../packages/archetypes/src/executable/internal/archetypeQuadrupedMarks";
 

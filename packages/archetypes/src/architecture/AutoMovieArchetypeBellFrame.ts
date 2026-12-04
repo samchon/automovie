@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBellFrameData } from "./internal/AutoMovieArchetypeBellFrameData";
+import { AutoMovieArchetypeBellFrameData } from "../internal/mounted-fixtures/AutoMovieArchetypeBellFrameData";
 
 /**
  * Creates a deterministic bell frame fixture and exposes its construction

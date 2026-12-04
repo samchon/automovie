@@ -7,8 +7,8 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSeesawData } from "./internal/AutoMovieArchetypeSeesawData";
-import { rideSeesaw } from "./internal/rideSeesaw";
+import { AutoMovieArchetypeSeesawData } from "../internal/playground-mechanisms/AutoMovieArchetypeSeesawData";
+import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {

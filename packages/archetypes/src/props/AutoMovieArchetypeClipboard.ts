@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { StationeryDraw } from "./internal/StationeryDraw";
+import { StationeryDraw } from "../internal/handheld-accessories/StationeryDraw";
 
 /**
  * Constructs an Esselte clipboard proxy with a writing face and near-edge

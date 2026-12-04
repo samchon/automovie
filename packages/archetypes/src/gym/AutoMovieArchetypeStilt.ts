@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { StiltRecipe } from "./internal/StiltRecipe";
-import { createStilt } from "./internal/createStilt";
+import { StiltRecipe } from "../internal/balance-apparatus/StiltRecipe";
+import { createStilt } from "../internal/balance-apparatus/createStilt";
 
 /** Public operations for Auto Movie Archetype Stilt. */
 export namespace AutoMovieArchetypeStilt {

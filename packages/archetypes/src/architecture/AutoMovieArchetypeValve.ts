@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ValveRecipe } from "./internal/ValveRecipe";
-import { createValve } from "./internal/createValve";
+import { ValveRecipe } from "../internal/plumbing-fixtures/ValveRecipe";
+import { createValve } from "../internal/plumbing-fixtures/createValve";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {

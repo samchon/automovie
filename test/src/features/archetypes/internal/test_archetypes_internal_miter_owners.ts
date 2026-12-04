@@ -5,8 +5,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePassageSearch } from "../../../../../packages/archetypes/src/core/internal/AutoMovieArchetypePassageSearch";
-import { buildingWalkable } from "../../../../../packages/archetypes/src/environments/buildings/buildingWalkable";
+import { AutoMovieArchetypePassageSearch } from "../../../../../packages/archetypes/src/internal/path-clearance/AutoMovieArchetypePassageSearch";
+import { buildingWalkable } from "../../../../../packages/archetypes/src/internal/building-construction/buildingWalkable";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

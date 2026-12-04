@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDiveMaskData } from "./internal/AutoMovieArchetypeDiveMaskData";
+import { AutoMovieArchetypeDiveMaskData } from "../internal/wearable-geometry/AutoMovieArchetypeDiveMaskData";
 
 /** Constructs the dive mask archetype from its recipe. */
 export namespace AutoMovieArchetypeDiveMask {

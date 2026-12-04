@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeParallelBarsData } from "./internal/AutoMovieArchetypeParallelBarsData";
+import { AutoMovieArchetypeParallelBarsData } from "../internal/suspended-apparatus/AutoMovieArchetypeParallelBarsData";
 
 /** Constructs the parallel bars archetype from its recipe. */
 export namespace AutoMovieArchetypeParallelBars {

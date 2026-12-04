@@ -10,8 +10,8 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMovingWalkwayData } from "./internal/AutoMovieArchetypeMovingWalkwayData";
-import { rideMovingWalkway } from "./internal/rideMovingWalkway";
+import { AutoMovieArchetypeMovingWalkwayData } from "../internal/passenger-conveyance/AutoMovieArchetypeMovingWalkwayData";
+import { rideMovingWalkway } from "../internal/passenger-conveyance/rideMovingWalkway";
 
 /**
  * Creates a deterministic moving walkway fixture and exposes its construction

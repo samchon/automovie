@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedLeadPlan } from "./quadruped/QuadrupedLeadPlan";
+import { QuadrupedLeadPlan } from "../internal/quadruped-placement/QuadrupedLeadPlan";
 
 /** Fits an authored collar and straight lead to a quadruped's neutral neck. */
 export namespace AutoMovieArchetypeQuadrupedLead {

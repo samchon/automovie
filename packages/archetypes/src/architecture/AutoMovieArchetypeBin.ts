@@ -4,7 +4,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBinData } from "./internal/AutoMovieArchetypeBinData";
+import { AutoMovieArchetypeBinData } from "../internal/street-fixtures/AutoMovieArchetypeBinData";
 
 /** Constructs the bin archetype from its recipe. */
 export namespace AutoMovieArchetypeBin {

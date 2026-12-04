@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createBowlingPin } from "./internal/createBowlingPin";
+import { createBowlingPin } from "../internal/ball-equipment/createBowlingPin";
 
 /** Public ten-pin bowling-pin producer. */
 export namespace AutoMovieArchetypeBowlingPin {

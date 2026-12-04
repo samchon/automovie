@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Creates a Daiwa Ninja X spinning rod archetype standing on its butt. */
 export namespace AutoMovieArchetypeFishingRod {

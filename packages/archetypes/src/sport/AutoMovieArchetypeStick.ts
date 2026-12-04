@@ -3,7 +3,7 @@ import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
-import { StickBuild } from "./internal/StickBuild";
+import { StickBuild } from "../internal/sport-implements/StickBuild";
 
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {

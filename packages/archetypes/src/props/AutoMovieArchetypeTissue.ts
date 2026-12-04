@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import { GroomingPropDraw } from "../internal/handheld-accessories/GroomingPropDraw";
 
 /** Constructs a flat tissue with a centred pinch and upward wiping surface. */
 export namespace AutoMovieArchetypeTissue {

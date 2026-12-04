@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFoodData } from "./internal/AutoMovieArchetypeFoodData";
+import { AutoMovieArchetypeFoodData } from "../internal/tableware-geometry/AutoMovieArchetypeFoodData";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {

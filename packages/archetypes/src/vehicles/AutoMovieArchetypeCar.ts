@@ -6,12 +6,12 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { CAR_BANDS } from "./constants/CAR_BANDS";
 import { CAR_MODELS } from "./constants/CAR_MODELS";
-import type { CarAffordance } from "./internal/CarAffordance";
-import { CarBody } from "./internal/CarBody";
-import { CarCabin } from "./internal/CarCabin";
-import type { CarDimension } from "./internal/CarDimension";
-import { CarRear } from "./internal/CarRear";
-import { CarRecipe } from "./internal/CarRecipe";
+import type { CarAffordance } from "../internal/road-vehicle-geometry/CarAffordance";
+import { CarBody } from "../internal/road-vehicle-geometry/CarBody";
+import { CarCabin } from "../internal/road-vehicle-geometry/CarCabin";
+import type { CarDimension } from "../internal/road-vehicle-geometry/CarDimension";
+import { CarRear } from "../internal/road-vehicle-geometry/CarRear";
+import { CarRecipe } from "../internal/road-vehicle-geometry/CarRecipe";
 
 /** The canonical producer and authoring contract for cars. */
 export namespace AutoMovieArchetypeCar {

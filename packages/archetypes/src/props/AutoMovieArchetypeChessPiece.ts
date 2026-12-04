@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { ChessPieceRecipe } from "./internal/ChessPieceRecipe";
+import { ChessPieceRecipe } from "../internal/handheld-accessories/ChessPieceRecipe";
 
 /** Constructs an upright chess piece with a base socket and precision pinch. */
 export namespace AutoMovieArchetypeChessPiece {

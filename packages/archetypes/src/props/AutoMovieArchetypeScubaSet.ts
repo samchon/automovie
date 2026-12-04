@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeScubaSetData } from "./internal/AutoMovieArchetypeScubaSetData";
+import { AutoMovieArchetypeScubaSetData } from "../internal/wearable-geometry/AutoMovieArchetypeScubaSetData";
 
 /** Constructs the scuba set archetype from its recipe. */
 export namespace AutoMovieArchetypeScubaSet {

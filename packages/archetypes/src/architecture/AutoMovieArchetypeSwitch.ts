@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "./constants/ADA_RANGES";
-import { AutoMovieArchetypeSwitchData } from "./internal/AutoMovieArchetypeSwitchData";
+import { AutoMovieArchetypeSwitchData } from "../internal/mounted-fixtures/AutoMovieArchetypeSwitchData";
 
 /** Constructs the switch archetype from its recipe. */
 export namespace AutoMovieArchetypeSwitch {

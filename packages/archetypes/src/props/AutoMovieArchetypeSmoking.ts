@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { SmokingPropDraw } from "./internal/SmokingPropDraw";
-import { SmokingRecipe } from "./internal/SmokingRecipe";
+import { SmokingPropDraw } from "../internal/handheld-accessories/SmokingPropDraw";
+import { SmokingRecipe } from "../internal/handheld-accessories/SmokingRecipe";
 
 /** Public operations for Auto Movie Archetype Smoking. */
 export namespace AutoMovieArchetypeSmoking {

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
-import type { createScenicContainer } from "./internal/createScenicContainer";
+import { ScenicContainerConstruction } from "../internal/container-geometry/ScenicContainerConstruction";
+import type { createScenicContainer } from "../internal/container-geometry/createScenicContainer";
 
 /**
  * Constructs a faceted cargo pod with a supported cap and a lower mounting

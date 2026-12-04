@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBarData } from "./internal/AutoMovieArchetypeBarData";
+import { AutoMovieArchetypeBarData } from "../internal/mounted-fixtures/AutoMovieArchetypeBarData";
 
 /** Creates a deterministic bar fixture and exposes its construction parameters. */
 export namespace AutoMovieArchetypeBar {

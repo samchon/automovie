@@ -15,7 +15,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * The places a handler touches when caring for an equid, read from its parts:

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ExerciseMatRecipe } from "./internal/ExerciseMatRecipe";
-import { createExerciseMat } from "./internal/createExerciseMat";
+import { ExerciseMatRecipe } from "../internal/training-apparatus/ExerciseMatRecipe";
+import { createExerciseMat } from "../internal/training-apparatus/createExerciseMat";
 
 /** Public operations for Auto Movie Archetype Exercise Mat. */
 export namespace AutoMovieArchetypeExerciseMat {

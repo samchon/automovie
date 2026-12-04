@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpringboardData } from "./internal/AutoMovieArchetypeSpringboardData";
+import { AutoMovieArchetypeSpringboardData } from "../internal/balance-apparatus/AutoMovieArchetypeSpringboardData";
 
 /** Constructs the springboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSpringboard {

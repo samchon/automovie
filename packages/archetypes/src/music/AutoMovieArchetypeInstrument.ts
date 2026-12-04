@@ -4,10 +4,10 @@ import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { createCymbal as createCymbalImplementation } from "./internal/createCymbal";
-import { createDrumstick as createDrumstickImplementation } from "./internal/createDrumstick";
-import { createViolinBow as createViolinBowImplementation } from "./internal/createViolinBow";
+import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
+import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
+import { createDrumstick as createDrumstickImplementation } from "../internal/percussion-geometry/createDrumstick";
+import { createViolinBow as createViolinBowImplementation } from "../internal/stringed-instruments/createViolinBow";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {

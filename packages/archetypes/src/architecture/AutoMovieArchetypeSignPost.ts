@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StreetFixtureDraw } from "./internal/StreetFixtureDraw";
+import { StreetFixtureDraw } from "../internal/street-fixtures/StreetFixtureDraw";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {

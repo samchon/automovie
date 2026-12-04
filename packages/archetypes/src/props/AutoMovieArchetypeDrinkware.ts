@@ -7,7 +7,7 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BANDS } from "./constants/DRINKWARE_BANDS";
-import { DrinkwareRecipe } from "./internal/DrinkwareRecipe";
+import { DrinkwareRecipe } from "../internal/tableware-geometry/DrinkwareRecipe";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
 export namespace AutoMovieArchetypeDrinkware {

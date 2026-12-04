@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeChoppingBlockData } from "./internal/AutoMovieArchetypeChoppingBlockData";
+import { AutoMovieArchetypeChoppingBlockData } from "../internal/hand-tool-geometry/AutoMovieArchetypeChoppingBlockData";
 
 /** Constructs the chopping block archetype from its recipe. */
 export namespace AutoMovieArchetypeChoppingBlock {

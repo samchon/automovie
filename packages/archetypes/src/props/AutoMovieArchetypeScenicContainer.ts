@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import { createScenicContainer } from "./internal/createScenicContainer";
+import { createScenicContainer } from "../internal/container-geometry/createScenicContainer";
 
 /**
  * Replays the saved scenic container shapes and their supported placement

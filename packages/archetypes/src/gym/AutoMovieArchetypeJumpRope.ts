@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpRopeData } from "./internal/AutoMovieArchetypeJumpRopeData";
+import { AutoMovieArchetypeJumpRopeData } from "../internal/training-apparatus/AutoMovieArchetypeJumpRopeData";
 
 /** Constructs the jump rope archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpRope {

@@ -8,8 +8,8 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRacketData } from "./internal/AutoMovieArchetypeRacketData";
-import { buildTennisRacketHead } from "./internal/buildTennisRacketHead";
+import { AutoMovieArchetypeRacketData } from "../internal/racquet-geometry/AutoMovieArchetypeRacketData";
+import { buildTennisRacketHead } from "../internal/racquet-geometry/buildTennisRacketHead";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {

@@ -15,13 +15,13 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import { copyArchetypePose } from "../core/internal/copyArchetypePose";
+import { copyArchetypePose } from "../internal/articulated-placement/copyArchetypePose";
 import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEquineStanceCue";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineBodyPose } from "./equine/EquineBodyPose";
-import { EquineStanceRows } from "./equine/EquineStanceRows";
-import { EquineStanceSupport } from "./equine/EquineStanceSupport";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
+import { EquineBodyPose } from "../internal/equine-body-placement/EquineBodyPose";
+import { EquineStanceRows } from "../internal/equine-footing/EquineStanceRows";
+import { EquineStanceSupport } from "../internal/equine-footing/EquineStanceSupport";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
 
 /**
  * An equid's standing performance after its ride halts: authored whole-body

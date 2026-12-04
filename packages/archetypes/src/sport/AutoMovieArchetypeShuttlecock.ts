@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeShuttlecockData } from "./internal/AutoMovieArchetypeShuttlecockData";
+import { AutoMovieArchetypeShuttlecockData } from "../internal/racquet-geometry/AutoMovieArchetypeShuttlecockData";
 
 /** Canonical producer and authoring contract for Shuttlecock. */
 export namespace AutoMovieArchetypeShuttlecock {

@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { WornPropDraw } from "./internal/WornPropDraw";
+import { WornPropDraw } from "../internal/wearable-geometry/WornPropDraw";
 
 /** Constructs a circular-brim hat with a crown socket. */
 export namespace AutoMovieArchetypeHat {

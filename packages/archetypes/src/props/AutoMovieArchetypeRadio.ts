@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
 
 /**
  * Constructs an upright two-way radio with a front speaker surface and

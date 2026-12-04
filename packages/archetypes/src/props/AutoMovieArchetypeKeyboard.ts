@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
-import { KeyboardRecipe } from "./internal/KeyboardRecipe";
-import { createLaptop } from "./internal/createLaptop";
+import { KeyboardHardware } from "../internal/handheld-electronics/KeyboardHardware";
+import { KeyboardRecipe } from "../internal/handheld-electronics/KeyboardRecipe";
+import { createLaptop } from "../internal/handheld-electronics/createLaptop";
 
 /** Public operations for Auto Movie Archetype Keyboard. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeKeyboard {
         AutoMovieArchetypeDesktopKeyboard.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
+            model: admitVariantOption("keyboard", "model", p.model, [
               "numericKeypad",
               "touchId",
             ] as const),
@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeKeyboard {
         createLaptop(
           {
             ...p,
-            model: ArchetypeDraw.admit("keyboard", "model", p.model, [
+            model: admitVariantOption("keyboard", "model", p.model, [
               "air13",
               "air15",
             ] as const),

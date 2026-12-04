@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFeedingBottleData } from "./internal/AutoMovieArchetypeFeedingBottleData";
+import { AutoMovieArchetypeFeedingBottleData } from "../internal/container-geometry/AutoMovieArchetypeFeedingBottleData";
 
 /** Constructs the feeding bottle archetype from its recipe. */
 export namespace AutoMovieArchetypeFeedingBottle {

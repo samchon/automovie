@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
-import { buildCartConstruction } from "./internal/buildCartConstruction";
-import { buildCartWheelbarrow } from "./internal/buildCartWheelbarrow";
+import { buildCartConstruction } from "../internal/wheeled-carriages/buildCartConstruction";
+import { buildCartWheelbarrow } from "../internal/wheeled-carriages/buildCartWheelbarrow";
 
 /** Canonical producer and authoring contract for Wheelbarrow. */
 export namespace AutoMovieArchetypeWheelbarrow {

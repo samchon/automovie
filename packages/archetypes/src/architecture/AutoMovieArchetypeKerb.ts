@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KerbRecipe } from "./internal/KerbRecipe";
-import { createKerb } from "./internal/createKerb";
+import { KerbRecipe } from "../internal/street-fixtures/KerbRecipe";
+import { createKerb } from "../internal/street-fixtures/createKerb";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {

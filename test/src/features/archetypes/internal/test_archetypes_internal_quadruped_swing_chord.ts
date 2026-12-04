@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedSwingChord } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedSwingChord";
+import { QuadrupedSwingChord } from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedSwingChord";
 import { vclose } from "../../internal/vclose";
 
 /**

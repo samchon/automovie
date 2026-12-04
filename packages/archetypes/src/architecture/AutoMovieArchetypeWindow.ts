@@ -13,7 +13,7 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "./constants/ADA_RANGES";
-import { AutoMovieArchetypeWindowData } from "./internal/AutoMovieArchetypeWindowData";
+import { AutoMovieArchetypeWindowData } from "../internal/building-openings/AutoMovieArchetypeWindowData";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {

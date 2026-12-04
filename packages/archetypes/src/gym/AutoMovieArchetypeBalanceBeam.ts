@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBalanceBeamData } from "./internal/AutoMovieArchetypeBalanceBeamData";
+import { AutoMovieArchetypeBalanceBeamData } from "../internal/balance-apparatus/AutoMovieArchetypeBalanceBeamData";
 
 /** Constructs the balance beam archetype from its recipe. */
 export namespace AutoMovieArchetypeBalanceBeam {

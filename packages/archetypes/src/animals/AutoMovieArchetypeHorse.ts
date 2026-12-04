@@ -3,10 +3,10 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGaitedProfile } from "./AutoMovieArchetypeEquineGaitedProfile";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { EquineIcelandicProfile } from "./equine/EquineIcelandicProfile";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
-import { HorseRecipe } from "./horse/HorseRecipe";
-import { type QuadrupedProportions } from "./quadruped/QuadrupedProportions";
+import { EquineIcelandicProfile } from "../internal/equine-animation-data/EquineIcelandicProfile";
+import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
+import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
+import { type QuadrupedProportions } from "../internal/quadruped-anatomy/QuadrupedProportions";
 
 /** Public operations for Auto Movie Archetype Horse. */
 export namespace AutoMovieArchetypeHorse {

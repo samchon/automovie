@@ -24,10 +24,10 @@ import { AutoMovieArchetypeMass } from "../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
-import { QuadrupedJoints } from "./quadruped/QuadrupedJoints";
-import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import { QuadrupedScapula } from "./quadruped/QuadrupedScapula";
+import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
+import { QuadrupedJoints } from "../internal/quadruped-anatomy/QuadrupedJoints";
+import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
+import { QuadrupedScapula } from "../internal/quadruped-anatomy/QuadrupedScapula";
 
 /**
  * A quadruped as an entity: its rig, the four feet it touches the ground with

@@ -3,10 +3,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { StageShaftTokenRecipe } from "./internal/StageShaftTokenRecipe";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { projectileFlight } from "./internal/projectileFlight";
+import { ProjectileRecipe } from "../internal/stage-prop-geometry/ProjectileRecipe";
+import { StageShaftTokenRecipe } from "../internal/stage-prop-geometry/StageShaftTokenRecipe";
+import { StageTokenConstruction } from "../internal/stage-prop-geometry/StageTokenConstruction";
+import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Token. */
 export namespace AutoMovieArchetypeStageShaftToken {

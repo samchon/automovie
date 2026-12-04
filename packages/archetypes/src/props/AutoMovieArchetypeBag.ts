@@ -6,7 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BagRecipe } from "./internal/BagRecipe";
+import { BagRecipe } from "../internal/container-geometry/BagRecipe";
 
 /** Public operations for Auto Movie Archetype Bag. */
 export namespace AutoMovieArchetypeBag {

@@ -12,7 +12,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { AnnularFitting } from "./fittings/AnnularFitting";
+import { AnnularFitting } from "../internal/equine-equipment/AnnularFitting";
 
 /**
  * A fore hobble (`AutoMovieArchetypeHobble`) worn by a moving equid: at each

@@ -15,9 +15,9 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeEscalatorData } from "./internal/AutoMovieArchetypeEscalatorData";
-import "./internal/createEscalatorConstants";
-import { rideEscalator } from "./internal/rideEscalator";
+import { AutoMovieArchetypeEscalatorData } from "../internal/passenger-conveyance/AutoMovieArchetypeEscalatorData";
+import "../internal/passenger-conveyance/createEscalatorConstants";
+import { rideEscalator } from "../internal/passenger-conveyance/rideEscalator";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction

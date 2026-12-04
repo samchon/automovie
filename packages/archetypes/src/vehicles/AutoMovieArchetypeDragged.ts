@@ -5,7 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { DraggedRecipe } from "./internal/DraggedRecipe";
+import { DraggedRecipe } from "../internal/wheeled-carriages/DraggedRecipe";
 
 /** Public operations for Auto Movie Archetype Dragged. */
 export namespace AutoMovieArchetypeDragged {

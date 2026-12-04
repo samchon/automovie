@@ -12,8 +12,8 @@ import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type { ArchetypeTowedGeometry } from "./internal/ArchetypeTowedGeometry";
-import { ArchetypeTowing } from "./internal/ArchetypeTowing";
+import type { ArchetypeTowedGeometry } from "../internal/towing-geometry/ArchetypeTowedGeometry";
+import { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of

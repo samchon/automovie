@@ -9,8 +9,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { QuadrupedJoints as Joints } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedJoints";
-import { QuadrupedLimb as Limb } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedLimb";
+import { QuadrupedJoints as Joints } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
+import { QuadrupedLimb as Limb } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedLimb";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
 

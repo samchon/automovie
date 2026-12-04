@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
-import { AutoMovieArchetypeUmbrellaData } from "./internal/AutoMovieArchetypeUmbrellaData";
+import { AutoMovieArchetypeUmbrellaData } from "../internal/stage-prop-geometry/AutoMovieArchetypeUmbrellaData";
 
 /** Constructs the umbrella archetype from its recipe. */
 export namespace AutoMovieArchetypeUmbrella {

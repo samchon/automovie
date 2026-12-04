@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import { HandheldDevice } from "../internal/handheld-electronics/HandheldDevice";
 
 /**
  * Constructs a compact camera with fixed body geometry and separate viewing and

@@ -8,8 +8,8 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SiegeArm } from "./internal/SiegeArm";
-import { SiegeEngineRecipe } from "./internal/SiegeEngineRecipe";
+import { SiegeArm } from "../internal/stage-mechanisms/SiegeArm";
+import { SiegeEngineRecipe } from "../internal/stage-mechanisms/SiegeEngineRecipe";
 
 /** Public operations for Auto Movie Archetype Siege Engine. */
 export namespace AutoMovieArchetypeSiegeEngine {

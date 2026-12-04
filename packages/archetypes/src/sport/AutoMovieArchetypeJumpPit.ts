@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpPitData } from "./internal/AutoMovieArchetypeJumpPitData";
+import { AutoMovieArchetypeJumpPitData } from "../internal/track-apparatus/AutoMovieArchetypeJumpPitData";
 
 /** Constructs the jump pit archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpPit {

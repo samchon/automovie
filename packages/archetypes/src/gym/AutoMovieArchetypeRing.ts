@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRingData } from "./internal/AutoMovieArchetypeRingData";
+import { AutoMovieArchetypeRingData } from "../internal/suspended-apparatus/AutoMovieArchetypeRingData";
 
 /** A roped training ring with a canvas and named corner contacts. */
 export namespace AutoMovieArchetypeRing {

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMobilityAid } from "./AutoMovieArchetypeMobilityAid";
-import { MobilityAidConstruction } from "./internal/MobilityAidConstruction";
+import { MobilityAidConstruction } from "../internal/mobility-aid-geometry/MobilityAidConstruction";
 
 /** Public operations for Auto Movie Archetype Walker. */
 export namespace AutoMovieArchetypeWalker {

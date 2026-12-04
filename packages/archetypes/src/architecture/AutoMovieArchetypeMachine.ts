@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
+import { FixtureDraw } from "../internal/mounted-fixtures/FixtureDraw";
+import { ServiceCabinet } from "../internal/cabinet-and-appliance/ServiceCabinet";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {

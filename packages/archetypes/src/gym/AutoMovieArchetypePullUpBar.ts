@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePullUpBarData } from "./internal/AutoMovieArchetypePullUpBarData";
+import { AutoMovieArchetypePullUpBarData } from "../internal/suspended-apparatus/AutoMovieArchetypePullUpBarData";
 
 /** Constructs the pull up bar archetype from its recipe. */
 export namespace AutoMovieArchetypePullUpBar {

@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnevenBarsData } from "./internal/AutoMovieArchetypeUnevenBarsData";
+import { AutoMovieArchetypeUnevenBarsData } from "../internal/suspended-apparatus/AutoMovieArchetypeUnevenBarsData";
 
 /** Constructs the uneven bars archetype from its recipe. */
 export namespace AutoMovieArchetypeUnevenBars {

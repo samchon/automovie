@@ -9,15 +9,15 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../core/index";
-import { ArchetypeDraw } from "../core/internal/ArchetypeDraw";
+import { admitVariantOption } from "../internal/seeded-parameters/admitVariantOption";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
-import { ArmourRecipe } from "./internal/ArmourRecipe";
-import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "./internal/assembleCostumeArmour";
+import { ArmourRecipe } from "../internal/costume-fittings/ArmourRecipe";
+import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
 
 /** Creates catalogue armour pieces and binds separate pieces to a wearer. */
 export namespace AutoMovieArchetypeArmour {
@@ -220,7 +220,7 @@ export namespace AutoMovieArchetypeArmour {
           {
             ...p,
             kind: "openHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met26453",
               "met25388",
               "met23232",
@@ -236,7 +236,7 @@ export namespace AutoMovieArchetypeArmour {
           {
             ...p,
             kind: "closedHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met26453",
               "met25388",
               "met23232",
@@ -252,7 +252,7 @@ export namespace AutoMovieArchetypeArmour {
           {
             ...p,
             kind: "brimmedHelmet",
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met26453",
               "met25388",
               "met23232",
@@ -267,7 +267,7 @@ export namespace AutoMovieArchetypeArmour {
         AutoMovieArchetypeCostumeCuirass.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met22359",
               "met23084",
             ] as const),
@@ -278,7 +278,7 @@ export namespace AutoMovieArchetypeArmour {
         AutoMovieArchetypeCostumeMail.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met34324",
               "met22415",
               "met633538",
@@ -291,7 +291,7 @@ export namespace AutoMovieArchetypeArmour {
         AutoMovieArchetypeCostumeGauntlet.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met23255",
               "met23256",
               "met23199",
@@ -303,7 +303,7 @@ export namespace AutoMovieArchetypeArmour {
         AutoMovieArchetypeCostumeVambrace.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met24896",
               "met35850",
             ] as const),
@@ -314,7 +314,7 @@ export namespace AutoMovieArchetypeArmour {
         AutoMovieArchetypeCostumeGreave.create(
           {
             ...p,
-            model: ArchetypeDraw.admit("armour", "model", p.model, [
+            model: admitVariantOption("armour", "model", p.model, [
               "met22970",
               "met22276",
             ] as const),

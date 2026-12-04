@@ -3,7 +3,7 @@ import { AutoMovieEngineRandom } from "@automovie/engine";
 import type { AutoMovieArchetypeBandUnit } from "./AutoMovieArchetypeBandUnit";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "./IAutoMovieArchetypeBand";
-import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
+import { ownArchetypeRecordKeys } from "../internal/seeded-parameters/ownArchetypeRecordKeys";
 
 /**
  * Collects a producer's band values, selected catalogue entries and derived

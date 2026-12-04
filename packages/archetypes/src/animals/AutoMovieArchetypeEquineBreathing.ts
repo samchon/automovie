@@ -20,8 +20,8 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { QuadrupedBarrel } from "./quadruped/QuadrupedBarrel";
-import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
+import { QuadrupedBarrel } from "../internal/quadruped-anatomy/QuadrupedBarrel";
+import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed

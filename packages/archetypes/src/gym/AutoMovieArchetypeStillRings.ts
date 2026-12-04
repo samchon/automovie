@@ -11,7 +11,7 @@ import { AutoMovieArchetypeConvexCell } from "../core/AutoMovieArchetypeConvexCe
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStillRingsData } from "./internal/AutoMovieArchetypeStillRingsData";
+import { AutoMovieArchetypeStillRingsData } from "../internal/suspended-apparatus/AutoMovieArchetypeStillRingsData";
 
 /** Constructs the still rings archetype from its recipe. */
 export namespace AutoMovieArchetypeStillRings {

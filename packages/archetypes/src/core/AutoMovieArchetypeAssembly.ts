@@ -16,10 +16,10 @@ import { AutoMovieArchetypeMass } from "./AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
-import { ArchetypeMassArithmetic } from "./internal/ArchetypeMassArithmetic";
-import type { ArchetypeShapes } from "./internal/ArchetypeShapes";
-import { ownArchetypeRecordKeys } from "./internal/ownArchetypeRecordKeys";
-import type { preparePoseArchetype } from "./internal/preparePoseArchetype";
+import { ArchetypeMassArithmetic } from "../internal/physical-properties/ArchetypeMassArithmetic";
+import type { ArchetypeShapes } from "../internal/path-clearance/ArchetypeShapes";
+import { ownArchetypeRecordKeys } from "../internal/seeded-parameters/ownArchetypeRecordKeys";
+import type { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 
 /**
  * Several archetypes as one placed and ridden object: a chariot of a platform,

@@ -7,10 +7,10 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "./AutoMovieArchetypeQuadrupedHeadAttachment";
-import { OxRecipe } from "./internal/OxRecipe";
-import { buildOxBody } from "./ox/buildOxBody";
-import { OX_BODY_MEASURES } from "./ox/constants/OX_BODY_MEASURES";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import { OxRecipe } from "../internal/quadruped-anatomy/OxRecipe";
+import { buildOxBody } from "../internal/quadruped-anatomy/buildOxBody";
+import { OX_BODY_MEASURES } from "../internal/quadruped-anatomy/OX_BODY_MEASURES";
+import { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Ox. */
 export namespace AutoMovieArchetypeOx {

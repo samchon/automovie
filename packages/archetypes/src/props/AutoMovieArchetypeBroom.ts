@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { LongImplementDraw } from "./internal/LongImplementDraw";
+import { LongImplementDraw } from "../internal/hand-tool-geometry/LongImplementDraw";
 
 /** Public operations for Auto Movie Archetype Broom. */
 export namespace AutoMovieArchetypeBroom {

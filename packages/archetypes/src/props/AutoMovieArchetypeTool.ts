@@ -7,7 +7,7 @@ import { AutoMovieArchetypeScrewdriver } from "./AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeSpoon } from "./AutoMovieArchetypeSpoon";
 import { AutoMovieArchetypeStagePrimingWire } from "./AutoMovieArchetypeStagePrimingWire";
 import { AutoMovieArchetypeTableKnife } from "./AutoMovieArchetypeTableKnife";
-import { HandToolDraw } from "./internal/HandToolDraw";
+import { HandToolDraw } from "../internal/hand-tool-geometry/HandToolDraw";
 
 /** Constructs the tool archetype from its recipe. */
 export namespace AutoMovieArchetypeTool {

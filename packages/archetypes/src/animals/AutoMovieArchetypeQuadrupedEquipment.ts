@@ -3,8 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedEquipmentBearing } from "./quadruped/QuadrupedEquipmentBearing";
-import { QuadrupedEquipmentPlan } from "./quadruped/QuadrupedEquipmentPlan";
+import { QuadrupedEquipmentBearing } from "../internal/quadruped-equipment/QuadrupedEquipmentBearing";
+import { QuadrupedEquipmentPlan } from "../internal/quadruped-equipment/QuadrupedEquipmentPlan";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension

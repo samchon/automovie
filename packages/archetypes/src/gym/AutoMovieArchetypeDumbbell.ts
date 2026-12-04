@@ -6,7 +6,7 @@ import { AutoMovieArchetypeDensity } from "../core/AutoMovieArchetypeDensity";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { DumbbellRecipe } from "./internal/DumbbellRecipe";
+import { DumbbellRecipe } from "../internal/load-models/DumbbellRecipe";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */
 export namespace AutoMovieArchetypeDumbbell {

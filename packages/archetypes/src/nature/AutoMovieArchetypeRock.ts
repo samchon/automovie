@@ -10,8 +10,8 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRockData } from "./internal/AutoMovieArchetypeRockData";
-import { irregularRockForm } from "./internal/irregularRockForm";
+import { AutoMovieArchetypeRockData } from "../internal/rock-geometry/AutoMovieArchetypeRockData";
+import { irregularRockForm } from "../internal/rock-geometry/irregularRockForm";
 
 /** Constructs the rock archetype from its recipe. */
 export namespace AutoMovieArchetypeRock {

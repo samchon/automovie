@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeVessel } from "./AutoMovieArchetypeVessel";
-import { VesselConstruction } from "./internal/VesselConstruction";
+import { VesselConstruction } from "../internal/container-geometry/VesselConstruction";
 
 /** Constructs a glass ashtray with a supported inner floor and underside pinch. */
 export namespace AutoMovieArchetypeAshtray {

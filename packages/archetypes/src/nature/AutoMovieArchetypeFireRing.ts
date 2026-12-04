@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFireRingData } from "./internal/AutoMovieArchetypeFireRingData";
+import { AutoMovieArchetypeFireRingData } from "../internal/outdoor-structures/AutoMovieArchetypeFireRingData";
 
 /** Companion types, constants and bands of {@link AutoMovieArchetypeFireRing}. */
 export namespace AutoMovieArchetypeFireRing {

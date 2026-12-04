@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeMachine } from "./AutoMovieArchetypeMachine";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
+import { ServiceCabinet } from "../internal/cabinet-and-appliance/ServiceCabinet";
 
 /** Public operations for Auto Movie Archetype Vending Machine. */
 export namespace AutoMovieArchetypeVendingMachine {

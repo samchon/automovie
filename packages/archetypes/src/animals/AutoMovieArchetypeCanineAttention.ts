@@ -16,11 +16,11 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineExpressionAdmission } from "./equine/EquineExpressionAdmission";
-import { EquineExpressionPose } from "./equine/EquineExpressionPose";
-import { EquineHeadReach } from "./equine/EquineHeadReach";
-import { EquineHeadTrajectory } from "./equine/EquineHeadTrajectory";
-import { prepareQuadrupedFrames } from "./quadruped/prepareQuadrupedFrames";
+import { EquineExpressionAdmission } from "../internal/equine-body-placement/EquineExpressionAdmission";
+import { EquineExpressionPose } from "../internal/equine-body-placement/EquineExpressionPose";
+import { EquineHeadReach } from "../internal/equine-body-placement/EquineHeadReach";
+import { EquineHeadTrajectory } from "../internal/equine-body-placement/EquineHeadTrajectory";
+import { prepareQuadrupedFrames } from "../internal/quadruped-placement/prepareQuadrupedFrames";
 
 /**
  * A dog's cued attention over any of its rides: the neck and head turn to face

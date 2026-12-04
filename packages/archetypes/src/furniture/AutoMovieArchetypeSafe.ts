@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSafeData } from "./internal/AutoMovieArchetypeSafeData";
+import { AutoMovieArchetypeSafeData } from "../internal/storage-mechanisms/AutoMovieArchetypeSafeData";
 
 /** Constructs a closed steel safe with a fixed front-door hinge frame. */
 export namespace AutoMovieArchetypeSafe {

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { createLungeWhip } from "./fittings/createLungeWhip";
+import { createLungeWhip } from "../internal/equine-equipment/createLungeWhip";
 
 /** Public operations for Auto Movie Archetype Lunge Whip. */
 export namespace AutoMovieArchetypeLungeWhip {

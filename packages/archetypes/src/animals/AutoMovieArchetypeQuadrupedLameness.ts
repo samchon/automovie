@@ -11,8 +11,8 @@ import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { EquinePitch } from "./equine/EquinePitch";
-import type { QuadrupedStridePlan } from "./quadruped/QuadrupedStridePlan";
+import { EquinePitch } from "../internal/equine-body-placement/EquinePitch";
+import type { QuadrupedStridePlan } from "../internal/quadruped-gait/QuadrupedStridePlan";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and

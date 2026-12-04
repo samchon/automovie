@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BalancePoleRecipe } from "./internal/BalancePoleRecipe";
-import { createBalancePole } from "./internal/createBalancePole";
+import { BalancePoleRecipe } from "../internal/balance-apparatus/BalancePoleRecipe";
+import { createBalancePole } from "../internal/balance-apparatus/createBalancePole";
 
 /** Public operations for Auto Movie Archetype Balance Pole. */
 export namespace AutoMovieArchetypeBalancePole {

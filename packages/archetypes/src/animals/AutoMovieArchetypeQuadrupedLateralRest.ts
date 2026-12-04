@@ -12,14 +12,14 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { copyArchetypePose } from "../core/internal/copyArchetypePose";
+import { copyArchetypePose } from "../internal/articulated-placement/copyArchetypePose";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "./AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import { QuadrupedRestFloor } from "./quadruped/QuadrupedRestFloor";
+import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
+import { QuadrupedRestFloor } from "../internal/quadruped-footing/QuadrupedRestFloor";
 
 /** Deterministic lateral-rest planning for a quadruped. */
 export namespace AutoMovieArchetypeQuadrupedLateralRest {

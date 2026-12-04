@@ -3,7 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { TabletopStack } from "./internal/TabletopStack";
+import { TabletopStack } from "../internal/handheld-accessories/TabletopStack";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {

@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { QuadrupedPoseAngles } from "../../../../../packages/archetypes/src/animals/quadruped/QuadrupedPoseAngles";
+import { QuadrupedPoseAngles } from "../../../../../packages/archetypes/src/internal/quadruped-placement/QuadrupedPoseAngles";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 

@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { createTrackedPath } from "./rides/internal/createTrackedPath";
-import { createTrackedRide } from "./rides/internal/createTrackedRide";
+import { createTrackedPath } from "../internal/track-construction/createTrackedPath";
+import { createTrackedRide } from "../internal/track-construction/createTrackedRide";
 
 /** Public operations for Auto Movie Environment Ride. */
 export namespace AutoMovieArchetypeEnvironmentRide {

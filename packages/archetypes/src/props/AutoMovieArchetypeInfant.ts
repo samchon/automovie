@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeInfantData } from "./internal/AutoMovieArchetypeInfantData";
+import { AutoMovieArchetypeInfantData } from "../internal/handheld-accessories/AutoMovieArchetypeInfantData";
 
 /** Constructs the infant archetype from its recipe. */
 export namespace AutoMovieArchetypeInfant {

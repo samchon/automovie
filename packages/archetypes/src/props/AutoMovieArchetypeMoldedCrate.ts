@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { ScenicContainerConstruction } from "./internal/ScenicContainerConstruction";
-import { type createScenicContainer } from "./internal/createScenicContainer";
+import { ScenicContainerConstruction } from "../internal/container-geometry/ScenicContainerConstruction";
+import { type createScenicContainer } from "../internal/container-geometry/createScenicContainer";
 
 /**
  * Constructs an open molded crate with a supported floor inside its ribbed

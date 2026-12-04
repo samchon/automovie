@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSledgehammerData } from "./internal/AutoMovieArchetypeSledgehammerData";
+import { AutoMovieArchetypeSledgehammerData } from "../internal/hand-tool-geometry/AutoMovieArchetypeSledgehammerData";
 
 /** Constructs the sledgehammer archetype from its recipe. */
 export namespace AutoMovieArchetypeSledgehammer {

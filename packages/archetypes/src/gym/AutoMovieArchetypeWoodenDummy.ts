@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWoodenDummyData } from "./internal/AutoMovieArchetypeWoodenDummyData";
+import { AutoMovieArchetypeWoodenDummyData } from "../internal/training-apparatus/AutoMovieArchetypeWoodenDummyData";
 
 /** Constructs the wooden dummy archetype from its recipe. */
 export namespace AutoMovieArchetypeWoodenDummy {

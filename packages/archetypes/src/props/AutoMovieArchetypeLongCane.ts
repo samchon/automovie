@@ -7,7 +7,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLongCaneData } from "./internal/AutoMovieArchetypeLongCaneData";
+import { AutoMovieArchetypeLongCaneData } from "../internal/mobility-aid-geometry/AutoMovieArchetypeLongCaneData";
 
 /** Constructs the long cane archetype from its recipe. */
 export namespace AutoMovieArchetypeLongCane {

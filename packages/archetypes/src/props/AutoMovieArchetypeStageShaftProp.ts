@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { StageShaftConstruction } from "./internal/StageShaftConstruction";
-import { StageShaftPropRecipe } from "./internal/StageShaftPropRecipe";
+import { StageShaftConstruction } from "../internal/stage-prop-geometry/StageShaftConstruction";
+import { StageShaftPropRecipe } from "../internal/stage-prop-geometry/StageShaftPropRecipe";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Prop. */
 export namespace AutoMovieArchetypeStageShaftProp {

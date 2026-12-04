@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLoadingTowerData } from "./internal/AutoMovieArchetypeLoadingTowerData";
+import { AutoMovieArchetypeLoadingTowerData } from "../internal/building-access/AutoMovieArchetypeLoadingTowerData";
 
 /**
  * Creates a deterministic loading tower fixture and exposes its construction

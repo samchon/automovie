@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { DrawerUnitRecipe } from "./internal/DrawerUnitRecipe";
-import { StorageMechanisms } from "./internal/StorageMechanisms";
+import { DrawerUnitRecipe } from "../internal/storage-mechanisms/DrawerUnitRecipe";
+import { StorageMechanisms } from "../internal/storage-mechanisms/StorageMechanisms";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {

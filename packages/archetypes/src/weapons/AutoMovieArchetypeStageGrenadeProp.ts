@@ -2,9 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { ProjectileRecipe } from "./internal/ProjectileRecipe";
-import { StageTokenConstruction } from "./internal/StageTokenConstruction";
-import { stageTokenSphere } from "./internal/stageTokenSphere";
+import { ProjectileRecipe } from "../internal/stage-prop-geometry/ProjectileRecipe";
+import { StageTokenConstruction } from "../internal/stage-prop-geometry/StageTokenConstruction";
+import { stageTokenSphere } from "../internal/stage-prop-geometry/stageTokenSphere";
 
 /** Public operations for Auto Movie Archetype Stage Grenade Prop. */
 export namespace AutoMovieArchetypeStageGrenadeProp {

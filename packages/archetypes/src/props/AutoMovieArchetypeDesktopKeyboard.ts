@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { KeyboardHardware } from "./internal/KeyboardHardware";
+import { KeyboardHardware } from "../internal/handheld-electronics/KeyboardHardware";
 
 /** A desktop keyboard with measured layouts and interaction surfaces. */
 export namespace AutoMovieArchetypeDesktopKeyboard {

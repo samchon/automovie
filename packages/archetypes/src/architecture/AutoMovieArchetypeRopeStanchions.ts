@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { ObstacleDraw } from "./internal/ObstacleDraw";
-import { RopeStanchionsRecipe } from "./internal/RopeStanchionsRecipe";
+import { ObstacleDraw } from "../internal/mounted-fixtures/ObstacleDraw";
+import { RopeStanchionsRecipe } from "../internal/street-fixtures/RopeStanchionsRecipe";
 
 /** Public operations for Auto Movie Archetype Rope Stanchions. */
 export namespace AutoMovieArchetypeRopeStanchions {

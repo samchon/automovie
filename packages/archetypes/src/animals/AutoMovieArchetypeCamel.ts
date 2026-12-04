@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { CamelCohorts } from "./camel/CamelCohorts";
-import { createCamel } from "./camel/createCamel";
-import { CamelRecipe } from "./internal/CamelRecipe";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import { CamelCohorts } from "../internal/quadruped-anatomy/CamelCohorts";
+import { createCamel } from "../internal/quadruped-anatomy/createCamel";
+import { CamelRecipe } from "../internal/quadruped-anatomy/CamelRecipe";
+import { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
 
 /** Public operations for Auto Movie Archetype Camel. */
 export namespace AutoMovieArchetypeCamel {

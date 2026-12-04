@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeClimbingHoldData } from "./internal/AutoMovieArchetypeClimbingHoldData";
+import { AutoMovieArchetypeClimbingHoldData } from "../internal/building-access/AutoMovieArchetypeClimbingHoldData";
 
 /**
  * Creates a deterministic climbing hold fixture and exposes its construction

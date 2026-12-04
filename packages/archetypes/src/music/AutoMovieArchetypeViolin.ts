@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";
-import { InstrumentBuild } from "./internal/InstrumentBuild";
-import { StringedConstruction } from "./internal/StringedConstruction";
+import { InstrumentBuild } from "../internal/instrument-construction/InstrumentBuild";
+import { StringedConstruction } from "../internal/stringed-instruments/StringedConstruction";
 
 /** Public operations for Auto Movie Archetype Violin. */
 export namespace AutoMovieArchetypeViolin {

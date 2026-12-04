@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { RackRecipe } from "./internal/RackRecipe";
-import { createRack } from "./internal/createRack";
+import { RackRecipe } from "../internal/load-models/RackRecipe";
+import { createRack } from "../internal/load-models/createRack";
 
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {

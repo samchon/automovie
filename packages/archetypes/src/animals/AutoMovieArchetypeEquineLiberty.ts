@@ -12,7 +12,7 @@ import { AutoMovieArchetypeQuadrupedLateralRest } from "./AutoMovieArchetypeQuad
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "./AutoMovieArchetypeQuadrupedLateralRestPlan";
 import { AutoMovieArchetypeQuadrupedRest } from "./AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
-import { QuadrupedCarriage } from "./quadruped/QuadrupedCarriage";
+import { QuadrupedCarriage } from "../internal/quadruped-placement/QuadrupedCarriage";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as

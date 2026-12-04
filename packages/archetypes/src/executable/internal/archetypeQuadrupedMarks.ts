@@ -12,8 +12,8 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { QuadrupedBarrel } from "../../animals/quadruped/QuadrupedBarrel";
-import { QuadrupedRestFloor } from "../../animals/quadruped/QuadrupedRestFloor";
+import { QuadrupedBarrel } from "../../internal/quadruped-anatomy/QuadrupedBarrel";
+import { QuadrupedRestFloor } from "../../internal/quadruped-footing/QuadrupedRestFloor";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /*

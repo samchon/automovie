@@ -7,7 +7,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeExerciseBikeData } from "./internal/AutoMovieArchetypeExerciseBikeData";
+import { AutoMovieArchetypeExerciseBikeData } from "../internal/training-apparatus/AutoMovieArchetypeExerciseBikeData";
 
 /** Constructs the exercise bike archetype from its recipe. */
 export namespace AutoMovieArchetypeExerciseBike {

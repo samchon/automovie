@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { StationeryDraw } from "./internal/StationeryDraw";
+import { StationeryDraw } from "../internal/handheld-accessories/StationeryDraw";
 
 /** Constructs a loose sheet or a map with a hinged panel. */
 export namespace AutoMovieArchetypePaper {

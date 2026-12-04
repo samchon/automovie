@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSwimFinData } from "./internal/AutoMovieArchetypeSwimFinData";
+import { AutoMovieArchetypeSwimFinData } from "../internal/wearable-geometry/AutoMovieArchetypeSwimFinData";
 
 /** Constructs the swim fin archetype from its recipe. */
 export namespace AutoMovieArchetypeSwimFin {

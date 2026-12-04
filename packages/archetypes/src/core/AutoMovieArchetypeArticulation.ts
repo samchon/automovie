@@ -12,7 +12,7 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
-import { prepareArchetypeArticulationState } from "./internal/prepareArchetypeArticulationState";
+import { prepareArchetypeArticulationState } from "../internal/articulated-placement/prepareArchetypeArticulationState";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.

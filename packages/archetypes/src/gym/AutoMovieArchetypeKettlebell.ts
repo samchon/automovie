@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeKettlebellData } from "./internal/AutoMovieArchetypeKettlebellData";
+import { AutoMovieArchetypeKettlebellData } from "../internal/load-models/AutoMovieArchetypeKettlebellData";
 
 /** Constructs the kettlebell archetype from its recipe. */
 export namespace AutoMovieArchetypeKettlebell {

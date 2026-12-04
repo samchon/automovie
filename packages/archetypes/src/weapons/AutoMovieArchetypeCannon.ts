@@ -12,13 +12,13 @@ import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
+import type { ArchetypeTowing } from "../internal/towing-geometry/ArchetypeTowing";
 import { FIELD_GUN } from "./constants/FIELD_GUN";
-import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
-import { CannonPieces } from "./internal/CannonPieces";
-import { buildFieldGun } from "./internal/buildFieldGun";
-import { cannonRecoil } from "./internal/cannonRecoil";
-import { cannonTowing } from "./internal/cannonTowing";
+import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
+import { CannonPieces } from "../internal/stage-mechanisms/CannonPieces";
+import { buildFieldGun } from "../internal/stage-mechanisms/buildFieldGun";
+import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
+import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {

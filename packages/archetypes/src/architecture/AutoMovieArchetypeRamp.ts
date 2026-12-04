@@ -6,7 +6,7 @@ import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRampData } from "./internal/AutoMovieArchetypeRampData";
+import { AutoMovieArchetypeRampData } from "../internal/building-access/AutoMovieArchetypeRampData";
 
 /** Creates a straight incline with a level top landing. */
 export namespace AutoMovieArchetypeRamp {

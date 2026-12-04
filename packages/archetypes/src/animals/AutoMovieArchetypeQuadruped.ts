@@ -16,13 +16,13 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
-import { EquineFootwork } from "./equine/EquineFootwork";
-import { QuadrupedRecipe } from "./internal/QuadrupedRecipe";
-import type { QuadrupedProportions } from "./quadruped/QuadrupedProportions";
-import { QuadrupedRecord } from "./quadruped/QuadrupedRecord";
-import type { QuadrupedTimedCues } from "./quadruped/QuadrupedTimedCues";
-import type { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
-import { rideQuadruped } from "./quadruped/rideQuadruped";
+import { EquineFootwork } from "../internal/equine-footing/EquineFootwork";
+import { QuadrupedRecipe } from "../internal/quadruped-anatomy/QuadrupedRecipe";
+import type { QuadrupedProportions } from "../internal/quadruped-anatomy/QuadrupedProportions";
+import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
+import type { QuadrupedTimedCues } from "../internal/quadruped-gait/QuadrupedTimedCues";
+import type { createCohortQuadruped } from "../internal/quadruped-placement/createCohortQuadruped";
+import { rideQuadruped } from "../internal/quadruped-placement/rideQuadruped";
 
 /**
  * Constructs the quadruped archetype from its recipe.

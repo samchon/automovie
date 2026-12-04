@@ -20,7 +20,7 @@ import type { AutoMovieArchetypeDragged } from "../vehicles/AutoMovieArchetypeDr
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import { EquineHarness } from "./equine/EquineHarness";
+import { EquineHarness } from "../internal/equine-equipment/EquineHarness";
 
 /** Operations and parameter types for a load dragged by a harnessed equine. */
 export namespace AutoMovieArchetypeEquineDraggedLoad {
