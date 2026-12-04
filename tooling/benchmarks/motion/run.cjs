@@ -1,18 +1,21 @@
 const assert = require("node:assert/strict");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
-const { createRequire } = require("node:module");
+const { Module, createRequire } = require("node:module");
 const os = require("node:os");
 const path = require("node:path");
 const { parseArgs } = require("node:util");
 
 // Run from the repository root with PowerShell.
 // pnpm --filter @automovie/test exec node (Join-Path $PWD 'tooling/benchmarks/motion/run.cjs') --workload humans --actors '1,10,50,100,300' --seed 307
+// Use --workload staged-crowd --actors '100,300' --density dense --browser for the animated formation.
 // The test workspace supplies esbuild. Sources retain their normal paths and
 // the compiler keeps every output in memory.
-const root = path.resolve(__dirname, "../../..");
+const benchmarkRoot = path.resolve(__dirname, "../../..");
+const root = path.resolve(process.env.AUTOMOVIE_BENCHMARK_SOURCE_ROOT ?? benchmarkRoot);
 const fromRoot = createRequire(path.join(root, "package.json"));
 const fromWebsite = createRequire(path.join(root, "website/package.json"));
+const fromRunner = createRequire(path.resolve("package.json"));
 const bones = [
   "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",
 ];
@@ -20,8 +23,13 @@ const origin = { x: 0, y: 0, z: 0 };
 const fps = 60;
 
 function loadSources() {
-  const fromRunner = createRequire(path.resolve("package.json"));
   const { transformSync } = fromRunner("esbuild");
+  const compile = (content, file) => transformSync(content, {
+    format: "cjs",
+    loader: file.endsWith(".tsx") ? "tsx" : "ts",
+    sourcefile: file,
+    target: "node22",
+  }).code;
   for (const extension of [".ts", ".tsx"]) {
     const native = require.extensions[extension];
     require.extensions[extension] = (module, file) => {
@@ -33,15 +41,21 @@ function loadSources() {
         assert(native, `No installed TypeScript loader for ${file}`);
         return native(module, file);
       }
-      const output = transformSync(fs.readFileSync(file, "utf8"), {
-        format: "cjs",
-        loader: extension === ".tsx" ? "tsx" : "ts",
-        sourcefile: file,
-        target: "node22",
-      });
-      module._compile(output.code, file);
+      module._compile(compile(fs.readFileSync(file, "utf8"), file), file);
     };
   }
+  // Both arms execute the head's benchmark fixture while relative and
+  // workspace imports resolve from the selected revision.
+  return (name) => {
+    const filename = path.join(root, "tooling/benchmarks/motion", name);
+    if (root === benchmarkRoot) return fromRoot(filename);
+    const content = fs.readFileSync(path.join(__dirname, name), "utf8");
+    const module = new Module(filename);
+    module.filename = filename;
+    module.paths = createRequire(filename).resolve.paths("three");
+    module._compile(compile(content, filename), filename);
+    return module.exports;
+  };
 }
 
 function measure(run) {
@@ -62,6 +76,84 @@ function print(stage, fields) {
 
 function hash(value) {
   return createHash("sha256").update(value).digest("hex");
+}
+
+function evidenceJson(value) {
+  return JSON.stringify(value, (_, item) => {
+    if (item === undefined) return { $undefined: true };
+    if (Object.is(item, -0)) return { $number: "-0" };
+    if (typeof item === "number" && !Number.isFinite(item))
+      return { $number: String(item) };
+    return item;
+  });
+}
+
+const testFixtures = {
+  "selective-set-down": "motions/handling/test_motions_handling_selective_set_down",
+  monkey: "motions/rope/test_motions_rope_monkey_traverse",
+};
+
+function loadTestFixture(workload) {
+  const relative = testFixtures[workload];
+  const file = ["integration", "test"].map((workspace) =>
+    path.join(root, workspace, "src/features", relative + ".ts"),
+  ).find((candidate) => fs.existsSync(candidate));
+  assert.ok(file, `Expected the maintained ${relative} fixture`);
+  return {
+    inputHash: hash(fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n")),
+    run: fromRoot(file)[path.basename(relative)],
+  };
+}
+
+async function measureTestFixture(workload, { fixture, motions }) {
+  const methods = ["pose", "bones", "prop", "site", "segments"];
+  const prototype = motions.AutoMovieMotionHumanPerformance.prototype;
+  const originals = methods.map((method) => prototype[method]);
+  const values = new Map(methods.map((method) => [method, { count: 0, digest: createHash("sha256") }]));
+  const note = (method, args, value) => {
+    const evidence = values.get(method);
+    ++evidence.count;
+    evidence.digest.update(evidenceJson([args, value]) + "\n");
+  };
+  function observedSegments(segments) {
+    return segments.map(({ entryTime, start, end, offset, motion, anchors }) => ({
+      entryTime, start, end, offset, anchors,
+      endOfMotion: motion.end, events: motion.events, contacts: motion.contacts,
+    }));
+  }
+  for (const [index, method] of methods.entries()) {
+    prototype[method] = function (...args) {
+      const value = originals[index].apply(this, args);
+      if (method === "segments") {
+        note(method, args, observedSegments(value));
+        return value;
+      }
+      return (...parameters) => {
+        const result = value(...parameters);
+        note(method, [args, parameters], result);
+        return result;
+      };
+    };
+  }
+  const before = performance.now();
+  const cpu = process.cpuUsage();
+  let accepted = false;
+  try {
+    await fixture.run();
+    accepted = true;
+  } finally {
+    const used = process.cpuUsage(cpu);
+    const timing = { wallMs: performance.now() - before, cpuMs: (used.user + used.system) / 1000 };
+    for (const [index, method] of methods.entries()) prototype[method] = originals[index];
+    const observations = [...values].map(([method, { count, digest }]) => ({
+      method, count, hash: digest.digest("hex"),
+    }));
+    print("result", {
+      workload, inputHash: fixture.inputHash, accepted, fixture: timing,
+      observations, outputHash: hash(evidenceJson(observations)),
+      timingScope: "Maintained fixture, including body preparation, assertions, and observation hashing",
+    });
+  }
 }
 
 function frames(duration) {
@@ -155,14 +247,15 @@ function measureHuman(composition, workload, seed, engine, playground) {
     for (const read of bind.value) read(time);
   }, times);
   const slots = bones.map((bone) => engine.AutoMovieEngineBoneIndex[bone]);
-  const subjects = workload === "contact"
+  const featured = workload === "contact" || workload === "office";
+  const subjects = featured
     ? composition.performers
     : composition.performers.slice(0, 1);
   const boundaries = subjects.flatMap(({ subject }) =>
     performance.segments(subject).flatMap(({ entryTime, end, motion, offset }) => [
       entryTime,
       end,
-      ...(workload === "contact" ? motion.events.map(({ time }) => offset + time) : []),
+      ...(featured ? motion.events.map(({ time }) => offset + time) : []),
     ]),
   );
   const verify = measure(() => verifySeekOrder((time) => hash(JSON.stringify(
@@ -174,8 +267,16 @@ function measureHuman(composition, workload, seed, engine, playground) {
       });
     }),
   )), performance.end, boundaries, seed, engine.AutoMovieEngineMath.seededValue));
+  const contact = featured ? performance.frame({
+    people: subjects.map(({ subject }) => ({ subject, pose: true, posture: true, contacts: true })),
+    props: (composition.objects ?? []).map(({ subject }) => ({ subject, frame: true, state: true })),
+  }) : undefined;
+  const fidelityHash = contact?.success === true ? verifySeekOrder(
+    (time) => hash(evidenceJson(contact.value(time))), performance.end, boundaries, seed,
+    engine.AutoMovieEngineMath.seededValue,
+  ) : undefined;
   print("result", {
-    workload, count, inputHash, outputHash: verify.value, fps, bones,
+    workload, count, inputHash, outputHash: verify.value, fidelityHash, fps, bones,
     duration: performance.end, fixture: fixture.timing, firstPrepare: cold.timing,
     repeatPrepare: warm.timing, bind: bind.timing, sample, verify: verify.timing,
     requestedActorReads: times.length * count,
@@ -279,28 +380,188 @@ function measureWardrobe(checkSceneTakes) {
   return accepted;
 }
 
-function main() {
+function measureStagedCrowd(specification, representation, source) {
+  const { engine, stagedCrowd } = source;
+  const inputHash = hash(JSON.stringify(specification));
+  print("start", { workload: "staged-crowd", count: specification.count, representation, inputHash, groupMaterial: specification.groupMaterial });
+  const fixture = measure(() => stagedCrowd.prepareStagedCrowdBodies(specification));
+  const cold = measure(() => stagedCrowd.buildStagedCrowdPerformance(specification, representation, fixture.value));
+  const { performance: staged, people, groupPeople, groups } = cold.value;
+  const bind = measure(() => people.map(({ subject }) => staged.preparePerformer(subject).prepareBones(bones)));
+  const contacts = staged.frame({ people: groupPeople.map(({ subject }) => ({ subject, contacts: true })) });
+  assert.equal(contacts.success, true, JSON.stringify(contacts));
+  const expectedWindows = groups.flatMap(({ contacts }) => contacts);
+  assert.equal(contacts.value.contacts.length, 2 * expectedWindows.length);
+  const edges = [...new Set(expectedWindows.flatMap(({ start, end }) => [start, end]))];
+  let maxSiteGap = 0;
+  for (const time of [...edges, ...expectedWindows.map(({ start, end }) => (start + end) / 2)]) {
+    const active = contacts.value(time).people.flatMap(({ contacts }) => contacts?.active ?? []);
+    const expected = expectedWindows.filter(({ start, end }) => start <= time && time < end);
+    assert.equal(active.length, 2 * expected.length);
+    for (const { effector, support } of active) {
+      assert.equal(effector.geometry.type, "normal");
+      assert.equal(support.geometry.type, "normal");
+      const gap = engine.AutoMovieEngineVector3.distance(effector.geometry.point, support.geometry.point);
+      assert.ok(gap <= engine.AutoMovieEngineFilmTolerance.SITE);
+      assert.ok(engine.AutoMovieEngineVector3.dot(effector.geometry.normal, support.geometry.normal) < 0);
+      maxSiteGap = Math.max(maxSiteGap, gap);
+    }
+  }
+  const sample = measureFrames((time) => {
+    for (const read of bind.value) read(time);
+  }, frames(specification.duration));
+  const cues = people.map(({ subject }) => [subject, staged.segments(subject).flatMap(
+    ({ entryTime, end, offset, motion }) => [entryTime, end, ...motion.events.map(({ time }) => offset + time)],
+  )]);
+  // Sample all actors together at the featured actors' boundaries and the
+  // formation phases. Hash every actor's own boundaries once to avoid an N² replay.
+  const stageSubjects = new Set(specification.motion.performers.map(({ subject }) => subject));
+  const bounds = cues.filter(([subject]) => stageSubjects.has(subject)).flatMap(([, seconds]) => seconds);
+  const phases = specification.formations[0].motions.flatMap(({ start, end }) => [start, end]);
+  const verify = measure(() => verifySeekOrder(
+    (time) => hash(JSON.stringify({ bones: bind.value.map((read) => read(time)), contacts: contacts.value(time) })),
+    specification.duration,
+    [...bounds, ...edges, ...phases],
+    specification.seed,
+    engine.AutoMovieEngineMath.seededValue,
+  ));
+  print("result", {
+    workload: "staged-crowd", representation, count: specification.count, duration: specification.duration,
+    exactPeople: people.length, groupContactWindows: expectedWindows.length, inputHash, outputHash: verify.value,
+    cueHash: hash(JSON.stringify(cues)),
+    stageChoreography: "Published Dojo opening, two non-mutual martial-art performers",
+    groupMaterial: specification.groupMaterial, groupSizes: groups.map(({ members }) => members.length),
+    contactShapeCount: fixture.value.body.colliders.segments.reduce((sum, { shapes }) => sum + shapes.length, 0),
+    maxSiteGap,
+    fixture: fixture.timing, firstPrepare: cold.timing, bind: bind.timing, sample, verify: verify.timing,
+  });
+  if (representation === "instanced") {
+    verifyStagedFormations(specification, source);
+    const refusal = measure(() => stagedCrowd.verifyStagedCrowdRefusal(fixture.value, specification.duration));
+    print("contact-refusal", {
+      count: specification.count, groupMaterial: specification.groupMaterial,
+      timing: refusal.timing, witness: refusal.value,
+    });
+  }
+}
+
+function verifyStagedFormations(specification, source) {
+  const { stagedCrowd, THREE } = source;
+  const built = measure(() => stagedCrowd.buildStagedFormations(specification));
+  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 150);
+  camera.position.set(12, 49, 70);
+  camera.lookAt(12, 0, 14);
+  camera.updateMatrixWorld();
+  const counts = specification.formations.map(({ design }) => design.count);
+  try {
+    const matrices = built.value.flatMap(({ object }) => object.children
+      .filter((child) => child.isInstancedMesh)
+      .map(({ instanceMatrix }) => instanceMatrix));
+    const textures = built.value.flatMap((formation) => formation.describeTextureSources());
+    assert.ok(textures.length > 0 && matrices.length > 0, "The background must draw animated instance tiers");
+    const verified = measure(() => verifySeekOrder((time) => {
+      const digest = createHash("sha256");
+      for (const [index, runtime] of built.value.entries()) {
+        runtime.update(camera, 1080, time);
+        const { culled, removed, visible } = runtime.stats;
+        assert.equal(culled + removed + visible.hero + visible.near + visible.far, counts[index]);
+        digest.update(JSON.stringify(runtime.stats));
+      }
+      for (const { array } of matrices) digest.update(Buffer.from(array.buffer, array.byteOffset, array.byteLength));
+      return digest.digest("hex");
+    }, specification.duration, [0, 4, 8], specification.seed, source.engine.AutoMovieEngineMath.seededValue));
+    const versions = () => matrices.reduce((sum, matrix) => sum + matrix.version, 0);
+    const samples = [];
+    for (const [start, end] of [[1, 2], [5, 6], [9, 9.5]]) {
+      for (const runtime of built.value) runtime.update(camera, 1080, start);
+      const before = versions();
+      for (const runtime of built.value) runtime.update(camera, 1080, end);
+      samples.push({ start, end, dirtyGenerations: versions() - before });
+    }
+    print("formation-witness", {
+      workload: "staged-crowd", count: specification.count, anonymous: counts.reduce((a, b) => a + b, 0),
+      build: built.timing, verify: verified.timing, outputHash: verified.value,
+      instanceBuffers: matrices.length, animatedTextureSources: textures.length, samples,
+    });
+  } finally {
+    for (const runtime of built.value) runtime.dispose();
+  }
+}
+
+async function playStagedCrowds(specifications, representations, density) {
+  const { build } = fromRunner("esbuild");
+  const { chromium } = fromWebsite("playwright-core");
+  const bundle = await build({
+    absWorkingDir: root,
+    entryPoints: ["tooling/benchmarks/motion/StagedCrowdBrowser.ts"],
+    bundle: true,
+    platform: "browser",
+    target: "chrome120",
+    write: false,
+  });
+  const browser = await chromium.launch({ channel: "chrome", headless: false });
+  try {
+    for (const { count, seed, duration, groupMaterial } of specifications) {
+      for (const representation of representations) {
+        for (const view of ["wide", "moving"]) {
+          const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
+          try {
+            await page.setContent("<!doctype html><title>Staged crowd benchmark</title><canvas style='display:block;width:1920px;height:1080px'></canvas>");
+            await page.addScriptTag({ content: bundle.outputFiles[0].text });
+            const result = await page.evaluate(
+              (options) => globalThis.playStagedCrowdBenchmark(options),
+              { count, seed, density, groupMaterial, representation, view, frames: Math.round(duration * fps) + 1, warmup: 120 },
+            );
+            print("browser", { workload: "staged-crowd", count, seed, density, groupMaterial, representation, view, browser: browser.version(), ...result });
+          } finally {
+            await page.close();
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+async function main() {
   const { values } = parseArgs({ options: {
     workload: { type: "string", default: "humans" },
     actors: { type: "string" },
     seed: { type: "string", default: "307" },
+    density: { type: "string", default: "sparse" },
+    "group-material": { type: "string", default: "canonical" },
+    representation: { type: "string", default: "both" },
+    browser: { type: "boolean", default: false },
   } });
   const { workload } = values;
-  assert(["humans", "formations", "contact", "wardrobe"].includes(workload), `Unknown workload ${workload}`);
+  assert(["humans", "formations", "contact", "office", "wardrobe", "staged-crowd", ...Object.keys(testFixtures)].includes(workload), `Unknown workload ${workload}`);
+  assert(["sparse", "dense"].includes(values.density), "Expected sparse or dense contact density");
+  assert(["canonical", "markers"].includes(values["group-material"]), "Expected canonical or marker contact material");
+  assert(["individual", "instanced", "both"].includes(values.representation), "Unknown crowd representation");
+  assert(!values.browser || workload === "staged-crowd", "Browser measurement applies to the staged crowd");
+  assert(!values.browser || root === benchmarkRoot, "The browser benchmark requires the fixture and browser bundle in the same checkout");
   const seed = Number(values.seed);
   assert(/^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff, "Expected an unsigned 32-bit seed");
-  const counts = (values.actors ?? (workload === "formations" ? "100,300" : "1,10,50,100,300")).split(",").map((count) => {
+  const populations = workload === "formations" || workload === "staged-crowd";
+  const counts = (values.actors ?? (populations ? "100,300" : "1,10,50,100,300")).split(",").map((count) => {
     const value = Number(count);
     assert(/^[1-9]\d*$/.test(count) && Number.isSafeInteger(value), `Invalid actor count ${count}`);
     return value;
   });
-  assert(values.actors === undefined || workload === "humans" || workload === "formations", "Actor counts apply to humans and formations");
+  assert(values.actors === undefined || workload === "humans" || populations, "Actor counts apply to humans and formations");
   const load = measure(() => {
-    loadSources();
+    const benchmark = loadSources();
     const engine = fromRoot("./packages/engine/src/index.ts");
+    if (workload === "staged-crowd") return {
+      engine, stagedCrowd: benchmark("StagedCrowdScenario.ts"), THREE: fromWebsite("three"),
+    };
     if (workload === "formations") return {
       engine, render: fromRoot("./packages/render/src/index.ts"),
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromWebsite("three"),
+    };
+    if (Object.hasOwn(testFixtures, workload)) return {
+      fixture: loadTestFixture(workload), motions: fromRoot("./packages/motions/src/index.ts"),
     };
     return {
       engine,
@@ -310,11 +571,25 @@ function main() {
     };
   });
   const source = load.value;
-  print("module-load", { workload, seed, node: process.version, v8: process.versions.v8, cpu: os.cpus()[0]?.model, ...load.timing });
-  if (workload === "formations") {
+  print("module-load", {
+    workload, seed, node: process.version, v8: process.versions.v8,
+    esbuild: fromRunner("esbuild").version, cpu: os.cpus()[0]?.model, ...load.timing,
+  });
+  if (workload === "staged-crowd") {
+    const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values["group-material"]));
+    const representations = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
+    for (const spec of specifications)
+      for (const representation of representations) measureStagedCrowd(spec, representation, source);
+    if (values.browser) await playStagedCrowds(specifications, representations, values.density);
+  } else if (workload === "formations") {
     for (const count of counts) measureFormation(count, seed, source.engine, source.render, source.archetypes, source.THREE);
   } else if (workload === "wardrobe") {
     if (!measureWardrobe(source.checkSceneTakes)) process.exitCode = 1;
+  } else if (Object.hasOwn(testFixtures, workload)) {
+    await measureTestFixture(workload, source);
+  } else if (workload === "office") {
+    const job = source.checkSceneTakes.list(["office"])[0];
+    measureHuman(source.checkSceneTakes.compose(job), workload, seed, source.engine, source);
   } else if (workload === "contact") {
     // The published take exercises the shared clasp while one actor supports
     // the other's transition between two seats.
@@ -325,4 +600,7 @@ function main() {
   }
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
