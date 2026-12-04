@@ -1,15 +1,21 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
-  IAutoMovieSweepFrame,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import {
+  copyContactFrame,
+  makeFacingContactFrame,
+  makeUprightContactFrame,
+  readContactFrameAxis,
+  placeContactPoint,
+  applyRigidContactMotion,
+  composeContactFrames,
+  chainRigidContactMotions,
+  turnAboutContactLine,
+  prepareContactLineTurn,
+} from "../internal/articulated-placement/rigidContactFrames";
 
 /**
  * Builds contact frames and composes rigid transforms in archetype space.
@@ -49,11 +55,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns An independently owned identical frame.
    */
   export function copy(frame: IAutoMovieTransform): IAutoMovieTransform {
-    return {
-      translation: { ...frame.translation },
-      rotation: { ...frame.rotation },
-      scale: { ...frame.scale },
-    };
+    return copyContactFrame(frame);
   }
 
   /**
@@ -72,28 +74,7 @@ export namespace AutoMovieArchetypeFrame {
     out: IAutoMovieVector3,
     along?: IAutoMovieVector3,
   ): IAutoMovieTransform {
-    const hint: IAutoMovieVector3 =
-      along ??
-      (Math.abs(AutoMovieEngineVector3.normalize(out).x) > 0.9
-        ? { x: 0, y: 0, z: 1 }
-        : { x: 1, y: 0, z: 0 });
-    const basis: IAutoMovieSweepFrame =
-      AutoMovieEngineGeometry.normalizeSurfaceFrame({
-        origin: at,
-        forward: hint,
-        normal: out,
-      });
-
-    // Archetype +Y is the normal, so the surface side points along -Z.
-    return {
-      translation: basis.origin,
-      rotation: AutoMovieEngineMath.quaternionFromBasis(
-        basis.x,
-        basis.normal,
-        AutoMovieEngineVector3.scale(basis.y, -1),
-      ),
-      scale: { ...UNIT },
-    };
+    return makeFacingContactFrame(UNIT, at, out, along);
   }
 
   /**
@@ -103,11 +84,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns The frame, unrotated, with unit scale.
    */
   export function upright(at: IAutoMovieVector3): IAutoMovieTransform {
-    return {
-      translation: { ...at },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { ...UNIT },
-    };
+    return makeUprightContactFrame(UNIT, at);
   }
 
   /**
@@ -121,11 +98,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     axis: "x" | "y" | "z",
   ): IAutoMovieVector3 {
-    return AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: axis === "x" ? 1 : 0,
-      y: axis === "y" ? 1 : 0,
-      z: axis === "z" ? 1 : 0,
-    });
+    return readContactFrameAxis(frame, axis);
   }
 
   /**
@@ -141,10 +114,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     local: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, local),
-    );
+    return placeContactPoint(frame, local);
   }
 
   /**
@@ -158,19 +128,7 @@ export namespace AutoMovieArchetypeFrame {
     motion: IMotion,
     frame: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return {
-      translation: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(
-          motion.rotation,
-          frame.translation,
-        ),
-        motion.translation,
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(motion.rotation, frame.rotation),
-      ),
-      scale: { ...frame.scale },
-    };
+    return applyRigidContactMotion(motion, frame);
   }
 
   /**
@@ -187,10 +145,7 @@ export namespace AutoMovieArchetypeFrame {
     parent: IAutoMovieTransform,
     child: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return move(
-      { rotation: parent.rotation, translation: parent.translation },
-      child,
-    );
+    return composeContactFrames(parent, child);
   }
 
   /**
@@ -201,18 +156,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns Their composite.
    */
   export function chain(after: IMotion, before: IMotion): IMotion {
-    return {
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(after.rotation, before.rotation),
-      ),
-      translation: AutoMovieEngineVector3.add(
-        AutoMovieEngineQuaternion.rotateVector(
-          after.rotation,
-          before.translation,
-        ),
-        after.translation,
-      ),
-    };
+    return chainRigidContactMotions(after, before);
   }
 
   /**
@@ -229,7 +173,7 @@ export namespace AutoMovieArchetypeFrame {
     direction: IAutoMovieVector3,
     degrees: number,
   ): IMotion {
-    return prepareTurn(through, direction)(degrees);
+    return turnAboutContactLine(through, direction, degrees);
   }
 
   /** Prepare a turn about a fixed parent-space line for reads in degrees. */
@@ -237,17 +181,6 @@ export namespace AutoMovieArchetypeFrame {
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): (degrees: number) => IMotion {
-    const pivot: IAutoMovieVector3 = { ...through };
-    const rotate = AutoMovieEngineQuaternion.prepareAxisAngle(direction);
-    return (degrees): IMotion => {
-      const rotation: IAutoMovieQuaternion = rotate(degrees);
-      return {
-        rotation,
-        translation: AutoMovieEngineVector3.subtract(
-          pivot,
-          AutoMovieEngineQuaternion.rotateVector(rotation, pivot),
-        ),
-      };
-    };
+    return prepareContactLineTurn(through, direction);
   }
 }
