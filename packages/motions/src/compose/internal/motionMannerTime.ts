@@ -1,9 +1,9 @@
 import type {
   IAutoMovieMotionClock,
-  IAutoMovieMotionClockInstant,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import { prepareMotionMannerSpanFactor } from "../../internal/phase-clock/prepareMotionMannerSpanFactor";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { motionClockStretch } from "./motionClockStretch";
 
@@ -25,24 +25,12 @@ export function motionMannerTime(
   for (const name of [...(spans.holds ?? []), ...fixed]) clock.time(name);
   if (modifiers.tempo === 1 && modifiers.hold === 1) return clock;
 
-  // Each span's factor in time order, a fixed span before a hold.
-  const factors: number[] = [
-    modifiers.tempo,
-    ...clock.instants.map((): number => modifiers.tempo),
-  ];
-  function state(names: readonly string[], factor: number): void {
-    for (const name of names) {
-      const span: number =
-        name === MOTION_CLOCK_START
-          ? 0
-          : 1 +
-            clock.instants.findIndex(
-              (i: IAutoMovieMotionClockInstant): boolean => i.name === name,
-            );
-      if (span > 0 || name === MOTION_CLOCK_START) factors[span] = factor;
-    }
-  }
-  state(spans.holds ?? ["ready", "strokeEnd"], modifiers.hold);
-  state(fixed, 1);
-  return motionClockStretch(clock, factors);
+  const factor: (opening: string) => number = prepareMotionMannerSpanFactor(
+    modifiers,
+    spans,
+  );
+  return motionClockStretch(clock, [
+    factor(MOTION_CLOCK_START),
+    ...clock.instants.map(({ name }): number => factor(name)),
+  ]);
 }

@@ -4,22 +4,16 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieMotionHumanTimingPause,
-  IAutoMovieBodyMeasure,
   IAutoMovieMotionClock,
-  IAutoMovieMotionClockInstant,
   IAutoMovieMotionClockPhase,
-  IAutoMovieMotionCycle,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPhasesBeats,
-  IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionInfluence,
   IAutoMovieMotionManner,
   IAutoMovieMotionPhases,
-  IAutoMovieMotionPhasesAt,
-  IAutoMovieMotionPhasesCycleSpan,
 } from "@automovie/interface";
 
 import { HUMAN_TIMING_PAUSES } from "../compose/internal/HUMAN_TIMING_PAUSES";
@@ -29,8 +23,14 @@ import { motionClockPhrase } from "../compose/internal/motionClockPhrase";
 import { motionClockSequence } from "../compose/internal/motionClockSequence";
 import { motionManner } from "../compose/internal/motionManner";
 import { motionMannerTime } from "../compose/internal/motionMannerTime";
+import {
+  type IPhaseTimingAxis,
+  admitPhaseDuration,
+  fixedPhaseLengths,
+  preparePhaseTiming,
+  readScaledPhaseLength,
+} from "../internal/phase-clock/preparePhaseTiming";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
 
 /**
  * Times a person's action: lays out its phases on one clock, so every part of
@@ -121,8 +121,8 @@ export namespace AutoMovieMotionHumanPhases {
     context: IAutoMovieMotionHumanActionContext,
     spec: IAutoMovieMotionHumanPhases.ISpec<Alias>,
   ): IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanPhases.Instant | Alias> {
-    const wait: number = given("spec.wait", spec.delay ?? 0);
-    const hold: number = given("spec.hold", spec.hold ?? 0);
+    const wait: number = admitPhaseDuration("spec.wait", spec.delay ?? 0);
+    const hold: number = admitPhaseDuration("spec.hold", spec.hold ?? 0);
     const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
       context,
       spec.manner,
@@ -131,11 +131,11 @@ export namespace AutoMovieMotionHumanPhases {
       spec.release === undefined &&
       typeof spec.approach === "object" &&
       spec.approach.type === "scaled"
-        ? scaled(context, "spec.approach", spec.approach)
+        ? readScaledPhaseLength(context, "spec.approach", spec.approach)
         : spec.approach;
     // The phrase's `strokeStart` opens the approach and its `relax` the
     // release.
-    const lengths: readonly IAxis[] = [
+    const lengths: readonly IPhaseTimingAxis[] = [
       {
         opening: "strokeStart",
         axis: "spec.approach",
@@ -147,7 +147,11 @@ export namespace AutoMovieMotionHumanPhases {
         length: spec.release ?? approachLength,
       },
     ];
-    const { clock, uses }: ITimed = timed(
+    const spans = (): IAutoMovieMotionManner.ISpans => ({
+      holds: ["start", "stroke"],
+      fixed: fixedPhaseLengths(lengths),
+    });
+    const { clock, uses } = preparePhaseTiming(
       context,
       lengths,
       (durations: readonly number[]): IAutoMovieMotionClock => {
@@ -168,9 +172,21 @@ export namespace AutoMovieMotionHumanPhases {
             retract: release,
           }),
           modifiers,
-          { holds: ["start", "stroke"], fixed: fixedLengths(lengths) },
+          spans(),
         );
       },
+      () => ({
+        modifiers,
+        manner: spans(),
+        spans: [
+          { opening: MOTION_CLOCK_START, duration: wait },
+          { opening: "ready", duration: 0 },
+          { opening: "strokeStart", index: 0 },
+          { opening: "stroke", duration: hold },
+          { opening: "strokeEnd", duration: 0 },
+          { opening: "relax", index: 1 },
+        ],
+      }),
     );
     return read(clock, {
       aliases: [
@@ -225,30 +241,25 @@ export namespace AutoMovieMotionHumanPhases {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanPhases.ISequence<Name, Alias>,
   ): IAutoMovieMotionHumanPhases<Name | "start" | "end" | Alias> {
-    const lengths: IAxis[] = props.phases.map(
-      (phase: IAutoMovieMotionHumanPhases.IPhase<Name>, i: number): IAxis => {
+    const names: Set<string> = new Set();
+    const lengths: IPhaseTimingAxis[] = props.phases.map(
+      (phase: IAutoMovieMotionHumanPhases.IPhase<Name>, i: number): IPhaseTimingAxis => {
+        const name: string = phase.name;
         const reserved: boolean =
-          phase.name === MOTION_CLOCK_START || phase.name === MOTION_CLOCK_END;
-        if (
-          reserved ||
-          props.phases
-            .slice(0, i)
-            .some(
-              (earlier: IAutoMovieMotionHumanPhases.IPhase<Name>): boolean =>
-                earlier.name === phase.name,
-            )
-        )
+          name === MOTION_CLOCK_START || name === MOTION_CLOCK_END;
+        if (reserved || names.has(name))
           throw new AutoMovieMotionHumanRefusal({
             kind: "parameter",
             axis: `phases[${i}].name`,
-            value: phase.name,
+            value: name,
             reason: reserved
-              ? `"${phase.name}" is an instant every clock has`
-              : `"${phase.name}" names an earlier phase too`,
+              ? `"${name}" is an instant every clock has`
+              : `"${name}" names an earlier phase too`,
             fix: "give each phase its own name other than start and end",
           });
+        names.add(name);
         return {
-          opening: phase.name,
+          opening: name,
           axis: `phases[${i}].length`,
           length: phase.length,
         };
@@ -270,12 +281,16 @@ export namespace AutoMovieMotionHumanPhases {
       context,
       props.manner,
     );
-    const { clock, uses }: ITimed = timed(
+    const spans = (): IAutoMovieMotionManner.ISpans => ({
+      holds,
+      fixed: [...fixed, ...fixedPhaseLengths(lengths)],
+    });
+    const { clock, uses } = preparePhaseTiming(
       context,
       lengths,
       (durations: readonly number[]): IAutoMovieMotionClock => {
         const phases: IAutoMovieMotionClockPhase[] = lengths.map(
-          (axis: IAxis, i: number): IAutoMovieMotionClockPhase => ({
+          (axis: IPhaseTimingAxis, i: number): IAutoMovieMotionClockPhase => ({
             name: axis.opening,
             duration: durations[i]!,
           }),
@@ -292,11 +307,16 @@ export namespace AutoMovieMotionHumanPhases {
             reason: "the phases have no length at all",
             fix: "give at least one phase a positive length in seconds or as a timed movement",
           });
-        return motionMannerTime(motionClockSequence(phases), modifiers, {
-          holds,
-          fixed: [...fixed, ...fixedLengths(lengths)],
-        });
+        return motionMannerTime(motionClockSequence(phases), modifiers, spans());
       },
+      () => ({
+        modifiers,
+        manner: spans(),
+        spans: [
+          { opening: MOTION_CLOCK_START, duration: 0 },
+          ...lengths.map(({ opening }, index) => ({ opening, index })),
+        ],
+      }),
     );
     return read(clock, {
       aliases: named(
@@ -987,25 +1007,15 @@ function named(
   instants: readonly string[],
   instantOf: (instant: string) => string,
 ): IAlias[] {
-  const entries: readonly [string, string | undefined][] =
-    Object.entries(names);
-  return entries.map(
-    ([instant, alias]: [string, string | undefined], i: number): IAlias => {
-      if (
-        alias === undefined ||
-        alias === MOTION_CLOCK_START ||
-        alias === MOTION_CLOCK_END ||
-        clock.instants.some(
-          (i: IAutoMovieMotionClockInstant): boolean => i.name === alias,
-        ) ||
-        instants.some((name: string): boolean => name === alias) ||
-        entries
-          .slice(0, i)
-          .some(
-            ([, earlier]: [string, string | undefined]): boolean =>
-              earlier === alias,
-          )
-      )
+  const occupied: Set<string> = new Set([
+    MOTION_CLOCK_START,
+    MOTION_CLOCK_END,
+    ...instants,
+    ...clock.instants.map(({ name }): string => name),
+  ]);
+  return Object.entries(names).map(
+    ([instant, alias]: [string, string | undefined]): IAlias => {
+      if (alias === undefined || occupied.has(alias))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `${axis}.${instant}`,
@@ -1013,351 +1023,10 @@ function named(
           reason: `"${alias}" already names an instant`,
           fix: "give each added name a word no instant of the phases takes",
         });
+      occupied.add(alias);
       return { name: alias, instant: instantOf(instant) };
     },
   );
-}
-
-/*
- * A phase's length as authored, keyed by the clock instant that opens it.
- */
-interface IAxis {
-  /*
-   * The clock instant that opens the phase.
-   */
-  opening: string;
-
-  /*
-   * The props field the length came from, for refusals.
-   */
-  axis: string;
-
-  /*
-   * The length.
-   */
-  length: IAutoMovieMotionHumanPhases.Length;
-}
-
-/*
- * A phase whose length depends on the second it opens at: a cycle span, or a
- * phase pinned to end at a second.
- */
-interface IAnchored {
-  /*
-   * The phase's seconds when it opens at an action second, never negative.
-   */
-  measure: (opening: number) => number;
-
-  /*
-   * Refuses the phase when it cannot open at that action second.
-   */
-  check: (opening: number) => void;
-}
-
-/*
- * A clock built from the phases' seconds, its anchored phases measured where
- * they open on it. An anchored phase depends only on the phases before it, so
- * the clock is rebuilt with every anchored phase measured on the clock before
- * until none changes, at most once per anchored phase beyond the first build;
- * each is then checked where it finally opens.
- */
-function timed(
-  context: IAutoMovieMotionHumanActionContext,
-  lengths: readonly IAxis[],
-  build: (durations: readonly number[]) => IAutoMovieMotionClock,
-): ITimed {
-  // Each phase's anchor, none for a phase of its own length.
-  const anchors: readonly (IAnchored | undefined)[] = lengths.map(
-    (axis: IAxis): IAnchored | undefined => anchor(context, axis),
-  );
-  // The first build opens every anchored phase at the action's start.
-  const first: readonly IMeasured[] = lengths.map(
-    (axis: IAxis, i: number): IMeasured => {
-      const anchor: IAnchored | undefined = anchors[i];
-      return anchor !== undefined
-        ? { duration: anchor.measure(0), uses: [] }
-        : measured(
-            context,
-            axis.axis,
-            axis.length as Exclude<
-              IAutoMovieMotionHumanPhases.Length,
-              IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
-            >,
-          );
-    },
-  );
-  const count: number = anchors.filter(
-    (anchor: IAnchored | undefined): boolean => anchor !== undefined,
-  ).length;
-  let durations: readonly number[] = first.map(
-    (phase: IMeasured): number => phase.duration,
-  );
-  let clock: IAutoMovieMotionClock = build(durations);
-  for (let pass: number = 0; pass < count; ++pass) {
-    const next: readonly number[] = durations.map(
-      (duration: number, i: number): number =>
-        anchors[i]?.measure(clock.time(lengths[i]!.opening)) ?? duration,
-    );
-    const changed: boolean = next.some(
-      (value: number, i: number): boolean => value !== durations[i],
-    );
-    durations = next;
-    if (!changed) break;
-    clock = build(durations);
-  }
-  anchors.forEach((anchor: IAnchored | undefined, i: number): void =>
-    anchor?.check(clock.time(lengths[i]!.opening)),
-  );
-  return {
-    clock,
-    uses: first.flatMap(
-      (phase: IMeasured): readonly IAutoMovieMotionHumanVariation.IUse[] =>
-        phase.uses,
-    ),
-  };
-}
-
-/* A clock and the variation reads its phases made. */
-interface ITimed {
-  clock: IAutoMovieMotionClock;
-  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
-}
-
-/* A phase's seconds and the variation reads they made. */
-interface IMeasured {
-  duration: number;
-  uses: readonly IAutoMovieMotionHumanVariation.IUse[];
-}
-
-/*
- * A phase's anchor: a cycle span's or a pinned phase's, none for a length of
- * its own.
- */
-function anchor(
-  context: IAutoMovieMotionHumanActionContext,
-  axis: IAxis,
-): IAnchored | undefined {
-  const length: IAutoMovieMotionHumanPhases.Length = axis.length;
-  if (typeof length !== "object") return undefined;
-  if (length.type === "cycle") {
-    const spanned: (start: number) => number = prepareSpan(
-      axis.axis,
-      length,
-      cycle(context, axis.axis, length),
-    );
-    const offset: number = context.offset;
-    return {
-      measure: (opening: number): number => spanned(offset + opening),
-      check: (): void => {},
-    };
-  }
-  if (length.type === "at")
-    return {
-      measure: (opening: number): number =>
-        Math.max(0, length.time - opening),
-      check: (opening: number): void => {
-        if (length.time < opening - 1e-9)
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: axis.axis,
-            value: length,
-            feasible: {
-              kind: "range",
-              minimum: opening,
-              maximum: null,
-              unit: "s",
-            },
-            reason: `the phase is pinned to end at ${length.time} s but opens at ${opening} s`,
-            fix: "pin the phase to a second after it opens, or shorten the phases before it",
-          });
-      },
-    };
-  return undefined;
-}
-
-/*
- * The phases whose lengths already account for a time source. A cycle or
- * pin fixes their end, and an action-tempo phase already takes the occurrence's
- * tempo. Manner still scales ranged, aimed and free-space lengths.
- */
-function fixedLengths(lengths: readonly IAxis[]): string[] {
-  return lengths
-    .filter(
-      (axis: IAxis): boolean =>
-        typeof axis.length === "object" &&
-        (axis.length.type === "cycle" ||
-          axis.length.type === "at" ||
-          axis.length.type === "action-tempo"),
-    )
-    .map((axis: IAxis): string => axis.opening);
-}
-
-/*
- * A length's seconds other than an anchored phase's: as given; the
- * performer's time for an aimed or a free-space movement; or a declared range
- * read at the performer's skill, with every range read. A negative second is
- * refused on its axis.
- */
-function measured(
-  context: IAutoMovieMotionHumanActionContext,
-  axis: string,
-  length: Exclude<
-    IAutoMovieMotionHumanPhases.Length,
-    IAutoMovieMotionPhasesCycleSpan | IAutoMovieMotionPhasesAt
-  >,
-): IMeasured {
-  if (typeof length === "number")
-    return { duration: given(axis, length), uses: [] };
-  if (length.type === "range") {
-    const read: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, { range: length.range });
-    return { duration: given(axis, read.value), uses: [read.use] };
-  }
-  if (length.type === "scaled")
-    return { duration: scaled(context, axis, length), uses: [] };
-  if (length.type === "action-tempo")
-    return { duration: given(axis, length.seconds * (context.tempo ?? 1)), uses: [] };
-  const timed: IAutoMovieMotionHumanVariation.IAccurate =
-    length.type === "aimed"
-      ? AutoMovieMotionHumanVariation.accuracy(context, {
-          distance: length.reach,
-          target: length.target,
-        })
-      : AutoMovieMotionHumanVariation.transport(context, {
-          distance: length.reach,
-          target: 0,
-        });
-  return { duration: timed.duration, uses: timed.uses };
-}
-
-/*
- * The cycle a span reads, refused as `participant` when the context reads no
- * entity or the entity publishes no such cycle, and its shares refused when
- * the span does not close after it opens.
- */
-function cycle(
-  context: IAutoMovieMotionHumanActionContext,
-  axis: string,
-  span: IAutoMovieMotionPhasesCycleSpan,
-): IAutoMovieMotionCycle {
-  if (!(span.end > span.start))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `${axis}.end`,
-      value: span.end,
-      feasible: {
-        kind: "range",
-        minimum: span.start,
-        maximum: null,
-        unit: "",
-        open: "minimum",
-      },
-      reason: `the span closes at share ${span.end}, not after it opens at ${span.start}`,
-      fix: "close the span at a cycle share above the one it opens at",
-    });
-  const found: IAutoMovieMotionCycle | undefined = context
-    .entity?.(span.entity)
-    .cycle(span.cycle);
-  if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis,
-      value: span,
-      reason:
-        context.entity === undefined
-          ? "the action's context reads no entity"
-          : `"${span.entity}" publishes no cycle "${span.cycle}"`,
-      fix: "give the phase in seconds, or perform it beside an entity that publishes the cycle",
-    });
-  return found;
-}
-
-/*
- * A cycle span's seconds from a film second: until the cycle, having reached
- * `start` at or after that second, reaches `end`. The cycle's unwrapped turns
- * (completed cycles plus phase) are inverted by Newton steps on its period,
- * exact at once for a constant period.
- */
-function prepareSpan(
-  axis: string,
-  spec: IAutoMovieMotionPhasesCycleSpan,
-  read: IAutoMovieMotionCycle,
-): (start: number) => number {
-  // The cycles turned by a second: completed cycles plus the phase.
-  function turns(t: number): number {
-    return read.count(t) + read.phase(t);
-  }
-  return (start: number): number => {
-    const target: number = Math.ceil(turns(start) - spec.start - 1e-9) + spec.end;
-    let t: number = start;
-    for (let i: number = 0; i < NEWTON; ++i) {
-      const left: number = target - turns(t);
-      if (Math.abs(left) <= 1e-12) break;
-      t += left * read.period(t);
-    }
-    if (!Number.isFinite(t))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis,
-        value: spec,
-        reason: `the cycle "${spec.cycle}" of "${spec.entity}" stops before reaching share ${spec.end}`,
-        fix: "give the phase in seconds, or end it within the cycle's turning",
-      });
-    return t - start;
-  };
-}
-
-/**
- * Resolve a body's scaled phase length before laying out the clock.
- *
- * At equal Froude numbers, speed scales with the square root of length.
- * A geometrically similar displacement therefore takes time proportional to
- * that same square root. See Alexander (1984), doi:10.1177/027836498400300205.
- */
-function scaled(
-  context: IAutoMovieMotionHumanActionContext,
-  axis: string,
-  length: IAutoMovieMotionHumanPhasesScaled,
-): number {
-  if (!(length.reference > 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: `${axis}.reference`,
-      value: length.reference,
-      feasible: {
-        kind: "range",
-        minimum: 0,
-        maximum: null,
-        unit: "m",
-        open: "minimum",
-      },
-      reason: `a reference ${length.by} of ${length.reference} m scales no length`,
-      fix: "give the reference body's measure in positive metres",
-    });
-  const duration: number = given(`${axis}.duration`, length.duration);
-  if (duration === 0) return 0;
-  const measure: IAutoMovieBodyMeasure = context.body.measure;
-  const size: number =
-    length.by === "legLength"
-      ? measure.thigh + measure.shank
-      : measure[length.by];
-  return duration * Math.sqrt(size / length.reference);
-}
-
-/*
- * Seconds given for a phase, refused on its axis when negative.
- */
-function given(axis: string, length: number): number {
-  if (!(length >= 0))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis,
-      value: length,
-      feasible: { kind: "range", minimum: 0, maximum: null, unit: "s" },
-      reason: `a phase lasts ${length} s`,
-      fix: "give the phase a length of 0 or more seconds",
-    });
-  return length;
 }
 
 /*
@@ -1395,9 +1064,3 @@ const ALIASES: readonly IAlias[] = [
  * An influence ramp's default share of its window.
  */
 const RAMP: number = 0.1;
-
-/*
- * The most Newton steps a cycle span's inversion takes; a constant period
- * needs one.
- */
-const NEWTON: number = 16;

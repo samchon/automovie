@@ -22,33 +22,34 @@ export function motionClock(
   instants: readonly IAutoMovieMotionClockInstant[],
 ): IAutoMovieMotionClock {
   if (end <= 0) throw new Error("A clock lasts a positive time");
-  const named: IAutoMovieMotionClockInstant[] = [
-    { name: MOTION_CLOCK_START, time: 0 },
-    { name: MOTION_CLOCK_END, time: end },
-  ];
+  const named: Map<string, IAutoMovieMotionClockInstant> = new Map([
+    [MOTION_CLOCK_START, { name: MOTION_CLOCK_START, time: 0 }],
+    [MOTION_CLOCK_END, { name: MOTION_CLOCK_END, time: end }],
+  ]);
+  const sorted: IAutoMovieMotionClockInstant[] = [];
   for (const instant of instants) {
-    if (named.some((other): boolean => other.name === instant.name))
-      throw new Error(`A clock names "${instant.name}" once`);
-    if (instant.time < 0 || instant.time > end + 1e-9)
+    const name: string = instant.name;
+    if (named.has(name)) throw new Error(`A clock names "${name}" once`);
+    const time: number = instant.time;
+    if (time < 0 || time > end + 1e-9)
       throw new Error(
-        `The instant "${instant.name}" lies outside the clock's duration`,
+        `The instant "${name}" lies outside the clock's duration`,
       );
-    named.push({
-      name: instant.name,
-      time: Math.min(end, instant.time),
-    });
+    const owned: IAutoMovieMotionClockInstant = { name, time: Math.min(end, time) };
+    named.set(name, owned);
+    sorted.push(owned);
   }
-  const sorted: IAutoMovieMotionClockInstant[] = named.slice(2)
-    .sort(
-      (
-        a: IAutoMovieMotionClockInstant,
-        b: IAutoMovieMotionClockInstant,
-      ): number => a.time - b.time,
-    );
+  sorted.sort((a, b): number => a.time - b.time);
   function at(name: string): number {
-    const time: number | undefined = named.find(
-      (instant: IAutoMovieMotionClockInstant): boolean => instant.name === name,
-    )?.time;
+    const owned: IAutoMovieMotionClockInstant | undefined = named.get(name);
+    if (owned?.name === name) return owned.time;
+    // The public instant records can be renamed while keeping their identity.
+    let time: number | undefined;
+    for (const instant of named.values())
+      if (instant.name === name) {
+        time = instant.time;
+        break;
+      }
     if (time === undefined)
       throw new Error(`The clock has no instant "${name}"`);
     return time;
