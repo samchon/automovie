@@ -29,23 +29,15 @@ const MEDIAL_RAIL = {
   advanceMm: 0.75,
 };
 const F1_CANTHAL_SPAN_MM = 33.00157785415647;
-// ESTIMATE. Raise the lower arc where the exposed globe extends below F1's
-// resting margin. The two canthi lie outside this angular span.
-const LOWER_MARGIN = { start: 3.55, end: 6.11, riseMm: 1.06 };
-// Fit the skin-side upper margin in sagittal sections. The lateral side rises
-// and the medial side descends, with the adjustment fading toward the canthi.
-const UPPER_MARGIN = {
-  start: 0.1,
-  startFalloff: 0.23,
-  end: 3.03,
-  endFalloff: 0.37,
-  heightMm: -0.26156,
-  harmonics: [
-    [2.91094, -0.01195],
-    [-0.76311, -1.71712],
-    [-0.75199, 0.73894],
-  ] as const,
-};
+// Extend the measured free margin to the skin-side edge of each resting lid.
+// The offsets peak at mid-lid and vanish with two derivatives at the canthi.
+const LID_HEIGHT_MM = { upper: 0.77, lower: -0.29 };
+// The bands turn toward the globe at each canthus. Keep the opening inside
+// the temple-side pocket wall and retain the shallow nasal corner.
+const CANTHAL_COVER = [
+  { clock: 1.55, reach: 1.2, share: 0.14 },
+  { clock: 4.72, reach: 1.04, share: 0.11 },
+] as const;
 
 /* F1's measured fissure, projected in the head's frontal plane about the
  * globe. Each harmonic holds the cosine and sine terms of height and span
@@ -94,19 +86,15 @@ export namespace AutoMovieHumanF1EyelidPort {
     const span = Frame.dot(Frame.sub(outer, inner), head.axes[2]);
     const scale = span / F1_CANTHAL_SPAN_MM;
     const seed = placed.station(trunk.name, 812);
-    const lowerMarginWidth = LOWER_MARGIN.end - LOWER_MARGIN.start;
     const smooth = AutoMovieEngineEnvelope.prepareSmoother();
     const located = Array.from({ length: RIM_SAMPLES }, (_, i) => {
       const angle = (2 * Math.PI * i) / RIM_SAMPLES;
       const target: V2 = [...RIM_CENTRE];
-      let upperHeight = UPPER_MARGIN.heightMm;
       for (const [j, [yc, ys, zc, zs]] of RIM_HARMONICS.entries()) {
         const c = Math.cos((j + 1) * angle);
         const s = Math.sin((j + 1) * angle);
         target[0] += yc * c + ys * s;
         target[1] += zc * c + zs * s;
-        const upper = UPPER_MARGIN.harmonics[j];
-        if (upper !== undefined) upperHeight += upper[0] * c + upper[1] * s;
       }
       const measured = project(
         surface,
@@ -114,15 +102,10 @@ export namespace AutoMovieHumanF1EyelidPort {
         [target[0] * scale, target[1] * scale],
         seed,
       );
-      const lowerShare = Math.min(
-        1,
-        Math.max(0, (angle - LOWER_MARGIN.start) / lowerMarginWidth),
-      );
+      const sine = Math.sin(angle);
       const height =
-        LOWER_MARGIN.riseMm * (4 * lowerShare * (1 - lowerShare)) ** 3 +
-        upperHeight *
-          smooth((angle - UPPER_MARGIN.start) / UPPER_MARGIN.startFalloff) *
-          smooth((UPPER_MARGIN.end - angle) / UPPER_MARGIN.endFalloff);
+        (sine > 0 ? LID_HEIGHT_MM.upper : LID_HEIGHT_MM.lower) *
+        Math.abs(sine) ** 3;
       const rim =
         height === 0
           ? measured.chart
@@ -145,9 +128,16 @@ export namespace AutoMovieHumanF1EyelidPort {
       (s - centre[0]) / semi[0],
       (t - centre[1]) / semi[1],
     ]);
-    const shape = around((angle) =>
-      radial(ellipse, [Math.cos(angle), Math.sin(angle)]).radius,
-    );
+    const shape = around((angle) => {
+      const radius = radial(ellipse, [Math.cos(angle), Math.sin(angle)]).radius;
+      const cover = CANTHAL_COVER.reduce(
+        (share, corner) =>
+          share +
+          corner.share * smooth(1 - Math.abs(angle - corner.clock) / corner.reach),
+        0,
+      );
+      return radius * (1 - cover);
+    });
 
     // The lid depth is read on the actual head wall. The two corners use
     // their canthal landmarks, where the band must follow the deeper orbit.
