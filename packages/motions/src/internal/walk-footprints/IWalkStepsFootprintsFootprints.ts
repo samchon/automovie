@@ -1,4 +1,4 @@
-import { type IWalkStepFootStep } from "./IWalkStepFootStep";
+import { type IWalkStepFootStep } from "../walk-step-schedule/IWalkStepFootStep";
 import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
 
 /*

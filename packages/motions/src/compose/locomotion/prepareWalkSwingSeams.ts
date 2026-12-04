@@ -20,7 +20,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
-import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
 import type { IWalkSwingSeamsAdjusted } from "./IWalkSwingSeamsAdjusted";
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
 import { WALK_TICK } from "./WALK_TICK";

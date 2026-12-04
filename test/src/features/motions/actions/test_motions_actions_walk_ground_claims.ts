@@ -20,7 +20,7 @@ import type {
 } from "../../../../../packages/motions/src/compose/locomotion/IWalkLocomoteSwingsSwing";
 import type {
   IWalkStepFootScheduled,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootScheduled";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/IWalkStepFootScheduled";
 import { WALK_TICK } from "../../../../../packages/motions/src/compose/locomotion/WALK_TICK";
 import {
   prepareWalkLocomoteGround,

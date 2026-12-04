@@ -5,16 +5,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
+import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
 import type { IWalkStepsPelvisPelvis } from "./IWalkStepsPelvisPelvis";
 import type { IWalkStepsPelvisScope } from "./IWalkStepsPelvisScope";
-import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
-import { prepareWalkRoot } from "./prepareWalkRoot";
+import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
+import { prepareWalkRoot } from "../../compose/locomotion/prepareWalkRoot";
 import { prepareWalkStepFootSchedule } from "./prepareWalkStepFootSchedule";
 import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
-import { walkFootStanceLanding } from "../../internal/walk-foot-contacts/walkFootStanceLanding";
+import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
 import { walkStepFootPushed } from "./walkStepFootPushed";
 import { walkStepFootRockers } from "./walkStepFootRockers";
 

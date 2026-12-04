@@ -6,7 +6,7 @@ import type {
 
 import { prepareHumanTrunkPosePelvisPitch } from "../internal/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../../internal/walk-step-schedule/IWalkStepsPlanResult";
 import type { IWalkTempoPlan } from "../../internal/walk-tempo/IWalkTempoPlan";
 import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
 import { walkReachTurn } from "./walkReachTurn";

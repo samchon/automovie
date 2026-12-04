@@ -5,8 +5,8 @@ import type {
   IAutoMovieMotionHumanWalkFacing,
 } from "@automovie/interface";
 
-import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import type { WalkPath } from "./WalkPath";
+import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight";
+import type { WalkPath } from "../../compose/locomotion/WalkPath";
 
 /*
  * What a walk's footprints read and what they are.

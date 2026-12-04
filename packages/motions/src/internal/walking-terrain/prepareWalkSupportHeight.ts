@@ -9,7 +9,7 @@ import type {
 
 import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLocomoteSwingsSwing";
 import { type IWalkReachPelvis } from "../../compose/locomotion/IWalkReachPelvis";
-import type { IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
 import { prepareWalkReachGround } from "../../compose/locomotion/prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "../../compose/locomotion/prepareWalkReachPelvis";

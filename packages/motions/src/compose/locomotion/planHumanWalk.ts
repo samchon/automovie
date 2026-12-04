@@ -26,7 +26,7 @@ import { STAND_TOE_OUT } from "../../internal/foot-support/STAND_TOE_OUT";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { WalkPath } from "./WalkPath";
 import { prepareHumanWalkGround } from "../../internal/walking-terrain/prepareHumanWalkGround";
-import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
+import { prepareWalkHeadingClosing } from "../../internal/walk-footprints/prepareWalkHeadingClosing";
 
 /*
  * A walk's footfalls along a floor path in whole steps, ending with the feet

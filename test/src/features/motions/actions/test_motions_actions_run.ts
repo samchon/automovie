@@ -27,7 +27,7 @@ import type {
 } from "../../../../../packages/motions/src/internal/gait-admission/IRunBody";
 import {
   planWalkSteps,
-} from "../../../../../packages/motions/src/compose/locomotion/planWalkSteps";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/planWalkSteps";
 import {
   prepareStandPosture,
 } from "../../../../../packages/motions/src/compose/locomotion/prepareStandPosture";

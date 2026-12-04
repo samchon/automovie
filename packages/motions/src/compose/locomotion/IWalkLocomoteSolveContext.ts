@@ -5,7 +5,7 @@ import type {
 
 import { type IWalkLocomoteGroundContext } from "../../internal/walking-terrain/IWalkLocomoteGroundContext";
 import { type IWalkLocomoteGroundGround } from "../../internal/walking-terrain/IWalkLocomoteGroundGround";
-import type { IWalkStepsPlanResult } from "./IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../../internal/walk-step-schedule/IWalkStepsPlanResult";
 import { walkSwing } from "./walkSwing";
 
 /*

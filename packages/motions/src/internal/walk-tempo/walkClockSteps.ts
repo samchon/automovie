@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
 } from "@automovie/interface";
 
-import { type IWalkStepsOpening } from "../../compose/locomotion/IWalkStepsOpening";
-import { type IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
+import { type IWalkStepsOpening } from "../walk-step-schedule/IWalkStepsOpening";
+import { type IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
-import { planWalkSteps } from "../../compose/locomotion/planWalkSteps";
+import { planWalkSteps } from "../walk-step-schedule/planWalkSteps";
 import { walkClockEntrainment } from "./walkClockEntrainment";
 import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 

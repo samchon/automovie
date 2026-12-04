@@ -2,7 +2,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkPostureReached } from "./IWalkPostureReached";
 import { type IWalkReachGround } from "./IWalkReachGround";
-import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
+import type { IWalkStepFootScheduled } from "../../internal/walk-step-schedule/IWalkStepFootScheduled";
 
 /*
  * The record a stepping take's solve hands the posture, and the chest's

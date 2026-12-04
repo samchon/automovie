@@ -23,7 +23,7 @@ import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { IWalkPostureSettled } from "./IWalkPostureSettled";
 import { type IWalkReachGround } from "./IWalkReachGround";
-import type { IWalkStepFootFlight } from "./IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
 import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
 import type { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";

@@ -18,8 +18,8 @@ import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
 import type { IWalkStepFootInherited } from "./IWalkStepFootInherited";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
-import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
-import { prepareWalkFootStance } from "../../internal/walk-foot-contacts/prepareWalkFootStance";
+import { WALK_STEP_FOOT_PUSH } from "../../compose/locomotion/WALK_STEP_FOOT_PUSH";
+import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
 
 /*
  * A foot's schedule over its footfalls.

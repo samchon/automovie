@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IWalkStepsPlanResult } from "../../compose/locomotion/IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import type { WalkLocomoteGroundHips as Hips } from "./WalkLocomoteGroundHips";
 import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
 import { walkSwing } from "../../compose/locomotion/walkSwing";

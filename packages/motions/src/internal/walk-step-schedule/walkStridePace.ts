@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import { WalkPace } from "./WalkPace";
+import { WalkPace } from "../../compose/locomotion/WalkPace";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 
 /*

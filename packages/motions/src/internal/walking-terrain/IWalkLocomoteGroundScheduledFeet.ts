@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { IWalkStepFootScheduled } from "../../compose/locomotion/IWalkStepFootScheduled";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
 
 /*
  * The two scheduled feet at an action second.

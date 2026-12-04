@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type {
   IWalkStepFootStep,
-} from "../../../../../packages/motions/src/compose/locomotion/IWalkStepFootStep";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/IWalkStepFootStep";
 import {
   WALK_FOOT_STANCE_HEEL_SHARE,
 } from "../../../../../packages/motions/src/internal/walk-foot-contacts/WALK_FOOT_STANCE_HEEL_SHARE";
@@ -32,7 +32,7 @@ import {
 } from "../../../../../packages/motions/src/internal/walk-foot-contacts/walkFootStanceSpan";
 import {
   walkStepFootRockers,
-} from "../../../../../packages/motions/src/compose/locomotion/walkStepFootRockers";
+} from "../../../../../packages/motions/src/internal/walk-step-schedule/walkStepFootRockers";
 import { HumanFootRotation } from "../../../../../packages/motions/src/posture/internal/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../../../../../packages/motions/src/posture/internal/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../../../../../packages/motions/src/posture/internal/humanFootHeadingPitch";

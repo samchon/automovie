@@ -13,8 +13,8 @@ import type { IWalkLocomoteSwingsSwing } from "../../compose/locomotion/IWalkLoc
 import { type IWalkReachGround } from "../../compose/locomotion/IWalkReachGround";
 import { type IWalkReachPelvis } from "../../compose/locomotion/IWalkReachPelvis";
 import type { IWalkReachStance } from "../../compose/locomotion/IWalkReachStance";
-import type { IWalkStepFootFlight } from "../../compose/locomotion/IWalkStepFootFlight";
-import type { IWalkStepFootScheduled } from "../../compose/locomotion/IWalkStepFootScheduled";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
 import { WALK_DESCENT_START } from "./WALK_DESCENT_START";
 import { WALK_LEG_ROCKER } from "../../compose/locomotion/WALK_LEG_ROCKER";
 import { WALK_REACH_CLAIM } from "../../compose/locomotion/WALK_REACH_CLAIM";
