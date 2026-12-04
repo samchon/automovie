@@ -2,31 +2,19 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropLaunch,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
+import type { IBallCourtSphere } from "./IBallCourtSphere";
+import { holdsCourtBall } from "./holdsCourtBall";
 
-/*
- * Resolve the one spherical ball a court release moves: a portable prop with
- * one sphere collider, held by a releasing hand; the sphere's centre need not
- * coincide with the prop's origin. A ball with restitution and no friction
- * releases with no tangential loss (a provisional isolated court-ball
- * fixture).
- * Parameter context: The prop reader and the entry's holds.
- * Parameter subject: The ball's subject.
- * Parameter hands: The releasing hands.
- * Returns: The ball's reader and the sphere its launch carries.
- * When no releasing hand holds the ball, or it is not
- * one portable spherical prop.
- */
+/** Admit the held sphere and preserve the collider centre when it is launched. */
 export function ballCourtSphere(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
   hands: readonly AutoMovieHumanSide[],
-): ballCourtSphere.IResult {
+): IBallCourtSphere {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   if (
     !hands.some(
@@ -43,7 +31,7 @@ export function ballCourtSphere(
     });
   const shape: IAutoMoviePhysicalShape | undefined = reader.prop.shapes?.[0];
   if (
-    !AutoMovieMotionHumanCourt.holdsBall(context, subject) ||
+    !holdsCourtBall(context, subject) ||
     shape?.kind !== "sphere"
   )
     throw new AutoMovieMotionHumanRefusal({
@@ -70,24 +58,4 @@ export function ballCourtSphere(
         : {}),
     },
   };
-}
-
-/*
- * The court ball's reader and sphere.
- */
-export namespace ballCourtSphere {
-  /*
-   * The held ball's reader and the sphere its launch carries.
-   */
-  export interface IResult {
-    /*
-     * The ball's prop reader.
-     */
-    reader: IAutoMovieMotionHumanPropReader;
-
-    /*
-     * Its spherical collider as the launch publishes it.
-     */
-    sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]>;
-  }
 }

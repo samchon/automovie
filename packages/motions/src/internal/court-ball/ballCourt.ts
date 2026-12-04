@@ -26,44 +26,16 @@ import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLo
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
-import { ballCourtClock } from "./ballCourtClock";
-import { ballCourtHand } from "./ballCourtHand";
-import { ballCourtSphere } from "./ballCourtSphere";
+import { BALL_SPORT_INTERRUPTS } from "../../sport/internal/BALL_SPORT_INTERRUPTS";
 import { prepareBallCourtHand } from "./prepareBallCourtHand";
+import { ballCourtClock } from "./ballCourtClock";
+import type { BallCourtInstant } from "./BallCourtInstant";
+import type { BallCourtHandKind } from "./BallCourtHandKind";
+import type { IBallCourtHandTarget } from "./IBallCourtHandTarget";
+import { ballCourtSphere } from "./ballCourtSphere";
+import type { IBallCourtSphere } from "./IBallCourtSphere";
 
-/**
- * Plan a planted basketball or handball phrase on the same clock as its
- * release. Basketball's return from the floor and the handball throw keep the
- * actual ball as a single performance prop. Wagner et al. (2011), J Sports Sci Med
- * 10:73–80, distinguishes grounded and airborne handball delivery. This first
- * grounded version uses a planted base and a separate arm cocking and delivery
- * phase. Phase durations and limb targets are provisional staging values.
- *
- * The phrase is data on the public commands: the body stays where it entered
- * (`AutoMovieMotionHumanBase.entered`) and sinks into the phrase's crouch
- * (`AutoMovieMotionHumanTrunk.crouch`); each hand goes through the phrase's
- * keys (`ballCourtHand`) as one planned arm (`AutoMovieMotionHumanReach.arm`):
- * the ball held at the chamber at `ready` and at the release at `stroke`, the
- * open palm at the follow-through at `strokeEnd`, back to the entry by `end`.
- * The keys stand in the body's own frame, from the shoulders' midpoint along
- * the heading, and travel with the chest the crouch moves. The ball leaves at
- * `stroke` (`AutoMovieMotionHumanCustody.launch`) and the head follows the aim
- * point (`AutoMovieMotionHumanLook.at`). The arm planner keeps the arm and the
- * ball it holds clear of the trunk, the neck and the head.
- *
- * Pace and skill. The release falls on the `stroke` instant that a staged
- * catch and the aimed flight read, so skill never retimes it and never
- * scatters the release (the launch's tolerance is 0), which would turn an
- * authored score or pass into a miss: an intended miss is authored through
- * `at`. Pace reaches the phrase through `manner` and the performance's tempo,
- * which move the release with the phrase as one clock.
- * @param context The occurrence's actor and prop readers.
- * @param kind The selected court phrase.
- * @returns Planted motion with named beats and, for a release, a grip window
- * and the one prop launch.
- * @throws {AutoMovieMotionHumanRefusal} When the spherical prop or required aim is unavailable.
- */
+/** Prepare the selected court release, including its hand paths and launch. */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,
@@ -75,7 +47,7 @@ export function ballCourt(
   const hands: readonly AutoMovieHumanSide[] = one
     ? [params.hand ?? "right"]
     : ["left", "right"];
-  const phases: IAutoMovieMotionHumanPhases<ballCourtClock.Instant> =
+  const phases: IAutoMovieMotionHumanPhases<BallCourtInstant> =
     ballCourtClock(context, row);
   const target: IAutoMovieVector3 | undefined = params.at;
   const prop: string | undefined = params.prop;
@@ -95,7 +67,7 @@ export function ballCourt(
       reason: `${kind} needs an aim point`,
       fix: "give a world point for the flight or its first floor contact",
     });
-  const ball: ballCourtSphere.IResult = ballCourtSphere(context, prop, hands);
+  const ball: IBallCourtSphere = ballCourtSphere(context, prop, hands);
   const radius: number = ball.sphere.radius;
   const arm: number = body.measure.upperArm + body.measure.forearm;
 
@@ -152,7 +124,7 @@ export function ballCourt(
     ),
   };
   function centre(u: number, follow: number): IAutoMovieVector3 {
-    const { offset, facing }: ballCourtHand.ITarget = reach[hands[0]!](
+    const { offset, facing }: IBallCourtHandTarget = reach[hands[0]!](
       u,
       follow,
     );
@@ -172,7 +144,7 @@ export function ballCourt(
     u: number,
     follow: number,
   ): IAutoMovieMotionHumanEffectorGoal {
-    const { offset, facing }: ballCourtHand.ITarget = reach[side](u, follow);
+    const { offset, facing }: IBallCourtHandTarget = reach[side](u, follow);
     return {
       effector: { type: "hand", side },
       target: key(
@@ -199,7 +171,7 @@ export function ballCourt(
   // free hand lays its open palm on the ball's side there.
   const stages = (
     side: AutoMovieHumanSide,
-  ): IAutoMovieMotionHumanReach.IStage<ballCourtClock.Instant>[] =>
+  ): IAutoMovieMotionHumanReach.IStage<BallCourtInstant>[] =>
     !holding(side)
       ? [
           { type: "goal", goal: palm(side, 0, 0), start: "ready" },
@@ -284,7 +256,7 @@ export function ballCourt(
   });
 }
 
-/*
+/**
  * Where the released ball goes. A pass, a shot or a throw passes the aim
  * point the phrase's flight seconds after the release (a bounce pass's centre
  * one radius above its floor point), exactly: the launch's tolerance is 0. A
@@ -295,11 +267,11 @@ export function ballCourt(
  */
 function aim(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
-  ball: ballCourtSphere.IResult,
+  ball: IBallCourtSphere,
   kind: Kind,
   row: (typeof PHRASES)[Kind],
   target: IAutoMovieVector3 | undefined,
-): IAutoMovieMotionHumanCustody.IAim<ballCourtClock.Instant> {
+): IAutoMovieMotionHumanCustody.IAim<BallCourtInstant> {
   if (kind === "dribbleRelease" || target === undefined) {
     const g: number = AutoMovieEngineGravity.STANDARD;
     const point: IAutoMovieVector3 = ball.reader.frame(context.offset).position;
@@ -330,7 +302,7 @@ function aim(
   };
 }
 
-/*
+/**
  * The turn that lays a palm's outward +Y along a unit facing.
  */
 function facingUp(facing: IAutoMovieVector3): IAutoMovieQuaternion {
@@ -347,15 +319,17 @@ function facingUp(facing: IAutoMovieVector3): IAutoMovieQuaternion {
   )((Math.atan2(sine, cosine) * 180) / Math.PI);
 }
 
-/*
+/**
  * The identity rotation.
  */
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
-/*
+/**
  * The court phrases handled by this planner.
  */
-type Kind = ballCourtHand.Kind;
+type Kind = BallCourtHandKind;
+
+
 
 const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
   x: 0,
@@ -363,10 +337,12 @@ const headingTurn = AutoMovieEngineQuaternion.prepareAxisAngle({
   z: 0,
 });
 
+
+
 const DOWNWARD: IAutoMovieQuaternion =
   AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
 
-/*
+/**
  * The record of `IPHRASESEntryItem`'s site.
  */
 type IPHRASESEntryItem = {
@@ -377,7 +353,7 @@ type IPHRASESEntryItem = {
   flight: number;
 };
 
-/*
+/**
  * Planted motion parameters. Depth scales by stature; lean is forward degrees.
  * Durations are provisional seconds.
  */

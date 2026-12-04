@@ -16,20 +16,12 @@ import type {
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 import { prepareRacketStanceTransfer } from "./prepareRacketStanceTransfer";
-import { racketStanceTransfer } from "./racketStanceTransfer";
+import type { RacketStanceWindow } from "./RacketStanceWindow";
+import type { IRacketStanceTransfer } from "./IRacketStanceTransfer";
+import { prepareRacketStanceRatio } from "./prepareRacketStanceRatio";
+import { prepareRacketStanceEase } from "./prepareRacketStanceEase";
 
-/*
- * Prepare the support intervals and knee loading for ready and split-step
- * racket phrases.
- * Parameter context: Entry posture and feet of the performer.
- * Parameter clock: The existing phrase clock, with its existing public events.
- * Parameter lead: The first foot out, on the racket side.
- * Parameter leftward: The local left direction in world space.
- * Parameter split: Whether to add a simultaneous hop between outward and recovery
- * steps.
- * Parameter extent: The authored movement extent multiplier for the jump.
- * Returns: Pelvis and leg primitives, with their ground contacts.
- */
+/** Prepare the stance contacts, pelvis and leg paths for a ready position or split step. */
 export function racketStance(
   context: IAutoMovieMotionHumanActionContext,
   clock: IAutoMovieMotionClock,
@@ -42,7 +34,7 @@ export function racketStance(
   const follow: AutoMovieHumanSide = lead === "left" ? "right" : "left";
   const ready: number = clock.time("ready");
   const relax: number = clock.time("relax");
-  const flight: racketStanceTransfer.Window = {
+  const flight: RacketStanceWindow = {
     start: clock.time("strokeStart"),
     end: clock.time("stroke"),
   };
@@ -75,13 +67,13 @@ export function racketStance(
       ) + (foot === "left" ? distance : -distance)
     );
   }
-  const approach: racketStanceTransfer.ITransfer = prepareRacketStanceTransfer(
+  const approach: IRacketStanceTransfer = prepareRacketStanceTransfer(
     0,
     ready,
     offset(follow, 0),
     offset(lead, widening),
   );
-  const recovery: racketStanceTransfer.ITransfer = prepareRacketStanceTransfer(
+  const recovery: IRacketStanceTransfer = prepareRacketStanceTransfer(
     relax,
     clock.end,
     offset(lead, widening + spread),
@@ -91,7 +83,7 @@ export function racketStance(
     ? prepareLift(flight, height)
     : (): number => 0;
   const flightEase: (t: number) => number = split
-    ? racketStanceTransfer.prepareEase(flight)
+    ? prepareRacketStanceEase(flight)
     : (): number => 0;
   const widens: boolean = widening > 0;
   const recovers: boolean = widening + spread > 0;
@@ -151,20 +143,20 @@ export function racketStance(
         side * spread,
       ),
     };
-    const outward: racketStanceTransfer.Window =
+    const outward: RacketStanceWindow =
       approach.swings[foot === lead ? 0 : 1];
-    const inward: racketStanceTransfer.Window =
+    const inward: RacketStanceWindow =
       recovery.swings[foot === follow ? 0 : 1];
-    const departures: racketStanceTransfer.Window[] = [];
+    const departures: RacketStanceWindow[] = [];
     if (widens) departures.push(outward);
     if (split) departures.push(flight);
     if (recovers) departures.push(inward);
-    const departing: (t: number) => racketStanceTransfer.Window | undefined =
+    const departing: (t: number) => RacketStanceWindow | undefined =
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(departures);
     const outEase: (t: number) => number =
-      racketStanceTransfer.prepareEase(outward);
+      prepareRacketStanceEase(outward);
     const inEase: (t: number) => number =
-      racketStanceTransfer.prepareEase(inward);
+      prepareRacketStanceEase(inward);
     const arcOut = prepareHumanLegArc(rest, open, widens ? clearance : 0);
     const arcIn = prepareHumanLegArc(landed, rest, recovers ? clearance : 0);
     const flightSpread: number = side * spread;
@@ -215,15 +207,15 @@ export function racketStance(
   return { primitives, contacts };
 }
 
-/* The simultaneous hop's displacement over its half-open flight. */
+/** The simultaneous hop's displacement over its half-open flight. */
 function prepareLift(
-  flight: racketStanceTransfer.Window,
+  flight: RacketStanceWindow,
   height: number,
 ): (t: number) => number {
-  const flying: (t: number) => racketStanceTransfer.Window | undefined =
+  const flying: (t: number) => RacketStanceWindow | undefined =
     AutoMovieEngineKeyframeSearch.prepareFirstContaining([flight]);
   const progress: (t: number) => number =
-    racketStanceTransfer.prepareRatio(flight);
+    prepareRacketStanceRatio(flight);
   const peak: number = 4 * height;
   return (t: number): number => {
     if (flying(t) === undefined) return 0;
@@ -232,13 +224,13 @@ function prepareLift(
   };
 }
 
-/*
+/**
  * The height of each ready or recovery step above its ground baseline as a
  * fraction of stature.
  */
 const CLEARANCE: number = 0.025;
 
-/*
+/**
  * The record of `IRacketStanceResult`'s site.
  */
 type IRacketStanceResult = {

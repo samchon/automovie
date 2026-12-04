@@ -11,13 +11,7 @@ import type {
 import { placeHumanLeg } from "../../compose/internal/placeHumanLeg";
 import { prepareHumanLegArc } from "../../compose/internal/prepareHumanLegArc";
 
-/*
- * Prepare the two court stroke foot placements and the corresponding
- * ground-support windows. Use the vertical flight curve shared with the
- * pelvis.
- * Parameter support: Entry and landing anchors, local clock and flight state.
- * Returns: Leg rows and their ground contacts in left-to-right order.
- */
+/** Prepare both foot placements and ground-support intervals using the pelvis flight curve. */
 export function courtStrokeFeet({
   body,
   stance,
@@ -91,7 +85,7 @@ export function courtStrokeFeet({
   return { primitives, contacts };
 }
 
-/*
+/**
  * The record of `ISupportFlight`'s site.
  */
 type ISupportFlight = {
@@ -120,7 +114,8 @@ type ISupportFlight = {
    */
   lift: (t: number) => number;
 };
-/*
+
+/**
  * The actual anchoring and flight phases available to the stroke's feet.
  */
 interface ISupport {
@@ -164,7 +159,7 @@ interface ISupport {
   flight: ISupportFlight;
 }
 
-/*
+/**
  * The record of `ICourtStrokeFeetResult`'s site.
  */
 type ICourtStrokeFeetResult = {

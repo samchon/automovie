@@ -4,10 +4,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -16,25 +14,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
-import { prepareHumanHeldPoint } from "../../compose/internal/prepareHumanHeldPoint";
 import { prepareResolveHumanTrunk } from "../../compose/internal/prepareResolveHumanTrunk";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { StrikingHeldFrame } from "../../striking/internal/StrikingHeldFrame";
 import { StrikingHeldGoal } from "../../striking/internal/StrikingHeldGoal";
 
-/*
- * Orient a held racket at the strike and recover the actual entry wrist,
- * rigidly carried by the current chest. The grip remains fixed to the hand.
- * Parameter context: The body and its displayed entry pose.
- * Parameter tool: The already held racket, with face and longitudinal axis.
- * Parameter axis: The world direction of the racket's long axis at contact.
- * Parameter face: The world face normal at contact.
- * Parameter bend: The arm fit's world-space elbow hint.
- * Returns: The contact offset and a goal reader for the wrist path.
- */
+/** Fit the contact wrist and recover the entry grip in the current chest frame. */
 export function courtRacketWrist(
   context: Pick<IAutoMovieMotionHumanActionContext, CourtRacketWristContext>,
   tool: IAutoMovieMotionHumanStrikingHeld.ITool,
@@ -130,48 +116,8 @@ export function courtRacketWrist(
     },
   };
 }
-/*
- * Reads a racket's actual held frame for wrist fitting.
- */
-export namespace courtRacketWrist {
-  /*
-   * Read the finite face point and orient it by the racket's perpendicular face
-   * and long axes.
-   * Parameter context: The entering holds and prop readers for this performer.
-   * Parameter side: The hitting hand.
-   * Parameter implement: The racket subject already held by that hand.
-   * Returns: The face point, working normal and shaft direction in the retained
-   * grip frame.
-   * When the racket is absent from the hand or lacks the
-   * named affordances.
-   */
-  export function read(
-    context: IAutoMovieMotionHumanActionContext,
-    side: AutoMovieHumanSide,
-    implement: string,
-  ): IAutoMovieMotionHumanStrikingHeld.ITool {
-    const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
-      context,
-      side,
-      implement,
-    );
-    const tool: IAutoMovieMotionHumanStrikingHeld.ITool =
-      StrikingHeldFrame.read(held, {
-        tip: "face",
-        edge: "face",
-        from: "grip",
-      });
-    const point: ReturnType<typeof prepareHumanHeldPoint> =
-      prepareHumanHeldPoint(held);
-    return {
-      ...tool,
-      axis: point("sweetSpot").direction,
-      edge: point("face").direction,
-    };
-  }
-}
 
-/*
+/**
  * The racket face at contact and the grip-preserving goal on a wrist path.
  */
 interface IRacketWrist {
@@ -191,12 +137,12 @@ interface IRacketWrist {
   ) => IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * The alternatives of `CourtRacketWristHand`'s site.
  */
 type CourtRacketWristHand = "rightHand" | "leftHand";
 
-/*
+/**
  * The alternatives of `CourtRacketWristContext`'s site.
  */
 type CourtRacketWristContext = "body" | "entry";

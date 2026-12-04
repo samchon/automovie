@@ -42,8 +42,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { AutoMovieMotionHumanCourt } from "../AutoMovieMotionHumanCourt";
 import { BALL_SPORT_INTERRUPTS } from "./BALL_SPORT_INTERRUPTS";
-import { ballCourt } from "./ballCourt";
-import { courtStroke } from "./courtStroke";
+import { ballCourt } from "../../internal/court-ball/ballCourt";
+import { courtStroke } from "../../internal/racket-stroke/courtStroke";
 import { throwInRelease } from "./throwInRelease";
 
 /*

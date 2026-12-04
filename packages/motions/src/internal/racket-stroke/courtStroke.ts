@@ -22,47 +22,37 @@ import { composeMotionHumanAction } from "../../compose/internal/composeMotionHu
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { motionClock } from "../../internal/phase-clock/motionClock";
+import { motionClock } from "../phase-clock/motionClock";
 import { motionManner } from "../../compose/internal/motionManner";
-import { motionMannerTime } from "../../internal/phase-clock/motionMannerTime";
+import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedJoint } from "../../compose/internal/prepareHumanPlacedJoint";
 import { prepareHumanPlacedShoulders } from "../../compose/internal/prepareHumanPlacedShoulders";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../../compose/internal/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../compose/internal/prepareLiveHumanLegGoal";
 import { prepareMotionClock } from "../../compose/internal/prepareMotionClock";
 import { prepareMotionClockThrough } from "../../compose/internal/prepareMotionClockThrough";
 import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
 import { StrikingBlade } from "../../striking/internal/StrikingBlade";
 import { StrikingHeld } from "../../striking/internal/StrikingHeld";
-import { CourtStrokeProfiles } from "./CourtStrokeProfiles";
-import { courtRacketWrist } from "./courtRacketWrist";
 import { courtStrokeFeet } from "./courtStrokeFeet";
+import { courtRacketWrist } from "./courtRacketWrist";
+import { readHeldRacket } from "./readHeldRacket";
+import type { CourtStrokeKind } from "./CourtStrokeKind";
+import type { CourtStrokeOffset } from "./CourtStrokeOffset";
+import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
+import { COURT_STROKE_PROFILES } from "./COURT_STROKE_PROFILES";
 
-/*
- * Plan the court athlete from entry stance through support, load, strike and
- * recovery. The planted foot targets stay fixed. A jump carries the feet on a
- * ballistic arc while the pelvis bends into landing over the new support. A
- * named held racket uses its actual face and longitudinal axis in the fitted
- * hand frame; one ball trajectory can use the exposed `stroke` event.
- * Parameter context: The body, actual entry stance, handedness and manner.
- * Parameter kind: The sport-specific support and stroke profile.
- * Parameter options: The optional explicit contact and held implement.
- * Returns: The motion, support windows and retained racket grip.
- * When a named implement is unavailable to the hand or a
- * constrained arm path cannot be fitted.
- */
+/** Plan a stroke with a held racket or hand, including its footing and contact. */
 export function courtStroke(
   context: Context,
-  kind: CourtStrokeProfiles.Kind,
+  kind: CourtStrokeKind,
   options: IOptions,
 ): IAutoMovieMotionHumanActionPlan {
   const body: Context["body"] = context.body;
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const profile: CourtStrokeProfiles.IProfile =
-    CourtStrokeProfiles.VALUES[kind];
+  const profile: ICourtStrokeProfile =
+    COURT_STROKE_PROFILES[kind];
   const side: AutoMovieHumanSide = context.params.side ?? "right";
   const other: AutoMovieHumanSide = side === "right" ? "left" : "right";
   const handed: number = side === "left" ? 1 : -1;
@@ -103,7 +93,7 @@ export function courtStroke(
     yaw: entry.yaw,
   });
   function local(
-    [x, y, z]: CourtStrokeProfiles.Offset,
+    [x, y, z]: CourtStrokeOffset,
     metre: number,
   ): IAutoMovieVector3 {
     return frame.direction({
@@ -303,7 +293,7 @@ export function courtStroke(
   const tool: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
     options.implement === undefined
       ? undefined
-      : courtRacketWrist.read(context, side, options.implement);
+      : readHeldRacket(context, side, options.implement);
   const racket: ReturnType<typeof courtRacketWrist> | undefined =
     tool === undefined
       ? undefined
@@ -372,7 +362,7 @@ export function courtStroke(
     );
   }
   const otherShoulder = prepareHumanPlacedJoint(body, `${other}UpperArm`);
-  const [out, up, forward]: CourtStrokeProfiles.Offset = profile.balance;
+  const [out, up, forward]: CourtStrokeOffset = profile.balance;
   const balanceOut: number = handed * out * arm;
   const balanceUp: number = up * arm;
   const balanceForward: number = forward * arm;
@@ -479,7 +469,7 @@ export function courtStroke(
       };
 }
 
-/*
+/**
  * The record of `IContext`'s site.
  */
 type IContext = {
@@ -487,12 +477,12 @@ type IContext = {
   manner?: IAutoMovieMotionManner;
 };
 
-/*
+/**
  * Which registered action inputs the court stroke reads.
  */
 type Context = IAutoMovieMotionHumanActionContext<IContext>;
 
-/*
+/**
  * Optional elected working point and held racket for a stroke.
  */
 interface IOptions {
@@ -506,11 +496,12 @@ interface IOptions {
   readonly implement?: string;
 }
 
-/*
+/**
  * Reference stature for the profile's film-time values, metres.
  */
 const REFERENCE_STATURE: number = 1.75;
-/*
+
+/**
  * Half of the provisional racket contact window, in film seconds.
  */
 const RACKET_CONTACT_HALF: number = 0.018;
