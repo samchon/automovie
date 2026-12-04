@@ -29,6 +29,9 @@ const MEDIAL_RAIL = {
   advanceMm: 0.75,
 };
 const F1_CANTHAL_SPAN_MM = 33.00157785415647;
+// ESTIMATE. Raise the lower arc where the exposed globe extends below F1's
+// resting margin. The two canthi lie outside this angular span.
+const LOWER_MARGIN = { start: 3.55, end: 6.11, riseMm: 1.06 };
 
 /* F1's measured fissure, projected in the head's frontal plane about the
  * globe. Each harmonic holds the cosine and sine terms of height and span
@@ -77,6 +80,7 @@ export namespace AutoMovieHumanF1EyelidPort {
     const span = Frame.dot(Frame.sub(outer, inner), head.axes[2]);
     const scale = span / F1_CANTHAL_SPAN_MM;
     const seed = placed.station(trunk.name, 812);
+    const lowerMarginWidth = LOWER_MARGIN.end - LOWER_MARGIN.start;
     const located = Array.from({ length: RIM_SAMPLES }, (_, i) => {
       const angle = (2 * Math.PI * i) / RIM_SAMPLES;
       const target: V2 = [...RIM_CENTRE];
@@ -86,21 +90,36 @@ export namespace AutoMovieHumanF1EyelidPort {
         target[0] += yc * c + ys * s;
         target[1] += zc * c + zs * s;
       }
-      return project(
+      const measured = project(
         surface,
         frontal,
         [target[0] * scale, target[1] * scale],
         seed,
       );
+      const lowerShare = Math.min(
+        1,
+        Math.max(0, (angle - LOWER_MARGIN.start) / lowerMarginWidth),
+      );
+      const rise = LOWER_MARGIN.riseMm * (4 * lowerShare * (1 - lowerShare)) ** 3;
+      const rim =
+        rise === 0
+          ? measured.chart
+          : project(
+              surface,
+              frontal,
+              [(target[0] + rise) * scale, target[1] * scale],
+              measured.chart[0],
+            ).chart;
+      return { measured, rim };
     });
-    const rim = located.map(({ chart }) => chart);
-    const stations = rim.map(([s]) => s);
-    const phases = rim.map(([, t]) => t);
+    // The measured outline fixes the chart and rail angles for both margins.
+    const stations = located.map(({ measured }) => measured.chart[0]);
+    const phases = located.map(({ measured }) => measured.chart[1]);
     const lo: V2 = [Math.min(...stations), Math.min(...phases)];
     const hi: V2 = [Math.max(...stations), Math.max(...phases)];
     const centre: V2 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
     const semi: V2 = [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2];
-    const ellipse: V2[] = rim.map(([s, t]) => [
+    const ellipse: V2[] = located.map(({ rim: [s, t] }) => [
       (s - centre[0]) / semi[0],
       (t - centre[1]) / semi[1],
     ]);
@@ -110,7 +129,9 @@ export namespace AutoMovieHumanF1EyelidPort {
 
     // The lid depth is read on the actual head wall. The two corners use
     // their canthal landmarks, where the band must follow the deeper orbit.
-    const local = located.map(({ point }) => Frame.toLocal(eye, point));
+    const local = located.map(({ measured }) =>
+      Frame.toLocal(eye, measured.point),
+    );
     const section = local.map(([, y, z]): V2 => [y, z]);
     function depth(direction: V2): number {
       const { from, share } = radial(section, direction);
