@@ -40,7 +40,7 @@ import { humanBaseStill } from "../../compose/internal/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 import {
   prepareHumanTrunkPoseIncline,
-} from "../../compose/internal/prepareHumanTrunkPoseIncline";
+} from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import {
   prepareHumanTrunkPosePivot,
 } from "../../compose/internal/prepareHumanTrunkPosePivot";

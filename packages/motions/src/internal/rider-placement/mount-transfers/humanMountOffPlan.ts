@@ -29,7 +29,7 @@ import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import type { TrajectoryHumanLegsSeeded } from "../../../compose/internal/TrajectoryHumanLegsSeeded";
 import { humanArmPlannedTogether } from "../../../compose/internal/humanArmPlannedTogether";
 import { motionManner } from "../../../compose/internal/motionManner";
-import { prepareHumanTrunkPoseIncline } from "../../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { trajectoryArmGoal } from "../../../compose/internal/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../../compose/internal/trajectoryHumanLegs";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";

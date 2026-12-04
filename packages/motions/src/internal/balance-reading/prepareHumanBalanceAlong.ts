@@ -1,16 +1,15 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * The margin of stability along one horizontal direction: how far a point may
- * move that way before it leaves the convex hull of the support points, the
- * margin against a perturbation pushing it that way (Hof et al. 2005 measure
- * the margin along the perturbation's direction).
- * Parameter points: The support points.
- * Parameter direction: The direction, horizontal; normalized here.
- * Returns: The reader of a point (a centre of mass or its extrapolation, world
- * metres; its height is ignored): metres to the hull's edge along the
- * direction, negative when the point is outside the hull.
+/**
+ * Read signed metres to the support hull's exit along a horizontal direction.
+ *
+ * The point's height and the direction's magnitude have no effect. An
+ * outside point is negative, and a line that misses the hull has no exit.
+ *
+ * @param points World support points in metres.
+ * @param direction Horizontal direction of the perturbation.
+ * @returns The directional margin of a world point.
  */
 export function prepareHumanBalanceAlong(
   points: readonly IAutoMovieVector3[],

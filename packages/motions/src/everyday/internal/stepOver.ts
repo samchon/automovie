@@ -21,7 +21,7 @@ import type {
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { motionManner } from "../../compose/internal/motionManner";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../../compose/internal/prepareHumanTrunkPosePivot";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { WALK_FOOT_STANCE_RISE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_RISE";

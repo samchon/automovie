@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
+import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../../compose/internal/HUMAN_TRUNK_POSE_HIP_FLEXION";
 
 /*
  * The most the pelvis may tilt forward before a planted leg's hip flexion

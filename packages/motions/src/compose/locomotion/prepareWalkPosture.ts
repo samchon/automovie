@@ -16,7 +16,7 @@ import type {
 import { HumanHandShape } from "../../posture/internal/HumanHandShape";
 import { humanFootHeading } from "../../posture/internal/humanFootHeading";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
-import { prepareHumanTrunkPoseIncline } from "../internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../internal/prepareHumanTrunkPosePivot";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";

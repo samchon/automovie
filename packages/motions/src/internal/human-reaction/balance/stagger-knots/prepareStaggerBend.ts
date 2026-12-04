@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type {
   prepareHumanBalanceCentre,
-} from "../../../../compose/internal/prepareHumanBalanceCentre";
+} from "../../../balance-reading/prepareHumanBalanceCentre";
 import {
   prepareHumanTrunkPosePivot,
 } from "../../../../compose/internal/prepareHumanTrunkPosePivot";

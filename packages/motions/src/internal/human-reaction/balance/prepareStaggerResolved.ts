@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import {
   prepareAssembleHumanPosture,
 } from "../../../posture/internal/prepareAssembleHumanPosture";

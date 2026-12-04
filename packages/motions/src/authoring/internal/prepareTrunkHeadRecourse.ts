@@ -10,7 +10,7 @@ import type {
 
 import { prepareHumanRiseLegs } from "../../compose/internal/prepareHumanRiseLegs";
 import { prepareHumanRiseLift } from "../../compose/internal/prepareHumanRiseLift";
-import { prepareHumanTrunkPoseSunk } from "../../compose/internal/prepareHumanTrunkPoseSunk";
+import { prepareHumanTrunkPoseSunk } from "../../internal/trunk-pose/prepareHumanTrunkPoseSunk";
 import { prepareMinimizeHumanBrent } from "../../posture/internal/prepareMinimizeHumanBrent";
 
 /**

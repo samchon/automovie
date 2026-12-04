@@ -8,7 +8,7 @@ import type {
 
 import { prepareHumanFootPivotPlacement } from "../../../posture/internal/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../../posture/internal/prepareHumanFootPoint";
-import { prepareHumanBalanceCentre } from "../../../compose/internal/prepareHumanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../../../compose/internal/prepareHumanTrajectorySolver";
 import type { IKneelFootKey } from "./IKneelFootKey";
 import type { IKneelKey } from "./IKneelKey";

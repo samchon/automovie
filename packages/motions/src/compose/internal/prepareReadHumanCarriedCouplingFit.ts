@@ -31,7 +31,7 @@ import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplin
 import { prepareHumanCarriedCouplingPoseStood } from "./prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedGripGaps } from "./prepareHumanCarriedGripGaps";
 import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleClear";
-import { prepareHumanTrunkResolve } from "./prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
 import { prepareResolveHumanTrunk } from "./prepareResolveHumanTrunk";
 

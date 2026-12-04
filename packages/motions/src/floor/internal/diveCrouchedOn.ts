@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
+import { prepareHumanTrunkPosePlanted } from "../../internal/trunk-pose/prepareHumanTrunkPosePlanted";
 import { dive } from "./dive";
 
 /*

@@ -32,7 +32,7 @@ import { motionClock } from "../../internal/phase-clock/motionClock";
 import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
-import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
+import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { prepareHumanGazeAim } from "../../internal/gaze/prepareHumanGazeAim";
 import { prepareHumanTimingAimed } from "../../compose/internal/prepareHumanTimingAimed";
 import { planStand } from "../../compose/locomotion/planStand";

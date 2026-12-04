@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
 import { prepareWalkReachShort } from "../../compose/locomotion/prepareWalkReachShort";
 import { walkWalking } from "../../compose/locomotion/walkWalking";

@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
 /*

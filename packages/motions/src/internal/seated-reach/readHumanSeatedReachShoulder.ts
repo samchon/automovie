@@ -6,7 +6,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { prepareHumanSeatedReachLean } from "./prepareHumanSeatedReachLean";
 import { prepareHumanSeatedReachPose } from "./prepareHumanSeatedReachPose";
 

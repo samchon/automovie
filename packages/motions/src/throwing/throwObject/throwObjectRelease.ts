@@ -15,7 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_TRUNK_POSE_CHEST } from "../../compose/internal/HUMAN_TRUNK_POSE_CHEST";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

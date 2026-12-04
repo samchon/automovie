@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceCentre } from "./prepareHumanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../internal/balance-reading/prepareHumanBalanceCentre";
 
 /*
  * The trajectory of the hips along a heading that keeps a body's extrapolated

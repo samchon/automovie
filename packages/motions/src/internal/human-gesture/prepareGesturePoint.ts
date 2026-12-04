@@ -7,7 +7,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";

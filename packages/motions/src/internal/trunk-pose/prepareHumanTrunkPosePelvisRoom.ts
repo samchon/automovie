@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkPoseLevel } from "./prepareHumanTrunkPoseLevel";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 
 /*
  * The most the pelvis may take of a forward inclination from a posture, as

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import {
   prepareHumanBalanceCentre,
-} from "../../../../compose/internal/prepareHumanBalanceCentre";
+} from "../../../balance-reading/prepareHumanBalanceCentre";
 import { prepareHumanFootSole } from "../../../../posture/internal/prepareHumanFootSole";
 import { prepareHumanFramePoint } from "../../../../posture/internal/prepareHumanFramePoint";
 import { StrikingTarget } from "../../../../striking/internal/StrikingTarget";

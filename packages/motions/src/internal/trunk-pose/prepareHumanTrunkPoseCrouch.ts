@@ -8,7 +8,7 @@ import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBack";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated

@@ -12,8 +12,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
-import { prepareHumanTrunkPosePlanted } from "../../compose/internal/prepareHumanTrunkPosePlanted";
+import { prepareHumanTrunkPoseFooting } from "../../internal/trunk-pose/prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPosePlanted } from "../../internal/trunk-pose/prepareHumanTrunkPosePlanted";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 
 /*

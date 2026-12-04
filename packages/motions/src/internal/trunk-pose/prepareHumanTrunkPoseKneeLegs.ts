@@ -25,9 +25,9 @@ import type { HumanTrunkPoseKneeAtShare } from "./HumanTrunkPoseKneeAtShare";
 import type { IHumanTrunkPoseKneeScope } from "./IHumanTrunkPoseKneeScope";
 import type { IHumanTrunkPoseKneeShares } from "./IHumanTrunkPoseKneeShares";
 import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
-import { prepareHumanTrunkPoseFooting } from "../../compose/internal/prepareHumanTrunkPoseFooting";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
+import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,

@@ -43,7 +43,7 @@ import {
 import { humanFrameForward } from "../../../posture/internal/humanFrameForward";
 import {
   prepareHumanBalanceCentre,
-} from "../../../compose/internal/prepareHumanBalanceCentre";
+} from "../../balance-reading/prepareHumanBalanceCentre";
 import { crawlDownTiming } from "./crawlDownTiming";
 import {
   prepareHumanShapeBlend,

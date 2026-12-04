@@ -17,7 +17,7 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../compose/internal/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_BALANCE_TOLERANCE } from "../../compose/internal/HUMAN_BALANCE_TOLERANCE";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { prepareHumanBalanceCentre } from "../../compose/internal/prepareHumanBalanceCentre";
+import { prepareHumanBalanceCentre } from "../../internal/balance-reading/prepareHumanBalanceCentre";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanSampledTrajectory } from "../../posture/internal/prepareHumanSampledTrajectory";

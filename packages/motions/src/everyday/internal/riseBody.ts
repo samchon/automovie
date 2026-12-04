@@ -19,8 +19,8 @@ import type { TrajectoryHumanLegsSeeded } from "../../compose/internal/Trajector
 import {
   prepareHumanArmChainContinued,
 } from "../../compose/internal/prepareHumanArmChainContinued";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../../compose/internal/prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prepareHumanTrunkPosePelvisLimit";
 import { trajectoryHumanLegs } from "../../compose/internal/trajectoryHumanLegs";
 import type { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";

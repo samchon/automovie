@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import type { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 
 /*
  * Actual holding shoulder through its same-body fixed-name reader, world

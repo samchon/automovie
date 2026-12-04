@@ -21,9 +21,9 @@ import type {
 
 import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { prepareHumanBalanceAlong } from "../../compose/internal/prepareHumanBalanceAlong";
-import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
-import { prepareHumanTrunkPoseIncline } from "../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanBalanceAlong } from "../../internal/balance-reading/prepareHumanBalanceAlong";
+import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { STAND_DROP } from "../../compose/locomotion/STAND_DROP";
 import { prepareStandFeet } from "../../internal/foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../internal/foot-support/prepareStandingLegs";

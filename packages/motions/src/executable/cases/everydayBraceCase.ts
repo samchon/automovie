@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanBalanceAlong } from "../../compose/internal/prepareHumanBalanceAlong";
-import { prepareHumanBalanceSupport } from "../../compose/internal/prepareHumanBalanceSupport";
+import { prepareHumanBalanceAlong } from "../../internal/balance-reading/prepareHumanBalanceAlong";
+import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";

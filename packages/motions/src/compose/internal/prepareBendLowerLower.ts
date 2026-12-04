@@ -27,8 +27,8 @@ import type { BendLowerStrategy } from "./BendLowerStrategy";
 import { bendLowerHipDrop } from "./bendLowerHipDrop";
 import { bendLowerRetreat } from "./bendLowerRetreat";
 import { bendLowerStoopReach } from "./bendLowerStoopReach";
-import { prepareHumanTrunkPoseIncline } from "./prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
+import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prepareHumanTrunkPosePelvisLimit";
 
 /*
  * A standing posture lowered by a strategy: the hips dropped by a ratio of

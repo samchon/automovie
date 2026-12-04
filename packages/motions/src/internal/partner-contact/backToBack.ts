@@ -26,7 +26,7 @@ import { humanBaseUnder } from "../../compose/internal/humanBaseUnder";
 import { humanTimingTransport } from "../../compose/internal/humanTimingTransport";
 import { prepareHumanHeadShare } from "../../compose/internal/prepareHumanHeadShare";
 import { prepareHumanTrunkRegion } from "../../compose/internal/prepareHumanTrunkRegion";
-import { prepareHumanTrunkResolve } from "../../compose/internal/prepareHumanTrunkResolve";
+import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMaterialContactPair } from "../../posture/internal/prepareHumanMaterialContactPair";
 import { StrikingBody } from "../../striking/internal/StrikingBody";

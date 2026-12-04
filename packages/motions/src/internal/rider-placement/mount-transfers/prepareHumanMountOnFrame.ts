@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTrunkPoseIncline } from "../../../compose/internal/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { seated } from "../../../everyday/internal/seated";
 import { HUMAN_MOUNT_LEAN, HUMAN_MOUNT_OPEN } from "./HumanMount";
 import {
