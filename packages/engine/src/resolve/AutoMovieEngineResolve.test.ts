@@ -12,8 +12,16 @@ describe("AutoMovieEngineResolve", () => {
     const cases: readonly [IAutoMovieChannel, string, boolean][] = [
       [{ kind: "node", node: "arm", path: "rotation" }, "node:arm:rotation", true],
       [{ kind: "node", node: "arm", path: "translation" }, "node:arm:translation", false],
-      [{ kind: "pointer", pointer: "/p", valueType: "quaternion" }, "ptr:/p", true],
-      [{ kind: "pointer", pointer: "/p", valueType: "scalar" }, "ptr:/p", false],
+      [
+        { kind: "pointer", pointer: "/nodes/0/rotation", valueType: "quaternion" },
+        "ptr:/nodes/0/rotation",
+        true,
+      ],
+      [
+        { kind: "pointer", pointer: "/cameras/0/fovY", valueType: "scalar" },
+        "ptr:/cameras/0/fovY",
+        false,
+      ],
     ];
     for (const [channel, key, rotation] of cases) {
       assert.equal(Resolve.channelKey(channel), key);
