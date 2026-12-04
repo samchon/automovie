@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeSea as Sea } from "../index";
 
 const ROUNDING: number = 128 * Number.EPSILON;

@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysicalProjectile as Projectile } from "@automovie/engine";
 import type { IAutoMovieProjectile, IAutoMovieSphere, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 

@@ -1,6 +1,6 @@
 import { AutoMovieRenderFrameGrid } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("frame grid", () => {
   test("includes the endpoint of both whole and partial frames", () => {

@@ -10,7 +10,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("primitive tessellation", () => {
   test("publishes the authored primitive lattice, matching normals and indices", (): void => {

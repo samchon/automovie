@@ -9,7 +9,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("spline interpolation", () => {
   test("interpolates its natural knots and continues outside the domain with linear endpoint derivatives", (): void => {

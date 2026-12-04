@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeBand as Band, type IAutoMovieArchetypeBand } from "../index";
 
 describe("Measurement bands", (): void => {

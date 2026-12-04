@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeDrinkware as Drinkware } from "../index";
 
 test("a cup refuses a fill ratio greater than one", (): void => {

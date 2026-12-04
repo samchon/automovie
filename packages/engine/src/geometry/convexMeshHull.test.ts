@@ -3,7 +3,7 @@ import type { IAutoMovieMeshTopology, IAutoMovieVector3 } from "@automovie/inter
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("convex mesh hull finds the cube hull while dropping interior points and rejecting degenerate inputs", (): void => {
   const corners: IAutoMovieVector3[] = [];

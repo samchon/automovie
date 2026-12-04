@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionDiagnostics, IAutoMovieInspectionRequest } fro
 import { AutoMovieRenderDraw, type IAutoMovieRenderDrawScene } from "@automovie/render";
 import { Object3D, PerspectiveCamera, Scene } from "three";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("placed inspection", () => {
   type Sample = IAutoMovieRenderDrawScene.IPlacedSample;

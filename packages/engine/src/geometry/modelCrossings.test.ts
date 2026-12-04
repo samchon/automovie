@@ -9,7 +9,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("model crossings", () => {
   test("queries between mesh parts in order and resolves their placed transforms", (): void => {

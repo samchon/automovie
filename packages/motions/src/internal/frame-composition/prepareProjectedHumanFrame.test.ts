@@ -19,7 +19,7 @@ import {
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
 import { prepareFindSettledHumanSegment } from "../../perform/internal/prepareFindSettledHumanSegment";
 import { prepareReadSettledHumanPose } from "../../perform/internal/prepareReadHumanFrame";

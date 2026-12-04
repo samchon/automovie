@@ -1,6 +1,6 @@
 import { AutoMovieEnginePhysicalStepPlanner as Planner } from "@automovie/engine";
 
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 
 describe("plan", () => {
   const cases: readonly [string, number, number, number, Planner.IResult][] = [

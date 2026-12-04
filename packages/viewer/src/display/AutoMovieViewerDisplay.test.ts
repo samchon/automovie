@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 import { AutoMovieViewerDisplay } from "../index";
 
 test("sets the capture canvas size and leaves it alone for nonpositive dimensions", (): void => {

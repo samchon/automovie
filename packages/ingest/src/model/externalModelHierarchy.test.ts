@@ -11,7 +11,7 @@ import {
 } from "../../../../test/src/features/internal/externalModelHierarchyFixture";
 import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("AutoMovieIngestExternalModel.inspectBytes hierarchy", (): void => {
   test("keeps static transform admission separate from motion restrictions", (): void => {

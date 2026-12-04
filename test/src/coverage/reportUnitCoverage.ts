@@ -214,7 +214,7 @@ function within(root: string, file: string): boolean {
 function isProductionSource(file: string, repository: string): boolean {
   return !(
     /\.test\.tsx?$/u.test(file) ||
-    /^(?:packages\/[^/]+\/test|test\/src\/features|integration)\//u.test(
+    /^(?:packages\/[^/]+\/test|test\/src\/(?:features|fixtures|support))\//u.test(
       normal(path.relative(repository, file)),
     )
   );

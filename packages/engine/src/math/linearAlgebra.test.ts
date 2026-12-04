@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieSingularMatrixBudget } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("row-major matrix operations", () => {
   const rows = [1, 2, 3, 4, 5, 6, 7, 8, 10];

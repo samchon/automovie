@@ -11,7 +11,7 @@ import {
   assert,
   describe,
   it,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 
 describe("AutoMovieRenderHumanPolygon playback", (): void => {
   it("refreshes the staged subtree once per draw, even when a pose read reenters", (): void => {

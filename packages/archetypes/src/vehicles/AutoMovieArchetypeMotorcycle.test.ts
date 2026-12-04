@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeMotorcycle as Motorcycle } from "../index";
 
 test("the PCX125 scooter seat puts both feet forward", (): void => {

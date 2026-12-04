@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("convex separation bounds conservatively certifies or refuses a separation bound along admitted axes", (): void => {
   function p(x: number, y: number, z: number): IAutoMovieVector3 {

@@ -13,7 +13,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("surface frames", () => {
   test("normalizes directed tangent frames across finite scales and rejects degenerate bases", (): void => {

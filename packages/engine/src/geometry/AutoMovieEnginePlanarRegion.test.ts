@@ -1,7 +1,7 @@
 import { AutoMovieEnginePlanarRegion as Region } from "@automovie/engine";
 import type { IAutoMovieProfilePoint, IAutoMovieRegionTriangulation } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("planar region triangulation", () => {
   test("canonicalizes winding without losing original vertex indices", () => {

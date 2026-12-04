@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypePhone as Phone } from "../index";
 
 test("phone glass covers 94 percent of each axis of the front face", (): void => {

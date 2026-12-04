@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../../test/src/support/unit.ts";
 import { partitionMeshOrdinals } from "./partitionMeshOrdinals";
 
 test("selection partitions a large subrange around its requested rank", () => {

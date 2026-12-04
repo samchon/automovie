@@ -7,7 +7,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("AutoMovieEngineBernsteinAlgebra64", () => {
   test("evaluates scalar and vector polynomials through quartic degree and copies endpoints", (): void => {

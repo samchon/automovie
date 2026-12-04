@@ -1,7 +1,7 @@
 import type { IAutoMovieCaptionSidecar, IAutoMovieFilmTimeline } from "@automovie/interface";
 import { AutoMovieRenderCaption } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("WebVTT identifiers", () => {
   test("accepts one line without a timing arrow", () => {

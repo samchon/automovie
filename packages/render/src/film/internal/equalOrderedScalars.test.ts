@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { equalOrderedScalars } from "./equalOrderedScalars";
 
 test("compares scalar sequences by length, order and exact value", () => {

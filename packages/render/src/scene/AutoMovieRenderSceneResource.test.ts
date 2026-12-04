@@ -1,6 +1,6 @@
 import { AutoMovieRenderSceneResource } from "@automovie/render";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 
 test("reports one retirement failure directly or groups several with their messages", () => {
   const first: Error = new Error("a");

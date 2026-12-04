@@ -6,7 +6,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("AutoMovieEngineMeshCrossingQuery", () => {
   test("distinguishes true crossings, coplanar overlap and shared edges or points", (): void => {

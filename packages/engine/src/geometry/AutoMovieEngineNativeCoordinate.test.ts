@@ -9,7 +9,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("AutoMovieEngineNativeCoordinate", () => {
   test("locates closed-form ellipse coordinates in both halves across authored scales", (): void => {

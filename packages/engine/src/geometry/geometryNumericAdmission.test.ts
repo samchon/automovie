@@ -6,7 +6,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("geometry numeric admission", () => {
   test("bounds cubic length integration over admitted panel counts and coordinate scales", (): void => {

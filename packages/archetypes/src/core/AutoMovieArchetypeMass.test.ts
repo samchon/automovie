@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart, IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeFrame as Frame, AutoMovieArchetypeMass as Mass } from "../index";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

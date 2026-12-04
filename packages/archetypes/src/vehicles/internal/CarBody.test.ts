@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeCar as Car } from "../../index";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { CarBody } from "./CarBody";
 
 const dimensions: Readonly<Partial<Record<Car.Dimension, number>>> = {

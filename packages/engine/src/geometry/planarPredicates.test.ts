@@ -5,7 +5,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMoviePlanarPoint } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("planar orientation and area", () => {
   test("reports oriented double area and exact collinearity", () => {

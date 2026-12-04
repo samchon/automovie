@@ -11,7 +11,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("mesh clearance", () => {
   test("reports the marked feature and cap rules for mixed vertex and triangle witnesses", (): void => {

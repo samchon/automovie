@@ -2,7 +2,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import { factorHumanQuadraticBand } from "./factorHumanQuadraticBand";
 import { prepareHumanQuadraticSystem } from "./prepareHumanQuadraticSystem";
 

@@ -1,7 +1,7 @@
 import { AutoMovieEngineMath as MathEngine } from "@automovie/engine";
 import type { IAutoMovieRootSearchLimit } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("scalar arithmetic", () => {
   test("keeps periodic arithmetic inside the declared interval", () => {

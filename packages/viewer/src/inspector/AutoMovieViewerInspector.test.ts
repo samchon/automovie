@@ -3,7 +3,7 @@ import type {
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 import {
   AutoMovieViewerInspector,
   type IAutoMovieViewerInspectorAction,

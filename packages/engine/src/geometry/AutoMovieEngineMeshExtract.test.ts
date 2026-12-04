@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineMeshExtract traces closed and open sections and keeps only significant profile points", (): void => {
   const positions: number[] = [];

@@ -4,7 +4,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 import { AutoMovieEngineJacobian, AutoMovieEngineKinematics } from "../index";
 
 const RADIAN_PER_DEGREE: number = Math.PI / 180;

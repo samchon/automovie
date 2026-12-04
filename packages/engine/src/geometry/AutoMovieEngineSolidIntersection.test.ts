@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidSurface,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineSolidIntersection returns every lean intersection to its first point at the independent perimeter", (): void => {
   const r: number = 10;

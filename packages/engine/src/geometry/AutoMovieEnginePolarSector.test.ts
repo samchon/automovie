@@ -2,7 +2,7 @@ import { AutoMovieEnginePolarSector } from "@automovie/engine";
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEnginePolarSector preserves guide values and handles fractional and collapsed angular sectors", (): void => {
   const angles: number[] = [0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2];

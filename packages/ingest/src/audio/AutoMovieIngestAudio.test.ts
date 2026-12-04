@@ -8,7 +8,7 @@ import {
 } from "../../../../test/src/features/internal/createDialogueReceiptFixture";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieIngestAudio } from "../index";
 
 describe("AutoMovieIngestAudio", (): void => {

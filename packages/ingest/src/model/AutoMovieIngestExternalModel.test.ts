@@ -10,8 +10,8 @@ import { test12ValuesClose } from "../../../../test/src/features/internal/test12
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import {
   encodeGlbFixture,
-} from "../../../../tooling/test-runner/src/support/ingest/encodeGlbFixture";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/ingest/encodeGlbFixture";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieIngestExternalModel } from "../index";
 
 describe("AutoMovieIngestExternalModel.inspectBytes", (): void => {

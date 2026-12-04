@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineSolidMeshPlan bridges neighboring solid chart cycles without leaving unmatched edges", (): void => {
   const period: number = 2 * Math.PI;

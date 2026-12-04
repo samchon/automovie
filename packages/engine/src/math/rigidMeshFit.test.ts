@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 const tetrahedron = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
 const corners = [0, 1, 2, 3];

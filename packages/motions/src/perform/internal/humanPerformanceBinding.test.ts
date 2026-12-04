@@ -11,7 +11,7 @@ import {
 
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { HumanPerformanceHits } from "./HumanPerformanceHits";
 import { findHumanAnchor } from "./findHumanAnchor";
 import { findHumanPerson } from "./findHumanPerson";

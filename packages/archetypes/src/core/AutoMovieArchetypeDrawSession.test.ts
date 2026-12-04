@@ -1,6 +1,6 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeBand as Band, AutoMovieArchetypeDrawSession as Draw } from "../index";
 
 type Dimension = "width" | "length" | "mass" | "height";

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion as Quaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 const identity = q(0, 0, 0, 1);
 const tolerance = 1e-12;

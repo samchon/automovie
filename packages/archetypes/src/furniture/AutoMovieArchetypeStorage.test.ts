@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeBookcase as Bookcase, AutoMovieArchetypeStorage as Storage } from "../index";
 
 test("a saved bookcase recipe forwards the ID and seed to its producer", (): void => {

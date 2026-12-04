@@ -9,7 +9,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("view section conics", () => {
   test("certifies authored section conics across orientation and extreme scales", (): void => {

@@ -2,7 +2,7 @@ import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("mesh sequence separates overlapping members along the authored axis and leaves other axes intact", (): void => {
   function plane(z: number, x: number = 0): IAutoMovieMesh {

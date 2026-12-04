@@ -1,6 +1,6 @@
 import { AutoMovieRenderSceneRenderMode } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("one-shot render mode restoration", () => {
   test("runs a successful restoration once", () => {

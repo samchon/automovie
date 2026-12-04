@@ -1,7 +1,7 @@
 import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureRequestEntry } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("capture request text", () => {
   test("writes an explicit subject, sampling, views and stroke", () => {

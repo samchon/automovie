@@ -14,7 +14,7 @@ import {
   assert,
   describe,
   it,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import {
   type ISockFaceProbe,
   type ISockObservedSolid,

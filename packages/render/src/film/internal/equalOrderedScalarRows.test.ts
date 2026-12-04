@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { equalOrderedScalarRows } from "./equalOrderedScalarRows";
 
 test("requires the same row count and an equal ordered sequence in each row", () => {

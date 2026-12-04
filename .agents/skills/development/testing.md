@@ -38,7 +38,7 @@ Keep shared fixtures and adapters under repository test tooling. Keep host-speci
 
 ### Assertions
 
-Use `node:assert/strict` for assertions. Where a package forbids direct `node:` imports, import the test functions and strict assertions from `tooling/test-runner/src/support/unit.ts`.
+Use `node:assert/strict` for assertions. Where a package forbids direct `node:` imports, import the test functions and strict assertions from `test/src/support/unit.ts`.
 
 Observe the owning operation's result or its own output. Pass inputs through the operation's interfaces and leave globals and foreign methods intact. Compare floating-point results within a stated tolerance.
 

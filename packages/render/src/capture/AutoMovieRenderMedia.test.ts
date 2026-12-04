@@ -1,6 +1,6 @@
 import { AutoMovieRenderMedia } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("media frame names", () => {
   test("pads the index and accepts an alternate extension and width", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { scaleCaptureLabels } from "./scaleCaptureLabels";
 
 test("scales from the shortest edges, rounds up and keeps at least one pixel", () => {

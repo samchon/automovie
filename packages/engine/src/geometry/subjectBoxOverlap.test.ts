@@ -1,7 +1,7 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("subject box overlap distinguishes touching and separated prepared subject bounds", (): void => {
   function box(

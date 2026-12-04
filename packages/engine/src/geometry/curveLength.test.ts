@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("curve length integrates cubic arc length over the requested domain and diagnoses failed controls", (): void => {
   const length = AutoMovieEngineCurve.measureCurveLength64;

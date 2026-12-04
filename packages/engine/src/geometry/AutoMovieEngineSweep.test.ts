@@ -6,7 +6,7 @@ import type {
   IAutoMovieSweepRig,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 function parameterRig(size: number): IAutoMovieSweepRig {
   const section: IAutoMovieSweep.IStation["section"] = {

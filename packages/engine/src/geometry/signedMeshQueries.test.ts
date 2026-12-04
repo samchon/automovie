@@ -3,7 +3,7 @@ import type { IAutoMovieMesh, IAutoMovieSignedMeshQueryHit } from "@automovie/in
 
 import { closestTriangleDistanceSquaredOracle } from "../../../../test/src/features/internal/closestTriangleDistanceSquaredOracle";
 import { createSignedVoxelUnion } from "../../../../test/src/features/internal/createSignedVoxelUnion";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("signed mesh witnesses", () => {
   test("distinguishes face, edge, vertex and surface witnesses", () => {

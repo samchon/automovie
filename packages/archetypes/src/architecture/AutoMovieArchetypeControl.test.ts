@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeControl as Control } from "../index";
 
 test("the 80 millimetre lever carries its grip on a turning shaft", (): void => {

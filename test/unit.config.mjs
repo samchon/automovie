@@ -49,7 +49,8 @@ const inventory = new Set(
       [
         "config/src/**/*.test.{ts,tsx}",
         "packages/*/src/**/*.test.{ts,tsx}",
-        "tooling/test-runner/src/**/*.test.{ts,tsx}",
+        "test/src/**/*.test.{ts,tsx}",
+        "tooling/**/*.test.{ts,tsx}",
       ],
       { cwd: root },
     )

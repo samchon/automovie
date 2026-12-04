@@ -1,6 +1,6 @@
 import { AutoMovieEnginePhysicalPlanarPolygon as Polygon } from "@automovie/engine";
 
-import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../test/src/support/unit";
 
 const square: readonly Polygon.IPoint[] = [at(-1, -1), at(-1, 1), at(1, 1), at(1, -1)];
 

@@ -3,7 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/in
 
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineCurveMath64 preserves cubic operations, reversed orientation and exact split endpoints", (): void => {
   function p(x: number, y: number, z: number): AutoMovieVector3Tuple {

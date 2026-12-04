@@ -14,7 +14,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/unit";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineDefaultJointAxes,

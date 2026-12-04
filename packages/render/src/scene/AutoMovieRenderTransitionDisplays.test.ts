@@ -1,6 +1,6 @@
 import { AutoMovieRenderTransitionDisplays } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("straight-alpha transition pixels", () => {
   test("blends RGB for two opaque pixels and preserves RGB against transparency", () => {

@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieSolidBody } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, describe, test } from "../../../../test/src/support/unit.ts";
 
 describe("solid chart boundaries", () => {
   test("preserves the cover turn when reversing an edge or choosing its periodic image", () => {

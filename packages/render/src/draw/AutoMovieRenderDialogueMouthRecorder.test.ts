@@ -1,7 +1,7 @@
 import type { IAutoMovieDialogueMouthTrack, IAutoMovieDrawnMouth, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import { AutoMovieRenderDialogueMouthRecorder } from "@automovie/render";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 
 test("records each actor's last read in first-read order and owns the captured weights", () => {
   type Line = IAutoMovieDialogueMouthTrack["lines"][number];

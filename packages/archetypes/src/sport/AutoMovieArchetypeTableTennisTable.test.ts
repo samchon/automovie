@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypeTableTennisTable as Table } from "../index";
 
 test("the table tennis surface, net and end lines meet the regulation dimensions", (): void => {

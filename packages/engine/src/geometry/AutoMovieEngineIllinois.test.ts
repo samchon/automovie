@@ -1,7 +1,7 @@
 import { AutoMovieEngineIllinois } from "@automovie/engine";
 import type { IAutoMovieRootSearch } from "@automovie/interface";
 
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../test/src/support/unit.ts";
 
 test("AutoMovieEngineIllinois retains the bracketing invariant and reports the actual endpoint or root", (): void => {
   function square(x: number): number {

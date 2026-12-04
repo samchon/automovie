@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../test/src/support/unit";
 import { AutoMovieArchetypePadelCourt as Padel } from "../index";
 
 test("the padel net and back walls stand at regulation height and distance", (): void => {

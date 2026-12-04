@@ -16,7 +16,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../tooling/test-runner/src/support/unit.ts";
+} from "../../../../test/src/support/unit.ts";
 
 describe("solid rails", () => {
   test("places rail offsets consistently under lean and rigidly shifted chart coordinates", (): void => {

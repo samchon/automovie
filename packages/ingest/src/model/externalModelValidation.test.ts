@@ -3,8 +3,8 @@ import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import {
   encodeGlbFixture,
-} from "../../../../tooling/test-runner/src/support/ingest/encodeGlbFixture";
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+} from "../../../../test/src/support/ingest/encodeGlbFixture";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 import { AutoMovieIngestExternalModel } from "../index";
 
 type JsonPath = readonly (number | string)[];

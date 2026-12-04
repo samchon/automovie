@@ -1,6 +1,6 @@
 import type { IAutoMovieProjectionIntervals, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../../test/src/support/unit.ts";
 import { boundProjectionSeparation, measureProjectionIntervals } from "./meshSeparationProjections";
 
 test("directed intervals enclose signed projections in the supplied frame", () => {

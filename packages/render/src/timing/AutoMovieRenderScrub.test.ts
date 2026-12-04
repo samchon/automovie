@@ -1,6 +1,6 @@
 import { AutoMovieRenderScrub } from "@automovie/render";
 
-import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../test/src/support/unit";
 
 describe("encoded frame times", () => {
   test("samples two seconds at 30 fps without the endpoint", () => {

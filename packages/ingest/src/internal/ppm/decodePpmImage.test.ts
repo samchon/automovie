@@ -3,7 +3,7 @@ import type {
   IAutoMovieRgb8Image,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { decodePpmImage } from "./decodePpmImage";
 
 test("counts the exact final delimiter and retains whitespace-like raster bytes", (): void => {
