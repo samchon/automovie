@@ -36,4 +36,21 @@ describe("physicalContactPatchRadius", () => {
     const expected: number = (Math.SQRT2 + Math.log(1 + Math.SQRT2)) / 3;
     assert(Math.abs(actual - expected) < 1e-12);
   });
+
+  it("keeps the small hull when distinct contact heights project to repeats", () => {
+    const a: number = 2 ** -24;
+    const actual: number = physicalContactPatchRadius(
+      [
+        { x: -a, y: -a, z: 0 },
+        { x: a, y: a, z: 0 },
+        { x: -a, y: a, z: 0 },
+        { x: a, y: -a, z: 0 },
+        { x: a, y: a, z: 1 },
+        { x: -a, y: -a, z: -1 },
+      ],
+      { x: 0, y: 0, z: 1 },
+    );
+    const expected: number = a * (Math.SQRT2 + Math.log(1 + Math.SQRT2)) / 3;
+    assert(Math.abs(actual - expected) < 1e-18);
+  });
 });

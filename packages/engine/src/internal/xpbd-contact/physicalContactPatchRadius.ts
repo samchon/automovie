@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { prepareSortedPlanarHull } from "../convex-hull/prepareSortedPlanarHull";
 
 /*
  * The torsional friction radius of a contact patch: the moment arm `r` for
@@ -129,30 +130,13 @@ function convexHull(points: readonly IFlat[]): IFlat[] {
   const sorted: IFlat[] = [...points].sort(
     (a: IFlat, b: IFlat): number => a.u - b.u || a.v - b.v,
   );
-  function turn(o: IFlat, a: IFlat, b: IFlat): number {
-    return (a.u - o.u) * (b.v - o.v) - (a.v - o.v) * (b.u - o.u);
-  }
-  function chain(ordered: readonly IFlat[]): IFlat[] {
-    const out: IFlat[] = [];
-    for (const point of ordered) {
-      while (
-        out.length >= 2 &&
-        turn(out[out.length - 2]!, out[out.length - 1]!, point) <= 0
-      )
-        out.pop();
-      if (
-        out.length === 0 ||
-        out[out.length - 1]!.u !== point.u ||
-        out[out.length - 1]!.v !== point.v
-      )
-        out.push(point);
-    }
-    return out;
-  }
-  const lower: IFlat[] = chain(sorted);
-  const upper: IFlat[] = chain([...sorted].reverse());
-  // Each chain ends where the other starts; coincident points leave both
-  // chains the one point.
-  const hull: IFlat[] = [...lower.slice(0, -1), ...upper.slice(0, -1)];
-  return hull.length === 0 ? lower : hull;
+  const unique: IFlat[] = sorted.filter(
+    (point: IFlat, i: number): boolean =>
+      i === 0 ||
+      sorted[i - 1]!.u !== point.u ||
+      sorted[i - 1]!.v !== point.v,
+  );
+  return unique.length < 2 ? unique : walkPatchHull(unique);
 }
+
+const walkPatchHull = prepareSortedPlanarHull("u", "v");
