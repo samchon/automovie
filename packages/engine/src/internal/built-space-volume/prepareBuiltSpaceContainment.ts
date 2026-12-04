@@ -26,14 +26,10 @@ export function prepareBuiltSpaceContainment(
 }
 
 /**
- * Is a point inside or on a closed shell?
+ * Bind a boundary-inclusive space-shell winding query.
  *
- * The shell is not validated here, so its triples are admitted as the
- * arithmetic can read them: a triple naming a missing vertex and
- * a trailing incomplete triple are dropped before the winding query, which
- * would refuse them, and a shell with no triangle left contains nothing. For a
- * closed consistently wound shell, inward void walls cancel the outer winding
- * in the void, so the void reads empty.
+ * Skip invalid and incomplete index triples. No remaining triangles means
+ * empty volume. A consistently inward-wound void cancels the outer winding.
  */
 function prepareSpaceShellContainsPoint(
   shell: IAutoMovieSpaceShell,

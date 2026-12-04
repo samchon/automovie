@@ -65,7 +65,6 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * The rail's station on a side at a phase: its curve's when it has one, else
    * its one station.
    *
-   * @param side The side.
    * @param psi The side's phase, radians.
    * @returns The station, mm.
    */

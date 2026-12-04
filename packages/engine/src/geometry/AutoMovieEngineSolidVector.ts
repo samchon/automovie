@@ -109,7 +109,6 @@ export namespace AutoMovieEngineSolidVector {
   /**
    * The sum of any number of vectors.
    *
-   * @param vectors The vectors.
    * @returns Their sum; the zero vector for none.
    */
   export function sum(

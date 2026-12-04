@@ -33,13 +33,7 @@ import {
  * `InvertAndCompose`, and {@link prepareParent} is `X_WC * X_PC.inverse()` in its frame notation.
  */
 export namespace AutoMovieEngineRigidTransform {
-  /**
-   * Invert a frame: the frame of the parent read in this one, so
-   * `prepareCompose(frame)(inverse(frame))` is the identity.
-   *
-   * @param frame The frame.
-   * @returns The inverse frame, its rotation renormalised.
-   */
+  /** Invert the frame and renormalize its rotation. */
   export function inverse(
     frame: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform {
@@ -47,12 +41,9 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Prepare the placement in the world of frames given in a parent's frame:
-   * `parent · local`.
+   * Bind a reader of parent-relative frames into world space.
    *
-   * @param parent The parent's world frame.
-   * @returns A reader of the world frame of a frame `local` of the parent, its
-   *   rotation renormalised.
+   * Renormalize the composed rotation.
    */
   export function prepareCompose(
     parent: IAutoMovieRigidTransform,
@@ -61,13 +52,9 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Prepare the reading of world frames in a parent's frame: `parent⁻¹ ·
-   * world`, the inverse of {@link prepareCompose}, so
-   * `prepareCompose(parent)(prepareRelative(parent)(world))` is `world`.
+   * Bind a reader of world frames into the parent's local space.
    *
-   * @param parent The parent's world frame.
-   * @returns A reader of a frame `world` in the parent's frame, its rotation
-   *   renormalised.
+   * Invert {@link prepareCompose} and renormalize the relative rotation.
    */
   export function prepareRelative(
     parent: IAutoMovieRigidTransform,
@@ -76,12 +63,9 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Prepare the placement of points given in a frame in the frame's parent:
-   * `position + rotation p`, Drake's `X * p`.
+   * Bind a local-to-parent point transform in metres.
    *
-   * @param frame The frame.
-   * @returns A reader of the place in the frame's parent of a point `local` of
-   *   the frame, metres.
+   * Apply the frame's rotation and position as in Drake's `X * p` .
    */
   export function preparePoint(
     frame: IAutoMovieRigidTransform,
@@ -89,14 +73,7 @@ export namespace AutoMovieEngineRigidTransform {
     return preparePointRigidTransform(frame);
   }
 
-  /**
-   * Prepare the reading of points of a frame's parent in the frame, the inverse
-   * of {@link preparePoint}.
-   *
-   * @param frame The frame.
-   * @returns A reader of a point `world` of the frame's parent in the frame,
-   *   metres.
-   */
+  /** Bind the inverse of {@link preparePoint}, in metres. */
   export function prepareLocalPoint(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
@@ -104,12 +81,7 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Prepare the turn of directions given in a frame into the frame's parent;
-   * the frame's position does not move them.
-   *
-   * @param frame The frame.
-   * @returns A reader of a direction `local` of the frame in the frame's
-   *   parent, of the same length.
+   * Bind a rotation from local to parent space, preserving direction length.
    */
   export function prepareDirection(
     frame: IAutoMovieRigidTransform,
@@ -117,14 +89,7 @@ export namespace AutoMovieEngineRigidTransform {
     return prepareDirectionRigidTransform(frame);
   }
 
-  /**
-   * Prepare the reading of directions of a frame's parent in the frame, the
-   * inverse of {@link prepareDirection}.
-   *
-   * @param frame The frame.
-   * @returns A reader of a direction `world` of the frame's parent in the
-   *   frame, of the same length.
-   */
+  /** Bind the inverse of {@link prepareDirection}, preserving length. */
   export function prepareLocalDirection(
     frame: IAutoMovieRigidTransform,
   ): (world: IAutoMovieVector3) => IAutoMovieVector3 {
@@ -132,14 +97,9 @@ export namespace AutoMovieEngineRigidTransform {
   }
 
   /**
-   * Prepare the parent frame that puts a child, held at a frame in its parent,
-   * at a world frame: `world · local⁻¹`, so
-   * `prepareCompose(prepareParent(local)(world))(local)` is `world`. Use it to place a carrier (a hand, a holster) so the thing it
-   * holds lands where it must.
+   * Bind a solver for the parent pose from a child's world pose.
    *
-   * @param local The child's frame in its parent's frame.
-   * @returns A reader of the parent's world frame for the child's destination
-   *   `world`, its rotation renormalised.
+   * Use `world ? local??` and renormalize the rotation.
    */
   export function prepareParent(
     local: IAutoMovieRigidTransform,
@@ -147,14 +107,7 @@ export namespace AutoMovieEngineRigidTransform {
     return prepareParentRigidTransform(local);
   }
 
-  /**
-   * Read a resolved bone's world frame.
-   *
-   * @param bone The bone's world position and rotation, as a resolved skeleton
-   *   reports them.
-   * @returns The bone's frame; its position and rotation are the bone's own
-   *   records, not copies.
-   */
+  /** Borrow a resolved bone's world position and rotation. */
   export function bone(
     bone: Pick<IAutoMovieResolvedBone, "worldPosition" | "worldRotation">,
   ): IAutoMovieRigidTransform {

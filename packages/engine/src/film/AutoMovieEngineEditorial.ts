@@ -29,32 +29,16 @@ import { placed } from "../internal/editorial-timeline/placed";
 /** Cut a sequence and lay out its shot, event and editorial-marker timelines. */
 export namespace AutoMovieEngineEditorial {
   /**
-   * The ASSEMBLE consumer: fold the editor's cut-list into an
-   * {@link IAutoMovieSequence} over the shots the pipeline actually built, or
-   * return every violation at once.
+   * Assemble a cut list over built shots or return all admission violations.
    *
-   * The layout gates are editorial arithmetic. Built shot ids are unique; the
-   * frame rate is positive; there is at least one entry; every entry names a
-   * built shot whose duration is positive; a trim has a finite positive
-   * duration and a finite start, and lies inside `[0, shot.duration]`; the
-   * entry rate is positive with a representable positive output span; the first
-   * entry has no transition; and a transition is finite and positive, no longer
-   * than either neighbour's played span, and does not overlap the previous
-   * entry's own incoming transition inside that entry. An event trim resolves
-   * two exact, uniquely occurring built shot events to the same numeric source
-   * span before these checks. Pacing and continuity rationale stay prose.
+   * Require unique built shots, positive rates and a nonempty sequence. Trims
+   * use valid source intervals, and event trims resolve uniquely. Transitions
+   * fit both adjacent output spans and cannot overlap a previous incoming
+   * transition.
    *
-   * `runtime` is in seconds: the sum of each entry's played output span
-   * (retained source duration divided by the entry rate) minus each
-   * transition's duration, since a transition overlaps the previous entry's
-   * tail. An unrepresentable runtime is refused at entries. Each event
-   * requirement addresses one playback entry and must match one built shot
-   * interaction event after trim and seam ownership. Prop requirements compare
-   * sampled object-motion channels on the two retained sides of hard cuts.
-   * Requirement lists and records are checked before their fields are read. The
-   * sequence copies the plan's id, name, frame rate and entries in order,
-   * borrowing numeric trim and transition objects, lowering event trims with
-   * exact source ends, and recording only nondefault playback rates.
+   * Runtime subtracts overlaps from retimed output spans. Event requirements
+   * use trim and seam ownership. Prop requirements sample both retained sides
+   * of a hard cut.
    */
   export function cutSequence(
     assemble: IAutoMovieEditPlan,
@@ -428,42 +412,15 @@ export namespace AutoMovieEngineEditorial {
   }
 
   /**
-   * Place every shot interaction event onto the sequence output clock, once per
-   * play.
+   * Place shot events on the output clock once per retained play.
    *
-   * An entry emits the events inside its trimmed source range `[from, to)`,
-   * each at `start + (time - offset) / rate`; events outside every trim are
-   * omitted. The source end uses the exact symbolic trim boundary when present.
-   * An event at that boundary uses the played output end. The range is
-   * half-open so an event exactly on a contiguous trim seam is emitted once, by
-   * the entry that starts there. It closes at `to` in two cases: when the trim
-   * ends at the shot's own end, so a shot-final event is never lost, and when
-   * no other entry of the same shot both starts at that shot-local instant and
-   * starts at this entry's global end, so cutting away exactly on a hit keeps
-   * the hit. A replay of the same source span elsewhere on the output clock,
-   * such as a flashback, does not take the seam event from the cut, because
-   * only a globally contiguous entry shows the same on-screen instant.
+   * A contiguous same-shot entry owns its incoming source boundary. Otherwise
+   * preserve an event at the outgoing trim end, including shot-final events.
+   * Use exact event trim and retimed seam boundaries.
    *
-   * Each entry that shows an instant emits that instant's events at its own
-   * global time, so an event replayed by a flashback lands once per play. The
-   * events are ordered by global time, then entry index, then event id by
-   * UTF-16 code units. Each keeps its shot-local `time` and adds `shotTime`,
-   * `entry`, `shot` and `globalTime`. Throws what {@link sequenceTimeline}
-   * throws.
-   *
-   * @param sequence The cut, already accepted by `cutSequence`.
-   * @param shots Every shot the cut references.
-   * @returns Every emitted play of every event, in output order.
-   *
-   *   Symbolic trims and retimed plays use exact event membership. On an adjacent
-   *   same-shot hard cut involving either, both plays use exact adjoining
-   *   edges. When the edges meet, the incoming source start owns the seam.
-   *   Numeric duration reconstruction can disagree with that start by binary64
-   *   roundoff. Outside a shared seam the numeric source end is the binary64
-   *   sum of the start and duration. Select an end event explicitly to keep an
-   *   independently authored time. If the numeric sum rounds back to the start,
-   *   an event at that instant is still an opening event. Other numeric edges
-   *   retain the existing tolerance.
+   * Order by global second, entry index and event ID. Keep source time and
+   * attach playback identity. Invalid layout throws as in
+   * {@link sequenceTimeline} .
    */
   export function sequenceEventTimeline(
     sequence: IAutoMovieSequence,

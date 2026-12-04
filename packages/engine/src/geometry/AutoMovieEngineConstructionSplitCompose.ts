@@ -88,7 +88,6 @@ export namespace AutoMovieEngineConstructionSplitCompose {
    *
    * @param declared The cut.
    * @param host The host end section's frame.
-   * @param child The child.
    * @param samples Phases at which the cut is admitted, the band's columns.
    * @returns The cut, or the refusal naming the child.
    */

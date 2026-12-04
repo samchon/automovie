@@ -60,7 +60,6 @@ export namespace AutoMovieEngineNaturalSpline {
    * (2 h)` and `S'' = M_k + (M_{k+1} - M_k) t / h`; beyond the end knots the
    * straight end tangent, with no curvature.
    *
-   * @param spline The spline.
    * @param x Abscissa.
    * @returns `[S'(x), S''(x)]`.
    */
@@ -88,7 +87,6 @@ export namespace AutoMovieEngineNaturalSpline {
    * constant `(M_{k+1} - M_k) / h` on the interval {@link derivative} reads,
    * zero beyond the end knots.
    *
-   * @param spline The spline.
    * @param x Abscissa.
    * @returns `S^(3)(x)`.
    */

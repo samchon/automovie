@@ -26,25 +26,9 @@ import { translatedNodes } from "../internal/beat-snapshot/translatedNodes";
 /** Resolve a beat's opening, end and snapshot states. */
 export namespace AutoMovieEngineBeat {
   /**
-   * The state a later beat resumes from: every scene actor at the exclusive end
-   * of the compiled shot, `shot.duration` seconds in.
+   * Sample the beat's resumable state at the exclusive end of the shot.
    *
-   * Beyond where each actor stands and faces, the state is resumable: the gait
-   * phase lets the next beat continue mid-stride, the root velocity lets it
-   * keep momentum, the foot plants keep stance feet where they were (only when
-   * `props.plants` carries the ground-IK output), and the mount binding keeps a
-   * rider coupled without restating it. A prop the shot left in a hand or where
-   * a throw landed ends at that baked transform, not at its staged spot.
-   * `compileDefinedShot` returns it as the closing continuity, and
-   * `validateFilmContinuity` compares it with the next beat's
-   * {@link resolveBeatOpening}.
-   *
-   * Throws on duplicated motion ids, performance nodes, mounts or plant
-   * entries, and on a motion reference `props.motions` does not supply.
-   *
-   * @param props The compiled shot, its staged scene and motions, and the mount
-   *   and plant facts to carry.
-   * @returns One end state per scene node, in scene order.
+   * Sample in scene order at `shot.duration`. Baked world motion retains custody and landing. Foot plants are carried when supplied. Throws as in {@link resolveBeatSnapshot}.
    */
   export function resolveBeatEnd(
     props: IAutoMovieResolveBeatProps,
@@ -53,24 +37,9 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Every scene actor at the shot's opening instant, `t = 0`, before any of its
-   * motion has played: where each stands, faces and is coupled as the beat
-   * begins.
+   * Sample the beat's resumable state at shot-local second zero.
    *
-   * It has the shape of {@link resolveBeatEnd}'s state, so the gait phase, root
-   * velocity and foot plants are the resumable fields at the opening. The
-   * continuity check compares it with the previous beat's end state to catch a
-   * cut that does not resume where that beat left off, a character who drifts
-   * or a prop that disappears. `compileDefinedShot` returns it as the opening
-   * continuity, overlaying a supplied previous beat's gait phase, root
-   * velocity, foot plants and mount per actor.
-   *
-   * Throws on duplicated motion ids, performance nodes, mounts or plant
-   * entries, and on a motion reference `props.motions` does not supply.
-   *
-   * @param props The compiled shot, its staged scene and motions, and the mount
-   *   and plant facts to carry.
-   * @returns One opening state per scene node, in scene order.
+   * States follow scene order. Throws as in {@link resolveBeatSnapshot}.
    */
   export function resolveBeatOpening(
     props: IAutoMovieResolveBeatProps,
@@ -79,38 +48,11 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Every scene actor's resumable state at one shot-local instant, the one body
-   * behind {@link resolveBeatOpening} (`instant = 0`) and {@link resolveBeatEnd}
-   * (`instant = shot.duration`).
+   * Sample each node's resumable state at one shot-local instant.
    *
-   * Each node of `props.scene` yields one actor state, in scene order. A node
-   * with a performance plays that performance's motion from its `startOffset`,
-   * so its clip-local time is `max(0, instant - startOffset)`; any other node
-   * plays its own `motion` at `instant`, or holds its staged pose when it has
-   * none. The pose root is folded into the staged transform unless the shot's
-   * object motions bake both a translation and a rotation for the node at that
-   * time: a mounted rider, a grabbed prop, or a launched one then takes the
-   * baked world transform and the baked trailing velocity instead, because the
-   * shot left it in a hand or where it landed rather than at its staged spot.
-   * Baked samples use the shot clock, but their velocity window begins no
-   * earlier than the actor's performance start: a newly starting performance
-   * has no trailing velocity history. Nodes without a performance use the
-   * shot's zero boundary. The persistent mount binding and ground-IK plants are
-   * carried through. Plant intervals are currently selected on the pose-local
-   * clock; the production performer writes startOffset zero, where that clock
-   * agrees with the shot. A supplied nonzero offset therefore shifts plant
-   * selection without shifting baked object transforms.
+   * Actor clips and plants use seconds since performance start, clamped at zero. A complete baked world transform takes placement authority on the shot clock. Its velocity history starts at the performance offset. States retain mount and plant bindings in scene order.
    *
-   * Throws when two motions share an id, two performances share a node, two
-   * mounts or two plant entries name the same node, or a node or performance
-   * names a motion that `props.motions` does not supply, because a snapshot
-   * built from an ambiguous or missing input would hand the next beat a state
-   * no shot produced.
-   *
-   * @param props The compiled shot, its staged scene and motions, and the mount
-   *   and plant facts to carry.
-   * @param instant Shot-local seconds to sample at.
-   * @returns The beat id, the shot id, and one state per scene node.
+   * Duplicate motion IDs, performance nodes, mounts or plant entries and missing referenced motions throw.
    */
   export function resolveBeatSnapshot(
     props: IAutoMovieResolveBeatProps,
@@ -205,19 +147,9 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Fold a sampled pose root into a node's staged placement, giving the world
-   * transform the viewer draws the actor's root at.
+   * Compose the sampled pose root into the staged world transform.
    *
-   * The root is node-local: its translation is placed by the whole staged
-   * transform, scale then rotation then translation, and its rotation follows
-   * the staged rotation. Root scale is dropped, as Engine FK and the viewer
-   * drop it, so the result keeps the staged scale. A null root means
-   * the actor stands at its staged base, and `base` itself is returned.
-   *
-   * The rotation is exact when the staged scale is uniform, which staging gives
-   * every actor; under a non-uniform staged scale the drawn root basis is
-   * sheared, and the returned rotation and scale are its rotation-then-scale
-   * reading.
+   * A null root returns the staged transform. Keep staged scale and discard root scale. Nonuniform staged scale can shear the drawn basis, so the returned TRS gives its rotation-then-scale reading.
    */
   export function foldRoot(
     base: IAutoMovieTransform,
@@ -232,21 +164,9 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Prepare the resolution of a node's baked world transform from a sequence of object-motion
-   * clips at shot-local instants, the way playback reads them.
+   * Bind a node's baked world transform to shot-local seconds.
    *
-   * Channels are selected by {@link AutoMovieEngineSequence.prepareSampleClipSequence}: per channel, the track
-   * whose first key started latest by `t` wins, ties going to the later clip,
-   * and a track that has not started writes nothing. Translation and rotation
-   * are therefore chosen independently, so disjoint producer clips compose and
-   * a later coupling hands off from an earlier one.
-   *
-   * Returns `null` while no clip has started writing both the node's
-   * translation and its rotation; the node then stands where its staged
-   * placement and pose put it, which the caller supplies. Scale comes from an
-   * authorized scale track, else it is unit: the engine's attach and launch
-   * bakers write no scale, and the staged scale of a set piece is not known
-   * here, so a caller that needs it reads it from the scene node.
+   * Each channel selects the latest started track, breaking ties in favour of the later clip. Returns `null` until both translation and rotation are available. Missing scale is unit, and callers retain any separate staged scale.
    */
   export function prepareBakedTransformFromClipsAt(
     clips: readonly IAutoMovieClip[],
@@ -260,19 +180,9 @@ export namespace AutoMovieEngineBeat {
   }
 
   /**
-   * Apply one TRS transform to a point: scale per axis, then rotate, then
-   * translate, the order a renderer applies a node's transform in.
+   * Apply scale, rotation, then translation to a local point.
    *
-   * Exported because the same arithmetic places a model's parts for measurement
-   * in `computeModelRestExtent` and carries a measured model box out into the
-   * world a camera frames it in through {@link nodeSubjectBox}. A second copy is
-   * how the box a shot is graded against comes to disagree with the box it was
-   * solved from. The rotation is used as given, so a non-unit quaternion
-   * distorts the point rather than rotating it.
-   *
-   * @param transform The transform to apply.
-   * @param point The point in the transform's local frame.
-   * @returns A new point in the parent frame.
+   * Rotation is used as supplied. A non-unit quaternion distorts the point.
    */
   export function placeTransformedPoint(
     transform: IAutoMovieTransform,

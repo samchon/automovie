@@ -4,21 +4,11 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { ObservationGeometry } from "../built-space-observation/ObservationGeometry";
 
 /**
- * The corner points of one convex cell's own half-space intersection.
+ * Enumerate finite convex-cell corners in world metres.
  *
- * A cell is stated as the planes that cut it rather than as the shape those
- * planes leave, so every question about where the room actually is starts by
- * solving them. Each triple of planes meets at one point when their normals
- * are independent, and the point belongs to the cell when every other plane
- * admits it. Unbounded cells simply produce fewer points, which is the honest
- * answer for a half-space that closes nothing.
- *
- * Planes are normalized first, a plane whose normal is shorter than
- * {@link ObservationGeometry.Epsilon} is ignored, a triple whose normals'
- * determinant is within that tolerance of zero yields no point, a point
- * outside any plane by more than it is dropped, and corners closer than it
- * are merged. Points are world-space in metres, in the order their first
- * plane triple was found.
+ * Use the common observation tolerance for degenerate planes, coincident
+ * intersections and containment. Order follows the first defining plane
+ * triple.
  */
 export function enumerateConvexCellVertices(
   cell: IAutoMovieConvexSpaceCell,

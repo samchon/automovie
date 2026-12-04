@@ -20,7 +20,6 @@ export namespace AutoMovieEngineSolidMeshLoop {
    * Whether a grid vertex lies on a loop's kept side, at least `margin` mm from
    * it.
    *
-   * @param loop The loop.
    * @param u The vertex's station.
    * @param v The vertex's phase.
    * @param jet The surface's jet there, for the metric.
@@ -109,7 +108,6 @@ export namespace AutoMovieEngineSolidMeshLoop {
    * The mean chart distance from a cycle's points to a loop, for matching a
    * drawn-cell cycle to its loop.
    *
-   * @param loop The loop.
    * @param points The cycle's chart points, at least one.
    * @param period The face's phase period, or undefined.
    * @returns The mean distance. Coordinates use their raw chart units, so this

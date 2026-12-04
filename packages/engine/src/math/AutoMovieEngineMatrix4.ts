@@ -32,12 +32,10 @@ export namespace AutoMovieEngineMatrix4 {
   }
 
   /**
-   * Build a column-major affine matrix that scales, rotates and then translates
-   * a point.
+   * Build a column-major affine scale, rotation and translation.
    *
-   * Supply a unit rotation quaternion. Scale is per source axis, and a zero
-   * factor collapses its basis column. Translation is in the destination
-   * frame.
+   * Use a unit quaternion and per-axis source scale. A zero scale collapses
+   * its basis column.
    */
   export function compose(
     t: IAutoMovieVector3,
@@ -68,11 +66,7 @@ export namespace AutoMovieEngineMatrix4 {
   }
 
   /**
-   * Map a point through a column-major affine transform.
-   *
-   * Apply its three basis columns and translation. Supply a point in the source
-   * frame and an affine matrix. The result is a fresh point in the destination
-   * frame.
+   * Map a point to the destination frame using a column-major affine matrix.
    */
   export function transformPoint(
     m: readonly number[],
@@ -82,14 +76,9 @@ export namespace AutoMovieEngineMatrix4 {
   }
 
   /**
-   * Map a direction through a column-major affine transform.
+   * Map a direction through the matrix's linear basis.
    *
-   * Apply its three basis columns without the translation, so a scaled or
-   * sheared basis also scales or shears the direction.
-   *
-   * @param m The column-major affine matrix.
-   * @param d The direction in the source frame.
-   * @returns The direction in the destination frame, not normalized.
+   * Scale and shear are retained. The output is unnormalized.
    */
   export function transformDirection(
     m: readonly number[],
@@ -99,17 +88,11 @@ export namespace AutoMovieEngineMatrix4 {
   }
 
   /**
-   * Read translation, rotation and nonnegative scale from a column-major affine
-   * matrix.
+   * Extract translation, rotation and nonnegative scale from an affine matrix.
    *
-   * Scale is the length of each basis column. For an ordinary unsheared
-   * nonmirrored basis, composing these fields recovers the transform to
-   * rounding. A collapsed basis is completed from its surviving directions,
-   * with identity rotation when all axes collapse.
-   *
-   * Sheared or mirrored inputs give an approximate rotation. Subnormal columns
-   * can amplify their stored directional error and skew the recovered
-   * rotation.
+   * Sheared or mirrored bases yield an approximate rotation. Complete
+   * collapsed axes from surviving basis columns, using identity when all
+   * collapse.
    */
   export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
     return decomposeMatrix4(m);

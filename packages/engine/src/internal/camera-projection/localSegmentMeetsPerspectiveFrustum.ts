@@ -3,24 +3,10 @@ import type { IAutoMovieLocalSegmentMeetsPerspectiveFrustum } from "@automovie/i
 import { planeValue } from "./planeValue";
 
 /**
- * Whether a camera-local segment meets a perspective frustum, its faces
- * included.
+ * Test a camera-local segment against the delivery frustum.
  *
- * Both ends are already in the camera's frame, looking down −Z with +Y up, so
- * a caller testing many segments of one body transforms each corner once
- * rather than once per segment. The frustum is bounded by the `near` and
- * `far` depths and by the side planes through the lens and the crop's NDC
- * edges at `halfX` and `halfY` tangents. A segment touching a face counts as
- * meeting it.
- *
- * @param props.from Segment start in camera-local metres.
- * @param props.to Segment end in camera-local metres.
- * @param props.near Near clip depth in metres, in front of the lens.
- * @param props.far Far clip depth in metres, beyond `near`.
- * @param props.halfX Horizontal half-field tangent, `tan(fovY / 2) · aspect`.
- * @param props.halfY Vertical half-field tangent, `tan(fovY / 2)`.
- * @param props.crop The delivery crop in NDC, from {@link deliveryCropNdc}.
- * @returns True when some point of the segment lies inside or on the frustum.
+ * Use metres, with local ?Z forward and +Y up. The crop uses NDC. Contact with
+ * a frustum face counts.
  */
 export function localSegmentMeetsPerspectiveFrustum(
   props: IAutoMovieLocalSegmentMeetsPerspectiveFrustum.IProps,

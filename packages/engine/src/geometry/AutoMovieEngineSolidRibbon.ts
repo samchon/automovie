@@ -31,7 +31,6 @@ export namespace AutoMovieEngineSolidRibbon {
   /**
    * The ribbon at one rail point.
    *
-   * @param surface The surface.
    * @param u The rail's first chart parameter.
    * @param v The rail's second chart parameter.
    * @param du The cross direction's first chart component.

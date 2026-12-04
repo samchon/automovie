@@ -18,20 +18,9 @@ import { resumesShot } from "../internal/shot-playback/resumesShot";
 /** Prepare a playback timeline and read its entries, layers and boundaries. */
 export namespace AutoMovieEnginePlayback {
   /**
-   * Classify the edit relation between two output instants of one cut.
+   * Classify continuity between two output instants.
    *
-   * Both instants resolve through the canonical playback mapping, so trims and
-   * playback rates give each endpoint its retimed shot-local second, and an
-   * instant on an entry's first output second belongs to that incoming entry.
-   * One entry is continuous. A hard cut into the same shot at exactly the
-   * source second where the previous entry stopped is a continuous seam. Every
-   * other entry change, and any transition overlap at either instant, is a cut.
-   * A declared break of that shot in `(before, after]` on its clock turns a
-   * continuous relation into a discontinuity.
-   *
-   * @param props The cut, its layout, two output seconds and the deliberate
-   *   breaks.
-   * @returns The relation, with both shot clocks unless it is unavailable.
+   * An entry starts with its incoming instant. A single entry or an exactly contiguous same-shot hard cut is continuous unless a declared source break lies in `(before, after]`. Any transition overlap or other entry change is a cut.
    */
   export function classifyAutoMoviePlaybackBoundary(
     props: IAutoMovieClassifyPlaybackBoundary.IProps,
@@ -86,26 +75,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * A forward-only playback resolver for a non-decreasing query clock, turning
-   * repeated random-access searches into one sweep over frames and entries.
+   * Prepare a stateful playback sweep for nondecreasing output seconds.
    *
-   * Entry starts never decrease for a sequence that passed `cutSequence`; a
-   * transition as long as the previous entry's played span makes two adjacent
-   * starts equal, and the timeline tiles `[0, runtime)` with no gaps. The
-   * cursor advances while the next entry's `start <= seconds`, so among equal
-   * starts it lands on the highest index, the last entry whose span contains
-   * the instant, which is the same live entry {@link resolveFromTimeline}'s
-   * binary search picks; both build the sample with {@link playbackSampleAt}, so
-   * the samples are identical.
-   *
-   * The returned function keeps the live index between calls. Passing a time
-   * earlier than the previous call does not move the cursor back and returns a
-   * wrong sample; use {@link resolveFromTimeline} for random access.
-   * `playbackFrameSamples` drives it once per output frame in order.
-   *
-   * @param sequence The sequence the timeline was built from.
-   * @param timeline The timeline of `sequence`, from `sequenceTimeline`.
-   * @returns A resolver from output seconds to the on-screen sample.
+   * Use the matching timeline of an admitted cut. Equal starts select the latest entry. Use {@link resolveFromTimeline} for random access.
    */
   export function playbackCursor(
     sequence: IAutoMovieSequence,
@@ -121,12 +93,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * Locate the last prepared playback entry starting at or before the output
-   * second, or strictly before with `includeStart` false.
+   * Select the latest entry starting at or before an output instant.
    *
-   * A nonempty admitted layout has nondecreasing starts. Equal starts select
-   * the latest entry, as the forward playback cursor does. Before the first
-   * start, returns the first entry.
+   * With `includeStart` false, select strictly earlier starts. Use a nonempty timeline with nondecreasing starts. Queries before the first start select the first entry.
    */
   export function playbackEntryAt(
     entries: readonly IAutoMoviePlaybackEntry[],
@@ -145,17 +114,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * The shot-local second an entry shows at an output second: its offset plus
-   * its playback rate, 1 when omitted, times the output seconds since its
-   * start.
+   * Map output seconds to an entry's shot clock.
    *
-   * The map is affine and defined at any output second, so a caller may read an
-   * entry's clock at sub-frame instants inside its span. It does not check that
-   * the instant lies in the entry's span.
-   *
-   * @param entry An entry of a playback timeline.
-   * @param seconds Output-clock seconds.
-   * @returns Shot-local seconds.
+   * The affine map uses the entry's offset and a playback rate of `1` when omitted. It also extrapolates outside the entry's span.
    */
   export function playbackEntryTime(
     entry: IAutoMoviePlaybackEntry,
@@ -165,21 +126,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * The whole film as one on-screen sample per output frame.
+   * Sample the cut once per output frame.
    *
-   * There are `round(runtime × fps)` frames sampled at `i / fps`, the same
-   * schedule as the render plan's frameTimes. For a feasible nonempty frame
-   * population, the final scheduled instant precedes runtime up to floating
-   * rounding. A render host drives its per-frame capture from this list: pose
-   * the live shot's scene at `time`, blend the outgoing tail when a dissolve is
-   * in flight, and write the frame. A non-positive `fps` throws an `Error`, and
-   * {@link sequenceTimeline} throws for a sequence it cannot lay out, such as an
-   * empty one or an unknown shot. Frame storage is uncapped; an excessive count
-   * can exceed Array.from's allocation limits.
-   *
-   * @param sequence The cut to play.
-   * @param shots The compiled shots the cut references.
-   * @returns One sample per output frame, in frame order.
+   * Frames are `i / fps` for `round(runtime * fps)` indices. A nonpositive fps or invalid timeline throws. Storage is proportional to frame count.
    */
   export function playbackFrameSamples(
     sequence: IAutoMovieSequence,
@@ -204,30 +153,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * The shots a picture of a sequence draws at one output instant, outgoing
-   * first, each with its compositing weight.
+   * Resolve compositing layers at one output instant.
    *
-   * The live entry and the sample are those `resolveFromTimeline` gives, so
-   * they equal what `playbackCursor` gives in a forward sweep. Outside a
-   * transition the live entry is drawn alone at weight 1. Inside one, with
-   * `alpha` the sample's progress, the layers follow `IAutoMovieTransition`:
-   *
-   * - `crossDissolve`: the outgoing tail at `1 - alpha` and the live entry at
-   *   `alpha`;
-   * - `fade`: before the midpoint, the outgoing tail alone at `1 - 2 × alpha`;
-   *   from the midpoint on, the live entry alone at `2 × alpha - 1`, so the
-   *   midpoint itself is the live entry at weight 0, black.
-   *
-   * `1 - alpha` and `alpha` add to exactly 1 in binary64 for every `alpha` in
-   * `[0, 1)`, which the dissolve compositor's complementary-weight check needs.
-   * Each layer's time is its entry's clock at `seconds`. The precondition is
-   * `resolveFromTimeline`'s: a timeline from a sequence that passed
-   * `cutSequence`.
-   *
-   * @param sequence The cut the timeline was built from.
-   * @param timeline The cut laid onto the output clock.
-   * @param seconds Output-clock seconds.
-   * @returns One or two new layers, outgoing first.
+   * Use the matching timeline of an admitted cut. A dissolve returns outgoing then incoming layers with complementary weights. A fade selects the outgoing layer before the midpoint and the incoming layer from weight zero at the midpoint.
    */
   export function playbackLayersAt(
     sequence: IAutoMovieSequence,
@@ -272,19 +200,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * The layer a picture shows most of: the one with the larger weight among the
-   * layers `playbackLayersAt` gives, the incoming live layer on a tie.
+   * Select the layer with the greatest compositing weight.
    *
-   * Every per-frame record keyed to "the shot at this frame" follows it, so a
-   * caption, a pose or a mask names the shot the picture shows: during a fade
-   * the outgoing shot until the midpoint and the incoming one from it, during a
-   * cross dissolve the outgoing shot before the midpoint and the incoming one
-   * from it, and outside a transition the live shot.
-   *
-   * @param layers One or two layers of one instant, as `playbackLayersAt` gives
-   *   them.
-   * @returns The shown layer.
-   * @throws When `layers` is empty.
+   * A tie selects the incoming layer. An empty list throws.
    */
   export function playbackShownLayer(
     layers: readonly IAutoMoviePlaybackLayer[],
@@ -303,17 +221,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * Build a playback layout and the shot index shared by frame, event and
-   * editorial marker consumers.
+   * Prepare an admitted cut's layout and shared shot index.
    *
-   * The sequence must have passed cutSequence: source trims, playback rates and
-   * output overlaps already fit their respective clocks. This preparation still
-   * refuses empty cuts, duplicate supplied shot ids, missing referenced shots,
-   * a first-entry transition and nondefault rates that cannot produce a
-   * representable output interval. Extra supplied shots are indexed but do not
-   * add playback entries.
-   *
-   * @returns The output-clock timeline and its unambiguous supplied-shot index.
+   * Empty cuts, duplicate or missing shots, a first-entry transition, and unrepresentable output intervals throw. Extra supplied shots are indexed without adding entries.
    */
   export function preparePlaybackTimeline(
     sequence: IAutoMovieSequence,
@@ -373,22 +283,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * What is on screen at one output second: the live entry's shot at its local
-   * time and, inside that entry's incoming transition, the previous entry's
-   * tail as the `blend` with incoming weight `alpha = elapsed / transition`.
+   * Resolve one output instant and rebuild its timeline.
    *
-   * Returns `null` for an instant outside `[0, runtime)`, `NaN` included, where
-   * there is no frame to draw. It builds the timeline on every call, which
-   * suits random single-instant access such as interactive scrubbing; a whole
-   * film builds one timeline and drives {@link playbackCursor} or
-   * {@link resolveFromTimeline} from it instead. Throws what
-   * {@link sequenceTimeline} throws for an empty sequence, a first-entry
-   * transition, a missing shot or a duplicated shot id.
-   *
-   * @param sequence The cut, already accepted by `cutSequence`.
-   * @param shots Every shot the cut references.
-   * @param seconds Output-clock seconds.
-   * @returns The on-screen sample, or `null` outside the runtime.
+   * Returns `null` outside `[0, runtime)`. Invalid sequences throw as in {@link sequenceTimeline}. Reuse a prepared timeline for multiple queries.
    */
   export function resolveSequencePlayback(
     sequence: IAutoMovieSequence,
@@ -404,29 +301,9 @@ export namespace AutoMovieEnginePlayback {
   }
 
   /**
-   * Resolve one output instant against an already-built
-   * {@link sequenceTimeline}: the random-access resolver behind
-   * {@link resolveSequencePlayback}.
+   * Resolve an in-range output instant against an admitted timeline.
    *
-   * The live entry is the last one whose start is at or before `seconds`, the
-   * incoming shot winning inside a transition overlap and the later of two
-   * equal starts winning a full-length dissolve; {@link playbackCursor} applies
-   * the same rule while sweeping forward, so both return the same sample.
-   * Because a cut timeline's starts never decrease and each entry ends at or
-   * after the next one starts, that entry is also the last whose span contains
-   * the instant.
-   *
-   * Precondition: `seconds` lies within `[0, runtime)` and the timeline came
-   * from a sequence that passed `cutSequence`. Outside that range the answer is
-   * the first entry before `0` and the last entry from `runtime` on, which is
-   * not a frame anyone draws, so {@link resolveSequencePlayback} range-checks
-   * first.
-   *
-   * @param sequence The cut the timeline was built from.
-   * @param timeline The cut laid onto the output clock.
-   * @param seconds Output-clock seconds.
-   * @returns The live shot and its local time, with the outgoing blend or
-   *   `null`.
+   * Select the latest entry starting at or before the instant, including ties and transition overlaps. Use {@link resolveSequencePlayback} when the query needs range checking.
    */
   export function resolveFromTimeline(
     sequence: IAutoMovieSequence,

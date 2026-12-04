@@ -33,7 +33,6 @@ export namespace AutoMovieEngineSolidFoot {
   /**
    * The foot of a world point.
    *
-   * @param surface The surface.
    * @param q The world point, mm.
    * @param guess Chart point to start from, `[u, v]`, in the landmark's region.
    * @param tolerance Largest tangential residual `|r . S_u| / |S_u|` and `|r .

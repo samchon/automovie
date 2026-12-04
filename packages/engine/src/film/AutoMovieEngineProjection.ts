@@ -34,36 +34,9 @@ import { projectFrustumBox } from "../internal/camera-projection/projectFrustumB
 /** Project points and volumes through a perspective camera and its delivery crop. */
 export namespace AutoMovieEngineProjection {
   /**
-   * Whether a world-space axis-aligned box intersects a perspective-camera
-   * frustum under finite, ordered geometry and a valid lens.
+   * Test a world-space axis-aligned box against the delivery frustum.
    *
-   * Both bodies are convex, and two convex polyhedra meet exactly when an edge
-   * of one meets the other: every vertex of the intersection is a vertex of one
-   * body lying inside the other, or a crossing of one body's edge with the
-   * other's face, and each of those puts some edge of one body inside the
-   * other. So the twelve box edges are clipped against the frustum's six
-   * half-spaces, and the twelve frustum edges against the box's three slabs.
-   * Neither half alone is the answer: a box small enough to sit inside the
-   * frame is found only by the first, and a frustum that pierces a mass far
-   * wider than itself, a camera standing inside a crowd or above one, only by
-   * the second. Touching counts as meeting, and a malformed crop throws the
-   * `RangeError` of {@link deliveryCropNdc}.
-   *
-   * This is what a required subject with a real extent is judged against in
-   * `realizeShotContract`. A segment through one point cannot answer for a
-   * mass: it reports a crowd absent whenever the frame holds its flank instead
-   * of its middle, and present whenever that one point is on screen no matter
-   * where the rest of the unit stands.
-   *
-   * @param props.camera Camera placement, looking down its local −Z.
-   * @param props.min Minimum world corner of the box, in metres.
-   * @param props.max Maximum world corner of the box, in metres.
-   * @param props.near Near clip depth in metres.
-   * @param props.far Far clip depth in metres.
-   * @param props.halfY Vertical half-field tangent, `tan(fovY / 2)`.
-   * @param props.aspect Frame width over height.
-   * @param props.crop Delivery crop, or the whole gate when omitted.
-   * @returns True when the box and the frustum share at least one point.
+   * Use finite, ordered bounds in metres and a valid lens. Touching counts. An omitted crop uses the whole gate, and a malformed crop throws `RangeError`.
    */
   export function intersectsPerspectiveFrustumBox(
     props: IAutoMovieIntersectsPerspectiveFrustumBox.IProps,
@@ -72,28 +45,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Whether a world-space segment intersects a perspective-camera frustum.
+   * Clip a world-space segment to the delivery frustum.
    *
-   * The frustum is the intersection of six half-spaces, so it is convex and the
-   * segment is clipped against them one plane at a time in its own parameter.
-   * Each plane is linear in camera-local coordinates, which gives algebraic
-   * crossings rather than chosen samples. This is why the helper exists: a
-   * close shot frames the band between roughly 0.71 and 0.99 of a subject's
-   * height, so neither end of the subject is on screen while its middle fills
-   * the frame. Testing chosen points, the base, the top or the midpoint,
-   * reports such a subject absent; clipping finds it. Touching a face counts as
-   * meeting it, and a malformed crop throws the `RangeError` of
-   * {@link deliveryCropNdc}.
-   *
-   * @param props.camera Camera placement, looking down its local −Z.
-   * @param props.from Segment start in world metres.
-   * @param props.to Segment end in world metres.
-   * @param props.near Near clip depth in metres.
-   * @param props.far Far clip depth in metres.
-   * @param props.halfY Vertical half-field tangent, `tan(fovY / 2)`.
-   * @param props.aspect Frame width over height.
-   * @param props.crop Delivery crop, or the whole gate when omitted.
-   * @returns True when some point of the segment lies inside or on the frustum.
+   * Use ordered clip depths in metres and a valid lens. Touching counts. An omitted crop uses the whole gate, and a malformed crop throws `RangeError`.
    */
   export function intersectsPerspectiveFrustumSegment(
     props: IAutoMovieIntersectsPerspectiveFrustumSegment.IProps,
@@ -119,33 +73,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Whether a world-space sphere may intersect a perspective-camera frustum.
+   * Cull a world-space sphere against the delivery frustum.
    *
-   * The sphere's centre is brought into the camera frame and its signed
-   * distance to each of the six planes compared with the radius. Each side
-   * plane passes through the lens, and its distance is normalized by the
-   * plane's own `hypot(1, tangent)`, so callers must not approximate the radius
-   * by padding projected NDC coordinates. Like every plane-by-plane sphere test
-   * this is conservative near the frustum's edges and corners: a sphere just
-   * outside a corner yet within `radius` of both adjacent planes answers true.
-   * Under exact-real arithmetic the geometric approximation errs toward
-   * visible: the viewer's formation culling keeps such a member drawn, and
-   * `measureAutoMovieGeometry` counts it as visible. A non-finite or negative
-   * radius answers false. A malformed crop throws the RangeError of
-   * deliveryCropNdc only if radius and depth checks reach the side planes; an
-   * earlier false result skips that conversion. Finite centres, valid lens
-   * scalars, nearly unit camera rotation and representable intermediate
-   * products are premises; boundary rounding is not certified.
-   *
-   * @param props.camera Camera placement, looking down its local −Z.
-   * @param props.center Sphere centre in world metres.
-   * @param props.radius Sphere radius in metres.
-   * @param props.near Near clip depth in metres.
-   * @param props.far Far clip depth in metres.
-   * @param props.halfY Vertical half-field tangent, `tan(fovY / 2)`.
-   * @param props.aspect Frame width over height.
-   * @param props.crop Delivery crop, or the whole gate when omitted.
-   * @returns False only when the sphere is wholly outside some frustum plane.
+   * Use world metres, finite geometry, valid lens scalars and a unit camera rotation. The plane tests can admit spheres near corners. A negative radius returns false. Crop validation occurs only after the radius and depth checks.
    */
   export function intersectsPerspectiveFrustumSphere(
     props: IAutoMovieIntersectsPerspectiveFrustumSphere.IProps,
@@ -174,15 +104,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Prepare conservative sphere culling for one fixed camera and delivery gate.
+   * Bind sphere culling to one camera and delivery gate.
    *
-   * Hold the resolved camera and lens fixed across reads. Each centre and
-   * radius is in world metres. The reader uses the same six plane tests as
-   * {@link intersectsPerspectiveFrustumSphere}. A malformed crop is reported
-   * on a read that reaches the side planes, after the radius and depth checks.
-   *
-   * @param props The fixed camera placement, clip depths, field of view, aspect and crop.
-   * @returns A reader that accepts a sphere centre and radius.
+   * Keep the camera and lens fixed. Centre and radius use world metres. A malformed crop throws only on a read that reaches the side-plane checks.
    */
   export function preparePerspectiveFrustumSphere(
     props: Omit<
@@ -204,25 +128,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Project a world point into the delivered frame's normalized device
-   * coordinates.
+   * Project a world point into the delivery crop's normalized device coordinates.
    *
-   * The camera looks down its local −Z, as glTF cameras do, so `depth =
-   * −localZ` is positive in front of the lens, and NDC is `local / (depth ·
-   * halfY)` vertically and `local / (depth · halfY · aspect)` horizontally.
-   * With a crop, NDC is rescaled so the crop window spans `[−1, 1]` on both
-   * axes; without one, the whole gate does. Behind the lens (`depth <= 0`) the
-   * NDC is meaningless and at `depth = 0` it is infinite or `NaN`: this never
-   * clamps, and the caller reads `depth`, the near and far bounds and the `[−1,
-   * 1]` rectangle to decide. A malformed crop throws the `RangeError` of
-   * {@link deliveryCropNdc}.
-   *
-   * @param camera Camera placement, looking down its local −Z.
-   * @param point World point in metres.
-   * @param halfY Vertical half-field tangent, `tan(fovY / 2)`.
-   * @param aspect Frame width over height.
-   * @param crop Delivery crop, or the whole gate when omitted.
-   * @returns NDC on both axes and the viewing depth in metres.
+   * The camera looks down local −Z and depth is in metres. NDC is undefined geometrically at nonpositive depth and is left unclamped. An omitted crop uses the whole gate. A malformed crop throws `RangeError`.
    */
   export function projectToNdc(
     camera: IAutoMovieResolvedCamera,
@@ -237,15 +145,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Validate one delivery crop and restate it in the uncropped frame's
-   * normalized device coordinates.
+   * Convert a validated delivery crop to uncropped frame NDC.
    *
-   * An omitted crop is the whole gate. A malformed one throws the `RangeError`
-   * of {@link resolveDeliveryCrop} rather than being clamped, so a frustum test
-   * never silently clips against a window nobody could deliver.
-   *
-   * @param crop The delivery crop, or `undefined` for the whole gate.
-   * @returns A new NDC restatement of the crop.
+   * An omitted crop uses the whole gate. A malformed crop throws `RangeError`.
    */
   export function deliveryCropNdc(
     crop: IAutoMovieDeliveryCrop | undefined,
@@ -267,19 +169,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Validate one delivery-gate crop and return a copy of it, or of the whole
-   * gate when it is omitted.
+   * Copy a delivery crop or return the whole gate when it is omitted.
    *
-   * Edges are fractions of the uncropped raster with a top-left origin, so the
-   * same window holds at every output resolution. A crop is accepted when every
-   * edge is finite and within `[0, 1]`, `left < right` and `top < bottom`. The
-   * result never aliases the caller's object, so render and review consumers
-   * share values without sharing mutation.
-   *
-   * @param crop The authored window, or `undefined` for the whole gate.
-   * @returns A fresh crop with the same four edges.
-   * @throws {RangeError} When an edge is outside `[0, 1]`, or the window is
-   *   empty or inverted on either axis.
+   * Edges use fractions from the top-left of the uncropped raster. Nonfinite edges, edges outside `[0, 1]`, and empty or inverted axes throw `RangeError`.
    */
   export function resolveAutoMovieDeliveryCrop(
     crop: IAutoMovieDeliveryCrop | undefined,
@@ -299,14 +191,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Project a supplied pose through its staged node and sampled camera.
+   * Project one staged pose through a sampled shot camera.
    *
-   * The pose already belongs to the requested instant. Only the camera reads
-   * `time`, in shot-local seconds. Forward kinematics uses the rig's joint axes
-   * or the engine defaults and includes the pose root.
-   *
-   * @param props Pose, rig, node placement, camera and delivery options.
-   * @returns Keypoints in requested order, omitting absent bones.
+   * Only the camera samples shot-local seconds. Forward kinematics includes the pose root and uses rig axes or engine defaults. Keypoints follow the requested order and omit missing bones.
    */
   export function resolvePoseKeypoints(
     props: IAutoMovieResolvePoseKeypoints.IProps,
@@ -391,13 +278,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Prepare projection for bones already placed in scene-world metres.
+   * Bind keypoint projection for bones already in scene-world metres.
    *
-   * Each read uses the requested canonical slots and skips absent slots.
-   * Repeated joints produce separate keypoints in the requested order.
-   *
-   * @param demand Joint selection, fixed across reads.
-   * @returns A reader of scene-world bones and a bound camera.
+   * Reads skip absent slots and preserve the order and repetitions of requested joints.
    */
   export function preparePoseKeypoints(
     demand: IKeypointDemand,
@@ -409,15 +292,9 @@ export namespace AutoMovieEngineProjection {
   }
 
   /**
-   * Prepare projection for resolved bones in a scene node's local frame.
+   * Bind keypoint projection for bones in a node's local frame.
    *
-   * The bones include the sampled pose root. Each present joint point is
-   * scaled, rotated and translated by the fixed node placement before lens
-   * projection.
-   *
-   * @param demand Joint selection, fixed across reads.
-   * @param placement The node's model-to-world transform.
-   * @returns A reader of node-local bones and a bound camera.
+   * The bones already include the sampled pose root. Apply the fixed node placement before lens projection.
    */
   export function prepareScenePoseKeypoints(
     demand: IKeypointDemand,

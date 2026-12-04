@@ -417,7 +417,6 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
   /**
    * Where a surface's `u` lies past its declared domain, if it does.
    *
-   * @param surface The surface.
    * @param u Its first chart parameter.
    * @returns A description with the numbers, or null inside the domain or
    *   without one.
@@ -442,7 +441,6 @@ export namespace AutoMovieEngineSolidIntersectionTrace {
    * A host as an atlas: itself, or a single surface as the atlas of one face
    * whose region is all of its chart.
    *
-   * @param host The host.
    * @returns The atlas.
    */
   export function atlas(

@@ -23,7 +23,6 @@ export namespace AutoMovieEngineSolidCycle {
    * every segment of a cycle as built, the segment's record on a cycle a clip
    * has edited.
    *
-   * @param cycle The cycle.
    * @param k The segment, vertex `k` to `k + 1`.
    * @param reversed Whether the caller walks the segment from `k + 1` to `k`,
    *   as a clip does that joins two trims.
@@ -88,7 +87,6 @@ export namespace AutoMovieEngineSolidCycle {
    * at its foot; the point is in it when the owner's curve and that chord
    * disagree about its side.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
@@ -165,7 +163,6 @@ export namespace AutoMovieEngineSolidCycle {
   /**
    * Whether a chart point lies on a cycle's kept side or on the cycle.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
@@ -252,7 +249,6 @@ export namespace AutoMovieEngineSolidCycle {
   /**
    * A point's nearest segment of a cycle in the chart.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not

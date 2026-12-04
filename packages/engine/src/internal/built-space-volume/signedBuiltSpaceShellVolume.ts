@@ -1,24 +1,11 @@
 import type { IAutoMovieSpaceShell, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Volume, in cubic metres, enclosed by a closed outward-wound shell.
+ * Measure a closed shell's signed volume in cubic metres.
  *
- * The divergence theorem over triangles: a sixth of the summed scalar triple
- * products. Voids subtract themselves through opposite winding. This is a
- * binary64 evaluation of the polyhedral formula, with cancellation and
- * overflow possible, especially for large coordinates far from the origin; it
- * is not an exact-arithmetic volume certificate.
- * {@link builtEnvironmentSpaceFidelity} reports the author's fidelity claim
- * for what the facets represent.
- *
- * A shell wound inward returns the negative of its volume, and a triangle
- * naming a missing vertex is skipped, as is a trailing index group shorter
- * than three; validation refuses an open shell and an out-of-range index
- * before this is reached.
- *
- * @param shell Closed triangle shell, in metres.
- * @returns Signed enclosed volume in cubic metres, positive for outward
- *   winding.
+ * Outward winding contributes positive volume and inward voids subtract.
+ * Missing vertices and incomplete index groups are skipped. Large coordinates
+ * can reduce precision.
  */
 export function signedBuiltSpaceShellVolume(shell: IAutoMovieSpaceShell): number {
   let sum: number = 0;
