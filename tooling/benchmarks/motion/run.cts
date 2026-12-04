@@ -1,13 +1,34 @@
-const assert = require("node:assert/strict");
-const { createHash } = require("node:crypto");
-const fs = require("node:fs");
-const { Module, createRequire } = require("node:module");
-const os = require("node:os");
-const path = require("node:path");
-const { parseArgs } = require("node:util");
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieFormationDesign,
+  IAutoMovieFormationSlotMotion,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanSegment,
+} from "@automovie/interface";
+import type * as THREE from "three";
+import type * as Archetypes from "../../../packages/archetypes/src/index";
+import type * as Engine from "../../../packages/engine/src/index";
+import type * as Motions from "../../../packages/motions/src/index";
+import type * as Render from "../../../packages/render/src/index";
+import type { checkSceneTakes } from "../../../website/build/checkSceneTakes";
+import type { PlaygroundBodies } from "../../../website/src/playground/package/PlaygroundBodies";
+import type { PlaygroundPerformance } from "../../../website/src/playground/package/PlaygroundPerformance";
+import type { IPlaygroundComposition } from "../../../website/src/playground/structures/IPlaygroundComposition";
+import type { IOwnerCounters } from "./ownerCounters.cts";
+import type { IPresentationTools } from "./presentation.cts";
+import type * as StagedCrowd from "./StagedCrowdScenario";
+
+const assert: typeof import("node:assert/strict") = require("node:assert/strict");
+const { createHash }: typeof import("node:crypto") = require("node:crypto");
+const fs: typeof import("node:fs") = require("node:fs");
+const { Module, createRequire }: typeof import("node:module") = require("node:module");
+const os: typeof import("node:os") = require("node:os");
+const path: typeof import("node:path") = require("node:path");
+const { parseArgs }: typeof import("node:util") = require("node:util");
 
 // Run from the repository root with PowerShell.
-// pnpm --filter @automovie/test exec node (Join-Path $PWD 'tooling/benchmarks/motion/run.cjs') --workload humans --actors '1,10,50,100,300' --seed 307
+// pnpm --filter @automovie/test exec node (Join-Path $PWD 'tooling/benchmarks/motion/run.cts') --workload humans --actors '1,10,50,100,300' --seed 307
 // Use --workload staged-crowd --actors '100,300' --density dense --browser for the animated formation.
 // The test workspace supplies esbuild. Sources retain their normal paths and
 // the compiler keeps every output in memory.
@@ -16,15 +37,95 @@ const root = path.resolve(process.env.AUTOMOVIE_BENCHMARK_SOURCE_ROOT ?? benchma
 const fromRoot = createRequire(path.join(root, "package.json"));
 const fromWebsite = createRequire(path.join(root, "website/package.json"));
 const fromRunner = createRequire(path.resolve("package.json"));
-const bones = [
+const bones: readonly AutoMovieHumanoidBone[] = [
   "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",
 ];
 const origin = { x: 0, y: 0, z: 0 };
 const fps = 60;
 
-function loadSources(observe) {
-  const { transformSync } = fromRunner("esbuild");
-  const compile = (content, file) => transformSync(content, {
+type SourceProbe = IOwnerCounters["source"];
+type Density = Parameters<typeof StagedCrowd.specifyStagedCrowd>[2];
+type GroupMaterial = Parameters<typeof StagedCrowd.specifyStagedCrowd>[3];
+type Representation = Parameters<typeof StagedCrowd.buildStagedCrowdPerformance>[1];
+type View = "wide" | "moving";
+
+interface ICompilableModule extends NodeJS.Module {
+  _compile(code: string, filename: string): void;
+}
+
+interface IEsbuild {
+  version: string;
+  transformSync(content: string, options: { format: "cjs"; loader: "ts" | "tsx"; sourcefile: string; target: string }): { code: string };
+  build(options: { absWorkingDir: string; entryPoints: string[]; bundle: boolean; platform: "browser"; target: string; write: false }): Promise<{ outputFiles: { text: string }[] }>;
+}
+
+interface ITiming {
+  wallMs: number;
+  cpuMs: number;
+}
+
+interface IFrameTiming extends ITiming {
+  frames: number;
+  p50Ms: number;
+  p95Ms: number;
+  p99Ms: number;
+  heapUsedBeforeBytes: number;
+  heapUsedAfterBytes: number;
+}
+
+interface IMeasured<Value> {
+  value: Value;
+  timing: ITiming;
+}
+
+interface ITestFixture {
+  inputHash: string;
+  run(): unknown;
+}
+
+interface IHumanSource {
+  engine: typeof Engine;
+  PlaygroundBodies: typeof PlaygroundBodies;
+  PlaygroundPerformance: typeof PlaygroundPerformance;
+  checkSceneTakes: typeof checkSceneTakes | undefined;
+}
+
+interface IOfficeControlSource {
+  engine: typeof Engine;
+  motions: typeof Motions;
+  PlaygroundBodies: typeof PlaygroundBodies;
+}
+
+interface IStagedSource {
+  engine: typeof Engine;
+  stagedCrowd: typeof StagedCrowd;
+  THREE: typeof THREE;
+}
+
+interface IFormationSource {
+  engine: typeof Engine;
+  render: typeof Render;
+  archetypes: typeof Archetypes;
+  THREE: typeof THREE;
+}
+
+interface IBrowserOptions {
+  density: Density;
+  trace: boolean;
+  onlyView?: View;
+}
+
+interface IWorkloadOptions {
+  density: Density;
+  groupMaterial: GroupMaterial;
+  representation: Representation | "both";
+  browser: boolean;
+  trace: boolean;
+}
+
+function loadSources(observe?: SourceProbe): (name: string) => unknown {
+  const { transformSync }: IEsbuild = fromRunner("esbuild");
+  const compile = (content: string, file: string): string => transformSync(content, {
     format: "cjs",
     loader: file.endsWith(".tsx") ? "tsx" : "ts",
     sourcefile: file,
@@ -32,7 +133,7 @@ function loadSources(observe) {
   }).code;
   for (const extension of [".ts", ".tsx"]) {
     const native = require.extensions[extension];
-    require.extensions[extension] = (module, file) => {
+    require.extensions[extension] = (module: NodeJS.Module, file: string): void => {
       const relative = path.relative(root, file);
       if (
         relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) ||
@@ -42,24 +143,24 @@ function loadSources(observe) {
         return native(module, file);
       }
       const content = fs.readFileSync(file, "utf8");
-      module._compile(compile(observe === undefined ? content : observe(path.relative(root, file), content), file), file);
+      (module as ICompilableModule)._compile(compile(observe === undefined ? content : observe(path.relative(root, file), content), file), file);
     };
   }
   // Both arms execute the head's benchmark fixture while relative and
   // workspace imports resolve from the selected revision.
-  return (name) => {
+  return (name: string): unknown => {
     const filename = path.join(root, "tooling/benchmarks/motion", name);
     if (root === benchmarkRoot) return fromRoot(filename);
     const content = fs.readFileSync(path.join(__dirname, name), "utf8");
-    const module = new Module(filename);
+    const module = new Module(filename) as ICompilableModule;
     module.filename = filename;
-    module.paths = createRequire(filename).resolve.paths("three");
+    module.paths = createRequire(filename).resolve.paths("three")!;
     module._compile(compile(content, filename), filename);
     return module.exports;
   };
 }
 
-function measure(run) {
+function measure<Value>(run: () => Value): IMeasured<Value> {
   const before = performance.now();
   const cpu = process.cpuUsage();
   const value = run();
@@ -71,15 +172,15 @@ function measure(run) {
   };
 }
 
-function print(stage, fields) {
+function print(stage: string, fields: object): void {
   console.log(JSON.stringify({ stage, ...fields }));
 }
 
-function hash(value) {
+function hash(value: string | NodeJS.ArrayBufferView): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function evidenceJson(value) {
+function evidenceJson(value: unknown): string {
   return JSON.stringify(value, (_, item) => {
     if (item === undefined) return { $undefined: true };
     if (Object.is(item, -0)) return { $number: "-0" };
@@ -93,42 +194,57 @@ const testFixtures = {
   "selective-set-down": "motions/handling/test_motions_handling_selective_set_down",
   monkey: "motions/rope/test_motions_rope_monkey_traverse",
 };
+type TestWorkload = keyof typeof testFixtures;
 
-function loadTestFixture(workload) {
+function isTestWorkload(workload: string): workload is TestWorkload {
+  return Object.hasOwn(testFixtures, workload);
+}
+
+function loadTestFixture(workload: TestWorkload): ITestFixture {
   const relative = testFixtures[workload];
   const file = path.join(root, "test/src/features", relative + ".ts");
   assert.ok(fs.existsSync(file), `Expected the maintained ${relative} fixture`);
   return {
     inputHash: hash(fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n")),
-    run: fromRoot(file)[path.basename(relative)],
+    run: (fromRoot(file) as Record<string, ITestFixture["run"]>)[path.basename(relative)],
   };
 }
 
-async function measureTestFixture(workload, { fixture, motions }) {
-  const methods = ["pose", "bones", "prop", "site", "segments"];
-  const prototype = motions.AutoMovieMotionHumanPerformance.prototype;
+async function measureTestFixture(workload: TestWorkload, { fixture, motions }: { fixture: ITestFixture; motions: typeof Motions }): Promise<void> {
+  const methods = ["pose", "bones", "prop", "site", "segments"] as const;
+  type Method = typeof methods[number];
+  type Reader = (this: Motions.AutoMovieMotionHumanPerformance, ...args: unknown[]) => unknown;
+  const prototype = motions.AutoMovieMotionHumanPerformance.prototype as unknown as Record<Method, Reader>;
   const originals = methods.map((method) => prototype[method]);
   const values = new Map(methods.map((method) => [method, { count: 0, digest: createHash("sha256") }]));
-  const note = (method, args, value) => {
-    const evidence = values.get(method);
+  const note = (method: Method, args: unknown, value: unknown): void => {
+    const evidence = values.get(method)!;
     ++evidence.count;
     evidence.digest.update(evidenceJson([args, value]) + "\n");
   };
-  function observedSegments(segments) {
-    return segments.map(({ entryTime, start, end, offset, motion, anchors }) => ({
-      entryTime, start, end, offset, anchors,
-      endOfMotion: motion.end, events: motion.events, contacts: motion.contacts,
+  function observedSegments(segments: readonly IAutoMovieMotionHumanSegment[]) {
+    return segments.map((segment) => ({
+      entryTime: segment.entryTime,
+      // Preserve this observation slot when loading a comparison revision.
+      start: "start" in segment ? segment.start : undefined,
+      end: segment.end,
+      offset: segment.offset,
+      anchors: segment.anchors,
+      endOfMotion: segment.motion.end,
+      events: segment.motion.events,
+      contacts: segment.motion.contacts,
     }));
   }
   for (const [index, method] of methods.entries()) {
-    prototype[method] = function (...args) {
+    prototype[method] = function (...args: unknown[]): unknown {
       const value = originals[index].apply(this, args);
       if (method === "segments") {
-        note(method, args, observedSegments(value));
+        note(method, args, observedSegments(value as readonly IAutoMovieMotionHumanSegment[]));
         return value;
       }
-      return (...parameters) => {
-        const result = value(...parameters);
+      const sample = value as (...parameters: unknown[]) => unknown;
+      return (...parameters: unknown[]): unknown => {
+        const result = sample(...parameters);
         note(method, [args, parameters], result);
         return result;
       };
@@ -155,14 +271,14 @@ async function measureTestFixture(workload, { fixture, motions }) {
   }
 }
 
-function frames(duration) {
+function frames(duration: number): number[] {
   const times = [];
   for (let index = 0; index / fps < duration; ++index) times.push(index / fps);
   times.push(duration);
   return times;
 }
 
-function measureFrames(read, times) {
+function measureFrames(read: (time: number) => void, times: readonly number[]): IFrameTiming {
   for (const time of times.slice(0, 12)) read(time);
   const frameWall = new Float64Array(times.length);
   const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
@@ -175,7 +291,7 @@ function measureFrames(read, times) {
   });
   const heapUsedAfterBytes = process.memoryUsage().heapUsed;
   frameWall.sort();
-  const percentile = (fraction) =>
+  const percentile = (fraction: number): number =>
     frameWall[Math.ceil(frameWall.length * fraction) - 1];
   return {
     ...timing,
@@ -188,7 +304,7 @@ function measureFrames(read, times) {
   };
 }
 
-function verifySeekOrder(read, duration, boundaries, seed, seededValue) {
+function verifySeekOrder(read: (time: number) => string, duration: number, boundaries: readonly number[], seed: number, seededValue: typeof Engine.AutoMovieEngineMath.seededValue): string {
   const times = [...new Set([
     0, duration / 4, duration / 2, 3 * duration / 4, duration,
     ...boundaries.filter((time) => time > 0 && time < duration),
@@ -206,7 +322,7 @@ function verifySeekOrder(read, duration, boundaries, seed, seededValue) {
   return hash(JSON.stringify(expected));
 }
 
-function heroInput(count, seed) {
+function heroInput(count: number, seed: number): IPlaygroundComposition {
   return {
     version: 1,
     seed: String(seed),
@@ -225,14 +341,23 @@ function heroInput(count, seed) {
   };
 }
 
-function measureHuman(composition, workload, seed, engine, playground, prepare = () =>
-  playground.PlaygroundPerformance.build(composition).performance) {
+function measureComposition(composition: IPlaygroundComposition, workload: string, seed: number, source: IHumanSource): void {
+  measureHuman(composition, workload, seed, source, () => source.PlaygroundPerformance.build(composition).performance);
+}
+
+function measureHuman(
+  composition: Pick<IPlaygroundComposition, "objects"> & { performers: readonly Pick<IPlaygroundComposition["performers"][number], "subject" | "body">[] },
+  workload: string,
+  seed: number,
+  { engine, PlaygroundBodies }: Pick<IHumanSource, "engine" | "PlaygroundBodies">,
+  prepare: () => Motions.AutoMovieMotionHumanPerformance,
+): void {
   const count = composition.performers.length;
   const inputHash = hash(JSON.stringify(composition));
   print("start", { workload, count, inputHash });
   const bodies = new Set(composition.performers.map(({ body }) => body));
   const fixture = measure(() => {
-    for (const body of bodies) playground.PlaygroundBodies.get(body);
+    for (const body of bodies) PlaygroundBodies.get(body);
   });
   const cold = measure(() => prepare().end);
   const warm = measure(prepare);
@@ -282,19 +407,19 @@ function measureHuman(composition, workload, seed, engine, playground, prepare =
   });
 }
 
-function measureOfficeControl(seed, source) {
-  const { engine, motions, PlaygroundBodies } = source;
+function measureOfficeControl(seed: number, source: IOfficeControlSource): void {
+  const { motions, PlaygroundBodies } = source;
   const subject = "reader";
   const performers = [{ subject, body: "m1" }];
   const input = { seed: String(seed), performers, actions: 40, spanSeconds: 1 };
-  function stand(context) {
+  function stand(context: IAutoMovieMotionHumanActionContext) {
     const phases = motions.AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "opening", length: 0.5, fixed: true, event: false },
         { name: "middle", length: 0.5, fixed: true, event: true },
       ],
     });
-    const { translation: position, rotation } = context.entry.pose.root;
+    const { translation: position, rotation } = context.entry.pose.root!;
     const root = { position, rotation };
     const base = motions.AutoMovieMotionHumanPose.root(context, {
       phases, frame: "world", keys: [{ time: "start", root }, { time: "end", root }],
@@ -310,21 +435,25 @@ function measureOfficeControl(seed, source) {
       composition: chain.node,
     });
   };
-  measureHuman(input, "office-40", seed, engine, source, prepare);
+  measureHuman(input, "office-40", seed, source, prepare);
 }
 
-function measureFormation(count, seed, engine, render, archetypes, THREE) {
+function isInstanceMesh(child: THREE.Object3D): child is THREE.InstancedMesh {
+  return "isInstancedMesh" in child && child.isInstancedMesh === true;
+}
+
+function measureFormation(count: number, seed: number, { engine, render, archetypes, THREE }: IFormationSource): void {
   const workload = "formations";
   const fixture = measure(() => archetypes.AutoMovieArchetypeBox.create({ id: "crowd-proxy" }, seed));
   const model = fixture.value;
   const files = Math.min(20, count);
-  const design = {
+  const design: IAutoMovieFormationDesign = {
     id: "crowd", model: model.id, count,
     layout: { kind: "line", files, ranks: Math.ceil(count / files), spacing: { lateral: 1, depth: 1 } },
     anchor: origin, facingDeg: 0, seed, capabilities: [], heroOverrides: [],
   };
   const before = { present: true, offset: origin, facingOffsetDeg: 0 };
-  const slotMotions = [{
+  const slotMotions: IAutoMovieFormationSlotMotion[] = [{
     id: "step-aside", formation: design.id, slots: [Math.floor(count / 2)],
     start: 0, end: 1, from: before,
     to: { ...before, offset: { x: 1, y: 0, z: 0 } }, easing: "linear",
@@ -343,10 +472,10 @@ function measureFormation(count, seed, engine, render, archetypes, THREE) {
   camera.position.set(0, 30, 50);
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
-  const update = (time) => runtime.update(camera, 1080, time);
+  const update = (time: number): void => runtime.update(camera, 1080, time);
   const duration = 3;
   try {
-    const meshes = runtime.object.children.filter((child) => child.isInstancedMesh);
+    const meshes = runtime.object.children.filter(isInstanceMesh);
     assert(meshes.length > 0, "Expected native instance batches");
     const sample = measureFrames(update, frames(duration));
     const verify = measure(() => verifySeekOrder((time) => {
@@ -379,11 +508,11 @@ function measureFormation(count, seed, engine, render, archetypes, THREE) {
   }
 }
 
-function measureWardrobe(checkSceneTakes) {
-  const { TakeCompute } = fromWebsite("./src/takes/package/TakeCompute.ts");
-  const { BakedTake } = fromWebsite("./src/baked/BakedTake.ts");
-  const { sceneChecks } = fromWebsite("./build/sceneChecks.ts");
-  const { SCENE_FPS } = fromWebsite("./src/scenes/SCENE_FPS.ts");
+function measureWardrobe(checkSceneTakes: typeof import("../../../website/build/checkSceneTakes").checkSceneTakes): boolean {
+  const { TakeCompute }: typeof import("../../../website/src/takes/package/TakeCompute") = fromWebsite("./src/takes/package/TakeCompute.ts");
+  const { BakedTake }: typeof import("../../../website/src/baked/BakedTake") = fromWebsite("./src/baked/BakedTake.ts");
+  const { sceneChecks }: typeof import("../../../website/build/sceneChecks") = fromWebsite("./build/sceneChecks.ts");
+  const { SCENE_FPS }: typeof import("../../../website/src/scenes/SCENE_FPS") = fromWebsite("./src/scenes/SCENE_FPS.ts");
   let accepted = true;
   for (const job of checkSceneTakes.list(["wardrobe-change"])) {
     const composition = measure(() => checkSceneTakes.compose(job));
@@ -391,26 +520,27 @@ function measureWardrobe(checkSceneTakes) {
     print("start", {
       workload: "wardrobe", job, inputHash, sceneSeed: composition.value.seed,
     });
-    let observed = null;
-    let built;
+    let observed: { preparationMs: number; samplingMs: number; packingMs: number } | null = null;
+    let built: Motions.AutoMovieMotionHumanPerformance | undefined;
     const take = measure(() => TakeCompute.take(composition.value, SCENE_FPS, (performance, preparationMs, samplingMs, packingMs) => {
       built = performance;
       observed = { preparationMs, samplingMs, packingMs };
     }));
-    const encoded = measure(() => "track" in take.value ? BakedTake.encode(take.value) : undefined);
-    const verdict = measure(() => sceneChecks.judge(job, checkSceneTakes.admit(job, composition.value, take.value, built, encoded.value)));
+    const result = take.value;
+    const encoded = measure(() => "track" in result ? BakedTake.encode(result) : undefined);
+    const verdict = measure(() => sceneChecks.judge(job, checkSceneTakes.admit(job, composition.value, result, built, encoded.value)));
     if (verdict.value !== null) accepted = false;
     print("result", {
       workload: "wardrobe", job, inputHash, fps: SCENE_FPS,
       compose: composition.timing, take: take.timing, observed, encode: encoded.timing,
       verify: verdict.timing, judgment: verdict.value,
-      result: encoded.value === undefined ? take.value : { hash: hash(encoded.value), duration: take.value.duration, frames: take.value.track.frames },
+      result: encoded.value === undefined || !("track" in result) ? result : { hash: hash(encoded.value), duration: result.duration, frames: result.track.frames },
     });
   }
   return accepted;
 }
 
-function measureStagedCrowd(specification, representation, source) {
+function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
   const { engine, stagedCrowd } = source;
   const inputHash = hash(JSON.stringify(specification));
   print("start", { workload: "staged-crowd", count: specification.count, representation, inputHash, groupMaterial: specification.groupMaterial });
@@ -427,13 +557,15 @@ function measureStagedCrowd(specification, representation, source) {
   let minimumHeadTurn = Infinity;
   for (const subject of articulated) {
     const read = staged.preparePerformer(subject).prepareBones(["head"]);
-    const rotation = (time) => read(time)[engine.AutoMovieEngineBoneIndex.head].worldRotation;
+    const rotation = (time: number) => read(time)[engine.AutoMovieEngineBoneIndex.head]!.worldRotation;
     const angle = engine.AutoMovieEngineQuaternion.angle(rotation(0), rotation(4.5));
     assert.ok(Math.abs(angle - 0.8 * Math.PI / 180) <= 1e-8, `Unexpected certified head turn for ${subject}: ${angle}`);
     minimumHeadTurn = Math.min(minimumHeadTurn, angle);
   }
   for (const time of [...edges, ...expectedWindows.map(({ start, end }) => (start + end) / 2)]) {
-    const active = contacts.value(time).people.flatMap(({ contacts }) => contacts?.active ?? []);
+    const active: readonly IAutoMovieMotionHumanPerformance.IDisplayedContact[] = contacts.value(time).people.flatMap(
+      (person) => person.contacts?.active ?? [],
+    );
     const expected = expectedWindows.filter(({ start, end }) => start <= time && time < end);
     assert.equal(active.length, 2 * expected.length);
     for (const { effector, support } of active) {
@@ -448,7 +580,7 @@ function measureStagedCrowd(specification, representation, source) {
   const sample = measureFrames((time) => {
     for (const read of bind.value) read(time);
   }, frames(specification.duration));
-  const cues = people.map(({ subject }) => [subject, staged.segments(subject).flatMap(
+  const cues = people.map(({ subject }): [string, number[]] => [subject, staged.segments(subject).flatMap(
     ({ entryTime, end, offset, motion }) => [entryTime, end, ...motion.events.map(({ time }) => offset + time)],
   )]);
   // Sample all actors together at the featured actors' boundaries and the
@@ -477,8 +609,14 @@ function measureStagedCrowd(specification, representation, source) {
     verifyStagedFormations(specification, source);
     const refusal = measure(() => stagedCrowd.verifyStagedCrowdRefusal(fixture.value, specification.duration));
     assert.equal(refusal.value.time, 4.5);
+    assert("first" in refusal.value && "second" in refusal.value, "Expected the refused collision pair");
+    const endpoints = [refusal.value.first, refusal.value.second].map((endpoint) => {
+      assert(typeof endpoint === "object" && endpoint !== null && "subject" in endpoint && "bone" in endpoint,
+        "Expected a subject and bone at each refused endpoint");
+      return { subject: endpoint.subject, bone: endpoint.bone };
+    });
     assert.deepEqual(
-      [refusal.value.first, refusal.value.second].map(({ subject, bone }) => ({ subject, bone })),
+      endpoints,
       [{ subject: "contact-0-0", bone: "hips" }, { subject: "contact-0-2", bone: "hips" }],
     );
     print("contact-refusal", {
@@ -488,7 +626,7 @@ function measureStagedCrowd(specification, representation, source) {
   }
 }
 
-function verifyStagedFormations(specification, source) {
+function verifyStagedFormations(specification: StagedCrowd.IStagedCrowdSpecification, source: IStagedSource): void {
   const { stagedCrowd, THREE } = source;
   const built = measure(() => stagedCrowd.buildStagedFormations(specification));
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 150);
@@ -498,7 +636,7 @@ function verifyStagedFormations(specification, source) {
   const counts = specification.formations.map(({ design }) => design.count);
   try {
     const matrices = built.value.flatMap(({ object }) => object.children
-      .filter((child) => child.isInstancedMesh)
+      .filter(isInstanceMesh)
       .map(({ instanceMatrix }) => instanceMatrix));
     const textures = built.value.flatMap((formation) => formation.describeTextureSources());
     assert.ok(textures.length > 0 && matrices.length > 0, "The background must draw animated instance tiers");
@@ -531,9 +669,28 @@ function verifyStagedFormations(specification, source) {
   }
 }
 
-async function playStagedCrowds(specifications, representations, { density, trace, onlyView }) {
-  const { build } = fromRunner("esbuild");
-  const { chromium } = fromWebsite("playwright-core");
+interface IPlaybackOptions {
+  count: number;
+  seed: number;
+  density: Density;
+  groupMaterial: GroupMaterial;
+  representation: Representation;
+  view: View;
+  warmup: number;
+}
+
+interface IPlaybackSummary {
+  renderer: string;
+  softwareRenderer: boolean;
+}
+
+async function playStagedCrowds(
+  specifications: readonly Pick<StagedCrowd.IStagedCrowdSpecification, "count" | "seed" | "groupMaterial">[],
+  representations: readonly Representation[],
+  { density, trace, onlyView }: IBrowserOptions,
+): Promise<void> {
+  const { build }: IEsbuild = fromRunner("esbuild");
+  const { chromium }: typeof import("playwright-core") = fromWebsite("playwright-core");
   const bundle = await build({
     absWorkingDir: root,
     entryPoints: ["tooling/benchmarks/motion/StagedCrowdBrowser.ts"],
@@ -546,19 +703,22 @@ async function playStagedCrowds(specifications, representations, { density, trac
   try {
     for (const { count, seed, groupMaterial } of specifications) {
       for (const representation of representations) {
-        for (const view of onlyView === undefined ? ["wide", "moving"] : [onlyView]) {
+        const views: View[] = onlyView === undefined ? ["wide", "moving"] : [onlyView];
+        for (const view of views) {
           const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
           try {
             await page.setContent("<!doctype html><title>Staged crowd benchmark</title><body style='margin:0;overflow:hidden'><canvas style='display:block;width:1920px;height:1080px'></canvas></body>");
             await page.addScriptTag({ content: bundle.outputFiles[0].text });
             const evaluate = () => page.evaluate(
-              (options) => globalThis.playStagedCrowdBenchmark(options),
+              (options: IPlaybackOptions): Promise<IPlaybackSummary> => (globalThis as typeof globalThis & {
+                playStagedCrowdBenchmark(input: IPlaybackOptions): Promise<IPlaybackSummary>;
+              }).playStagedCrowdBenchmark(options),
               { count, seed, density, groupMaterial, representation, view, warmup: 120 },
             );
             const input = { workload: "staged-crowd", count, seed, density, groupMaterial, representation, view, browser: browser.version() };
             if (!trace || onlyView === undefined) print("browser", { ...input, ...await evaluate() });
             if (trace) {
-              const { measurePresentation } = require("./presentation.cjs");
+              const { measurePresentation }: IPresentationTools = require("./presentation.cts");
               const { playback, ...presentation } = await measurePresentation(page, evaluate);
               if (onlyView !== undefined) print("browser", { ...input, traced: true, ...playback });
               const { renderer, softwareRenderer } = playback;
@@ -575,7 +735,7 @@ async function playStagedCrowds(specifications, representations, { density, trac
   }
 }
 
-async function main() {
+async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     workload: { type: "string", default: "humans" },
     actors: { type: "string" },
@@ -588,13 +748,13 @@ async function main() {
     "presentation-trace": { type: "boolean", default: false },
     "owner-counts": { type: "boolean", default: false },
   } });
-  const { workload } = values;
+  const { workload, density, representation, "group-material": groupMaterial, "presentation-trace": trace } = values;
   assert(["humans", "formations", "contact", "office", "office-40", "wardrobe", "staged-crowd", ...Object.keys(testFixtures)].includes(workload), `Unknown workload ${workload}`);
-  assert(["sparse", "dense"].includes(values.density), "Expected sparse or dense contact density");
-  assert(["canonical", "markers"].includes(values["group-material"]), "Expected canonical or marker contact material");
-  assert(["individual", "instanced", "both"].includes(values.representation), "Unknown crowd representation");
+  assert(density === "sparse" || density === "dense", "Expected sparse or dense contact density");
+  assert(groupMaterial === "canonical" || groupMaterial === "markers", "Expected canonical or marker contact material");
+  assert(representation === "individual" || representation === "instanced" || representation === "both", "Unknown crowd representation");
   const onlyView = values["browser-only"];
-  assert(onlyView === undefined || ["wide", "moving"].includes(onlyView), "Expected a wide or moving browser view");
+  assert(onlyView === undefined || onlyView === "wide" || onlyView === "moving", "Expected a wide or moving browser view");
   const browser = values.browser || onlyView !== undefined;
   assert(!browser || workload === "staged-crowd", "Browser measurement applies to the staged crowd");
   assert(!values["presentation-trace"] || browser, "Presentation tracing requires browser playback");
@@ -609,44 +769,44 @@ async function main() {
   });
   assert(values.actors === undefined || workload === "humans" || populations, "Actor counts apply to humans and formations");
   if (onlyView !== undefined) {
-    const inputs = counts.map((count) => ({ count, seed, groupMaterial: values["group-material"] }));
-    const representations = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
-    await playStagedCrowds(inputs, representations, {
-      density: values.density, trace: values["presentation-trace"], onlyView,
-    });
+    const inputs = counts.map((count): Pick<IPlaybackOptions, "count" | "seed" | "groupMaterial"> => (
+      { count, seed, groupMaterial }
+    ));
+    const representations: Representation[] = representation === "both" ? ["individual", "instanced"] : [representation];
+    await playStagedCrowds(inputs, representations, { density, trace, onlyView });
     return;
   }
   assert(!values["owner-counts"] || ["office", "office-40", "monkey", "selective-set-down"].includes(workload), "No owner probes are defined for this workload");
-  const diagnostics = values["owner-counts"]
-    ? require("./ownerCounters.cjs").prepareOwnerCounters(workload)
+  const diagnostics: IOwnerCounters | undefined = values["owner-counts"]
+    ? require("./ownerCounters.cts").prepareOwnerCounters(workload)
     : undefined;
   try {
-    await runWorkload(values, workload, seed, counts, diagnostics?.source);
+    await runWorkload({ density, groupMaterial, representation, browser: values.browser, trace }, workload, seed, counts, diagnostics?.source);
   } finally {
     if (diagnostics !== undefined) print("owner-counts", { workload, ...diagnostics.result() });
   }
 }
 
-async function runWorkload(values, workload, seed, counts, observe) {
+async function runWorkload(values: IWorkloadOptions, workload: string, seed: number, counts: readonly number[], observe?: SourceProbe): Promise<void> {
   const load = measure(() => {
     const benchmark = loadSources(observe);
-    const engine = fromRoot("./packages/engine/src/index.ts");
+    const engine: typeof Engine = fromRoot("./packages/engine/src/index.ts");
     if (workload === "staged-crowd") return {
-      engine, stagedCrowd: benchmark("StagedCrowdScenario.ts"), THREE: fromWebsite("three"),
+      kind: "stage" as const, engine, stagedCrowd: benchmark("StagedCrowdScenario.ts") as typeof StagedCrowd, THREE: fromWebsite("three"),
     };
     if (workload === "formations") return {
-      engine, render: fromRoot("./packages/render/src/index.ts"),
+      kind: "formation" as const, engine, render: fromRoot("./packages/render/src/index.ts"),
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromWebsite("three"),
     };
-    if (Object.hasOwn(testFixtures, workload)) return {
-      fixture: loadTestFixture(workload), motions: fromRoot("./packages/motions/src/index.ts"),
+    if (isTestWorkload(workload)) return {
+      kind: "test" as const, workload, fixture: loadTestFixture(workload), motions: fromRoot("./packages/motions/src/index.ts"),
     };
     if (workload === "office-40") return {
-      engine, motions: fromRoot("./packages/motions/src/index.ts"),
+      kind: "office-control" as const, engine, motions: fromRoot("./packages/motions/src/index.ts"),
       PlaygroundBodies: fromWebsite("./src/playground/package/PlaygroundBodies.ts").PlaygroundBodies,
     };
     return {
-      engine,
+      kind: "humans" as const, engine,
       PlaygroundBodies: fromWebsite("./src/playground/package/PlaygroundBodies.ts").PlaygroundBodies,
       PlaygroundPerformance: fromWebsite("./src/playground/package/PlaygroundPerformance.ts").PlaygroundPerformance,
       checkSceneTakes: workload === "humans" ? undefined : fromWebsite("./build/checkSceneTakes.ts").checkSceneTakes,
@@ -655,45 +815,45 @@ async function runWorkload(values, workload, seed, counts, observe) {
   const source = load.value;
   print("module-load", {
     workload, seed, node: process.version, v8: process.versions.v8,
-    esbuild: fromRunner("esbuild").version, cpu: os.cpus()[0]?.model, ...load.timing,
+    esbuild: (fromRunner("esbuild") as IEsbuild).version, cpu: os.cpus()[0]?.model, ...load.timing,
   });
-  if (workload === "staged-crowd") {
-    const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values["group-material"]));
-    const representations = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
+  if (source.kind === "stage") {
+    const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values.groupMaterial));
+    const representations: Representation[] = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
     for (const spec of specifications)
       for (const representation of representations) {
         try {
           measureStagedCrowd(spec, representation, source);
         } catch (error) {
           process.exitCode = 1;
+          const refusal = error as { kind?: string; axis?: string; reason?: string } | undefined;
           print("scenario-rejection", {
             workload, count: spec.count, representation, groupMaterial: spec.groupMaterial,
-            kind: error?.kind, axis: error?.axis, reason: error?.reason ?? String(error),
+            kind: refusal?.kind, axis: refusal?.axis, reason: refusal?.reason ?? String(error),
           });
           console.error(error);
         }
       }
     if (values.browser) await playStagedCrowds(specifications, representations, {
-      density: values.density, trace: values["presentation-trace"],
+      density: values.density, trace: values.trace,
     });
-  } else if (workload === "formations") {
-    for (const count of counts) measureFormation(count, seed, source.engine, source.render, source.archetypes, source.THREE);
-  } else if (workload === "wardrobe") {
-    if (!measureWardrobe(source.checkSceneTakes)) process.exitCode = 1;
-  } else if (Object.hasOwn(testFixtures, workload)) {
-    await measureTestFixture(workload, source);
-  } else if (workload === "office") {
-    const job = source.checkSceneTakes.list(["office"])[0];
-    measureHuman(source.checkSceneTakes.compose(job), workload, seed, source.engine, source);
-  } else if (workload === "office-40") {
+  } else if (source.kind === "formation") {
+    for (const count of counts) measureFormation(count, seed, source);
+  } else if (source.kind === "test") {
+    await measureTestFixture(source.workload, source);
+  } else if (source.kind === "office-control") {
     measureOfficeControl(seed, source);
-  } else if (workload === "contact") {
-    // The published take exercises the shared clasp while one actor supports
-    // the other's transition between two seats.
-    const job = source.checkSceneTakes.list(["supported-chair-to-bed"])[0];
-    measureHuman(source.checkSceneTakes.compose(job), workload, seed, source.engine, source);
+  } else if (source.checkSceneTakes !== undefined) {
+    if (workload === "wardrobe") {
+      if (!measureWardrobe(source.checkSceneTakes)) process.exitCode = 1;
+    } else {
+      // The published contact take exercises a clasp across a supported seat change.
+      const scene = workload === "contact" ? "supported-chair-to-bed" : "office";
+      const job = source.checkSceneTakes.list([scene])[0];
+      measureComposition(source.checkSceneTakes.compose(job), workload, seed, source);
+    }
   } else {
-    for (const count of counts) measureHuman(heroInput(count, seed), workload, seed, source.engine, source);
+    for (const count of counts) measureComposition(heroInput(count, seed), workload, seed, source);
   }
 }
 

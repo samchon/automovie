@@ -118,7 +118,7 @@ jobs:
       - name: Compare staged CPU workloads
         working-directory: head
         run: |
-          $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/tooling/benchmarks/motion/compare.cjs'
+          $benchmark = Join-Path $env:GITHUB_WORKSPACE 'head/tooling/benchmarks/motion/compare.cts'
           $baseline = Join-Path $env:GITHUB_WORKSPACE 'base'
           pnpm --filter '@automovie/test' exec node $benchmark --base $baseline --owner-counts
           exit $LASTEXITCODE

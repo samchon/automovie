@@ -1,26 +1,50 @@
-const { createHash } = require("node:crypto");
-const path = require("node:path");
+const { createHash }: typeof import("node:crypto") = require("node:crypto");
+const path: typeof import("node:path") = require("node:path");
 
 const key = "automovie.motionBenchmark.ownerCounters";
 const declaration = `const __bench = globalThis[Symbol.for(${JSON.stringify(key)})];\n`;
 
+interface IProbeFile {
+  file: string;
+  hash: string;
+}
+
+interface ICounterReport {
+  files: IProbeFile[];
+  counts: Record<string, number>;
+  physicalStationIntervals: number;
+  maxNominalStationGap: number | null;
+  maxFittedStationGap: number | null;
+  palmGapHash: string | null;
+  palmEndpointHash: string | null;
+}
+
+export interface IOwnerCounters {
+  source(file: string, text: string): string;
+  result(): ICounterReport;
+}
+
+interface IPositionedShape {
+  position: { x: number; y: number; z: number };
+}
+
 /** Separately instrument known owners without changing either checkout. */
-function prepareOwnerCounters(workload) {
-  const counts = {};
-  const files = [];
-  const stations = new Set();
+function prepareOwnerCounters(workload: string): IOwnerCounters {
+  const counts: Record<string, number> = {};
+  const files: IProbeFile[] = [];
+  const stations = new Set<string>();
   const gaps = createHash("sha256");
   const endpoints = createHash("sha256");
   const coordinates = Buffer.allocUnsafe(32);
   let maxNominal = 0;
   let maxFitted = 0;
-  let scope;
-  function count(name, value = 1) {
+  let scope: string | undefined;
+  function count(name: string, value: number = 1): void {
     counts[name] = (counts[name] ?? 0) + value;
   }
-  globalThis[Symbol.for(key)] = {
+  Object.assign(globalThis, { [Symbol.for(key)]: {
     count,
-    call(name, fn, ...args) {
+    call<Arguments extends unknown[], Result>(name: string, fn: (...args: Arguments) => Result, ...args: Arguments): Result {
       const prior = scope;
       scope = name;
       try {
@@ -38,10 +62,10 @@ function prepareOwnerCounters(workload) {
     composed() {
       if (scope === "placementCompositions") count("placedSegmentsComposed");
     },
-    shapePair(pair) {
+    shapePair<Left, Right extends IPositionedShape, Best>(pair: (left: Left, right: Right, best: Best) => number) {
       if (scope !== "palmBrackets") return pair;
       count("palmPairPreparations");
-      return (left, right, best) => {
+      return (left: Left, right: Right, best: Best): number => {
         const result = pair(left, right, best);
         const { x, y, z } = right.position;
         coordinates.writeDoubleLE(x, 0);
@@ -53,16 +77,16 @@ function prepareOwnerCounters(workload) {
         return result;
       };
     },
-    station(offset, from, to, nominal, fitted, retried) {
+    station(offset: number, from: number, to: number, nominal: number, fitted: number, retried: boolean): void {
       count("correctedStationKnots");
       stations.add(JSON.stringify([offset, from, to]));
       if (retried) count("lockedStationRetries");
       maxNominal = Math.max(maxNominal, nominal);
       maxFitted = Math.max(maxFitted, fitted);
     },
-  };
+  } });
 
-  function source(file, text) {
+  function source(file: string, text: string): string {
     const filename = path.basename(file);
     let observed = text;
     if (workload === "office" || workload === "office-40") {
@@ -97,7 +121,7 @@ function prepareOwnerCounters(workload) {
           )
           .replace(
             /return project\((current\.compose|compose)\(articulations, root\)\);/,
-            (_, compose) => {
+            (_, compose: string) => {
               const rows = compose === "compose" ? "affected" : "current.affected";
               return `__bench.count("overlayComposedRows", ${rows}.length);\n      return project(${compose}(articulations, root));`;
             },

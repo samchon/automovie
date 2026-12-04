@@ -1,15 +1,55 @@
+import type { Page } from "playwright-core";
+
 const prefix = "automovie.stagedCrowd.";
 const displayEvent = "Display::FrameDisplayed";
 
-async function measurePresentation(page, play) {
+interface IFrameReport {
+  layer_tree_host_id?: number;
+  state?: string;
+  display_trace_id?: number | string;
+}
+
+interface ITraceEvent {
+  name: string;
+  pid: number;
+  tid: number;
+  ts: number;
+  ph?: string;
+  id?: number | string;
+  id2?: { global?: string; local?: string };
+  args?: { frame_reporter?: IFrameReport; chrome_frame_reporter?: IFrameReport };
+}
+
+interface ICompositorFrame {
+  report: IFrameReport;
+  started: number;
+  ended: number | undefined;
+}
+
+interface IPresentationSummary {
+  completePresentations: number;
+  partialReports: number;
+  droppedReports: number;
+  unpairedReports: number;
+  duplicatePresentationTimestamps: number;
+  presentationIntervalsMs: { p50Ms: number; p95Ms: number; p99Ms: number } | null;
+}
+
+export interface IPresentationTools {
+  measurePresentation: typeof measurePresentation;
+  reportedPresentation: typeof reportedPresentation;
+}
+
+async function measurePresentation<Playback>(page: Page, play: () => Promise<Playback>) {
   const client = await page.context().newCDPSession(page);
-  const events = [];
+  const events: ITraceEvent[] = [];
   client.on("Tracing.dataCollected", ({ value }) => {
     for (const event of value)
-      if (event.name === "PipelineReporter" || event.name === displayEvent || event.name?.startsWith(prefix))
+      if (isTraceEvent(event) &&
+          (event.name === "PipelineReporter" || event.name === displayEvent || event.name.startsWith(prefix)))
         events.push(event);
   });
-  const finished = new Promise((resolve) => client.once("Tracing.tracingComplete", resolve));
+  const finished = new Promise<{ dataLossOccurred: boolean }>((resolve) => client.once("Tracing.tracingComplete", resolve));
   try {
     await client.send("Tracing.start", {
       transferMode: "ReportEvents",
@@ -17,7 +57,7 @@ async function measurePresentation(page, play) {
         "blink.user_timing", "cc", "benchmark", "viz", "disabled-by-default-display.framedisplayed",
       ] },
     });
-    let playback;
+    let playback: Playback;
     try {
       playback = await play();
       await page.evaluate(() => new Promise((resolve) =>
@@ -34,8 +74,16 @@ async function measurePresentation(page, play) {
   }
 }
 
+function isTraceEvent(event: unknown): event is ITraceEvent {
+  return typeof event === "object" && event !== null &&
+    "name" in event && typeof event.name === "string" &&
+    "pid" in event && typeof event.pid === "number" &&
+    "tid" in event && typeof event.tid === "number" &&
+    "ts" in event && typeof event.ts === "number";
+}
+
 /** Pair Chromium compositor reports and read unique Viz presentations. */
-function reportedPresentation(events) {
+function reportedPresentation(events: readonly ITraceEvent[]) {
   const start = events.filter(({ name }) => name === prefix + "begin");
   const end = events.filter(({ name, pid }) => name === prefix + "end" && pid === start[0]?.pid);
   if (start.length !== 1 || end.length !== 1)
@@ -54,7 +102,8 @@ function reportedPresentation(events) {
     if (event.ph !== "b" || event.ts < from.ts || event.ts >= until.ts) return [];
     const report = event.args?.frame_reporter ?? event.args?.chrome_frame_reporter;
     if (report?.layer_tree_host_id === undefined) return [];
-    return [{ report, started: event.ts, ended: endings.get(track(event)) }];
+    const id = track(event);
+    return [{ report, started: event.ts, ended: id === undefined ? undefined : endings.get(id) }];
   });
   const trees = new Set(frames.map(({ report }) => report.layer_tree_host_id));
   if (trees.size !== 1)
@@ -65,7 +114,7 @@ function reportedPresentation(events) {
   const displayTracks = new Set(displayed.map(({ pid, tid }) => `${pid}:${tid}`));
   const displayTimes = new Set(displayed.map(({ ts }) => ts));
   const completeTimes = frames.flatMap(({ report, ended }) =>
-    report.state === "STATE_PRESENTED_ALL" && report.display_trace_id !== undefined && Number.isFinite(ended)
+    report.state === "STATE_PRESENTED_ALL" && report.display_trace_id !== undefined && ended !== undefined && Number.isFinite(ended)
       ? [ended] : [],
   );
   const matchedDisplayTimestamps = new Set(completeTimes.filter((time) => displayTimes.has(time))).size;
@@ -92,14 +141,14 @@ function reportedPresentation(events) {
   };
 }
 
-function track(event) {
+function track(event: ITraceEvent): string | undefined {
   if (event.id2?.global !== undefined) return `global:${event.id2.global}`;
   const local = event.id2?.local ?? event.id;
   return local === undefined ? undefined : `${event.pid}:${local}`;
 }
 
-function summarize(frames) {
-  const complete = new Map();
+function summarize(frames: readonly ICompositorFrame[]): IPresentationSummary {
+  const complete = new Map<number | string, number>();
   let partial = 0;
   let dropped = 0;
   let unpaired = 0;
@@ -107,7 +156,7 @@ function summarize(frames) {
     if (!Number.isFinite(ended)) ++unpaired;
     if (report.state === "STATE_PRESENTED_PARTIAL") ++partial;
     if (report.state === "STATE_DROPPED") ++dropped;
-    if (report.state !== "STATE_PRESENTED_ALL" || report.display_trace_id === undefined || !Number.isFinite(ended))
+    if (report.state !== "STATE_PRESENTED_ALL" || report.display_trace_id === undefined || ended === undefined || !Number.isFinite(ended))
       continue;
     const earlier = complete.get(report.display_trace_id) ?? Infinity;
     complete.set(report.display_trace_id, Math.min(earlier, ended));

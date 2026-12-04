@@ -1,9 +1,9 @@
-const assert = require("node:assert/strict");
-const { execFileSync, spawn } = require("node:child_process");
-const os = require("node:os");
-const path = require("node:path");
-const { createInterface } = require("node:readline");
-const { parseArgs } = require("node:util");
+const assert: typeof import("node:assert/strict") = require("node:assert/strict");
+const { execFileSync, spawn }: typeof import("node:child_process") = require("node:child_process");
+const os: typeof import("node:os") = require("node:os");
+const path: typeof import("node:path") = require("node:path");
+const { createInterface }: typeof import("node:readline") = require("node:readline");
+const { parseArgs }: typeof import("node:util") = require("node:util");
 
 const plans = {
   humans: [["--actors", "1,10,100,300"]],
@@ -19,21 +19,69 @@ const plans = {
   contact: [[]],
   wardrobe: [[]],
 };
+type Workload = keyof typeof plans;
+type ArmName = "base" | "head";
+type Digest = "inputHash" | "outputHash" | "cueHash" | "fidelityHash";
+type Parity = "unreported" | "incomplete" | "equal" | "different";
+
+interface IArm {
+  name: ArmName;
+  cwd: string;
+  revision: string;
+}
+
+interface IExitStatus {
+  code?: number | null;
+  signal?: NodeJS.Signals | null;
+  error?: string;
+}
+
+interface IObservation {
+  [key: string]: unknown;
+  stage: "result" | "formation-witness" | "contact-refusal";
+  count?: number;
+  representation?: string;
+  groupMaterial?: string;
+  job?: object;
+  inputHash?: string;
+  outputHash?: string;
+  cueHash?: string;
+  fidelityHash?: string;
+}
+
+interface ITrialObservation extends IObservation {
+  repeat: number;
+}
+
+interface ITrial {
+  arm: ArmName;
+  repeat: number;
+  observed: IObservation[];
+  ok: boolean;
+}
+
+type Row = Record<ArmName, ITrialObservation[]>;
+
+interface IPairedTimes {
+  repeat: number;
+  stages: { stage: string; changes: Record<string, number> }[];
+}
+
 const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd";
-const benchmark = path.join(__dirname, "run.cjs");
+const benchmark = path.join(__dirname, "run.cts");
 const head = path.resolve(__dirname, "../../..");
 
-function record(fields) {
+function record(fields: object): void {
   process.stdout.write(JSON.stringify(fields) + "\n");
 }
 
-function revision(cwd) {
+function revision(cwd: string): string {
   return execFileSync("git", ["rev-parse", "--verify", "HEAD"], {
     cwd, encoding: "utf8", windowsHide: true,
   }).trim();
 }
 
-async function run(arm, workload, args, seed, repeat) {
+async function run(arm: IArm, workload: Workload, args: readonly string[], seed: string, repeat: number): Promise<ITrial> {
   const trial = { arm: arm.name, revision: arm.revision, workload, args, seed, repeat };
   record({ type: "start", ...trial });
   const child = spawn(process.execPath, [benchmark, "--workload", workload, "--seed", seed, ...args], {
@@ -41,13 +89,13 @@ async function run(arm, workload, args, seed, repeat) {
     stdio: ["ignore", "pipe", "inherit"],
     windowsHide: true,
   });
-  const exit = new Promise((resolve) => {
+  const exit = new Promise<IExitStatus>((resolve) => {
     child.once("error", (error) => resolve({ error: error.message }));
     child.once("close", (code, signal) => resolve({ code, signal }));
   });
-  const observed = [];
+  const observed: IObservation[] = [];
   for await (const line of createInterface({ input: child.stdout, crlfDelay: Infinity })) {
-    let result;
+    let result: unknown;
     try {
       result = JSON.parse(line);
     } catch {
@@ -55,24 +103,28 @@ async function run(arm, workload, args, seed, repeat) {
       continue;
     }
     record({ type: "observation", ...trial, result });
-    if (["result", "formation-witness", "contact-refusal"].includes(result?.stage))
-      observed.push(result);
+    if (isObservation(result)) observed.push(result);
   }
   const status = await exit;
   record({ type: "exit", ...trial, ...status });
   return { arm: arm.name, repeat, observed, ok: status.code === 0 && observed.some(({ stage }) => stage === "result") };
 }
 
-function rowKey({ stage, count, representation, groupMaterial, job }) {
+function isObservation(value: unknown): value is IObservation {
+  if (typeof value !== "object" || value === null || !("stage" in value)) return false;
+  return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal";
+}
+
+function rowKey({ stage, count, representation, groupMaterial, job }: IObservation): string {
   return JSON.stringify({ stage, count, representation, groupMaterial, job });
 }
 
-function compare(workload, args, trials) {
-  const rows = new Map();
+function compare(workload: Workload, args: readonly string[], trials: readonly ITrial[]): void {
+  const rows = new Map<string, Row>();
   for (const { arm, repeat, observed } of trials)
     for (const result of observed) {
       const key = rowKey(result);
-      const row = rows.get(key) ?? { base: [], head: [] };
+      const row: Row = rows.get(key) ?? { base: [], head: [] };
       row[arm].push({ repeat, ...result });
       rows.set(key, row);
     }
@@ -94,7 +146,7 @@ function compare(workload, args, trials) {
   }
 }
 
-function parity(row, key) {
+function parity(row: Row, key: Digest): Parity {
   const values = [...row.base, ...row.head].map((result) => result[key]);
   if (values.every((value) => value === undefined)) return "unreported";
   if (!row.base.length || !row.head.length || values.some((value) => value === undefined))
@@ -102,7 +154,7 @@ function parity(row, key) {
   return new Set(values).size === 1 ? "equal" : "different";
 }
 
-function pairedTimes({ base, head }) {
+function pairedTimes({ base, head }: Row): IPairedTimes[] {
   const metrics = ["wallMs", "cpuMs", "p50Ms", "p95Ms", "p99Ms"];
   return base.flatMap((previous) => {
     const current = head.find(({ repeat }) => repeat === previous.repeat);
@@ -112,16 +164,20 @@ function pairedTimes({ base, head }) {
       const after = current[stage];
       if (before === null || after === null || typeof before !== "object" || typeof after !== "object")
         continue;
-      const changes = Object.fromEntries(metrics
-        .filter((metric) => Number.isFinite(before[metric]) && Number.isFinite(after[metric]))
-        .map((metric) => [metric, after[metric] - before[metric]]));
+      const changes: Record<string, number> = {};
+      for (const metric of metrics) {
+        const prior: unknown = (before as Record<string, unknown>)[metric];
+        const next: unknown = (after as Record<string, unknown>)[metric];
+        if (typeof prior === "number" && typeof next === "number" &&
+            Number.isFinite(prior) && Number.isFinite(next)) changes[metric] = next - prior;
+      }
       if (Object.keys(changes).length) stages.push({ stage, changes });
     }
     return [{ repeat: previous.repeat, stages }];
   });
 }
 
-async function main() {
+async function main(): Promise<void> {
   const { values } = parseArgs({ options: {
     base: { type: "string" },
     workloads: { type: "string", default: defaultWorkloads },
@@ -132,14 +188,16 @@ async function main() {
   assert.ok(values.base, "Specify the installed checkout of the baseline with --base");
   const base = path.resolve(values.base);
   assert.notEqual(base, head, "Benchmark arms need distinct checkouts");
-  const workloads = values.workloads.split(",");
-  for (const workload of workloads)
+  const workloads = values.workloads.split(",").map((workload): Workload => {
     assert.ok(Object.hasOwn(plans, workload), `Unknown comparison workload ${workload}`);
+    return workload as Workload;
+  });
   const count = Number(values.repeat);
   assert.ok(Number.isInteger(count) && count > 0, "Expected a positive repeat count");
-  const arms = [{ name: "base", cwd: base }, { name: "head", cwd: head }].map((arm) =>
-    ({ ...arm, revision: revision(arm.cwd) }),
-  );
+  const arms: IArm[] = [
+    { name: "base", cwd: base, revision: revision(base) },
+    { name: "head", cwd: head, revision: revision(head) },
+  ];
   record({
     type: "environment", arms, node: process.version, v8: process.versions.v8,
     platform: os.platform(), osRelease: os.release(), arch: os.arch(),
@@ -171,3 +229,5 @@ main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
+
+export type { IObservation };
