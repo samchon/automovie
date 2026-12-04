@@ -85,7 +85,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     ): AutoMovieEnginePhysicalBalance.IAdvanceResult | undefined => {
     const { t, target, authoredGoals } = moment;
     // The authored command the plan phases follow where IHMC follows its
-    // planner (`physicalAuthoredCapture`): its centre of mass and velocity;
+    // planner's authored capture: its centre of mass and velocity;
     // their acceleration is the authored velocity differentiated over the
     // controller period, sampled again a substep earlier within the cache
     // interval: a derivative of the input, not a control rule.

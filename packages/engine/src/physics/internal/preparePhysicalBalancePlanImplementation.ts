@@ -12,7 +12,7 @@ import {
 import {
   AutoMovieEnginePhysicalSupportSpanContacts,
 } from "../AutoMovieEnginePhysicalSupportSpanContacts";
-import { physicalAuthoredCapture } from "./physicalAuthoredCapture";
+import { preparePhysicalAuthoredCapture } from "../../internal/physical-balance/preparePhysicalAuthoredCapture";
 
 export function preparePhysicalBalancePlanImplementation(
   profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],
@@ -21,7 +21,7 @@ export function preparePhysicalBalancePlanImplementation(
   input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
 ) => AutoMovieEnginePhysicalBalance.IPlanResult {
   const omegaOf = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
-  const captureOf = physicalAuthoredCapture.preparePhysicalAuthoredCapture(
+  const captureOf = preparePhysicalAuthoredCapture(
     profile,
   );
   const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(

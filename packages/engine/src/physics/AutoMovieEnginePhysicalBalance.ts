@@ -45,7 +45,9 @@ import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { type AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 import type { IAutoMovieEnginePhysicalBalanceTrace } from "./IAutoMovieEnginePhysicalBalanceTrace";
-import { physicalAuthoredCapture } from "./internal/physicalAuthoredCapture";
+import type { IAuthoredCaptureDesired } from "../internal/physical-balance/IAuthoredCaptureDesired";
+import { preparePhysicalAuthoredCapture } from "../internal/physical-balance/preparePhysicalAuthoredCapture";
+import { preparePhysicalAuthoredCenter } from "../internal/physical-balance/preparePhysicalAuthoredCenter";
 import {
   physicalBalanceAssessment,
 } from "./internal/physicalBalanceAssessment";
@@ -99,7 +101,7 @@ export namespace AutoMovieEnginePhysicalBalance {
    *   `WalkingControllerParameters.getOmega0` l.45-51), the authored motion
    *   being this engine's nominal.
    * - The plan's capture point is the authored motion's
-   *   (`physicalAuthoredCapture`), the authored motion playing the planner's
+   *   (`preparePhysicalAuthoredCapture`), the authored motion playing the planner's
    *   role, which the root's capture-point controller tracks
    *   (`AutoMovieEnginePhysicalBipedPressure`).
    * - The assessment is the capture point against the planted contacts' hull
@@ -121,7 +123,7 @@ export namespace AutoMovieEnginePhysicalBalance {
 
   /**
    * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-   * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
+   * mass's height over the floor (`preparePhysicalAuthoredCenter`).
    *
    * @param profile The body's segments and mass.
    * @returns The reader of the rate, per second, from the body's readings and
@@ -135,12 +137,12 @@ export namespace AutoMovieEnginePhysicalBalance {
   ) => number {
     /*
      * The pendulum's rate, IHMC's omega0: sqrt(g / z0), z0 the authored centre of
-     * mass's height over the floor (`physicalAuthoredCapture.prepareCenter`).
+     * mass's height over the floor (`preparePhysicalAuthoredCenter`).
      * Parameter profile: The body's segments and mass.
      * Returns: The reader of the rate, per second.
      */
-    const centerOf: ReturnType<typeof physicalAuthoredCapture.prepareCenter> =
-      physicalAuthoredCapture.prepareCenter(profile);
+    const centerOf: ReturnType<typeof preparePhysicalAuthoredCenter> =
+      preparePhysicalAuthoredCenter(profile);
     return (
       sense: AutoMovieEnginePhysicalBalance.IPlanSense,
       state: Readonly<IAutoMoviePhysicalRecoveryState>,
@@ -2853,8 +2855,8 @@ function prepareDisturbance(
   const planOmega: ReturnType<
     typeof AutoMovieEnginePhysicalBalance.preparePlanOmega
   > = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
-  const capture: ReturnType<typeof physicalAuthoredCapture.preparePhysicalAuthoredCapture> =
-    physicalAuthoredCapture.preparePhysicalAuthoredCapture(profile);
+  const capture: ReturnType<typeof preparePhysicalAuthoredCapture> =
+    preparePhysicalAuthoredCapture(profile);
   const feet: IDisturbanceFoot[] = limbs.map(
     (limb, index): IDisturbanceFoot => ({
       foot: AutoMovieEnginePhysicalSupportSole.prepareFoot(
@@ -2871,7 +2873,7 @@ function prepareDisturbance(
     stated: AutoMovieEnginePhysicalBalance.IDisturbance,
   ): NonNullable<IAutoMoviePhysicalRecoveryState["span"]> => {
     const omega: number = state.omega ?? planOmega(sense, state);
-    const authored: physicalAuthoredCapture.IDesired = capture(
+    const authored: IAuthoredCaptureDesired = capture(
       sense,
       state,
       omega,
