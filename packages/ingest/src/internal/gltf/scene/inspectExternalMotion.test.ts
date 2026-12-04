@@ -24,6 +24,7 @@ describe("inspectExternalMotion", (): void => {
     assert.equal(motion.nodes.length, depth);
     assert.ok(motion.nodes.every((node, index) =>
       node.parent === (index + 1 < depth ? "node_" + (index + 1) : null)));
+    assert.equal(motion.takes.length, 1);
     assert.deepEqual(motion.takes[0]?.tracks, [{
       channel: { kind: "node", node: "node_0", path: "rotation" },
       times: [0, 1],
@@ -63,6 +64,35 @@ describe("inspectExternalMotion", (): void => {
     payload.setFloat32(4, 6, true);
     assert.deepEqual(take.tracks[1]?.times, [0, 1]);
     assert.deepEqual(take.tracks[2]?.times, [0, 1]);
+  });
+
+  test("keeps source take order and gives each take ownership of shared sampler data", (): void => {
+    const { props } = motionFixture();
+    props.animations = [
+      {
+        name: "Zulu",
+        samplers: [{ input: 0, output: 3 }],
+        channels: [{ sampler: 0, target: { node: 1, path: "rotation" } }],
+      },
+      {
+        name: "Alpha",
+        samplers: [{ input: 0, output: 3 }],
+        channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }],
+      },
+    ];
+
+    const result: IAutoMovieExternalMotionInspection | undefined =
+      inspectExternalMotion(props);
+    assert.ok(result);
+    assert.deepEqual(
+      result.takes.map(({ id, name, tracks }) => [id, name, tracks[0]!.channel]),
+      [
+        ["clip_0", "Zulu", { kind: "node", node: "node_1", path: "rotation" }],
+        ["clip_1", "Alpha", { kind: "node", node: "node_0", path: "rotation" }],
+      ],
+    );
+    result.takes[0]!.tracks[0]!.values[3] = 0;
+    assert.deepEqual(result.takes[1]!.tracks[0]!.values, [0, 0, 0, 1, 0, 0, 0, 1]);
   });
 
   const refusals: readonly [string, (fixture: IMotionFixture) => void, RegExp][] = [

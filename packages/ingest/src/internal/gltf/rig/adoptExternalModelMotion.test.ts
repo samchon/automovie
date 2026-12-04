@@ -25,6 +25,10 @@ describe("adoptExternalModelMotion", (): void => {
     assert.equal(adopted.handoff.sourceRig.bones[1]?.parent, "hips");
     assert.deepEqual(adopted.handoff.sourceRig.bones[1]?.rest.translation, { x: 0, y: 3, z: 0 });
     motion.nodes[1]!.parent = "node_1";
+    assert.throws(
+      () => adoptExternalModelMotion({ ...props, decision: native }),
+      /parent cycle.*node_1/u,
+    );
     assert.throws(() => adoptExternalModelMotion(props), /parent cycle.*node_1/u);
   });
 
@@ -105,6 +109,27 @@ describe("adoptExternalModelMotion", (): void => {
       props.source.byteLength = incorrect;
       assert.throws(() => adoptExternalModelMotion(props), /does not match inspected byteLength/u);
     }
+  });
+
+  test("retains a lowercase SHA-256 identity and refuses malformed source digests", (): void => {
+    const { props } = fixture();
+    const digest: string = `sha256:${"ab".repeat(32)}`;
+    props.source.digest = digest;
+    const receipt: IAutoMovieExternalMotionAdoptionReceipt =
+      adoptExternalModelMotion(props);
+
+    for (const malformed of [
+      `sha1:${"ab".repeat(32)}`,
+      `sha256:${"ab".repeat(31)}`,
+      `sha256:${"AB".repeat(32)}`,
+    ]) {
+      props.source.digest = malformed;
+      assert.throws(
+        () => adoptExternalModelMotion(props),
+        /must be a lowercase SHA-256 digest/u,
+      );
+    }
+    assert.equal(receipt.source.digest, digest);
   });
 });
 

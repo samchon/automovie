@@ -71,6 +71,33 @@ test("unions complementary skins regardless of a nonconflicting accessory's posi
   }
 });
 
+test("the order of conflicting skins selects the corresponding rest pose", (): void => {
+  for (const first of [0.25, -0.5]) {
+    const document: Document = new Document();
+    const hips: Node = document.createNode("Hips");
+    const earlier: Node = document.createNode("Spine").setTranslation([0, first, 0]);
+    const later: Node = document
+      .createNode("Spine")
+      .setTranslation([0, first === 0.25 ? -0.5 : 0.25, 0]);
+    hips.addChild(earlier).addChild(later);
+    document.createScene().addChild(hips);
+    document.createSkin().addJoint(hips).addJoint(earlier);
+    document.createSkin().addJoint(later);
+
+    const skeleton: IAutoMovieSkeleton | null =
+      readGltfHumanoidSkeleton(document, "rig");
+    assert.ok(skeleton);
+    assert.deepEqual(
+      skeleton.bones.map(({ bone, parent, rest }) => [
+        bone,
+        parent,
+        rest.translation.y,
+      ]),
+      [["hips", null, 0], ["spine", "hips", first]],
+    );
+  }
+});
+
 test("refuses revisiting an unmapped ancestor and maps its acyclic twin", (): void => {
   function helpers(cycle: boolean): Document {
     const document: Document = new Document();
