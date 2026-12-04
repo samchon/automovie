@@ -20,9 +20,8 @@ import {
   AutoMovieMotionHumanTouch,
 } from "@automovie/motions";
 
-import { pour } from "../../../../packages/motions/src/affordance/internal/pour";
+import { pour } from "../../../../packages/motions/src/internal/action-preparation/pour";
 import { carry } from "../../../../packages/motions/src/internal/carrying/carry";
-import { climbLadder } from "../../../../packages/motions/src/climbing/internal/climbLadder";
 import { bindPartner } from "../../../../packages/motions/src/internal/apparel/bindPartner";
 import { coatPartner } from "../../../../packages/motions/src/internal/apparel/coatPartner";
 import { dress } from "../../../../packages/motions/src/internal/apparel/dress";
@@ -32,9 +31,12 @@ import { slipRing } from "../../../../packages/motions/src/internal/apparel/slip
 import { tipHat } from "../../../../packages/motions/src/internal/apparel/tipHat";
 import { wardrobe } from "../../../../packages/motions/src/internal/wardrobe/wardrobe";
 import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
-import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
+import { HUMAN_STANCE_THINKING } from "../../../../packages/motions/src/internal/ground-contact/posture-presets/HUMAN_STANCE_THINKING";
+import { checkWatch } from "../../../../packages/motions/src/internal/face-gestures/checkWatch";
+import { mimedHandToFacePhone } from "../../../../packages/motions/src/internal/face-gestures/mimedHandToFacePhone";
+import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
+import { prepareSeatedShift } from "../../../../packages/motions/src/internal/seated-transitions/prepareSeatedShift";
 import { AutoMovieMotionHumanFloor } from "../../../../packages/motions/src/floor/AutoMovieMotionHumanFloor";
-import { crawl } from "../../../../packages/motions/src/floor/internal/crawl";
 import { getUp } from "../../../../packages/motions/src/internal/floor/getUp";
 import { lieDown } from "../../../../packages/motions/src/internal/floor/lieDown";
 import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
@@ -112,12 +114,15 @@ import {
   preparePerturb,
 } from "../../../../packages/motions/src/internal/human-reaction/contact-response/perturb/preparePerturb";
 import { prepareSprintStart } from "../../../../packages/motions/src/internal/sprint-start/prepareSprintStart";
-import { martialArt } from "../../../../packages/motions/src/sport/internal/martialArt";
 import { prepareSurfaceSwim } from "../../../../packages/motions/src/internal/surface-swim/prepareSurfaceSwim";
 import { kick } from "../../../../packages/motions/src/internal/striking-actions/kick";
 import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
 import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
-import { release } from "../../../../packages/motions/src/throwing/internal/release";
+import { release } from "../../../../packages/motions/src/internal/throwing/release";
+import { template as riseTemplate } from "../../../../packages/motions/src/internal/floor-support/recovery/rise/template";
+import { template as climbLadderTemplate } from "../../../../packages/motions/src/internal/action-preparation/climb-ladder/template";
+import { template as martialArtTemplate } from "../../../../packages/motions/src/internal/martial-forms/martial-art/template";
+import { prepare as crawlPrepare } from "../../../../packages/motions/src/internal/floor-support/crawl/crawl/prepare";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
@@ -333,10 +338,15 @@ export namespace MotionInventory {
     action("actions", "gesture", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture"),
     action("actions", "kneel", AutoMovieMotionHumanEveryday.kneel, "AutoMovieMotionHumanEveryday.kneel"),
     action("actions", "sit", AutoMovieMotionHumanEveryday.sit, "AutoMovieMotionHumanEveryday.sit"),
-    action("actions", "rise", rise.template, "rise.template"),
+    action("actions", "rise", riseTemplate, "rise.template"),
     action("actions", "crouch", AutoMovieMotionHumanEveryday.crouch, "AutoMovieMotionHumanEveryday.crouch"),
     action("actions", "typeText", AutoMovieMotionHumanEveryday.typeText, "AutoMovieMotionHumanEveryday.typeText"),
     action("actions", "rest", rest, "rest"),
+    action("stance", "thinking", rest, "rest", HUMAN_STANCE_THINKING),
+    action("stance", "shift", prepareSeatedShift, "prepareSeatedShift"),
+    action("habit", "rubEyes", prepareRubEyes, "prepareRubEyes"),
+    action("habit", "checkWatch", checkWatch, "checkWatch"),
+    action("actions", "handToFace", mimedHandToFacePhone, "mimedHandToFacePhone"),
     action("actions", "pickUp", AutoMovieMotionHumanHandling.pickUp, "AutoMovieMotionHumanHandling.pickUp"),
     action("actions", "putDown", AutoMovieMotionHumanHandling.putDown, "AutoMovieMotionHumanHandling.putDown", undefined, AutoMovieMotionHumanHandling.putDownPlaying, "AutoMovieMotionHumanHandling.putDownPlaying"),
     action("actions", "operate", AutoMovieMotionHumanAffordance.operate, "AutoMovieMotionHumanAffordance.operate"),
@@ -349,10 +359,10 @@ export namespace MotionInventory {
     action("actions", "footStrike", AutoMovieMotionHumanStrike.footStrike, "AutoMovieMotionHumanStrike.footStrike"),
     action("actions", "closeStrike", AutoMovieMotionHumanStrike.closeStrike, "AutoMovieMotionHumanStrike.closeStrike"),
     action("actions", "climbStairs", AutoMovieMotionHumanTerrain.climbStairs, "AutoMovieMotionHumanTerrain.climbStairs"),
-    action("actions", "climbLadder", climbLadder.template, "climbLadder.template"),
+    action("actions", "climbLadder", climbLadderTemplate, "climbLadder.template"),
     action("actions", "athletics", prepareSprintStart, "athletics.template"),
     action("actions", "swim", prepareSurfaceSwim, "prepareSurfaceSwim"),
-    action("actions", "martialArt", martialArt.template, "martialArt.template"),
+    action("actions", "martialArt", martialArtTemplate, "martialArt.template"),
     action("actions", "dress", dress, "dress"),
     action("actions", "carry", carry, "carry"),
     action("actions", "kick", kick, "kick"),
@@ -366,7 +376,7 @@ export namespace MotionInventory {
     action("actions", "knockdown", AutoMovieMotionHumanReaction.knockdown, "AutoMovieMotionHumanReaction.knockdown"),
     action("actions", "lieDown", lieDown, "lieDown"),
     action("actions", "getUp", getUp, "getUp"),
-    action("actions", "crawl", crawl.prepare, "crawl.prepare"),
+    action("actions", "crawl", crawlPrepare, "crawl.prepare"),
     action("upperGesture", "headTilt", AutoMovieMotionHumanEveryday.headTilt, "AutoMovieMotionHumanEveryday.headTilt"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
     action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
@@ -386,7 +396,7 @@ export namespace MotionInventory {
     action("swim", "dogPaddle", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "dogPaddle" }),
     action("swim", "falter", prepareSurfaceSwim, "prepareSurfaceSwim", { kind: "falter" }),
     action("athletics", "sprintStart", prepareSprintStart, "athletics.template"),
-    action("martialArt", "karatePunches", martialArt.template, "martialArt.template", { kind: "chokuZuki" }),
+    action("martialArt", "karatePunches", martialArtTemplate, "martialArt.template", { kind: "chokuZuki" }),
     action("emblem", "airQuotes", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_AIR_QUOTES),
     action("emblem", "comeHere", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COME_HERE),
     action("emblem", "countFive", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", HUMAN_GESTURE_EMBLEM_COUNT_FIVE),
