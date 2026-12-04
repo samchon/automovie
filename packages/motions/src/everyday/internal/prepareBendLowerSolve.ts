@@ -7,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_STOOP_BACK } from "../../compose/internal/BEND_LOWER_STOOP_BACK";
-import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import { BEND_LOWER_STOOP_BACK } from "../../internal/bend-lowering/BEND_LOWER_STOOP_BACK";
+import type { BendLowerWristAt } from "../../internal/bend-lowering/BendLowerWristAt";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

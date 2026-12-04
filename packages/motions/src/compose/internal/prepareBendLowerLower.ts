@@ -21,12 +21,12 @@ import { prepareHumanFootPivotPlacement } from "../../posture/internal/prepareHu
 import { prepareHumanFootPoint } from "../../posture/internal/prepareHumanFootPoint";
 import { prepareHumanFramePoint } from "../../posture/internal/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../../posture/internal/prepareLowerHumanPosture";
-import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
-import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
-import type { BendLowerStrategy } from "./BendLowerStrategy";
-import { bendLowerHipDrop } from "./bendLowerHipDrop";
-import { bendLowerRetreat } from "./bendLowerRetreat";
-import { bendLowerStoopReach } from "./bendLowerStoopReach";
+import { BEND_LOWER_HEEL } from "../../internal/bend-lowering/BEND_LOWER_HEEL";
+import { BEND_LOWER_KNEE } from "../../internal/bend-lowering/BEND_LOWER_KNEE";
+import type { BendLowerStrategy } from "../../internal/bend-lowering/BendLowerStrategy";
+import { bendLowerHipDrop } from "../../internal/bend-lowering/bendLowerHipDrop";
+import { bendLowerRetreat } from "../../internal/bend-lowering/bendLowerRetreat";
+import { bendLowerStoopReach } from "../../internal/bend-lowering/bendLowerStoopReach";
 import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../../internal/trunk-pose/prepareHumanTrunkPosePelvisLimit";
 

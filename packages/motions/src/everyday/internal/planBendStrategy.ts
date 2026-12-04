@@ -23,13 +23,13 @@ import type {
 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
-import type { BendLowerWristAt } from "../../compose/internal/BendLowerWristAt";
+import type { BendLowerWristAt } from "../../internal/bend-lowering/BendLowerWristAt";
 import { composeMotionHumanAction } from "../../compose/internal/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../../compose/internal/humanArmPlannedTogether";
 import { humanHandShape } from "../../compose/internal/humanHandShape";
 import { motionClock } from "../../internal/phase-clock/motionClock";
-import { prepareBendLowerLateralTilt } from "../../compose/internal/prepareBendLowerLateralTilt";
+import { prepareBendLowerLateralTilt } from "../../internal/bend-lowering/prepareBendLowerLateralTilt";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
 import { prepareHumanArmAnglesAngles } from "../../compose/internal/prepareHumanArmAnglesAngles";
 import { prepareHumanBalanceSupport } from "../../internal/balance-reading/prepareHumanBalanceSupport";

@@ -18,7 +18,7 @@ import type {
 
 import { BEND_LOWER_REACH } from "../../compose/internal/BEND_LOWER_REACH";
 import { prepareBendLowerLower } from "../../compose/internal/prepareBendLowerLower";
-import { prepareBendLowerStance } from "../../compose/internal/prepareBendLowerStance";
+import { prepareBendLowerStance } from "../../internal/bend-lowering/prepareBendLowerStance";
 import { prepareHumanTrunkResolve } from "../../internal/trunk-pose/prepareHumanTrunkResolve";
 import { prepareBendLowerSolve } from "../../everyday/internal/prepareBendLowerSolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

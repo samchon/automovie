@@ -18,9 +18,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { BEND_LOWER_ANKLE } from "../../compose/internal/BEND_LOWER_ANKLE";
-import { BEND_LOWER_HEEL } from "../../compose/internal/BEND_LOWER_HEEL";
-import { BEND_LOWER_KNEE } from "../../compose/internal/BEND_LOWER_KNEE";
+import { BEND_LOWER_ANKLE } from "../../internal/bend-lowering/BEND_LOWER_ANKLE";
+import { BEND_LOWER_HEEL } from "../../internal/bend-lowering/BEND_LOWER_HEEL";
+import { BEND_LOWER_KNEE } from "../../internal/bend-lowering/BEND_LOWER_KNEE";
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../../posture/internal/humanPostureHeading";
 import {

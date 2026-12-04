@@ -1,4 +1,4 @@
-import { HUMAN_TRUNK_POSE_RHYTHM } from "./HUMAN_TRUNK_POSE_RHYTHM";
+import { HUMAN_TRUNK_POSE_RHYTHM } from "../../compose/internal/HUMAN_TRUNK_POSE_RHYTHM";
 
 /*
  * Stoop's posterior hip key as a share of stature. Kim and Yoo (2018,
