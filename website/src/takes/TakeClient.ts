@@ -9,13 +9,10 @@ import type { ITakeResponse } from "./structures/ITakeResponse";
  * The page's side of the take workers: the one path by which a scene view and
  * the playground compute a composition.
  *
- * Requests wait in one queue and run on a pool of workers made on demand, each
- * importing the packages once. A computed take, and a refusal, is kept for the
- * life of the page, so a view that scrolls back or a second view of the same
- * take asks for nothing; a failure is forgotten, so a later view asks again. A
- * take request still waiting in the queue when every view asking for it has
- * gone is dropped, so a fast scroll past a gallery does not hold the views the
- * visitor stops at.
+ * Requests wait in one queue and run on workers made on demand. Callers share
+ * pending work and reuse recent completed takes and refusals. A queued take
+ * leaves the queue when its last waiter leaves, so scrolling past a gallery
+ * does not hold the views the visitor stops at.
  */
 export namespace TakeClient {
   /** What computing a composition gives. */
@@ -65,24 +62,35 @@ export namespace TakeClient {
     job: IJob | null;
   }
 
-  /** One cached take. */
-  interface IEntry {
-    /** The job while it is queued or running; null once settled. */
-    job: IJob | null;
-
-    /** Its outcome. */
+  /** A shared take request in the queue or on a worker. */
+  interface IPending {
+    job: IJob;
     result: Promise<Result>;
   }
 
+  /** A recent answer and the size of its owned packed buffer. */
+  interface ICompleted {
+    result: Result;
+    bytes: number;
+  }
+
+  /** Packed backing storage the page's cache may retain. */
+  const MAX_RETAINED_BYTES: number = 32 * 1024 * 1024;
+
+  /** Bound keys and metadata even when answers contain few or no packed bytes. */
+  const MAX_RETAINED_ENTRIES: number = 64;
+
   const queue: IJob[] = [];
   const pool: IWorker[] = [];
-  const takes: Map<string, IEntry> = new Map();
+  const pending: Map<string, IPending> = new Map();
+  const completed: Map<string, ICompleted> = new Map();
+  let retainedBytes: number = 0;
 
   /**
-   * The worker that last built each composition, by its JSON, so its verdicts
-   * are read where its performance is kept.
+   * The latest successful composition on each worker, in completion order.
+   * A worker keeps only its last performance for a subsequent verdict.
    */
-  const builders: Map<string, IWorker> = new Map();
+  const builders: Map<IWorker, string> = new Map();
   let next: number = 0;
 
   /**
@@ -90,8 +98,8 @@ export namespace TakeClient {
    *
    * @param composition The composition.
    * @param fps Frames a second of its track.
-   * @param signal Aborted when the caller stops waiting; the take is still kept
-   *   if a worker already started it.
+   * @param signal Aborted when the caller stops waiting. A take a worker
+   *   already started still runs and can be reused.
    * @returns The take or the packages' refusal.
    * @throws {DOMException} An `AbortError` when `signal` aborts first.
    * @throws {Error} When the worker fails outside the packages' refusals.
@@ -101,33 +109,59 @@ export namespace TakeClient {
     fps: number,
     signal?: AbortSignal,
   ): Promise<Result> {
+    if (signal?.aborted === true) return Promise.reject(aborted());
     const key: string = JSON.stringify([fps, composition]);
-    let entry: IEntry | undefined = takes.get(key);
+    const cached: ICompleted | undefined = completed.get(key);
+    if (cached !== undefined) {
+      completed.delete(key);
+      completed.set(key, cached);
+      return follow(key, Promise.resolve(cached.result), signal);
+    }
+
+    let entry: IPending | undefined = pending.get(key);
     if (entry === undefined) {
       const { job, response }: { job: IJob; response: Promise<ITakeResponse> } =
         enqueue({ kind: "take", id: next++, composition, fps }, null);
-      const made: IEntry = {
+      const made: IPending = {
         job,
-        result: response.then((answer: ITakeResponse): Result => {
-          made.job = null;
-          if (answer.kind === "take")
-            return { kind: "take", take: answer.take };
-          if (answer.kind === "refusal")
-            return { kind: "refusal", refusal: answer.refusal };
-          throw new Error(
-            answer.kind === "error"
-              ? answer.message
-              : `The take worker answered a take with ${answer.kind}`,
-          );
-        }),
+        result: response
+          .then((answer: ITakeResponse): Result => {
+            if (answer.kind === "take")
+              return retain(key, { kind: "take", take: answer.take });
+            if (answer.kind === "refusal")
+              return retain(key, { kind: "refusal", refusal: answer.refusal });
+            throw new Error(
+              answer.kind === "error"
+                ? answer.message
+                : `The take worker answered a take with ${answer.kind}`,
+            );
+          })
+          .finally((): void => {
+            if (pending.get(key) === made) pending.delete(key);
+          }),
       };
-      made.result.catch((): void => {
-        takes.delete(key);
-      });
-      takes.set(key, made);
+      pending.set(key, made);
       entry = made;
     }
-    return follow(key, entry, signal);
+    return follow(key, entry.result, signal, entry.job);
+  }
+
+  /** Keep a result while its backing storage and cache entry fit the budgets. */
+  function retain(key: string, result: Result): Result {
+    const bytes: number =
+      result.kind === "take" ? result.take.track.values.buffer.byteLength : 0;
+    if (bytes > MAX_RETAINED_BYTES) return result;
+    while (
+      completed.size >= MAX_RETAINED_ENTRIES ||
+      retainedBytes + bytes > MAX_RETAINED_BYTES
+    ) {
+      const oldest: string = completed.keys().next().value!;
+      retainedBytes -= completed.get(oldest)!.bytes;
+      completed.delete(oldest);
+    }
+    completed.set(key, { result, bytes });
+    retainedBytes += bytes;
+    return result;
   }
 
   /**
@@ -142,12 +176,13 @@ export namespace TakeClient {
   export async function verdicts(
     composition: IPlaygroundComposition,
   ): Promise<IPlaygroundVerdicts> {
-    const builder: IWorker | undefined = builders.get(
-      JSON.stringify(composition),
-    );
+    const key: string = JSON.stringify(composition);
+    let builder: IWorker | null = null;
+    for (const [worker, recent] of builders)
+      if (recent === key) builder = worker;
     const answer: ITakeResponse = await enqueue(
       { kind: "verdicts", id: next++, composition },
-      builder !== undefined && pool.includes(builder) ? builder : null,
+      builder,
     ).response;
     if (answer.kind === "verdicts") return answer.verdicts;
     throw new Error(
@@ -159,46 +194,56 @@ export namespace TakeClient {
     );
   }
 
-  /** One caller's wait on a cached take, which it may abandon. */
+  /** One caller's wait on a shared take, which it may abandon. */
   function follow(
     key: string,
-    entry: IEntry,
+    answer: Promise<Result>,
     signal: AbortSignal | undefined,
+    job?: IJob,
   ): Promise<Result> {
     // A caller without a signal waits to the end, so it keeps the take queued.
-    const job: IJob | null = entry.job;
-    if (job !== null) job.waiting++;
-    if (signal === undefined) return entry.result;
+    if (job !== undefined) job.waiting++;
+    if (signal === undefined) return answer;
     return new Promise(
       (resolve: (result: Result) => void, reject: (error: unknown) => void) => {
+        function finish(): void {
+          signal!.removeEventListener("abort", abandon);
+          if (job !== undefined) job.waiting--;
+        }
         function abandon(): void {
-          reject(new DOMException("The view stopped waiting", "AbortError"));
-          if (job === null) return;
-          job.waiting--;
+          const error: DOMException = aborted();
+          finish();
+          reject(error);
+          if (job === undefined || job.waiting !== 0) return;
 
-          // A take no view waits for leaves the queue; one a worker started
-          // runs on and is kept.
           const at: number = queue.indexOf(job);
-          if (job.waiting === 0 && at !== -1) {
+          if (at !== -1) {
             queue.splice(at, 1);
-            takes.delete(key);
+            pending.delete(key);
+            job.fail(error);
           }
         }
-        if (signal.aborted) return abandon();
-        signal.addEventListener("abort", abandon, { once: true });
-        entry.result.then(
+        answer.then(
           (result: Result): void => {
-            signal.removeEventListener("abort", abandon);
-            if (job !== null) job.waiting--;
+            if (signal.aborted) return;
+            finish();
             resolve(result);
           },
           (error: unknown): void => {
-            signal.removeEventListener("abort", abandon);
+            if (signal.aborted) return;
+            finish();
             reject(error);
           },
         );
+        if (signal.aborted) abandon();
+        else signal.addEventListener("abort", abandon, { once: true });
       },
     );
+  }
+
+  /** The caller stopped waiting before its result arrived. */
+  function aborted(): DOMException {
+    return new DOMException("The view stopped waiting", "AbortError");
   }
 
   /** Queue a request and start whatever the pool can take. */
@@ -257,8 +302,10 @@ export namespace TakeClient {
       const job: IJob | null = made.job;
       made.job = null;
       if (job !== null) {
-        if (job.request.kind === "take" && event.data.kind === "take")
-          builders.set(JSON.stringify(job.request.composition), made);
+        if (event.data.kind === job.request.kind) {
+          builders.delete(made);
+          builders.set(made, JSON.stringify(job.request.composition));
+        }
         job.answer(event.data);
       }
       dispatch();
@@ -269,6 +316,7 @@ export namespace TakeClient {
     made.worker.onerror = (event: ErrorEvent): void => {
       event.preventDefault();
       pool.splice(pool.indexOf(made), 1);
+      builders.delete(made);
       made.worker.terminate();
       made.job?.fail(
         new Error(event.message || "The take worker stopped with an error"),
