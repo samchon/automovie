@@ -27,7 +27,7 @@ import {
 } from "../../posture/internal/prepareAlignHumanHandSurface";
 import { prepareHumanCollidersCast } from "../../posture/internal/prepareHumanCollidersCast";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
+import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 
 /*
  * The spooning body's free arm draped over its partner. The arm a spooning body

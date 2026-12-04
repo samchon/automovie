@@ -3,13 +3,7 @@ import type {
   IAutoMovieMotionHumanTouchEffector,
 } from "@automovie/interface";
 
-/**
- * The parts of the hand a touch lays on its region (`touch.With`) and each
- * one's effector (`touch.EFFECTORS`).
- */
-/**
- * Each part's effector.
- */
+/** The placement and shape of each hand surface that can touch a region. */
 export const HUMAN_TOUCH_EFFECTORS: Readonly<
   Record<
     IAutoMovieMotionHumanTouchEffectors.With,

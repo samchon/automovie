@@ -68,6 +68,10 @@ import { createEmbraceFromBehindRefusal } from "./createEmbraceFromBehindRefusal
  * The solved embrace is then checked as Algorithm 1 checks a base: each
  * contact within `NEAR` of its surface and the bodies within the skin; a
  * check that fails refuses with its measure.
+ *
+ * The embrace from behind's one solve and what it reads (`embraceFromBehind`):
+ * the stance and head solved as one constrained problem, the neck's added
+ * angles, the chest's contact with the partner's torso, and the refusals.
  */
 export function solveEmbraceFromBehind(
   body: IAutoMovieMotionHumanBody,

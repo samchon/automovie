@@ -17,7 +17,7 @@ import type {
 import { readHumanBone } from "../../body/internal/readHumanBone";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 
-/*
+/**
  * Place the partner's audited segments and partition them for a resting hand.
  * Classify after the caller admits the hand's contact, reusing the posed bones.
  */

@@ -38,7 +38,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../../posture/internal/prepareHumanFramePoint";
 import { preparePoseBones } from "../../../posture/internal/preparePoseBones";
-import { requireOtherPerformer } from "../../../touch/internal/requireOtherPerformer";
+import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
 import { prepareWornItemHolding } from "../../worn-prop/prepareWornItemHolding";
 import { prepareWornItemGrasping } from "../../worn-prop/prepareWornItemGrasping";
 import { OVERHEAD_BELOW } from "./OVERHEAD_BELOW";

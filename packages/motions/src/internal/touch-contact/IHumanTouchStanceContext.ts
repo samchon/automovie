@@ -1,11 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-/**
- * Types shared by the touch and its base selection.
- */
-/**
- * The entry and optional carrier a base may read.
- */
+/** The entry and optional carrier used to select the touch's base. */
 export type IHumanTouchStanceContext = Pick<
   IAutoMovieMotionHumanActionContext,
   TouchStanceContext

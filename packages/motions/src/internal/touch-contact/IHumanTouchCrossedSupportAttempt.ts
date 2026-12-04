@@ -1,10 +1,4 @@
-/**
- * Shoulder assistance and transport timing for hands holding distinct body
- * sites across each other.
- */
-/**
- * The endpoint branch and the minimum unscaled duration of its transport.
- */
+/** The crossed-support endpoint branch and its unscaled transport duration. */
 export interface IHumanTouchCrossedSupportAttempt {
   /*
    * Whether the primary arm passes below and the second arm above.

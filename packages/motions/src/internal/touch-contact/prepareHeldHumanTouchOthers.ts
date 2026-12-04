@@ -8,7 +8,7 @@ import type {
   AutoMovieHumanoidRegion,
 } from "@automovie/interface";
 import { HumanPerception } from "../../law/internal/HumanPerception";
-import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
+import { prepareTouchPartnerRest } from "../partner-contact/prepareTouchPartnerRest";
 import type { IHumanTouchPartnerPartition } from "./IHumanTouchPartnerPartition";
 import { prepareHumanTouchHolding } from "./prepareHumanTouchHolding";
 

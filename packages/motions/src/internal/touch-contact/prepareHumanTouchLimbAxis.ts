@@ -10,16 +10,7 @@ import type {
 import { prepareHumanColliderPlacement } from "../../posture/internal/prepareHumanColliderPlacement";
 import type { HumanTouchLimbPersonTarget } from "./HumanTouchLimbPersonTarget";
 
-/**
- * What a touch reads of the body it lays its hand on: the long axis of a
- * partner's touched limb, along which a flat hand lies (`limb`), and the other
- * parts of that body the hand must not sink into.
- */
-/**
- * The long axis of a partner's touched segment where the touch starts: its
- * capsule collider's, which runs along the segment's local `+Y`. A segment
- * with no capsule (a box of the trunk) has none.
- */
+/** The touched limb's capsule axis in world space at the start of the touch. A segment without a capsule has no axis. */
 export function prepareHumanTouchLimbAxis(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
 ): (target: HumanTouchLimbPersonTarget) => IAutoMovieVector3 | undefined {

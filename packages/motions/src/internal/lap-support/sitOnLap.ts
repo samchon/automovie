@@ -36,7 +36,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { admitLapSupport } from "./admitLapSupport";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
+import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer";
 
 /**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where

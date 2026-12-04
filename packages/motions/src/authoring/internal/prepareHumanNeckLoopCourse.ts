@@ -36,7 +36,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanCollidersPlaced } from "../../posture/internal/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
+import { requireOtherPerformer } from "../../internal/partner-contact/requireOtherPerformer";
 import { AutoMovieMotionHumanFrame } from "../AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../AutoMovieMotionHumanGrip";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";

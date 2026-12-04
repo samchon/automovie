@@ -31,8 +31,7 @@ import { handKissSide } from "./handKissSide";
  * must meet a point in that translated reach sphere. The kisser's forward bow
  * traces an arc about the hips. The nearest point on the arc brackets the first
  * shared point the arm can reach.
- */
-/**
+ *
  * Build the hand kiss's meeting for one hand and hold.
  * Parameter side: Which of the presenter's hands is kissed.
  * Parameter hold: Seconds of lip contact.

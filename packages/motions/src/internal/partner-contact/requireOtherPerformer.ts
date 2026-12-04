@@ -1,6 +1,6 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Admit a distinct performer for a partner-only action.
  * Parameter subject: The performer taking the action.
  * Parameter partner: The requested other performer.

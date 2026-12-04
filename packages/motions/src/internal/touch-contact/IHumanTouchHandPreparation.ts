@@ -16,12 +16,7 @@ import type {
 } from "@automovie/interface";
 import type { prepareHumanTouchContactsSided } from "../touch-placement/prepareHumanTouchContactsSided";
 
-/**
- * Companion types of touchHand.
- */
-/**
- * What the touch's plan prepared before its hands.
- */
+/** The data prepared before placing a touch's hands. */
 export interface IHumanTouchHandPreparation {
   site: IAutoMovieMotionHumanTouchSiteSite | undefined;
   /*

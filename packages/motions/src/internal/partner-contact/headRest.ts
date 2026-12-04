@@ -47,7 +47,7 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { prepareKissBody } from "../kiss/prepareKissBody";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
+import { requireOtherPerformer } from "./requireOtherPerformer";
 
 /**
  * Rest the head on a partner. The resting head's own region, the temple on the

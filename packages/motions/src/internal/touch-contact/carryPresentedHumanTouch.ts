@@ -13,8 +13,7 @@ import type { IHumanTouchPresentation } from "./IHumanTouchPresentation";
  * The other arm brought up so a hand can touch a region on it: the touch law's
  * presentation of a forearm, a wrist or a hand to be scratched, patted or
  * looked at.
- */
-/**
+ *
  * Carry the presented arm through the touch's entry, hold and return.
  * Parameter body: The touching body.
  * Parameter entry: Its actual entry pose.

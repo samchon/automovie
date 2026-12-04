@@ -39,7 +39,7 @@ import {
   preparePlaceHumanHandSurface,
 } from "../../posture/internal/preparePlaceHumanHandSurface";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
-import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
+import { prepareTouchPartnerRest } from "../../internal/partner-contact/prepareTouchPartnerRest";
 import { AutoMovieMotionHumanDefaults } from "../AutoMovieMotionHumanDefaults";
 
 /**

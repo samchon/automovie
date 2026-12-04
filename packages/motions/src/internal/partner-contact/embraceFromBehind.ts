@@ -62,8 +62,8 @@ import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { StrikingBody } from "../../striking/internal/StrikingBody";
 import { embraceTrunkClear } from "./embraceTrunkClear";
 import { prepareKissBody } from "../kiss/prepareKissBody";
-import { prepareTouchPartnerRest } from "../../touch/internal/prepareTouchPartnerRest";
-import { requireOtherPerformer } from "../../touch/internal/requireOtherPerformer";
+import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
+import { requireOtherPerformer } from "./requireOtherPerformer";
 
 /**
  * Embrace a partner from behind. The stance and the head are one problem,

@@ -28,8 +28,7 @@ import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolv
 /**
  * Where the touch law reads a region at a second: on which bones, and moved to
  * which site; and how far about that site a hand may land.
- */
-/**
+ *
  * The reader of a touch's regions.
  *
  * A leg's region of the performer moves with the hips once the trunk leans,

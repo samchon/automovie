@@ -13,8 +13,7 @@ import { prepareLaidHumanTouchReach } from "./prepareLaidHumanTouchReach";
 /**
  * How long a touch's reach must take for its arms to keep within the audit's
  * travel bound (`humanArmObservationReaching`).
- */
-/**
+ *
  * The shortest reach of a touch's hands: for each, from its arm at the entry
  * to the arm laid on its region with the elbow hung naturally, the longest of
  * them.

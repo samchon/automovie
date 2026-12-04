@@ -4,7 +4,7 @@ import { motionClock } from "../phase-clock/motionClock";
 import type { IHumanTouchClockPhrase } from "./IHumanTouchClockPhrase";
 import type { IHumanTouchClockContact } from "./IHumanTouchClockContact";
 
-/* Time the phrase on Phases and retain the published contact event names. */
+/** Time the phrase on Phases and retain the published contact event names. */
 export function prepareHumanTouchClockPhrase(
   context: IAutoMovieMotionHumanActionContext,
   props: IHumanTouchClockPhrase,

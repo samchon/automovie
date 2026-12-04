@@ -1,9 +1,4 @@
-/**
- * The contact windows and frame alignment bound of a shared back support.
- */
-/**
- * When one back bears on the other, shot seconds.
- */
+/** When one back bears on the other, in shot seconds. */
 export interface IBackToBackContactWindow {
   /*
    * When its lean is ready.

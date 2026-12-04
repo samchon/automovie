@@ -26,6 +26,18 @@ import { HEAD_REST_AIM_DAMPING } from "./HEAD_REST_AIM_DAMPING";
  * Parameter seated: Whether a seat bears the body.
  * Parameter own: The head's region aimed.
  * Returns: The posture model, the solve and the follower.
+ *
+ * How a resting head is aimed at a point: the kiss's lean from the hips and
+ * neck flexion (`kissPose`) with a side bend shared over the neck and the head,
+ * scored by the distance of the head's own region to the point. `solve` finds
+ * the angles once by a coordinate search (the forward and the side lean on a
+ * coarse grid, then the forward lean and the neck on a grid and the side lean
+ * and the side bend on lines, the round repeated); `follow` then keeps the
+ * region on a moving point at each second with one damped least-squares step on
+ * the region's Jacobian at the solution (Wampler 1986; Buss 2004, "Introduction
+ * to inverse kinematics with Jacobian transpose, pseudoinverse and damped least
+ * squares methods"), the correction a held contact needs as the partner
+ * breathes or turns.
  */
 export function prepareHeadRestAim(
   body: IAutoMovieMotionHumanBody,

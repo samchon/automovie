@@ -44,8 +44,7 @@ function layAxes(n: IAutoMovieVector3): {
  * toward the head (the world's up laid into the surface) and `out` to the right
  * of someone facing the surface. On a level surface, where the world's up has
  * no direction in it, `up` is the world's forward.
- */
-/**
+ *
  * Fix a site for one plan.
  * Parameter context: The action's context, whose `site` series a drawn place
  * is read from.
