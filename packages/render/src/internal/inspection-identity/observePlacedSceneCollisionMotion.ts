@@ -44,6 +44,8 @@ import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspe
  */
 export function observePlacedSceneCollisionMotion(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
+  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
@@ -143,6 +145,7 @@ export function observePlacedSceneCollisionMotion(
       budget,
       props.geometry,
       true,
+      collectEnd,
     ));
     instants.set(to, end);
     const start: IInstant | "budget" = at(from);
@@ -295,11 +298,13 @@ function readInstant(
   budget: IReadInstantBudget,
   geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">,
   readMotion: boolean,
+  collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts,
 ): IInstant {
   const states: Map<string, ILayerState> = new Map();
   for (const layer of layers) {
     const collected: AutoMovieRenderInspectionGeometry.IResult =
-      AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
+      collect(layer, budget);
     const parts: Map<string, IAutoMovieSceneCollision.IPart> = new Map();
     const motion: Map<string, ICollisionMotionPose> = new Map();
     for (const part of collected.parts) {

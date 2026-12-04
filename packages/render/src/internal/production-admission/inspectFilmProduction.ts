@@ -8,6 +8,9 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 import { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
+import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
+import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 
 /**
  * Collect stock review checks from the same world that will be drawn.
@@ -76,20 +79,33 @@ export function inspectFilmProduction(props: {
       physicalFrame: production.performance?.frame(),
       checks: production.inspectionChecks?.(sample),
     });
+  const sweep: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined =
+    prepareMotion(props, layersAt);
+  const collectSettled =
+    production.inspectionLayers === undefined &&
+    sweep?.continuous === true &&
+    sweep.fromSeconds < sample.time.filmTime
+      ? prepareSettledCollisionPartsReader()
+      : undefined;
   const collision: Pick<
     IAutoMovieInspectionDiagnostics,
     "findings" | "coverage"
-  > = AutoMovieRenderInspection.observePlacedSceneCollisions({
-    time: sample.time,
-    layers,
-    geometry,
-    // Region bounds gave the same findings and coverage as group bounds and
-    // were faster on sparse and 2,048 and 8,192 member formation scenes.
-    refinement: "region",
-    limits: COLLISION_LIMITS[sample.mode],
-  });
+  > = observePlacedSceneCollisions(
+    {
+      time: sample.time,
+      layers,
+      geometry,
+      // Region bounds gave the same findings and coverage as group bounds and
+      // were faster on sparse and 2,048 and 8,192 member formation scenes.
+      refinement: "region",
+      limits: COLLISION_LIMITS[sample.mode],
+    },
+    collectSettled,
+  );
   const motion: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
-    observeMotion(props, layersAt);
+    sweep === undefined
+      ? { findings: [], coverage: [] }
+      : observePlacedSceneCollisionMotion(sweep, collectSettled);
   const required: IAutoMovieRenderFilmProduction.IInspectionCamera | undefined =
     production.inspectionCamera?.(sample);
   const camera: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
@@ -205,20 +221,19 @@ const MOTION_LIMITS: Record<
 };
 
 /**
- * Subdivide the motion since the preceding output instant when the subject
- * places synchronously; otherwise disclose that motion between frames stays
- * unverified. A cut or declared break in the production's playback between the
- * two instants has no physical path to examine.
+ * Prepares collision observation between consecutive output instants.
+ *
+ * Cuts and declared breaks end continuity. The subject must place synchronously.
  */
-function observeMotion(
+function prepareMotion(
   props: Parameters<typeof inspectFilmProduction>[0],
   layersAt: (
     seconds: number,
   ) => AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"],
-): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> {
+): AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps | undefined {
   const { production, geometry, sample, fps } = props;
   if (sample.place === undefined || fps === undefined || fps <= 0)
-    return { findings: [], coverage: [] };
+    return undefined;
   const seconds: number = sample.time.filmTime;
   // The output index at or after this second, from the delivery schedule when
   // known; otherwise rounded up past binary rounding of seconds * fps.
@@ -247,7 +262,7 @@ function observeMotion(
       : classified.success
         ? classified.boundary
         : "unavailable";
-  return AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+  return {
     time: sample.time,
     fromSeconds: Math.max(0, from),
     continuous: relation !== "cut" && relation !== "discontinuity",
@@ -255,5 +270,5 @@ function observeMotion(
     layers: layersAt,
     geometry,
     limits: MOTION_LIMITS[sample.mode],
-  });
+  };
 }

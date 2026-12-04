@@ -35,6 +35,7 @@ import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 export function collectCollisionParts(
   layer: ICollisionPartLayer,
   budget: ICollectCollisionPartsBudget,
+  readInstances: typeof readCollisionInstances = readCollisionInstances,
 ): ICollectedCollisionParts {
   const parts: IAutoMovieSceneCollision.IPart[] = [];
   const surfaces: Map<string, ICollisionPartSurface> = new Map();
@@ -150,7 +151,7 @@ export function collectCollisionParts(
     if (cord !== undefined)
       truncated = readCollisionCord(mesh, identity, cord, budget, add);
     else if (instances !== undefined)
-      truncated = readCollisionInstances(instances, identity, budget, add);
+      truncated = readInstances(instances, identity, budget, add);
     else
       readCollisionMesh(
         mesh,

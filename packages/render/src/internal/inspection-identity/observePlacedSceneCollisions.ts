@@ -27,6 +27,8 @@ import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspe
  */
 export function observePlacedSceneCollisions(
   props: AutoMovieRenderInspection.IPlacedSceneCollisionProps,
+  collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    AutoMovieRenderInspectionGeometry.collectCollisionParts,
 ): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
@@ -42,7 +44,7 @@ export function observePlacedSceneCollisions(
         "Placed collision layers need distinct nonempty identities",
       );
     layers.add(layer.id);
-    observeLayer(props, layer, budget, findings, coverage);
+    observeLayer(props, layer, budget, findings, coverage, collect);
   }
   if (props.spent !== undefined)
     for (const kind of LIMIT_KINDS) {
@@ -74,6 +76,7 @@ function observeLayer(
   budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits,
   findings: IAutoMovieInspectionDiagnostics.IFinding[],
   coverage: IAutoMovieInspectionDiagnostics.ICoverage[],
+  collect: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts,
 ): void {
   const required: boolean = layer.required ?? false;
   const shotPath: string | undefined =
@@ -110,7 +113,7 @@ function observeLayer(
     );
   }
   const collected: AutoMovieRenderInspectionGeometry.IResult =
-    AutoMovieRenderInspectionGeometry.collectCollisionParts(layer, budget);
+    collect(layer, budget);
   let readSolid: IFindCollisionWitnessProps["solidOf"] | undefined;
   function solidOf(id: string): CollisionSolidResult {
     if (readSolid === undefined) {
