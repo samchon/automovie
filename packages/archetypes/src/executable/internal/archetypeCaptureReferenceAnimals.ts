@@ -11,8 +11,9 @@ import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieAr
 import { buildCamelBody } from "../../internal/quadruped-anatomy/buildCamelBody";
 import { buildDeerBody } from "../../internal/quadruped-anatomy/buildDeerBody";
 import { buildOxBody } from "../../internal/quadruped-anatomy/buildOxBody";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMovingArchetypeCaptureSubject";
 
 /*
  * Reference species, equipment and authored faster-gait consumers.
@@ -20,7 +21,7 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
  * authored faster rides.
  */
 export function archetypeCaptureReferenceAnimals(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const ox: ReturnType<typeof AutoMovieArchetypeOx.create> = AutoMovieArchetypeOx.create(
     AutoMovieArchetypeOx.REFERENCE,
@@ -85,9 +86,9 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     },
     73,
   );
-  const entries: Record<string, archetypeCaptureCatalog.ISubject> = {
-    "reference-quadrupeds": archetypeCaptureSubject.still({ ox, camel, deer }),
-    "equipped-quadrupeds": archetypeCaptureSubject.still({
+  const entries: Record<string, IArchetypeCaptureSubject> = {
+    "reference-quadrupeds": createStillArchetypeCaptureSubject({ ox, camel, deer }),
+    "equipped-quadrupeds": createStillArchetypeCaptureSubject({
       "yoked-packed-led-ox": equippedOx,
       "packed-led-camel": equippedCamel,
       "led-deer": equippedDeer,
@@ -98,7 +99,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ["camel", camel, 1.08],
     ["deer", deer, 0.78],
   ] as const)
-    entries[`ride-${name}-walk`] = archetypeCaptureSubject.moving(
+    entries[`ride-${name}-walk`] = createMovingArchetypeCaptureSubject(
       name,
       AutoMovieArchetypeQuadruped.ride(
         animal,
@@ -118,7 +119,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ["camel", equippedCamel, 1.08],
     ["deer", equippedDeer, 0.78],
   ] as const)
-    entries[`ride-equipped-${name}-walk`] = archetypeCaptureSubject.moving(
+    entries[`ride-equipped-${name}-walk`] = createMovingArchetypeCaptureSubject(
       name,
       AutoMovieArchetypeQuadruped.ride(
         animal,
@@ -135,7 +136,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     );
 
   // These round authoring choices demonstrate capability, not unreported biological timing measurements.
-  entries["ride-camel-pace"] = archetypeCaptureSubject.moving(
+  entries["ride-camel-pace"] = createMovingArchetypeCaptureSubject(
     "camel",
     AutoMovieArchetypeQuadruped.ride(
       camel,
@@ -163,7 +164,7 @@ export function archetypeCaptureReferenceAnimals(): Readonly<
     ["trot", 2],
     ["gallop", 4],
   ] as const)
-    entries[`ride-deer-${gait}`] = archetypeCaptureSubject.moving(
+    entries[`ride-deer-${gait}`] = createMovingArchetypeCaptureSubject(
       "deer",
       AutoMovieArchetypeQuadruped.ride(
         deer,

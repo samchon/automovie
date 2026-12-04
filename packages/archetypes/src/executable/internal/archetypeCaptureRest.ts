@@ -10,7 +10,9 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovi
 import * as QuadrupedBarrel from "../../internal/quadruped-anatomy/QuadrupedBarrel";
 import * as QuadrupedCarriage from "../../internal/quadruped-placement/QuadrupedCarriage";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
+import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCaptureInstant";
 
 /*
  * Draw canonical dog and saddle-horse authored rest cycles.
@@ -26,7 +28,7 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
  * cycle events.
  */
 export function archetypeCaptureRest(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const dog: ReturnType<typeof AutoMovieArchetypeDog.create> =
     AutoMovieArchetypeDog.create({
@@ -126,7 +128,7 @@ function subject<Id extends string, Dimension extends string>(
   name: string,
   animal: AutoMovieArchetype<Id, Dimension>,
   clip: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, Dimension>,
-): archetypeCaptureCatalog.ISubject {
+): IArchetypeCaptureSubject {
   return {
     members: [
       {
@@ -134,7 +136,7 @@ function subject<Id extends string, Dimension extends string>(
         reference: animal,
         at: (
           seconds: number,
-        ): ReturnType<archetypeCaptureCatalog.IMember["at"]> => {
+        ): ReturnType<IArchetypeCaptureMember["at"]> => {
           const sample: AutoMovieArchetypeQuadrupedRestPlan.ISample<
             Id,
             Dimension
@@ -158,7 +160,7 @@ function subject<Id extends string, Dimension extends string>(
     ],
     duration: clip.duration,
     instants: Object.entries(clip.events).map(
-      ([label, time]: [string, number]): archetypeCaptureCatalog.ISubjectInstant => ({
+      ([label, time]: [string, number]): IArchetypeCaptureInstant => ({
         time,
         label,
       }),

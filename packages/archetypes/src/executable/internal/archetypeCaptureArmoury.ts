@@ -25,8 +25,9 @@ import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchet
 import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArchetypeStageStockBowProp";
 import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchetypeStageStoneProp";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
+import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds";
 
 /*
  * The capture catalog's armoury: the firearms, their holsters and magazines,
@@ -37,71 +38,71 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
  * Returns: The subjects by name, in the catalog's order.
  */
 export function archetypeCaptureArmoury(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   return {
-    weapons: archetypeCaptureSubject.still({
-      ...archetypeCaptureSubject.kinds(
+    weapons: createStillArchetypeCaptureSubject({
+      ...archetypeCaptureKinds(
         "handgun",
         AutoMovieArchetypeHandgun.FRAMES,
         (frame: AutoMovieArchetypeHandgun.Frame): AutoMovieArchetype =>
           AutoMovieArchetypeHandgun.create({ frame }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "holster",
         AutoMovieArchetypeHolster.KINDS,
         (kind: AutoMovieArchetypeHolster.Kind): AutoMovieArchetype =>
           carrier(kind),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "magazine",
         AutoMovieArchetypeMagazine.KINDS,
         (kind: AutoMovieArchetypeMagazine.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeMagazine.create({ kind }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "projectile",
         AutoMovieArchetypeProjectile.KINDS,
         (kind: AutoMovieArchetypeProjectile.Kind): AutoMovieArchetype =>
           token(kind),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "bow",
         AutoMovieArchetypeBow.KINDS,
         (kind: AutoMovieArchetypeBow.Kind): AutoMovieArchetype => bow(kind),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "cannon",
         AutoMovieArchetypeCannon.KINDS,
         (kind: AutoMovieArchetypeCannon.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeCannon.create({ kind }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "longGun",
         AutoMovieArchetypeLongGun.KINDS,
         (kind: AutoMovieArchetypeLongGun.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeLongGun.create({ kind }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "club",
         AutoMovieArchetypeClub.KINDS,
         (kind: AutoMovieArchetypeClub.Kind): AutoMovieArchetype => club(kind),
       ),
     }),
-    blades: archetypeCaptureSubject.still({
-      ...archetypeCaptureSubject.kinds(
+    blades: createStillArchetypeCaptureSubject({
+      ...archetypeCaptureKinds(
         "sword",
         AutoMovieArchetypeSword.KINDS,
         (kind: AutoMovieArchetypeSword.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeSword.create({ kind }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "shield",
         AutoMovieArchetypeShield.KINDS,
         (kind: AutoMovieArchetypeShield.Kind): AutoMovieArchetype =>
           AutoMovieArchetypeShield.create({ kind }),
       ),
-      ...archetypeCaptureSubject.kinds(
+      ...archetypeCaptureKinds(
         "polearm",
         AutoMovieArchetypePolearm.KINDS,
         (kind: AutoMovieArchetypePolearm.Kind): AutoMovieArchetype =>

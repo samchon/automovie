@@ -2,8 +2,8 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /*
  * Rear-access states of every coarse car class, without a performer.
@@ -11,7 +11,7 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
  * each class's load opening.
  */
 export function archetypeCaptureCarOpenings(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const selected: ReadonlySet<AutoMovieArchetypeCar.Affordance> = new Set([
     "rearLeftDoor",
@@ -45,5 +45,5 @@ export function archetypeCaptureCarOpenings(): Readonly<
     members[`${kind}-closed`] = car;
     members[`${kind}-open`] = car.articulate(movements);
   }
-  return { "car-rear-openings": archetypeCaptureSubject.still(members) };
+  return { "car-rear-openings": createStillArchetypeCaptureSubject(members) };
 }

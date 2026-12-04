@@ -8,8 +8,9 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import * as EquineHarness from "../../internal/equine-equipment/EquineHarness";
 import * as EquineSaddle from "../../internal/equine-equipment/EquineSaddle";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
 /*
  * Canonical coarse rig poses with their carried tack and contact marks.
@@ -17,7 +18,7 @@ import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
  * riding and harness tack.
  */
 export function archetypeCaptureAnimals(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
@@ -65,8 +66,8 @@ export function archetypeCaptureAnimals(): Readonly<
       contacts,
     );
   }
-  const subject: archetypeCaptureCatalog.ISubject =
-    archetypeCaptureSubject.still({
+  const subject: IArchetypeCaptureSubject =
+    createStillArchetypeCaptureSubject({
       "horse-rest": horse,
       "horse-neck": turn("neck"),
       "horse-head": turn("head"),
@@ -76,8 +77,8 @@ export function archetypeCaptureAnimals(): Readonly<
       ...subject,
       members: subject.members.map(
         (
-          member: archetypeCaptureCatalog.IMember,
-        ): archetypeCaptureCatalog.IMember => ({ ...member, reference: horse }),
+          member: IArchetypeCaptureMember,
+        ): IArchetypeCaptureMember => ({ ...member, reference: horse }),
       ),
     },
   };

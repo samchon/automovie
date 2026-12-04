@@ -6,7 +6,7 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
 
 /*
  * Two-body towing consumers for visual inspection. The straight tandem limbers
@@ -20,7 +20,7 @@ import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
  * gun and a four-wheel wagon with its drawbar hinge.
  */
 export function archetypeCaptureSupportProps(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const leading: ReturnType<typeof AutoMovieArchetypeCart.create> =
     AutoMovieArchetypeCart.create({
@@ -118,7 +118,7 @@ function limberedGun(
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >,
-): archetypeCaptureCatalog.ISubject {
+): IArchetypeCaptureSubject {
   const gun: ReturnType<typeof AutoMovieArchetypeCannon.create> =
     AutoMovieArchetypeCannon.create({
       kind: "fieldGun",
@@ -184,7 +184,7 @@ function limberedWagon(
     AutoMovieArchetypeCart.Affordance,
     AutoMovieArchetypeCart.Dimension
   >,
-): archetypeCaptureCatalog.ISubject {
+): IArchetypeCaptureSubject {
   const wagon: ReturnType<typeof AutoMovieArchetypeCart.create> =
     AutoMovieArchetypeCart.create({ kind: "wagon" });
   const follower: AutoMovieArchetypeRide.IRide<
