@@ -1,5 +1,13 @@
 import { HUMAN_RANDOM_SEEDS_DEFAULT_SEED } from "./HUMAN_RANDOM_SEEDS_DEFAULT_SEED";
-import { HumanArmPathSimplify } from "./HumanArmPathSimplify";
+import {
+  prepareHumanArmPathCallLimit,
+} from "../../internal/arm-trajectory/solver/prepareHumanArmPathCallLimit";
+import {
+  prepareSmoothHumanArmPath,
+} from "../../internal/arm-trajectory/solver/prepareSmoothHumanArmPath";
+import type {
+  IHumanArmPathSmoothingSpace,
+} from "../../internal/arm-trajectory/solver/IHumanArmPathSmoothingSpace";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import type { IHumanRandomSeedsState } from "./IHumanRandomSeedsState";
@@ -37,7 +45,7 @@ import { prepareHumanMersenneTwisterUniformReal } from "./prepareHumanMersenneTw
  * asked as OMPL's planner asks it; its draws are OMPL's generators'
  * (`HumanMersenneTwister`), each seeded by OMPL's seed generator
  * (`createHumanRandomSeeds`) from its engine's default first seed. The path found is
- * smoothed as EXOTica smooths it (`HumanArmPathSimplify`).
+ * smoothed as EXOTica smooths it (`prepareSmoothHumanArmPath`).
  *
  * An invalid start is repaired as MoveIt's start-state adapter repairs it
  * (`FixStartStateCollision`, `repair`), and the path leaves the start for the
@@ -173,10 +181,10 @@ export namespace HumanArmConnect {
     let sampling: IHumanMersenneTwisterState = humanMersenneTwisterCreate(
       third.value,
     );
-    const fired: ReturnType<typeof HumanArmPathSimplify.prepareFired> =
-      HumanArmPathSimplify.prepareFired(ITERATIONS);
-    const smooth: ReturnType<typeof HumanArmPathSimplify.prepareSmooth> =
-      HumanArmPathSimplify.prepareSmooth(space, fired);
+    const fired: ReturnType<typeof prepareHumanArmPathCallLimit> =
+      prepareHumanArmPathCallLimit(ITERATIONS);
+    const smooth: ReturnType<typeof prepareSmoothHumanArmPath> =
+      prepareSmoothHumanArmPath(space, fired);
     let calls: number = 0;
     if (!query.valid(query.goal)) return null;
     const repaired: boolean = !query.valid(query.start);
@@ -573,7 +581,7 @@ export namespace HumanArmConnect {
   /*
    * The compound space as the planner reads it.
    */
-  interface ISpace extends HumanArmPathSimplify.ISpace {
+  interface ISpace extends IHumanArmPathSmoothingSpace {
     /*
      * A uniform sample (`CompoundStateSampler::sampleUniform`).
      */
