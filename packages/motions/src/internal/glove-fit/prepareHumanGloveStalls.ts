@@ -2,7 +2,6 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGeometry,
   AutoMovieEngineMotionBound,
-  AutoMovieEnginePlanarRegion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -16,7 +15,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanReach,
-  IAutoMoviePlanarPoint,
   IAutoMoviePropBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -26,10 +24,10 @@ import type { IHumanTravel } from "../../compose/prepared/IHumanTravel";
 import { prepareTravelHumanBone } from "../../compose/prepared/prepareTravelHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
-import type { IHumanGloveProbe } from "./IHumanGloveProbe";
-import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
-import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
+import type { IHumanGloveMaterialKey } from "../../authoring/internal/IHumanGloveMaterialKey";
+import type { IHumanGloveProbe } from "../../authoring/internal/IHumanGloveProbe";
+import { prepareHumanGloveJointBounds } from "../../authoring/internal/prepareHumanGloveJointBounds";
+import { capGloveStallEntrance } from "./capGloveStallEntrance";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 const gap: number = AutoMovieEngineFilmTolerance.REFINEMENT;
@@ -64,7 +62,7 @@ export function prepareHumanGloveStalls({
       for (const face of faces) selected.add(face);
       const surface: number[] = faces.flatMap((face): number[] =>
         indices.slice(3 * face, 3 * face + 3));
-      const cap: number[] = capEntrance(seam, points);
+      const cap: number[] = capGloveStallEntrance(seam, points);
       const distal: AutoMovieHumanoidBone = bone(`${digit}Tip`);
       const solids: IHumanGloveProbe[] = probes.filter((probe): boolean => probe.bone === distal);
       if (solids.length === 0)
@@ -124,6 +122,15 @@ export function prepareHumanGloveStalls({
         if (!travellers.has(bone))
           travellers.set(bone, prepareTravelHumanBone(body, tracks, [], bone));
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
+      const vertexCount: number = clearance.length;
+      const prepareCloth = AutoMovieEngineGeometry.prepareMeshSeparationQuery(
+        vertexCount,
+        indices,
+      );
+      const prepareCaps = new Map<
+        AutoMovieHumanoidBone,
+        ReturnType<typeof AutoMovieEngineGeometry.prepareMeshSeparationQuery>
+      >();
       let stationary: ReturnType<typeof prepareSurfaces> | undefined;
       for (let index: number = 1; index < samples.length; ++index) {
         const first: IHumanGloveMaterialKey = samples[index - 1]!;
@@ -191,33 +198,34 @@ export function prepareHumanGloveStalls({
           start = end;
         }
       }
+
+      /** Bind moving positions while retaining each surface's index order. */
+      function prepareSurfaces(positions: number[]): {
+        cloth: IAutoMovieMeshSeparationQuery;
+        entrance: (bone: AutoMovieHumanoidBone) => IAutoMovieMeshSeparationQuery | undefined;
+      } {
+        const cloth: IAutoMovieMeshSeparationQuery = prepareCloth(positions);
+        const caps = new Map<AutoMovieHumanoidBone, IAutoMovieMeshSeparationQuery>();
+        return {
+          cloth,
+          entrance(bone): IAutoMovieMeshSeparationQuery | undefined {
+            const cap: readonly number[] | undefined = entrances.get(bone);
+            if (cap === undefined) return undefined;
+            const existing: IAutoMovieMeshSeparationQuery | undefined = caps.get(bone);
+            if (existing !== undefined) return existing;
+            let prepare = prepareCaps.get(bone);
+            if (prepare === undefined) {
+              prepare = AutoMovieEngineGeometry.prepareMeshSeparationQuery(vertexCount, cap);
+              prepareCaps.set(bone, prepare);
+            }
+            const query: IAutoMovieMeshSeparationQuery = prepare(positions);
+            caps.set(bone, query);
+            return query;
+          },
+        };
+      }
     },
   };
-
-  /** Share the surface at stationary cloth keys and prepare caps only when read. */
-  function prepareSurfaces(positions: number[]): {
-    cloth: IAutoMovieMeshSeparationQuery;
-    entrance: (bone: AutoMovieHumanoidBone) => IAutoMovieMeshSeparationQuery | undefined;
-  } {
-    const cloth: IAutoMovieMeshSeparationQuery =
-      AutoMovieEngineGeometry.createMeshSeparationQuery(
-        mesh(positions, indices),
-      );
-    const caps = new Map<AutoMovieHumanoidBone, IAutoMovieMeshSeparationQuery>();
-    return {
-      cloth,
-      entrance(bone): IAutoMovieMeshSeparationQuery | undefined {
-        const cap: readonly number[] | undefined = entrances.get(bone);
-        if (cap === undefined) return undefined;
-        const existing: IAutoMovieMeshSeparationQuery | undefined = caps.get(bone);
-        if (existing !== undefined) return existing;
-        const query: IAutoMovieMeshSeparationQuery =
-          AutoMovieEngineGeometry.createMeshSeparationQuery(mesh(positions, cap));
-        caps.set(bone, query);
-        return query;
-      },
-    };
-  }
 }
 
 type Digit = keyof IAutoMovieMotionHumanReach.IThreadGloveStalls;
@@ -255,31 +263,6 @@ interface IStallPassage {
     read: (t: number) => IAutoMovieMotionHumanPosture,
     clear: number,
   ): void;
-}
-
-/** Close a cuff-side entrance with triangles opposite its selected cloth. */
-function capEntrance(seam: readonly number[], points: readonly IAutoMovieVector3[]): number[] {
-  const { normal, centre } = measureHumanThreadOpening(points);
-  const edge: IAutoMovieVector3 = vector.subtract(points[1]!, points[0]!);
-  const x: IAutoMovieVector3 = vector.normalize(
-    vector.addScaled(edge, normal, -vector.dot(edge, normal)),
-  );
-  const y: IAutoMovieVector3 = vector.cross(normal, x);
-  const ring: IAutoMoviePlanarPoint[] = points.map(
-    (point): IAutoMoviePlanarPoint => {
-      const q: IAutoMovieVector3 = vector.subtract(point, centre);
-      return { x: vector.dot(q, x), y: vector.dot(q, y) };
-    },
-  );
-  const region = AutoMovieEnginePlanarRegion.triangulate(
-    { outer: ring },
-    "glove stall",
-  );
-  const cap: number[] = [];
-  for (let at: number = 0; at < region.triangles.length; at += 3)
-    for (const index of [at, at + 2, at + 1])
-      cap.push(seam[region.sourceIndices[region.triangles[index]!]!]!);
-  return cap;
 }
 
 function mesh(positions: number[], indices: readonly number[]): IAutoMovieMesh {

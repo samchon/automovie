@@ -41,7 +41,7 @@ import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { frameHumanSurface } from "./frameHumanSurface";
 import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
-import { prepareHumanGloveStalls } from "./prepareHumanGloveStalls";
+import { prepareHumanGloveStalls } from "../../internal/glove-fit/prepareHumanGloveStalls";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 const site: number = AutoMovieEngineFilmTolerance.SITE;
