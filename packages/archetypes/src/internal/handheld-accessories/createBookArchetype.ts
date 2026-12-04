@@ -8,6 +8,7 @@ import * as StationeryDraw from "./StationeryDraw";
 
 import { AutoMovieArchetypeBook } from "../../props/AutoMovieArchetypeBook";
 
+/** Build a closed book resting on its back at model Y zero. */
 export function createBookArchetype(
   params: Pick<
     StationeryDraw.IParams,

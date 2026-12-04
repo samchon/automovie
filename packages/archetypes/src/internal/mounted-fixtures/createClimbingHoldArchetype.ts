@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeClimbingHold } from "../../architecture/AutoMovieArchetypeClimbingHold";
 
+/** A wall-mounted climbing ledge with a lip grip and a separate flat toe patch. */
 export function createClimbingHoldArchetype(
   params: AutoMovieArchetypeClimbingHold.IParams = {},
   seed?: number,

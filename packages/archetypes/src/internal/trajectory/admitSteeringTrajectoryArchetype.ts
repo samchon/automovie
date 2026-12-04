@@ -2,6 +2,12 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
+/**
+ * Admit a trajectory for a support whose steering turns no faster than a bound,
+ * such as a car's steering wheel under a driver's hands: the curvature may not
+ * jump, and on a clothoid it may turn no faster in time than the bound at the
+ * fastest speed the stretch is taken.
+ */
 export function admitSteeringTrajectoryArchetype(
   archetype: string,
   planned: IAutoMovieMotionTrajectory.IPlan,

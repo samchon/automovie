@@ -14,6 +14,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
+/** A standing tree: a mature white oak or an old-growth Douglas-fir. */
 export function createTreeArchetype(
   params: AutoMovieArchetypeTree.IParams,
   seed?: number,

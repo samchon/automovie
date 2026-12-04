@@ -8,6 +8,7 @@ import * as GroomingPropDraw from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
 
+/** Build a horizontal lipstick case with its exposed bullet facing `+Z`. */
 export function createLipstickArchetype(
   params: Pick<
     GroomingPropDraw.IParams,

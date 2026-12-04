@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
 
+/**
+ * A hanging heavy bag: a cylinder of the drawn height and diameter hanging from
+ * its hook.
+ */
 export function createHeavyBagArchetype(
   params: AutoMovieArchetypeHeavyBag.IParams = {},
   seed?: number,

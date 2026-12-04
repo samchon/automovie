@@ -10,6 +10,10 @@ import { RopeStanchionsRecipe } from "../street-fixtures/RopeStanchionsRecipe";
 
 import { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMovieArchetypeRopeStanchions";
 
+/**
+ * Two freestanding stanchions with grip frames on their shafts and the rope
+ * between them.
+ */
 export function createRopeStanchionsArchetype(
   params: AutoMovieArchetypeRopeStanchions.IParams = {},
   seed?: number,

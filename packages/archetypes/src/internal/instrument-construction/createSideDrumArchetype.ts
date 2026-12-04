@@ -6,6 +6,7 @@ import { sideDrum } from "../percussion-geometry/MarchingConstruction";
 
 import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
 
+/** A side drum with separate batter-head and carrier contacts. */
 export function createSideDrumArchetype(
   params: AutoMovieArchetypeSideDrum.IParams = {},
   seed?: number,

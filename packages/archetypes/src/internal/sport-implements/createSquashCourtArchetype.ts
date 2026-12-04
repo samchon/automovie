@@ -12,6 +12,12 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSquashCourt } from "../../sport/AutoMovieArchetypeSquashCourt";
 
+/**
+ * A singles squash court at the World Squash Federation's dimensions: the floor
+ * 9.75 m long along Z and 6.4 m wide along X, the front wall at +Z standing to
+ * its 4.57 m out line, the side walls falling from it to the back wall's 2.13 m
+ * out line, and the tin's top 48 cm above the floor across the front wall.
+ */
 export function createSquashCourtArchetype(
   params: AutoMovieArchetypeSquashCourt.IParams = {},
   seed?: number,

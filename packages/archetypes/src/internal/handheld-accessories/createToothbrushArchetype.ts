@@ -4,6 +4,7 @@ import * as GroomingPropDraw from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
 
+/** Build a toothbrush with its butt at Z zero and bristles toward `+Z`. */
 export function createToothbrushArchetype(
   params: Pick<
     GroomingPropDraw.IParams,

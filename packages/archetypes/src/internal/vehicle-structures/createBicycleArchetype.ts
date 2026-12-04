@@ -14,6 +14,10 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
 
+/**
+ * A bicycle: two wheels, a frame, a saddle, handlebars, and a crank with its
+ * two pedals.
+ */
 export function createBicycleArchetype(
   params: AutoMovieArchetypeBicycle.IParams = {},
   seed?: number,

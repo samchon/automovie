@@ -6,6 +6,10 @@ import * as ObstacleDraw from "./ObstacleDraw";
 
 import { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
 
+/**
+ * A timber railway crosstie with its upper face and forward edge available to a
+ * stepping act.
+ */
 export function createCrosstieArchetype(
   params: AutoMovieArchetypeCrosstie.IParams = {},
   seed?: number,

@@ -12,6 +12,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
 
+/**
+ * A stationary exercise bike (an indoor cycle): a frame on a floor base with a
+ * saddle, a handlebar, a crank and two pedals.
+ */
 export function createExerciseBikeArchetype(
   params: AutoMovieArchetypeExerciseBike.IParams = {},
   seed?: number,

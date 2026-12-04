@@ -12,6 +12,7 @@ import { StageFencingPropRecipe } from "./StageFencingPropRecipe";
 
 import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
 
+/** Padded fencing stage prop. */
 export function createStageFencingPropArchetype(
   params: AutoMovieArchetypeStageFencingProp.IParams,
   seed?: number,

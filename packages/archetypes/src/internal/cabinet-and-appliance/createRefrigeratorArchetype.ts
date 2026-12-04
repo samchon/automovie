@@ -10,6 +10,10 @@ import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
 
 import { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
 
+/**
+ * A wall-backed fridge-freezer with right-hinged doors, attached handles and
+ * four shelf landing surfaces.
+ */
 export function createRefrigeratorArchetype(
   params: AutoMovieArchetypeRefrigerator.IParams = {},
   seed?: number,

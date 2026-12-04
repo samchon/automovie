@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
 
+/**
+ * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a
+ * round bar level between two uprights.
+ */
 export function createPullUpBarArchetype(
   params: AutoMovieArchetypePullUpBar.IParams,
   seed?: number,

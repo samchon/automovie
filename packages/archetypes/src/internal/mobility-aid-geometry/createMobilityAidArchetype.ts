@@ -2,6 +2,10 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeMobilityAid } from "../../props/AutoMovieArchetypeMobilityAid";
 
+/**
+ * Replay a saved mobilityAid variant with the original dimensions, identifier
+ * and model choices.
+ */
 export function createMobilityAidArchetype(
   params: AutoMovieArchetypeMobilityAid.IParams,
   seed?: number,

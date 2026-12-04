@@ -4,6 +4,12 @@ import { type IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 
+/**
+ * Lay the standing part of a caught lariat between its two held ends, the horn
+ * (or the hand) and the catch on the animal: straight and tensioned once the
+ * ends are as far apart as the rope is long, sagging in a parabola of the same
+ * length when they are closer.
+ */
 export function standingLariatArchetype(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,

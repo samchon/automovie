@@ -6,6 +6,7 @@ import { createLaptop } from "./createLaptop";
 
 import { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
 
+/** Build a laptop with a fixed keyboard and a moving display. */
 export function createLaptopArchetype(
   params: AutoMovieArchetypeLaptop.IParams = {},
   seed?: number,

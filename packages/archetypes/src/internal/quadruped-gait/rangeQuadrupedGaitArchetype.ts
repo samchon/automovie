@@ -6,6 +6,7 @@ import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 
 import { scaleQuadrupedGaitArchetype } from "./scaleQuadrupedGaitArchetype";
 
+/** Reads a gait's inclusive speed interval at the supplied height. */
 export function rangeQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,

@@ -10,6 +10,10 @@ import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
 
 import { AutoMovieArchetypeMicrowave } from "../../architecture/AutoMovieArchetypeMicrowave";
 
+/**
+ * A countertop microwave with a cavity floor, a top support and a left-hinged
+ * door.
+ */
 export function createMicrowaveArchetype(
   params: AutoMovieArchetypeMicrowave.IParams = {},
   seed?: number,

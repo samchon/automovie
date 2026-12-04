@@ -10,6 +10,7 @@ import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchet
 
 import { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 
+/** Replay a saved wardrobe, chest, filing cabinet, locker or bookcase. */
 export function createStorageArchetype(
   params: AutoMovieArchetypeStorage.IParams,
   seed?: number,

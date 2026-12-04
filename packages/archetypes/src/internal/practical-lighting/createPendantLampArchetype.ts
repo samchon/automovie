@@ -4,6 +4,7 @@ import { pendant } from "./PracticalLightConstruction";
 
 import { AutoMovieArchetypePendantLamp } from "../../props/AutoMovieArchetypePendantLamp";
 
+/** Build a pendant suspended from a ceiling hook at the model origin. */
 export function createPendantLampArchetype(
   params: AutoMovieArchetypePendantLamp.IParams = {},
   seed?: number,

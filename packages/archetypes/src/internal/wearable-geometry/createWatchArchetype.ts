@@ -8,6 +8,7 @@ import * as WornPropDraw from "./WornPropDraw";
 
 import { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
 
+/** Build a wristwatch resting dial up with its straight strap along Z. */
 export function createWatchArchetype(
   params: Pick<
     WornPropDraw.IParams,

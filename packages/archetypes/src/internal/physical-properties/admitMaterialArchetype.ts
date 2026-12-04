@@ -4,6 +4,7 @@ import { AutoMovieArchetypeMaterialData } from "./AutoMovieArchetypeMaterialData
 
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 
+/** Requires a recognized physical material name. */
 export function admitMaterialArchetype(material: AutoMovieArchetypeMaterial.Kind | undefined, archetype: string): AutoMovieArchetypeMaterial.Kind {
   if (
     material !== undefined &&

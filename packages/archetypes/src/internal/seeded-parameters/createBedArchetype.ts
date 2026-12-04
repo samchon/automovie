@@ -16,6 +16,7 @@ import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetyp
 
 import { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 
+/** Replay a stored platform bed, loose mattress, care bed, crib or bunk. */
 export function createBedArchetype(
   params: AutoMovieArchetypeBed.IParams,
   seed?: number,

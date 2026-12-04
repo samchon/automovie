@@ -4,6 +4,7 @@ import { draw } from "./KeyboardHardware";
 
 import { AutoMovieArchetypeDesktopKeyboard } from "../../props/AutoMovieArchetypeDesktopKeyboard";
 
+/** A full-size desktop keyboard with a level key field and a marked home row. */
 export function createDesktopKeyboardArchetype(
   params: AutoMovieArchetypeDesktopKeyboard.IParams = {},
   seed?: number,

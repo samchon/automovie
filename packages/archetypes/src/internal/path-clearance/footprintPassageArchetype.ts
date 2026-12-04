@@ -6,6 +6,10 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 
+/**
+ * A model's footprint: the floor rectangle of its rest-pose extent, everything
+ * its portable parts draw, carried equipment included.
+ */
 export function footprintPassageArchetype(model: IAutoMovieModel): AutoMovieArchetypePassage.IFootprint {
   const extent: IAutoMovieComputeModelRestExtent.IResult =
     AutoMovieEngineFraming.computeModelRestExtent(model);

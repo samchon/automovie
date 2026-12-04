@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 
+/**
+ * A flat weight bench: a padded top on four legs, lain on for a press or sat
+ * on.
+ */
 export function createBenchArchetype(
   params: AutoMovieArchetypeBench.IParams,
   seed?: number,

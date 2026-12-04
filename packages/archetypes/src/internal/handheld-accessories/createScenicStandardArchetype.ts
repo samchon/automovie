@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeScenicStandard } from "../../props/AutoMovieArchetypeScenicStandard";
 
+/** Build the selected scenic standard with seeded dimensions and grip sites. */
 export function createScenicStandardArchetype(
   params: AutoMovieArchetypeScenicStandard.IParams,
   seed?: number,

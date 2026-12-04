@@ -6,6 +6,7 @@ import { StationeryRecipe } from "./StationeryRecipe";
 
 import { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
 
+/** Build a saved book, sheet, pen, clipboard or folded map. */
 export function createStationeryArchetype(
   params: AutoMovieArchetypeStationery.IParams,
   seed?: number,

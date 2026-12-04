@@ -8,6 +8,11 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
+/**
+ * The launch of a shot from a gun at an articulation state, from the muzzle
+ * along the bore at its muzzle velocity: `cannonLaunch`, which refuses a kind
+ * that publishes no muzzle velocity.
+ */
 export function launchCannonArchetype(
   gun: AutoMovieArchetype<AutoMovieArchetypeCannon.Affordance, AutoMovieArchetypeCannon.Dimension>,
   state: Readonly<Partial<Record<AutoMovieArchetypeCannon.Affordance, number>>> = {},

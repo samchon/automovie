@@ -20,6 +20,10 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
+/**
+ * Bind a towed cart's driver to its placement, footboard, seat and driving
+ * lines.
+ */
 export function prepareDriverTowedCartDriverArchetype(
   cart: AutoMovieArchetype<
     AutoMovieArchetypeCart.Affordance,

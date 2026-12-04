@@ -14,6 +14,10 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
 
+/**
+ * A ten-pin lane with the foul line at Z=0, the approach along −Z and the first
+ * pin 60 ft along +Z.
+ */
 export function createBowlingLaneArchetype(
   params: AutoMovieArchetypeBowlingLane.IParams = {},
   seed?: number,

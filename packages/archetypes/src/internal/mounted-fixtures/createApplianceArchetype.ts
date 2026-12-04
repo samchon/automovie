@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieArchetypeAppliance";
 
+/** Read a saved appliance recipe and call the corresponding fixed producer. */
 export function createApplianceArchetype(
   params: AutoMovieArchetypeAppliance.IParams,
   seed?: number,

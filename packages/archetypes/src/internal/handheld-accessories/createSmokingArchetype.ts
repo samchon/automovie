@@ -4,6 +4,7 @@ import { SmokingRecipe } from "./SmokingRecipe";
 
 import { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
 
+/** Read a saved smoking prop recipe and call the producer for its kind. */
 export function createSmokingArchetype(
   params: AutoMovieArchetypeSmoking.IParams,
   seed?: number,

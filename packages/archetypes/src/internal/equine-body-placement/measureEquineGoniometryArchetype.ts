@@ -6,6 +6,7 @@ import { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArch
 
 import type { AutoMovieArchetypeEquineGoniometry } from "../../animals/AutoMovieArchetypeEquineGoniometry";
 
+/** Project marker rays and compare their oriented included angle. */
 export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquineGoniometry.IInput): AutoMovieArchetypeEquineGoniometry.IResult {
   if (
     input.planeNormal.x === 0 &&

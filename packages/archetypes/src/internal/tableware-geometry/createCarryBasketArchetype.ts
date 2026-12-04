@@ -4,6 +4,7 @@ import { basket } from "./TrayConstruction";
 
 import { AutoMovieArchetypeCarryBasket } from "../../props/AutoMovieArchetypeCarryBasket";
 
+/** Build the selected carry basket with its base at model Y zero. */
 export function createCarryBasketArchetype(
   params: AutoMovieArchetypeCarryBasket.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { atlatl } from "../handheld-accessories/Throwers";
 
 import { AutoMovieArchetypeStageAtlatl } from "../../props/AutoMovieArchetypeStageAtlatl";
 
+/** Inert atlatl prop with its original display grip and end locator. */
 export function createStageAtlatlArchetype(
   params: Pick<
     IParams,

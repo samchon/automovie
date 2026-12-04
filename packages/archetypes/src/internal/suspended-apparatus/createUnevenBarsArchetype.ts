@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
 
+/** Competition uneven bars at the chosen inner diagonal distance. */
 export function createUnevenBarsArchetype(
   params: AutoMovieArchetypeUnevenBars.IParams = {},
   seed?: number,

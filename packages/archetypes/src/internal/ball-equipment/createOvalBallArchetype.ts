@@ -6,6 +6,7 @@ import * as BallBuild from "./BallBuild";
 
 import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
 
+/** A rugby or American football with a longitudinal axis and centre grip. */
 export function createOvalBallArchetype(
   params: AutoMovieArchetypeOvalBall.IParams = {},
   seed?: number,

@@ -12,6 +12,7 @@ import { AutoMovieArchetypeVase } from "../../props/AutoMovieArchetypeVase";
 
 import { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
 
+/** Build the named vessel selected by a saved recipe. */
 export function createVesselArchetype(
   params: AutoMovieArchetypeVessel.IParams,
   seed?: number,

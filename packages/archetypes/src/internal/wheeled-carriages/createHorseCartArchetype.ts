@@ -8,6 +8,7 @@ import { fitCartHarness } from "./fitCartHarness";
 
 import { AutoMovieArchetypeHorseCart } from "../../vehicles/AutoMovieArchetypeHorseCart";
 
+/** Horse-drawn two-wheeled cart. */
 export function createHorseCartArchetype(
   params: AutoMovieArchetypeHorseCart.IParams = {},
   seed?: number,

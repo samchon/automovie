@@ -4,6 +4,7 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 
 import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
+/** The rigid tail of a neutral model: its bar's lower end and its radius. */
 export function tailEquineBankArchetype(parts: readonly IAutoMovieModelPart[]): AutoMovieArchetypeEquineBank.ITail {
   const bar: IAutoMovieModelPart | undefined = parts.find(
     (part: IAutoMovieModelPart): boolean => part.id === "tail",

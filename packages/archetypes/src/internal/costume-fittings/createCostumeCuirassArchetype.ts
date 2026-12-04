@@ -6,6 +6,7 @@ import { CostumeConstruction } from "./CostumeConstruction";
 
 import { AutoMovieArchetypeCostumeCuirass } from "../../weapons/AutoMovieArchetypeCostumeCuirass";
 
+/** Worn cuirass costume. */
 export function createCostumeCuirassArchetype(
   params: AutoMovieArchetypeCostumeCuirass.IParams = {},
   seed?: number,

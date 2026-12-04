@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 
+/** The admitted branch count. */
 export function branchCountTreeArchetype(value: number | undefined): number {
   const count: number = value ?? 0;
   if (count < 0 || count > AutoMovieArchetypeTree.MAX_BRANCHES)

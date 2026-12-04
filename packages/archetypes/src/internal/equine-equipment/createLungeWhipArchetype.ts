@@ -4,6 +4,10 @@ import { createLungeWhip } from "./createLungeWhip";
 
 import { AutoMovieArchetypeLungeWhip } from "../../animals/AutoMovieArchetypeLungeWhip";
 
+/**
+ * A lunge whip: a handle at the butt and a long stock up `+Y`, the shaft a
+ * handler points at a lunged equid's quarters.
+ */
 export function createLungeWhipArchetype(
   params: AutoMovieArchetypeLungeWhip.IParams = {},
 ): AutoMovieArchetype<AutoMovieArchetypeLungeWhip.Affordance, never> {

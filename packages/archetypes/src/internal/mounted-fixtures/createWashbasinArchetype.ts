@@ -10,6 +10,7 @@ import { washbasin } from "../plumbing-fixtures/SanitaryConstruction";
 
 import { AutoMovieArchetypeWashbasin } from "../../architecture/AutoMovieArchetypeWashbasin";
 
+/** A wall-backed washbasin with a rim, tap lever and spout contact. */
 export function createWashbasinArchetype(
   params: AutoMovieArchetypeWashbasin.IParams = {},
   seed?: number,

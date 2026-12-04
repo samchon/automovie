@@ -8,6 +8,7 @@ import { prepare } from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeSqueezeTube } from "../../props/AutoMovieArchetypeSqueezeTube";
 
+/** Build a squeeze tube laid along `+Z` with its base end at Z zero. */
 export function createSqueezeTubeArchetype(
   params: AutoMovieArchetypeSqueezeTube.IParams = {},
   seed?: number,

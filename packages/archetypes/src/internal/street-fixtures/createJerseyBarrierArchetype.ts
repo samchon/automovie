@@ -10,6 +10,10 @@ import * as ObstacleDraw from "../mounted-fixtures/ObstacleDraw";
 
 import { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
 
+/**
+ * A concrete road barrier with its base, upper face and front edge retained for
+ * crossing checks.
+ */
 export function createJerseyBarrierArchetype(
   params: AutoMovieArchetypeJerseyBarrier.IParams = {},
   seed?: number,

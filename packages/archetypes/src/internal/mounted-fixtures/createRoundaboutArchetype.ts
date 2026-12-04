@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
 
+/**
+ * A playground roundabout's base: the spindle the disc turns on, whose axis is
+ * `+y` through the origin, with the ground at `y = 0`.
+ */
 export function createRoundaboutArchetype(
   params: AutoMovieArchetypeRoundabout.IParams = {},
   seed?: number,

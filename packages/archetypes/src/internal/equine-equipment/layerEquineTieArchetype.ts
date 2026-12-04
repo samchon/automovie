@@ -22,6 +22,7 @@ import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchety
 
 import { endEquineTieArchetype } from "../equine-body-placement/endEquineTieArchetype";
 
+/** Tie an equid's lead to a ring and untie it. */
 export function layerEquineTieArchetype<Id extends string, D extends string>(
   ride: AutoMovieArchetypeRide.IRide<Id, D>,
   lead: Id,

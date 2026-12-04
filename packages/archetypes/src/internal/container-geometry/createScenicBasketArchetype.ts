@@ -4,6 +4,7 @@ import { baskets } from "./ScenicContainerConstruction";
 
 import { AutoMovieArchetypeScenicBasket } from "../../props/AutoMovieArchetypeScenicBasket";
 
+/** Build a coil or fish basket with its lower face at model Y zero. */
 export function createScenicBasketArchetype(
   params: AutoMovieArchetypeScenicBasket.IParams,
   seed?: number,

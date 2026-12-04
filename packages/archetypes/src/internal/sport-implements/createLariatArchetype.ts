@@ -14,6 +14,11 @@ import { LariatRecipe } from "./LariatRecipe";
 
 import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
 
+/**
+ * A lariat, a roper's catch rope: a loop running through the hondo, the eye
+ * tied at the rope's working end, the spoke from the hondo back to the swinging
+ * hand, and the coiled tail the other hand holds with the reins.
+ */
 export function createLariatArchetype(
   params: AutoMovieArchetypeLariat.IParams = {},
   seed?: number,

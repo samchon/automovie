@@ -2,6 +2,7 @@ import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongG
 
 import type { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
 
+/** A gallery reference fitted to the default musket. */
 export function REFERENCEStageBayonetArchetype(): Readonly<AutoMovieArchetypeStageBayonet.IParams> {
   return {
     gun: AutoMovieArchetypeLongGun.create({

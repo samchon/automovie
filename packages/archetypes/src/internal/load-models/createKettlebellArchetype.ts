@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
 
+/**
+ * A kettlebell: a round body with a handle looped over its top, held in one
+ * hand or both.
+ */
 export function createKettlebellArchetype(
   params: AutoMovieArchetypeKettlebell.IParams,
   seed?: number,

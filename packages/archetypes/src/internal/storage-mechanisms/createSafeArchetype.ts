@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
 
+/** Build a closed steel safe with its back at model Z zero. */
 export function createSafeArchetype(
   params: AutoMovieArchetypeSafe.IParams = {},
   seed?: number,

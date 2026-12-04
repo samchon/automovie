@@ -6,6 +6,7 @@ import { buildCartWheelbarrow } from "./buildCartWheelbarrow";
 
 import { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
 
+/** Wheelbarrow. */
 export function createWheelbarrowArchetype(
   params: AutoMovieArchetypeWheelbarrow.IParams = {},
   seed?: number,

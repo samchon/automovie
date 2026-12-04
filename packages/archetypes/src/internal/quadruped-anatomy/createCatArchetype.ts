@@ -11,6 +11,7 @@ import {
 
 import { AutoMovieArchetypeCat } from "../../animals/AutoMovieArchetypeCat";
 
+/** Build one bare adult domestic-cat prototype for ordinary walking shots. */
 export function createCatArchetype(
   params: AutoMovieArchetypeCat.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { buildCartRickshaw } from "./buildCartRickshaw";
 
 import { AutoMovieArchetypeRickshaw } from "../../vehicles/AutoMovieArchetypeRickshaw";
 
+/** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
   params: AutoMovieArchetypeRickshaw.IParams = {},
   seed?: number,

@@ -12,6 +12,11 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 
+/**
+ * A ride's footprint over a window: the floor rectangle holding every posed
+ * extent of the ridden model in its root's frame, so swinging limbs, a nodding
+ * head and anything the ride carries count.
+ */
 export function envelopePassageArchetype(
   ride: AutoMovieArchetypeRide.IRide<string, string>,
   from: number,

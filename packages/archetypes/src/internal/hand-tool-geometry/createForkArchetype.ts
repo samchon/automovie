@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeFork } from "../../props/AutoMovieArchetypeFork";
 
+/** Build a steel fork with its butt at Y zero and tines toward `+Y`. */
 export function createForkArchetype(
   params: Pick<
     HandToolDraw.IParams,

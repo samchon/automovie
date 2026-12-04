@@ -12,6 +12,7 @@ import { AutoMovieArchetypeVolleyballNet } from "../../sport/AutoMovieArchetypeV
 
 import { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
 
+/** Reads a saved goal recipe using its canonical producer. */
 export function createGoalArchetype(
   params: AutoMovieArchetypeGoal.IParams,
   seed?: number,

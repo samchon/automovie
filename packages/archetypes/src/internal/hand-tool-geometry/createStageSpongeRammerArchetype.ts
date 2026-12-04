@@ -6,6 +6,7 @@ import { type IParams, prepare } from "./LongImplementDraw";
 
 import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 
+/** Inert sponge-and-rammer prop with visible end markers and a shaft hold. */
 export function createStageSpongeRammerArchetype(
   params: Pick<
     IParams,

@@ -10,6 +10,7 @@ import { PoolWaterRecipe } from "./PoolWaterRecipe";
 
 import { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetypePoolWater";
 
+/** A rectangular pool water surface at local Y = 0, with positive Y up. */
 export function createPoolWaterArchetype(
   params: AutoMovieArchetypePoolWater.IParams = {},
   seed?: number,

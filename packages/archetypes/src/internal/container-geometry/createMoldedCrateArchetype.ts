@@ -4,6 +4,7 @@ import { openCrate } from "./ScenicContainerConstruction";
 
 import { AutoMovieArchetypeMoldedCrate } from "../../props/AutoMovieArchetypeMoldedCrate";
 
+/** Build a ribbed crate around a flat floor, with its bottom at Y zero. */
 export function createMoldedCrateArchetype(
   params: AutoMovieArchetypeMoldedCrate.IParams = {},
   seed?: number,

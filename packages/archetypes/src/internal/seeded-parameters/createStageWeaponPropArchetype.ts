@@ -14,6 +14,7 @@ import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetype
 
 import { AutoMovieArchetypeStageWeaponProp } from "../../props/AutoMovieArchetypeStageWeaponProp";
 
+/** A digital stage prop with a padded silhouette. */
 export function createStageWeaponPropArchetype(
   params: AutoMovieArchetypeStageWeaponProp.IParams,
   seed?: number,

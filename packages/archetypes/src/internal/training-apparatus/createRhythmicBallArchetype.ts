@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
 
+/** A rubber competition ball for rhythmic gymnastics. */
 export function createRhythmicBallArchetype(
   params: AutoMovieArchetypeRhythmicBall.IParams = {},
   seed?: number,

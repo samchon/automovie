@@ -4,6 +4,7 @@ import { bunk } from "./BedConstruction";
 
 import { AutoMovieArchetypeBunkBed } from "../../furniture/AutoMovieArchetypeBunkBed";
 
+/** Build a bunk bed with two 0.90 by 2.00 metre mattresses. */
 export function createBunkBedArchetype(
   params: AutoMovieArchetypeBunkBed.IParams = {},
   seed?: number,

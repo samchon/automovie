@@ -10,6 +10,7 @@ import { toilet } from "../plumbing-fixtures/SanitaryConstruction";
 
 import { AutoMovieArchetypeToilet } from "../../architecture/AutoMovieArchetypeToilet";
 
+/** A wall-backed toilet with a forward-facing seat and a lowering lid. */
 export function createToiletArchetype(
   params: AutoMovieArchetypeToilet.IParams = {},
   seed?: number,

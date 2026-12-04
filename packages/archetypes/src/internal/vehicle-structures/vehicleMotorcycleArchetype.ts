@@ -6,6 +6,12 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
 
+/**
+ * The machine's running gear as a vehicle law reads it
+ * (`AutoMovieMotionVehicle.drive` over the machine's entity): a single-track
+ * vehicle leaning into its turns up to `LEAN`, its root centred between the
+ * axles.
+ */
 export function vehicleMotorcycleArchetype(
   machine: AutoMovieArchetype<AutoMovieArchetypeMotorcycle.Affordance, AutoMovieArchetypeMotorcycle.Dimension>,
 ): IAutoMovieVehicleTwoWheel<AutoMovieArchetypeMotorcycle.Affordance> {

@@ -8,6 +8,10 @@ import { AutoMovieArchetypeServingTray } from "../../props/AutoMovieArchetypeSer
 
 import { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
 
+/**
+ * Replay a saved tray variant with the original dimensions, identifier and
+ * model choices.
+ */
 export function createTrayArchetype(
   params: AutoMovieArchetypeTray.IParams,
   seed?: number,

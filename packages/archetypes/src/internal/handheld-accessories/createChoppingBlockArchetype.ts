@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeChoppingBlock } from "../../props/AutoMovieArchetypeChoppingBlock";
 
+/** A chopping block: a sawn round standing on its end, on which logs are split. */
 export function createChoppingBlockArchetype(
   params: AutoMovieArchetypeChoppingBlock.IParams = {},
   seed?: number,

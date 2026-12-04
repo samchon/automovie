@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
 
+/**
+ * A competition hammer of the hammer throw, the men's or the women's: a metal
+ * head on a steel wire with a two-hand handle.
+ */
 export function createHammerThrowArchetype(
   params: AutoMovieArchetypeHammerThrow.IParams,
   seed?: number,

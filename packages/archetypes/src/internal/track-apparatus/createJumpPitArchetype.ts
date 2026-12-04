@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeJumpPit } from "../../sport/AutoMovieArchetypeJumpPit";
 
+/**
+ * A long jump's take-off board and sand landing area, both flush with the
+ * runway.
+ */
 export function createJumpPitArchetype(
   params: AutoMovieArchetypeJumpPit.IParams = {},
   seed?: number,

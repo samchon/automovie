@@ -14,6 +14,12 @@ import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 
 import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 
+/**
+ * A four-legged animal of a kind, with its kind's tack: every kind shares one
+ * body of the horse's bone vocabulary (`AutoMovieArchetypeQuadrupedBody`) and
+ * one ride (`AutoMovieArchetypeQuadruped.ride`), and differs from the others
+ * only by its species' data, its proportions, its gaits and its tack.
+ */
 export function createQuadrupedArchetype(
   params: AutoMovieArchetypeQuadruped.IParams,
   seed?: number,

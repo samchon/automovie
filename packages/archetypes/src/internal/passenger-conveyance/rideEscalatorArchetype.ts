@@ -6,6 +6,10 @@ import { rideEscalator } from "./rideEscalator";
 
 import { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
+/**
+ * An escalator running at its rated speed in one direction, read on the ride's
+ * clock: second 0 is when each named station holds its tread.
+ */
 export function rideEscalatorArchetype(
   escalator: AutoMovieArchetype<
     AutoMovieArchetypeEscalator.Affordance,

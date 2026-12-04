@@ -8,6 +8,7 @@ import * as HandheldDevice from "./HandheldDevice";
 
 import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
 
+/** Build the phone upright on its bottom edge, facing model `+Z`. */
 export function createPhoneArchetype(
   params: AutoMovieArchetypePhone.IParams = {},
   seed?: number,

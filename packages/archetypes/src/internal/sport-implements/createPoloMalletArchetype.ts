@@ -12,6 +12,11 @@ import { PoloMalletRecipe } from "./PoloMalletRecipe";
 
 import { AutoMovieArchetypePoloMallet } from "../../sport/AutoMovieArchetypePoloMallet";
 
+/**
+ * A polo mallet: a cane shaft with a rubber-wrapped grip and a wrist sling at
+ * its top, and a cigar-shaped head set across its foot, struck with the head's
+ * long side.
+ */
 export function createPoloMalletArchetype(
   params: AutoMovieArchetypePoloMallet.IParams = {},
   seed?: number,

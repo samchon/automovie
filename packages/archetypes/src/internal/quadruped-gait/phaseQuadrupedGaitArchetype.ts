@@ -4,6 +4,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetyp
 
 import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
 
+/** Reads a foot's touchdown as a fraction of the stride. */
 export function phaseQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   stride: AutoMovieArchetypeQuadrupedGait.IStride,

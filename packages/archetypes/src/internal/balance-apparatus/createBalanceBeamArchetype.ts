@@ -12,6 +12,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
 
+/**
+ * A competition balance beam with a narrow flat bearing surface, shaped sides
+ * and two floor stands.
+ */
 export function createBalanceBeamArchetype(
   params: AutoMovieArchetypeBalanceBeam.IParams = {},
   seed?: number,

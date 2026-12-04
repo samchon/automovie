@@ -6,6 +6,7 @@ import { CostumeConstruction } from "./CostumeConstruction";
 
 import { AutoMovieArchetypeCostumeHelmet } from "../../weapons/AutoMovieArchetypeCostumeHelmet";
 
+/** Worn helmet costume. */
 export function createCostumeHelmetArchetype(
   params: AutoMovieArchetypeCostumeHelmet.IParams,
   seed?: number,

@@ -4,6 +4,7 @@ import * as GroomingPropDraw from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
 
+/** Build a razor with the handle at Z zero and cartridge toward `+Z`. */
 export function createShavingRazorArchetype(
   params: AutoMovieArchetypeShavingRazor.IParams = {},
   seed?: number,

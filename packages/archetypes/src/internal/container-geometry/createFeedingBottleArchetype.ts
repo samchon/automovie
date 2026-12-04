@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeFeedingBottle } from "../../props/AutoMovieArchetypeFeedingBottle";
 
+/** A feeding bottle with a teat. */
 export function createFeedingBottleArchetype(
   params: AutoMovieArchetypeFeedingBottle.IParams = {},
   seed?: number,

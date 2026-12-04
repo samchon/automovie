@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 
+/** Samples the admitted clock at a speed within its inclusive range. */
 export function timingQuadrupedGaitArchetype(
   species: AutoMovieArchetypeQuadrupedGait.ClockSource,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,

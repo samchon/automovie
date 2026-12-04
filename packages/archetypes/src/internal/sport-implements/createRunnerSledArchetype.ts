@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
 
+/**
+ * A steel-runner sled: a birch deck on two runners, with a steering bar ahead
+ * of the deck where the runners curl up.
+ */
 export function createRunnerSledArchetype(
   params: AutoMovieArchetypeRunnerSled.IParams = {},
   seed?: number,

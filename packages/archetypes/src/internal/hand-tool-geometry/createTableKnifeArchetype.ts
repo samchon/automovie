@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
 
+/** Build a table knife with its butt at the origin and blade toward `+Y`. */
 export function createTableKnifeArchetype(
   params: AutoMovieArchetypeTableKnife.IParams = {},
   seed?: number,

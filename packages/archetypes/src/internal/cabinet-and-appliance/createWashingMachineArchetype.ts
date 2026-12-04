@@ -10,6 +10,10 @@ import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
 
 import { AutoMovieArchetypeWashingMachine } from "../../architecture/AutoMovieArchetypeWashingMachine";
 
+/**
+ * A front-loading washing machine with a hinged round door, a physically hollow
+ * drum and a worktop.
+ */
 export function createWashingMachineArchetype(
   params: AutoMovieArchetypeWashingMachine.IParams = {},
   seed?: number,

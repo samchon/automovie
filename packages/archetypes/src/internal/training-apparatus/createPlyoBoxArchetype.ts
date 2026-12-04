@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypePlyoBox } from "../../gym/AutoMovieArchetypePlyoBox";
 
+/** A plyometric box: a closed wooden box stepped or jumped onto. */
 export function createPlyoBoxArchetype(
   params: AutoMovieArchetypePlyoBox.IParams,
   seed?: number,

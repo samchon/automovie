@@ -8,6 +8,12 @@ import * as PonyRecipe from "./PonyRecipe";
 
 import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 
+/**
+ * A pony of a measured breed, with its tack: the horse's build
+ * (`AutoMovieArchetypeEquine.equid`) at that breed's size and proportions,
+ * under a riding saddle, in a driving harness or under a pack saddle, with the
+ * horse's contacts.
+ */
 export function createPonyArchetype(
   params: AutoMovieArchetypePony.IParams = {},
   seed?: number,

@@ -28,6 +28,7 @@ import { QuadrupedAnimal } from "../quadruped-placement/QuadrupedAnimal";
 
 import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 
+/** Creates a coarse Husky rig from one complete morphometric cohort. */
 export function createDogArchetype(
   params: AutoMovieArchetypeDog.IParams,
   seed?: number,

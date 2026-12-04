@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeThrowingCircle } from "../../sport/AutoMovieArchetypeThrowingCircle";
 
+/**
+ * A field event's throwing place: a throwing circle for the shot, the discus or
+ * the hammer, or the end of the javelin's runway with its arc.
+ */
 export function createThrowingCircleArchetype(
   params: AutoMovieArchetypeThrowingCircle.IParams,
   seed?: number,

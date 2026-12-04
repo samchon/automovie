@@ -9,6 +9,7 @@ import {
 
 import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
 
+/** Worn stage pouch. */
 export function createStagePouchArchetype(
   params: AutoMovieArchetypeStagePouch.IParams = {},
   seed?: number,

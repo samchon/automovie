@@ -8,6 +8,7 @@ import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/
 
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
+/** Admit one real convex cell and derive all its consumers' local data once. */
 export function ofConvexCellArchetype(input: readonly IAutoMovieVector3[]): AutoMovieArchetypeConvexCell.ICell {
   if (input.length < 4)
     throw new Error("A convex cell needs at least four corners");

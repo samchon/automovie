@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 
 import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
 
+/** Add admitted yoke/pack geometry and their three possible real hook sites. */
 export function layQuadrupedEquipmentArchetype(
   builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeQuadrupedEquipment.Affordance,

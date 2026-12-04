@@ -8,6 +8,7 @@ import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetyp
 
 import { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 
+/** Reads a saved club recipe using its canonical producer. */
 export function createClubArchetype(
   params: AutoMovieArchetypeClub.IParams,
   seed?: number,

@@ -6,6 +6,13 @@ import * as SiegeArm from "./SiegeArm";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 
+/**
+ * The arm's swing from a pin pulled at a second, as the track a prop law plays
+ * (`AutoMovieMotionProp.articulate`): the arm, released at rest from its cocked
+ * travel, swings under gravity as the exact pendulum `SiegeArm.pendulum` gives
+ * it, and the track's launch is the `release` travel, where the prop law
+ * publishes `launch:arm`.
+ */
 export function swingSiegeEngineArchetype(
   engine: AutoMovieArchetype<AutoMovieArchetypeSiegeEngine.Affordance, AutoMovieArchetypeSiegeEngine.Dimension>,
   start: number,

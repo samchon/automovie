@@ -6,6 +6,7 @@ import { violin } from "../stringed-instruments/StringedConstruction";
 
 import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
 
+/** A violin with four bowed-string contacts and a neck grasp. */
 export function createViolinArchetype(
   params: AutoMovieArchetypeViolin.IParams = {},
   seed?: number,

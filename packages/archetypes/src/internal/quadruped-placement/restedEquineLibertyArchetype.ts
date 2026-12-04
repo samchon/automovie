@@ -10,6 +10,10 @@ import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovi
 
 import { of } from "./QuadrupedCarriage";
 
+/**
+ * A shared rest's parameters at a placement: the authored rest with the horse's
+ * own carriers and the floor under the placement.
+ */
 export function restedEquineLibertyArchetype<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
   placement: IAutoMovieTransform,

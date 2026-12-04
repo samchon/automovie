@@ -8,6 +8,7 @@ import * as LongImplementDraw from "./LongImplementDraw";
 
 import { AutoMovieArchetypeShovel } from "../../props/AutoMovieArchetypeShovel";
 
+/** Shovel resting on its blade edge with a two-hand shaft and top D grip. */
 export function createShovelArchetype(
   params: Pick<
     LongImplementDraw.IParams,

@@ -10,6 +10,7 @@ import { StageShaftConstruction } from "./StageShaftConstruction";
 
 import { AutoMovieArchetypeStageLinkedProp } from "../../props/AutoMovieArchetypeStageLinkedProp";
 
+/** Padded linked stage ornament. */
 export function createStageLinkedPropArchetype(
   params: AutoMovieArchetypeStageLinkedProp.IParams = {},
   seed?: number,

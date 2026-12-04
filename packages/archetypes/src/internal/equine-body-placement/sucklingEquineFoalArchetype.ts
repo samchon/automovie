@@ -6,6 +6,10 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMo
 
 import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 
+/**
+ * A foal's suckling: a touching muzzle reach onto the mare's udder over a
+ * window.
+ */
 export function sucklingEquineFoalArchetype<Id extends string, D extends string>(
   mare: AutoMovieArchetypeRide.IRide<Id, D>,
   window: AutoMovieArchetypeEquineExpressionCue.IWindow,

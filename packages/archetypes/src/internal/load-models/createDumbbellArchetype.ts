@@ -14,6 +14,7 @@ import { DumbbellRecipe } from "./DumbbellRecipe";
 
 import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
 
+/** A dumbbell: a short handle with a steel head at each end, held in one hand. */
 export function createDumbbellArchetype(
   params: AutoMovieArchetypeDumbbell.IParams,
   seed?: number,

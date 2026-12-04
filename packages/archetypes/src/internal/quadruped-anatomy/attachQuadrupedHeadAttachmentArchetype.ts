@@ -4,6 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
+/** Seats the full root cross-section of an appendage inside the head. */
 export function attachQuadrupedHeadAttachmentArchetype(
   head: Pick<
     AutoMovieArchetypeQuadrupedBody.IRig,

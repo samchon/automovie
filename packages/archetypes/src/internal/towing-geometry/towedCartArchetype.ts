@@ -8,6 +8,10 @@ import type { ICartAxleWheels } from "../wheeled-carriages/ICartAxleWheels";
 
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
+/**
+ * The cart's towed sheet, which `AutoMovieMotionVehicle.tow` trails behind the
+ * horse, team or vehicle that draws it.
+ */
 export function towedCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): IAutoMovieVehicle.ITowed<AutoMovieArchetypeCart.Affordance> {

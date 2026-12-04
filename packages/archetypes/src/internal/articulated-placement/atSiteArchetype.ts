@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
+/** Resolves a normalized contact position within the current affordance. */
 export function atSiteArchetype(
   archetype: string,
   affordance: IAutoMovieAffordance,

@@ -6,6 +6,7 @@ import { type IParams, prepare } from "./LongImplementDraw";
 
 import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
 
+/** Inert worm display prop with a shaft hold and an end marker. */
 export function createStageWormArchetype(
   params: Pick<
     IParams,

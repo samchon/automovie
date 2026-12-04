@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeLure } from "../../props/AutoMovieArchetypeLure";
 
+/**
+ * A small fishing lure: a body the line ties to at its `eye`, cast from a rod's
+ * tip and drawn back through the water.
+ */
 export function createLureArchetype(
   params: AutoMovieArchetypeLure.IParams = {},
   seed?: number,

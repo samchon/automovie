@@ -6,6 +6,7 @@ import { buildCartLimber } from "./buildCartLimber";
 
 import { AutoMovieArchetypeLimber } from "../../vehicles/AutoMovieArchetypeLimber";
 
+/** Two-wheeled towing limber. */
 export function createLimberArchetype(
   params: AutoMovieArchetypeLimber.IParams = {},
   seed?: number,

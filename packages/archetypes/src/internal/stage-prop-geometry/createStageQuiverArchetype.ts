@@ -8,6 +8,7 @@ import { StageCarrierConstruction, facingWearer } from "./StageCarrierConstructi
 
 import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
 
+/** Worn quiver silhouette. */
 export function createStageQuiverArchetype(
   params: AutoMovieArchetypeStageQuiver.IParams = {},
   seed?: number,

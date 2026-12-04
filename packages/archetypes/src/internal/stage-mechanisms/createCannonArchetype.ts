@@ -10,6 +10,10 @@ import { buildFieldGun } from "./buildFieldGun";
 
 import { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
+/**
+ * A cannon on its carriage: the 6-pdr bronze field gun, Model 1839-1844, on its
+ * M1841 carriage, as the 1862 Ordnance Manual gives them.
+ */
 export function createCannonArchetype(
   params: AutoMovieArchetypeCannon.IParams,
   seed?: number,

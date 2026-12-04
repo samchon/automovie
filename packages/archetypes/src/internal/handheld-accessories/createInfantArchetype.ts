@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeInfant } from "../../props/AutoMovieArchetypeInfant";
 
+/** A swaddled infant: a coarse bundle with a head, carried as a prop. */
 export function createInfantArchetype(
   params: AutoMovieArchetypeInfant.IParams = {},
   seed?: number,

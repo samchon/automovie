@@ -6,6 +6,10 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 
+/**
+ * Admit a trajectory for a single-track vehicle that cannot lean beyond a
+ * limit.
+ */
 export function admitLeanTrajectoryArchetype(
   archetype: string,
   trajectory: AutoMovieArchetypeTrajectory.ITrajectory | AutoMovieArchetypeTrajectory.IPlan,

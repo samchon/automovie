@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
 
+/** Read a saved sanitary recipe and call the corresponding fixed producer. */
 export function createSanitaryArchetype(
   params: AutoMovieArchetypeSanitary.IParams,
   seed?: number,

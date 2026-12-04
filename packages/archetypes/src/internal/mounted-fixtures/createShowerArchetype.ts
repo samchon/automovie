@@ -10,6 +10,10 @@ import { shower } from "../plumbing-fixtures/SanitaryConstruction";
 
 import { AutoMovieArchetypeShower } from "../../architecture/AutoMovieArchetypeShower";
 
+/**
+ * A front-entry transfer shower with a threshold, floor, wall seat and opposite
+ * valve.
+ */
 export function createShowerArchetype(
   params: AutoMovieArchetypeShower.IParams = {},
   seed?: number,

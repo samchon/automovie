@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
 
+/**
+ * Two level bars side by side to bear on with the hands: gymnastics' parallel
+ * bars or a gym's dip station.
+ */
 export function createParallelBarsArchetype(
   params: AutoMovieArchetypeParallelBars.IParams,
   seed?: number,

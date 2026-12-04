@@ -6,6 +6,7 @@ import { StageShaftConstruction } from "./StageShaftConstruction";
 
 import { AutoMovieArchetypeStageShaftProp } from "../../props/AutoMovieArchetypeStageShaftProp";
 
+/** Padded shaft stage prop. */
 export function createStageShaftPropArchetype(
   params: AutoMovieArchetypeStageShaftProp.IParams,
   seed?: number,

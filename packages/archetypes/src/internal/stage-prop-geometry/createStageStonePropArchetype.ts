@@ -6,6 +6,7 @@ import { stageTokenSphere } from "./stageTokenSphere";
 
 import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchetypeStageStoneProp";
 
+/** Stage stone silhouette. */
 export function createStageStonePropArchetype(
   params: AutoMovieArchetypeStageStoneProp.IParams = {},
   seed?: number,

@@ -16,6 +16,7 @@ import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToot
 
 import { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
 
+/** Build the personal-care prop selected by a saved recipe. */
 export function createCareItemArchetype(
   params: AutoMovieArchetypeCareItem.IParams,
   seed?: number,

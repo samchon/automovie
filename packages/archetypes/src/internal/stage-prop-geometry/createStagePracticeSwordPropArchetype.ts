@@ -12,6 +12,7 @@ import { StagePracticeSwordPropRecipe } from "./StagePracticeSwordPropRecipe";
 
 import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
 
+/** Padded practice sword silhouette. */
 export function createStagePracticeSwordPropArchetype(
   params: AutoMovieArchetypeStagePracticeSwordProp.IParams = {},
   seed?: number,

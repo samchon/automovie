@@ -12,6 +12,10 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 
+/**
+ * A playground swing: a crossbeam on two posts and a seat hung on two chains
+ * from the beam's pivot axis.
+ */
 export function createSwingArchetype(
   params: AutoMovieArchetypeSwing.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { draw, contacts } from "./ClubBuild";
 
 import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
 
+/** An inert straight practice baton for film staging. */
 export function createPracticeBatonArchetype(
   params: AutoMovieArchetypePracticeBaton.IParams = {},
   seed?: number,

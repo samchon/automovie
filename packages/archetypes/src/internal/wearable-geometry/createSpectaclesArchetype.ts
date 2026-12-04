@@ -8,6 +8,7 @@ import * as WornPropDraw from "./WornPropDraw";
 
 import { AutoMovieArchetypeSpectacles } from "../../props/AutoMovieArchetypeSpectacles";
 
+/** Build spectacles with the front at Z zero and temples extending toward `-Z`. */
 export function createSpectaclesArchetype(
   params: Pick<
     WornPropDraw.IParams,

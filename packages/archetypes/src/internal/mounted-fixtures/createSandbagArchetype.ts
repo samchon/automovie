@@ -8,6 +8,7 @@ import * as ObstacleDraw from "./ObstacleDraw";
 
 import { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 
+/** A filled sandbag with a low crossing surface and a grasp at each end. */
 export function createSandbagArchetype(
   params: AutoMovieArchetypeSandbag.IParams = {},
   seed?: number,

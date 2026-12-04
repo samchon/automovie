@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
 
+/**
+ * A wing chun wooden dummy: an upright trunk with two upper arms, a middle arm
+ * below them and one leg angled down to the floor, all toward `+Z`.
+ */
 export function createWoodenDummyArchetype(
   params: AutoMovieArchetypeWoodenDummy.IParams = {},
   seed?: number,

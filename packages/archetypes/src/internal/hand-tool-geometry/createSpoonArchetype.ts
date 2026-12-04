@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeSpoon } from "../../props/AutoMovieArchetypeSpoon";
 
+/** Build a steel spoon from a cylindrical handle and a flat bowl proxy. */
 export function createSpoonArchetype(
   params: Pick<
     HandToolDraw.IParams,

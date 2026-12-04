@@ -10,6 +10,7 @@ import { AutoMovieArchetypeRowboat } from "../../vehicles/AutoMovieArchetypeRowb
 
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 
+/** Build the selected open boat and its named contacts. */
 export function createBoatArchetype(
   params: AutoMovieArchetypeBoat.IParams,
   seed?: number,

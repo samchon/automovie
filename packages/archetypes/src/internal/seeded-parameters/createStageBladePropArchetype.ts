@@ -10,6 +10,7 @@ import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovie
 
 import { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
 
+/** A digital padded blade silhouette for sport or theatrical staging. */
 export function createStageBladePropArchetype(
   params: AutoMovieArchetypeStageBladeProp.IParams,
   seed?: number,

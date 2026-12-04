@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeDiveMask } from "../../props/AutoMovieArchetypeDiveMask";
 
+/** A diving mask over the eyes and nose. */
 export function createDiveMaskArchetype(
   params: AutoMovieArchetypeDiveMask.IParams = {},
   seed?: number,

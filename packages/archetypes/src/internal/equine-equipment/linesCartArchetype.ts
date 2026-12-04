@@ -14,6 +14,15 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
+/**
+ * The traces and the driving lines between a cart and the horse in harness that
+ * draws it, for `AutoMovieArchetypeRide.towed`'s `lines`: a trace from each
+ * point of draft at the breast collar's end to its end of the cart's single
+ * tree, and a driving line from each bit ring through the neck strap's ring and
+ * the saddle's terret to the driver's held run (Harness Stuff: the reins pass
+ * from the bit through the rings on the breastplate's neck strap, then the
+ * saddle's terrets, to the driver).
+ */
 export function linesCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
   held?: AutoMovieArchetypeCart.Held,

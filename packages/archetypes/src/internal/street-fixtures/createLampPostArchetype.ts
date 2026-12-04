@@ -6,6 +6,7 @@ import * as StreetFixtureDraw from "./StreetFixtureDraw";
 
 import { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 
+/** A lamp post with a ground base, upright grip and post-top luminaire. */
 export function createLampPostArchetype(
   params: AutoMovieArchetypeLampPost.IParams = {},
   seed?: number,

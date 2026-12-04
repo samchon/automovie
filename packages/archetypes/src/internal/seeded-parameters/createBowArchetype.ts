@@ -8,6 +8,10 @@ import { AutoMovieArchetypeStageStockBowProp } from "../../weapons/AutoMovieArch
 
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 
+/**
+ * A bow an archer braces, draws and looses: a longbow, an Olympic recurve or a
+ * Korean horse bow.
+ */
 export function createBowArchetype(
   params: AutoMovieArchetypeBow.IParams,
   seed?: number,

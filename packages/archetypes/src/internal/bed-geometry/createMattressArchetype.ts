@@ -4,6 +4,7 @@ import { platform } from "./BedConstruction";
 
 import { AutoMovieArchetypeMattress } from "../../furniture/AutoMovieArchetypeMattress";
 
+/** Build a mattress resting directly on the floor. */
 export function createMattressArchetype(
   params: AutoMovieArchetypeMattress.IParams = {},
   seed?: number,

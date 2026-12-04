@@ -12,6 +12,7 @@ import { GolfClubRecipe } from "./GolfClubRecipe";
 
 import { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
 
+/** A golf club: a driver, an iron or a putter. */
 export function createGolfClubArchetype(
   params: AutoMovieArchetypeGolfClub.IParams,
   seed?: number,

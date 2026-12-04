@@ -16,6 +16,11 @@ import { AutoMovieArchetypeStageStoneProp } from "../../weapons/AutoMovieArchety
 
 import { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 
+/**
+ * Something a weapon launches or a hand throws, or a soldier loads: a musket
+ * ball, an arrow, a crossbow bolt, a field gun's round shot, a hand grenade, a
+ * throwing stone or a musket's paper cartridge.
+ */
 export function createProjectileArchetype(
   params: AutoMovieArchetypeProjectile.IParams,
   seed?: number,

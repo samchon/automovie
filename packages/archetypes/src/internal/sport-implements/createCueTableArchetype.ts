@@ -12,6 +12,10 @@ import { AutoMovieArchetypeCueTableData } from "./AutoMovieArchetypeCueTableData
 
 import { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
 
+/**
+ * A 9 ft pool table: its bed, the cushions' nose line round it and the rails
+ * outside.
+ */
 export function createCueTableArchetype(
   params: AutoMovieArchetypeCueTable.IParams = {},
   seed?: number,

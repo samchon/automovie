@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
 
+/** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
   params: AutoMovieArchetypeTap.IParams = {},
   seed?: number,

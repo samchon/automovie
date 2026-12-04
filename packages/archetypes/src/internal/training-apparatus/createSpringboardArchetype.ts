@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
 
+/**
+ * A vault's springboard: a board the gymnast lands on with both feet out of the
+ * run-up hurdle and takes off from toward the vaulting table.
+ */
 export function createSpringboardArchetype(
   params: AutoMovieArchetypeSpringboard.IParams = {},
   seed?: number,

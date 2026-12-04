@@ -8,6 +8,11 @@ import * as BoatRecipe from "./BoatRecipe";
 
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 
+/**
+ * The boat's hull and oars as a vehicle law reads them
+ * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a surface
+ * such as `AutoMovieArchetypeSea.surface`).
+ */
 export function vehicleBoatArchetype(
   boat: AutoMovieArchetype<AutoMovieArchetypeBoat.Affordance, AutoMovieArchetypeBoat.Dimension>,
 ): IAutoMovieVehicleHull<AutoMovieArchetypeBoat.Affordance> {

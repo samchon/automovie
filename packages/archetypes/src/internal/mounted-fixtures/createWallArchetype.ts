@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
 
+/**
+ * A piece of wall: a full-height wall to lean on, or a low wall to sit on,
+ * vault or mantle.
+ */
 export function createWallArchetype(
   params: AutoMovieArchetypeWall.IParams,
   seed?: number,

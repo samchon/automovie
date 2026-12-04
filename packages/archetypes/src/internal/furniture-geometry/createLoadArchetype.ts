@@ -12,6 +12,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
 
+/** Build a floor-standing rectangular load with its length along X. */
 export function createLoadArchetype(
   params: AutoMovieArchetypeLoad.IParams,
   seed?: number,

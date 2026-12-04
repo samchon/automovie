@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeHammer } from "../../props/AutoMovieArchetypeHammer";
 
+/** Build a hammer with its shaft along model `+Y`. */
 export function createHammerArchetype(
   params: Pick<
     HandToolDraw.IParams,

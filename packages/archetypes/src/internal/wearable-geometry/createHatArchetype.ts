@@ -8,6 +8,7 @@ import * as WornPropDraw from "./WornPropDraw";
 
 import { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 
+/** Build a hat standing on a circular brim with its crown toward `+Y`. */
 export function createHatArchetype(
   params: Pick<
     WornPropDraw.IParams,

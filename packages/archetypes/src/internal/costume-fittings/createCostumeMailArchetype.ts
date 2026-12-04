@@ -6,6 +6,7 @@ import { CostumeConstruction } from "./CostumeConstruction";
 
 import { AutoMovieArchetypeCostumeMail } from "../../weapons/AutoMovieArchetypeCostumeMail";
 
+/** Worn mail costume. */
 export function createCostumeMailArchetype(
   params: AutoMovieArchetypeCostumeMail.IParams = {},
   seed?: number,

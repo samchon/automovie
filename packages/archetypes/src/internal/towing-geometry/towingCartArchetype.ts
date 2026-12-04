@@ -6,6 +6,10 @@ import { towingAxle } from "./towingAxle";
 
 import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
+/**
+ * The cart's declared wheel and pivot support, for the support options of
+ * `AutoMovieArchetypeRide.towed`.
+ */
 export function towingCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
 ): Support<AutoMovieArchetypeCart.Affordance> {

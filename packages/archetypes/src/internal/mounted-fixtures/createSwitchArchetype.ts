@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
 
+/**
+ * A wall control pressed with a finger: a rocker light switch or a round call
+ * button.
+ */
 export function createSwitchArchetype(
   params: AutoMovieArchetypeSwitch.IParams,
   seed?: number,

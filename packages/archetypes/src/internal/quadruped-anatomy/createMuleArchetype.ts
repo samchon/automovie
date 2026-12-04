@@ -8,6 +8,11 @@ import * as MuleRecipe from "./MuleRecipe";
 
 import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 
+/**
+ * A mule with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`) at
+ * a mule's size, under a riding saddle, in a driving harness or under a pack
+ * saddle, with the horse's contacts.
+ */
 export function createMuleArchetype(
   params: AutoMovieArchetypeMule.IParams = {},
   seed?: number,

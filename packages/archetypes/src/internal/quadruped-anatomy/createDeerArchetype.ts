@@ -24,6 +24,10 @@ import {
 
 import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
 
+/**
+ * A coarse adult Boso sika reference with sex-matched controls and male
+ * antlers.
+ */
 export function createDeerArchetype(
   params: AutoMovieArchetypeDeer.IParams = {},
   seed?: number,

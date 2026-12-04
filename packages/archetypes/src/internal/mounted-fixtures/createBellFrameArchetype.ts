@@ -12,6 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
 
+/** A fixed civic bell in an open timber frame on a low plinth. */
 export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams = {},
   seed?: number,

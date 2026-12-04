@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeCleaning } from "../../props/AutoMovieArchetypeCleaning";
 
+/** A thing a hand wipes or scrubs with: a cloth folded flat or a sponge. */
 export function createCleaningArchetype(
   params: AutoMovieArchetypeCleaning.IParams,
   seed?: number,

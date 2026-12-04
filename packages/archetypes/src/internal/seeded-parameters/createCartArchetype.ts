@@ -20,6 +20,11 @@ import { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetype
 
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
+/**
+ * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
+ * wheelbarrow, a horse's two-wheeled cart, a runner's rickshaw, a pair's
+ * chariot, an artillery limber, a four-wheeled wagon or a closed carriage.
+ */
 export function createCartArchetype(
   params: AutoMovieArchetypeCart.IParams,
   seed?: number,

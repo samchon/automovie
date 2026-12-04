@@ -6,6 +6,7 @@ import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanP
 
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
+/** Prepare the fixed line attachment order for the same model's poses. */
 export function preparePoseSpanArchetype(
   archetype: string,
   spans: readonly AutoMovieArchetypeSpan.ISpan[],

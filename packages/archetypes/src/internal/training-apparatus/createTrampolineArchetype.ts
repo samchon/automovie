@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
 
+/** A trampoline: a sprung bed laced inside a frame on legs. */
 export function createTrampolineArchetype(
   params: AutoMovieArchetypeTrampoline.IParams = {},
   seed?: number,

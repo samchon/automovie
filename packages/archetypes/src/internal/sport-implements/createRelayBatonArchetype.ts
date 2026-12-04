@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRelayBaton } from "../../sport/AutoMovieArchetypeRelayBaton";
 
+/** A relay baton: a smooth hollow tube of round section. */
 export function createRelayBatonArchetype(
   params: AutoMovieArchetypeRelayBaton.IParams = {},
   seed?: number,

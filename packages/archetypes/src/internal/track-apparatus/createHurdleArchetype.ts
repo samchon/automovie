@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeHurdle } from "../../sport/AutoMovieArchetypeHurdle";
 
+/** A track hurdle of a sprint or a 400 m hurdles race. */
 export function createHurdleArchetype(
   params: AutoMovieArchetypeHurdle.IParams,
   seed?: number,

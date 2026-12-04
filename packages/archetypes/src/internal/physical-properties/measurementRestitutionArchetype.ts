@@ -2,6 +2,7 @@ import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMa
 
 import { AutoMovieArchetypeRestitution } from "../../core/AutoMovieArchetypeRestitution";
 
+/** Find an exact published material-pair and impact-speed measurement. */
 export function measurementRestitutionArchetype(
   material: AutoMovieArchetypeMaterial.Kind,
   against: AutoMovieArchetypeMaterial.Kind,

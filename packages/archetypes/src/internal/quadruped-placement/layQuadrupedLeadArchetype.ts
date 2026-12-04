@@ -6,6 +6,10 @@ import { QuadrupedLeadPlan } from "./QuadrupedLeadPlan";
 
 import { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 
+/**
+ * Fits an annular collar around the neutral neck and makes a straight lead
+ * extending across `+X` from the collar's middle.
+ */
 export function layQuadrupedLeadArchetype<Id extends string, Dimension extends string>(
   builder: AutoMovieArchetypeBuilder<Id, Dimension>,
   rig: AutoMovieArchetypeQuadrupedBody.IRig,

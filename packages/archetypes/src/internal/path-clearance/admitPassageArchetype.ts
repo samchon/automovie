@@ -2,6 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 
+/** Admit a passage: refuse its first conflict. */
 export function admitPassageArchetype(archetype: string, props: AutoMovieArchetypePassage.IProps): void {
   const found: AutoMovieArchetypePassage.IConflict[] = AutoMovieArchetypePassage.conflicts(archetype, props);
   if (found.length === 0) return;

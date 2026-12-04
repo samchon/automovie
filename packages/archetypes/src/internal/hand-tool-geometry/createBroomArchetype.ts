@@ -4,6 +4,7 @@ import * as LongImplementDraw from "./LongImplementDraw";
 
 import { AutoMovieArchetypeBroom } from "../../props/AutoMovieArchetypeBroom";
 
+/** Broom with a low brushing head and a two-hand shaft. */
 export function createBroomArchetype(
   params: Pick<
     LongImplementDraw.IParams,

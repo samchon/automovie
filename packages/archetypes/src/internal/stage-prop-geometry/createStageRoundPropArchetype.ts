@@ -6,6 +6,7 @@ import { stageTokenSphere } from "./stageTokenSphere";
 
 import { AutoMovieArchetypeStageRoundProp } from "../../weapons/AutoMovieArchetypeStageRoundProp";
 
+/** Heavy round display silhouette. */
 export function createStageRoundPropArchetype(
   params: AutoMovieArchetypeStageRoundProp.IParams = {},
   seed?: number,

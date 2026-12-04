@@ -16,6 +16,10 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
 
+/**
+ * Creates an aluminium ladder with the feet at floor height and rung grips
+ * facing the climber's approach from `+Z`.
+ */
 export function createLadderArchetype(
   params: AutoMovieArchetypeLadder.IParams,
   seed?: number,

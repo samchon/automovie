@@ -8,6 +8,10 @@ import * as ArchetypeMassRecord from "./ArchetypeMassRecord";
 
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 
+/**
+ * The moment of inertia about a line, such as the axis a bat is swung about
+ * through the hands.
+ */
 export function aboutMassArchetype(
   properties: AutoMovieArchetypeMass.IProperties,
   through: IAutoMovieVector3,

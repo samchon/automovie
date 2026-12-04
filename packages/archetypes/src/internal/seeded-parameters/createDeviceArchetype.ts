@@ -14,6 +14,7 @@ import { AutoMovieArchetypeTablet } from "../../props/AutoMovieArchetypeTablet";
 
 import { AutoMovieArchetypeDevice } from "../../props/AutoMovieArchetypeDevice";
 
+/** Build the saved phone, camera, remote, tablet or two-way radio. */
 export function createDeviceArchetype(
   params: AutoMovieArchetypeDevice.IParams,
   seed?: number,

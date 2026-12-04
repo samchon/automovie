@@ -14,6 +14,11 @@ import { AutoMovieArchetypeOval } from "../../core/AutoMovieArchetypeOval";
 
 import { AutoMovieArchetypeRaceRail } from "../../sport/AutoMovieArchetypeRaceRail";
 
+/**
+ * A racecourse's inner rail round an oval (`AutoMovieArchetypeOval`): a top
+ * rail on posts, laid along the rail line every post spacing, the infield on
+ * the runners' left as they run counter-clockwise.
+ */
 export function createRaceRailArchetype(
   params: AutoMovieArchetypeRaceRail.IParams = {},
   seed?: number,

@@ -8,6 +8,7 @@ import { type IParams, prepare } from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
 
+/** Build a pocket comb with its length along model `+Z`. */
 export function createCombArchetype(
   params: Pick<
     IParams,

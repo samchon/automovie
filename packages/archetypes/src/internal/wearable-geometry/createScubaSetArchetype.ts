@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeScubaSet } from "../../props/AutoMovieArchetypeScubaSet";
 
+/** A scuba cylinder on a buoyancy jacket, with its first-stage regulator. */
 export function createScubaSetArchetype(
   params: AutoMovieArchetypeScubaSet.IParams = {},
   seed?: number,

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
 
+/** Read a saved tool recipe and call the producer for its kind. */
 export function createToolArchetype(
   params: AutoMovieArchetypeTool.IParams,
   seed?: number,

@@ -4,6 +4,10 @@ import * as ServiceCabinet from "./ServiceCabinet";
 
 import { AutoMovieArchetypeVendingMachine } from "../../architecture/AutoMovieArchetypeVendingMachine";
 
+/**
+ * A snack vending machine with the front and right side of its standing cabinet
+ * available for actor contacts.
+ */
 export function createVendingMachineArchetype(
   params: AutoMovieArchetypeVendingMachine.IParams = {},
   seed?: number,

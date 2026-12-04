@@ -12,6 +12,7 @@ import { HATCH } from "./AutoMovieArchetypeHatchData";
 
 import { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
 
+/** Build a steel roof hatch with its curb at model Y zero. */
 export function createHatchArchetype(
   params: AutoMovieArchetypeHatch.IParams = {},
   seed?: number,

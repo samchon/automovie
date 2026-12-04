@@ -8,6 +8,7 @@ import { prepare } from "./SmokingPropDraw";
 
 import { AutoMovieArchetypeLighter } from "../../props/AutoMovieArchetypeLighter";
 
+/** Digital pocket lighter with a grip, wheel, button and effect locator. */
 export function createLighterArchetype(
   params: AutoMovieArchetypeLighter.IParams = {},
   seed?: number,

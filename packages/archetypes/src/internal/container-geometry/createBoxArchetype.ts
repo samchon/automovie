@@ -12,6 +12,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeBox } from "../../props/AutoMovieArchetypeBox";
 
+/** Build a cardboard carton with two side contacts and a stacking face. */
 export function createBoxArchetype(
   params: AutoMovieArchetypeBox.IParams = {},
   seed?: number,

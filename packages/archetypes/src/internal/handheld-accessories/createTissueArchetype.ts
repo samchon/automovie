@@ -8,6 +8,7 @@ import { type IParams, prepare } from "./GroomingPropDraw";
 
 import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
 
+/** Build a flat tissue centred in the XZ plane with its bottom at Y zero. */
 export function createTissueArchetype(
   params: Pick<
     IParams,

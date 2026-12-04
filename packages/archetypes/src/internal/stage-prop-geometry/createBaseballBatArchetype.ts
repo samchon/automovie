@@ -6,6 +6,7 @@ import * as ClubBuild from "./ClubBuild";
 
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
 
+/** A wooden baseball bat with its own grip and barrel contact. */
 export function createBaseballBatArchetype(
   params: AutoMovieArchetypeBaseballBat.IParams = {},
   seed?: number,

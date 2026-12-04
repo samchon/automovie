@@ -8,6 +8,7 @@ import { StageCarrierConstruction, facingWearer } from "./StageCarrierConstructi
 
 import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
 
+/** Worn belt holster silhouette. */
 export function createStageHolsterArchetype(
   params: AutoMovieArchetypeStageHolster.IParams = {},
   seed?: number,

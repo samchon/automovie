@@ -4,6 +4,7 @@ import { closedCoffer } from "./ScenicContainerConstruction";
 
 import { AutoMovieArchetypePlankCoffer } from "../../props/AutoMovieArchetypePlankCoffer";
 
+/** Build a plank coffer with a projecting lid at the drawn overall height. */
 export function createPlankCofferArchetype(
   params: AutoMovieArchetypePlankCoffer.IParams = {},
   seed?: number,

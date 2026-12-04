@@ -10,6 +10,13 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypePadelCourt } from "../../sport/AutoMovieArchetypePadelCourt";
 
+/**
+ * A padel court at the International Padel Federation's dimensions: the playing
+ * area 20 m long along Z and 10 m wide along X, divided by a net 88 cm high at
+ * its centre, closed at each end by a back wall 3 m high and on each side by a
+ * wall 3 m high for the first 2 m from the back wall and 2 m high for the next
+ * 2 m.
+ */
 export function createPadelCourtArchetype(
   params: AutoMovieArchetypePadelCourt.IParams = {},
   seed?: number,

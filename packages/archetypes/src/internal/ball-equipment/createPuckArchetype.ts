@@ -8,6 +8,7 @@ import * as BallBuild from "./BallBuild";
 
 import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
 
+/** An ice hockey puck with a radial playing rim and upper surface. */
 export function createPuckArchetype(
   params: AutoMovieArchetypePuck.IParams = {},
   seed?: number,

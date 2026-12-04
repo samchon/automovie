@@ -6,6 +6,7 @@ import { StageBladeConstruction } from "./StageBladeConstruction";
 
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "../../props/AutoMovieArchetypeStageTwoHandedSwordProp";
 
+/** Padded two-handed sword silhouette. */
 export function createStageTwoHandedSwordPropArchetype(
   params: AutoMovieArchetypeStageTwoHandedSwordProp.IParams = {},
   seed?: number,

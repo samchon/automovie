@@ -8,6 +8,7 @@ import { type IParams, prepare } from "./StationeryDraw";
 
 import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 
+/** Build a cylindrical pen with its base at Z zero and tip toward `+Z`. */
 export function createPenArchetype(
   params: Pick<
     IParams,

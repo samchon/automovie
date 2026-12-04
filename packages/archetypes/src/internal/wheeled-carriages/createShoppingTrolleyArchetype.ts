@@ -6,6 +6,7 @@ import { buildCartTrolley } from "./buildCartTrolley";
 
 import { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/AutoMovieArchetypeShoppingTrolley";
 
+/** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
   params: AutoMovieArchetypeShoppingTrolley.IParams = {},
   seed?: number,

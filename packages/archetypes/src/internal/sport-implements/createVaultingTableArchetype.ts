@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeVaultingTable } from "../../sport/AutoMovieArchetypeVaultingTable";
 
+/**
+ * A vaulting table: the padded top on a pedestal a gymnast's hands push off in
+ * a vault.
+ */
 export function createVaultingTableArchetype(
   params: AutoMovieArchetypeVaultingTable.IParams,
   seed?: number,

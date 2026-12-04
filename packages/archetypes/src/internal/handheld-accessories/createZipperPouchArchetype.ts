@@ -12,6 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeZipperPouch } from "../../props/AutoMovieArchetypeZipperPouch";
 
+/** A stationary accessory pouch whose straight zipper opens a hollow interior. */
 export function createZipperPouchArchetype(
   params: AutoMovieArchetypeZipperPouch.IParams = {},
 ): AutoMovieArchetype<string, never> {

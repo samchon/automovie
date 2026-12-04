@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeWaterPoloBall } from "../../sport/AutoMovieArchetypeWaterPoloBall";
 
+/** A single water polo ball within the senior men's regulation size band. */
 export function createWaterPoloBallArchetype(
   params: AutoMovieArchetypeWaterPoloBall.IParams = {},
   seed?: number,

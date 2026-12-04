@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
+/** The tread centre at a station along the band, in the escalator's frame. */
 export function stationEscalatorArchetype(band: AutoMovieArchetypeEscalator.IProfile, s: number): IAutoMovieVector3 {
   const { flat, lower, upper, straight, angle }: AutoMovieArchetypeEscalator.IProfile = band;
   const s1: number = flat;

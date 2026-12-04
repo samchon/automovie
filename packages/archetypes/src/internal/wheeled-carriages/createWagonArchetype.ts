@@ -6,6 +6,7 @@ import { buildCartWagon } from "./buildCartWagon";
 
 import { AutoMovieArchetypeWagon } from "../../vehicles/AutoMovieArchetypeWagon";
 
+/** Four-wheeled wagon. */
 export function createWagonArchetype(
   params: AutoMovieArchetypeWagon.IParams = {},
   seed?: number,

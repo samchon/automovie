@@ -6,6 +6,7 @@ import { buildCartConstruction } from "./buildCartConstruction";
 
 import { AutoMovieArchetypeCarriage } from "../../vehicles/AutoMovieArchetypeCarriage";
 
+/** Enclosed passenger carriage. */
 export function createCarriageArchetype(
   params: AutoMovieArchetypeCarriage.IParams = {},
   seed?: number,

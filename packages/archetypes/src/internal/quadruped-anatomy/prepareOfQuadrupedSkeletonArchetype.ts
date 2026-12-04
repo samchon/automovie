@@ -14,6 +14,7 @@ import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedF
 
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 
+/** Read the built links into the shared generic rig representation. */
 export function prepareOfQuadrupedSkeletonArchetype(
   source: Pick<AutoMovieArchetype, "parts">,
 ): (

@@ -12,6 +12,11 @@ import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeS
 
 import { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 
+/**
+ * A container worn on the body that a weapon or its ammunition is drawn from
+ * and returned to: a belt holster for a handgun, a sword's scabbard, a knife's
+ * or a dagger's sheath, an archer's quiver, or a soldier's cartridge box.
+ */
 export function createHolsterArchetype(
   params: AutoMovieArchetypeHolster.IParams = {},
   seed?: number,

@@ -10,6 +10,7 @@ import { stageTokenSphere } from "./stageTokenSphere";
 
 import { AutoMovieArchetypeStageGrenadeProp } from "../../weapons/AutoMovieArchetypeStageGrenadeProp";
 
+/** Rounded period stage silhouette. */
 export function createStageGrenadePropArchetype(
   params: AutoMovieArchetypeStageGrenadeProp.IParams = {},
   seed?: number,

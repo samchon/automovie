@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
 
+/** A campground fire ring: a steel band standing on the ground round a fire. */
 export function createFireRingArchetype(
   params: AutoMovieArchetypeFireRing.IParams,
   seed?: number,

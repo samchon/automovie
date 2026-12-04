@@ -4,6 +4,10 @@ import { walker } from "./MobilityAidConstruction";
 
 import { AutoMovieArchetypeWalker } from "../../props/AutoMovieArchetypeWalker";
 
+/**
+ * A four-legged walking frame with a paired hand-grip and a central floor
+ * reference.
+ */
 export function createWalkerArchetype(
   params: AutoMovieArchetypeWalker.IParams = {},
   seed?: number,

@@ -14,6 +14,7 @@ import { AutoMovieArchetypeTrafficCone } from "../../architecture/AutoMovieArche
 
 import { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 
+/** Read a saved streetFixture recipe and call the corresponding fixed producer. */
 export function createStreetFixtureArchetype(
   params: AutoMovieArchetypeStreetFixture.IParams,
   seed?: number,

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeObstacle } from "../../architecture/AutoMovieArchetypeObstacle";
 
+/** Read a saved obstacle recipe and call the corresponding fixed producer. */
 export function createObstacleArchetype(
   params: AutoMovieArchetypeObstacle.IParams,
   seed?: number,

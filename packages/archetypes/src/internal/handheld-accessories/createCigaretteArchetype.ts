@@ -8,6 +8,7 @@ import { type IParams, prepare } from "./SmokingPropDraw";
 
 import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 
+/** Inert cigarette proxy with a pinch, filter contact and lit-end locator. */
 export function createCigaretteArchetype(
   params: Pick<
     IParams,

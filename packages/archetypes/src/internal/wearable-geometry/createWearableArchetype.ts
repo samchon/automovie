@@ -4,6 +4,7 @@ import { WearableRecipe } from "./WearableRecipe";
 
 import { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
 
+/** Build the named wearable selected by a saved recipe. */
 export function createWearableArchetype(
   params: AutoMovieArchetypeWearable.IParams,
   seed?: number,

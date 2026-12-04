@@ -12,6 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeShot } from "../../sport/AutoMovieArchetypeShot";
 
+/** A competition shot, the men's or the women's. */
 export function createShotArchetype(
   params: AutoMovieArchetypeShot.IParams,
   seed?: number,

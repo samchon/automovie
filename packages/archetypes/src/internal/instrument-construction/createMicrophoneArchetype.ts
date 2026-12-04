@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
 
+/**
+ * A microphone: a handheld vocal microphone, or a tripod boom stand that holds
+ * one.
+ */
 export function createMicrophoneArchetype(
   params: AutoMovieArchetypeMicrophone.IParams,
   seed?: number,

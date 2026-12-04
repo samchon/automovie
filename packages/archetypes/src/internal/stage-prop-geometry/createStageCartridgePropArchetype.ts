@@ -8,6 +8,7 @@ import { StageTokenConstruction } from "./StageTokenConstruction";
 
 import { AutoMovieArchetypeStageCartridgeProp } from "../../weapons/AutoMovieArchetypeStageCartridgeProp";
 
+/** Paper cylinder stage silhouette. */
 export function createStageCartridgePropArchetype(
   params: AutoMovieArchetypeStageCartridgeProp.IParams = {},
   seed?: number,

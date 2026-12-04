@@ -10,6 +10,7 @@ import { type IParams, prepare } from "./HandToolDraw";
 
 import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
 
+/** Inert priming-wire display prop with a ring pinch and a tip locator. */
 export function createStagePrimingWireArchetype(
   params: Pick<IParams, "id" | "length" | "mass"> = {},
   seed?: number,

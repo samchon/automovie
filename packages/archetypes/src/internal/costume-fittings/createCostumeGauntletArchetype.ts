@@ -6,6 +6,7 @@ import { CostumeConstruction } from "./CostumeConstruction";
 
 import { AutoMovieArchetypeCostumeGauntlet } from "../../weapons/AutoMovieArchetypeCostumeGauntlet";
 
+/** Worn gauntlet costume. */
 export function createCostumeGauntletArchetype(
   params: AutoMovieArchetypeCostumeGauntlet.IParams = {},
   seed?: number,

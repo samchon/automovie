@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
 
+/**
+ * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
+ * bar at its back.
+ */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams = {},
   seed?: number,

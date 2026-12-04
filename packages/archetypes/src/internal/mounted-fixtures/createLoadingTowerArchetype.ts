@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
 
+/** A fictional timber loading tower with fixed wheel faces and a stage gangway. */
 export function createLoadingTowerArchetype(
   params: AutoMovieArchetypeLoadingTower.IParams = {},
   seed?: number,

@@ -6,6 +6,7 @@ import { buildBasketballHoop } from "./buildBasketballHoop";
 
 import { AutoMovieArchetypeBasketballHoop } from "../../sport/AutoMovieArchetypeBasketballHoop";
 
+/** A basketball hoop with a rim bar and backboard surface. */
 export function createBasketballHoopArchetype(
   params: AutoMovieArchetypeBasketballHoop.IParams = {},
   seed?: number,

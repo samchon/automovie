@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
 
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 
+/** Evaluates head pitch in degrees, positive nose-down, around neutral. */
 export function prepareNodQuadrupedMotionArchetype(
   species: AutoMovieArchetypeQuadruped.ISpecies,
   stride: AutoMovieArchetypeQuadrupedGait.IStride,

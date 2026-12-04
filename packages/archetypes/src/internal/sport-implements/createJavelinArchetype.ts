@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
 
+/** A competition javelin, the men's or the women's. */
 export function createJavelinArchetype(
   params: AutoMovieArchetypeJavelin.IParams,
   seed?: number,

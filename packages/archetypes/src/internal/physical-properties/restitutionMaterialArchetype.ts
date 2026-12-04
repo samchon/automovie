@@ -2,6 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 
+/** Accepts a finite normal restitution ratio or returns null for omission. */
 export function restitutionMaterialArchetype(
   material: AutoMovieArchetypeMaterial.Kind,
   explicit: number | undefined,

@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
+/** The refusal for a part whose surface its producer did not declare. */
 export function undeclaredFrictionArchetype(
   archetype: string,
   owner: string,

@@ -14,6 +14,7 @@ import { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeSt
 
 import { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 
+/** Build the selected practical-light prop from a saved recipe. */
 export function createLightArchetype(
   params: AutoMovieArchetypeLight.IParams,
   seed?: number,

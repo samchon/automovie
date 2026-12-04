@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 
+/**
+ * A relief family tent: UNHCR's eco-design family tent, a ridge tent with a
+ * vestibule at each end.
+ */
 export function createTentArchetype(
   params: AutoMovieArchetypeTent.IParams,
   seed?: number,

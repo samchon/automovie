@@ -10,6 +10,12 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeTableTennisTable } from "../../sport/AutoMovieArchetypeTableTennisTable";
 
+/**
+ * A table tennis table at the ITTF Laws' dimensions: the playing surface 2.74 m
+ * long along Z and 1.525 m wide along X, lying 76 cm above the floor (Law
+ * 2.1.1), with a net 15.25 cm high across its middle whose posts stand 15.25 cm
+ * outside the side lines (Law 2.2.2), on four legs.
+ */
 export function createTableTennisTableArchetype(
   params: AutoMovieArchetypeTableTennisTable.IParams = {},
   seed?: number,

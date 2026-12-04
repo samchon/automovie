@@ -8,6 +8,7 @@ import { StageShaftConstruction } from "./StageShaftConstruction";
 
 import { AutoMovieArchetypeStageHammerProp } from "../../props/AutoMovieArchetypeStageHammerProp";
 
+/** Padded offset stage hammer. */
 export function createStageHammerPropArchetype(
   params: AutoMovieArchetypeStageHammerProp.IParams = {},
   seed?: number,

@@ -10,6 +10,13 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
 
+/**
+ * The bicycle's running gear as a vehicle law reads it
+ * (`AutoMovieMotionVehicle.drive` over the bicycle's entity): a single-track
+ * vehicle leaning into its turns up to `LEAN`, its root at the bottom bracket
+ * ahead of the rear tyre's contact by the chain stay's run, both wheels rolling
+ * on their spins, and the crank driving the rear wheel through the gear.
+ */
 export function vehicleBicycleArchetype(
   bicycle: AutoMovieArchetype<AutoMovieArchetypeBicycle.Affordance, AutoMovieArchetypeBicycle.Dimension>,
   gears: IAutoMovieVehicle.IGear[] = [{ chainring: 34, sprocket: 17 }],

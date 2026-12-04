@@ -6,6 +6,11 @@ import { BowRecipe } from "./BowRecipe";
 
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 
+/**
+ * The provisional launch speed at a string travel, metres per second:
+ * `bowLaunchSpeed`, under the explicit stroke-factor reinterpretation
+ * documented by KOOI.
+ */
 export function launchSpeedBowArchetype(
   bow: AutoMovieArchetype<AutoMovieArchetypeBow.Affordance, AutoMovieArchetypeBow.Dimension>,
   mass: number,

@@ -4,6 +4,7 @@ import { ashtray } from "./VesselConstruction";
 
 import { AutoMovieArchetypeAshtray } from "../../props/AutoMovieArchetypeAshtray";
 
+/** Build an open glass ashtray resting at model Y zero. */
 export function createAshtrayArchetype(
   params: AutoMovieArchetypeAshtray.IParams = {},
   seed?: number,

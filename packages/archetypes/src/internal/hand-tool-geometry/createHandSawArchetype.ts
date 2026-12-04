@@ -10,6 +10,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw";
 
+/** Build a hand saw with its blade running along model `+Y`. */
 export function createHandSawArchetype(
   params: Pick<
     HandToolDraw.IParams,

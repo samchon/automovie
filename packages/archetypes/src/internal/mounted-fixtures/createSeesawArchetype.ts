@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 
+/**
+ * A playground seesaw: a pivot post with a beam along `z` balanced on it, a
+ * seat at each end and a handle inboard of each seat.
+ */
 export function createSeesawArchetype(
   params: AutoMovieArchetypeSeesaw.IParams = {},
   seed?: number,

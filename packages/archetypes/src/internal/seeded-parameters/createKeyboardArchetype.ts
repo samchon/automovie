@@ -8,6 +8,7 @@ import { createLaptop } from "../handheld-electronics/createLaptop";
 
 import { AutoMovieArchetypeKeyboard } from "../../props/AutoMovieArchetypeKeyboard";
 
+/** Reads a saved desktop keyboard or laptop recipe. */
 export function createKeyboardArchetype(
   params: AutoMovieArchetypeKeyboard.IParams,
   seed?: number,

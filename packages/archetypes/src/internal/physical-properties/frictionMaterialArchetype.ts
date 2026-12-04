@@ -2,6 +2,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 
+/** Finds the catalogued friction for two surfaces in either order. */
 export function frictionMaterialArchetype(a: AutoMovieArchetypeMaterial.Kind, b: AutoMovieArchetypeMaterial.Kind, archetype: string): AutoMovieArchetypeMaterial.IFriction {
   const key: string = a < b ? `${a}/${b}` : `${b}/${a}`;
   const row: AutoMovieArchetypeMaterial.IFriction | undefined = AutoMovieArchetypeMaterial.FRICTION[key];

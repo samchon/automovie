@@ -10,6 +10,7 @@ import * as PaddleBlade from "./PaddleBlade";
 
 import { AutoMovieArchetypeCanoePaddle } from "../../vehicles/AutoMovieArchetypeCanoePaddle";
 
+/** Build a single-blade wooden canoe paddle with a transverse T-grip. */
 export function createCanoePaddleArchetype(
   params: AutoMovieArchetypeCanoePaddle.IParams = {},
   seed?: number,

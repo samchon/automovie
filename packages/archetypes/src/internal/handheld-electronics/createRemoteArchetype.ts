@@ -4,6 +4,7 @@ import * as HandheldDevice from "./HandheldDevice";
 
 import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
 
+/** Build the remote upright on its bottom edge, facing model `+Z`. */
 export function createRemoteArchetype(
   params: AutoMovieArchetypeRemote.IParams = {},
   seed?: number,

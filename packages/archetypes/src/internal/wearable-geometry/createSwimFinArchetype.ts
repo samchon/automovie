@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSwimFin } from "../../props/AutoMovieArchetypeSwimFin";
 
+/** Build one rubber full-foot swimming fin. */
 export function createSwimFinArchetype(
   params: AutoMovieArchetypeSwimFin.IParams = {},
   seed?: number,

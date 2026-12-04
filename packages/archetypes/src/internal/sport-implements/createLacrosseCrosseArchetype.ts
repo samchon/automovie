@@ -10,6 +10,7 @@ import { draw, contacts } from "./StickBuild";
 
 import { AutoMovieArchetypeLacrosseCrosse } from "../../sport/AutoMovieArchetypeLacrosseCrosse";
 
+/** A lacrosse crosse with a mesh pocket, scoop and shaft grip. */
 export function createLacrosseCrosseArchetype(
   params: AutoMovieArchetypeLacrosseCrosse.IParams = {},
   seed?: number,

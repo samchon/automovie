@@ -13,6 +13,7 @@ import {
 
 import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 
+/** Worn blade carrier silhouette. */
 export function createStageBladeCarrierArchetype(
   params: AutoMovieArchetypeStageBladeCarrier.IParams,
   seed?: number,

@@ -10,6 +10,7 @@ import { type IObstacle, begin } from "../mounted-fixtures/ObstacleDraw";
 
 import { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 
+/** A steel crowd barrier with feet, pickets and an accessible upper rail. */
 export function createCrowdBarrierArchetype(
   params: AutoMovieArchetypeCrowdBarrier.IParams = {},
   seed?: number,

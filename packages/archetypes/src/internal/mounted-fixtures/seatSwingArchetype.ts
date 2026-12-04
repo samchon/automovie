@@ -10,6 +10,11 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
 
+/**
+ * The seat with its chains as one rigid model whose origin is the pivot: the
+ * sitting surface hangs `length` below it, and each chain grip is the swing's
+ * `grip` above the seat on its chain.
+ */
 export function seatSwingArchetype(
   swing: Pick<AutoMovieArchetype<AutoMovieArchetypeSwing.Affordance, AutoMovieArchetypeSwing.Dimension>, "dimensions">,
 ): AutoMovieArchetype<AutoMovieArchetypeSwing.SeatAffordance, AutoMovieArchetypeSwing.SeatDimension> {

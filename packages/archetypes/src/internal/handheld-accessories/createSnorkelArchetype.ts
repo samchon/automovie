@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
 
+/** Build a snorkel with a mouthpiece and a vertical tube beside the head. */
 export function createSnorkelArchetype(
   params: AutoMovieArchetypeSnorkel.IParams = {},
   seed?: number,

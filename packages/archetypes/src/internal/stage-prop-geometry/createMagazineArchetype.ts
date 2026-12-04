@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeMagazine } from "../../weapons/AutoMovieArchetypeMagazine";
 
+/** A detachable box magazine: a pistol's or a rifle's. */
 export function createMagazineArchetype(
   params: AutoMovieArchetypeMagazine.IParams,
   seed?: number,

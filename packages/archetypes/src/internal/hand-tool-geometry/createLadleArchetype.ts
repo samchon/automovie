@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeLadle } from "../../props/AutoMovieArchetypeLadle";
 
+/** Build a ladle with its handle from Y zero and its bowl toward `+Y`. */
 export function createLadleArchetype(
   params: Pick<
     HandToolDraw.IParams,

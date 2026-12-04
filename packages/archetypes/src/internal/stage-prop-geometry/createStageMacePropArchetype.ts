@@ -6,6 +6,7 @@ import { StageShaftConstruction } from "./StageShaftConstruction";
 
 import { AutoMovieArchetypeStageMaceProp } from "../../props/AutoMovieArchetypeStageMaceProp";
 
+/** Padded round-headed stage prop. */
 export function createStageMacePropArchetype(
   params: AutoMovieArchetypeStageMaceProp.IParams = {},
   seed?: number,

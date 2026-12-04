@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
 
+/**
+ * A horizontal bar a person holds or hangs from: a high bar on two posts, a
+ * grab bar on a wall, or a level rail on posts.
+ */
 export function createBarArchetype(
   params: AutoMovieArchetypeBar.IParams,
   seed?: number,

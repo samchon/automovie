@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
+/** The refusal for the moment of a visual-only model. */
 export function visualOnlyMassArchetype(archetype: string): AutoMovieArchetypeRefusal {
   return new AutoMovieArchetypeRefusal({
     archetype,

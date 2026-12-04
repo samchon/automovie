@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 import { alongRideArchetype } from "./alongRideArchetype";
 
+/** Ride a rigid articulated model. */
 export function articulatedRideArchetype<Id extends string, D extends string>(
   model: AutoMovieArchetype<Id, D>,
   plan: AutoMovieArchetypeTrajectory.IPlan,

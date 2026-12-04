@@ -6,6 +6,7 @@ import { stageTokenSphere } from "./stageTokenSphere";
 
 import { AutoMovieArchetypeStageBallProp } from "../../weapons/AutoMovieArchetypeStageBallProp";
 
+/** Small round display token. */
 export function createStageBallPropArchetype(
   params: AutoMovieArchetypeStageBallProp.IParams = {},
   seed?: number,

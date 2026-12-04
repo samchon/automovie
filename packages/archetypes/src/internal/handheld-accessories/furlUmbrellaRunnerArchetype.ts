@@ -8,6 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeUmbrellaRunner } from "../../props/AutoMovieArchetypeUmbrellaRunner";
 
+/** Add the runner and the furled ribs to a closed umbrella. */
 export function furlUmbrellaRunnerArchetype<Id extends string, D extends string>(
   builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeUmbrellaRunner.Affordance | Id, D>,
   length: number,

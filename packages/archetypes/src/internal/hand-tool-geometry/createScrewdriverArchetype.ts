@@ -8,6 +8,7 @@ import * as HandToolDraw from "./HandToolDraw";
 
 import { AutoMovieArchetypeScrewdriver } from "../../props/AutoMovieArchetypeScrewdriver";
 
+/** Build a screwdriver with its handle from Y zero and shank along `+Y`. */
 export function createScrewdriverArchetype(
   params: Pick<
     HandToolDraw.IParams,

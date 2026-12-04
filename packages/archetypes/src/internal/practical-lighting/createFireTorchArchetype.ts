@@ -4,6 +4,7 @@ import { wick } from "./PracticalLightConstruction";
 
 import { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
 
+/** Build a decorative period torch upright along model `+Y`. */
 export function createFireTorchArchetype(
   params: AutoMovieArchetypeFireTorch.IParams = {},
   seed?: number,

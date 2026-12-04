@@ -6,6 +6,7 @@ import { CostumeConstruction } from "./CostumeConstruction";
 
 import { AutoMovieArchetypeCostumeGreave } from "../../weapons/AutoMovieArchetypeCostumeGreave";
 
+/** Worn lower-leg costume. */
 export function createCostumeGreaveArchetype(
   params: AutoMovieArchetypeCostumeGreave.IParams = {},
   seed?: number,

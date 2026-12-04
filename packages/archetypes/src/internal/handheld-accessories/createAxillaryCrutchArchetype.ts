@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeAxillaryCrutch } from "../../props/AutoMovieArchetypeAxillaryCrutch";
 
+/**
+ * An axillary (underarm) crutch: a shaft from its rubber tip to its underarm
+ * pad, with a handgrip across it where the hand bears the body's weight.
+ */
 export function createAxillaryCrutchArchetype(
   params: AutoMovieArchetypeAxillaryCrutch.IParams = {},
   seed?: number,

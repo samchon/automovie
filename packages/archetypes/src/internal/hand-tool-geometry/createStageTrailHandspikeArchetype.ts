@@ -6,6 +6,7 @@ import { type IParams, prepare } from "./LongImplementDraw";
 
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 
+/** Inert handspike display prop with a shaft hold and an end marker. */
 export function createStageTrailHandspikeArchetype(
   params: Pick<IParams, "id" | "length" | "mass"> = {},
   seed?: number,

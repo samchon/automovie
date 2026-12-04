@@ -8,6 +8,7 @@ import * as LongImplementDraw from "./LongImplementDraw";
 
 import { AutoMovieArchetypeFishingRod } from "../../props/AutoMovieArchetypeFishingRod";
 
+/** Fishing rod standing on its butt, with a lower grip and an axial tip. */
 export function createFishingRodArchetype(
   params: AutoMovieArchetypeFishingRod.IParams = {},
   seed?: number,

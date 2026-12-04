@@ -8,6 +8,7 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetyp
 
 import type { AutoMovieArchetypeEquineCutting } from "../../animals/AutoMovieArchetypeEquineCutting";
 
+/** Plan the horse's timed marks from the cow's. */
 export function planEquineCuttingArchetype(
   species: AutoMovieArchetypeQuadruped.ISpecies,
   withers: number,

@@ -6,6 +6,7 @@ import { bugle } from "../percussion-geometry/MarchingConstruction";
 
 import { AutoMovieArchetypeBugle } from "../../music/AutoMovieArchetypeBugle";
 
+/** A bugle with a hand grip and lip socket. */
 export function createBugleArchetype(
   params: AutoMovieArchetypeBugle.IParams = {},
   seed?: number,

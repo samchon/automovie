@@ -12,6 +12,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeCricketWicket } from "../../sport/AutoMovieArchetypeCricketWicket";
 
+/**
+ * An adult cricket wicket at the origin, with three separately named stumps and
+ * two separately named bails across X.
+ */
 export function createCricketWicketArchetype(
   params: AutoMovieArchetypeCricketWicket.IParams = {},
   seed?: number,

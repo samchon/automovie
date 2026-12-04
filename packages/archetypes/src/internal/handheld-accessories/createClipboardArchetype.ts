@@ -6,6 +6,7 @@ import * as StationeryDraw from "./StationeryDraw";
 
 import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
 
+/** Build a level A4 clipboard with its near edge at model `+Z`. */
 export function createClipboardArchetype(
   params: AutoMovieArchetypeClipboard.IParams = {},
   seed?: number,

@@ -6,6 +6,11 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 
+/**
+ * The stone's launch at the arm's release travel, turning at a rate: the
+ * section-sized pouch socket at that travel, and the long end's tangential
+ * velocity.
+ */
 export function launchSiegeEngineArchetype(
   engine: AutoMovieArchetype<AutoMovieArchetypeSiegeEngine.Affordance, AutoMovieArchetypeSiegeEngine.Dimension>,
   rate: number,

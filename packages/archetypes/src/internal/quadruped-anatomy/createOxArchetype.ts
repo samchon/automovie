@@ -28,6 +28,11 @@ import {
 
 import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 
+/**
+ * A coarse Kathani working-ox reference with horns and authored equipment,
+ * declaring the roper's targets: `head` at the poll, `horns` between the horns'
+ * bases and `hind` between the hocks.
+ */
 export function createOxArchetype(
   params: AutoMovieArchetypeOx.IParams,
   seed?: number,

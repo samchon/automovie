@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
 
+/** A competition discus, the men's or the women's. */
 export function createDiscusArchetype(
   params: AutoMovieArchetypeDiscus.IParams,
   seed?: number,

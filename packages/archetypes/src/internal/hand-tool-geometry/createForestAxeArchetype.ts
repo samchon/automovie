@@ -6,6 +6,7 @@ import { type IParams, prepare } from "./LongImplementDraw";
 
 import { AutoMovieArchetypeForestAxe } from "../../props/AutoMovieArchetypeForestAxe";
 
+/** Forest axe with a shaft hold and a head-face marker. */
 export function createForestAxeArchetype(
   params: Pick<
     IParams,

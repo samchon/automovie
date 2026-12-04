@@ -8,6 +8,7 @@ import * as HandheldDevice from "./HandheldDevice";
 
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
 
+/** Build an upright compact camera with the lens facing model `+Z`. */
 export function createCameraArchetype(
   params: AutoMovieArchetypeCamera.IParams = {},
   seed?: number,

@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
 
+/**
+ * A weightlifting barbell: a steel bar with a sleeve at each end, and the discs
+ * loaded on the sleeves when a load is given.
+ */
 export function createBarbellArchetype(
   params: AutoMovieArchetypeBarbell.IParams,
   seed?: number,

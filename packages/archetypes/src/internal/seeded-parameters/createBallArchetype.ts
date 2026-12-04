@@ -10,6 +10,7 @@ import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeS
 
 import { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
 
+/** Reads a saved ball recipe using its canonical producer. */
 export function createBallArchetype(
   params: AutoMovieArchetypeBall.IParams,
   seed?: number,

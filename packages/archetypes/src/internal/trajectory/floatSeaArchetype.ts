@@ -6,6 +6,10 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 import { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 
+/**
+ * A ride level on still water, heaved and turned onto the sea's tangent plane
+ * at each root sample.
+ */
 export function floatSeaArchetype<Id extends string, Dimension extends string>(
   ride: AutoMovieArchetypeRide.IRide<Id, Dimension>,
   sea: AutoMovieArchetypeSea.ISea,

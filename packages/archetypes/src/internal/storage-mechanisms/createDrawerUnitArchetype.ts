@@ -4,6 +4,7 @@ import { sliding } from "./StorageMechanisms";
 
 import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
 
+/** Build a three-drawer chest or a four-drawer filing cabinet. */
 export function createDrawerUnitArchetype(
   params: AutoMovieArchetypeDrawerUnit.IParams,
   seed?: number,

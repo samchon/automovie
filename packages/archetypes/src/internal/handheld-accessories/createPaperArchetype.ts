@@ -8,6 +8,7 @@ import { prepare, addPanelContacts } from "./StationeryDraw";
 
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 
+/** Build the selected paper format. */
 export function createPaperArchetype(
   params: AutoMovieArchetypePaper.IParams = {},
   seed?: number,

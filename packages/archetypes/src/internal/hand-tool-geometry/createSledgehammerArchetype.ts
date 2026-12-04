@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeSledgehammer } from "../../props/AutoMovieArchetypeSledgehammer";
 
+/**
+ * A sledgehammer or a pickaxe: a heavy head on a long handle, swung in two
+ * hands.
+ */
 export function createSledgehammerArchetype(
   params: AutoMovieArchetypeSledgehammer.IParams = {},
   seed?: number,

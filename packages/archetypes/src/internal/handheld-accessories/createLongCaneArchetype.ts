@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeLongCane } from "../../props/AutoMovieArchetypeLongCane";
 
+/**
+ * A long white cane: a straight rigid shaft swept ahead of a blind traveller's
+ * feet, held at its grip at the top and touching the floor at its tip.
+ */
 export function createLongCaneArchetype(
   params: AutoMovieArchetypeLongCane.IParams = {},
   seed?: number,

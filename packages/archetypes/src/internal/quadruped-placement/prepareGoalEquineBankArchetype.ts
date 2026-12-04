@@ -12,6 +12,11 @@ import type { IGoal } from "./QuadrupedRidePose";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
+/**
+ * A hind hoof's goal while the horse slides: held `TUCK` forward under the body
+ * in its frame, so it travels with the body down the face, laid on the face
+ * beneath it, its hock folded `HOCK` beyond neutral.
+ */
 export function prepareGoalEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
   neutral: IAutoMovieVector3,

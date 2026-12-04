@@ -12,6 +12,11 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeStartingGate } from "../../sport/AutoMovieArchetypeStartingGate";
 
+/**
+ * A horse-racing starting gate: a row of stalls between padded partitions under
+ * an overhead frame, each with a pair of front doors that open together and a
+ * rear door a horse is loaded through.
+ */
 export function createStartingGateArchetype(
   params: AutoMovieArchetypeStartingGate.IParams = {},
   seed?: number,

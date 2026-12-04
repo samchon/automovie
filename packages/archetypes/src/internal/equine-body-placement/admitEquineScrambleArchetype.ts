@@ -12,6 +12,7 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 
 import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 
+/** Admit a scramble on one trajectory leg. */
 export function admitEquineScrambleArchetype(
   archetype: string,
   index: number,

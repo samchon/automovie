@@ -22,6 +22,11 @@ import { massEquineArchetype } from "../equine-body-placement/massEquineArchetyp
 
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 
+/**
+ * An equid of a profile with its tack: the shared quadruped body from the
+ * profile's proportions, under the chosen tack as
+ * `AutoMovieArchetypeHorse.create` describes it.
+ */
 export function equidEquineArchetype(
   profile: AutoMovieArchetypeEquine.IProfile,
   params: AutoMovieArchetypeEquine.IParams,

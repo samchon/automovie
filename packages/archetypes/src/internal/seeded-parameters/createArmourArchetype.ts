@@ -16,6 +16,7 @@ import { AutoMovieArchetypeCostumeVambrace } from "../../weapons/AutoMovieArchet
 
 import { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 
+/** Creates a catalogue or fitted armour piece with a single `wear` socket. */
 export function createArmourArchetype(
   params: AutoMovieArchetypeArmour.IParams,
   seed?: number,

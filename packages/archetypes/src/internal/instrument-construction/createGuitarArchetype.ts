@@ -6,6 +6,7 @@ import { guitar } from "../stringed-instruments/StringedConstruction";
 
 import { AutoMovieArchetypeGuitar } from "../../music/AutoMovieArchetypeGuitar";
 
+/** A steel-string guitar with numbered fret and string contacts. */
 export function createGuitarArchetype(
   params: AutoMovieArchetypeGuitar.IParams = {},
   seed?: number,

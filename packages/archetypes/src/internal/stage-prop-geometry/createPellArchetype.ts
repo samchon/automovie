@@ -12,6 +12,7 @@ import { PellRecipe } from "./PellRecipe";
 
 import { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
 
+/** A pell: the upright post a swordsman strikes in solo drill. */
 export function createPellArchetype(
   params: AutoMovieArchetypePell.IParams = {},
   seed?: number,

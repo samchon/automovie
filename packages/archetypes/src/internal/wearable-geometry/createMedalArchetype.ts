@@ -10,6 +10,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeMedal } from "../../props/AutoMovieArchetypeMedal";
 
+/** Build a medal hanging along `-Y` from the ribbon top at the origin. */
 export function createMedalArchetype(
   params: AutoMovieArchetypeMedal.IParams = {},
   seed?: number,

@@ -12,6 +12,7 @@ import { GloveRecipe } from "./GloveRecipe";
 
 import { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
 
+/** A baseball glove: a fielder's glove or a catcher's mitt. */
 export function createGloveArchetype(
   params: AutoMovieArchetypeGlove.IParams,
   seed?: number,

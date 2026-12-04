@@ -2,6 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import type { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
 
+/** Prepare a foot's normalized progress between lift-off and landing. */
 export function prepareSwingQuadrupedMotionArchetype(): (u: number) => AutoMovieArchetypeQuadrupedMotion.ISwingResult {
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();

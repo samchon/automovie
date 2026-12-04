@@ -10,6 +10,7 @@ import { bathtub } from "../plumbing-fixtures/SanitaryConstruction";
 
 import { AutoMovieArchetypeBathtub } from "../../architecture/AutoMovieArchetypeBathtub";
 
+/** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(
   params: AutoMovieArchetypeBathtub.IParams = {},
   seed?: number,

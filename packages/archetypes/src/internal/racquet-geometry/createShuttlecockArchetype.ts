@@ -12,6 +12,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
 
+/** Build a feathered badminton shuttlecock. */
 export function createShuttlecockArchetype(
   params: AutoMovieArchetypeShuttlecock.IParams = {},
   seed?: number,

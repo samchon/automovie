@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 
 import { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
 
+/** Add the two plates after admitting all dimensions and both complete roots. */
 export function layQuadrupedEarsArchetype<Id extends string, Dimension extends string>(
   builder: AutoMovieArchetypeBuilder<Id, Dimension>,
   head: Pick<

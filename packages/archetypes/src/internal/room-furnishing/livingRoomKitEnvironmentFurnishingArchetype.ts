@@ -4,6 +4,11 @@ import { createLivingRoomKit } from "./createLivingRoomKit";
 
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 
+/**
+ * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
+ * it, two armchairs facing the sofa across the table and a bookcase centred on
+ * the `-x` wall.
+ */
 export function livingRoomKitEnvironmentFurnishingArchetype(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
 ): IAutoMovieEnvironmentModule {

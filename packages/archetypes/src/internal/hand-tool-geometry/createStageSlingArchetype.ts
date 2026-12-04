@@ -6,6 +6,7 @@ import { sling } from "../handheld-accessories/Throwers";
 
 import { AutoMovieArchetypeStageSling } from "../../props/AutoMovieArchetypeStageSling";
 
+/** Inert sling prop with its original display pouch and hand contacts. */
 export function createStageSlingArchetype(
   params: Pick<
     IParams,

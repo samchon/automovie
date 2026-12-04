@@ -14,6 +14,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
 
+/** A competition still-rings frame. */
 export function createStillRingsArchetype(
   params: AutoMovieArchetypeStillRings.IParams = {},
   seed?: number,

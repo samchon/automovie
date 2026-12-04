@@ -10,6 +10,12 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeFootballFlag } from "../../sport/AutoMovieArchetypeFootballFlag";
 
+/**
+ * One flag of a flag football belt at the IFAF Flag Football Rules' dimensions:
+ * a strip 15 to 16 inches long from its socket (the middle, 15.5 in), 1.8 to
+ * 2.0 inches wide (1.9 in) and 0.02 to 0.10 inches thick (0.06 in), hanging
+ * down along -Y from its socket at the origin.
+ */
 export function createFootballFlagArchetype(
   params: AutoMovieArchetypeFootballFlag.IParams = {},
   seed?: number,

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 
+/** Reads a saved instrument recipe using its canonical producer. */
 export function createInstrumentArchetype(
   params: AutoMovieArchetypeInstrument.IParams,
   seed?: number,

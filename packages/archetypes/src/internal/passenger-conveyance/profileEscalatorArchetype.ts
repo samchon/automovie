@@ -8,6 +8,7 @@ import { AutoMovieArchetypeEscalatorData } from "./AutoMovieArchetypeEscalatorDa
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
+/** Derive the step band from an escalator's recorded dimensions. */
 export function profileEscalatorArchetype(
   escalator: Pick<AutoMovieArchetype<AutoMovieArchetypeEscalator.Affordance, AutoMovieArchetypeEscalator.Dimension>, "dimensions">,
 ): AutoMovieArchetypeEscalator.IProfile {

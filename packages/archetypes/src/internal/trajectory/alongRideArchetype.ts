@@ -8,6 +8,7 @@ import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTraje
 
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
+/** A ride of an archetype along a trajectory. */
 export function alongRideArchetype<Id extends string, D extends string>(
   archetype: AutoMovieArchetype<Id, D>,
   trajectory: AutoMovieArchetypeTrajectory.ITrajectory | AutoMovieArchetypeTrajectory.IPlan,

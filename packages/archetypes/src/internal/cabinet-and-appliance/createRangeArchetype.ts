@@ -10,6 +10,7 @@ import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
 
 import { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
 
+/** A freestanding range with a cooktop and four pan landing surfaces. */
 export function createRangeArchetype(
   params: AutoMovieArchetypeRange.IParams = {},
   seed?: number,

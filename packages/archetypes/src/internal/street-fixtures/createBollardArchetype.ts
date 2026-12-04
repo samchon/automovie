@@ -8,6 +8,7 @@ import * as StreetFixtureDraw from "./StreetFixtureDraw";
 
 import { AutoMovieArchetypeBollard } from "../../architecture/AutoMovieArchetypeBollard";
 
+/** A ground-standing steel bollard with a shaft grip and a top surface. */
 export function createBollardArchetype(
   params: AutoMovieArchetypeBollard.IParams = {},
   seed?: number,

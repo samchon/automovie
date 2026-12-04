@@ -4,6 +4,7 @@ import { cookingPot } from "./VesselConstruction";
 
 import { AutoMovieArchetypeCookingPot } from "../../props/AutoMovieArchetypeCookingPot";
 
+/** Build a floor-supported steel cooking vessel with an open top. */
 export function createCookingPotArchetype(
   params: AutoMovieArchetypeCookingPot.IParams,
   seed?: number,

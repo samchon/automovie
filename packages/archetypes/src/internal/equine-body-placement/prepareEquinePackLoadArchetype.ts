@@ -16,6 +16,11 @@ import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeE
 
 import { AutoMovieArchetypeEquinePackLoad } from "../../animals/AutoMovieArchetypeEquinePackLoad";
 
+/**
+ * Two side loads hung on a pack saddle's load contacts: a box against each
+ * side, its inner face on the pad's outer face at the contact frame, carried
+ * with the trunk wherever the pack horse's ride takes it.
+ */
 export function prepareEquinePackLoadArchetype(
   horse: AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,

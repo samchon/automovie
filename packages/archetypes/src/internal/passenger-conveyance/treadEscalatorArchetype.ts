@@ -12,6 +12,11 @@ import { AutoMovieArchetypeEscalatorData } from "./AutoMovieArchetypeEscalatorDa
 
 import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
+/**
+ * One moving step as its own rigid model: a tread one pitch deep whose `tread`
+ * surface lies at its local origin, the point `station` places, with the
+ * handrail grip point above it on each side.
+ */
 export function treadEscalatorArchetype(
   escalator: Pick<AutoMovieArchetype<AutoMovieArchetypeEscalator.Affordance, AutoMovieArchetypeEscalator.Dimension>, "dimensions">,
 ): AutoMovieArchetype<AutoMovieArchetypeEscalator.TreadAffordance, AutoMovieArchetypeEscalator.TreadDimension> {

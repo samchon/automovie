@@ -10,6 +10,7 @@ import { across } from "./QuadrupedBarrel";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
+/** The equid's joints and landmarks at rest. */
 export function rigEquineArchetype(
   dimensions: Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>,
   body: AutoMovieArchetypeQuadrupedBody.IBody = HorseRecipe.BODY,

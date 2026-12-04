@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
 
+/** Reads a saved stick recipe using its canonical producer. */
 export function createStickArchetype(
   params: AutoMovieArchetypeStick.IParams,
   seed?: number,

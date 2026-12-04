@@ -4,6 +4,7 @@ import { hinged } from "./StorageMechanisms";
 
 import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
 
+/** Build a wardrobe or a single-tier locker. */
 export function createHingedCabinetArchetype(
   params: AutoMovieArchetypeHingedCabinet.IParams,
   seed?: number,

@@ -2,6 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 
+/** Read a saved long implement recipe and call the producer for its kind. */
 export function createLongToolArchetype(
   params: AutoMovieArchetypeLongTool.IParams,
   seed?: number,

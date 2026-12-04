@@ -10,6 +10,7 @@ import * as PaddleBlade from "./PaddleBlade";
 
 import { AutoMovieArchetypeKayakPaddle } from "../../vehicles/AutoMovieArchetypeKayakPaddle";
 
+/** Build a straight kayak paddle with two non-feathered blades. */
 export function createKayakPaddleArchetype(
   params: AutoMovieArchetypeKayakPaddle.IParams = {},
   seed?: number,

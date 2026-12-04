@@ -10,6 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRake } from "../../props/AutoMovieArchetypeRake";
 
+/**
+ * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
+ * ground in two hands.
+ */
 export function createRakeArchetype(
   params: AutoMovieArchetypeRake.IParams = {},
   seed?: number,
