@@ -3,7 +3,7 @@ import { strict as assert } from "node:assert";
 
 import {
   prepareWardrobeFoot,
-} from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFoot";
+} from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFoot";
 import { prepareHumanColliderPlacement } from "../../../../../packages/motions/src/posture/internal/prepareHumanColliderPlacement";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { footwearEntryFixture } from "./footwearEntryFixture";

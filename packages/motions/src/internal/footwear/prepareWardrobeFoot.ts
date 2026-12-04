@@ -49,20 +49,28 @@ import {
 import { preparePoseBones } from "../../posture/internal/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../posture/internal/prepareResolveHumanPosture";
 import { readHumanArmObstacleBones } from "../../posture/internal/readHumanArmObstacleBones";
-import type { IWardrobeFootClock } from "./IWardrobeFootClock";
-import type { IWardrobeFootKeyPose } from "./IWardrobeFootKeyPose";
-import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
-import { prepareWardrobeFootArmRoom } from "./prepareWardrobeFootArmRoom";
-import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
-import { prepareWardrobeFootCrossing } from "./prepareWardrobeFootCrossing";
-import { prepareWardrobeFootFront } from "./prepareWardrobeFootFront";
+import type { IWardrobeFootClock } from "../../dressing/internal/IWardrobeFootClock";
+import type { IWardrobeFootKeyPose } from "../../dressing/internal/IWardrobeFootKeyPose";
+import type { IWardrobeFootPreparation } from "../../dressing/internal/IWardrobeFootPreparation";
+import { prepareWardrobeFootArmRoom } from "../../dressing/internal/prepareWardrobeFootArmRoom";
+import { prepareWardrobeFootBend } from "../../dressing/internal/prepareWardrobeFootBend";
+import { prepareWardrobeFootCrossing } from "../../dressing/internal/prepareWardrobeFootCrossing";
+import { prepareWardrobeFootFront } from "../../dressing/internal/prepareWardrobeFootFront";
 import {
   prepareWardrobeFootHandEnvelope,
-} from "./prepareWardrobeFootHandEnvelope";
+} from "../../dressing/internal/prepareWardrobeFootHandEnvelope";
 import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
-import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
-import { wardrobeFootPassage } from "./wardrobeFootPassage";
-import { wardrobeHands } from "./wardrobeHands";
+import { prepareWardrobeFootPullRoll } from "../../dressing/internal/prepareWardrobeFootPullRoll";
+import { prepareFootwearTime } from "./prepareFootwearTime";
+import {
+  type IWardrobeFootPassage,
+  type IWardrobeFootPresentation,
+  type IWardrobeFootprint,
+  WARDROBE_FOOT_PHASES,
+  wardrobeFootPassage,
+  wardrobeFootPresentations,
+} from "./wardrobeFootPassage";
+import { wardrobeHands } from "../../dressing/internal/wardrobeHands";
 
 /** Prepare the shoe pose and grip keys before admitting their continuous path. */
 export function prepareWardrobeFoot(
@@ -268,10 +276,10 @@ export function prepareWardrobeFoot(
   let nearestKey: AutoMovieMotionHumanRefusal | undefined;
   let openingRefusal: AutoMovieMotionHumanRefusal | undefined;
   const reachable: {
-    footing: wardrobeFootPassage.IPassage;
-    presentation: wardrobeFootPassage.IPresentation;
+    footing: IWardrobeFootPassage;
+    presentation: IWardrobeFootPresentation;
   }[] = [];
-  for (const presentation of wardrobeFootPassage.presentations(side, hand))
+  for (const presentation of wardrobeFootPresentations(side, hand))
     try {
       reachable.push({ footing: checked(passage(presentation)), presentation });
     } catch (error: unknown) {
@@ -281,7 +289,7 @@ export function prepareWardrobeFoot(
     (left, right) => right.footing.reachReserve - left.footing.reachReserve,
   );
   let chosen: IWardrobeFootPreparation | undefined;
-  let selected: wardrobeFootPassage.IPresentation | undefined;
+  let selected: IWardrobeFootPresentation | undefined;
   let admittedKeys: number = 0;
   for (const { footing, presentation } of reachable)
     try {
@@ -318,9 +326,9 @@ export function prepareWardrobeFoot(
   }
   return chosen;
 
-  function checked(footing: wardrobeFootPassage.IPassage): wardrobeFootPassage.IPassage {
+  function checked(footing: IWardrobeFootPassage): IWardrobeFootPassage {
     // Measure the fitted foot in the footwear's frame before any arm work.
-    const room: wardrobeFootPassage.IFootprint = footing.footprint();
+    const room: IWardrobeFootprint = footing.footprint();
     if (
       room.min.x < aperture.left ||
       room.max.x > aperture.right ||
@@ -349,17 +357,17 @@ export function prepareWardrobeFoot(
 
   // The donning or removal on one presentation of the foot.
   function present(
-    passage: wardrobeFootPassage.IPassage,
+    passage: IWardrobeFootPassage,
     corrected: boolean = false,
   ): IWardrobeFootPreparation {
     const natural: IAutoMovieMotionHumanActionPlan = passage.plan;
     const raised: number = event(natural, "footRaised");
     const lowering: number = event(natural, "footLowering");
     const wait: number = lowering - raised;
-    const grip: number = raised + wait * wardrobeFootPassage.PHASES.grip;
+    const grip: number = raised + wait * WARDROBE_FOOT_PHASES.grip;
     const suggested: IWardrobeFootClock = {
-      opening: raised + wait * wardrobeFootPassage.PHASES.pass,
-      clear: raised + wait * wardrobeFootPassage.PHASES.finish,
+      opening: raised + wait * WARDROBE_FOOT_PHASES.pass,
+      clear: raised + wait * WARDROBE_FOOT_PHASES.finish,
       end: natural.end,
     };
     const write: (time: number) => number =
@@ -1382,22 +1390,6 @@ function placeFootwearBase(
       still !== undefined && still.start <= time && time < still.end
         ? still.posture
         : base.posture(read(time), projection, evaluation),
-  };
-}
-
-/** Convert an action second between corresponding stationary phase keys. */
-function prepareFootwearTime(
-  from: IWardrobeFootClock,
-  to: IWardrobeFootClock,
-): (t: number) => number {
-  const approach: number = to.opening / from.opening;
-  const pass: number = (to.clear - to.opening) / (from.clear - from.opening);
-  const settle: number = (to.end - to.clear) / (from.end - from.clear);
-  return (t: number): number => {
-    if (t < from.opening) return t * approach;
-    if (t < from.clear) return to.opening + (t - from.opening) * pass;
-    if (t < from.end) return to.clear + (t - from.clear) * settle;
-    return to.end;
   };
 }
 

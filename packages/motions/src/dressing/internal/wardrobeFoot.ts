@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
-import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
+import { prepareWardrobeFoot } from "../../internal/footwear/prepareWardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
 
 /*

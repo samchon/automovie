@@ -35,7 +35,11 @@ import {
 import {
   prepareWardrobeFootPullRoll,
 } from "../../../../../packages/motions/src/dressing/internal/prepareWardrobeFootPullRoll";
-import { wardrobeFootPassage } from "../../../../../packages/motions/src/dressing/internal/wardrobeFootPassage";
+import {
+  type IWardrobeFootPassage,
+  wardrobeFootPassage,
+  wardrobeFootPresentations,
+} from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
 import { wardrobeHands } from "../../../../../packages/motions/src/dressing/internal/wardrobeHands";
 import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
@@ -128,11 +132,11 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
     clearWrist: prepareWardrobeFootPullRoll(body, "right", pull),
   });
   const at: number = 0.898;
-  let deepest: wardrobeFootPassage.IPassage | undefined;
+  let deepest: IWardrobeFootPassage | undefined;
   let pitch: number = -Infinity;
-  for (const option of wardrobeFootPassage.presentations("right", "left")) {
+  for (const option of wardrobeFootPresentations("right", "left")) {
     try {
-      const trial: wardrobeFootPassage.IPassage = passage(option);
+      const trial: IWardrobeFootPassage = passage(option);
       const next: number = trial.plan.posture(at).pitch;
       if (next <= pitch) continue;
       deepest = trial;

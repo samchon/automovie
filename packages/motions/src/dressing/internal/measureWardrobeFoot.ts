@@ -5,7 +5,7 @@ import type {
 
 import type { IWardrobeFootClock } from "./IWardrobeFootClock";
 import type { IWardrobeFootPreparation } from "./IWardrobeFootPreparation";
-import { prepareWardrobeFoot } from "./prepareWardrobeFoot";
+import { prepareWardrobeFoot } from "../../internal/footwear/prepareWardrobeFoot";
 import { wardrobeHands } from "./wardrobeHands";
 
 /** Read the natural clock of an admitted exchange. */
