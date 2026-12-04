@@ -637,7 +637,7 @@ export function planLeggedPose<
         };
       },
     );
-    let body: ICarriedBody<Link> = {
+    const body: ICarriedBody<Link> = {
       links: carriedFrames({ root, links: { ...links }, travels: {} }),
     };
     // The legs cap the body's height: it sinks as far as the farthest tip
@@ -657,10 +657,14 @@ export function planLeggedPose<
       if (needed > drop) drop = needed;
     });
     if (drop > 0) {
-      root.position = { ...root.position, y: root.position.y - drop };
-      body = {
-        links: carriedFrames({ root, links: { ...links }, travels: {} }),
-      };
+      const y: number = root.position.y - drop;
+      const shift: number = y - root.position.y;
+      root.position = { ...root.position, y };
+      // A world Y translation moves every freshly read frame by the same amount.
+      for (const link of carriedLinks) {
+        const frame: IAutoMovieRigidTransform = body.links[link]!;
+        frame.position = { ...frame.position, y: frame.position.y + shift };
+      }
     }
     return { root, links, body, goals, speed: state.speed };
   }
