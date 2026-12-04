@@ -1,7 +1,9 @@
 import { AutoMovieEngineNaturalSpline, AutoMovieEngineViewSection } from "@automovie/engine";
 import type { IAutoMovieHumanHeadLayout, IAutoMovieHumanHeadPrior, IAutoMovieNaturalCubicSpline, IAutoMovieViewPart } from "@automovie/interface";
+
 import { AutoMovieHumanHeadPrior } from "../../../generation/AutoMovieHumanHeadPrior";
 import { AutoMovieHumanHeadSourceAxis } from "../../../generation/AutoMovieHumanHeadSourceAxis";
+import { readHumanQuinticShare } from "../../shape-curves/readHumanQuinticShare";
 
 import { LAYERS } from "./LAYERS";
 import { ORDER } from "./ORDER";
@@ -223,10 +225,6 @@ function profile(
     const t: number = Math.min(1, share / radius);
     return t * (2 - t);
   }
-  function smooth(t: number): number {
-    const u: number = Math.max(0, Math.min(1, t));
-    return u * u * u * (10 - 15 * u + 6 * u * u);
-  }
   const lowerEnd: number = chord(sn, bottom);
   return (y: number): number => {
     const angle: number = theta(y);
@@ -237,13 +235,13 @@ function profile(
       // which the burial carries back to the buried root behind it.
       const bury: number =
         (chord(n, top) - upperRoot) *
-        smooth((angle - angles[3]!) / (Math.PI - angles[3]!));
+        readHumanQuinticShare((angle - angles[3]!) / (Math.PI - angles[3]!));
       return prn[0] - (prn[0] - line) * round(share, upper) - bury;
     }
     const line: number = chord(sn, y);
     const share: number = (prn[1] - y) / (prn[1] - sn[1]);
     const bury: number =
-      (lowerEnd - lowerRoot) * smooth((angles[1]! - angle) / angles[1]!);
+      (lowerEnd - lowerRoot) * readHumanQuinticShare((angles[1]! - angle) / angles[1]!);
     return prn[0] - (prn[0] - line) * round(share, lower) - bury;
   };
 }

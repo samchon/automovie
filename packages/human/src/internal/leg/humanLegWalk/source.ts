@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieHumanLegBones, IAutoMovieHumanLegWalk, IAutoMovieHumanWalkPart, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieHumanWalkPart } from "../../../generation/AutoMovieHumanWalkPart";
 
+import { continueHumanBoneAxis } from "../../kinematics/continueHumanBoneAxis";
 import { SITES } from "./SITES";
 import { ORDER } from "./ORDER";
 
@@ -16,20 +17,8 @@ export function source(
   function reach(l: IAutoMovieHumanLegWalk.ISiteLaw): number {
     return Math.max(...l.edges.map(Math.abs));
   }
-  function along(from: Vec3, to: Vec3, by: number): Vec3 {
-    const d: number = Math.hypot(
-      to[0] - from[0],
-      to[1] - from[1],
-      to[2] - from[2],
-    );
-    return [
-      to[0] + ((to[0] - from[0]) * by) / d,
-      to[1] + ((to[1] - from[1]) * by) / d,
-      to[2] + ((to[2] - from[2]) * by) / d,
-    ];
-  }
-  const top: Vec3 = along(bones.knee, bones.hip, reach(laws[0]!));
-  const bottom: Vec3 = along(
+  const top: Vec3 = continueHumanBoneAxis(bones.knee, bones.hip, reach(laws[0]!));
+  const bottom: Vec3 = continueHumanBoneAxis(
     bones.knee,
     bones.ankle,
     reach(laws[laws.length - 1]!),

@@ -6,6 +6,7 @@ import { AutoMovieHumanHandJoints } from "../../../generation/AutoMovieHumanHand
 import { AutoMovieHumanHandPosture } from "../../../generation/AutoMovieHumanHandPosture";
 import { AutoMovieHumanHandVector } from "../../../generation/AutoMovieHumanHandVector";
 
+import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
 import { crease } from "./crease";
 
 export function of(
@@ -119,12 +120,12 @@ export function of(
       index + 1,
       frame,
     );
-    const middle: AutoMovieVector3Tuple = bend(
+    const middle: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
       proximal,
       frame.palmar,
       prior.posture.pip[index]!,
     );
-    const distal: AutoMovieVector3Tuple = bend(
+    const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
       middle,
       frame.palmar,
       prior.posture.dip[index]!,
@@ -180,12 +181,12 @@ export function of(
     AutoMovieEngineSolidVector.scale(metacarpal, METACARPALS[0]! * third),
   );
   const rest: IOfRest = AutoMovieHumanHandPosture.thumbRest();
-  const proximal: AutoMovieVector3Tuple = bend(
+  const proximal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     metacarpal,
     frame.palmar,
     rest.mcp,
   );
-  const distal: AutoMovieVector3Tuple = bend(proximal, frame.palmar, rest.ip);
+  const distal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(proximal, frame.palmar, rest.ip);
   const ip: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.add(
     mcp,
     AutoMovieEngineSolidVector.scale(
@@ -253,30 +254,3 @@ const MET3: readonly number[] = [78 / 170.1, 86.2 / 187.9];
  * length.
  */
 const WEB: readonly number[] = [0.1552, 0.1533, 0.1849, 0.2472];
-
-/*
- * Turn a phalanx toward the palm by its shared bind angle, retaining unit
- * length.
- */
-function bend(
-  direction: AutoMovieVector3Tuple,
-  palmar: AutoMovieVector3Tuple,
-  degrees: number,
-): AutoMovieVector3Tuple {
-  const normal: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.sub(
-      palmar,
-      AutoMovieEngineSolidVector.scale(
-        direction,
-        AutoMovieEngineSolidVector.dot(palmar, direction),
-      ),
-    ),
-  );
-  const angle: number = (degrees * Math.PI) / 180;
-  return AutoMovieEngineVector3.normalizeTuple(
-    AutoMovieEngineSolidVector.add(
-      AutoMovieEngineSolidVector.scale(direction, Math.cos(angle)),
-      AutoMovieEngineSolidVector.scale(normal, Math.sin(angle)),
-    ),
-  );
-}
