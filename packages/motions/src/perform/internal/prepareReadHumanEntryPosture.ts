@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
-import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
-import { rankHumanTrack } from "../../compose/prepared/rankHumanTrack";
+import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
+import { rankHumanTrack } from "../../internal/part-composition/rankHumanTrack";
 import { retimeHumanTrack } from "../../compose/prepared/retimeHumanTrack";
 import { placeHumanTrackEnd } from "./placeHumanTrackEnd";
 import { prepareReadsPreparedTrack } from "./prepareReadsPreparedTrack";

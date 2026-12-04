@@ -29,7 +29,7 @@ import type {
 
 import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
-import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
+import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanBaseAfter } from "../../law/internal/prepareHumanBaseAfter";
 import { HUMAN_BONES_FEET } from "../../posture/internal/HUMAN_BONES_FEET";
 import { humanRig } from "../../posture/internal/humanRig";

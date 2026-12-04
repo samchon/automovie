@@ -37,7 +37,7 @@ import { prepareHumanAdaptiveKnots } from "../../posture/internal/prepareHumanAd
 import { prepareHumanPostureShort } from "../../posture/internal/prepareHumanPostureShort";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../internal/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanLegKey } from "../prepared/IHumanLegKey";
-import { orderHumanTracks } from "../prepared/orderHumanTracks";
+import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { polynomialThroughReads } from "../prepared/polynomialThroughReads";
 import { prepareHumanCurve } from "../prepared/prepareHumanCurve";
 import { prepareHumanJointTrack } from "../prepared/prepareHumanJointTrack";

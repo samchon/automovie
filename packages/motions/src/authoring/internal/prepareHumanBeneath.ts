@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
-import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
+import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeadingAngles } from "../../posture/internal/humanPostureHeadingAngles";
 import type { IHumanFrameReader } from "./IHumanFrameReader";

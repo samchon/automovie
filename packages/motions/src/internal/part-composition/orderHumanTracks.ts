@@ -5,12 +5,7 @@ import type {
 
 import { rankHumanTrack } from "./rankHumanTrack";
 
-/*
- * Tracks in the order the evaluator reads them: by rank, each rank in list
- * order. A limb then closes on the body as it finally stands. Each posture
- * track and its goals' track take one slot here, and each track that reads a
- * live input the input's place among the motion's.
- */
+/** Bind input and posture references, then retain authored order within each evaluator rank. */
 export function orderHumanTracks(
   tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
   inputs: readonly IAutoMovieMotionHumanPreparedInput[],
@@ -48,7 +43,6 @@ export function orderHumanTracks(
   );
 }
 
-/* A track and the stage that lays it. */
 interface IRanked {
   track: IAutoMovieMotionHumanPreparedTrack;
   rank: ReturnType<typeof rankHumanTrack>;

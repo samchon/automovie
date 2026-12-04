@@ -6,9 +6,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
- * Refuse a part that names an earlier part's input for another frame.
- */
+/** A shared input name must read the same frame at the same delay. */
 export function admitHumanInputs(
   name: string,
   part: IAutoMovieMotionHumanPreparedPart,

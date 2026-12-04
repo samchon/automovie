@@ -31,7 +31,7 @@ import type {
 
 import type { IHumanLimbKey } from "../../compose/prepared/IHumanLimbKey";
 import { joinHumanParts } from "../../compose/prepared/joinHumanParts";
-import { orderHumanTracks } from "../../compose/prepared/orderHumanTracks";
+import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
 import { prepareHumanJointTrack } from "../../compose/prepared/prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "../../compose/prepared/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../compose/prepared/prepareHumanPart";

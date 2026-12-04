@@ -3,12 +3,9 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../internal/motionHumanChannel";
+import { motionHumanChannel } from "../../compose/internal/motionHumanChannel";
 
-/*
- * When a track is read: the root's and a base posture's first, then the trunk's and the head's, then
- * the limbs' and what hangs from them.
- */
+/** Lay the root and base posture first, then the trunk and head, then the limbs. */
 export function rankHumanTrack(
   track: IAutoMovieMotionHumanPreparedTrack,
 ): 0 | 1 | 2 {
