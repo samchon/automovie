@@ -8,6 +8,8 @@ import type {
 import { MOTION_INTERPRETATION_PROFILE } from "../externalModelProfiles";
 import type { IAccessorSource } from "../accessor/IAccessorSource";
 import { SHAPE_COMPONENTS } from "../accessor/SHAPE_COMPONENTS";
+import { findUnorderedGltfKeyframe } from "../animation/findUnorderedGltfKeyframe";
+import { readGltfClipDuration } from "../animation/readGltfClipDuration";
 import { inspectExternalMotionNodes } from "./inspectExternalMotionNodes";
 import { integerIndex } from "../properties/integerIndex";
 import { object } from "../properties/object";
@@ -146,7 +148,10 @@ export function inspectExternalMotion(
             MOTION_OUTPUT_TYPES[targetPath],
             `${samplerPath}.output`,
           );
-          validateMotionTimes(times, `${samplerPath}.input`);
+          if (findUnorderedGltfKeyframe(times) !== -1)
+            throw new Error(
+              `${samplerPath}.input keyframe times must be non-negative and strictly increasing.`,
+            );
           validateMotionOutput({
             path: `${samplerPath}.output`,
             targetPath,
@@ -172,11 +177,7 @@ export function inspectExternalMotion(
       return {
         id: `clip_${animationIndex}`,
         name: name === undefined || name.length === 0 ? null : name,
-        duration: tracks.reduce(
-          (maximum: number, track: IAutoMovieTrack): number =>
-            Math.max(maximum, track.times[track.times.length - 1]!),
-          0,
-        ),
+        duration: readGltfClipDuration(tracks),
         loop: "none",
         tracks,
       };
@@ -218,14 +219,6 @@ function motionInterpolation(
   if (value === "STEP") return "step";
   if (value === "CUBICSPLINE") return "cubicspline";
   throw new Error(`${path} must be LINEAR, STEP, or CUBICSPLINE.`);
-}
-
-function validateMotionTimes(times: number[], path: string): void {
-  for (let index: number = 0; index < times.length; ++index)
-    if (times[index]! < 0 || (index > 0 && times[index]! <= times[index - 1]!))
-      throw new Error(
-        `${path} keyframe times must be non-negative and strictly increasing.`,
-      );
 }
 
 function validateMotionOutput(props: IValidateMotionOutputProps): void {

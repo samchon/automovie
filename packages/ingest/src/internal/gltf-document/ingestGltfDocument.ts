@@ -19,6 +19,8 @@ import type {
   Skin,
 } from "@gltf-transform/core";
 
+import { findUnorderedGltfKeyframe } from "../gltf/animation/findUnorderedGltfKeyframe";
+import { readGltfClipDuration } from "../gltf/animation/readGltfClipDuration";
 import { accessorValues } from "./accessorValues";
 import { readGltfNodeTransform } from "./readGltfNodeTransform";
 
@@ -91,11 +93,7 @@ export function ingestGltfDocument(doc: Document): IAutoMovieIngestResult {
       return {
         id: `clip_${i}`,
         name: anim.getName() === "" ? null : anim.getName(),
-        duration: tracks.reduce(
-          (max: number, track: IAutoMovieTrack): number =>
-            Math.max(max, track.times[track.times.length - 1]!),
-          0,
-        ),
+        duration: readGltfClipDuration(tracks),
         loop: "none",
         tracks,
       };
@@ -174,11 +172,11 @@ function toTrack(
       `interpolation must be LINEAR, STEP, or CUBICSPLINE, but was ${JSON.stringify(rawInterpolation)}`,
     );
 
-  for (let i: number = 0; i < times.length; ++i)
-    if (times[i]! < 0 || (i > 0 && times[i]! <= times[i - 1]!))
-      return fail(
-        `input times must be non-negative and strictly increasing, but key ${i} is ${times[i]}`,
-      );
+  const unordered: number = findUnorderedGltfKeyframe(times);
+  if (unordered !== -1)
+    return fail(
+      `input times must be non-negative and strictly increasing, but key ${unordered} is ${times[unordered]}`,
+    );
 
   const perKeyframeGroup: number =
     times.length * (interpolation === "cubicspline" ? 3 : 1);
