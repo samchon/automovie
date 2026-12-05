@@ -1,7 +1,11 @@
 import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/* Subtract the endpoints now; admission still belongs to the pair read. */
+/**
+ * Prepare a segment's span for closest-pair reads.
+ *
+ * Admission still belongs to the pair read.
+ */
 export function prepareClosestSegment(
   start: IAutoMovieVector3,
   end: IAutoMovieVector3,

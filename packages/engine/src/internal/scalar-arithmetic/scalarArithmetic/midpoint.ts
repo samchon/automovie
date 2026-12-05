@@ -1,11 +1,8 @@
 /**
- * Binary64 midpoint of two finite coordinates, preserving the ordinary
- * summed-half expression whenever its sum is representable.
+ * Return the midpoint of two values.
  *
- * A same-sign pair past half the largest double can overflow on addition
- * although its midpoint is finite. Only that case uses left plus half the
- * difference; opposite-sign pairs cannot overflow the sum. The result is
- * rounded arithmetic, not an exact-real enclosure.
+ * Uses `(left + right) / 2` unless that sum overflows, which happens only for a
+ * same-sign pair beyond half the largest double.
  */
 export function midpoint(left: number, right: number): number {
   const half: number = Number.MAX_VALUE / 2;

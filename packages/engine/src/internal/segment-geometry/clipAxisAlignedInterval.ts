@@ -1,19 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * Clip a parametric segment or ray to an axis-aligned box by the slab method
- * (Kay and Kajiya 1986) and return its admitted `[entry, exit]` parameters.
+/**
+ * Clip a segment or ray to an axis-aligned box; null when it misses.
  *
- * Only the listed axes are clipped, so world placement can test the XZ plan
- * while camera and effect queries test all three axes. The parameter starts
- * at zero and is capped by `policy.limit`: one for an endpoint segment, the
- * maximum distance for a ray. An axis whose step is parallel by the caller's
- * tolerance admits the segment only when its start lies in that slab.
- *
- * Camera clearance, effect geometry and world placement kept distinct
- * parallel tolerances and touch rules before they shared this core; the
- * policy states them instead of reconciling them. Nonfinite parameters keep
- * the comparisons' IEEE results, as each former loop did.
+ * Returns the admitted `[entry, exit]` parameters by the slab method (Kay and
+ * Kajiya 1986). Only the listed axes are clipped, so placement can test the XZ
+ * plan. The parameter starts at zero and is capped by `policy.limit`. An axis
+ * whose step is parallel by the policy's tolerance admits the segment only
+ * when its start lies in that slab. Nonfinite parameters keep the IEEE
+ * comparison results.
  */
 export function clipAxisAlignedInterval<Axis extends keyof IAutoMovieVector3>(
   axes: readonly Axis[],
@@ -55,46 +50,29 @@ export function clipAxisAlignedInterval<Axis extends keyof IAutoMovieVector3>(
   return [entry, exit];
 }
 
-/*
- * Inclusive box corners on the clipped axes.
- */
+/** Inclusive box corners on the clipped axes. */
 interface IAxisAlignedBounds<Axis extends keyof IAutoMovieVector3> {
   min: Readonly<Record<Axis, number>>;
   max: Readonly<Record<Axis, number>>;
 }
 
-/*
- * One consumer's slab policy.
- */
+/** One consumer's slab policy. */
 interface IAxisAlignedClipPolicy {
-  /*
-   * Whether the second point is the segment's end or the ray's direction.
-   */
+  /** Whether the second point is the segment's end or the ray's direction. */
   vector: "endpoint" | "direction";
 
-  /*
-   * Largest admitted parameter.
-   */
+  /** Largest admitted parameter: one for a segment, the reach for a ray. */
   limit: number;
 
-  /*
-   * Outward margin added to both box faces on every clipped axis.
-   */
+  /** Outward margin added to both box faces on every clipped axis. */
   padding?: number;
 
-  /*
-   * Step magnitude below which an axis counts as parallel.
-   */
+  /** Step magnitude below which an axis counts as parallel. */
   parallelTolerance: number;
 
-  /*
-   * Whether a step exactly equal to the tolerance is also parallel.
-   */
+  /** Whether a step exactly equal to the tolerance is also parallel. */
   parallelEquality: boolean;
 
-  /*
-   * Whether a zero-length interval (a touch) is admitted; otherwise only a
-   * positive-length overlap is.
-   */
+  /** Whether a zero-length touch is admitted, not only a positive overlap. */
   acceptsTouch: boolean;
 }

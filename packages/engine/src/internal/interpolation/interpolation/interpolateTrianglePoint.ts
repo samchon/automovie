@@ -3,15 +3,14 @@ import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
 
 /**
- * A represented triangle seat from three admitted barycentric coefficients.
- * The coefficient sum's outward addition enclosure must contain one; negative
- * or wrong-sized inputs refuse. Producer coefficients round, so exact
- * rational equality is not required. Coefficients are not renormalized: the
- * established three multiply/add source seat remains bit-identical.
- * Attachment registration accounts for its represented departure from the
- * ideal plane. Current geometry and seating consume the same multiplication
- * order. Points and weights remain caller-owned and the returned metre vector
- * is owned.
+ * Seat a point on a triangle by three barycentric weights, in metres.
+ *
+ * The weights' outward-rounded sum must enclose one, so producer rounding is
+ * admitted; they are not renormalized, keeping the seat bit-identical to the
+ * geometry's multiply/add order. The returned vector is fresh.
+ *
+ * @throws {Error} When there are not three points and three nonnegative
+ *   weights, or their sum's enclosure misses one.
  */
 export function interpolateTrianglePoint(
   points: readonly IAutoMovieVector3[],

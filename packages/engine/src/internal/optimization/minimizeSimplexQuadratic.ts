@@ -5,14 +5,16 @@ import {
 } from "@automovie/interface";
 
 /**
- * Minimize half ||sum(lambda_i_a_i)||^2 + sum(lambda_i_b_i) on the simplex.
- * Pairwise Frank-Wolfe transfers mass from the most expensive occupied atom
- * to the cheapest atom, with exact quadratic line search and complete
- * pricing. Lacoste-Julien and Jaggi (2015), Algorithm 2, describes the
- * pairwise update. Exact-arithmetic pricing bounds convex objective error,
- * not parameter error. Computed gaps include measured simplex-mass
- * correction, but are not interval certificates of all dot-product rounding
- * at a requested sub-ulp target.
+ * Minimize `½‖Σ λᵢaᵢ‖² + Σ λᵢbᵢ` over the simplex of atom weights.
+ *
+ * Pairwise Frank-Wolfe (Lacoste-Julien and Jaggi 2015, Algorithm 2) moves
+ * mass from the costliest occupied atom to the cheapest, with exact line
+ * search. The gap bounds objective error, not parameter error, and does not
+ * certify dot-product rounding at a sub-ulp tolerance. `charge` is told each
+ * unit of work spent.
+ *
+ * @throws {Error} When dimensions, tolerance or budget are not positive, an
+ *   atom is not sorted and sparse, or pricing turns inconsistent.
  */
 export function minimizeSimplexQuadratic(
   width: number,

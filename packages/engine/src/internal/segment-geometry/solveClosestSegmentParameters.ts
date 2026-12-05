@@ -3,9 +3,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 
-/*
- * The closest pair's parameters along the two segments, or null when every
- * difference is zero, so the segments are one point.
+/**
+ * Solve the closest pair's parameters along two segments.
+ *
+ * Null when every difference is zero, so both segments are one point. Throws
+ * when a coordinate or difference overflows, or a nonzero span vanishes after
+ * scaling. Ties go to the lower first, then second, parameter.
  */
 export function solveClosestSegmentParameters(
   first: IPreparedClosestSegment,
@@ -144,9 +147,7 @@ export function solveClosestSegmentParameters(
   );
 }
 
-/*
- * A competing parameter pair and its scaled residual length.
- */
+/** A competing parameter pair and its scaled residual length. */
 interface IOffer extends IClosestSegmentParameters {
   distance: number;
 }

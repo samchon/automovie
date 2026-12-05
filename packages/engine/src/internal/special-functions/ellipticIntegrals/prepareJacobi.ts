@@ -1,16 +1,16 @@
 import { MACHEP } from "./MACHEP";
 import type { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
 
+/** The Jacobian elliptic values at one argument. */
 type IJacobi = AutoMovieEngineEllipticFunctions.IJacobi;
 
 /**
- * Prepare the Jacobian elliptic functions `sn`, `cn`, `dn` and the amplitude
- * `phi` at parameter `m` (`ellpj`).
+ * Prepare the Jacobian elliptic functions sn, cn, dn and amplitude phi at
+ * parameter `m`.
  *
- * @param m The parameter, 0 to 1.
- * @returns A reader of the four values of an argument `u`.
- * @throws {Error} For `m` outside 0 to 1, or an arithmetic-geometric mean
- *   that does not converge in its nine terms (`SF_ERROR_OVERFLOW`).
+ * Port of Cephes `ellpj`. The arithmetic-geometric mean runs once here, and the
+ * returned reader runs only the backward recurrence. Throws for `m` outside [0,
+ * 1] or a mean that does not converge in nine terms.
  */
 export function prepareJacobi(m: number): (u: number) => IJacobi {
   if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);

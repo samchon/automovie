@@ -1,6 +1,4 @@
-/*
- * For each text, the position of the first one equal to it.
- */
+/** Read, for each text, the position of the first text equal to it. */
 export function firstOccurrences(texts: readonly string[]): number[] {
   const order: number[] = [...texts.keys()].sort(
     (a: number, b: number): number =>

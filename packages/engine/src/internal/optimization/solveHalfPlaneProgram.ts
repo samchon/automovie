@@ -1,44 +1,40 @@
 import { type IAutoMovieSolveHalfPlaneProgram } from "@automovie/interface";
 
+/** A point of the plane. */
 type IPlanarPoint = IAutoMovieSolveHalfPlaneProgram.IPoint;
 
+/** A half-plane: a directed line with its inside on the left. */
 type IHalfPlane = IAutoMovieSolveHalfPlaneProgram.ILine;
 
-/*
- * Below this, two directions count as parallel and a determinant as zero.
- */
+/** Determinant below which two directions count as parallel. */
 const PARALLEL_DETERMINANT: number = 1e-9;
 
-/*
- * A squared direction length this close to 1 has its length inside the 1e-6
- * unit band: (1 - 1e-6)^2 = 1 - 2e-6 + 1e-12 bounds it, less a margin far above
+/**
+ * Squared-length gap from 1 inside which a direction is unit within 1e-6.
+ *
+ * (1 - 1e-6)^2 = 1 - 2e-6 + 1e-12 bounds it, less a margin far above
  * rounding.
  */
 const UNIT_INSIDE: number = 1.99e-6;
 
-/*
- * A squared length this far from 1 has its length outside the band: (1 +
- * 1e-6)^2 = 1 + 2e-6 + 1e-12 bounds it, plus the same margin.
+/**
+ * Squared-length gap from 1 beyond which a direction is not unit within 1e-6.
+ *
+ * (1 + 1e-6)^2 = 1 + 2e-6 + 1e-12 bounds it, plus the same margin.
  */
 const UNIT_OUTSIDE: number = 2.01e-6;
 
-/*
- * The determinant of two plane vectors, `a.x b.y - a.y b.x`.
- */
+/** Determinant of two plane vectors, `a.x b.y - a.y b.x`. */
 function planarDeterminant(a: IPlanarPoint, b: IPlanarPoint): number {
   return a.x * b.y - a.y * b.x;
 }
 
-/*
- * The dot product of two plane vectors.
- */
+/** Dot product of two plane vectors. */
 function planarDot(a: IPlanarPoint, b: IPlanarPoint): number {
   return a.x * b.x + a.y * b.y;
 }
 
-/*
- * Prepare `a + s b`.
- */
+/** Prepare `a + s b`. */
 function preparePointAlong(
   a: IPlanarPoint,
   b: IPlanarPoint,
@@ -49,10 +45,11 @@ function preparePointAlong(
   });
 }
 
-/*
- * The one-dimensional program on line `index`: the point of that line, within
- * the disc and inside the half-planes before it, nearest the preferred point
- * (or furthest along `direction` when `directional`); null when there is none.
+/**
+ * Solve the one-dimensional program on line `index`; null when infeasible.
+ *
+ * Finds the line's point within the disc and the earlier half-planes nearest
+ * the preferred point, or furthest along it when `directional`.
  */
 function solveHalfPlaneLine(
   lines: readonly IHalfPlane[],
@@ -104,10 +101,11 @@ function solveHalfPlaneLine(
   return along(Math.min(right, Math.max(left, t)));
 }
 
-/*
- * The two-dimensional program: the point of the disc inside every half-plane
- * nearest the preferred point (or furthest along it when `directional`), and
- * the index of the half-plane it failed on, `lines.length` when none.
+/**
+ * Solve the two-dimensional program over the disc and every half-plane.
+ *
+ * Finds the point nearest the preferred point, or furthest along it when
+ * `directional`, and the half-plane it failed on, `lines.length` when none.
  */
 function solveHalfPlanePlane(
   lines: readonly IHalfPlane[],
@@ -146,12 +144,13 @@ function solveHalfPlanePlane(
   return { failed: lines.length, point };
 }
 
-/*
- * The three-dimensional program from the half-plane the two-dimensional one
- * failed on: the point of the disc whose greatest signed distance into the
- * half-planes is least, each violated half-plane in turn bounding the earlier
- * ones by the bisector of the two. The first `hard` half-planes are carried
- * unchanged, as the paper carries its obstacles'.
+/**
+ * Relax an infeasible program from the half-plane the planar solve failed on.
+ *
+ * Finds the disc point whose greatest signed distance into the half-planes is
+ * least; each violated half-plane bounds the earlier ones by their bisector.
+ * The first `hard` half-planes are carried unchanged, as the paper carries its
+ * obstacles'.
  */
 function relaxHalfPlanes(
   lines: readonly IHalfPlane[],
@@ -220,56 +219,43 @@ function relaxHalfPlanes(
   return point;
 }
 
+/** A planar solve's point and the half-plane it failed on. */
 interface ISolveHalfPlaneProgramPlanar {
   failed: number;
   point: IPlanarPoint;
 }
 
+/** The two-dimensional program's point and failed half-plane. */
 interface IProgram2Result {
   failed: number;
   point: IPlanarPoint;
 }
 
+/** The three-dimensional program's point and failed half-plane. */
 interface IProgram3Solved {
   failed: number;
   point: IPlanarPoint;
 }
 
 /**
- * The point of a disc nearest a preferred point that satisfies a set of
- * half-planes in the plane, or, when no point satisfies them all, the point
- * of the disc that violates the worst of them least: the two- and
- * three-dimensional linear programs of optimal reciprocal collision avoidance
- * (van den Berg, Guy, Lin and Manocha 2011, Reciprocal n-body collision
- * avoidance, Robotics Research, Springer Tracts in Advanced Robotics 70,
- * sections 5.2 and 5.3).
+ * Find the disc point nearest a preferred point inside every half-plane.
  *
- * A half-plane is a directed line, a point and a unit direction; a point `v`
- * lies inside it when `det(direction, point - v) <= 0`, on the direction's
- * left. The program is solved incrementally, the half-planes added in their
- * given order (Seidel's randomised incremental algorithm in its deterministic
- * order, which keeps the result reproducible): while the current optimum
- * satisfies the next half-plane it stays; otherwise the new optimum lies on
- * that half-plane's line and is found by a one-dimensional program along it
- * against the earlier half-planes and the disc. When that fails, the
- * three-dimensional program takes the point of the disc whose greatest signed
- * distance into the violated half-planes is least, by the same incremental
- * method on the projected half-planes of the planes that bound it.
+ * When none satisfies them all, returns the disc point violating the worst
+ * least: the two- and three-dimensional programs of optimal reciprocal
+ * collision avoidance (van den Berg, Guy, Lin and Manocha 2011, sections 5.2
+ * and 5.3). A point `v` lies inside a half-plane when
+ * `det(direction, point - v) <= 0`, on the direction's left. Half-planes are
+ * added in their given order, Seidel's incremental algorithm made
+ * deterministic.
  *
- * The first `hard` half-planes stay hard in that fallback: the paper's
- * obstacle half-planes, which the projected programs carry unchanged while
- * only the later ones are relaxed. When the hard half-planes leave no point
- * of the disc between them, every half-plane is relaxed alike.
+ * The first `hard` half-planes, the paper's obstacles, stay hard in the
+ * fallback unless they leave no disc point between them, when every
+ * half-plane is relaxed alike.
  *
- * @param lines The half-planes, in order.
- * @param radius The disc's radius about the origin, positive.
- * @param preferred The preferred point.
- * @param hard How many leading half-planes the fallback keeps, from 0 (the
- *   default) to their count.
- * @returns The point found, and whether every half-plane holds at it.
- * @throws {Error} When the radius is not positive, `hard` is not a whole
- *   count within the half-planes, or a direction is not a unit vector: a
- *   caller's defect.
+ * @param radius The disc's radius about the origin.
+ * @param hard Leading half-planes the fallback keeps, from 0 to their count.
+ * @throws {Error} When the radius is not positive, `hard` is not a whole count
+ *   within the half-planes, or a direction is not a unit vector.
  */
 export function solveHalfPlaneProgram(
   lines: readonly IAutoMovieSolveHalfPlaneProgram.ILine[],

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
 
-/* Read the closest witnesses and distance using the shared parameter solve. */
+/** Read two segments' closest witnesses and their distance. */
 export function closestPreparedSegmentPoints(
   first: IPreparedClosestSegment,
   second: IPreparedClosestSegment,

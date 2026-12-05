@@ -5,9 +5,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineGeometry } from "../../../geometry/AutoMovieEngineGeometry";
 
-/*
- * Prepare whether a list holds the same elements in the same order.
- */
+/** Prepare whether a list holds the same elements in the same order. */
 function prepareEqual<T>(
   expected: readonly T[],
 ): (actual: readonly T[]) => boolean {

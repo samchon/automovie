@@ -1,14 +1,10 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Map a direction through a column-major affine transform.
+ * Map a direction through a column-major affine matrix without its translation.
  *
- * Apply its three basis columns without the translation, so a scaled or
- * sheared basis also scales or shears the direction.
- *
- * @param m The column-major affine matrix.
- * @param d The direction in the source frame.
- * @returns The direction in the destination frame, not normalized.
+ * A scaled or sheared basis scales or shears the direction, and the result is
+ * not normalized.
  */
 export function transformDirection(
   m: readonly number[],

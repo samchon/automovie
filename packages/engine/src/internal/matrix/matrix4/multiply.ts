@@ -1,8 +1,7 @@
 /**
- * Multiply two column-major four-by-four matrices into a fresh matrix.
+ * Multiply two column-major 4x4 matrices.
  *
- * For transforms, the right-hand matrix acts first. Provide complete
- * matrices. Scalar products and sums retain binary64 rounding and range.
+ * As transforms, `b` acts first.
  */
 export function multiply(a: number[], b: number[]): number[] {
   const out: number[] = new Array<number>(16);

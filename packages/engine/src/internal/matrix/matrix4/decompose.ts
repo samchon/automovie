@@ -8,17 +8,13 @@ import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaterni
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
 /**
- * Read translation, rotation and nonnegative scale from a column-major affine
- * matrix.
+ * Split a column-major affine matrix into translation, rotation and nonnegative
+ * scale.
  *
- * Scale is the length of each basis column. For an ordinary unsheared
- * nonmirrored basis, composing these fields recovers the transform to
- * rounding. A collapsed basis is completed from its surviving directions,
- * with identity rotation when all axes collapse.
- *
- * Sheared or mirrored inputs give an approximate rotation. Subnormal columns
- * can amplify their stored directional error and skew the recovered
- * rotation.
+ * Scale is each basis column's length. A collapsed basis is completed from its
+ * surviving directions, or takes the identity rotation when all collapse. A
+ * sheared or mirrored basis gives an approximate rotation, and subnormal
+ * columns can skew it.
  */
 export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
   const sx: number = Math.hypot(m[0]!, m[1]!, m[2]!);
@@ -86,25 +82,37 @@ export function decompose(m: number[]): IAutoMovieMatrix4.IDecomposeResult {
   };
 }
 
-/*
- * Canonical X, Y and Z axes, the identity basis.
- */
+/** The canonical X, Y and Z axes. */
 const AXES: readonly IAutoMovieVector3[] = [
   { x: 1, y: 0, z: 0 },
   { x: 0, y: 1, z: 0 },
   { x: 0, y: 0, z: 1 },
 ];
 
+/** The smallest normal binary64 magnitude. */
 const MINIMUM_NORMAL_SCALE: number = 2 ** -1022;
 
-// Allow rounding from the input normalization, cross product and dot
-// product when deciding whether two resolved axes determine a proper basis.
+/**
+ * Rounding allowance for deciding whether two resolved axes determine a proper
+ * basis.
+ *
+ * Covers the input normalization, cross product and dot product.
+ */
 const BASIS_ROUNDOFF: number = 32 * Number.EPSILON;
 
+/** Whether a column length is positive and subnormal. */
 function isSubnormalScale(scale: number): boolean {
   return scale > 0 && scale < MINIMUM_NORMAL_SCALE;
 }
 
+/**
+ * Recover the direction of the one subnormal basis column.
+ *
+ * Normalizes that column from its raw entries and, where the other columns
+ * allow, rebuilds it or the missing column from a cross product so the basis
+ * stays right-handed. Returns `columns` unchanged when not exactly one column
+ * is subnormal or the resolved columns form no proper basis.
+ */
 function recoverSubnormalBasis(
   matrix: readonly number[],
   scales: readonly [number, number, number],
@@ -161,6 +169,7 @@ function recoverSubnormalBasis(
   return result;
 }
 
+/** Cross the two columns that cyclically follow `axis`. */
 function crossBasisColumn(
   columns: readonly (IAutoMovieVector3 | null)[],
   axis: number,
@@ -171,9 +180,11 @@ function crossBasisColumn(
   );
 }
 
-/*
- * Replaces each null (collapsed) column of a unit basis with its orthonormal
- * completion, leaving every present column unchanged.
+/**
+ * Replace each collapsed (null) column of a unit basis with its orthonormal
+ * completion.
+ *
+ * Keeps every present column.
  */
 function completeBasis(
   columns: readonly (IAutoMovieVector3 | null)[],
@@ -203,10 +214,11 @@ function completeBasis(
   return AXES.slice();
 }
 
-/*
- * The identity basis turned by the shortest arc that carries canonical axis
- * `axis` onto the unit vector `direction`, with that column set to
- * `direction` itself.
+/**
+ * Turn the identity basis by the shortest arc that carries axis `axis` onto
+ * `direction`.
+ *
+ * Sets that column to `direction` exactly.
  */
 function alignedBasis(
   axis: number,

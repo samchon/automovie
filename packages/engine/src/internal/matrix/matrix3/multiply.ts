@@ -1,11 +1,10 @@
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
- * Multiply two row-major three-by-three matrices into a fresh matrix.
+ * Multiply two row-major 3x3 matrices.
  *
- * Provide nine finite entries per operand. Products and partial sums follow
- * binary64 arithmetic. A wrong length or an overflowing product or partial
- * sum throws.
+ * Throws for a wrong length or for a product or partial sum that overflows
+ * binary64.
  */
 export function multiply(
   left: readonly number[],

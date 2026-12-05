@@ -1,8 +1,9 @@
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
- * One sum or difference of the potentials: an overflowed reduced cost would
- * leave its column re-entered forever, so the table is refused instead.
+/**
+ * Admit one sum or difference of the potentials.
+ *
+ * An overflowed reduced cost would re-enter its column forever, so it throws.
  */
 function admitReducedCost(result: number): number {
   if (AutoMovieEngineMath.overflowsBinary64(result))
@@ -13,22 +14,14 @@ function admitReducedCost(result: number): number {
 }
 
 /**
- * The assignment of rows to distinct columns of least total cost: the
- * Hungarian method (Kuhn 1955) in its shortest-augmenting-path form, for a
- * rectangular cost table with no more rows than columns.
+ * Assign rows to distinct columns at least total cost.
  *
- * Row `i` is given column `result[i]`; no two rows share a column, and the
- * sum of `cost[i][result[i]]` is the least any such assignment reaches. Ties
- * are broken by the scan order of rows and columns, so the same table always
- * gives the same assignment.
+ * The Hungarian method (Kuhn 1955) in shortest-augmenting-path form. Row `i`
+ * takes column `result[i]`; ties follow the row and column scan order.
  *
- * @param cost The cost of giving each row each column: `rows` arrays of
- *   `columns` finite numbers, `rows <= columns`.
- * @returns The column of each row.
- * @throws {Error} When the table is ragged or has more rows than columns: a
- *   caller's defect. Also when finite costs are so far apart that the
- *   potentials' reduced costs overflow binary64 (differences beyond the
- *   largest double), which the shortest-path search cannot order.
+ * @param cost Each row's cost of each column, with `rows <= columns`.
+ * @throws {Error} When the table is ragged, has more rows than columns, or
+ *   its reduced costs overflow binary64.
  */
 export function assignMinimumCost(
   cost: readonly (readonly number[])[],

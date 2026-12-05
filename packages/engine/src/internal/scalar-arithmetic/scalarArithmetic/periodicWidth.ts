@@ -1,12 +1,8 @@
 /**
- * The width of one segment of a knot sequence, its last segment wrapping to
- * the first knot of the next period.
+ * Return the width of knot segment `k`, the last segment wrapping to the next
+ * period.
  *
- * @param xs Strictly increasing knots, at least `n`.
- * @param n Number of knots used.
- * @param period Repeat length.
- * @param k The segment's index, below `n`.
- * @returns The distance from knot `k` to the next knot.
+ * Reads the first `n` strictly increasing knots of `xs`.
  */
 export function periodicWidth(
   xs: ArrayLike<number>,

@@ -2,6 +2,10 @@ import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+/**
+ * The six Leibniz terms of a 3x3 determinant: three row-major indices and a
+ * sign.
+ */
 const DETERMINANT_PRODUCTS: readonly (readonly [
   number,
   number,
@@ -16,22 +20,21 @@ const DETERMINANT_PRODUCTS: readonly (readonly [
   [0, 5, 7, -1],
 ];
 
+/** One exact determinant term, `integer` times 2^`exponent`. */
 interface IDeterminantMatrix3ExactItem {
   integer: bigint;
   exponent: number;
 }
 
 /**
- * Evaluate the determinant of a finite row-major 3 by 3 matrix.
+ * Compute the determinant of a row-major 3x3 matrix with its exact sign.
  *
- * The returned binary64 value preserves the sign of the exact determinant of
- * the supplied numbers. The magnitude is approximate. Zero means exact
- * cancellation.
+ * The magnitude is rounded, and zero means exact cancellation. A filtered
+ * binary64 sum answers when it certifies the sign; exact dyadic arithmetic
+ * answers otherwise.
  *
- * @param matrix Nine finite components in row-major order.
- * @returns The signed determinant in cubed input units for a common unit.
- * @throws Error for an incorrect length, or a determinant that is zero or
- *   overflows.
+ * Throws for a wrong length or a nonzero determinant outside the binary64
+ * range.
  */
 export function determinantMatrix3(matrix: readonly number[]): number {
   if (matrix.length !== 9)

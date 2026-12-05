@@ -1,12 +1,9 @@
 /**
- * Prepare one scalar component of a segment of glTF cubic Hermite
- * interpolation, read by the segment's `u`.
+ * Prepare one scalar of a glTF cubic Hermite segment, read by its `u`.
  *
- * `outTangent` belongs to the left key and `inTangent` to the right; both are
- * derivatives per second, so the segment `span` scales them before the
- * Hermite basis is applied. The sampler and every range proof share this
- * evaluator: a validator proving a different polynomial than playback uses is
- * no proof.
+ * `outTangent` belongs to the left key and `inTangent` to the right, both per
+ * second, so `span` in seconds scales them. The sampler and every range proof
+ * share this evaluator, so a proof covers the polynomial playback uses.
  */
 export function prepareCubicHermiteValue(
   left: number,

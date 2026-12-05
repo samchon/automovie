@@ -2,15 +2,11 @@ import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
- * Place a fixed population of finite doubles on its finest nonzero dyadic
- * grid and return each value's exact integer coordinate on that grid.
+/**
+ * Place finite doubles on their finest common dyadic grid as exact integers.
  *
- * The common exponent is the least exponent among nonzero values, so every
- * shift is nonnegative and no bit is lost. Zeros stay zero, and an all-zero
- * population maps to zeros. Exact orientation and in-circle predicates share
- * this placement beneath their own determinant expansions; callers admit
- * finiteness first.
+ * The grid exponent is the least among nonzero values, so no bit is lost. Zeros
+ * map to zero.
  */
 export function finiteBinary64Grid(values: readonly number[]): bigint[] {
   const numbers: IAutoMovieBinary64Dyadic[] = values.map(
