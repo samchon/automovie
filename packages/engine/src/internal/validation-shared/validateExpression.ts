@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
 
 /**
  * Admit intensity/weight ranges and duplicate ARKit channels.
@@ -15,9 +15,9 @@ export function validateExpression<
 >(props: IAutoMovieValidateExpression.IInjectedProps<Sink>): Sink;
 export function validateExpression(
   props: IAutoMovieValidateExpression.IInput & {
-    collector?: AutoMovieEngineViolationCollector;
+    collector?: ViolationCollector;
   },
-): AutoMovieEngineViolationCollector;
+): ViolationCollector;
 export function validateExpression(
   props: IAutoMovieValidateExpression.IInput & {
     collector?: IAutoMovieViolationAppendRangeSink;
@@ -25,7 +25,7 @@ export function validateExpression(
 ): IAutoMovieViolationAppendRangeSink {
   const path: string = props.path ?? "$input";
   const collector: IAutoMovieViolationAppendRangeSink =
-    props.collector ?? new AutoMovieEngineViolationCollector();
+    props.collector ?? new ViolationCollector();
   const {
     expression,
   }: {
