@@ -109,7 +109,9 @@ import { partitionMeshOrdinals } from "../internal/spatial-search/partitionMeshO
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSegmentPoints } from "../internal/segment-geometry/solveClosestSegmentParameters";
+import { closestPreparedSegmentPoints } from "../internal/segment-geometry/closestPreparedSegmentPoints";
+import type { IPreparedClosestSegment } from "../internal/segment-geometry/IPreparedClosestSegment";
+import { prepareClosestSegment } from "../internal/segment-geometry/prepareClosestSegment";
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
