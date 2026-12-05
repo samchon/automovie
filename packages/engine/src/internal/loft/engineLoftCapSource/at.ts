@@ -1,5 +1,10 @@
 import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain } from "@automovie/interface";
 
+/**
+ * Find the retained cap source whose interval holds a station.
+ *
+ * Returns `null` inside the layer range or outside every cap.
+ */
 export function at(
   chain: IAutoMovieLoftChain,
   station: number,

@@ -3,6 +3,12 @@ import { AutoMovieEngineSeamStation } from "../../../geometry/AutoMovieEngineSea
 
 import { finiteWeights } from "./finiteWeights";
 
+/**
+ * Prepare a native phase source from station coordinates and conic curves.
+ *
+ * Refuses fewer than two strictly increasing coordinates or a curve count that
+ * differs.
+ */
 export function prepare(
   coordinates: readonly number[],
   curves: readonly IAutoMovieViewConic.ICurve[],

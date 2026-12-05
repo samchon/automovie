@@ -2,9 +2,7 @@ import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieLoftViewRead } fr
 
 import { transform } from "./transform";
 
-/*
- * Explicit value copies retain the same exact endpoint/control relation.
- */
+/** Tell whether copied controls still match the endpoint inputs exactly. */
 export function matches(
   inputs: IAutoMovieLoftViewRead.IJets,
   controls: IAutoMovieLoftSectionBoundaryControls,

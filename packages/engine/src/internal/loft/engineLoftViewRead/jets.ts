@@ -10,6 +10,11 @@ import { cap } from "./cap";
 import { blend } from "./blend";
 import { fault } from "./fault";
 
+/**
+ * Read a view source's second-order station jets.
+ *
+ * Refuses a broken source with its fault.
+ */
 export function jets(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
@@ -141,10 +146,7 @@ export function jets(
   }
 }
 
-/*
- * Required physical source2 is read, never inferred from nearby samples or
- * parameter jets.
- */
+/** Read an outline's required second-order station jet, never inferred. */
 function jet(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,

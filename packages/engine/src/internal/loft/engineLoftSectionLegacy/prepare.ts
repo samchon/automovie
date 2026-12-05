@@ -3,6 +3,11 @@ import { AutoMovieEngineLoftCoefficientSource } from "../../../geometry/AutoMovi
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { readLoftChainLayerBracket } from "../loftChainSampling";
 
+/**
+ * Prepare the spline basis rows of a station, to order 0 or 2.
+ *
+ * Throws for a chain without a spline basis.
+ */
 export function prepare(
   chain: IAutoMovieLoftChain,
   station: number,

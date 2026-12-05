@@ -1,9 +1,9 @@
-/*
- * Numeric rows and nested family tuples compare dense own entries in left/right
- * order. Matching array identity never skips admission. Optional undefined
- * record fields retain their existing absent-field meaning; unavailable
- * curvature remains null. First mismatch stops before later getters, while
- * reached getter failures propagate.
+/**
+ * Compare numeric rows and nested family tuples entry by entry.
+ *
+ * Array identity never skips the comparison. Undefined optional fields stay
+ * absent, and unavailable curvature stays `null`. The first mismatch stops
+ * before later getters; reached getter failures propagate.
  */
 export function same(a: unknown, b: unknown, numeric: boolean = false): boolean {
   if (Array.isArray(a) || Array.isArray(b)) {

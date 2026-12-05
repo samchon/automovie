@@ -9,6 +9,7 @@ import { reader } from "./types/reader";
 import { met } from "./met";
 import { prepare } from "./prepare";
 
+/** Prepare a native section's radius jet reader. */
 export function radial(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): (phi: number) => IAutoMoviePolarSector.Jet {

@@ -1,9 +1,6 @@
 import type { IAutoMovieLoftSectionBoundaryControls } from "@automovie/interface";
 
-/*
- * Complete fixed-size transformed rows cannot silently select another
- * interpolation law.
- */
+/** Tell whether transformed control rows are complete and of fixed size. */
 export function control(value: IAutoMovieLoftSectionBoundaryControls): boolean {
   return (
     value !== null &&

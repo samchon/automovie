@@ -15,6 +15,12 @@ import { weight } from "./types/weight";
 import { phaseProduct } from "./phaseProduct";
 import { admit } from "./admit";
 
+/**
+ * Prepare the second-order section jet reader at a station.
+ *
+ * Returns `null` for a chain without explicit section sources or a station
+ * without an owner.
+ */
 export function jet(
   chain: IAutoMovieLoftChain,
   station: number,
@@ -57,9 +63,7 @@ export function jet(
     product(native(phi), other(phi), w);
 }
 
-/*
- * The native law's station jets, as `nativePhase` reads its values.
- */
+/** Read a mixed span's native law jets at a station. */
 function nativeJet(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
@@ -73,9 +77,7 @@ function nativeJet(
   );
 }
 
-/*
- * The opposite law's station jets, as `otherPhase` reads its values.
- */
+/** Read a mixed span's opposite law jets at a station. */
 function otherJet(
   span: IAutoMovieLoftSectionConnectSpanMixed,
   station: number,
@@ -93,9 +95,7 @@ function otherJet(
     AutoMovieEngineLoftSectionLegacy.jet(basis, phi);
 }
 
-/*
- * Exact retained source2 owns an endpoint's complete local jet.
- */
+/** Read a retained endpoint family's complete local jet. */
 function familyJet(field: Family): (phi: number) => IAutoMovieLoftSectionJet {
   if (field.kind === "native")
     return AutoMovieEngineLoftSectionNative.jet(field.inputs);
@@ -108,9 +108,7 @@ function familyJet(field: Family): (phi: number) => IAutoMovieLoftSectionJet {
     AutoMovieEngineLoftSectionLegacy.jet(basis, phi);
 }
 
-/*
- * The whole-field product closes with total2, without source3/4.
- */
+/** Blend two jets by a station weight with the product rule to second order. */
 function product(
   a: IAutoMovieLoftSectionJet,
   b: IAutoMovieLoftSectionJet,

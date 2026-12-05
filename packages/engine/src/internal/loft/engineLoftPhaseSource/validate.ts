@@ -1,9 +1,6 @@
 import type { IAutoMovieLoftPhaseSource, IAutoMovieViewConic } from "@automovie/interface";
 
-/*
- * Validate explicit prepared rows without selecting geometry by registration
- * identity.
- */
+/** Require a prepared station's rows and curves to be well formed. */
 export function validate(at: IAutoMovieLoftPhaseSource.IStation): void {
   const count: number = at.source.curves.length;
   if (

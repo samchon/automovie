@@ -1,22 +1,13 @@
 import type { IAutoMovieViewSectionField } from "@automovie/interface";
 
-/*
- * The cap's actual active domain and small complementary weight survive rounded
- * values.
- */
+/** A cap's active domain and its small complementary weight, kept unrounded. */
 export interface CapReading {
-  /*
-   * Weight value and its actual physical station derivatives.
-   */
+  /** Weight value and its physical station derivatives. */
   jet: IAutoMovieViewSectionField.IStationJet;
 
-  /*
-   * Independently evaluated one-minus-weight, including beside the pole.
-   */
+  /** Independently evaluated one-minus-weight, including beside the pole. */
   complement: number;
 
-  /*
-   * A source-support decision, never inferred from a rounded primal weight.
-   */
+  /** A source-support decision, never inferred from a rounded weight. */
   active: boolean;
 }

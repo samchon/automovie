@@ -3,6 +3,7 @@ import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSpl
 
 import { admit } from "./admit";
 
+/** Read a prepared basis section's point and phase derivatives at a phase. */
 export function phase(
   prepared: IAutoMovieLoftSectionLegacy.IPrepared,
   phi: number,

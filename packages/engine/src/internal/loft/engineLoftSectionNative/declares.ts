@@ -1,7 +1,9 @@
 import type { IDeclaresInputs } from "./IDeclaresInputs";
 
-/*
- * A source declaring touch offsets, splits or split lists is read as its chain.
+/**
+ * Tell whether a source is a chain.
+ *
+ * A chain declares touch offsets, splits or split lists.
  */
 export function declares(inputs: IDeclaresInputs): boolean {
   return (

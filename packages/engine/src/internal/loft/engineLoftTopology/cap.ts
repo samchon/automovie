@@ -1,3 +1,4 @@
+/** Fan a ring to an apex vertex, oriented by whether the cap is on top. */
 export function cap(
   indices: number[],
   ring: readonly number[],

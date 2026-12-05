@@ -4,6 +4,11 @@ import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewC
 import { declares } from "./declares";
 import { valued } from "./valued";
 
+/**
+ * Build the numeric chain section of a view source.
+ *
+ * Refuses a source declaring no touch offset or split.
+ */
 export function chain(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieViewChain.ISection> {

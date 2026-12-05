@@ -7,6 +7,12 @@ import { bounds } from "./bounds";
 import type { Basis } from "./Basis";
 import type { Layer } from "./Layer";
 
+/**
+ * Connect every layer span touching a section source by an explicit law.
+ *
+ * Returns the chain unchanged when no span changes. Throws when an endpoint
+ * cannot be captured.
+ */
 export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
   let spans: IAutoMovieLoftSectionConnect.ISpan[] =
     chain.sectionSpans?.slice() ?? [];
@@ -44,9 +50,10 @@ export function finish(chain: IAutoMovieLoftChain): IAutoMovieLoftChain {
   return changed ? { ...chain, sectionSpans: spans } : chain;
 }
 
-/*
- * Actual native endpoint2 defines a positive extension whose free far end is
- * explicitly constant.
+/**
+ * Connect two endpoint families by a span law.
+ *
+ * A native end extends as a constant.
  */
 function create(
   first: IAutoMovieFamily,
@@ -98,10 +105,7 @@ function create(
   };
 }
 
-/*
- * These zero derivatives define the free constant extension, never an
- * unavailable actual source.
- */
+/** Zero the station derivatives that define a free constant extension. */
 function constant(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftViewRead.IJets {

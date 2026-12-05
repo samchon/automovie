@@ -2,6 +2,11 @@ import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource } from "@automovi
 
 import { find } from "./find";
 
+/**
+ * Tell whether every layer has a section source or matching view row.
+ *
+ * Throws for a malformed native availability record.
+ */
 export function regular(chain: IAutoMovieLoftChain): boolean {
   const source: IAutoMovieLoftSectionSource.ISource | undefined =
     chain.nativeSource;

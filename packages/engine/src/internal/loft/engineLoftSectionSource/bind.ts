@@ -3,6 +3,11 @@ import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSource, IAutoMovieLoftSe
 import { remember } from "./remember";
 import { family } from "./family";
 
+/**
+ * Bind a complete generating family to a layer as its section endpoint.
+ *
+ * Throws for an incomplete family.
+ */
 export function bind(
   layer: IAutoMovieLoftChain.ILayer,
   field: IAutoMovieLoftSectionSourceFamily,

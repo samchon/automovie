@@ -1,8 +1,6 @@
 import { basis } from "./basis";
 
-/*
- * basis with the weights' second derivatives with respect to x.
- */
+/** Read `basis` with the weights' second derivatives. */
 export function second(
   x: number,
   count: number,

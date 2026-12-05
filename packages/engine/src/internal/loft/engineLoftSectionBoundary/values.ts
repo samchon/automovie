@@ -3,6 +3,7 @@ import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngine
 
 import { admit } from "./admit";
 
+/** Read a bridge's interpolated station values, returning endpoints exactly. */
 export function values(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,

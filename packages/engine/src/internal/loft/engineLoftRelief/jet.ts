@@ -2,6 +2,11 @@ import type { IAutoMovieLoftRelief } from "@automovie/interface";
 
 import { field } from "./field";
 
+/**
+ * Read a relief's height jet up to second order, through its station shift.
+ *
+ * Entries follow `[f, f_s, f_t, f_ss, f_st, f_tt]`.
+ */
 export function jet(
   relief: IAutoMovieLoftRelief,
   s: number,

@@ -2,6 +2,12 @@ import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain, IAutoMovieLoftSectio
 import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 
+/**
+ * Copy a chain with a retained cap source on each pole.
+ *
+ * A chain without a native source is returned unchanged. The retained sources
+ * are checked once here, and later readers trust them.
+ */
 export function retain(
   chain: IAutoMovieLoftChain,
   axis: IAutoMovieViewPart["axis"],
@@ -35,14 +41,13 @@ export function retain(
   return copy;
 }
 
-/*
- * A retained original closed end, with legacy absence still permitted.
- */
+/** A retained closed end of a chain. */
 type Pole = NonNullable<IAutoMovieLoftChain["pole"]>;
 
-/*
- * Exact numeric compatibility/frame/lift binding; source callbacks are
- * separate.
+/**
+ * Key a layer's exact compatibility, frame and lift numbers.
+ *
+ * Source callbacks are bound separately.
  */
 function binding(layer: IAutoMovieLoftChain.ILayer): string {
   return JSON.stringify([
@@ -60,9 +65,7 @@ function binding(layer: IAutoMovieLoftChain.ILayer): string {
   ]);
 }
 
-/*
- * The full check of a cap source against its chain's end.
- */
+/** Check a cap source fully against its chain's end. */
 function check(chain: IAutoMovieLoftChain, pole: Pole): void {
   const source: IAutoMovieLoftCapSource.ISource = pole.source!;
   if (source.point.length !== 3)

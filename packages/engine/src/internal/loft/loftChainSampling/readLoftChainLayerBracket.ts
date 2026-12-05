@@ -1,5 +1,10 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
+/**
+ * Find the layers bracketing a station.
+ *
+ * Throws outside the chain.
+ */
 export function readLoftChainLayerBracket(
   chain: IAutoMovieLoftChain,
   s: number,

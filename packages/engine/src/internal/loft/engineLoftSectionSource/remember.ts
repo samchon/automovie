@@ -1,8 +1,9 @@
 import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
 
-/*
- * Snapshot actual compatibility values; no missing physical jet is invented
- * here.
+/**
+ * Snapshot a layer's compatibility values as a source binding.
+ *
+ * No missing physical jet is invented.
  */
 export function remember(
   layer: IAutoMovieLoftChain.ILayer,

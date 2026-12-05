@@ -1,8 +1,8 @@
 import type { IAutoMovieLoftSectionConnectSpanMixed, IAutoMovieLoftSectionLegacy } from "@automovie/interface";
 import { AutoMovieEngineLoftSectionLegacy } from "../../../geometry/AutoMovieEngineLoftSectionLegacy";
 
-/*
- * Define the complete legacy field on the receiving span, not beyond its host.
+/**
+ * Prepare the basis law's quadratic station extension over a receiving span.
  */
 export function extension(
   span: IAutoMovieLoftSectionConnectSpanMixed,

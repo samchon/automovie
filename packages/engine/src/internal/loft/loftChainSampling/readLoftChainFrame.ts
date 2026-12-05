@@ -4,6 +4,9 @@ import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngin
 
 import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 
+/**
+ * Read a chain's section frame at a station, from its cap axis past the layers.
+ */
 export function readLoftChainFrame(
   chain: IAutoMovieLoftChain,
   s: number,

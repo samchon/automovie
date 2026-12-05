@@ -2,6 +2,7 @@ import type { IAutoMovieLoftChain } from "@automovie/interface";
 
 import { hermite } from "./hermite";
 
+/** Interpolate a chain's lift at a station, or `null` without lift. */
 export function readLoftChainLift(chain: IAutoMovieLoftChain, s: number): number[] | null {
   if (
     !chain.layers.some(
@@ -12,9 +13,7 @@ export function readLoftChainLift(chain: IAutoMovieLoftChain, s: number): number
   return hermite(chain, s, false, liftArrays);
 }
 
-/*
- * Values and slopes of a layer's lift, zero where the layer has none.
- */
+/** Values and slopes of a layer's lift, zero where it has none. */
 function liftArrays(
   layer: IAutoMovieLoftChain.ILayer,
 ): [readonly number[], readonly number[]] {

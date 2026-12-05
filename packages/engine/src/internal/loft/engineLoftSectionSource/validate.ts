@@ -4,6 +4,11 @@ import { endpoint } from "./endpoint";
 import { fits } from "./fits";
 import { find } from "./find";
 
+/**
+ * Validate a layer span's section endpoints.
+ *
+ * Returns the chain's native source, or `null` without one.
+ */
 export function validate(
   chain: IAutoMovieLoftChain,
   lo: number,

@@ -5,9 +5,11 @@ import { readLoftChainLayerBracket } from "../../loftChainSampling";
 
 import type { Owner } from "../Owner";
 
-/*
- * Validate explicit original ownership before choosing its actual changed-span
- * law.
+/**
+ * Select the admitted section owner of a station.
+ *
+ * Validates explicit ownership before choosing the span law. Returns `null`
+ * without an owner.
  */
 export function owner(chain: IAutoMovieLoftChain, station: number): Owner | null {
   const [lo, hi]: [number, number] = readLoftChainLayerBracket(chain, station);

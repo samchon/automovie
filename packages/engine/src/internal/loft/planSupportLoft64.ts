@@ -16,15 +16,14 @@ import type {
   IAutoMovieSupportLoftStation64,
 } from "./IAutoMovieSupportLoftPlan64";
 
-/*
- * Plan continuous plane-pair boundary curves and feasible incidence events.
- * Three support planes meet when a scalar cubic slack vanishes. Isolated roots
- * use the existing normalized binary64 cubic solver; they are numerical
- * construction events, not certified intervals. The determinant owner's
- * exact-sign fallback distinguishes continuous zero incidence from a small
- * nonzero coefficient without replacing either by a geometric tolerance. Near
- * event phases can share one phase only when all their plane equations hold
- * there within the same relative arithmetic bound; otherwise they refuse.
+/**
+ * Plan plane-pair boundary curves and feasible incidence events.
+ *
+ * Three support planes meet where a scalar cubic slack vanishes. Isolated roots
+ * come from the binary64 cubic solver and are not certified. The determinant's
+ * exact-sign fallback separates continuous zero incidence from a small
+ * coefficient. Near events share one phase only when every plane equation holds
+ * there within the same relative bound; otherwise planning refuses.
  */
 export function planSupportLoft64(
   loft: IAutoMovieConvexSupportLoft,
@@ -332,22 +331,14 @@ export function planSupportLoft64(
   return plan;
 }
 
-/*
- * One feasible isolated triple-plane incidence before station coalescing.
- */
+/** One feasible isolated triple-plane incidence before station coalescing. */
 interface ISupportLoftEvent {
-  /*
-   * Normalized phase of the determinant root within this span.
-   */
+  /** Normalized phase of the determinant root within this span. */
   phase: number;
 
-  /*
-   * Ascending ordinals of the three incident planes.
-   */
+  /** Ascending ordinals of the three incident planes. */
   triple: [number, number, number];
 
-  /*
-   * Plane-pair curve key used to verify the candidate's feasibility.
-   */
+  /** Plane-pair curve key used to verify the candidate's feasibility. */
   pair: string;
 }

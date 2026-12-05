@@ -3,6 +3,7 @@ import type { IAutoMovieLoftPhaseSource } from "@automovie/interface";
 import { validate } from "./validate";
 import { read } from "./read";
 
+/** Read the native section's in-plane point at a phase. */
 export function point(
   at: IAutoMovieLoftPhaseSource.IStation,
   phi: number,

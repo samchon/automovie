@@ -1,5 +1,10 @@
 import type { IAutoMovieLoftCoefficientSource } from "@automovie/interface";
 
+/**
+ * Read the coefficient weights of one station derivative order.
+ *
+ * Throws for a derivative at a pole.
+ */
 export function weights(
   controls: IAutoMovieLoftCoefficientSource.IControls,
   order: 0 | 1 | 2,

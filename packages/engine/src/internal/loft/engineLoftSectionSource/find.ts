@@ -1,7 +1,9 @@
 import type { IAutoMovieLoftSectionSourceBinding } from "@automovie/interface";
 
-/*
- * Ordered original bindings permit clipping without changing source evaluation.
+/**
+ * Find the original binding of a station.
+ *
+ * Clipping leaves evaluation unchanged.
  */
 export function find(
   rows: readonly IAutoMovieLoftSectionSourceBinding[],

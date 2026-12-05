@@ -8,6 +8,7 @@ import { chainPhase } from "./chainPhase";
 import { phaseFrom } from "./phaseFrom";
 import { prepare } from "./prepare";
 
+/** Prepare a native section's point and phase derivative reader. */
 export function phase(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): (phi: number) => IAutoMovieLoftSectionPhase {

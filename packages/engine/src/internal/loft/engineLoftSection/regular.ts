@@ -4,6 +4,7 @@ import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEng
 
 import { present } from "./present";
 
+/** Tell whether every layer span of a chain has a second-order section law. */
 export function regular(chain: IAutoMovieLoftChain): boolean {
   if (!AutoMovieEngineLoftSectionSource.regular(chain)) return false;
   if (!present(chain))

@@ -1,5 +1,10 @@
 import type { IAutoMovieLoftSectionConnect } from "@automovie/interface";
 
+/**
+ * Station bounds of a section span.
+ *
+ * Throws for an unsupported span kind.
+ */
 export function bounds(
   span: IAutoMovieLoftSectionConnect.ISpan,
 ): readonly [number, number] {

@@ -7,6 +7,12 @@ import { AutoMovieEngineLoftSection } from "../../../geometry/AutoMovieEngineLof
 import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSplineCurve";
 import { readLoftChainCoefficients, readLoftChainFrame, readLoftChainLift, readLoftChainSection } from "../loftChainSampling";
 
+/**
+ * Prepare a reader of a section's point and phase tangent at a station.
+ *
+ * A solid surface, a cap, a native section or the coefficient basis answers, in
+ * that order.
+ */
 export function phaseSampler(
   chain: IAutoMovieLoftChain,
   s: number,
@@ -66,9 +72,7 @@ interface IPhaseSamplerLocal {
   t: readonly number[];
 }
 
-/*
- * Preserve the actual legacy basis value and first phase derivative.
- */
+/** Read the coefficient basis value and its first phase derivative. */
 function legacyPhase(
   chain: IAutoMovieLoftChain,
   coefficients: number[],

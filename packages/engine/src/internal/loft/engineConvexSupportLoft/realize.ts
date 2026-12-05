@@ -5,6 +5,12 @@ import { planSupportLoft64 } from "../planSupportLoft64";
 
 import { isValidControls } from "./isValidControls";
 
+/**
+ * Generate an open lateral mesh from cubic support coefficients.
+ *
+ * Throws for incomplete fields, exhausted budgets, duplicate or non-unit
+ * planes, or plane normals that leave a direction unbounded.
+ */
 export function realize(
   input: IAutoMovieRealizeConvexSupportLoft.IInput,
 ): IAutoMovieRealizeConvexSupportLoft.IResult {

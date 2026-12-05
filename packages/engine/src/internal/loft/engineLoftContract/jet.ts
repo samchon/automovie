@@ -1,5 +1,8 @@
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
+/**
+ * Admit a jet whose entries stay within a bound, or throw naming the producer.
+ */
 export function jet(
   producer: string,
   values: readonly number[],

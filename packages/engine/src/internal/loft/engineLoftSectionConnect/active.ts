@@ -3,6 +3,11 @@ import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEng
 
 import { bounds } from "./bounds";
 
+/**
+ * Find the section span holding a station.
+ *
+ * Returns `null` without spans. Throws for a span with inverted bounds.
+ */
 export function active(
   chain: IAutoMovieLoftChain,
   station: number,

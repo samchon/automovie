@@ -1,8 +1,9 @@
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 
-/*
- * A retained collapsed pole requires every feature's value/first orders to
- * vanish.
+/**
+ * Require every relief to vanish to first order at a collapsed pole.
+ *
+ * Throws otherwise.
  */
 export function admitPole(height: readonly number[], collapsed: boolean): void {
   if (collapsed && height.some((x: number): boolean => x !== 0))

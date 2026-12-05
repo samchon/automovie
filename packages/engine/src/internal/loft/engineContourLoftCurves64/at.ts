@@ -1,6 +1,11 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 import { addContourLoftVector, scaleContourLoftVector, subtractContourLoftVector } from "../AutoMovieContourLoftCurves64Data";
 
+/**
+ * Read the point at a phase along a closed polyline, by arc length.
+ *
+ * The phase wraps into `[0, 1)`.
+ */
 export function at(
   c: IAutoMovieContourLoftCurves64.ICurve,
   phase: number,

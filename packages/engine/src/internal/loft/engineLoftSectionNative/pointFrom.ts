@@ -4,10 +4,7 @@ import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewC
 
 import { cartesian } from "./cartesian";
 
-/*
- * Share one caller-owned numeric station without changing this capability's
- * admission.
- */
+/** Prepare the point reader of prepared conic geometry. */
 export function pointFrom(
   geometry: IAutoMovieViewConic.ICurve,
 ): (phi: number) => [number, number] {

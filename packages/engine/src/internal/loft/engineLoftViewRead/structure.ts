@@ -1,8 +1,6 @@
 import type { IAutoMovieLoftViewSource, IAutoMovieViewOutline } from "@automovie/interface";
 
-/*
- * Refuse a malformed source or station by the rule it breaks.
- */
+/** Throw for a malformed source by the rule it breaks. */
 export function structure(source: IAutoMovieLoftViewSource.ISource): void {
   if (
     source.extents.length !== 4 ||

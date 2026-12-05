@@ -3,9 +3,7 @@ import type { IAutoMovieLoftViewRead, IAutoMovieResult, IAutoMovieViewChain, IAu
 import { lists } from "./lists";
 import { controls } from "./controls";
 
-/*
- * A value-only source's chain inputs at constant station jets.
- */
+/** Build a value-only source's chain inputs at constant station jets. */
 export function valued(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieResult<IAutoMovieViewChain.IFieldInput> {

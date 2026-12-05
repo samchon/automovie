@@ -11,6 +11,7 @@ import { phaseFrom } from "./phaseFrom";
 import { pointFrom } from "./pointFrom";
 import { prepare } from "./prepare";
 
+/** Prepare a native section's point and phase readers. */
 export function curve(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): IAutoMovieLoftSectionNative.ICurve {

@@ -3,9 +3,7 @@ import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEn
 
 import type { Reader } from "./Reader";
 
-/*
- * A met ray's reading, or the refusal.
- */
+/** Read a chain's met ray at a phase, or throw the refusal. */
 export function met(read: Reader, phi: number): IAutoMovieViewChain.IReading {
   const at: IAutoMovieViewChain.IReading | null = read(phi);
   if (at === null)

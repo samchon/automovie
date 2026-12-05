@@ -6,6 +6,12 @@ import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineV
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
 
+/**
+ * Read the Hermite coefficient controls of the layer span holding a station.
+ *
+ * Outside the layers the end layer's source applies. Returns `null` where no
+ * coefficient source is retained.
+ */
 export function controls(
   chain: IAutoMovieLoftChain,
   station: number,
@@ -87,10 +93,7 @@ export function controls(
   };
 }
 
-/*
- * Direct layer endpoint in its retained parameter; no parallel value copy can
- * become stale.
- */
+/** Read a layer's Hermite endpoint in its retained parameter. */
 function endpoint(layer: IAutoMovieLoftChain.ILayer): IAutoMovieStationHermite.IEnd {
   return {
     value: layer.coefficients,
@@ -99,9 +102,10 @@ function endpoint(layer: IAutoMovieLoftChain.ILayer): IAutoMovieStationHermite.I
   };
 }
 
-/*
- * Present interpolation metadata must carry its declared map and matching
- * derivative widths.
+/**
+ * Require present interpolation metadata to be complete.
+ *
+ * It must carry its map and matching derivative widths.
  */
 function validate(layer: IAutoMovieLoftChain.ILayer): void {
   const source: IAutoMovieLoftCoefficientSource.ISource | undefined =
@@ -117,9 +121,8 @@ function validate(layer: IAutoMovieLoftChain.ILayer): void {
     );
 }
 
-/*
- * Numeric map equality preserves interpolation under value copying without
- * hidden registration identity.
+/**
+ * Compare two parameter maps numerically, so copied values still interpolate.
  */
 function same(
   a: IAutoMovieConstructionOutlineParameter,

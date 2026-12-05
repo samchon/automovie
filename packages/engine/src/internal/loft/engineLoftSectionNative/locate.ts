@@ -2,10 +2,7 @@ import type { IAutoMovieViewConic } from "@automovie/interface";
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 
-/*
- * Forward the raw requested phase to its one numeric owner, including tiny
- * negative distances.
- */
+/** Read the ray of a conic curve at a raw phase. */
 export function locate(
   geometry: IAutoMovieViewConic.ICurve,
   phi: number,

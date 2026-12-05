@@ -1,8 +1,6 @@
 import type { IAutoMovieLoftSectionBoundaryControls, IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
 
-/*
- * Log and logit chain rules use actual physical endpoint derivatives.
- */
+/** Transform endpoint inputs to log and logit controls by the chain rule. */
 export function transform(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): IAutoMovieLoftSectionBoundaryControls {

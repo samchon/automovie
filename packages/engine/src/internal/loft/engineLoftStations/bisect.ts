@@ -3,6 +3,11 @@ import { AutoMovieEngineLoftChain } from "../../../geometry/AutoMovieEngineLoftC
 
 import { PROBES } from "./PROBES";
 
+/**
+ * Insert stations until neighbouring sections agree within a tolerance.
+ *
+ * Subdivision stops at `depth`.
+ */
 export function bisect(
   chain: IAutoMovieLoftChain,
   from: number,
@@ -63,7 +68,5 @@ export function bisect(
   return out;
 }
 
-/*
- * A section's points at the probe phases, mm.
- */
+/** A section's points at the probe phases, in millimetres. */
 type Ring = [number, number, number][];

@@ -4,9 +4,7 @@ import { AutoMovieEngineViewChain } from "../../../../geometry/AutoMovieEngineVi
 import type { Reader } from "../Reader";
 import { need } from "../need";
 
-/*
- * The admitted jet reader of these inputs.
- */
+/** Admit the jet reader of field inputs. */
 export function reader(input: IAutoMovieViewChain.IFieldInput): Reader {
   return need(AutoMovieEngineViewChain.jets(input));
 }

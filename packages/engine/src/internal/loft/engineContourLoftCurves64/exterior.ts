@@ -5,6 +5,11 @@ import { curve } from "./curve";
 import { sample } from "./sample";
 import { centroid } from "./centroid";
 
+/**
+ * Rotate a closed point list to start at its point farthest from the centroid.
+ *
+ * The centroid is read from 64 arc-length samples.
+ */
 export function exterior(
   points: AutoMovieVector3Tuple[],
 ): AutoMovieVector3Tuple[] {

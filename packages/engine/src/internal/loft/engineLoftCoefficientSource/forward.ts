@@ -1,9 +1,10 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
-/*
- * Station forward jet computed from the stable inverse map, absent at an actual
- * singularity or nonfinite result.
+/**
+ * Read the station's forward jet from the stable inverse map.
+ *
+ * Returns `null` at a singularity.
  */
 export function forward(
   parameter: IAutoMovieConstructionOutlineParameter,

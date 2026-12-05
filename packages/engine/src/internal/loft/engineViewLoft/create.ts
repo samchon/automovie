@@ -15,20 +15,17 @@ import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewC
 import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineViewSection";
 import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
 
+/**
+ * Build a view part's loft, collecting diagnostics instead of partial geometry.
+ */
 export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
   const producer: string = `view.${part.name}`;
-  /*
-   * Keep every failed input premise with the view producer that encountered
-   * it.
-   */
+  /** Record a failed input premise under the view producer that met it. */
   function report(contract: string, detail: string): void {
     diagnostics.push({ producer, level: 2, contract, detail });
   }
-  /*
-   * A failed admission retains diagnostics without publishing partial final
-   * geometry.
-   */
+  /** Return a failed admission: diagnostics without partial geometry. */
   function empty(): IAutoMovieViewLoft.IResult {
     return {
       chain: null,
@@ -48,10 +45,7 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     );
     return empty();
   }
-  /*
-   * Source stations must be ordered with the existing numerical spline-gap
-   * premise.
-   */
+  /** Whether stations rise by at least the spline-gap premise. */
   function rising(values: readonly number[]): boolean {
     return (
       values.length >= 2 &&
@@ -235,20 +229,14 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
     });
   }
   stations.sort((a: number, b: number): number => a - b);
-  /*
-   * Existing cap-shoulder blend, independent of the coefficient source
-   * coordinate.
-   */
+  /** Read the strongest cap-shoulder weight at station `s`. */
   function cap(s: number): number {
     return Math.max(
       0,
       ...caps.map((c: (s: number) => number): number => c(s)),
     );
   }
-  /*
-   * Preserve the established shoulder policy while the coefficient
-   * interpolant is repaired separately.
-   */
+  /** Blend four quarter values toward the ellipse by the cap weight at `s`. */
   function domed(r: Quarters<number>, s: number): Quarters<number> {
     const w: number = cap(s);
     return w === 0
@@ -542,15 +530,10 @@ interface ICreatePole {
   point: [number, number, number];
 }
 
-/*
- * Existing ordered quarter layout shared with the view input owner.
- */
+/** Ordered quarter layout shared with the view input owner. */
 type Quarters<T> = IAutoMovieViewPart.IQuarters<T>;
 
-/*
- * One emitted station's plane, radius reader and four-quarter metadata, in
- * station order.
- */
+/** One emitted station's plane, radius reader and quarter metadata. */
 interface Row {
   station: number;
   frame: IAutoMovieLoftSectionFrame;
@@ -558,9 +541,7 @@ interface Row {
   view: IAutoMovieLoftChain.IView | undefined;
 }
 
-/*
- * The continuity every four-quarter chain carries.
- */
+/** Continuity of every four-quarter chain. */
 const CONTINUITY: IAutoMovieViewLoft.IResult["continuity"] = {
   phase: "C2",
   station: "C2",

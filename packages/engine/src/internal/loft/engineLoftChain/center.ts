@@ -1,6 +1,12 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { AutoMovieEngineHarmonicCurve } from "../../../geometry/AutoMovieEngineHarmonicCurve";
 
+/**
+ * Read the in-plane centre of a section from its coefficients.
+ *
+ * A harmonic section uses its constant terms; a spline section averages its
+ * controls.
+ */
 export function center(
   chain: IAutoMovieLoftChain,
   coefficients: readonly number[],

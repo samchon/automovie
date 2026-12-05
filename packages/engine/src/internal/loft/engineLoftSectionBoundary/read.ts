@@ -6,6 +6,7 @@ import { admit } from "./admit";
 import { valid } from "./valid";
 import { copy } from "./copy";
 
+/** Read a bridge's interpolated station jets, returning endpoints exactly. */
 export function read(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,
   station: number,
@@ -55,9 +56,10 @@ export function read(
       };
 }
 
-/*
- * A stable logistic complement is computed directly rather than by subtracting
- * a rounded one.
+/**
+ * Invert a log or logit station jet.
+ *
+ * The logistic complement is computed directly, not by subtraction.
  */
 function inverse(jet: IAutoMovieViewSectionField.IStationJet, extent: boolean): IAutoMovieViewSectionField.IStationJet {
   if (extent) {

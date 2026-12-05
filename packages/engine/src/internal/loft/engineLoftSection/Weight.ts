@@ -1,5 +1,6 @@
-/*
- * Both primal weights survive rounding independently; the last two are
- * native-weight derivatives.
+/**
+ * Two primal weights and their native-weight derivatives.
+ *
+ * The primal weights round independently.
  */
 export type Weight = readonly [number, number, number, number];

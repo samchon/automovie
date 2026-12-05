@@ -4,6 +4,11 @@ import { fits } from "./fits";
 import { family } from "./family";
 import { same } from "./same";
 
+/**
+ * Read a layer's admitted section endpoint.
+ *
+ * Returns `null` without a source.
+ */
 export function endpoint(
   layer: IAutoMovieLoftChain.ILayer,
   expectedWidth?: number,

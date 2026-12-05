@@ -1,5 +1,6 @@
 import { readLoftSeamCurvatures } from "./readLoftSeamCurvatures";
 
+/** Read a cubic spline's slopes at its knots from its second derivatives. */
 export function readLoftSeamSlopes(
   t: readonly number[],
   values: readonly (readonly number[])[],

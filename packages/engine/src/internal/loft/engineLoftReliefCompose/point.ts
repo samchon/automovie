@@ -3,6 +3,7 @@ import { AutoMovieEngineLoftRelief } from "../../../geometry/AutoMovieEngineLoft
 
 import { admitPole } from "./admitPole";
 
+/** Add every relief's displacement to a point in place. */
 export function point(
   p: AutoMovieVector3Tuple,
   reliefs: readonly IAutoMovieLoftRelief[],

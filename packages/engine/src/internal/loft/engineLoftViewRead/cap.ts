@@ -2,9 +2,8 @@ import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
 import type { CapReading } from "./CapReading";
 
-/*
- * Existing maximum of disjoint quintic cap spans, with exact physical station
- * derivatives.
+/**
+ * Read the greatest of disjoint quintic cap spans and its station derivatives.
  */
 export function cap(
   caps: IAutoMovieLoftViewSource.ISource["caps"],

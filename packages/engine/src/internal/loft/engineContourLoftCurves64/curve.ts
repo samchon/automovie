@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+/** Index a closed polyline by cumulative arc length. */
 export function curve(
   points: AutoMovieVector3Tuple[],
 ): IAutoMovieContourLoftCurves64.ICurve {

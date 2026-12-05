@@ -13,14 +13,14 @@ import type {
   IAutoMovieSupportLoftInterval64,
 } from "./IAutoMovieSupportLoftPlan64";
 
-/*
- * Tessellate planned ruled support faces with their own analytic normals. A
- * face nx X + nz Z = h(Y) has outward normal (nx,-dh/dY,nz), including a
- * vanishing edge endpoint where a tensor-chart derivative would collapse.
- * Plane-pair identity and algebraic event incidence own shared positions;
- * distinct faces retain their normal fans. Exact collapsed triangles are
- * omitted. Endpoint roundoff is checked separately from the requested chord
- * tolerance.
+/**
+ * Tessellate planned ruled support faces with their analytic normals.
+ *
+ * A face `nx X + nz Z = h(Y)` has outward normal `(nx, -dh/dY, nz)`, defined
+ * even at a vanishing edge endpoint. Plane-pair identity and event incidence
+ * own shared positions; distinct faces keep their own normals. Exactly
+ * collapsed triangles are omitted. Endpoint roundoff is checked apart from the
+ * chord tolerance.
  */
 export function emitSupportLoft64(
   plan: IAutoMovieSupportLoftPlan64,
@@ -276,29 +276,19 @@ export function emitSupportLoft64(
   };
 }
 
-/*
- * One cached physical position shared by its incident render vertices.
- */
+/** One physical position shared by its incident render vertices. */
 interface IEmittedSupportLoftVertex {
-  /*
-   * Canonical metre coordinates in the loft's local XYZ frame.
-   */
+  /** Canonical metre coordinates in the loft's local XYZ frame. */
   point: [number, number, number];
 
-  /*
-   * Ordinal in the mesh's physical source table.
-   */
+  /** Ordinal in the mesh's physical source table. */
   id: number;
 
-  /*
-   * Metre error allowance for another construction of the same vertex.
-   */
+  /** Metre error allowance for another construction of the same vertex. */
   roundoff: number;
 }
 
-/*
- * Find the canonical key of an incidence component and compress its path.
- */
+/** Find an incidence component's canonical key, compressing its path. */
 function incidenceRepresentative(
   map: Map<string, string>,
   key: string,

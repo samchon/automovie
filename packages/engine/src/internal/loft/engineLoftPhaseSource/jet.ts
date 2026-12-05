@@ -3,6 +3,7 @@ import type { IAutoMovieLoftPhaseSource } from "@automovie/interface";
 import { validate } from "./validate";
 import { read } from "./read";
 
+/** Read the native section's second-order phase jet at a station. */
 export function jet(
   at: IAutoMovieLoftPhaseSource.IStation,
   phi: number,

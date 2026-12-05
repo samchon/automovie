@@ -6,6 +6,7 @@ import { admitPole } from "./admitPole";
 
 type IPhaseValue = AutoMovieEngineLoftReliefCompose.IPhaseValue;
 
+/** Add every relief's displacement to a phase reading in place. */
 export function phase(
   value: IPhaseValue,
   reliefs: readonly IAutoMovieLoftRelief[],

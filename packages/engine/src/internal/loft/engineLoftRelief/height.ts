@@ -5,6 +5,7 @@ import { width } from "./width";
 import { wrap } from "./wrap";
 import { basis } from "./basis";
 
+/** Read a relief's height and its station and phase partials. */
 export function height(
   relief: IAutoMovieLoftRelief,
   s: number,

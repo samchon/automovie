@@ -4,9 +4,10 @@ import { AutoMovieEngineLoftAdmissionError } from "../../../../geometry/AutoMovi
 import type { Direction } from "../Direction";
 import { cartesian } from "../cartesian";
 
-/*
- * Quarter rotations are exact sign/swaps; the native inverse has already
- * restored its own reflection.
+/**
+ * Read a ray's direction with exact quarter rotations.
+ *
+ * The native inverse has already restored its reflection.
  */
 export function direction(ray: IAutoMovieViewConic.IRay): Direction {
   const p: [number, number] = cartesian(ray);

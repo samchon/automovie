@@ -2,6 +2,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief } from "@automovie/int
 
 import { width } from "./width";
 
+/**
+ * Read a relief's displacement direction at a phase and its phase partials.
+ *
+ * Without a turn direction the axis is constant.
+ */
 export function direction(
   relief: IAutoMovieLoftRelief,
   t: number,

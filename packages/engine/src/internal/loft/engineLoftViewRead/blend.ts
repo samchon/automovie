@@ -2,9 +2,10 @@ import { AutoMovieEngineViewSection } from "../../../geometry/AutoMovieEngineVie
 
 import type { CapReading } from "./CapReading";
 
-/*
- * Both sides use their directly represented small weight rather than
- * subtracting a rounded one.
+/**
+ * Blend a value by a cap reading.
+ *
+ * Each side uses its directly represented weight.
  */
 export function blend(value: number, reading: CapReading): number {
   return reading.jet[0] < 0.5

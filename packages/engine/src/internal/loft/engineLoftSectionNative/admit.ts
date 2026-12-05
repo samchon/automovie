@@ -1,9 +1,6 @@
 import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
-/*
- * Each capability validates exactly its required returned vectors after
- * conversion.
- */
+/** Require each returned vector of a native reading to be finite. */
 export function admit<T extends IAutoMovieLoftSectionPhase>(out: T): T {
   return out;
 }

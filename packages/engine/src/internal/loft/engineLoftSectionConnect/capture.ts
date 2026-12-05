@@ -9,6 +9,7 @@ import { active } from "./active";
 import type { Basis } from "./Basis";
 import type { Layer } from "./Layer";
 
+/** Capture the complete endpoint family of a chain at a layer station. */
 export function capture(
   chain: IAutoMovieLoftChain,
   station: number,
@@ -84,10 +85,7 @@ export function capture(
   }
 }
 
-/*
- * Capture a complete actual basis endpoint rather than a finite collection of
- * phase samples.
- */
+/** Capture a complete basis endpoint as functions, not phase samples. */
 function basis(chain: IAutoMovieLoftChain, station: number): Basis {
   const prepared: IAutoMovieLoftSectionLegacy.IPrepared =
     AutoMovieEngineLoftSectionLegacy.prepare(chain, station, 2);
@@ -96,9 +94,7 @@ function basis(chain: IAutoMovieLoftChain, station: number): Basis {
   return { kind: "basis", order: prepared.order, rows: prepared.rows };
 }
 
-/*
- * Reflect a whole function once, including actual station derivative signs.
- */
+/** Reflect a whole endpoint family once, including station derivative signs. */
 function orient(field: IAutoMovieFamily, sign: 1 | -1): IAutoMovieFamily {
   if (sign !== 1 && sign !== -1)
     throw new Error("A boundary direction must be 1 or -1.");

@@ -1,9 +1,10 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 
-/*
- * A broken present source is an error, never a request for legacy coefficient
- * geometry.
+/**
+ * Read a conic curve's radius jet at a phase.
+ *
+ * A broken source throws rather than falling back to coefficient geometry.
  */
 export function read(
   curve: IAutoMovieViewConic.ICurve,

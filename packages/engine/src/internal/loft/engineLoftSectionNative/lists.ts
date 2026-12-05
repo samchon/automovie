@@ -1,8 +1,10 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-/*
- * Each quarter's ordered split points: one split as a one-point list, a split
- * list as it stands; a source declaring both is refused.
+/**
+ * Read each quarter's ordered split points.
+ *
+ * A single split becomes a one-point list. A source declaring both forms is
+ * refused.
  */
 export function lists<T>(
   splits: readonly T[] | undefined,

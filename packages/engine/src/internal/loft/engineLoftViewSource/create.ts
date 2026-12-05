@@ -1,6 +1,12 @@
 import type { AutoMovieLoftViewSourceOutlines, AutoMovieLoftViewSourceSplit, IAutoMovieLoftViewSource, IAutoMovieLoftViewSourceCap, IAutoMovieLoftViewSourceFullness, IAutoMovieViewOutline, IAutoMovieViewPart, IAutoMovieViewPartShoulder, IAutoMovieViewPartTop } from "@automovie/interface";
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 
+/**
+ * Build the loft view source of a part's outlines.
+ *
+ * Returns `null` for a girth-fullness part. Failed outlines are collected as
+ * diagnostics.
+ */
 export function create(
   part: IAutoMovieLoftViewSource.IInput,
 ): IAutoMovieLoftViewSource.IResult | null {
@@ -215,10 +221,7 @@ export function create(
   };
 }
 
-/*
- * Preserve a curve's existing failure category and attach only its source
- * identity.
- */
+/** Admit one outline curve, attaching its source identity to a failure. */
 function curve(
   outline: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
@@ -237,9 +240,7 @@ function curve(
   return result.value;
 }
 
-/*
- * Admit every independent quarter even when another quarter already failed.
- */
+/** Admit every quarter, even after another fails. */
 function group(
   outlines: readonly IAutoMovieViewPart.IOutline[],
   ends: IAutoMovieViewOutline.IEnds,

@@ -3,10 +3,7 @@ import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 import type { Direction } from "./Direction";
 import { admit } from "./admit";
 
-/*
- * Exactly value/phase/phase2 of rho*er; physical source partials are not
- * required here.
- */
+/** Read the value and two phase derivatives of `rho * e_r` along a ray. */
 export function polarPhase(
   at: Direction,
   radial: readonly [number, number, number],

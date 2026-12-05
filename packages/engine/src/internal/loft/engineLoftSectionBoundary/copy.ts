@@ -1,8 +1,7 @@
 import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automovie/interface";
 
-/*
- * The original exact endpoint data is never replaced by inverse-transform
- * rounding.
+/**
+ * Copy exact endpoint inputs, never round-tripping them through the transform.
  */
 export function copy(
   inputs: IAutoMovieLoftViewRead.IJets,

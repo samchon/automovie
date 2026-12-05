@@ -1,5 +1,11 @@
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
+/**
+ * Admit a station list rising by at least a least step.
+ *
+ * Throws naming the producer for a nonpositive step, fewer than two stations or
+ * a smaller rise.
+ */
 export function stations(
   producer: string,
   values: readonly number[],

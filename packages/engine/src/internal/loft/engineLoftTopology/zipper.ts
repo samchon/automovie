@@ -1,3 +1,6 @@
+/**
+ * Stitch two rings into triangles by advancing whichever has the lesser phase.
+ */
 export function zipper(
   indices: number[],
   lower: readonly number[],
@@ -47,19 +50,16 @@ export function zipper(
   }
 }
 
-/*
- * One ring vertex with its phase unwrapped through one ascending period.
- */
+/** One ring vertex with its phase unwrapped through one ascending period. */
 interface IRingVertex {
   index: number;
   phase: number;
 }
 
-/*
- * Ring vertices rotated to start at the least phase in `[0, 2pi)`, then
- * unwrapped so the sequence increases through one period. The reduction and
- * the strict comparison match both former copies, so the index layout is
- * unchanged.
+/**
+ * Rotate a ring to start at its least phase in `[0, 2π)` and unwrap it.
+ *
+ * The phases then increase through one period.
  */
 function ascending(
   ring: readonly number[],
@@ -86,7 +86,5 @@ function ascending(
   return out;
 }
 
-/*
- * One full turn in radians, written as both former copies wrote it.
- */
+/** One full turn, in radians. */
 const FULL_TURN: number = 2 * Math.PI;

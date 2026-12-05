@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieLoftRelief, IAutoMovieLoftSurfaceJet } from "@automovie/interface";
 import { AutoMovieEngineLoftRelief } from "../../../geometry/AutoMovieEngineLoftRelief";
 
+/** Add every relief's displacement jet to a surface jet in place. */
 export function jet(
   value: IAutoMovieLoftSurfaceJet,
   reliefs: readonly IAutoMovieLoftRelief[],
@@ -65,9 +66,7 @@ export function jet(
   }
 }
 
-/*
- * Preserve LoftJet's left-associated zero-initialized vector sum exactly.
- */
+/** Sum vectors left to right from zero, as the surface jet does. */
 function sum(...vectors: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
   const out: AutoMovieVector3Tuple = [0, 0, 0];
   for (const vector of vectors)
@@ -75,9 +74,7 @@ function sum(...vectors: AutoMovieVector3Tuple[]): AutoMovieVector3Tuple {
   return out;
 }
 
-/*
- * The original component-wise scalar multiplication, without regrouping.
- */
+/** Scale a vector component-wise. */
 function scale(
   vector: readonly number[],
   factor: number,

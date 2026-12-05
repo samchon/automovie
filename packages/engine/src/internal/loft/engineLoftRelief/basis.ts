@@ -1,6 +1,8 @@
-/*
- * First control index of the span holding parameter x, the span's four weights
- * and their derivatives with respect to x.
+/**
+ * Read the uniform cubic B-spline span holding a parameter.
+ *
+ * Returns the span's first control index, its four weights and their
+ * derivatives.
  */
 export function basis(x: number, count: number): [number, number[], number[]] {
   const i: number = Math.min(count - 4, Math.max(0, Math.floor(x)));

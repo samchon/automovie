@@ -3,9 +3,7 @@ import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 import type { Weight } from "./Weight";
 import { admit } from "./admit";
 
-/*
- * Shared value/phase product rule uses a station-only scalar weight.
- */
+/** Blend two phase readings by a station-only weight with the product rule. */
 export function phaseProduct(
   a: IAutoMovieLoftSectionPhase,
   b: IAutoMovieLoftSectionPhase,

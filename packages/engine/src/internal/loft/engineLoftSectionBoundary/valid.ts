@@ -2,9 +2,10 @@ import type { IAutoMovieLoftViewRead, IAutoMovieViewSectionField } from "@automo
 
 import { chained } from "./chained";
 
-/*
- * Actual scalar2 admission is distinct from value-only source availability; a
- * chain's inputs are not eight scalars.
+/**
+ * Tell whether inputs carry admitted scalar second-order jets.
+ *
+ * Chain inputs are not eight scalars.
  */
 export function valid(inputs: IAutoMovieLoftViewRead.IJets): boolean {
   return (

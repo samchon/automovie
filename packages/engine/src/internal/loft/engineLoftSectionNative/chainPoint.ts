@@ -4,9 +4,7 @@ import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewC
 
 import { towards } from "./towards";
 
-/*
- * Point0 of a chain: its ray reader's arc point, with no derivative.
- */
+/** Read a chain's arc point at a phase, without derivatives. */
 export function chainPoint(
   chain: IAutoMovieViewChain.ISection,
 ): (phi: number) => [number, number] {

@@ -1,5 +1,6 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 
+/** Station range of a chain, extended to its retained cap sources. */
 export function bounds(chain: IAutoMovieLoftChain): [number, number] {
   const out: [number, number] = [
     chain.layers[0]!.y,

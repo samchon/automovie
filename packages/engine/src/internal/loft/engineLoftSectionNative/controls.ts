@@ -1,14 +1,13 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieResult, IAutoMovieViewChain, IAutoMovieViewSectionField } from "@automovie/interface";
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
 
-/*
- * The view source's chain at one station: guide q on its support line at its
- * extent along the chart axis and its touch offset (the `v` of the `+u`/`-u`
- * guides, the `u` of the `+v`/`-v` guides) across it, tangent along that line
- * in increasing phase; then quarter q's split points in order, each at its (u,
- * v) with the tangent at its angle; the arcs' shoulders in chain order (the
- * quarter's own shoulder for the arc leaving its guide, each split point's
- * shoulder for the arc it starts).
+/**
+ * Build the view source's chain controls at one station.
+ *
+ * Each quarter contributes its guide on its support line, tangent in increasing
+ * phase, then its split points in order with their tangents. Shoulders follow
+ * chain order: the quarter's own for the arc leaving its guide, then each split
+ * point's.
  */
 export function controls(
   extents: readonly IAutoMovieViewSectionField.IStationJet[],

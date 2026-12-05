@@ -2,10 +2,7 @@ import type { IAutoMovieLoftViewSource } from "@automovie/interface";
 
 import { structure } from "./structure";
 
-/*
- * Distinguish explicit source absence at the caller from broken present source
- * data here.
- */
+/** Throw for broken present source data; the caller handles absence. */
 export function validate(source: IAutoMovieLoftViewSource.ISource): void {
   structure(source);
 }

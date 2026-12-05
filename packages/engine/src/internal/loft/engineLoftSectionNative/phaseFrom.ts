@@ -6,10 +6,7 @@ import { locate } from "./locate";
 import { direction } from "./types/direction";
 import { polarPhase } from "./polarPhase";
 
-/*
- * Share one caller-owned numeric station without changing this capability's
- * admission.
- */
+/** Prepare the phase reader of prepared conic geometry. */
 export function phaseFrom(
   geometry: IAutoMovieViewConic.ICurve,
 ): (phi: number) => IAutoMovieLoftSectionPhase {

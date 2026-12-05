@@ -1,5 +1,8 @@
 import type { IAutoMovieLoftContract } from "@automovie/interface";
 
+/**
+ * Admit a layer ring that encloses area in XZ, or throw naming the producer.
+ */
 export function ring(
   producer: string,
   layer: number,

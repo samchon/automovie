@@ -2,10 +2,7 @@ import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEn
 
 import type { Direction } from "./Direction";
 
-/*
- * The direction of an arc point, admitted and away from the path
- * point.
- */
+/** Read the admitted direction of an arc point. */
 export function towards(point: readonly [number, number]): Direction {
   const size: number = Math.hypot(point[0], point[1]);
   if (size <= 0)

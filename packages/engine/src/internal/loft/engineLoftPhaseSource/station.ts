@@ -3,6 +3,11 @@ import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngine
 
 import { finiteWeights } from "./finiteWeights";
 
+/**
+ * Interpolate the native phase weights at an in-domain station.
+ *
+ * Throws outside the coordinate domain or for malformed endpoint jets.
+ */
 export function station(
   source: IAutoMovieLoftPhaseSource.ISource,
   q: number,

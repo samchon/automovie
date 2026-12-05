@@ -2,6 +2,12 @@ import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@auto
 import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMovieEngineBernsteinSubdivision64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/**
+ * Return a leaf's control net, rebuilding it from its subdivision path.
+ *
+ * The rebuilt net is stored on the leaf. Throws for a leaf without its
+ * generating restriction.
+ */
 export function controls(
   leaf: IAutoMovieContourLoftCurves64.ILeaf,
 ): AutoMovieVector3Tuple[] {

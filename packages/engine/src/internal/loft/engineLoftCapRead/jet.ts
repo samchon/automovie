@@ -4,6 +4,12 @@ import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineL
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 
+/**
+ * Read the second-order jet of a cap at a station past the layers.
+ *
+ * Returns `null` outside every retained cap source. Throws at the collapsed
+ * pole or where the native view or cap axis has no second-order reading.
+ */
 export function jet(
   chain: IAutoMovieLoftChain,
   station: number,
@@ -44,9 +50,10 @@ export function jet(
   };
 }
 
-/*
- * Returned frame data is distinct from a callback throwing its own
- * error.
+/**
+ * Whether a returned frame's rows each hold three components.
+ *
+ * Bad returned data differ from a callback throwing its own error.
  */
 function finite(frame: IAutoMovieLoftSectionFrame): boolean {
   return [frame.origin, frame.u, frame.v].every(

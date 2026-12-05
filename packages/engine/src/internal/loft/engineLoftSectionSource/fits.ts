@@ -2,9 +2,11 @@ import type { IAutoMovieLoftChain, IAutoMovieLoftSectionSourceBinding } from "@a
 
 import { same } from "./same";
 
-/*
- * Compare ordinary rows in their original getter order; every row must share
- * the same output width.
+/**
+ * Tell whether a layer still matches its source binding.
+ *
+ * Rows compare in their original getter order, and every row must share one
+ * width.
  */
 export function fits(
   layer: IAutoMovieLoftChain.ILayer,

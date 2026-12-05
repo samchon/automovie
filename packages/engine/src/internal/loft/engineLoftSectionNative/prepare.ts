@@ -2,9 +2,10 @@ import type { IAutoMovieLoftViewRead, IAutoMovieViewConic } from "@automovie/int
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
 
-/*
- * The shared geometry-only preparation preserves NUMBER operation and input
- * order.
+/**
+ * Prepare a native section's conic geometry.
+ *
+ * Operation and input order are preserved.
  */
 export function prepare(
   inputs: IAutoMovieLoftViewRead.IValues,

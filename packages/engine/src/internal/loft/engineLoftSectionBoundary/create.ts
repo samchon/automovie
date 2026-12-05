@@ -7,6 +7,12 @@ import { control } from "./control";
 import { copy } from "./copy";
 import { transform } from "./transform";
 
+/**
+ * Bridge two section endpoints by a scalar Hermite law.
+ *
+ * Refuses chain sources, inverted stations and endpoints without scalar
+ * second-order jets.
+ */
 export function create(
   first: IAutoMovieLoftSectionBoundary.IEnd,
   last: IAutoMovieLoftSectionBoundary.IEnd,

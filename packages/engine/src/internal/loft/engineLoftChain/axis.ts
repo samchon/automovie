@@ -6,6 +6,12 @@ import { lift } from "./lift";
 import { frame } from "./frame";
 import { center } from "./center";
 
+/**
+ * Read the chain's axis point at a station.
+ *
+ * The section centre is placed in the station frame and lifted along its normal
+ * by the mean lift.
+ */
 export function axis(
   chain: IAutoMovieLoftChain,
   s: number,

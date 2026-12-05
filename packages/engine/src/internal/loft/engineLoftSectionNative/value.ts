@@ -9,6 +9,11 @@ import { valued } from "./valued";
 import { section } from "./section";
 import { prepare } from "./prepare";
 
+/**
+ * Prepare a native section's scalar value reader.
+ *
+ * Throws where a split-quarter chain has no admitted reading.
+ */
 export function value(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): (phi: number) => number {

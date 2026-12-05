@@ -1,3 +1,4 @@
+/** Solve natural cubic spline second derivatives for each value column. */
 export function readLoftSeamCurvatures(
   t: readonly number[],
   values: readonly (readonly number[])[],

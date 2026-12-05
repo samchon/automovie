@@ -8,6 +8,11 @@ import { controls } from "./controls";
 import { partition } from "./partition";
 import { hasArea } from "./hasArea";
 
+/**
+ * Tessellate a closed cubic Bézier contour into phase-tagged knots.
+ *
+ * Throws unless the contour is closed, C0-connected and the tolerance positive.
+ */
 export function tessellate(
   primitive: IAutoMovieCubicBezierCurve64,
   toleranceMm: number,

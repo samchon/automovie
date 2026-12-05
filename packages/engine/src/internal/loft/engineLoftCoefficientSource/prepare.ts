@@ -6,6 +6,12 @@ import { readLoftSeamCurvatures, readLoftSeamSlopes } from "../loftSeamSpline";
 import { forward } from "./forward";
 import { poleStation } from "./poleStation";
 
+/**
+ * Attach a coefficient source to a capped chain from its pole parameter.
+ *
+ * Refuses a parameter without a pole or with poles that differ from the chain's
+ * closed ends.
+ */
 export function prepare(
   chain: IAutoMovieLoftChain,
   parameter: IAutoMovieConstructionOutlineParameter,

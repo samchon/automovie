@@ -2,9 +2,7 @@ import type { IAutoMovieViewChain } from "@automovie/interface";
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 import { AutoMovieEngineViewChain } from "../../../geometry/AutoMovieEngineViewChain";
 
-/*
- * The admitted numeric chain of these inputs.
- */
+/** Admit the numeric chain of field inputs. */
 export function section(
   input: IAutoMovieViewChain.IFieldInput,
 ): IAutoMovieViewChain.ISection {

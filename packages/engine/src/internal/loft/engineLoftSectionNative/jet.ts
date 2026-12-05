@@ -17,6 +17,7 @@ import { direction } from "./types/direction";
 import { polarPhase } from "./polarPhase";
 import { admit } from "./admit";
 
+/** Prepare a native section's second-order jet reader. */
 export function jet(
   inputs: IAutoMovieLoftViewRead.IJets,
 ): (phi: number) => IAutoMovieLoftSectionJet {
@@ -68,9 +69,10 @@ export function jet(
   };
 }
 
-/*
- * The six Cartesian vectors of a radial Hessian `[r, s, phi, ss, sphi, phiphi]`
- * along one ray.
+/**
+ * Convert a radial Hessian along a ray to Cartesian vectors.
+ *
+ * The Hessian is `[r, s, phi, ss, sphi, phiphi]`.
  */
 function cartesianJet(
   at: Direction,

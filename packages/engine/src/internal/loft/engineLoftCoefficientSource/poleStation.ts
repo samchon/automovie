@@ -1,8 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
-/*
- * Station of a real parameter pole, absent on its open side.
- */
+/** Station of a parameter pole, `undefined` on the open side. */
 export function poleStation(
   parameter: IAutoMovieConstructionOutlineParameter,
   end: "bottom" | "top",

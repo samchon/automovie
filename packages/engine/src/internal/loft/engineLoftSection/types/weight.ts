@@ -2,10 +2,11 @@ import type { IAutoMovieLoftSectionConnectSpanMixed } from "@automovie/interface
 
 import type { Weight } from "../Weight";
 
-/*
- * Quintic flat weight has zero first/second derivatives at both exact ends.
- * Inside, the native law owns the core and the weight ramps over each taper
- * from the span's end inward by the same quintic, flat at all four joints.
+/**
+ * Read a mixed span's quintic blend weight at a station.
+ *
+ * The native law owns the core, and the weight ramps over each taper with zero
+ * first and second derivatives at all four joints.
  */
 export function weight(
   span: IAutoMovieLoftSectionConnectSpanMixed,

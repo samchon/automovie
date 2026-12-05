@@ -1,8 +1,10 @@
 import type { IAutoMovieLoftSectionSourceFamily } from "@automovie/interface";
 
-/*
- * Whole phase functions require either eight native source2 inputs or complete
- * basis2 rows.
+/**
+ * Tell whether a family defines whole phase functions.
+ *
+ * It needs eight native second-order inputs or complete second-order basis
+ * rows.
  */
 export function family(value: IAutoMovieLoftSectionSourceFamily): boolean {
   if (value.kind === "basis")

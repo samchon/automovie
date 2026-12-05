@@ -3,6 +3,7 @@ import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLo
 
 import { remember } from "./remember";
 
+/** Bind a view source's station jets to every layer of a chain. */
 export function retain(
   chain: IAutoMovieLoftChain,
   data: IAutoMovieLoftViewSource.ISource,

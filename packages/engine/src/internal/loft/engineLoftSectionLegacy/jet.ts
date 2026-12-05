@@ -4,6 +4,11 @@ import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSpl
 import { phase } from "./phase";
 import { admit } from "./admit";
 
+/**
+ * Read a prepared basis section's second-order jet at a phase.
+ *
+ * Throws for a station prepared without station derivatives.
+ */
 export function jet(
   prepared: IAutoMovieLoftSectionLegacy.IPrepared,
   phi: number,

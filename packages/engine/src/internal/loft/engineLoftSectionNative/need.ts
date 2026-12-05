@@ -1,9 +1,7 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEngineLoftAdmissionError";
 
-/*
- * A chain fault is an admission refusal for the readers that require a section.
- */
+/** Unwrap a chain result, throwing its fault as an admission refusal. */
 export function need<T>(result: IAutoMovieResult<T>): T {
   if (!result.success)
     throw new AutoMovieEngineLoftAdmissionError(

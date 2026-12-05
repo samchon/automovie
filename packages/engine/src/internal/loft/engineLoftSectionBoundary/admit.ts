@@ -4,9 +4,10 @@ import { valid } from "./valid";
 import { control } from "./control";
 import { matches } from "./matches";
 
-/*
- * Validate the explicit generating-law coefficients without evaluating a
- * requested derivative.
+/**
+ * Check a bridge's generating-law coefficients at a station.
+ *
+ * Returns the refusal, or `null`. No derivative is evaluated.
  */
 export function admit(
   bridge: IAutoMovieLoftSectionBoundary.IBridge,

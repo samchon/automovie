@@ -3,6 +3,11 @@ import { AutoMovieEngineLoftAdmissionError } from "../../../geometry/AutoMovieEn
 
 import { field } from "./field";
 
+/**
+ * Read a relief's declared direction field and its partials.
+ *
+ * Throws for a field without a turn direction or with a net of the wrong size.
+ */
 export function bearing(
   relief: IAutoMovieLoftRelief,
   s: number,
@@ -61,9 +66,7 @@ export function bearing(
   ];
 }
 
-/*
- * A sum of scaled vectors.
- */
+/** Sum scaled vectors. */
 function combine(
   ...terms: [number, AutoMovieVector3Tuple][]
 ): AutoMovieVector3Tuple {

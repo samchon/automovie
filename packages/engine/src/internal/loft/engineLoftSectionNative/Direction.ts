@@ -1,6 +1,4 @@
-/*
- * The same primal point supplies its normalized radial and quarter rotation.
- */
+/** A point's unit radial and its quarter rotation. */
 export interface Direction {
   p: [number, number];
   radial: [number, number];

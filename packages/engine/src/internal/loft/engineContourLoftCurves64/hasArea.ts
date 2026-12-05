@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { subtractContourLoftVector } from "../AutoMovieContourLoftCurves64Data";
 
+/** Tell whether a point list spans a plane rather than a point or a line. */
 export function hasArea(points: readonly AutoMovieVector3Tuple[]): boolean {
   if (points.length < 3) return false;
   const origin: AutoMovieVector3Tuple = points[0];

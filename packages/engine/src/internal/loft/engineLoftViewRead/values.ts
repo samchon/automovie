@@ -9,6 +9,11 @@ import { cap } from "./cap";
 import { blend } from "./blend";
 import { fault } from "./fault";
 
+/**
+ * Read a view source's station values.
+ *
+ * Refuses a broken source with its fault.
+ */
 export function values(
   source: IAutoMovieLoftViewSource.ISource,
   station: number,
@@ -85,9 +90,7 @@ export function values(
   }
 }
 
-/*
- * A finite original scalar remains independent of its derivative availability.
- */
+/** Read an outline's finite station value, whatever its derivatives. */
 function value(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,

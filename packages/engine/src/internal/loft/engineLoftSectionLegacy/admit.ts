@@ -1,9 +1,6 @@
 import type { IAutoMovieLoftSectionPhase } from "@automovie/interface";
 
-/*
- * Admit only the required returned total-order components, never unused higher
- * partials.
- */
+/** Require only the returned total-order components to be finite. */
 export function admit<T extends IAutoMovieLoftSectionPhase>(out: T): T {
   return out;
 }

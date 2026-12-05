@@ -4,10 +4,10 @@ import { width } from "./width";
 import { wrap } from "./wrap";
 import { second } from "./second";
 
-/*
- * A tensor-product net over the window with its partials up to second order
- * in station and phase, `[f, f_s, f_t, f_ss, f_st, f_tt]`, zero outside the
- * window.
+/**
+ * Read a tensor-product net and its partials up to second order.
+ *
+ * Returns `[f, f_s, f_t, f_ss, f_st, f_tt]`, zero outside the window.
  */
 export function field(
   relief: IAutoMovieLoftRelief,

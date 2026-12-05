@@ -5,6 +5,11 @@ import { chained } from "./chained";
 import { valid } from "./valid";
 import { copy } from "./copy";
 
+/**
+ * Reflect endpoint inputs along the station, negating first derivatives.
+ *
+ * Throws for chain inputs, invalid jets or a sign other than ±1.
+ */
 export function orient(
   inputs: IAutoMovieLoftViewRead.IJets,
   sign: 1 | -1,

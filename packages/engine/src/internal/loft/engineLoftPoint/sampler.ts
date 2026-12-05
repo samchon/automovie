@@ -9,6 +9,11 @@ import { AutoMovieEngineSplineCurve } from "../../../geometry/AutoMovieEngineSpl
 import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngineStationHermite";
 import { readLoftChainCoefficients, readLoftChainFrame, readLoftChainLayerBracket, readLoftChainLift, readLoftChainSection } from "../loftChainSampling";
 
+/**
+ * Prepare a reader of a loft chain's world points at one station.
+ *
+ * A coefficient-only spline chain reads its controls lazily.
+ */
 export function sampler(
   chain: IAutoMovieLoftChain,
   s: number,
@@ -24,9 +29,7 @@ export function sampler(
     : whole(chain, s);
 }
 
-/*
- * The sampler whose section and lift rows are combined whole, at once.
- */
+/** Sampler that combines the section and lift rows whole, once. */
 function whole(
   chain: IAutoMovieLoftChain,
   s: number,
@@ -68,15 +71,12 @@ function whole(
   };
 }
 
-/*
- * A spline chain's sampler whose section and lift controls are
- * combined only as its phases read them: a uniform cubic B-spline reads four
- * controls per coordinate at a phase, so a Newton step or a foot search that
- * meets a new station at a phase or two pays for those few controls instead
- * of the whole row. Each control is the same Hermite combination
- * AutoMovieEngineLoftChain.coefficients and AutoMovieEngineLoftChain.lift
- * write for the whole row, entry by entry, so every point is the sampler's to
- * the bit.
+/**
+ * Spline sampler that combines only the controls a phase reads.
+ *
+ * A uniform cubic B-spline reads four controls per coordinate, so a search
+ * meeting a new station pays for those few. Each control is the same Hermite
+ * combination the whole-row readers write, so the points are bit-identical.
  */
 function lazy(
   chain: IAutoMovieLoftChain,
@@ -198,14 +198,10 @@ function lazy(
   };
 }
 
-/*
- * One lazily read control component.
- */
+/** One lazily read control component. */
 type Pick = (k: number) => number;
 
-/*
- * Existing cubic/quintic endpoint-reader preparation.
- */
+/** Hermite combination of two endpoints' cubic or quintic controls. */
 type Entry = (
   av: Pick,
   am: Pick,

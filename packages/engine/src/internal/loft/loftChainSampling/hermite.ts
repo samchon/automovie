@@ -6,8 +6,10 @@ import { readLoftChainLayerBracket } from "./readLoftChainLayerBracket";
 import type { Pick } from "./Pick";
 import { sectionArrays } from "./sectionArrays";
 
-/*
- * Hermite coefficients (or their station derivative) at s.
+/**
+ * Interpolate layer arrays at a station by cubic Hermite.
+ *
+ * With `differentiate`, returns the station derivative.
  */
 export function hermite(
   chain: IAutoMovieLoftChain,

@@ -8,6 +8,7 @@ import { chainPoint } from "./chainPoint";
 import { pointFrom } from "./pointFrom";
 import { prepare } from "./prepare";
 
+/** Prepare a native section's point reader. */
 export function point(
   inputs: IAutoMovieLoftViewRead.IValues,
 ): (phi: number) => [number, number] {

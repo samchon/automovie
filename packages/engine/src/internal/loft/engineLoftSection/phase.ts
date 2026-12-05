@@ -14,6 +14,12 @@ import { extension } from "./extension";
 import { weight } from "./types/weight";
 import { phaseProduct } from "./phaseProduct";
 
+/**
+ * Prepare the section phase reader at a station.
+ *
+ * Returns `null` for a chain without explicit section sources or a station
+ * without an owner.
+ */
 export function phase(
   chain: IAutoMovieLoftChain,
   station: number,
@@ -55,9 +61,10 @@ export function phase(
     phaseProduct(native(phi), other(phi), w);
 }
 
-/*
- * The native law of a mixed span at a station: its scalar bridge, or the view
- * source it names, read by the native section reader.
+/**
+ * Read a mixed span's native law at a station.
+ *
+ * It is the scalar bridge or the view source it names.
  */
 function nativePhase(
   span: IAutoMovieLoftSectionConnectSpanMixed,
@@ -72,9 +79,11 @@ function nativePhase(
   );
 }
 
-/*
- * The opposite law of a mixed span at a station: its bound basis endpoint's
- * quadratic station extension, or the view source it names.
+/**
+ * Read a mixed span's opposite law at a station.
+ *
+ * It is the bound basis endpoint's quadratic extension or the view source it
+ * names.
  */
 function otherPhase(
   span: IAutoMovieLoftSectionConnectSpanMixed,
@@ -93,10 +102,7 @@ function otherPhase(
     AutoMovieEngineLoftSectionLegacy.phase(basis, phi);
 }
 
-/*
- * Value-only complete endpoint functions need no physical derivative
- * evaluation.
- */
+/** Read a complete endpoint family's values without station derivatives. */
 function familyPhase(
   field: Family,
 ): (phi: number) => IAutoMovieLoftSectionPhase {

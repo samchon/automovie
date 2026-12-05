@@ -1,8 +1,7 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-/*
- * Preserve the exact quarter sign/swaps, including signed zero, for both
- * capabilities.
+/**
+ * Rotate a ray point out of its quarter, keeping exact signs and signed zero.
  */
 export function cartesian(
   ray: Pick<IAutoMovieViewConic.IRay, "point" | "quarter">,

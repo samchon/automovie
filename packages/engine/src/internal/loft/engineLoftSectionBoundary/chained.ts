@@ -1,7 +1,7 @@
 import type { IAutoMovieLoftViewRead } from "@automovie/interface";
 
-/*
- * Inputs declaring touch offsets or splits belong to a chain.
+/**
+ * Tell whether inputs declare touch offsets or splits, which belong to a chain.
  */
 export function chained(
   inputs: IAutoMovieLoftViewRead.IJets | null | undefined,
