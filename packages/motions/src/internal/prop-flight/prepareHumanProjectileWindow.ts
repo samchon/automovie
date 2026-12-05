@@ -24,9 +24,8 @@ export function prepareHumanProjectileWindow(
 ): ((root: IAutoMovieVector3, reach: number) => boolean) | undefined {
   if (
     projectile.drag !== undefined ||
-    !Number.isFinite(horizon) ||
+    horizon === Infinity ||
     horizon <= 0 ||
-    !Number.isFinite(radius) ||
     radius < 0
   )
     return undefined;

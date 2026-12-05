@@ -9,7 +9,7 @@ export function prepareStillSweepRoot(
   rooted: (t: number) => IAutoMovieVector3,
 ): IAutoMovieVector3 | undefined {
   const { entered, ready, segments } = person;
-  if (entered === undefined || ready !== undefined || !Number.isFinite(to))
+  if (entered === undefined || ready !== undefined || to === Infinity)
     return undefined;
   const last: number = segments.at(-1)?.end ?? Infinity;
   const start: number = Math.min(from, last);

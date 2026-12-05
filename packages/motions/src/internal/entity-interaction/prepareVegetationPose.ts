@@ -34,14 +34,14 @@ export function prepareVegetationPose<Link extends string>(
   branches: readonly AutoMovieMotionProp.IVegetationHinge<Link>[],
 ): IResult<Link, "duplicate" | "non-sibling"> {
   const { entity, placement, start, end, wind } = scene;
-  if (!(Number.isFinite(start) && Number.isFinite(end) && start < end))
+  if (end <= start)
     return {
       success: false,
       type: "clock",
       axis: "end",
       value: end,
       feasible: null,
-      fix: "Give ordered finite film seconds for the start and end of the bend.",
+      fix: "End the bend after it starts.",
     };
 
   const siblings: boolean = branches.length > 1;

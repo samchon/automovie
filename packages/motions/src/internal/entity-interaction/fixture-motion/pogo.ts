@@ -31,15 +31,6 @@ export function pogo<Link extends string>(
       reason: "The tip requires an independent prismatic joint.",
       fix: "Name a free prismatic tip link with travel along +Y.",
     };
-  const startRefusal = admitFixtureRange(
-    "start",
-    start,
-    null,
-    null,
-    "s",
-    Number.isFinite(start),
-  );
-  if (startRefusal !== null) return startRefusal;
   const result = AutoMovieEngineMotionHop.prepare({
     ...hop,
     direction: { x: 0, y: 0, z: 1 },
@@ -61,10 +52,7 @@ export function pogo<Link extends string>(
     time: start + time,
     name: label,
   }));
-  if (
-    !Number.isFinite(endTime) ||
-    cues.some(({ time }, index) => index > 0 && time <= cues[index - 1]!.time)
-  )
+  if (cues.some(({ time }, index) => index > 0 && time <= cues[index - 1]!.time))
     return {
       success: false,
       axis: "start",

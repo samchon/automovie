@@ -3,6 +3,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 
 import type { IGiven } from "./IGiven";
 import { plan } from "./plan";
+import { sameTrack } from "./sameTrack";
 import { cued } from "./cued";
 import { given } from "./given";
 import { track } from "./track";
@@ -26,12 +27,13 @@ export function answer(
   const subjects: readonly string[] = cued(cues);
   const again: readonly IGiven[] = given(input, state);
   const againTracks: ReturnType<typeof track> = track(again);
+  const againSubjects: readonly string[] = cued(again);
   if (
-    JSON.stringify(cued(again)) !== JSON.stringify(subjects) ||
+    againSubjects.length !== subjects.length ||
     subjects.some(
-      (subject: string): boolean =>
-        JSON.stringify(againTracks.read(subject)) !==
-        JSON.stringify(tracks.read(subject)),
+      (subject: string, i: number): boolean =>
+        subject !== againSubjects[i] ||
+        !sameTrack(againTracks.read(subject), tracks.read(subject)),
     )
   )
     throw new AutoMovieMotionHumanRefusal({

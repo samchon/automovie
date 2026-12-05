@@ -26,7 +26,7 @@ export function fracture<Link extends string>(
   | IAutoMovieMotionPreparationSuccess<AutoMovieMotionProp.IFracturePlan>
   | IAutoMovieEngineRefusal<"time" | "entity" | "geometry"> {
   const { source, time, geometry }: AutoMovieMotionProp.IFracture<Link> = props;
-  if (!Number.isFinite(time) || time < source.start || time > source.end)
+  if (time < source.start || time > source.end)
     return {
       success: false,
       type: "time",
@@ -38,7 +38,7 @@ export function fracture<Link extends string>(
         maximum: source.end === Infinity ? null : source.end,
         unit: "s",
       },
-      fix: "Give a finite film second within the source plan.",
+      fix: "Give a film second within the source plan.",
     };
   const bones: IAutoMovieEntity<Link>["rig"]["bones"] =
     source.entity.rig.bones;

@@ -91,8 +91,6 @@ function bearingCells(
       cellOffset + 3 * stride,
     );
     const origin: number = offset + times[i]!;
-    if (!Number.isFinite(origin) || values.some((value): boolean => !Number.isFinite(value)))
-      return undefined;
     function term(power: number): IAutoMovieVector3 {
       return degree < power
         ? ZERO
@@ -107,7 +105,7 @@ function bearingCells(
     if (minimumJerk === true && degree === 5 &&
         AutoMovieEngineVector3.equals(linear, ZERO) && AutoMovieEngineVector3.equals(quadratic, ZERO)) {
       const stop: number = offset + times[i + 1]!;
-      if (!Number.isFinite(stop) || stop <= origin) return undefined;
+      if (stop <= origin) return undefined;
       cells.push({
         origin,
         linear,

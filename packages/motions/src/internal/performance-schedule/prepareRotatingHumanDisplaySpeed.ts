@@ -135,13 +135,12 @@ function yawRate(
     coefficients[stride] !== 0 ||
     coefficients.some(
       (value, index): boolean =>
-        !Number.isFinite(value) ||
-        ((index < stride || index >= 2 * stride) && value !== 0),
+        (index < stride || index >= 2 * stride) && value !== 0,
     )
   )
     return undefined;
   const span: number = times[1]! - times[0]!;
-  if (!(span > 0 && span < Number.MAX_VALUE)) return undefined;
+  if (span <= 0 || span === Infinity) return undefined;
   if (degree === 1) {
     const rate: number = Math.abs(coefficients[stride + 1]!);
     return rate > 0 && rate * span <= Math.PI / 2 ? rate : undefined;
