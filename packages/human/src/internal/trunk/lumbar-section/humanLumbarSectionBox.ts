@@ -1,4 +1,4 @@
-import type { IAutoMovieAffineCoefficients, IAutoMovieHumanBodyMeasures, IAutoMovieHumanLumbarSection } from "@automovie/interface";
+import type { IAutoMovieAffineCoefficients, IAutoMovieHumanBodyBox, IAutoMovieHumanBodyMeasures, IAutoMovieHumanLumbarSection } from "@automovie/interface";
 import { AutoMovieHumanSex } from "../../../typings/AutoMovieHumanSex";
 import { HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST } from "../../body-anatomy/body-breadths/HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST";
 import { HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST } from "../../body-anatomy/body-breadths/HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST";
@@ -20,7 +20,7 @@ export function humanLumbarSectionBox(
     HUMAN_BODY_BREADTHS_WAIST_BREADTH_ON_WAIST[k];
   const depth: IAutoMovieAffineCoefficients =
     HUMAN_BODY_BREADTHS_WAIST_DEPTH_ON_WAIST[k];
-  const placed: IBoxPlaced =
+  const placed: IAutoMovieHumanBodyBox.IPlaceResult =
     humanBodyBoxPlace(
       { breadth: undefined, depth: undefined, girth },
       girth,
@@ -28,10 +28,4 @@ export function humanLumbarSectionBox(
       (g: number): number => depth.a + depth.b * g,
     );
   return { breadth: placed.breadth, depth: placed.depth };
-}
-
-interface IBoxPlaced {
-  breadth: number;
-  depth: number;
-  girth: number;
 }
