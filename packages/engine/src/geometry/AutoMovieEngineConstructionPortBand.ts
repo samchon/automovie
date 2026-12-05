@@ -12,64 +12,30 @@ import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { invertConstructionRailPhase } from "../internal/solid-construction/invertConstructionRailPhase";
 
 /**
- * A port's band with exact seams (`IAutoMovieConstructionPort`): at every
- * clock, not only at its columns, its start edge is the host's point on the
- * port curve and its end edge the part's point on its rail, and it meets each
- * G2 with the side's own 2-jet across the seam.
+ * A port's band whose seams are exact at every clock, each meeting its side G2.
  *
- * Method: the band blends two real fields (construction.md, Ports), each side's
- * own surface read past its seam, with the quintic Hermite weights. With `s = u
- * / L` its cross share and `c` its clock,
+ * The band blends each side's own surface read past its seam (construction.md,
+ * Ports), with `s` the cross share and `c` the clock:
  *
  * ```text
  * S(s, c) = W(s) A(sigma(s), c) + W(1 - s) B(sigma(1 - s), c),   W(s) = (1 - s)^3 (1 + 3 s + 6 s^2),   sigma(s) = s (1 + 3 s) / (1 + 3 s + 6 s^2)
  * ```
  *
- * `W` and `W(1 - s)` are the quintic Hermite value weights, a partition of
- * unity flat to second order at both ends, and `W sigma` is the Hermite weight
- * of the first derivative, so at a column the band leaves each seam with the
- * same ribbons as the column strip (`AutoMovieEngineSolidBlendChain.strip`).
- * `A(t, c) = H(x(c) + t e(c))` is the host itself, read from the port curve
- * `x(c)` along the band's inward chart direction `e(c) = g(c) d(c)`, inside the
- * curve where the host's surface runs on under the band. `B(t, c)` continues
- * the part across its rail `(rho(chi(c)), chi(c))` toward its end with the
- * part's own 2-jet at the rail, yet reads the part only on its rail and in its
- * kept side: `B = 6 P(r) - 8 P(r + t m / 2) + 3 P(r + t m)`, `m = into g(c)`
- * along the station, whose value, slope and bend in `t` at the rail are those
- * of `P(r - t m)` (`REFLECTED`). A part publishes little or nothing between its
- * end and its rail (a millimetre on a mound), so the band asks for none of it.
- * The blend of two surfaces by a weight flat to order n meets each Gn (E.
+ * `W` is the quintic Hermite value weight, flat to second order at both ends,
+ * and `W sigma` the first-derivative weight, so at a column the band leaves
+ * each seam with the column strip's ribbons. `A` reads the host from the port
+ * curve inward; `B` reflects the part across its rail (`REFLECTED`), reading
+ * only its rail and kept side. A weight flat to order n blends Gn (E.
  * Hartmann, "Parametric Gn blending of curves and surfaces", The Visual
- * Computer 17, 2001); here the whole 2-jet of `S` at `s = 0` is that of `H(x(c)
- * + s e(c))`, the ribbon composition `AutoMovieEngineSolidRibbon` shows G2 to
- * the host for any smooth direction field, and likewise at `s = 1`. Every
- * derivative of `S` is the chain rule on the two sides' own 2-jets and on the
- * clock fields, so no side's third derivative is needed and none is invented.
+ * Computer 17, 2001). Every derivative is the chain rule on the sides' own
+ * 2-jets, so no third derivative is needed, unlike a band spanned from seam
+ * 2-jets alone. Each side is read at most `sigma(1) = 0.4` of its ribbon.
  *
- * Why a strip is read and not the 2-jet at each seam alone: a band spanned from
- * the seams' 2-jets (the column strip's ribbons) has its own clock derivatives
- * in the sides' third and fourth derivatives, which a surface's 2-jet does not
- * supply; the column strip avoids them by interpolating the ribbons between
- * columns, which is what leaves its seams inexact there. Reading each side at a
- * distance that shrinks to zero at its seam gives the same 2-jet at the seam
- * and real derivatives everywhere. Each side is read at most `sigma(1) = 0.4`
- * of its ribbon from its seam: the host inside the port curve, the part in its
- * kept side.
- *
- * The clock fields join per-column values by the periodic cubic
- * (`AutoMovieEngineConstructionPortField.periodic`): the port curve's share (in
- * `IAutoMovieConstructionPortCurve.ICurve`), each side's cross speed `g` (the
- * column's ribbon factor times its chord over the side's speed along the
- * direction, exactly the column strip's ribbon at each column), the part's
- * phase `chi(c) = sense c + delta(c)` through the column correspondence, and a
- * curved rail's station `rho`. No second interpolation of either seam exists:
- * the host's trim reads the same port curve and the part's rail cycle the same
- * `rho` (`IAutoMovieSolidCycle.IExact`).
- *
- * Between its seams the band is not the column strip: the strip spans each
- * side's second-order ribbon, this band each side's surface, and the two differ
- * by the sides' third-order terms over the ribbon, largest near the middle of
- * the span.
+ * Clock fields join per-column values by the periodic cubic: the port curve's
+ * share, each side's cross speed `g`, the part's phase `chi(c) = sense c +
+ * delta(c)`, and a curved rail's station `rho`. The host's trim and the part's
+ * rail cycle read the same fields (`IAutoMovieSolidCycle.IExact`). Between
+ * seams the band differs from the column strip by third-order terms.
  */
 export namespace AutoMovieEngineConstructionPortBand {
   /**
@@ -91,6 +57,7 @@ export namespace AutoMovieEngineConstructionPortBand {
     }: IAutoMovieConstructionPortBand.IInput = input;
     const n: number = childPhases.length;
     const turn: number = 2 * Math.PI;
+    /** Read column `k`'s clock, in radians. */
     function clock(k: number): number {
       return (turn * k) / n;
     }
@@ -156,9 +123,7 @@ export namespace AutoMovieEngineConstructionPortBand {
           "the part's phase between the band's columns does not advance with its clock",
       };
 
-    /*
-     * The part's phase at a band clock with two derivatives.
-     */
+    /** Read the part's phase at a band clock, with two derivatives. */
     function phase(c: number): [number, number, number] {
       const [x, x1, x2]: [number, number, number] = delta.at(c);
       return [sense * c + x, sense + x1, x2];
@@ -207,9 +172,7 @@ export namespace AutoMovieEngineConstructionPortBand {
       }
     }
 
-    /*
-     * The rail's chart curve on the part at a band clock.
-     */
+    /** Read the rail's chart curve on the part at a band clock. */
     function rail(c: number): ICurve2 {
       const [chi, chi1, chi2]: [number, number, number] = phase(c);
       const [r, r1, r2]: [number, number, number] = child.rail.at(chi);
@@ -220,9 +183,7 @@ export namespace AutoMovieEngineConstructionPortBand {
       };
     }
 
-    /*
-     * The host's direction of reading, `g d`, into the port curve.
-     */
+    /** Read the host's reading direction `g d`, into the port curve. */
     function inside(c: number): ICurve2 {
       const [g, g1, g2]: [number, number, number] = ga.at(c);
       const { d, first, second }: { d: V2; first: V2; second: V2 } =
@@ -237,10 +198,7 @@ export namespace AutoMovieEngineConstructionPortBand {
       };
     }
 
-    /*
-     * The part's direction of reading, `g (into, 0)`, from its rail into its
-     * kept side.
-     */
+    /** Read the part's direction `g (into, 0)` from rail into kept side. */
     function kept(c: number): ICurve2 {
       const [g, g1, g2]: [number, number, number] = gb.at(c);
       return {
@@ -314,16 +272,11 @@ export namespace AutoMovieEngineConstructionPortBand {
   }
 
   /**
-   * A band carried in by a cross profile: the band plus the profile's
-   * displacement, the profiled column strip less the plain one
-   * (`AutoMovieEngineConstructionSplitBand.profiled`), all three in the band's
-   * chart.
+   * Carry a band in by a cross profile: `band + shaped - plain`.
    *
-   * @param band The exact band's surface.
-   * @param shaped The profiled column strip's surface.
-   * @param plain The plain column strip's surface.
-   * @returns The carried band's surface, with the band's name, orientation,
-   *   period and domain.
+   * `shaped` and `plain` are the profiled and plain column strips
+   * (`AutoMovieEngineConstructionSplitBand.profiled`), all in the band's
+   * chart. The result keeps the band's name, orientation, period and domain.
    */
   export function carried(
     band: IAutoMovieSolidSurface,
@@ -338,6 +291,7 @@ export namespace AutoMovieEngineConstructionPortBand {
           IAutoMovieSolidSurface.IJet,
           IAutoMovieSolidSurface.IJet,
         ] = [band.jet(u, c), shaped.jet(u, c), plain.jet(u, c)];
+        /** Sum `x + y - z`. */
         function sum(x: AutoMovieVector3Tuple, y: AutoMovieVector3Tuple, z: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
           return AutoMovieEngineSolidVector.combine([
             [1, x],
@@ -357,14 +311,13 @@ export namespace AutoMovieEngineConstructionPortBand {
     };
   }
 
-  /*
-   * `sigma(1)`, the farthest cross parameter either side is read at.
-   */
+  /** `sigma(1)`, the farthest cross parameter either side is read at. */
   const SIGMA_END: number = 0.4;
 
-  /*
-   * The cross parameter `sigma(s) = s (1 + 3 s) / (1 + 3 s + 6 s^2)` with its
-   * first and second derivatives; its denominator has no real root.
+  /**
+   * Read `sigma(s) = s (1 + 3 s) / (1 + 3 s + 6 s^2)` and two derivatives.
+   *
+   * The denominator has no real root.
    */
   function sigma(s: number): [number, number, number] {
     const N: number = s + 3 * s * s;
@@ -378,10 +331,7 @@ export namespace AutoMovieEngineConstructionPortBand {
     return [value, first, second];
   }
 
-  /*
-   * The quintic Hermite value weight `W(s) = (1 - s)^3 (1 + 3 s + 6 s^2)` with
-   * its first and second derivatives.
-   */
+  /** Read the weight `W(s) = (1 - s)^3 (1 + 3 s + 6 s^2)`, two derivatives. */
   function hermite(s: number): [number, number, number] {
     return [
       1 - s * s * s * (10 - 15 * s + 6 * s * s),
@@ -390,10 +340,10 @@ export namespace AutoMovieEngineConstructionPortBand {
     ];
   }
 
-  /*
-   * One side's term `W(t) E(sigma(t), c)` of the blend at its own share `t`,
-   * its cross derivatives turned into the band's share `s` by `ds / dt =
-   * sign`.
+  /**
+   * Weigh one side's blend term `W(t) E(sigma(t), c)` at its own share `t`.
+   *
+   * Cross derivatives turn into the band's share `s` by `ds / dt = sign`.
    */
   function weigh(E: IJet2, t: number, sign: 1 | -1): IJet2 {
     const [W, W1, W2]: [number, number, number] = hermite(t);
@@ -424,22 +374,17 @@ export namespace AutoMovieEngineConstructionPortBand {
     };
   }
 
-  /*
-   * The host's reading: the surface itself along its direction, one node of
-   * weight 1.
-   */
+  /** The host's reading nodes: the surface itself, one node of weight 1. */
   const DIRECT: readonly (readonly [number, number])[] = [[1, 1]];
 
-  /*
-   * The part's reading: Hestenes' reflection of its kept side across its rail
-   * (M. R. Hestenes, "Extension of the range of a differentiable function",
-   * Duke Math. J. 8, 1941), nodes `(lambda, kappa)` with `sum kappa = 1`, `sum
-   * kappa lambda = -1` and `sum kappa lambda^2 = 1`, so `sum kappa F(x + lambda
-   * t m)` has the value, slope and bend in `t` of `F(x - t m)` at the rail
-   * while every point read lies on the rail or in the kept side. The farther
-   * node stands at 1, so the part is read as far past its rail as the host past
-   * the port curve, `sigma(1)` of a ribbon; the three conditions then fix the
-   * weights of the nodes 0, 1/2 and 1.
+  /**
+   * The part's reading nodes `(lambda, kappa)`: Hestenes' reflection.
+   *
+   * M. R. Hestenes, "Extension of the range of a differentiable function",
+   * Duke Math. J. 8, 1941. `sum kappa = 1`, `sum kappa lambda = -1` and `sum
+   * kappa lambda^2 = 1`, so `sum kappa F(x + lambda t m)` matches the 2-jet of
+   * `F(x - t m)` at the rail while reading only the rail and kept side. Nodes
+   * 0, 1/2 and 1 read as far past the rail as the host past the port curve.
    */
   const REFLECTED: readonly (readonly [number, number])[] = [
     [0, 6],
@@ -472,10 +417,10 @@ export namespace AutoMovieEngineConstructionPortBand {
     };
   }
 
-  /*
-   * A side's surface read from its seam curve `x(c)` along `m(c)`: `sum kappa
-   * F(x(c) + lambda t m(c))` over the nodes, with its 2-jet in `(t, c)` by the
-   * chain rule on the surface's own 2-jet at each point read.
+  /**
+   * Read a side `sum kappa F(x(c) + lambda t m(c))` with its `(t, c)` 2-jet.
+   *
+   * The 2-jet is the chain rule on the surface's own 2-jet at each node.
    */
   function side(
     surface: IAutoMovieSolidSurface,
@@ -507,12 +452,14 @@ export namespace AutoMovieEngineConstructionPortBand {
         x.p[0] + lambda * t * m.p[0],
         x.p[1] + lambda * t * m.p[1],
       );
+      /** Push a chart vector through the surface's first derivatives. */
       function J(a: V2): AutoMovieVector3Tuple {
         return AutoMovieEngineSolidVector.combine([
           [a[0], j.u],
           [a[1], j.v],
         ]);
       }
+      /** Read the surface's second derivative along chart vectors `a`, `b`. */
       function H(a: V2, b: V2): AutoMovieVector3Tuple {
         return AutoMovieEngineSolidVector.combine([
           [a[0] * b[0], j.uu],
@@ -544,9 +491,7 @@ export namespace AutoMovieEngineConstructionPortBand {
     return out;
   }
 
-  /*
-   * Two 2-jets summed.
-   */
+  /** Sum two 2-jets. */
   function add(a: IJet2, b: IJet2): IJet2 {
     return {
       p: AutoMovieEngineSolidVector.combine([
@@ -576,13 +521,12 @@ export namespace AutoMovieEngineConstructionPortBand {
     };
   }
 
-  /*
-   * A vector times a number.
-   */
+  /** Scale a vector by a number. */
   function scale(a: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple {
     return [a[0] * k, a[1] * k, a[2] * k];
   }
 
+  /** A port curve's chart point with two clock derivatives. */
   interface ICreateEdge {
     point: V2;
     first: V2;
@@ -590,23 +534,16 @@ export namespace AutoMovieEngineConstructionPortBand {
   }
 }
 
-/*
- * A chart point or chart derivative.
- */
+/** A chart point or chart derivative. */
 type V2 = [number, number];
-/*
- * A chart curve's point with its first and second derivatives in the band's
- * clock.
- */
+/** A chart curve's point with two derivatives in the band's clock. */
 interface ICurve2 {
   p: V2;
   d1: V2;
   d2: V2;
 }
 
-/*
- * A field's 2-jet in its cross parameter `s` and the band's clock `v`.
- */
+/** A field's 2-jet in its cross parameter `s` and the band's clock `v`. */
 interface IJet2 {
   p: AutoMovieVector3Tuple;
   s: AutoMovieVector3Tuple;

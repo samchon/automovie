@@ -117,6 +117,7 @@ export namespace AutoMovieEngineMeshPath {
 
     // Jumps on the holding loop's own values.
     const names: string[] = ["+u", "-u", "+v", "-v", "q0", "q1", "q2", "q3"];
+    /** Read a section's extent or quarter value `k`, or null if absent. */
     function value(s: IAutoMovieMeshPath.ISection, k: number): number | null {
       if (s.reading === null) return null;
       if (k < 4) return s.reading.extents[k]!;
@@ -239,6 +240,7 @@ export namespace AutoMovieEngineMeshPath {
   ): number {
     const N: number = loop.length;
     const d: AutoMovieVector2Tuple = DIRECTIONS[direction]!;
+    /** Read loop point `i`'s height along `d`. */
     function h(i: number): number {
       return loop[i]![0] * d[0] + loop[i]![1] * d[1];
     }
@@ -291,6 +293,7 @@ export namespace AutoMovieEngineMeshPath {
       [0, -1],
       [1, 0],
     ];
+    /** Copy loop point `i`. */
     function at(i: number): AutoMovieVector2Tuple {
       return [loop[i]![0], loop[i]![1]];
     }
@@ -302,7 +305,7 @@ export namespace AutoMovieEngineMeshPath {
       [g[0]![0], g[3]![1]],
     ];
 
-    // The segments of the arc from loop index a to loop index b in increasing phase, each oriented along it.
+    /** List the arc's segments from index a to b by phase, each along it. */
     function arc(a: number, b: number): Segment[] {
       const out: Segment[] = [];
       for (let i: number = a; i !== b; i = (i + step) % N)
@@ -459,9 +462,7 @@ export namespace AutoMovieEngineMeshPath {
     return AutoMovieEngineSolidVector.scale(sum, 1 / weight);
   }
 
-  /*
-   * The four support directions, `+u`, `-u`, `+v`, `-v`.
-   */
+  /** The four support directions, `+u`, `-u`, `+v`, `-v`. */
   const DIRECTIONS: readonly AutoMovieVector2Tuple[] = [
     [1, 0],
     [-1, 0],
@@ -469,12 +470,12 @@ export namespace AutoMovieEngineMeshPath {
     [0, -1],
   ];
 
-  /*
-   * One conic piece's shoulder and reach on its own sub-arc: the piece from P0
-   * (tangent T0) to P2 (tangent T2) has its control point where the tangent
-   * lines meet, `P0 + a T0 = P2 - b T2`, which must lie ahead of both ends (a,
-   * b > 0); its shoulder is the sub-arc's outermost crossing of the segment
-   * from the chord midpoint toward that point. Null with its first cause.
+  /**
+   * Read one conic piece's shoulder and reach on its sub-arc.
+   *
+   * The control point is where the end tangents meet, `P0 + a T0 = P2 - b T2`,
+   * with `a, b > 0`; the shoulder is the sub-arc's outermost crossing of the
+   * segment from the chord midpoint toward it. Null with its first cause.
    */
   function piece(
     P0: AutoMovieVector2Tuple,
@@ -495,12 +496,12 @@ export namespace AutoMovieEngineMeshPath {
     return [crossing(segments, M, A)?.t ?? null, reach];
   }
 
-  /*
-   * The crests and notches of a closed loop facing direction d: a hysteresis
-   * walk of `h = p . d` once around from the global maximum keeps the
-   * alternating extrema differing by at least the tolerance; each keeps its
-   * kind when its outward normal (the loop's own winding, the tangent from its
-   * two neighbours) faces d. Sorted by phase from `-pi`.
+  /**
+   * Find a closed loop's crests and notches facing `d`, by phase from `-pi`.
+   *
+   * A hysteresis walk of `h = p . d` from the global maximum keeps alternating
+   * extrema differing by at least the tolerance; each keeps its kind when its
+   * outward normal, by the loop's winding, faces `d`.
    */
   function features(
     loop: readonly (readonly [number, number])[],
@@ -509,6 +510,7 @@ export namespace AutoMovieEngineMeshPath {
   ): IAutoMovieMeshPath.IFeature[] {
     const N: number = loop.length;
     if (N < 3) return [];
+    /** Read loop point `i`'s height along `d`. */
     function h(i: number): number {
       return loop[i]![0] * d[0] + loop[i]![1] * d[1];
     }
@@ -559,10 +561,11 @@ export namespace AutoMovieEngineMeshPath {
     );
   }
 
-  /*
-   * The outermost crossing share `t` of the given segments with `M + t (A -
-   * M)`, t in [-1, 1], and the crossed segment's index, or null. A zero-length
-   * segment is never crossed.
+  /**
+   * Find the outermost crossing `t` in [-1, 1] of `M + t (A - M)`, or null.
+   *
+   * Returns the crossed segment's index too; a zero-length segment is never
+   * crossed.
    */
   function crossing(
     segments: readonly Segment[],
@@ -590,9 +593,7 @@ export namespace AutoMovieEngineMeshPath {
     return best;
   }
 
-  /*
-   * Even-odd point in polygon.
-   */
+  /** Test even-odd point in polygon. */
   function contains(
     poly: readonly (readonly [number, number])[],
     x: number,
@@ -612,28 +613,30 @@ export namespace AutoMovieEngineMeshPath {
     return c;
   }
 
+  /** A shoulder crossing's share and segment index. */
   interface IPiecesHit {
     t: number;
     index: number;
   }
 
+  /** A kept extremum's loop index and kind. */
   interface IFeaturesTurn {
     index: number;
     kind: "crest" | "notch";
   }
 
+  /** The outermost crossing's share and segment index. */
   interface ICrossingResult {
     t: number;
     index: number;
   }
 
+  /** The best crossing so far, by share and segment index. */
   interface ICrossingBest {
     t: number;
     index: number;
   }
 }
 
-/*
- * A polyline segment, chart millimetres, start then end.
- */
+/** A polyline segment in chart millimetres, start then end. */
 type Segment = readonly [AutoMovieVector2Tuple, AutoMovieVector2Tuple];

@@ -105,10 +105,11 @@ export namespace AutoMovieEnginePolarSector {
     ];
   }
 
-  /*
-   * One sector's radius jet at share `xi` of its width: the quintic Hermite
-   * basis and the bump with their first two derivatives written out by Horner's
-   * rule, so a call allocates only its result.
+  /**
+   * Read one sector's radius jet at share `xi` of its width.
+   *
+   * The quintic Hermite basis and bump are written out by Horner's rule, so a
+   * call allocates only its result.
    */
   function sector(
     a: IAutoMoviePolarSector.IGuide,
@@ -176,14 +177,10 @@ export namespace AutoMovieEnginePolarSector {
   }
 }
 
-/*
- * A whole turn.
- */
+/** A whole turn. */
 const TWO_PI: number = 2 * Math.PI;
 
-/*
- * Angle reduced to `[0, 2 pi)`.
- */
+/** Reduce an angle to `[0, 2 pi)`. */
 function wrap(t: number): number {
   const r: number = t % TWO_PI;
   return r < 0 ? r + TWO_PI : r;

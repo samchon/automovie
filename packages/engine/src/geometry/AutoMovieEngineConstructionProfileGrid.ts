@@ -49,21 +49,13 @@ export namespace AutoMovieEngineConstructionProfileGrid {
   }
 }
 
-/*
- * Maximum requested rectangular cells per original loop; exceeding it refuses
- * instead of coarsening.
- */
+/** Most rectangular cells per original loop; more refuses, never coarsens. */
 const CELLS: number = 1_000_000;
 
-/*
- * Maximum dyadic refinement levels; an unresolved criterion remains a named
- * refusal.
- */
+/** Most dyadic refinement levels; an unresolved criterion is a refusal. */
 const DEPTH: number = 16;
 
-/*
- * Prepare one loop independently, so scratch dies before the next component.
- */
+/** Grid one loop on its own, so its scratch dies before the next. */
 function grid(
   prepared: IAutoMoviePreparedConstructionProfile.IPrepared,
   loop: IAutoMovieConstructionProfileLoop,
@@ -104,9 +96,7 @@ function grid(
   }
   const cache: Map<number, Map<string, Map<number, Point>>> = new Map();
 
-  /*
-   * Cache only copied successful values of the same immutable original query.
-   */
+  /** Read a piece's world point, caching copies of successful readings. */
   function at(piece: string, station: number, phase: number): Point {
     let row: Map<string, Map<number, Point>> | undefined = cache.get(station);
     if (row === undefined) {
@@ -253,9 +243,7 @@ function grid(
   );
 }
 
-/*
- * Every added mark lies strictly within its finite original interval.
- */
+/** Read an interval's midpoint; refuses one not strictly inside. */
 function middle(a: number, b: number): number {
   const value: number = a + (b - a) / 2;
   if (value <= a || value >= b)
@@ -265,10 +253,7 @@ function middle(a: number, b: number): number {
   return value;
 }
 
-/*
- * Ordered endpoint and midpoint query marks, without changing any original
- * source support.
- */
+/** Interleave ordered marks with their midpoints, keeping the originals. */
 function interleave(values: readonly number[]): number[] {
   const result: number[] = [values[0]!];
   for (let i: number = 1; i < values.length; i++)
@@ -276,9 +261,7 @@ function interleave(values: readonly number[]): number[] {
   return result;
 }
 
-/*
- * One finite midpoint-to-chord observation in world millimetres.
- */
+/** Measure a point's distance from its chord's midpoint, in world mm. */
 function deviation(point: Point, a: Point, b: Point): number {
   const value: number = Math.hypot(
     ...point.map((v: number, k: number): number => v - (a[k]! / 2 + b[k]! / 2)),
@@ -286,9 +269,10 @@ function deviation(point: Point, a: Point, b: Point): number {
   return value;
 }
 
-/*
- * Binary64 evaluation budget for a queried source boundary; never a source fit
- * or global certificate.
+/**
+ * Refuse unless two readings of a queried source boundary agree.
+ *
+ * The tolerance is a binary64 evaluation budget, never a fit or certificate.
  */
 function same(a: Point, b: Point, message: string): void {
   if (
@@ -301,7 +285,5 @@ function same(a: Point, b: Point, message: string): void {
     AutoMovieEngineLoftAdmissionError.refuse(message);
 }
 
-/*
- * World millimetres, copied before a cached source reading is retained.
- */
+/** A world point in millimetres, copied before a cached reading is kept. */
 type Point = [number, number, number];

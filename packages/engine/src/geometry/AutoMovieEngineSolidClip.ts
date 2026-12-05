@@ -85,6 +85,7 @@ export namespace AutoMovieEngineSolidClip {
     const faces: number[] = (
       blend.host.faces ?? blend.host.chart.map((): number => 0)
     ).map((f: number): number => index[f]!);
+    /** Build a rail point on a face at its chart point and phase. */
     function point(
       face: number,
       chart: [number, number],
@@ -241,6 +242,7 @@ export namespace AutoMovieEngineSolidClip {
     exact?: IAutoMovieSolidCycle.IExact,
   ): IAutoMovieResult<undefined> {
     const n: number = rail.length;
+    /** Build the blend-side neighbour record from rail point `a` to `b`. */
     function along(
       a: IAutoMovieSolidClip.IRailPoint,
       b: IAutoMovieSolidClip.IRailPoint,
@@ -376,17 +378,13 @@ export namespace AutoMovieEngineSolidClip {
     rail(t: number): ISample | null;
   }
 
-  /*
-   * How far a rail's two ends round a crossing stand off the boundary two faces
-   * share, and how far that boundary itself stands off its chord, mm: `[ends,
-   * seam]`. The boundary is the segment the two faces share nearest the first
-   * end, in the first face's chart. Its chord is the straight line between its
-   * two vertices; each face reads the segment in its own chart, the first as a
-   * chart chord and the second by its own map, and both readings stand off the
-   * chord by the segment's sagitta: on a blend round a tube 3 mm across, with
-   * columns 0.9 mm apart, by some hundredths of a millimetre. Between the two
-   * readings the rail lies on neither face; where it runs along the seam at a
-   * grazing angle that stretch is many times the sagitta long. Infinite ends
+  /**
+   * Measure `[ends, seam]` standoffs in mm at a crossing of two faces.
+   *
+   * `ends` is how far the rail's two ends stand off the shared boundary
+   * segment nearest the first end; `seam` is that segment's sagitta off its
+   * chord, as each face reads it in its own chart (hundredths of a mm on a
+   * 3 mm tube). Between the readings the rail lies on neither face. Infinite
    * where the faces share no segment.
    */
   function seam(
@@ -428,6 +426,7 @@ export namespace AutoMovieEngineSolidClip {
 
     // The chord between the segment's two vertices, the first face's reading of its middle and the second face's.
     const { a, b, neighbour: n } = best;
+    /** Read a surface point at a chart point; null outside its domain. */
     function read(
       surface: IAutoMovieSolidSurface,
       c: [number, number],
@@ -450,6 +449,7 @@ export namespace AutoMovieEngineSolidClip {
       return [Infinity, 0];
     // Bound after the refusal, so the hoisted reader below sees a present chord.
     const chord: readonly [readonly number[], readonly number[]] = [p, q];
+    /** Measure a point's distance from the chord. */
     function off(x: readonly number[]): number {
       return Math.hypot(
         ...nearest(chord[0], chord[1], x).map(
@@ -463,9 +463,7 @@ export namespace AutoMovieEngineSolidClip {
     ];
   }
 
-  /*
-   * The point of the segment from `a` to `b` nearest `x`, in any dimension.
-   */
+  /** Find the point of segment `a`-`b` nearest `x`, in any dimension. */
   function nearest(
     a: readonly number[],
     b: readonly number[],
@@ -493,10 +491,7 @@ export namespace AutoMovieEngineSolidClip {
     return a.map((y: number, i: number): number => y + t * d[i]!);
   }
 
-  /*
-   * A rebuilt cycle's per-segment exact boundaries, or nothing where every
-   * segment is a chord.
-   */
+  /** Read a rebuilt cycle's exact boundaries; nothing if all are chords. */
   function carried(
     segments: (IAutoMovieSolidCycle.IExactSegment | null)[],
   ): ICarriedResult {
@@ -507,15 +502,18 @@ export namespace AutoMovieEngineSolidClip {
       : {};
   }
 
-  /*
-   * A run joining two trims waits for its partner before either trim is updated.
+  /**
+   * How a run clips a face: alone, or `across` two trims with its partner.
+   *
+   * An `across` run waits for its partner before either trim is updated.
    */
   type ClipDisposition = "clipped" | "across";
 
-  /*
-   * Place a rail crossing into the face's trim it lies on: the trim that
-   * already holds its vertex, or the one nearest it in the face's chart, split
-   * at the crossing's foot.
+  /**
+   * Place a rail crossing into the face trim it lies on.
+   *
+   * That is the trim holding its vertex, else the nearest in the face's
+   * chart, split at the crossing's foot.
    */
   function place(
     body: IAutoMovieSolidBody.IBody,
@@ -593,14 +591,13 @@ export namespace AutoMovieEngineSolidClip {
     return [cycle, k];
   }
 
-  /*
-   * Clip one face by two runs of the rail that each join its two trims, as a
-   * cut does that crosses a band from rim to rim and back. Neither run cuts
-   * anything off alone; together they replace the two trims by one island: one
-   * trim's arc between the runs, the first run, the other trim's arc, the
-   * second run. It no longer winds round the period, so the face keeps its
-   * inside. Of the two such cycles, the one that keeps the side past the rail
-   * is kept, read by the same probe across the rail as `clip`'s.
+  /**
+   * Clip one face by two rail runs that each join its two trims.
+   *
+   * As a cut crossing a band rim to rim and back, the runs together replace
+   * the two trims by one island: one trim's arc, the first run, the other
+   * trim's arc, the second run. Of the two such cycles, the one keeping the
+   * side past the rail is kept, by the same probe as `clip`.
    */
   function clipPair(
     body: IAutoMovieSolidBody.IBody,
@@ -647,10 +644,12 @@ export namespace AutoMovieEngineSolidClip {
         success: false,
         reason: `the rail's two runs across face ${f.surface.name} do not each join its two trims`,
       };
-    // An arc of a trim from one crossing to another, walked in the trim's own
-    // order (`step` 1) or against it (-1). The band's two rims run the same way
-    // round, so one of the two arcs is walked against its trim's order, or the
-    // new cycle would wind once round the period.
+    /**
+     * Walk a trim's arc between crossings, with (`step` 1) or against (-1).
+     *
+     * The band's rims run the same way round, so one arc is walked against its
+     * trim's order, or the new cycle would wind once round the period.
+     */
     function arc(
       cycle: IAutoMovieSolidCycle.ICycle,
       from: IAutoMovieSolidClip.IRailPoint,
@@ -669,6 +668,7 @@ export namespace AutoMovieEngineSolidClip {
       }
       return out;
     }
+    /** Reverse a neighbour record's direction. */
     function reverse(
       n: IAutoMovieSolidCycle.INeighbour,
     ): IAutoMovieSolidCycle.INeighbour {
@@ -679,7 +679,7 @@ export namespace AutoMovieEngineSolidClip {
       };
     }
 
-    // One closed cycle: the arc of `p`, then the run `r`, the arc of `q`, then the run `s`, each run starting where its arc ends.
+    /** Build one cycle: arc of `p`, run `r`, arc of `q`, run `s`. */
     function build(
       p: IAutoMovieSolidCycle.ICycle,
       pArc: number[],
@@ -746,10 +746,11 @@ export namespace AutoMovieEngineSolidClip {
         ...carried(segments),
       };
     }
-    // Of the arc directions on the second trim, the one whose cycle closes without winding round the period.
+    /** Pick the second trim's arc direction whose cycle does not wind. */
     function unwound(
       make: (step: 1 | -1) => IAutoMovieSolidCycle.ICycle,
     ): IAutoMovieSolidCycle.ICycle {
+      /** Measure how far a cycle's phase drifts from start to end. */
       function turn(k: IAutoMovieSolidCycle.ICycle): number {
         return period === undefined
           ? 0
@@ -780,6 +781,7 @@ export namespace AutoMovieEngineSolidClip {
       inner[Math.floor(inner.length / 2)];
     let chosen: IAutoMovieSolidCycle.ICycle = one;
     if (probe !== undefined && probe.across !== undefined) {
+      /** Read a rail point's mesh position. */
       function at(p: IAutoMovieSolidClip.IRailPoint): number[] {
         return body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
       }
@@ -796,6 +798,7 @@ export namespace AutoMovieEngineSolidClip {
         Math.min(gap(probe, first[index - 1]!), gap(probe, first[index + 1]!));
       const c: [number, number] = probe.chart.get(face)!;
       const e: [number, number] = probe.across;
+      /** Whether a cycle keeps the probe's side past the rail. */
       function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
         return (
           AutoMovieEngineSolidCycle.kept(
@@ -824,9 +827,7 @@ export namespace AutoMovieEngineSolidClip {
     return { success: true, value: undefined };
   }
 
-  /*
-   * Clip one face by one run of the rail.
-   */
+  /** Clip one face by one run of the rail. */
   function clip(
     body: IAutoMovieSolidBody.IBody,
     face: number,
@@ -887,6 +888,7 @@ export namespace AutoMovieEngineSolidClip {
     // The two candidates: the arc from the exit round to the entry, then the
     // run; or the arc from the entry to the exit, then the run backwards.
     const m: number = cycle.vertices.length;
+    /** List trim positions from `from` to `to` in the trim's order. */
     function arc(from: number, to: number): number[] {
       const out: number[] = [];
       for (let k: number = from; ; k = (k + 1) % m) {
@@ -896,6 +898,7 @@ export namespace AutoMovieEngineSolidClip {
       return out;
     }
     const inner: IAutoMovieSolidClip.IRailPoint[] = run.slice(1, -1);
+    /** Build a candidate cycle from trim positions and a run. */
     function build(
       positions: number[],
       tail: IAutoMovieSolidClip.IRailPoint[],
@@ -965,6 +968,7 @@ export namespace AutoMovieEngineSolidClip {
       inner[Math.floor(inner.length / 2)];
     let chosen: IAutoMovieSolidCycle.ICycle = one;
     if (probe !== undefined && probe.across !== undefined) {
+      /** Read a rail point's mesh position. */
       function at(p: IAutoMovieSolidClip.IRailPoint): number[] {
         return body.mesh.positions.slice(3 * p.vertex, 3 * p.vertex + 3);
       }
@@ -981,6 +985,7 @@ export namespace AutoMovieEngineSolidClip {
         Math.min(gap(probe, run[index - 1]!), gap(probe, run[index + 1]!));
       const c: [number, number] = probe.chart.get(face)!;
       const e: [number, number] = probe.across;
+      /** Whether a cycle keeps the probe's side past the rail. */
       function keeps(k: IAutoMovieSolidCycle.ICycle): boolean {
         return (
           AutoMovieEngineSolidCycle.kept(
@@ -1017,11 +1022,12 @@ export namespace AutoMovieEngineSolidClip {
     return { success: true, value: "clipped" };
   }
 
-  /*
-   * How many points the trim `old` removes the candidate would keep: one point
-   * beside the middle of each of the trim's segments, on the side the trim
-   * removes, a quarter of the segment's chart length off it. A candidate that
-   * removes at least what the trim did keeps none.
+  /**
+   * Count the points trim `old` removes that the candidate would keep.
+   *
+   * One probe sits beside each segment's middle on the removed side, a
+   * quarter of its chart length off. A candidate removing at least as much
+   * keeps none.
    */
   function lost(
     old: IAutoMovieSolidCycle.ICycle,
@@ -1070,6 +1076,7 @@ export namespace AutoMovieEngineSolidClip {
     return count;
   }
 
+  /** The shared boundary segment nearest a rail end, and its distance. */
   interface ISeamBest {
     a: [number, number];
     b: [number, number];
@@ -1077,10 +1084,12 @@ export namespace AutoMovieEngineSolidClip {
     distance: number;
   }
 
+  /** A rebuilt cycle's optional exact segments. */
   interface ICarriedResult {
     segments?: (IAutoMovieSolidCycle.IExactSegment | null)[];
   }
 
+  /** The trim nearest a crossing, and the crossing's foot on it. */
   interface IPlaceBest {
     cycle: IAutoMovieSolidCycle.ICycle;
     foot: IAutoMovieSolidCycle.IFoot;

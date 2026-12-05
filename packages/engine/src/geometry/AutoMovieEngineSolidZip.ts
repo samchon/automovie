@@ -35,9 +35,11 @@ export namespace AutoMovieEngineSolidZip {
     const out: [number, number, number][] = [];
     let i: number = 0;
     let j: number = 0;
+    /** Read x's unwrapped angle at index `k`. */
     function ax(k: number): number {
       return x.angles[k % n]! + Math.floor(k / n) * TWO_PI;
     }
+    /** Read y's unwrapped angle at index `k`. */
     function ay(k: number): number {
       return y.angles[k % m]! + Math.floor(k / m) * TWO_PI;
     }
@@ -104,30 +106,21 @@ export namespace AutoMovieEngineSolidZip {
   }
 }
 
-/*
- * A whole turn.
- */
+/** A whole turn. */
 const TWO_PI: number = 2 * Math.PI;
 
-/*
- * An angle step reduced to `[-pi, pi)` under ordinary representable turn
- * arithmetic.
- */
+/** Reduce an angle step to `[-pi, pi)`. */
 function wrap(t: number): number {
   return t - TWO_PI * Math.round(t / TWO_PI);
 }
 
-/*
- * An angle reduced to `[0, 2 pi)`.
- */
+/** Reduce an angle to `[0, 2 pi)`. */
 function reduce(t: number): number {
   const r: number = t % TWO_PI;
   return r < 0 ? r + TWO_PI : r;
 }
 
-/*
- * An angle step reduced to `[0, 2 pi)`.
- */
+/** Reduce an angle step to `[0, 2 pi)`. */
 function positive(t: number): number {
   return reduce(t);
 }

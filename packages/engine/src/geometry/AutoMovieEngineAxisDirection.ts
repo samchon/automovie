@@ -121,8 +121,9 @@ export namespace AutoMovieEngineAxisDirection {
   }
 }
 
-/*
- * Smallest normal binary64 magnitude; this is a representation boundary, not an
- * axis length or anatomical tolerance.
+/**
+ * Smallest normal binary64 magnitude.
+ *
+ * A representation boundary, not an axis length or anatomical tolerance.
  */
 const MINIMUM_NORMAL: number = 2 ** -1022;

@@ -51,9 +51,11 @@ export namespace AutoMovieEngineConstructionProfileBody {
       const rowCount: number = grid.stations.length;
       const known: Map<string, number> = new Map();
 
-      /*
-       * Boundary equality was checked against both source endpoints before one
-       * authority is assigned.
+      /**
+       * Read or write the vertex at a piece's row and column.
+       *
+       * A piece's last column is the next piece's first; boundary equality was
+       * checked against both source endpoints before one owner is assigned.
        */
       function vertex(i: number, row: number, column: number): number {
         const piece: (typeof pieces)[number] = pieces[i]!;

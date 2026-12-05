@@ -113,9 +113,10 @@ export namespace AutoMovieEngineConstructionSkin {
   }
 }
 
-/*
- * An owned original tip must replay through its value owner, without inventing
- * a physical jet.
+/**
+ * Replay an owned original tip through its value owner.
+ *
+ * No physical jet is invented for it.
  */
 function ownedPoint(
   surface: IAutoMovieSolidSurface,

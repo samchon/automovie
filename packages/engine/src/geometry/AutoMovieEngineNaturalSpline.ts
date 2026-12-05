@@ -119,9 +119,7 @@ export namespace AutoMovieEngineNaturalSpline {
     return AutoMovieEnginePeriodicCubic.create(values).at;
   }
 
-  /*
-   * Same polynomial and tangent arithmetic at an already selected span.
-   */
+  /** Read the value at an already selected span. */
   function valueAt(
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
@@ -151,9 +149,7 @@ export namespace AutoMovieEngineNaturalSpline {
     );
   }
 
-  /*
-   * Same derivative and exterior arithmetic at an already selected span.
-   */
+  /** Read the derivatives at an already selected span, exterior included. */
   function derivativeAt(
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
@@ -177,10 +173,7 @@ export namespace AutoMovieEngineNaturalSpline {
     ];
   }
 
-  /*
-   * First span whose right knot is >=x; an x beyond the last knot takes the
-   * last span.
-   */
+  /** Find the first span whose right knot is >= x, else the last span. */
   function interval(xs: readonly number[], x: number): number {
     let lo: number = 0;
     let hi: number = xs.length - 2;

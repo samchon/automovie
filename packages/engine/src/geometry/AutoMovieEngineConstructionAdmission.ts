@@ -21,10 +21,7 @@ export namespace AutoMovieEngineConstructionAdmission {
    */
   export function admit(root: IAutoMovieConstructionNode): void {
     const seen: Set<string> = new Set();
-    /*
-     * Check this node before returning the faces structurally produced below
-     * it.
-     */
+    /** Check a node, then return the names produced below it. */
     function check(node: IAutoMovieConstructionNode): Names {
       const name: string = (node as { name?: unknown }).name as string;
       if (seen.has(name))
@@ -32,9 +29,7 @@ export namespace AutoMovieEngineConstructionAdmission {
           `realizeAutoMovieConstruction: the name ${name} is used twice`,
         );
       seen.add(name);
-      /*
-       * Require a reference to a face of the operation's declared subtree.
-       */
+      /** Require a reference to a face of the operation's declared subtree. */
       function need(set: Set<string>, face: string, what: string): void {
         if (!set.has(face))
           throw new Error(
@@ -152,9 +147,7 @@ export namespace AutoMovieEngineConstructionAdmission {
           };
         }
         case "split": {
-          /*
-           * Refuse a split field outside its declared range, naming it.
-           */
+          /** Refuse a split field outside its declared range, naming it. */
           function refuse(what: string): never {
             throw new Error(`realizeAutoMovieConstruction: ${name}'s ${what}`);
           }
@@ -164,9 +157,7 @@ export namespace AutoMovieEngineConstructionAdmission {
           // A composed end derives every seam's phases from its children (`IAutoMovieConstructionSplit.ICompose`), so the authored
           // ones are not read and not admitted; its plane and rounding are.
           const composed: boolean = node.compose !== undefined;
-          /*
-           * Refuse a declared plane that has no normal, naming its holder.
-           */
+          /** Refuse a declared plane that has no normal, naming its holder. */
           function flat(
             plane: IAutoMovieConstructionSplit.IPlane,
             what: string,
@@ -429,24 +420,16 @@ export namespace AutoMovieEngineConstructionAdmission {
     check(root);
   }
 
-  /*
-   * Structurally produced part leaves and all faces in one admitted subtree.
-   */
+  /** The part leaves and faces one admitted subtree produces. */
   interface Names {
-    /*
-     * Declared or source-supplied part names.
-     */
+    /** Declared or source-supplied part names. */
     views: Set<string>;
 
-    /*
-     * Part and blend face names.
-     */
+    /** Part and blend face names. */
     faces: Set<string>;
   }
 
-  /*
-   * The union of two name sets.
-   */
+  /** Unite two name sets. */
   function union(a: ReadonlySet<string>, b: ReadonlySet<string>): Set<string> {
     return new Set([...a, ...b]);
   }

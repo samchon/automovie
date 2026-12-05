@@ -199,9 +199,7 @@ export namespace AutoMovieEngineSolidMeshTessellate {
   }
 }
 
-/*
- * Read one source position, preserving original jet failures.
- */
+/** Read one source position, keeping the original jet failures. */
 function point(
   surface: IAutoMovieSolidSurface,
   u: number,

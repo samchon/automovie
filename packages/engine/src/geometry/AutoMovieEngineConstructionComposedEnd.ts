@@ -117,9 +117,7 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       ],
     );
 
-    /*
-     * Whether a point lies inside a polygon, by crossing parity.
-     */
+    /** Whether a point lies inside a polygon, by crossing parity. */
     function inside(q: V2[], p: V2): boolean {
       let odd: boolean = false;
       for (let k: number = 0; k < q.length; ++k) {
@@ -134,9 +132,10 @@ export namespace AutoMovieEngineConstructionComposedEnd {
       return odd;
     }
 
-    /*
-     * The crossings of two sections' polygons as phase pairs, each then solved
-     * on the curves; or the refusal.
+    /**
+     * Find two sections' polygon crossings as phase pairs, or the refusal.
+     *
+     * Each pair is then solved on the curves.
      */
     function crossings(
       i: number,
@@ -598,7 +597,5 @@ export namespace AutoMovieEngineConstructionComposedEnd {
   }
 }
 
-/*
- * A point or a derivative in the end plane's own coordinates, mm.
- */
+/** A point or derivative in the end plane's own coordinates, in mm. */
 type V2 = [number, number];

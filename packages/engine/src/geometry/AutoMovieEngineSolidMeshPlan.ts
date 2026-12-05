@@ -231,30 +231,23 @@ export namespace AutoMovieEngineSolidMeshPlan {
   }
 }
 
-/*
- * A planning failure other than a triangle leaving the kept partition.
- */
+/** Refuse a plan for a cause other than a triangle leaving the partition. */
 function refused(reason: string): IAutoMovieSolidMeshPlanConstructionRefusal {
   return { success: false, type: "construction", reason };
 }
 
-/*
- * A kept left boundary, classified in its own finite native cover.
- */
+/** A kept left boundary, classified in its own finite native cover. */
 interface Component {
-  /*
-   * Directed original-ID occurrences and cover lifts.
-   */
+  /** Directed original-ID occurrences and cover lifts. */
   walk: IAutoMovieSolidMeshIncidence.IWalk;
-  /*
-   * Whether the finite left probe is inside this zero-winding boundary.
-   */
+  /** Whether the finite left probe is inside this zero-winding boundary. */
   outer: boolean;
 }
 
-/*
- * Kept left boundary components; exact ray parity distinguishes finite outer
- * walks from holes.
+/**
+ * Read the kept left boundary components.
+ *
+ * Exact ray parity tells finite outer walks from holes.
  */
 function components(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -309,27 +302,19 @@ function components(
   return { success: true, value: result };
 }
 
-/*
- * The shortest visible bridge from the selected component to any other, in the
- * face's uniform metric: `du^2 + (scale dv)^2`, the same metric the free
- * diagonals are legalized in (`legalizeSolidMesh`; George and
- * Borouchaki 1998), so a bridge joins its two boundaries where they stand
- * closest on the surface. On a periodic annulus (a station band between two
- * winding cycles) that is the pair at matching phase, a bridge straight across
- * the band. Original IDs and the turn only break exact length ties, for a
- * deterministic choice.
+/**
+ * Find the shortest visible bridge from the selected component to another.
  *
- * Choosing by ID order instead (the earlier rule) let two cycles whose smallest
- * IDs stand half a period apart be bridged by a half-period diagonal: the ears
- * beside it then span more than half a period, which the cover rule refuses,
- * and the face was left untriangulated (a split band, 2026-11-08).
+ * Length is the face's uniform metric `du^2 + (scale dv)^2`, the one free
+ * diagonals are legalized in (`legalizeSolidMesh`; George and Borouchaki
+ * 1998); on a periodic annulus that bridges straight across the band. IDs
+ * and turn only break exact ties. Ranking by ID instead once left a split band
+ * untriangulated (2026-11-08).
  *
- * The search is exact without ranking every pair: first each selected vertex's
- * own shortest candidate, those few ranked by length (then IDs and turn) and
- * tested for visibility in that order; then every other candidate strictly
- * shorter than the first visible one found, ranked the same way, since only
- * such a candidate could still beat it. Each candidate keeps the shortest phase
- * image allowed (both at a half-period tie, as before).
+ * The search is exact without ranking every pair: each selected vertex's own
+ * shortest candidate is tested first, then only candidates strictly shorter
+ * than the first visible one. Each keeps its shortest allowed phase image
+ * (both at a half-period tie).
  */
 function bridge(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -341,18 +326,16 @@ function bridge(
   occupied: ReadonlySet<string> | undefined,
   scale: number,
 ): IAutoMovieResult<IAutoMovieSolidMeshConstraints.ISegment> {
+  /** A bridge candidate with its squared metric length. */
   type Ranked = { candidate: IAutoMovieSolidMeshConstraints.ISegment; length: number };
-  /*
-   * Whether a pair already holds a prior global edge, which no bridge may
-   * reuse.
-   */
+  /** Whether a pair already holds a prior edge, which no bridge may reuse. */
   function taken(a: number, b: number): boolean {
     return occupied?.has(`${Math.min(a, b)}/${Math.max(a, b)}`) === true;
   }
-  /*
-   * Visit every candidate of a pair that may hold a bridge, with its squared
-   * metric length. The visitor checks occupancy only for candidates it would
-   * retain, since the candidate count grows with both boundaries' vertex counts.
+  /**
+   * Visit each bridge candidate of a pair with its squared metric length.
+   *
+   * The visitor checks occupancy only for candidates it would retain.
    */
   function each(
     visit: (a: number, b: number, turn: number, length: number) => void,
@@ -385,10 +368,7 @@ function bridge(
       }
     }
   }
-  /*
-   * Whether a candidate comes strictly before a ranked one in the exact total
-   * order.
-   */
+  /** Whether a candidate strictly precedes a ranked one in total order. */
   function sooner(
     a: number,
     b: number,
@@ -403,9 +383,7 @@ function bridge(
         turn - than.candidate.turn) < 0
     );
   }
-  /*
-   * The exact total order: length, then IDs and turn.
-   */
+  /** Compare in the exact total order: length, then IDs and turn. */
   function before(x: Ranked, y: Ranked): number {
     return (
       x.length - y.length ||
@@ -414,8 +392,10 @@ function bridge(
       x.candidate.turn - y.candidate.turn
     );
   }
-  /*
-   * Null lets the search try a different ranked list if this list has no visible bridge.
+  /**
+   * Admit the first visible bridge of a ranked list.
+   *
+   * Null lets the search try another list when this one has none.
    */
   function admit(list: Ranked[]): IAutoMovieResult<Ranked | null> {
     list.sort(before);
@@ -466,6 +446,7 @@ function bridge(
     if (taken(a, b)) return;
     own.set(a, { candidate: { a, b, turn }, length });
   });
+  /** Key a candidate by its IDs and turn. */
   function label(c: IAutoMovieSolidMeshConstraints.ISegment): string {
     return `${c.a}/${c.b}/${c.turn}`;
   }
@@ -496,9 +477,10 @@ function bridge(
     : { success: true, value: chosen.candidate };
 }
 
-/*
- * A strict represented centroid, never a silent empty-face classification at
- * rounded boundaries.
+/**
+ * Read a triangle's centroid, refusing one not strictly inside as rounded.
+ *
+ * A rounded boundary refuses rather than silently classifying the face.
  */
 function centroid(
   points: readonly Readonly<AutoMovieVector2Tuple>[],
@@ -518,9 +500,7 @@ function centroid(
       };
 }
 
-/*
- * Refuse third vertices, edge intersections and coincident existing diagonals.
- */
+/** Refuse third vertices, edge crossings and coincident diagonals. */
 function clear(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
   edges: readonly IAutoMovieSolidMeshConstraints.ISegment[],

@@ -374,9 +374,10 @@ export namespace AutoMovieEngineConstructionSplitCompose {
         place(seam.forks[0].point)[0],
         place(seam.forks[1].point)[0],
       ];
-      /*
-       * One child's cut by the seam plane as a depth at a place along the
-       * chord, by bisection on its phase over its covered arc.
+      /**
+       * Read one child's seam-plane cut as a depth at a place along the chord.
+       *
+       * Bisects on its phase over its covered arc.
        */
       function depth(
         i: number,

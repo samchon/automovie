@@ -45,6 +45,7 @@ export namespace AutoMovieEngineSolidRailSolve {
     report?: IAutoMovieSolidRailSolve.IAtlasReport,
   ): IAutoMovieSolidRailSolveAtlasSection | null {
     const visited: number[] = [face];
+    /** Record a failure in the report, then return null. */
     function fail(reason: string, numbers: Record<string, number> = {}): null {
       if (report !== undefined) {
         report.reason = reason;
@@ -81,9 +82,7 @@ export namespace AutoMovieEngineSolidRailSolve {
     let came: number | null = current.crossed ? face : null;
     const scale: number = width + AutoMovieEngineSolidVector.norm(from);
 
-    /*
-     * The plane-and-chord residual of an admitted trial, mm.
-     */
+    /** Measure an admitted trial's plane-and-chord residual, in mm. */
     function residual(trial: IAtlasResidualTrial): number {
       const q: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.sub(
         trial.jet.p,
@@ -95,10 +94,11 @@ export namespace AutoMovieEngineSolidRailSolve {
       );
     }
 
-    /*
-     * The foot itself, or one Newton step on its face from it, halved within
-     * that face's region (kept when the foot is kept), whose residual is below
-     * bound; null when none is.
+    /**
+     * Find the foot or a halved Newton step from it with residual below bound.
+     *
+     * The step stays in the face's region (kept when the foot is kept); null
+     * when none qualifies.
      */
     function onward(
       foot: NonNullable<IAutoMovieSolidTraceTrialTrial | null>,
@@ -229,6 +229,7 @@ export namespace AutoMovieEngineSolidRailSolve {
       if (dx === null)
         return fail("the plane-and-chord Jacobian is singular", here);
       const merit: number = Math.hypot(f1, f2 / (2 * width));
+      /** Whether a trial's residual is below the current merit. */
       function lower(trial: IAtlasLowerTrial): boolean {
         return residual(trial) < merit;
       }
@@ -237,6 +238,7 @@ export namespace AutoMovieEngineSolidRailSolve {
       // there no step is kept; it moves in the chart as before and leaves by the solved-but-not-kept crossing.
       const face0: number = current.face;
       const held: boolean = host.kept(face0, current.u, current.v);
+      /** Whether a chart point stays in the step's region. */
       function inside(u: number, v: number): boolean {
         return (
           AutoMovieEngineSolidDomain.contains(host.faces[face0]!, u) &&
@@ -481,15 +483,13 @@ export namespace AutoMovieEngineSolidRailSolve {
     return speed > 0 ? [d[0] / speed, d[1] / speed] : null;
   }
 
+  /** A trial whose plane-and-chord residual is read. */
   interface IAtlasResidualTrial {
     jet: IAutoMovieSolidSurface.IJet;
   }
 
+  /** A trial compared against the current merit. */
   interface IAtlasLowerTrial {
     jet: IAutoMovieSolidSurface.IJet;
   }
 }
-
-/*
- * Existing vector arithmetic shared by both rail equations.
- */

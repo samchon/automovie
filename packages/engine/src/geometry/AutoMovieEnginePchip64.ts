@@ -177,9 +177,7 @@ export class AutoMovieEnginePchip64 {
   }
 }
 
-/*
- * Convert finite ordered stations to the segment secants.
- */
+/** Convert finite ordered stations to the segment secants. */
 function stationSecants(
   widths: readonly number[],
   values: readonly number[],

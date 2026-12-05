@@ -63,9 +63,7 @@ export namespace AutoMovieEngineSolidJoin {
       : compose(input, keep, projectLeanAtRail);
   }
 
-  /*
-   * Compose one join at the widths given.
-   */
+  /** Compose one join at the widths given. */
   function compose(
     input: IAutoMovieSolidJoin.IInput,
     keep: IAutoMovieSolidRail.Keep,
@@ -83,9 +81,10 @@ export namespace AutoMovieEngineSolidJoin {
     );
     const producer: string = `solid.join.${input.part.name}.${host.name}`;
 
-    /*
-     * Append this failed premise without claiming rollback of any caller-owned
-     * body.
+    /**
+     * Append a failed premise.
+     *
+     * No rollback of any caller-owned body is claimed.
      */
     function fail(
       contract: string,
@@ -116,6 +115,7 @@ export namespace AutoMovieEngineSolidJoin {
         : width.type === undefined
           ? { type: "station", station: width.station }
           : width;
+    /** Read the part width at `t`, a sampled width as a chord. */
     function widthAt(t: number): IAutoMovieSolidRailPartWidth {
       return partWidth.type === "sampled"
         ? { type: "chord", chord: partWidth.width(t) }
@@ -126,9 +126,10 @@ export namespace AutoMovieEngineSolidJoin {
     // parameters (the traced points' and the columns', bitwise the same values), and callers only read them.
     const rails: Map<number, IAutoMovieSolidRail.IRail | null> = new Map();
 
-    /*
-     * Map numeric-key equality reuses a rail or null failure for this join's
-     * lifetime.
+    /**
+     * Solve the rail at `t`, or null.
+     *
+     * Each parameter's rail or failure is cached for the join's lifetime.
      */
     const rail: IAutoMovieSolidJoin.IJoin["rail"] = (
       t: number,
@@ -159,9 +160,7 @@ export namespace AutoMovieEngineSolidJoin {
       return solved;
     };
 
-    /*
-     * The same solve as `rail`, explained.
-     */
+    /** Explain the same solve as `rail`. */
     const explain: IAutoMovieSolidJoin.IJoin["explain"] = (
       t: number,
     ): IAutoMovieSolidRail.IExplanation | null => {
@@ -182,9 +181,11 @@ export namespace AutoMovieEngineSolidJoin {
           );
     };
 
-    /*
-     * Why the column at t is missing: the rail's failed premise and its
-     * quantities, or the ribbons when the rail solved.
+    /**
+     * Explain why the column at t is missing.
+     *
+     * Names the rail's failed premise and quantities, or the ribbons when the
+     * rail solved.
      */
     function missing(t: number): string {
       const read: IAutoMovieSolidRail.IExplanation | null = explain(t);
@@ -200,10 +201,7 @@ export namespace AutoMovieEngineSolidJoin {
         : `${read.refusal} (${numbers})`;
     }
 
-    /*
-     * Rebuild both surface ribbons at the cached rail; columns themselves are
-     * not cached.
-     */
+    /** Rebuild both ribbons at the cached rail; columns are not cached. */
     const column: IAutoMovieSolidJoin.IJoin["column"] = (
       t: number,
     ): IAutoMovieSolidJoin.IColumn | null => {
@@ -213,9 +211,7 @@ export namespace AutoMovieEngineSolidJoin {
         : ribbons(input.part, host.faces[r.hostFace]!, r);
     };
 
-    /*
-     * Read the host rail loop at uniform curve parameters from the seed.
-     */
+    /** Read the host rail loop at uniform curve parameters from the seed. */
     const loop: IAutoMovieSolidJoin.IJoin["loop"] = (
       count: number,
     ): [number, number][] | null => {
@@ -269,10 +265,7 @@ export namespace AutoMovieEngineSolidJoin {
         c.rail.hostFace === columns[0]!.rail.hostFace,
     );
 
-    /*
-     * The points a crossing loop encloses: the shorter way between its two
-     * edges.
-     */
+    /** List the points a crossing loop encloses, the shorter way round. */
     function between(pair: [number, number]): number[] {
       const n: number = columns.length;
       const span: number = pair[1] - pair[0];
@@ -359,10 +352,7 @@ export namespace AutoMovieEngineSolidJoin {
           : [],
       );
 
-    /*
-     * Read the original chord laws; a fixed-station part has no varying part
-     * chord.
-     */
+    /** Read the chord laws; only a sampled part has a varying part chord. */
     const widths: IAutoMovieSolidJoin.IJoin["widths"] = (
       t: number,
     ): ICreateWidthsResult => ({
@@ -384,10 +374,11 @@ export namespace AutoMovieEngineSolidJoin {
     };
   }
 
-  /*
-   * Build host-first and part-last ribbons from the rail's preimages and the
-   * two source jets, scaled to their chord. Returns the original rail and
-   * host-oriented outward vector; nonzero cross-speeds remain a premise.
+  /**
+   * Build host-first and part-last ribbons scaled to their chord.
+   *
+   * Reads the rail's preimages and both source jets; returns the rail and the
+   * host-oriented outward vector. Nonzero cross-speeds remain a premise.
    */
   function ribbons(
     part: IAutoMovieSolidSurface,
@@ -435,13 +426,9 @@ export namespace AutoMovieEngineSolidJoin {
     };
   }
 
+  /** The host chord and the part chord, null unless the part is sampled. */
   interface ICreateWidthsResult {
     host: number;
     part: number | null;
   }
 }
-
-/*
- * Shared vector operations preserve the existing arithmetic and allocation
- * owners.
- */

@@ -81,9 +81,7 @@ export namespace AutoMovieEngineSolidSharedCurve {
     const turn: number = 2 * Math.PI;
     const period: number = part.period ?? turn;
 
-    /*
-     * One refusal.
-     */
+    /** Build one refusal. */
     function refuse(
       contract: string,
       detail: string,
@@ -94,9 +92,10 @@ export namespace AutoMovieEngineSolidSharedCurve {
       };
     }
 
-    /*
-     * The curve's point at a clock with the part's foot from a chart guess, or
-     * the premise that failed.
+    /**
+     * Read the curve's point at a clock, with the part's foot from a guess.
+     *
+     * Fails with the premise that broke.
      */
     function evaluate(
       t: number,
@@ -381,9 +380,11 @@ export namespace AutoMovieEngineSolidSharedCurve {
       );
     const sense: number = area > 0 ? 1 : -1;
 
-    /*
-     * Both rails' sides at a point: the host's outside the loop, the part's
-     * from the normals on a fold arc and from the loop on a smooth one.
+    /**
+     * Read both rails' sides at a point.
+     *
+     * The host's is outside the loop; the part's comes from the normals on a
+     * fold arc and from the loop on a smooth one.
      */
     const toward: IAutoMovieSolidSharedCurve.IShared["toward"] = (
       p: IAutoMovieSolidIntersection.IPoint,
@@ -487,10 +488,12 @@ export namespace AutoMovieEngineSolidSharedCurve {
   }
 }
 
+/** Refuse a foot reading with its reason. */
 function refuseFoot(reason: string): IAutoMovieResultFailure {
   return { success: false, reason };
 }
 
+/** A foot reading: the intersection point and its gap. */
 interface IFootRead {
   point: IAutoMovieSolidIntersection.IPoint;
   gap: number;

@@ -78,46 +78,28 @@ import { checkBindingNames } from "../internal/mesh-sweep/checkBindingNames";
 import { createBoneMotion } from "../internal/mesh-sweep/createBoneMotion";
 import { readSurfaceFaceCoordinates } from "../internal/mesh-sweep/readSurfaceFaceCoordinates";
 
-/*
- * Curve samples per segment when bracketing a polar angle.
- */
+/** Curve samples per segment when bracketing a polar angle. */
 const DENSITY: number = 64;
 
-/*
- * Fewest curve samples whatever the segment count.
- */
+/** Fewest curve samples whatever the segment count. */
 const MINIMUM_SAMPLES: number = 1024;
 
-/*
- * Bisection steps that place a radius on the curve, each halving the parameter
- * interval.
- */
+/** Bisection steps that place a radius on the curve. */
 const BISECTIONS: number = 40;
 
-/*
- * Dense samples per curve segment that seed the nearest-point search.
- */
+/** Dense samples per curve segment that seed the nearest-point search. */
 const COMPILE_SWEEP_FEATURE_DENSITY: number = 16;
 
-/*
- * Newton steps that refine the nearest point on the curve.
- */
+/** Newton steps that refine the nearest point on the curve. */
 const NEWTON: number = 4;
 
-/*
- * Most rest fits the girth solve runs.
- */
+/** Most rest fits the girth solve runs. */
 const MAX_ITERATIONS: number = 24;
 
-/*
- * Largest perimeter error the solve accepts, relative to the perimeter.
- */
+/** Largest perimeter error the solve accepts, relative to the perimeter. */
 const TOLERANCE: number = 1e-9;
 
-/*
- * Gauss-Legendre nodes on 0 to 1 and their weights, five points: exact for
- * polynomials of degree nine.
- */
+/** Five Gauss-Legendre nodes on 0 to 1 with weights, exact to degree nine. */
 const GAUSS: ReadonlyArray<readonly [number, number]> = [
   [0.5 - 0.453089922969332, 0.118463442528095],
   [0.5 - 0.269234655052841, 0.239314335249683],
@@ -126,75 +108,58 @@ const GAUSS: ReadonlyArray<readonly [number, number]> = [
   [0.5 + 0.453089922969332, 0.118463442528095],
 ];
 
-/*
- * Newton steps that invert one face's bilinear map; each roughly squares the
- * error of a convex quad.
+/**
+ * Newton steps that invert one face's bilinear map.
+ *
+ * Each roughly squares the error of a convex quad.
  */
 const LOCATE_SURFACE_COORDINATE_NEWTON: number = 30;
 
-/*
- * How far outside a face its local coordinates may fall and still count as
- * inside, for points on a shared edge.
- */
+/** How far outside a face local coordinates may fall, for shared edges. */
 const SLACK: number = 1e-9;
 
-/*
- * At smaller scales, solve in axis-relative coordinates to keep products
- * of two chart derivatives inside the working range.
+/**
+ * Scale below which the solve uses axis-relative coordinates.
+ *
+ * This keeps products of two chart derivatives inside the working range.
  */
 const NORMALIZE_BELOW: number = 2 ** -450;
 
-/*
- * Even samples of the spine parameter a sign change of the plane distance is
- * bracketed between.
- */
+/** Even spine samples bracketing a sign change of the plane distance. */
 const SAMPLES: number = 128;
 
-/*
- * Bisection steps that place the plane on the point; each halves the bracket.
- */
+/** Bisection steps that place the plane on the point. */
 const LOCATE_SWEEP_POINT_BISECTIONS: number = 48;
 
-/*
- * Spine samples of the midpoint rule.
- */
+/** Spine samples of the midpoint rule. */
 const STEPS: number = 400;
 
-/*
- * Directions of each section's area.
- */
+/** Directions of each section's area. */
 const DIRECTIONS: number = 256;
 
-/*
- * Shortest tangent part a curve keeps in a sweep's tangent plane before it is
- * refused as meeting the sweep along its normal.
+/**
+ * Shortest tangent part a curve keeps in a sweep's tangent plane.
+ *
+ * Less is refused as meeting the sweep along its normal.
  */
 const FLAT: number = 1e-9;
 
-/*
- * Secant steps that settle the joint scale of volume preservation.
- */
+/** Secant steps that settle the joint scale of volume preservation. */
 const ROUNDS: number = 8;
 
-/*
- * Relative volume error at which volume preservation stops.
- */
+/** Relative volume error at which volume preservation stops. */
 const SETTLE_SWEEP_VOLUME_TOLERANCE: number = 1e-6;
 
-/*
- * Most Jacobi sweeps one solve runs.
- */
+/** Most Jacobi sweeps one solve runs. */
 const SOLVE_SUBDIVISION_LIMIT_MAX_ITERATIONS: number = 2000;
 
-/*
- * Convergence threshold on the largest residual, relative to the targets'
- * extent.
- */
+/** Convergence threshold on the largest residual, relative to extent. */
 const SOLVE_SUBDIVISION_LIMIT_TOLERANCE: number = 1e-10;
 
-/*
- * Transport samples per spine segment; the frame between samples takes one more
- * reflection step.
+/**
+ * Transport samples per spine segment.
+ *
+ * The frame between samples takes one more reflection step.
  */
 const TRANSPORT_SWEEP_SPINE_DENSITY: number = 64;
 
@@ -4956,6 +4921,7 @@ export namespace AutoMovieEngineSweep {
     };
   }
 
+  /** Prepare one displacement feature against a sweep's scale. */
   function prepareSweepFeature(
     feature: IAutoMovieSweep.IFeature,
     scale: IAutoMovieCompileSweepFeature.IScale,
@@ -5179,9 +5145,7 @@ export namespace AutoMovieEngineSweep {
     };
   }
 
-  /*
-   * Pose one binding, reusing the network's rigid bone transforms when supplied.
-   */
+  /** Pose one binding, reusing the network's rigid bone transforms if given. */
   function poseBoundSweep(
     props: IAutoMoviePoseSweep.IProps,
     networkMotion?: (bone: AutoMovieHumanoidBone) => IPoseSweepMotionResult,
@@ -5310,9 +5274,7 @@ export namespace AutoMovieEngineSweep {
     };
   }
 
-  /*
-   * Continue the secant search after measuring the unit-factor trial.
-   */
+  /** Continue the secant search after measuring the unit-factor trial. */
   function settleVolumeFromUnitTrial(
     target: number,
     unitVolume: number,
@@ -5334,14 +5296,10 @@ export namespace AutoMovieEngineSweep {
   }
 }
 
-/*
- * One pre-registered point writer.
- */
+/** One pre-registered point writer. */
 type IWriter = (out: Float64Array, at: number) => void;
 
-/*
- * One observation's metadata and generating writers.
- */
+/** One observation's metadata and generating writers. */
 interface IEntry {
   kind: IAutoMovieSurfaceConstruction["kind"];
   name: string;
@@ -5349,13 +5307,16 @@ interface IEntry {
   writers: IWriter[];
 }
 
+/** A surface construction's domain point. */
 interface IPrepareSurfaceConstructionDomain {
   u: number;
   v: number;
 }
 
-/*
- * Nonzero reaches carry positive representable trapezoid weights.
+/**
+ * Build trapezoid tent weights from reaches below and above.
+ *
+ * Nonzero reaches carry positive representable weights.
  */
 function tent(below: number, above: number): Array<[number, number]> {
   if (below < 0 || above < 0)
@@ -5376,8 +5337,10 @@ function tent(below: number, above: number): Array<[number, number]> {
   ].filter((entry: number[]): entry is [number, number] => entry[1]! > 0);
 }
 
-/*
- * Stable signed mean; an exact cancelling zero is valid in Cartesian space.
+/**
+ * Take a stable signed mean.
+ *
+ * An exact cancelling zero is valid in Cartesian space.
  */
 function average(
   xs: Float64Array,
@@ -5413,31 +5376,36 @@ function average(
   out[1] = y;
 }
 
+/** A section curve's point reader and segment count. */
 interface ISampleSweepSectionCurve {
   point: (t: number) => IAutoMovieSweepSection.IPoint;
   segments: number;
 }
 
+/** A feature point's station, angle and value. */
 interface ICompileSweepFeaturePoint {
   at: number;
   angle: number;
   value: number;
 }
 
+/** The previous feature point's station, angle and value. */
 interface ICompileSweepFeatureLast {
   at: number;
   angle: number;
   value: number;
 }
 
+/** A feature point's domain coordinates. */
 interface ICompileSweepFeaturePointResult {
   u: number;
   v: number;
 }
 
-/*
- * Solve the dense system `a x = b` of order `n` by Gaussian elimination with
- * partial pivoting, into `x`; `a` and `b` are left intact.
+/**
+ * Solve the dense order-`n` system `a x = b` into `x`.
+ *
+ * Gaussian elimination with partial pivoting; `a` and `b` stay intact.
  */
 function solve(
   a: Float64Array,
@@ -5476,23 +5444,20 @@ function solve(
   }
 }
 
+/** A girth level: its sweep, spine parameter and turn. */
 interface IHoldSurfaceGirthsLevelResult {
   sweep: string;
   u: number;
   turn: number;
 }
 
-/*
- * Scale knots and base values shared by all trials of a joint multiplier.
- */
+/** Scale knots and base values shared by a joint multiplier's trials. */
 interface IPreparedJointScale {
   knots: Float64Array;
   scaleAtKnot: (index: number, factor: number) => number;
 }
 
-/*
- * Read the authored scale once at each knot in the settlement profile.
- */
+/** Read the authored scale once at each knot of the settlement profile. */
 function prepareJointScale(
   sweep: IAutoMovieSweep,
   joints: readonly boolean[],
@@ -5534,9 +5499,7 @@ function prepareJointScale(
   };
 }
 
-/*
- * Read scale at the centre of each volume integration step.
- */
+/** Read the scale at the centre of each volume integration step. */
 function readSweepVolumeScales(
   read: (u: number) => number,
   out: Float64Array,
@@ -5545,9 +5508,7 @@ function readSweepVolumeScales(
     out[i] = read((i + 0.5) / out.length);
 }
 
-/*
- * Read the frame changes for the standard volume integration grid.
- */
+/** Read the frame changes on the standard volume integration grid. */
 function measureSweepVolumeChanges(
   surface: IAutoMovieSweepSurface,
 ): Float64Array {
@@ -5566,9 +5527,7 @@ function measureSweepVolumeChanges(
   return changes;
 }
 
-/*
- * Project one pose's frame changes onto the integration planes.
- */
+/** Project one pose's frame changes onto the integration planes. */
 function writeSweepVolumeChanges(frames: Float64Array, out: Float64Array): void {
   for (let i: number = 0; i < out.length / 3; ++i) {
     const a: number = 24 * i;
@@ -5580,9 +5539,7 @@ function writeSweepVolumeChanges(frames: Float64Array, out: Float64Array): void 
   }
 }
 
-/*
- * Sum the volume at a trial scale with the section moments and pose fixed.
- */
+/** Sum the volume at a trial scale, section moments and pose fixed. */
 function sumSweepVolume(
   moments: Float64Array,
   scales: Float64Array,
@@ -5602,9 +5559,10 @@ function sumSweepVolume(
   return volume;
 }
 
-/*
- * The change from frame `a` to frame `b` of the vector at offset `k`, the
- * origin or an axis, against frame `m`'s normal.
+/**
+ * Read the change from frame `a` to `b` of the vector at offset `k`.
+ *
+ * The vector is the origin or an axis, measured against frame `m`'s normal.
  */
 function change(
   frames: Float64Array,
@@ -5620,7 +5578,7 @@ function change(
   );
 }
 
-/* Keep the ordinary directed UV interpolation and recover finite convex values. */
+/** Interpolate UV along a direction, recovering finite convex values. */
 function blendUv(
   axis: IAutoMovieSurfaceNetwork.IUvAxisMapping,
   numerator: number,
@@ -5640,13 +5598,13 @@ function blendUv(
     : axis.atZero * (1 - fraction) + axis.atOne * fraction;
 }
 
-/*
- * A corner of a band quad in the band's own coordinates.
- */
+/** A corner of a band quad in the band's own coordinates. */
 type ICorner = Pick<IAutoMovieSurfaceCoordinate, "s" | "t">;
 
+/** A point in a face's `s`, `t` coordinates. */
 type IPoint = Pick<IAutoMovieSurfaceCoordinate, "s" | "t">;
 
+/** Map a patch-local point to its subdivision parameter in the cage. */
 function within(
   cage: IAutoMovieSurfaceCage,
   patch: number,
@@ -5717,7 +5675,11 @@ function within(
   );
 }
 
-/* The Jacobian determinant of a bilinear chart is affine on the square. */
+/**
+ * Invert one face's bilinear chart at a point.
+ *
+ * The Jacobian determinant of a bilinear chart is affine on the square.
+ */
 function invert(
   c: readonly IPoint[],
   s: number,
@@ -5782,10 +5744,12 @@ function invert(
   return { u, v };
 }
 
+/** Whether a local coordinate lies in [0, 1] within `SLACK`. */
 function inFace(value: number): boolean {
   return value >= -SLACK && value <= 1 + SLACK;
 }
 
+/** Read one axis of a bilinear quad at local `u`, `v`. */
 function sample(
   c: readonly IPoint[],
   axis: keyof IPoint,
@@ -5800,20 +5764,24 @@ function sample(
   );
 }
 
+/** A bilinear inversion's local coordinates. */
 interface IInvertResult {
   u: number;
   v: number;
 }
 
+/** The best sweep point so far, by its radial offset from the surface. */
 interface ILocateSweepPointBest {
   u: number;
   v: number;
   offset: number;
 }
 
-/*
- * A sweep point awaiting its writer: the sweep, domain point, the finest
- * spacing reported on each side, and the writer once made.
+/**
+ * A sweep point awaiting its writer.
+ *
+ * Holds the sweep, domain point, finest spacing on each side, and the writer
+ * once made.
  */
 interface IPending {
   sweep: string;
@@ -5823,37 +5791,44 @@ interface IPending {
   write: (out: Float64Array, at: number) => void;
 }
 
+/** A registered vertex key and the callback that binds its sample. */
 interface IRegisterSurfaceVerticesBinding {
   key: string;
   bind: (sample: IAutoMovieSurfaceRegistry.ISweep | null) => void;
 }
 
+/** Indexed position storage for the subdivision limit solve. */
 interface ISolveSubdivisionLimitPositions {
   [index: number]: number;
   length: number;
 }
 
+/** Indexed next-iterate storage for the subdivision limit solve. */
 interface ISolveSubdivisionLimitNext {
   [index: number]: number;
   length: number;
 }
 
+/** Indexed swap storage for the subdivision limit solve. */
 interface ISolveSubdivisionLimitSwap {
   [index: number]: number;
   length: number;
 }
 
-/*
- * Directions each section is sampled in; the radius between two is linear in
- * angle.
+/**
+ * Directions each section is sampled in.
+ *
+ * The radius between two is linear in angle.
  */
 const GUIDE_DIRECTIONS: number = 512;
 
+/** A section row prepared at one spine parameter. */
 interface ISweepSectionRow {
   profile: (v: number) => number;
   shape: (v: number, loop?: number) => IAutoMovieSweepSection.IPoint;
 }
 
+/** A sweep surface with its row and point-scaling readers. */
 interface ICompiledSweepSurface extends IAutoMovieSweepSurface {
   prepareRow: (u: number, dense?: boolean) => ISweepSectionRow;
   scalePoint: (
@@ -5862,11 +5837,13 @@ interface ICompiledSweepSurface extends IAutoMovieSweepSurface {
   ) => IAutoMovieSweepSection.IPoint;
 }
 
+/** A registered scale slot and its prepared row. */
 interface IRigSweepScaleSlot {
   index: number;
   row: ISweepSectionRow | undefined;
 }
 
+/** Fit a periodic spline through knot values. */
 function fitSweepSpline(
   knots: Float64Array,
   values: Float64Array,
@@ -5894,21 +5871,21 @@ function fitSweepSpline(
     );
 }
 
-/*
- * Parameter step of the central differences for normals and derivatives.
- */
+/** Parameter step of the central differences for normals and derivatives. */
 const GUIDE_STEP: number = 1e-4;
 
-/*
- * Samples of a smooth section under parameter correspondence; a polygon is
- * sampled at its corners.
+/**
+ * Samples of a smooth section under parameter correspondence.
+ *
+ * A polygon is sampled at its corners.
  */
 const PARAMETER_SAMPLES: number = 512;
 
-/*
- * Compile one loop of a sweep by parameter: each station's curve sampled at the
- * same parameters, each sample's coordinates interpolated along the spine by
- * the spline, linear between samples.
+/**
+ * Compile one loop of a sweep by parameter.
+ *
+ * Each station's curve is sampled at the same parameters; each sample is
+ * splined along the spine, linear between samples.
  */
 function compileLoop(
   sections: IAutoMovieSweepSection[],
@@ -5970,15 +5947,12 @@ function compileLoop(
   };
 }
 
-/*
- * Correct a row of section radii by the guides, the Gordon surface's guide term
- * less its tensor term.
+/**
+ * Correct a row of section radii by the guides.
  *
- * The row is the profile interpolant at `u`. At each guide's direction the
- * guide interpolant gives the guide's radius and the tensor interpolant gives
- * the row's own radius there, so the correction is their difference at the
- * guide directions, interpolated round the turn by the periodic spline scheme
- * over the guide directions.
+ * The correction is the Gordon surface's guide term less its tensor term: at
+ * each guide direction, the guide's radius less the row's own radius at `u`,
+ * interpolated round the turn by the periodic spline over guide directions.
  */
 function prepareGuideCorrection(
   guides: IAutoMovieCompileSweepGuideOutput[],
@@ -6022,26 +5996,21 @@ function prepareGuideCorrection(
   };
 }
 
-/*
- * One loop of a sweep by parameter: its point at any spine and loop parameter.
- */
+/** One loop of a sweep by parameter: its point at any spine and loop place. */
 interface ICompiledLoop {
   point: (u: number, v: number) => IAutoMovieSweepSection.IPoint;
 }
 
+/** A feature's nearest domain point. */
 interface ICompileSweepFeatureResult {
   u: number;
   v: number;
 }
 
-/*
- * Points per loop of a curved section when the caller gives no count.
- */
+/** Points per loop of a curved section when the caller gives no count. */
 const RING_COLUMNS: number = 32;
 
-/*
- * Chord-length shares of the spine points, in authored order.
- */
+/** Read chord-length shares of the spine points, in authored order. */
 function chordShares(points: IAutoMovieVector3[]): number[] {
   if (points.length <= 2)
     return points.map((_: IAutoMovieVector3, k: number): number => k);
@@ -6060,9 +6029,7 @@ function chordShares(points: IAutoMovieVector3[]): number[] {
   return shares;
 }
 
-/*
- * Walls whose triangles own their corners and plane normals.
- */
+/** Build walls whose triangles own their corners and plane normals. */
 function flatWalls(rings: IRing[]): IAutoMovieMesh {
   const target: IAutoMovieMeshTarget =
     AutoMovieEngineGeometry.emptyMeshTarget();
@@ -6102,9 +6069,7 @@ function flatWalls(rings: IRing[]): IAutoMovieMesh {
   return { ...target, skin: null };
 }
 
-/*
- * Walls sharing each ring point, with a repeated seam point per ring and loop.
- */
+/** Build walls sharing each ring point, repeating a seam point per loop. */
 function smoothWalls(rings: IRing[]): IAutoMovieMesh {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -6147,9 +6112,7 @@ function smoothWalls(rings: IRing[]): IAutoMovieMesh {
   return AutoMovieEngineGeometry.meshOf(positions, indices, uvs, groups);
 }
 
-/*
- * Distance between two points of a ring in its section plane.
- */
+/** Measure the distance between two ring points in its section plane. */
 function ringGap(ring: IRing, a: number, b: number): number {
   return Math.hypot(
     ring.plan.points[b]!.x - ring.plan.points[a]!.x,
@@ -6157,10 +6120,7 @@ function ringGap(ring: IRing, a: number, b: number): number {
   );
 }
 
-/*
- * One ring of the mesh: its plane, its distance along the spine, and its
- * canonical layout in the plane and in space.
- */
+/** One mesh ring: its plane, spine distance and canonical layout. */
 interface IRing {
   frame: IAutoMovieSweepFrame;
   along: number;
@@ -6169,32 +6129,29 @@ interface IRing {
   points: IAutoMovieVector3[];
 }
 
+/** A posed bone's rotation and its point transform. */
 interface IPoseSweepMotionResult {
   rotation: IAutoMovieQuaternion;
   apply: (point: IAutoMovieVector3) => IAutoMovieVector3;
 }
 
-/*
- * Decimal places domain parameters are rounded to when they name a shared
- * vertex.
- */
+/** Decimal places domain parameters round to when naming a shared vertex. */
 const KEY_DIGITS: number = 9;
 
-/*
- * Fit residual above which the rest cage is refused, relative to the cage's
- * extent.
- */
+/** Relative fit residual above which the rest cage is refused. */
 const FIT_LIMIT: number = 1e-6;
 
-/*
- * One fixed-footprint differential probe; writers own only precompiled sampling
- * terms.
+/**
+ * One fixed-footprint differential probe.
+ *
+ * Writers own only precompiled sampling terms.
  */
 interface IProbe {
   points: Array<(out: Float64Array, at: number) => void>;
   span: number;
 }
 
+/** Bound point indices and their per-bone stations. */
 interface IRigSweepBindBones {
   points: number[];
   stations: number[][];

@@ -319,52 +319,35 @@ export namespace AutoMovieEngineConstructionProfile {
   }
 }
 
-/*
- * One actual original interval and its existing surface-chart consumer.
- */
+/** One original interval and the surface chart built on it. */
 interface Piece {
-  /*
-   * Stable atlas ordinal and direct original neighbor ordinals.
-   */
+  /** Stable atlas ordinal. */
   index: number;
-  /*
-   * Previous ordered piece of this same complete loop.
-   */
+  /** Previous piece of the same loop. */
   previous: number;
-  /*
-   * Next ordered piece of this same complete loop.
-   */
+  /** Next piece of the same loop. */
   next: number;
-  /*
-   * Value-copied original interval declaration.
-   */
+  /** Copied original interval declaration. */
   piece: IAutoMovieConstructionProfilePiece;
-  /*
-   * Value-copied physical loop interval and explicit orientation.
-   */
+  /** Copied physical loop interval and its orientation. */
   loop: IAutoMovieConstructionProfileLoop;
-  /*
-   * Borrowed immutable original function owner.
-   */
+  /** Borrowed immutable original curve. */
   curve: IAutoMovieConstructionProfileSource.ICurve;
-  /*
-   * Actual chart surface, physical station mm by normalized piece coordinate.
-   */
+  /** Chart surface: station in mm by normalized piece coordinate. */
   surface: IAutoMovieSolidSurface;
 }
 
-/*
- * Increasing owned intervals reject overflow as well as collapsed
- * clocks.
- */
+/** Whether an interval increases, refusing overflow and collapsed clocks. */
 function interval(value: readonly [number, number]): boolean {
   const width: number = value[1] - value[0];
   // Detects overflow of this code's own subtraction, not an invalid input.
   return width > 0 && width !== Infinity;
 }
 
-/*
- * Check this actual boundary query without claiming whole-domain equivalence.
+/**
+ * Check that two pieces meet at one queried boundary.
+ *
+ * Claims nothing about equivalence over the whole domain.
  */
 function joined(
   end: readonly number[],
@@ -383,9 +366,10 @@ function joined(
     );
 }
 
-/*
- * Restriction retains original parameter support without extending actual
- * ownership.
+/**
+ * Whether a restriction stays inside its original interval.
+ *
+ * It keeps the original parameter support without extending ownership.
  */
 function inside(
   value: readonly [number, number],

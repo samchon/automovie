@@ -175,6 +175,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
         y: [number, Readonly<AutoMovieVector2Tuple>],
       ): number => x[1][0] - y[1][0],
     );
+    /** Find the first sorted entry whose x is at least `value`. */
     function from(value: number): number {
       let low: number = 0;
       let high: number = sorted.length;
@@ -351,7 +352,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
   }
 }
 
-/* Endpoints and closed bounds in a subconstraint's own cover image. */
+/** Endpoints and closed bounds in a subconstraint's own cover image. */
 interface IPreparedSubconstraint {
   a: Readonly<AutoMovieVector2Tuple>;
   b: Readonly<AutoMovieVector2Tuple>;
@@ -363,22 +364,14 @@ interface IPreparedSubconstraint {
   maxY: number;
 }
 
-/*
- * One indexed point in the universal cover of a periodic chart.
- */
+/** One indexed point in the universal cover of a periodic chart. */
 interface Cut {
-  /*
-   * Original shared vertex identity.
-   */
+  /** Original shared vertex identity. */
   id: number;
 
-  /*
-   * Integer period added to that vertex's stored phase.
-   */
+  /** Integer period added to that vertex's stored phase. */
   turn: number;
 
-  /*
-   * Representable lifted coordinates for predicates and ordering only.
-   */
+  /** Lifted coordinates, for predicates and ordering only. */
   point: Readonly<AutoMovieVector2Tuple>;
 }

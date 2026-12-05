@@ -5,10 +5,11 @@ import * as implementation from "../internal/loft/engineConvexSupportLoft";
 /** Realize authored cubic support fields as open lateral geometry. */
 export namespace AutoMovieEngineConvexSupportLoft {
   /**
-   * Return whether the six numeric support-loft controls lie in Engine's
-   * supported domains. Tolerance and work caps are positive, the direction sine
-   * lies strictly between zero and one, and a zero event budget is valid. This
-   * check does not compare the plane cap with a recipe.
+   * Tell whether the six support-loft controls lie in their supported domains.
+   *
+   * Tolerance and work caps are positive, the direction sine lies in `(0, 1)`,
+   * and a zero event budget is valid. The plane cap is not compared with a
+   * recipe.
    */
   export function isValidControls(
     controls: IAutoMovieRealizeConvexSupportLoft.IControls,
@@ -17,15 +18,14 @@ export namespace AutoMovieEngineConvexSupportLoft {
   }
 
   /**
-   * Generate a new open lateral mesh from compact cubic support coefficients.
-   * Sections intersect fixed oriented unit half-planes in XZ. Feasible
-   * algebraic boundary events preserve changes in active constraints; they are
-   * not physical branch or cavity observations. Native binary64 root/incidence
-   * classification remains numerical, with explicit refusal for unresolved
-   * charts and budgets. Normals come from the same face equations; caps and
-   * interior are not emitted. The face chord bound covers interpolation within
-   * the numerical partition, separately from uncertified event isolation,
-   * boundary roundoff and source fit.
+   * Generate an open lateral mesh from cubic support coefficients.
+   *
+   * Sections intersect fixed oriented unit half-planes in XZ. Boundary events
+   * mark changes in active constraints, not physical branches or cavities. Root
+   * classification is binary64, refusing unresolved charts and exhausted
+   * budgets. Normals come from the face equations; caps and interior are not
+   * emitted. The chord bound covers interpolation only, not event isolation,
+   * roundoff or source fit.
    */
   export function realize(
     input: IAutoMovieRealizeConvexSupportLoft.IInput,

@@ -244,6 +244,7 @@ export namespace AutoMovieEngineSplineCurve {
     // Eigenvalues of the circulant matrix and the solution per frequency.
     const turns: ITurns = turnsOf(count);
     const [lr, li] = transform(g, turns);
+    /** Solve the circulant system for a right side, per frequency. */
     function solve(r: number[]): number[] {
       const [rr, ri] = transform(r, turns);
       const out: number[] = new Array<number>(count).fill(0);
@@ -262,9 +263,7 @@ export namespace AutoMovieEngineSplineCurve {
     return [...solve(rx), ...solve(rz)];
   }
 
-  /*
-   * Discrete Fourier transform, real and imaginary parts.
-   */
+  /** Take the discrete Fourier transform, real and imaginary parts. */
   function transform(
     values: readonly number[],
     turns: ITurns,
@@ -280,9 +279,7 @@ export namespace AutoMovieEngineSplineCurve {
     return [real, imaginary];
   }
 
-  /*
-   * Uniform cubic B-spline weights of P_{i-1} .. P_{i+2} at span fraction f.
-   */
+  /** Read uniform cubic B-spline weights of P_{i-1} .. P_{i+2} at `f`. */
   function weights(f: number): number[] {
     const g: number = 1 - f;
     return [
@@ -294,24 +291,19 @@ export namespace AutoMovieEngineSplineCurve {
   }
 }
 
-/*
- * Cosine and sine of `2 pi q k / N`, row q of N entries each.
- */
+/** Cosine and sine of `2 pi q k / N`, row q of N entries each. */
 interface ITurns {
-  /*
-   * Row-major cos(2pi_q_k/N), N entries per frequency row.
-   */
+  /** Row-major cos(2pi_q_k/N), N entries per frequency row. */
   cos: Float64Array;
 
-  /*
-   * Matching row-major sine values, independent of fitted samples.
-   */
+  /** Matching row-major sine values. */
   sin: Float64Array;
 }
 
-/*
- * Compute the two N-by-N turn arrays for a control count, once per fit; sample
- * values and cutoff do not affect them.
+/**
+ * Compute the two N-by-N turn arrays for a control count, once per fit.
+ *
+ * Sample values and cutoff do not affect them.
  */
 function turnsOf(count: number): ITurns {
   const cos: Float64Array = new Float64Array(count * count);
@@ -325,9 +317,7 @@ function turnsOf(count: number): ITurns {
   return { cos, sin };
 }
 
-/*
- * Weights of the inverse knot filter by distance.
- */
+/** Weights of the inverse knot filter by distance. */
 const FILTER: number[] = Array.from(
   { length: 33 },
   (_: unknown, k: number): number => Math.sqrt(3) * (Math.sqrt(3) - 2) ** k,

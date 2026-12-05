@@ -130,9 +130,7 @@ export namespace AutoMovieEngineMonotone {
     );
   }
 
-  /*
-   * Secant of segment `k`.
-   */
+  /** Secant of segment `k`. */
   function secant(
     xs: ArrayLike<number>,
     ys: ArrayLike<number>,

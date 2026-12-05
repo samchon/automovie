@@ -123,10 +123,7 @@ export namespace AutoMovieEngineSolidBody {
      */
     const points: IAutoMovieSolidBody.IPublished["points"] = [];
 
-    /*
-     * Read the original owner/chart coordinates when a boundary index first
-     * appears.
-     */
+    /** Publish a boundary vertex once, from its owner and chart coordinates. */
     function point(v: number): number {
       /*
        * Previously published identity for this same mesh vertex.
@@ -145,10 +142,7 @@ export namespace AutoMovieEngineSolidBody {
       index.set(v, points.length - 1);
       return points.length - 1;
     }
-    /*
-     * Copy one boundary record while retaining the one shared point identity
-     * across either role.
-     */
+    /** Copy one boundary record, sharing one point identity in either role. */
     function cycle(
       c: IAutoMovieSolidMesh.ILoop,
     ): IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] {

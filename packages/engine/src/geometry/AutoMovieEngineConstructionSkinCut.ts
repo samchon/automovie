@@ -64,9 +64,11 @@ export namespace AutoMovieEngineConstructionSkinCut {
     ];
     const round: number | undefined = input.round;
 
-    /*
-     * A residual read needs no gradient weights. Fill them only for Newton's
-     * slope or the derivatives at the final station.
+    /**
+     * Read the cut field's residual at a point.
+     *
+     * `weights` is filled only for Newton's slope or the final station's
+     * derivatives.
      */
     function field(p: readonly number[], weights?: number[]): number {
       const g: number[] = planes.map(
@@ -92,13 +94,15 @@ export namespace AutoMovieEngineConstructionSkinCut {
         for (let i: number = 0; i < e.length; ++i) weights[i] = e[i]! / sum;
       return least - round * Math.log(sum);
     }
+    /** Read the residual on the skin at a station and phase. */
     function residual(u: number, psi: number): number {
       return field(surface.jet(u, psi).p);
     }
 
-    /*
-     * Newton and the station admission only need the residual and its station
-     * slope. Save the chart's jet for the implicit derivatives at the root.
+    /**
+     * Sample the residual and its station slope at a station and phase.
+     *
+     * The chart's jet is kept for the implicit derivatives at the root.
      */
     function sample(u: number, psi: number): ISample {
       const jet: IAutoMovieSolidSurface.IJet = surface.jet(u, psi);
@@ -122,7 +126,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
       };
     }
 
-    /* The region's Hessian along two tangent directions. */
+    /** Read the region's Hessian along two tangent directions. */
     function quadratic(
       a: AutoMovieVector3Tuple,
       b: AutoMovieVector3Tuple,
@@ -139,10 +143,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
       return -(sum - AutoMovieEngineSolidVector.dot(gradient, a) * AutoMovieEngineSolidVector.dot(gradient, b)) / round;
     }
 
-    /*
-     * The first root from the facing end by the stations' bracket and
-     * bisection, or why there is none.
-     */
+    /** Find the first root from the facing end by bracket and bisection. */
     function bracketed(psi: number): IAutoMovieResult<number> {
       let before: number = ordered[0]!;
       if (residual(before, psi) >= 0)
@@ -184,9 +185,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
       table.push(root.value);
     }
 
-    /*
-     * The root at any phase: Newton from the admitted roots, else the bracket.
-     */
+    /** Solve the root at a phase: Newton from admitted roots, else bracket. */
     function solve(psi: number): ISample {
       const x: number = (((psi % turn) + turn) % turn) * (m / turn);
       const k: number = Math.min(m - 1, Math.floor(x));
@@ -230,6 +229,7 @@ export namespace AutoMovieEngineConstructionSkinCut {
     return { success: true, value };
   }
 
+  /** A residual reading with the gradient and jet kept for derivatives. */
   interface ISample {
     u: number;
     jet: IAutoMovieSolidSurface.IJet;

@@ -87,6 +87,7 @@ export namespace AutoMovieEngineSolidBlendChain {
         c.rail.phi,
       ],
     );
+    /** Whether a step along `partAcross` from the rail enters its region. */
     function island(): boolean {
       const a: [number, number] = r0.rail.partAcross;
       const l: number = Math.hypot(a[0], a[1]);
@@ -213,10 +214,11 @@ export namespace AutoMovieEngineSolidBlendChain {
     const L: number = chord / count;
     if (L <= 0) return null;
 
-    /*
-     * Every layer uses the same physical chord clock, with station derivatives
-     * scaled by L; `rows` holds each column's point and its two cross
-     * derivatives.
+    /**
+     * Build one layer on the shared physical chord clock.
+     *
+     * Station derivatives scale by L; `rows` holds each column's point and its
+     * two cross derivatives.
      */
     function layer(
       y: number,
@@ -226,9 +228,7 @@ export namespace AutoMovieEngineSolidBlendChain {
         AutoMovieVector3Tuple,
       ])[],
     ): IAutoMovieLoftChain.ILayer {
-      /*
-       * World X/Z ribbon components in the level storage plane.
-       */
+      /** Read world X/Z ribbon components in the level storage plane. */
       function plane(k: 0 | 1 | 2, by: number): number[] {
         return AutoMovieEngineSplineCurve.interpolate(
           rows.map(
@@ -243,9 +243,7 @@ export namespace AutoMovieEngineSolidBlendChain {
         );
       }
 
-      /*
-       * The world Y component is the lift along the level frame's normal.
-       */
+      /** Read the world Y lift along the level frame's normal. */
       function height(k: 0 | 1 | 2, by: number): number[] {
         return AutoMovieEngineSplineCurve.interpolate(
           rows.map(
@@ -334,24 +332,21 @@ export namespace AutoMovieEngineSolidBlendChain {
     return { chain, length: L };
   }
 
+  /** A published strip's chain and span. */
   interface IOfPublished {
     chain: IAutoMovieLoftChain;
     length: number;
   }
 }
 
-/*
- * The world's level frame: `u = +X`, `v = +Z`, normal `v x u = +Y`.
- */
+/** The world's level frame: `u = +X`, `v = +Z`, normal `v x u = +Y`. */
 const LEVEL: IAutoMovieLoftSectionFrame = {
   origin: [0, 0, 0],
   u: [1, 0, 0],
   v: [0, 0, 1],
 };
 
-/*
- * A frame that does not move with station.
- */
+/** A frame that does not move with station. */
 const STILL: IAutoMovieLoftSectionFrame = {
   origin: [0, 0, 0],
   u: [0, 0, 0],
