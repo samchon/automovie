@@ -25,6 +25,8 @@ With [subject groups](supervisor.md#subject-groups), each middle manager audits 
 - Stop each owner at once and resume it with its findings.
   - Group the findings by cause and include the locations and rules.
 - Have the owner revert each violating change and research its cause again.
+- Check whether the brief stated the rule each finding breaks.
+  - If not, add it to the brief and send it to every worker it applies to.
 - Keep verified independent work.
 - Replace a worker that repeats a corrected violation.
 - Recheck open findings at the next audit.
