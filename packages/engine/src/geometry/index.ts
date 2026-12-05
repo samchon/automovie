@@ -3,6 +3,7 @@ export * from "./AutoMovieEngineBernsteinAlgebra64";
 export * from "./AutoMovieEngineBernsteinGrid64";
 export * from "./AutoMovieEngineBernsteinRational64";
 export * from "./AutoMovieEngineBernsteinSubdivision64";
+export * from "./AutoMovieEngineBroadPhase";
 export * from "./AutoMovieEngineCanonicalBoundary64";
 export * from "./AutoMovieEngineConicArc";
 export * from "./AutoMovieEngineConicArcField";
