@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
+import { hashFile } from "../../file/hashFile";
 import { isProductionCheckPathWithin } from "../imports/isProductionCheckPathWithin";
 
 /**
@@ -60,7 +60,7 @@ export function createProductionCheckInputScope(
     ): Promise<void> => {
       for (const [name, loaded] of sources) {
         const [relative, actual] = await resolve(name);
-        const current: string = await AutoMovieCliFile.hash(actual);
+        const current: string = await hashFile(actual);
         if (current !== loaded) throw changedSource(relative);
       }
     },
@@ -89,7 +89,7 @@ export function createProductionCheckInputScope(
         ...(graph?.keys() ?? (source === undefined ? [] : [source])),
       ])) {
         const [relative, actual] = await resolve(name);
-        const hash: string = await AutoMovieCliFile.hash(actual);
+        const hash: string = await hashFile(actual);
         const loaded: string | undefined = graph?.get(relative);
         if (loaded !== undefined && hash !== loaded)
           throw changedSource(relative);

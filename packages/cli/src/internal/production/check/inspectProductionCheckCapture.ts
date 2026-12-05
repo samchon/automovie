@@ -9,8 +9,8 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
-import { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
+import { hashFile } from "../../file/hashFile";
+import { loadProductionDependency } from "../imports/loadProductionDependency";
 
 /**
  * Read one source-owned diagnostic from a capture's selected camera and pass. A
@@ -28,7 +28,7 @@ export async function inspectProductionCheckCapture(
   check: IAutoMovieProductionCheckCapture,
   record: unknown,
   root: string,
-  hashFile: (file: string) => Promise<string> = AutoMovieCliFile.hash,
+  hashMedia: (file: string) => Promise<string> = hashFile,
 ): Promise<
   Pick<IAutoMovieProductionCheck.IResult, "state" | "message" | "evidence">
 > {
@@ -137,7 +137,7 @@ export async function inspectProductionCheckCapture(
         (range: IAutoMovieInspectionDiagnostics.ICoverageRange): boolean =>
           range.coverage.success,
       ) &&
-      (await retainsStill(row, directory, hashFile, hashPixels))
+      (await retainsStill(row, directory, hashMedia, hashPixels))
     ) {
       observed.add(frame ?? seconds);
       from = Math.min(from, seconds);
@@ -233,7 +233,7 @@ function touchesUncovered(
 async function retainsStill(
   row: IAutoMovieCaptureRecordDrawnCell,
   directory: string,
-  hashFile: (file: string) => Promise<string>,
+  hashMedia: (file: string) => Promise<string>,
   hashPixels: (bytes: Uint8Array) => Promise<string>,
 ): Promise<boolean> {
   if (!row.file.endsWith(".png") || row.file !== path.basename(row.file))
@@ -245,7 +245,7 @@ async function retainsStill(
     // A recorded digest only matches the actual hash, so its spelling needs no
     // separate test.
     if (row.fileSha256 !== undefined)
-      return (await hashFile(file)) === row.fileSha256;
+      return (await hashMedia(file)) === row.fileSha256;
     if (row.hash === undefined) return false;
     bytes = await fs.readFile(file);
   } catch (error) {
@@ -271,7 +271,7 @@ function loadRender(root: string): Promise<typeof import("@automovie/render")> {
       const code: string | undefined = (error as NodeJS.ErrnoException).code;
       if (code !== "ERR_MODULE_NOT_FOUND" && code !== "MODULE_NOT_FOUND")
         throw error;
-      return AutoMovieCliProduction.loadModule(
+      return loadProductionDependency(
         root,
         "@automovie/render",
       ) as typeof import("@automovie/render");

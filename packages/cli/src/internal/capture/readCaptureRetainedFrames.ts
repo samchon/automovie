@@ -2,7 +2,7 @@ import type { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieDeliveryContentAudit, IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import { hashBytes } from "../file/hashBytes";
 
@@ -52,7 +52,7 @@ export async function readCaptureRetainedFrames(
   const render: AutoMovieCliCaptureTypes.IRetainedRender | null =
     source.type === "drawn"
       ? (props.render ??
-        AutoMovieCliProduction.loadModule<AutoMovieCliCaptureTypes.IRetainedRender>(
+        loadProductionDependency<AutoMovieCliCaptureTypes.IRetainedRender>(
           props.root,
           "@automovie/render",
         ))

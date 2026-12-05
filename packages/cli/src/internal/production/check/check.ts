@@ -2,9 +2,9 @@ import type { IAutoMovieProductionCheck } from "@automovie/interface";
 import { statSync } from "node:fs";
 import * as path from "node:path";
 
-import { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
 import { loadProductionCheckModule } from "../imports/loadProductionCheckModule";
 import { readCheckOptions } from "./readCheckOptions";
+import { runProductionCheck } from "./runProductionCheck";
 
 /**
  * Load the production's authored check definitions with its installed Node
@@ -26,7 +26,7 @@ export async function check(props: ICheckProps): Promise<number> {
     }) !== undefined
       ? await loadProductionCheckModule(props.root, options.module)
       : { targets: [], sources: (): ReadonlyMap<string, string> => new Map() };
-  const report: IAutoMovieProductionCheck.IReport = await AutoMovieCliProduction.runCheck(
+  const report: IAutoMovieProductionCheck.IReport = await runProductionCheck(
     {
       root: props.root,
       env: props.env,

@@ -5,7 +5,7 @@ import type {
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCliReview } from "../../../review/AutoMovieCliReview";
+import { readReviewObservation } from "../../review/readReviewObservation";
 import type { IAutoMovieCliReviewObservation } from "../../../review/IAutoMovieCliReviewObservation";
 import { sameReviewFile } from "../../review/sameReviewFile";
 
@@ -49,7 +49,7 @@ export async function inspectProductionCheckReview(
   }
   let value: IAutoMovieCliReviewObservation;
   try {
-    value = AutoMovieCliReview.readObservation(JSON.parse(source) as unknown);
+    value = readReviewObservation(JSON.parse(source) as unknown);
   } catch (error) {
     const reason: string =
       error instanceof SyntaxError

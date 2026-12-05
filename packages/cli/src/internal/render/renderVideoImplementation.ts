@@ -15,12 +15,13 @@ import { createReadStream } from "node:fs";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
-import { AutoMovieCliDelivery } from "../../delivery/AutoMovieCliDelivery";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
+import { decodeDelivery } from "../delivery/decodeDelivery";
+import { runDeliveryReferenceDecode } from "../delivery/runDeliveryReferenceDecode";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import { readErrorCode } from "../file/readErrorCode";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { readProductionRevision } from "../production/readProductionRevision";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import { releaseRenderOutput } from "./releaseRenderOutput";
 import { reserveRenderOutput } from "./reserveRenderOutput";
@@ -193,7 +194,7 @@ export async function renderVideoImplementation(
     const pendingReport = path.join(staging, "render-report.json");
     const attempt: IDeliveryReport = {
       subject: name,
-      revision: AutoMovieCliProduction.readRevision(props.root),
+      revision: readProductionRevision(props.root),
       backend: session?.backend ?? "unavailable",
       status: "failed",
       progress,
@@ -322,7 +323,7 @@ export async function renderVideoImplementation(
       const createLoudnessMeter =
         props.host.render.createAutoMovieLoudnessMeter ??
         AutoMovieEngineSound.createLoudnessMeter;
-      const streams = await AutoMovieCliDelivery.decode(
+      const streams = await decodeDelivery(
         props.ffmpeg,
         candidate,
         expected,
@@ -332,7 +333,7 @@ export async function renderVideoImplementation(
       );
       // The drawn frames and the soundtrack as the encoder read them, measured
       // the same way, before the frame scratch is released.
-      const reference = await AutoMovieCliDelivery.referenceDecode(
+      const reference = await runDeliveryReferenceDecode(
         props.ffmpeg,
         attempt.args,
         expected,
@@ -515,7 +516,7 @@ interface IDeliveryReport {
   /**
    * The production's source revision, as `readRevisionImplementation` reads it.
    */
-  revision: ReturnType<typeof AutoMovieCliProduction.readRevision>;
+  revision: ReturnType<typeof readProductionRevision>;
 
   /**
    * The draw session's backend.

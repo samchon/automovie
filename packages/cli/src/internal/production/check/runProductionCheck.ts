@@ -1,18 +1,19 @@
 import type { IAutoMovieProductionCheck, IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { AutoMovieCliCapture } from "../../../capture/AutoMovieCliCapture";
-import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
+import type { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
+import { runCaptureCommand } from "../../capture/runCaptureCommand";
 import { hashBytes } from "../../file/hashBytes";
+import { hashFile } from "../../file/hashFile";
 import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
+import { readProductionRevision } from "../readProductionRevision";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
 import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash";
 import { inspectProductionCheckCapture } from "./inspectProductionCheckCapture";
 import { inspectProductionCheckDelivery } from "./inspectProductionCheckDelivery";
 import { inspectProductionCheckReview } from "./inspectProductionCheckReview";
 import { writeProductionCheckReceipt } from "./writeProductionCheckReceipt";
-import { AutoMovieCliProduction } from "../../../production/AutoMovieCliProduction";
 
 /** Verify selected production checks and write their receipt. */
 export async function runProductionCheck(
@@ -111,7 +112,7 @@ export async function runProductionCheck(
                 measurementSources: props.measurementSources,
                 hashMedia,
                 readRevision: (): string =>
-                  (revision ??= AutoMovieCliProduction.readRevision(root)),
+                  (revision ??= readProductionRevision(root)),
               });
       } catch (error) {
         result = {
@@ -282,7 +283,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
     const signature: string = await props.inputScope.identify(check);
     let serializedRecord: string | undefined;
     try {
-      await AutoMovieCliCapture.capture({
+      await runCaptureCommand({
         root,
         env: props.env,
         args: check.capture,
@@ -316,7 +317,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
       root,
       props.hashMedia,
     );
-    if ((await AutoMovieCliFile.hash(recordPath)) !== recordSha256)
+    if ((await hashFile(recordPath)) !== recordSha256)
       return {
         state: "stale",
         message: "Another capture replaced the record. Refresh it again.",

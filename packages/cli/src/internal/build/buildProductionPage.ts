@@ -1,6 +1,6 @@
 import { planPageBuildOptions } from "../page/planPageBuildOptions";
 import { planPageResolveOptions } from "../page/planPageResolveOptions";
-import { AutoMovieCliBuild } from "../../build/AutoMovieCliBuild";
+import type { AutoMovieCliBuild } from "../../build/AutoMovieCliBuild";
 
 /** Build the production page with its own Vite configuration. */
 export async function buildProductionPage(
