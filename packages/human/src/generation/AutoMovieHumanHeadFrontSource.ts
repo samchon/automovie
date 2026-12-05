@@ -6,7 +6,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadFrontSource";
+import { humanHeadFrontSourceOf } from "../internal/head/head-front-source/humanHeadFrontSourceOf";
 
 /**
  * The head's actual front scalar, composed in one crown-root clock.
@@ -48,6 +48,6 @@ export namespace AutoMovieHumanHeadFrontSource {
     sites: readonly IAutoMovieHumanHeadFrontSource.Site[],
     radius: IAutoMovieViewOutline.IOutline | null,
   ): IAutoMovieViewPart.IOutline {
-    return implementation.of(plan, axis, sites, radius);
+    return humanHeadFrontSourceOf(plan, axis, sites, radius);
   }
 }

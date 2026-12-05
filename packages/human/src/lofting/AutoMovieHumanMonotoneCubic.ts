@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanMonotoneCubic } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-curves/humanMonotoneCubic";
+import { humanMonotoneCubicPrepareInterpolate } from "../internal/loft-curves/monotone-cubic/humanMonotoneCubicPrepareInterpolate";
 
 /**
  * Monotone piecewise cubic Hermite interpolation through knots (Fritsch and
@@ -26,6 +26,6 @@ export namespace AutoMovieHumanMonotoneCubic {
     knots: IAutoMovieHumanMonotoneCubic.InterpolateKnots,
     merge: number | undefined = undefined,
   ): (x: number) => number {
-    return implementation.prepareInterpolate(knots, merge);
+    return humanMonotoneCubicPrepareInterpolate(knots, merge);
   }
 }

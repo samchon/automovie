@@ -6,7 +6,10 @@ import type {
   IAutoMovieHumanSourceRealization,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootPart";
+import { humanFootPartControls } from "../internal/foot/foot-part/humanFootPartControls";
+import { humanFootPartCreate } from "../internal/foot/foot-part/humanFootPartCreate";
+import { humanFootPartDefine } from "../internal/foot/foot-part/humanFootPartDefine";
+import { humanFootPartSource } from "../internal/foot/foot-part/humanFootPartSource";
 
 /**
  * One foot's body as a part lofted from its views (#3049): straight along the
@@ -40,7 +43,7 @@ export namespace AutoMovieHumanFootPart {
   export function create(
     input: IAutoMovieHumanFootPart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanFootPartCreate(input);
   }
 
   /**
@@ -60,7 +63,7 @@ export namespace AutoMovieHumanFootPart {
     input: IAutoMovieHumanFootPart.IInput,
     base?: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.define(input, base);
+    return humanFootPartDefine(input, base);
   }
 
   /**
@@ -73,7 +76,7 @@ export namespace AutoMovieHumanFootPart {
     input: IAutoMovieHumanFootPart.IInput,
     base?: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanSiteControls.IOutput {
-    return implementation.controls(input, base);
+    return humanFootPartControls(input, base);
   }
 
   /**
@@ -92,6 +95,6 @@ export namespace AutoMovieHumanFootPart {
   export function source(
     input: IAutoMovieHumanFootPart.IInput,
   ): IAutoMovieHumanSectionSource {
-    return implementation.source(input);
+    return humanFootPartSource(input);
   }
 }

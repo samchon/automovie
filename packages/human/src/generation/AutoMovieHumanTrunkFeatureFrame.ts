@@ -3,7 +3,11 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkFeatureFrame";
+import { humanTrunkFeatureFrameBody } from "../internal/trunk/trunk-feature-frame/humanTrunkFeatureFrameBody";
+import { humanTrunkFeatureFrameCreate } from "../internal/trunk/trunk-feature-frame/humanTrunkFeatureFrameCreate";
+import { humanTrunkFeatureFrameLocal } from "../internal/trunk/trunk-feature-frame/humanTrunkFeatureFrameLocal";
+import { humanTrunkFeatureFrameMidline } from "../internal/trunk/trunk-feature-frame/humanTrunkFeatureFrameMidline";
+import { humanTrunkFeatureFrameMirror } from "../internal/trunk/trunk-feature-frame/humanTrunkFeatureFrameMirror";
 
 /**
  * The frame of a trunk feature that has its own centre: the breast, the
@@ -32,7 +36,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     axis: AutoMovieVector3Tuple,
     up: AutoMovieVector3Tuple | undefined = undefined,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.create(origin, axis, up);
+    return humanTrunkFeatureFrameCreate(origin, axis, up);
   }
 
   /**
@@ -52,7 +56,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     place: number,
     side: "front" | "back",
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.midline(y, place, side);
+    return humanTrunkFeatureFrameMidline(y, place, side);
   }
 
   /**
@@ -65,7 +69,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     p: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.local(frame, p);
+    return humanTrunkFeatureFrameLocal(frame, p);
   }
 
   /**
@@ -82,7 +86,7 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
     v: number,
     w: number,
   ): AutoMovieVector3Tuple {
-    return implementation.body(frame, u, v, w);
+    return humanTrunkFeatureFrameBody(frame, u, v, w);
   }
 
   /**
@@ -95,6 +99,6 @@ export namespace AutoMovieHumanTrunkFeatureFrame {
   export function mirror(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.mirror(frame);
+    return humanTrunkFeatureFrameMirror(frame);
   }
 }

@@ -7,7 +7,10 @@ import type {
   IAutoMovieHumanTrunkState,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkKeys";
+import { humanTrunkKeys } from "../internal/trunk/trunk-keys/humanTrunkKeys";
+import { humanTrunkKeysColumn } from "../internal/trunk/trunk-keys/humanTrunkKeysColumn";
+import { humanTrunkKeysHeights } from "../internal/trunk/trunk-keys/humanTrunkKeysHeights";
+import { humanTrunkKeysSites } from "../internal/trunk/trunk-keys/humanTrunkKeysSites";
 
 /**
  * The column of a solve's state: the landmark heights the paths move, the
@@ -28,7 +31,7 @@ export namespace AutoMovieHumanTrunkKeys {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): IAutoMovieHumanTrunkKeys.Heights {
-    return implementation.heights(ctx, st);
+    return humanTrunkKeysHeights(ctx, st);
   }
 
   /**
@@ -42,7 +45,7 @@ export namespace AutoMovieHumanTrunkKeys {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): IAutoMovieHumanTrunkKey[] {
-    return implementation.keys(ctx, st);
+    return humanTrunkKeys(ctx, st);
   }
 
   /**
@@ -56,7 +59,7 @@ export namespace AutoMovieHumanTrunkKeys {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): IAutoMovieHumanTrunkColumn.IColumn {
-    return implementation.column(ctx, st);
+    return humanTrunkKeysColumn(ctx, st);
   }
 
   /**
@@ -72,6 +75,6 @@ export namespace AutoMovieHumanTrunkKeys {
     st: IAutoMovieHumanTrunkState,
     col: IAutoMovieHumanTrunkColumn.IColumn,
   ): IAutoMovieHumanTrunkFeatures.ISites {
-    return implementation.sites(ctx, st, col);
+    return humanTrunkKeysSites(ctx, st, col);
   }
 }

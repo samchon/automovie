@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkAxis";
+import { humanTrunkAxisCreate } from "../internal/trunk/trunk-axis/humanTrunkAxisCreate";
 
 /**
  * Place the local AP radius on the world back source in their common
@@ -50,6 +50,6 @@ export namespace AutoMovieHumanTrunkAxis {
     radius: IAutoMovieViewPart.IOutline,
     ends: IAutoMovieViewOutline.IEnds,
   ): IAutoMovieResult<IAutoMovieHumanTrunkAxis.IResult> {
-    return implementation.create(back, radius, ends);
+    return humanTrunkAxisCreate(back, radius, ends);
   }
 }

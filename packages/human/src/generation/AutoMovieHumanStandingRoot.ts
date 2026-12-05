@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanStandingRoot";
+import { humanStandingRootPlace } from "../internal/kinematics/standing-root/humanStandingRootPlace";
 
 /**
  * The height a standing figure's root stands at: derived from the person's own chain, so the soles stay on the floor when a leg's
@@ -43,6 +43,6 @@ export namespace AutoMovieHumanStandingRoot {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources A changed result owns one array and one root record with its offset.
    */
   export function place(reference: readonly IAutoMovieHumanSegmentJoint[], person: readonly IAutoMovieHumanSegmentJoint[], support: string, up: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.place(reference, person, support, up);
+    return humanStandingRootPlace(reference, person, support, up);
   }
 }

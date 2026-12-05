@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootMalleolusWindow } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootMalleolusWindow";
+import { humanFootMalleolusWindowOf } from "../internal/foot/foot-malleolus-window/humanFootMalleolusWindowOf";
 
 /**
  * Where a malleolus's relief window stands on the body's chain: the stations
@@ -19,6 +19,6 @@ export namespace AutoMovieHumanFootMalleolusWindow {
   export function of(
     input: IAutoMovieHumanFootMalleolusWindow.IInput,
   ): IAutoMovieHumanFootMalleolusWindow.IPlace {
-    return implementation.of(input);
+    return humanFootMalleolusWindowOf(input);
   }
 }

@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanHeadNeckLayout,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNeckLayout";
+import { humanHeadNeckLayoutClose } from "../internal/head/head-neck-layout/humanHeadNeckLayoutClose";
+import { humanHeadNeckLayoutCreate } from "../internal/head/head-neck-layout/humanHeadNeckLayoutCreate";
+import { humanHeadNeckLayoutDefine } from "../internal/head/head-neck-layout/humanHeadNeckLayoutDefine";
 
 /** Original neck placement and its two measured paths, before any cranial caliper, head mass or guide preparation. */
 export namespace AutoMovieHumanHeadNeckLayout {
@@ -23,7 +25,7 @@ export namespace AutoMovieHumanHeadNeckLayout {
     spacing: number,
     tragion?: number,
   ): IAutoMovieHumanHeadNeckLayout.IOutput {
-    return implementation.create(input, bottom, spacing, tragion);
+    return humanHeadNeckLayoutCreate(input, bottom, spacing, tragion);
   }
 
   /** Resolve placement and the normal original without requesting the separate base constraint. */
@@ -33,13 +35,13 @@ export namespace AutoMovieHumanHeadNeckLayout {
     spacing: number,
     tragion?: number,
   ): IAutoMovieHumanHeadNeckLayout.IOutput {
-    return implementation.define(input, bottom, spacing, tragion);
+    return humanHeadNeckLayoutDefine(input, bottom, spacing, tragion);
   }
 
   /** Explicitly close the lower family; a refusal leaves the caller's independent definition intact. */
   export function close(
     prepared: IAutoMovieHumanHeadNeckLayout.IOutput,
   ): IAutoMovieHumanHeadNeckLayout.IOutput {
-    return implementation.close(prepared);
+    return humanHeadNeckLayoutClose(prepared);
   }
 }

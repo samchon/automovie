@@ -5,7 +5,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadDomeHost";
+import { humanHeadDomeHostAttachment } from "../internal/head/head-dome-host/humanHeadDomeHostAttachment";
+import { humanHeadDomeHostContact } from "../internal/head/head-dome-host/humanHeadDomeHostContact";
+import { humanHeadDomeHostRadius } from "../internal/head/head-dome-host/humanHeadDomeHostRadius";
 
 /**
  * Original material plane, regular contact and transverse curvature for
@@ -36,7 +38,7 @@ export namespace AutoMovieHumanHeadDomeHost {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Native query geometry and local vectors are transient; only the radius escapes while the source/frame remain borrowed from IHost.
    */
   export function radius(host: IAutoMovieHumanHeadDomeHost.IHost): number {
-    return implementation.radius(host);
+    return humanHeadDomeHostRadius(host);
   }
 
   /**
@@ -59,7 +61,7 @@ export namespace AutoMovieHumanHeadDomeHost {
     parent: IAutoMovieViewPart,
     point: AutoMovieVector3Tuple,
   ): IAutoMovieHumanHeadDomeHost.IHost {
-    return implementation.attachment(parent, point);
+    return humanHeadDomeHostAttachment(parent, point);
   }
 
   /**
@@ -78,6 +80,6 @@ export namespace AutoMovieHumanHeadDomeHost {
     parent: IAutoMovieViewPart,
     dome: Omit<IAutoMovieHumanHeadDome.IDome, "host">,
   ): IAutoMovieHumanHeadDomeHost.IHost {
-    return implementation.contact(parent, dome);
+    return humanHeadDomeHostContact(parent, dome);
   }
 }

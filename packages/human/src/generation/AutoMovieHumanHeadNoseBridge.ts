@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNoseBridge";
+import { HUMAN_HEAD_NOSE_BRIDGE_ROOT } from "../internal/head/head-nose-bridge/HUMAN_HEAD_NOSE_BRIDGE_ROOT";
+import { humanHeadNoseBridgePrepareRidge } from "../internal/head/head-nose-bridge/humanHeadNoseBridgePrepareRidge";
 
 /**
  * The nasal root and dorsum as a relief window in the nose's frame: the
@@ -32,7 +33,7 @@ export namespace AutoMovieHumanHeadNoseBridge {
     compiled: Pick<IAutoMovieHumanHeadCompiled, "profile" | "dorsum">,
     knots: IAutoMovieHumanHeadPrior.IFace["profileKnots"],
   ): (frame: IAutoMovieHumanHeadNoseFrame.IFrame, a: number) => number {
-    return implementation.prepareRidge(compiled, knots);
+    return humanHeadNoseBridgePrepareRidge(compiled, knots);
   }
 
   /**
@@ -40,5 +41,5 @@ export namespace AutoMovieHumanHeadNoseBridge {
    * from the nasion: the root's last third, a construction share that keeps the
    * ridge from filling the nasion's hollow.
    */
-  export const ROOT = implementation.ROOT;
+  export const ROOT = HUMAN_HEAD_NOSE_BRIDGE_ROOT;
 }

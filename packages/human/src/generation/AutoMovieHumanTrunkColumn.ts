@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanTrunkKey,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkColumn";
+import { humanTrunkColumnCreate } from "../internal/trunk/trunk-column/humanTrunkColumnCreate";
 
 /**
  * The trunk's column: the section at any height between its landmark keys.
@@ -29,6 +29,6 @@ export namespace AutoMovieHumanTrunkColumn {
     crotch: number,
     soft: number,
   ): IAutoMovieHumanTrunkColumn.IColumn {
-    return implementation.create(keys, crotch, soft);
+    return humanTrunkColumnCreate(keys, crotch, soft);
   }
 }

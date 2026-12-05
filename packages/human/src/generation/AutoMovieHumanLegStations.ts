@@ -1,6 +1,13 @@
 import type { IAutoMovieHumanLegStations } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegStations";
+import { HUMAN_LEG_STATIONS_BEND } from "../internal/leg/leg-stations/HUMAN_LEG_STATIONS_BEND";
+import { HUMAN_LEG_STATIONS_COARSEST } from "../internal/leg/leg-stations/HUMAN_LEG_STATIONS_COARSEST";
+import { HUMAN_LEG_STATIONS_DENSITY_STEP } from "../internal/leg/leg-stations/HUMAN_LEG_STATIONS_DENSITY_STEP";
+import { HUMAN_LEG_STATIONS_RANGES } from "../internal/leg/leg-stations/HUMAN_LEG_STATIONS_RANGES";
+import { HUMAN_LEG_STATIONS_ROW_TURN } from "../internal/leg/leg-stations/HUMAN_LEG_STATIONS_ROW_TURN";
+import { humanLegStationsHeightAt } from "../internal/leg/leg-stations/humanLegStationsHeightAt";
+import { humanLegStationsLayers } from "../internal/leg/leg-stations/humanLegStationsLayers";
+import { humanLegStationsRange } from "../internal/leg/leg-stations/humanLegStationsRange";
 
 /**
  * The leg's stations: where landmarks stand on the bones and where the chain's
@@ -23,36 +30,36 @@ export namespace AutoMovieHumanLegStations {
    * Skin depths either side of a joint over which its bend spreads, as the
    * rig's cut does: the frames turn over it and its rows are spaced in it.
    */
-  export const BEND = implementation.BEND;
+  export const BEND = HUMAN_LEG_STATIONS_BEND;
 
   /**
    * Largest turn of a row under a joint's whole range of motion, radians (12
    * degrees).
    */
-  export const ROW_TURN = implementation.ROW_TURN;
+  export const ROW_TURN = HUMAN_LEG_STATIONS_ROW_TURN;
 
   /**
    * The leg joints' flexion ranges in degrees, the pose channels'
    * `legs.<side>.*` rows (sourced in `docs/anatomy/joint-range.md`), which
    * generation may not import.
    */
-  export const RANGES = implementation.RANGES;
+  export const RANGES = HUMAN_LEG_STATIONS_RANGES;
 
   /**
    * The coarsest layer spacing, world mm: below the 10 mm step of the reference
    * pack's leg curves, so a leg holds at least as many layers as the references
    * (72 on f1).
    */
-  export const COARSEST = implementation.COARSEST;
+  export const COARSEST = HUMAN_LEG_STATIONS_COARSEST;
 
   /** Integration step of the layer density, mm. */
-  export const DENSITY_STEP = implementation.DENSITY_STEP;
+  export const DENSITY_STEP = HUMAN_LEG_STATIONS_DENSITY_STEP;
 
   /** A joint's whole range of motion along its flexion channel, radians. */
   export function range(
     channel: IAutoMovieHumanLegStations.RangeChannel,
   ): number {
-    return implementation.range(channel);
+    return humanLegStationsRange(channel);
   }
 
   /**
@@ -69,7 +76,7 @@ export namespace AutoMovieHumanLegStations {
     segment: IAutoMovieHumanLegStations.Segment,
     share: number,
   ): number {
-    return implementation.heightAt(bones, segment, share);
+    return humanLegStationsHeightAt(bones, segment, share);
   }
 
   /**
@@ -80,6 +87,6 @@ export namespace AutoMovieHumanLegStations {
    *   ring, both included.
    */
   export function layers(input: IAutoMovieHumanLegStations.IInput): number[] {
-    return implementation.layers(input);
+    return humanLegStationsLayers(input);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/attachment/humanNativeProjectionPath";
+import { humanNativeProjectionPathPrepare } from "../internal/attachment/native-projection-path/humanNativeProjectionPathPrepare";
 
 /**
  * A part's projection as one uniform axial scale of its whole material path
@@ -43,6 +43,6 @@ export namespace AutoMovieHumanNativeProjectionPath {
     original: IAutoMovieViewPart,
     rail: number,
   ): IAutoMovieHumanNativeProjectionPath.IProjectionOwner {
-    return implementation.prepare(original, rail);
+    return humanNativeProjectionPathPrepare(original, rail);
   }
 }

@@ -3,7 +3,19 @@ import type {
   IAutoMovieHumanTrunkLandmarks,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkLandmarks";
+import { HUMAN_TRUNK_LANDMARKS_ACROMION } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_ACROMION";
+import { HUMAN_TRUNK_LANDMARKS_AXILLA } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_AXILLA";
+import { HUMAN_TRUNK_LANDMARKS_BUTTOCK } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_BUTTOCK";
+import { HUMAN_TRUNK_LANDMARKS_CHEST } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_CHEST";
+import { HUMAN_TRUNK_LANDMARKS_FOLD_DROP } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_FOLD_DROP";
+import { HUMAN_TRUNK_LANDMARKS_GLENOHUMERAL } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_GLENOHUMERAL";
+import { HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE";
+import { HUMAN_TRUNK_LANDMARKS_OMPHALION } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_OMPHALION";
+import { HUMAN_TRUNK_LANDMARKS_WAIST } from "../internal/trunk/trunk-landmarks/HUMAN_TRUNK_LANDMARKS_WAIST";
+import { humanTrunkLandmarksAt } from "../internal/trunk/trunk-landmarks/humanTrunkLandmarksAt";
+import { humanTrunkLandmarksAxisAt } from "../internal/trunk/trunk-landmarks/humanTrunkLandmarksAxisAt";
+import { humanTrunkLandmarksGlenohumeral } from "../internal/trunk/trunk-landmarks/humanTrunkLandmarksGlenohumeral";
+import { humanTrunkLandmarksMirror } from "../internal/trunk/trunk-landmarks/humanTrunkLandmarksMirror";
 
 /**
  * The trunk's landmark heights and the rules that place them from the inputs.
@@ -21,43 +33,43 @@ import * as implementation from "../internal/trunk/humanTrunkLandmarks";
  */
 export namespace AutoMovieHumanTrunkLandmarks {
   /** Buttock point (the hip tape's site): ANSUR II buttock height 0.5118 S women, 0.5054 S men. Measured. */
-  export const BUTTOCK = implementation.BUTTOCK;
+  export const BUTTOCK = HUMAN_TRUNK_LANDMARKS_BUTTOCK;
 
   /** Iliocristale: ANSUR II 0.6113 S women, 0.6044 S men. Measured. */
-  export const ILIOCRISTALE = implementation.ILIOCRISTALE;
+  export const ILIOCRISTALE = HUMAN_TRUNK_LANDMARKS_ILIOCRISTALE;
 
   /** Omphalion: ANSUR II 0.6017 S women, 0.6014 S men; Gray 1918 puts it 2 to 2.5 cm above the iliac tubercles. Measured. */
-  export const OMPHALION = implementation.OMPHALION;
+  export const OMPHALION = HUMAN_TRUNK_LANDMARKS_OMPHALION;
 
   /**
    * The natural waist's start before its solve: midway between iliocristale
    * (0.6079 S) and the tenth rib (0.6433 S pooled, ANSUR II), the ISO 8559-1
    * waist level's bony landmarks. Derived.
    */
-  export const WAIST = implementation.WAIST;
+  export const WAIST = HUMAN_TRUNK_LANDMARKS_WAIST;
 
   /** Chest point, the bust point's start before its solve: ANSUR II chest height 0.7194 S women, 0.7351 S men. Measured. */
-  export const CHEST = implementation.CHEST;
+  export const CHEST = HUMAN_TRUNK_LANDMARKS_CHEST;
 
   /** Axilla, the layer the trunk and the shoulders share: ANSUR II 0.7607 S women, 0.7567 S men. Measured. */
-  export const AXILLA = implementation.AXILLA;
+  export const AXILLA = HUMAN_TRUNK_LANDMARKS_AXILLA;
 
   /** Acromion height (the shoulder point): ANSUR II acromial height regressions at the sexes' mean statures, 0.8199 S and 0.8203 S. Derived. */
-  export const ACROMION = implementation.ACROMION;
+  export const ACROMION = HUMAN_TRUNK_LANDMARKS_ACROMION;
 
   /**
    * Historical longitudinal approximation retained for legacy consumers.
    * Active placement uses ShoulderJoint; actual AR conversion reads its
    * projection rather than combining this offset with the new generic.
    */
-  export const GLENOHUMERAL = implementation.GLENOHUMERAL;
+  export const GLENOHUMERAL = HUMAN_TRUNK_LANDMARKS_GLENOHUMERAL;
 
   /**
    * The inframammary fold under the bust point, a share of the span: two
    * intercostal spaces, the nipple at the fourth rib and the fold at the
    * sixth (Gray 1918), about 49 mm on a 654 mm span. Conventional.
    */
-  export const FOLD_DROP = implementation.FOLD_DROP;
+  export const FOLD_DROP = HUMAN_TRUNK_LANDMARKS_FOLD_DROP;
 
   /**
    * A height at a share of the crotch-to-cervicale span.
@@ -68,7 +80,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The height, mm.
    */
   export function at(crotch: number, cervicale: number, share: number): number {
-    return implementation.at(crotch, cervicale, share);
+    return humanTrunkLandmarksAt(crotch, cervicale, share);
   }
 
   /**
@@ -86,7 +98,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
     neck: Readonly< AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return implementation.glenohumeral(shoulder, neck, scale);
+    return humanTrunkLandmarksGlenohumeral(shoulder, neck, scale);
   }
 
   /**
@@ -96,7 +108,7 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The point with z negated.
    */
   export function mirror(p: Readonly< AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-    return implementation.mirror(p);
+    return humanTrunkLandmarksMirror(p);
   }
 
   /**
@@ -108,6 +120,6 @@ export namespace AutoMovieHumanTrunkLandmarks {
    * @returns The axis point `[x, y, 0]`, mm.
    */
   export function axisAt(landmarks: Pick<IAutoMovieHumanTrunkLandmarks, "axis">, y: number): AutoMovieVector3Tuple {
-    return implementation.axisAt(landmarks, y);
+    return humanTrunkLandmarksAxisAt(landmarks, y);
   }
 }

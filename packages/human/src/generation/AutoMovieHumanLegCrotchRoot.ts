@@ -5,7 +5,13 @@ import type {
   IAutoMovieHumanLimbRootStrip,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegCrotchRoot";
+import { HUMAN_LEG_CROTCH_ROOT_CORNER } from "../internal/leg/leg-crotch-root/HUMAN_LEG_CROTCH_ROOT_CORNER";
+import { HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP } from "../internal/leg/leg-crotch-root/HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP";
+import { humanLegCrotchRootArcs } from "../internal/leg/leg-crotch-root/humanLegCrotchRootArcs";
+import { humanLegCrotchRootOf } from "../internal/leg/leg-crotch-root/humanLegCrotchRootOf";
+import { humanLegCrotchRootPhases } from "../internal/leg/leg-crotch-root/humanLegCrotchRootPhases";
+import { humanLegCrotchRootRing } from "../internal/leg/leg-crotch-root/humanLegCrotchRootRing";
+import { humanLegCrotchRootStart } from "../internal/leg/leg-crotch-root/humanLegCrotchRootStart";
 
 /**
  * The crotch ring a leg takes: the trunk owns the bottom ring, and the leg
@@ -28,13 +34,13 @@ export namespace AutoMovieHumanLegCrotchRoot {
    * three steps span under a millimetre, inside the trunk's last station span,
    * where its station spline is one cubic.
    */
-  export const TRUNK_STEP = implementation.TRUNK_STEP;
+  export const TRUNK_STEP = HUMAN_LEG_CROTCH_ROOT_TRUNK_STEP;
 
   /**
    * The corner's size at the ring, in the leg's control pitches: two, the
    * narrowest turn its controls carry.
    */
-  export const CORNER = implementation.CORNER;
+  export const CORNER = HUMAN_LEG_CROTCH_ROOT_CORNER;
 
   /**
    * The trunk and the arcs of its bottom ring a leg takes.
@@ -46,12 +52,12 @@ export namespace AutoMovieHumanLegCrotchRoot {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): IAutoMovieHumanLegCrotchRoot.IArcs {
-    return implementation.arcs(calibration, side);
+    return humanLegCrotchRootArcs(calibration, side);
   }
 
   /** Phases along an arc, both ends included. */
   export function phases(from: number, to: number): number[] {
-    return implementation.phases(from, to);
+    return humanLegCrotchRootPhases(from, to);
   }
 
   /**
@@ -62,7 +68,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): AutoMovieVector3Tuple[] {
-    return implementation.ring(calibration, side);
+    return humanLegCrotchRootRing(calibration, side);
   }
 
   /**
@@ -80,7 +86,7 @@ export namespace AutoMovieHumanLegCrotchRoot {
     sign: 1 | -1,
     centre: IAutoMovieHumanLegCrotchRoot.OfCentre,
   ): IAutoMovieHumanLegCrotchRoot.IRoot {
-    return implementation.of(calibration, side, sign, centre);
+    return humanLegCrotchRootOf(calibration, side, sign, centre);
   }
 
   /**
@@ -94,6 +100,6 @@ export namespace AutoMovieHumanLegCrotchRoot {
   export function start(
     root: IAutoMovieHumanLegCrotchRoot.IRoot,
   ): IAutoMovieHumanLimbRootStrip.IJet[] {
-    return implementation.start(root);
+    return humanLegCrotchRootStart(root);
   }
 }

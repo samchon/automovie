@@ -6,7 +6,9 @@ import type {
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadLane";
+import { HUMAN_HEAD_LANE_SEARCH } from "../internal/head/head-lane/HUMAN_HEAD_LANE_SEARCH";
+import { humanHeadLaneCreate } from "../internal/head/head-lane/humanHeadLaneCreate";
+import { humanHeadLanePrepare } from "../internal/head/head-lane/humanHeadLanePrepare";
 
 /**
  * The head lane as the figure consumes it: the head's construction subtree
@@ -53,7 +55,7 @@ export namespace AutoMovieHumanHeadLane {
     neck: IAutoMovieHumanNeckSource.IOutput,
     prepared?: IAutoMovieHumanHeadLane.IPrepared,
   ): IAutoMovieHumanHeadLane.IOutput {
-    return implementation.create(inputs, sex, neck, prepared);
+    return humanHeadLaneCreate(inputs, sex, neck, prepared);
   }
 
   /**
@@ -73,7 +75,7 @@ export namespace AutoMovieHumanHeadLane {
     neck: IAutoMovieHumanNeckSource.IOutput,
     shared?: IAutoMovieHumanHeadPlacement.IOutput,
   ): IAutoMovieHumanHeadLane.IPrepared {
-    return implementation.prepare(inputs, sex, neck, shared);
+    return humanHeadLanePrepare(inputs, sex, neck, shared);
   }
 
   /**
@@ -88,5 +90,5 @@ export namespace AutoMovieHumanHeadLane {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar owns no resource.
    */
-  export const SEARCH = implementation.SEARCH;
+  export const SEARCH = HUMAN_HEAD_LANE_SEARCH;
 }

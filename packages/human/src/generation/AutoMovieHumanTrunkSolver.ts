@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanTrunkState,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkSolver";
+import { humanTrunkSolverConverge } from "../internal/trunk/trunk-solver/humanTrunkSolverConverge";
+import { humanTrunkSolverReplay } from "../internal/trunk/trunk-solver/humanTrunkSolverReplay";
+import { humanTrunkSolverSolve } from "../internal/trunk/trunk-solver/humanTrunkSolverSolve";
 
 /**
  * The trunk solved from the person's inputs, the crotch height and the neck's
@@ -25,7 +27,7 @@ export namespace AutoMovieHumanTrunkSolver {
   export function solve(
     fixed: IAutoMovieHumanTrunkSolver.IFixed,
   ): IAutoMovieHumanTrunkSolution {
-    return implementation.solve(fixed);
+    return humanTrunkSolverSolve(fixed);
   }
 
   /**
@@ -37,7 +39,7 @@ export namespace AutoMovieHumanTrunkSolver {
   export function converge(
     fixed: IAutoMovieHumanTrunkSolver.IFixed,
   ): IAutoMovieHumanTrunkState {
-    return implementation.converge(fixed);
+    return humanTrunkSolverConverge(fixed);
   }
 
   /**
@@ -52,6 +54,6 @@ export namespace AutoMovieHumanTrunkSolver {
     fixed: IAutoMovieHumanTrunkSolver.IFixed,
     st: IAutoMovieHumanTrunkState,
   ): IAutoMovieHumanTrunkSolution {
-    return implementation.replay(fixed, st);
+    return humanTrunkSolverReplay(fixed, st);
   }
 }

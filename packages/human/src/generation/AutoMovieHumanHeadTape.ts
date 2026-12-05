@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanHeadTapeSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadTape";
+import { humanHeadTapeClose } from "../internal/head/head-tape/humanHeadTapeClose";
+import { humanHeadTapeMaximum } from "../internal/head/head-tape/humanHeadTapeMaximum";
 
 /**
  * Close the public tape on a numerically maximizing actual source path.
@@ -52,7 +53,7 @@ export namespace AutoMovieHumanHeadTape {
     factory: IAutoMovieHumanHeadTape.CloseFactory,
     attachments: readonly IAutoMovieHumanHeadTape.P2[],
   ): IAutoMovieHumanHeadTape.IResult {
-    return implementation.close(plan, factory, attachments);
+    return humanHeadTapeClose(plan, factory, attachments);
   }
 
   /**
@@ -72,6 +73,6 @@ export namespace AutoMovieHumanHeadTape {
     attachments: readonly IAutoMovieHumanHeadTape.P2[],
     seed?: IAutoMovieHumanHeadTape.MaximumSeed,
   ): IAutoMovieHumanHeadTape.IPath {
-    return implementation.maximum(reader, region, attachments, seed);
+    return humanHeadTapeMaximum(reader, region, attachments, seed);
   }
 }

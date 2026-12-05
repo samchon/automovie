@@ -9,7 +9,9 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegSectionLaw";
+import { humanLegSectionLawOf } from "../internal/leg/leg-section-law/humanLegSectionLawOf";
+import { humanLegSectionLawPoints } from "../internal/leg/leg-section-law/humanLegSectionLawPoints";
+import { humanLegSectionLawRadii } from "../internal/leg/leg-section-law/humanLegSectionLawRadii";
 
 /**
  * The leg's section law: at every station the tube of
@@ -50,7 +52,7 @@ export namespace AutoMovieHumanLegSectionLaw {
     bones: IAutoMovieHumanLegStations.IBones,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieHumanLegSectionLaw.ILaw {
-    return implementation.of(calibration, side, sign, inputs, bones, diagnostics);
+    return humanLegSectionLawOf(calibration, side, sign, inputs, bones, diagnostics);
   }
 
   /**
@@ -59,7 +61,7 @@ export namespace AutoMovieHumanLegSectionLaw {
    * @param section The tube's section at a station.
    */
   export function radii(section: IAutoMovieHumanLegTube.ISection): number[] {
-    return implementation.radii(section);
+    return humanLegSectionLawRadii(section);
   }
 
   /**
@@ -77,6 +79,6 @@ export namespace AutoMovieHumanLegSectionLaw {
     frame: IAutoMovieHumanLegAxis.IFrame,
     centre: IAutoMovieHumanLegSectionLaw.PointsCentre,
   ): AutoMovieVector3Tuple[] {
-    return implementation.points(law, s, frame, centre);
+    return humanLegSectionLawPoints(law, s, frame, centre);
   }
 }

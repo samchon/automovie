@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootDorsum";
+import { humanFootDorsumCreate } from "../internal/foot/foot-dorsum/humanFootDorsumCreate";
 
 /**
  * A replaced dorsal source and the additional physical stations it owns.
@@ -34,6 +34,6 @@ export namespace AutoMovieHumanFootDorsum {
   export function create(
     input: IAutoMovieHumanFootDorsum.IInput,
   ): IAutoMovieViewPart.IOutline {
-    return implementation.create(input);
+    return humanFootDorsumCreate(input);
   }
 }

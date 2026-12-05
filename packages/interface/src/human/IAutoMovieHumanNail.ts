@@ -22,7 +22,7 @@ export namespace IAutoMovieHumanNail {
      * The skin's point at a station and a phase of the digit's chart, mm in the
      * figure's frame.
      */
-    point: (station: number, phase: number) => readonly number[];
+    point: (station: number, phase: number) => Readonly<AutoMovieVector3Tuple>;
 
     /** The first station the nail may read, mm. */
     first: number;

@@ -4,7 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/construction/humanWalkPart";
+import { humanWalkPartCreate } from "../internal/construction/walk-part/humanWalkPartCreate";
+import { humanWalkPartSource } from "../internal/construction/walk-part/humanWalkPartSource";
 
 /**
  * A part lofted as one walk over a bone chain (a digit over its phalanges, a
@@ -33,13 +34,13 @@ export namespace AutoMovieHumanWalkPart {
   export function create(
     input: IAutoMovieHumanWalkPart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanWalkPartCreate(input);
   }
 
   /** Prepare the production axis and named source once, without a section or loft. */
   export function source(
     input: IAutoMovieHumanWalkPart.IInput,
   ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
-    return implementation.source(input);
+    return humanWalkPartSource(input);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanCanonicalSolids } from "@automovie/interface";
 
-import * as implementation from "../internal/canonical-body/humanCanonicalSolids";
+import { humanCanonicalSolidsBuild } from "../internal/canonical-body/canonical-solids/humanCanonicalSolidsBuild";
 
 /**
  * Build the stock polygon body's convex collision pieces from its drawing rings
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanCanonicalSolids {
   export function build(
     joints: ReadonlyMap<string, IAutoMovieHumanCanonicalSolids.IJoint>,
   ): IAutoMovieHumanCanonicalSolids.ISolid[] {
-    return implementation.build(joints);
+    return humanCanonicalSolidsBuild(joints);
   }
 }

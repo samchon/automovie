@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootWebLine } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootWebLine";
+import { humanFootWebLineOf } from "../internal/foot/foot-web-line/humanFootWebLineOf";
 
 /**
  * The line of the toes' webs and the fan of section planes that starts on it.
@@ -20,6 +20,6 @@ export namespace AutoMovieHumanFootWebLine {
   export function of(
     input: IAutoMovieHumanFootWebLine.IInput,
   ): IAutoMovieHumanFootWebLine.IWebLine {
-    return implementation.of(input);
+    return humanFootWebLineOf(input);
   }
 }

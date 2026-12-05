@@ -1,4 +1,7 @@
-import * as implementation from "../internal/head/humanF1LipsLaw";
+import { HUMAN_F1_LIPS_LAW_CREST_SHARE } from "../internal/head/f1-lips-law/HUMAN_F1_LIPS_LAW_CREST_SHARE";
+import { humanF1LipsLawLine } from "../internal/head/f1-lips-law/humanF1LipsLawLine";
+import { humanF1LipsLawLower } from "../internal/head/f1-lips-law/humanF1LipsLawLower";
+import { humanF1LipsLawUpper } from "../internal/head/f1-lips-law/humanF1LipsLawUpper";
 
 /**
  * The lips' law in the mouth's frame: the lips' line and the two vermilion edges as even functions of the station from the median plane
@@ -40,11 +43,11 @@ export namespace AutoMovieHumanF1LipsLaw {
   }
 
   /** The philtral crest's station as a share of the mouth's width: half of the published crest spacing, a quarter of the width. */
-  export const CREST_SHARE = implementation.CREST_SHARE;
+  export const CREST_SHARE = HUMAN_F1_LIPS_LAW_CREST_SHARE;
 
   /** The lips' line's height at a station: level at the median, the corner `fall` lower, a parabola between (declared). */
   export function line(mouth: IMouth, s: number): number {
-    return implementation.line(mouth, s);
+    return humanF1LipsLawLine(mouth, s);
   }
 
   /**
@@ -53,11 +56,11 @@ export namespace AutoMovieHumanF1LipsLaw {
    * lips' line at the corner by a parabola level at the crest (both declared).
    */
   export function upper(mouth: IMouth, s: number): number {
-    return implementation.upper(mouth, s);
+    return humanF1LipsLawUpper(mouth, s);
   }
 
   /** The lower vermilion edge's height at a station: the person's lower vermilion height below the line at the median, falling to the line at the corner by a parabola (declared). */
   export function lower(mouth: IMouth, s: number): number {
-    return implementation.lower(mouth, s);
+    return humanF1LipsLawLower(mouth, s);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanWebInput,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanWebCrest";
+import { humanWebCrestOf } from "../internal/body-anatomy/web-crest/humanWebCrestOf";
 
 /**
  * The first stage of a web's build: every web the parent's ring parts at. A
@@ -18,6 +18,6 @@ export namespace AutoMovieHumanWebCrest {
    *
    * @param input What the web needs from the surface being built. */
   export function of(input: IAutoMovieHumanWebInput): IAutoMovieHumanWebCrests {
-    return implementation.of(input);
+    return humanWebCrestOf(input);
   }
 }

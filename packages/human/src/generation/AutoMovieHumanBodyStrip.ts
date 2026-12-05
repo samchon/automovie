@@ -5,7 +5,10 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyStrip";
+import { humanBodyStripAcross } from "../internal/body-anatomy/body-strip/humanBodyStripAcross";
+import { humanBodyStripControls } from "../internal/body-anatomy/body-strip/humanBodyStripControls";
+import { humanBodyStripPoint } from "../internal/body-anatomy/body-strip/humanBodyStripPoint";
+import { humanBodyStripSurface } from "../internal/body-anatomy/body-strip/humanBodyStripSurface";
 
 /**
  * The strip joining an appendage's end ring to its root loop on a base
@@ -50,7 +53,7 @@ export namespace AutoMovieHumanBodyStrip {
     u: number,
     sense: number,
   ): AutoMovieVector3Tuple[] {
-    return implementation.controls(base, appendage, root, u, sense);
+    return humanBodyStripControls(base, appendage, root, u, sense);
   }
 
   /** Point of a strip column at w from its control rows. */
@@ -58,7 +61,7 @@ export namespace AutoMovieHumanBodyStrip {
     rows: readonly AutoMovieVector3Tuple[],
     w: number,
   ): AutoMovieVector3Tuple {
-    return implementation.point(rows, w);
+    return humanBodyStripPoint(rows, w);
   }
 
   /**
@@ -74,7 +77,7 @@ export namespace AutoMovieHumanBodyStrip {
     dt: number,
     ds: number,
   ): IAutoMovieHumanBodyStrip.AcrossResult {
-    return implementation.across(chain, s, t, dt, ds);
+    return humanBodyStripAcross(chain, s, t, dt, ds);
   }
 
   /** Surface point of a chain at a chart point, the station clamped into the chain. */
@@ -83,6 +86,6 @@ export namespace AutoMovieHumanBodyStrip {
     s: number,
     t: number,
   ): AutoMovieVector3Tuple {
-    return implementation.surface(chain, s, t);
+    return humanBodyStripSurface(chain, s, t);
   }
 }

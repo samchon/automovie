@@ -1,4 +1,7 @@
-import * as implementation from "../internal/native-body/humanF1Placing";
+import { HUMAN_F1_PLACING_CHAIN } from "../internal/native-body/f1-placing/HUMAN_F1_PLACING_CHAIN";
+import { HUMAN_F1_PLACING_DIRECTIONS } from "../internal/native-body/f1-placing/HUMAN_F1_PLACING_DIRECTIONS";
+import { HUMAN_F1_PLACING_PATHS } from "../internal/native-body/f1-placing/HUMAN_F1_PLACING_PATHS";
+import { HUMAN_F1_PLACING_POINTS } from "../internal/native-body/f1-placing/HUMAN_F1_PLACING_POINTS";
 
 /**
  * f1's placing, re-based: the chain of its segment frames and every quantity that places a part, each in the frame of the segment it
@@ -27,14 +30,14 @@ import * as implementation from "../internal/native-body/humanF1Placing";
  */
 export namespace AutoMovieHumanF1Placing {
   /** The chain, parent first: each segment's origin in its parent's frame, mm, and its reference rotation `A_parent^T A_child` by rows. */
-  export const CHAIN = implementation.CHAIN;
+  export const CHAIN = HUMAN_F1_PLACING_CHAIN;
 
   /** Every datum and path centre: a joint centre reads `[0, 0, 0]` in the segment whose origin it is; a polyline's centres are `<name>.<index>`. */
-  export const POINTS = implementation.POINTS;
+  export const POINTS = HUMAN_F1_PLACING_POINTS;
 
   /** Every placing direction: a family's `<family>.up` in its path's first segment, a relief's `<relief>.axis` and `<relief>.turn` in its window's segment. */
-  export const DIRECTIONS = implementation.DIRECTIONS;
+  export const DIRECTIONS = HUMAN_F1_PLACING_DIRECTIONS;
 
   /** Every family's path as the names of its centres in `POINTS`. */
-  export const PATHS = implementation.PATHS;
+  export const PATHS = HUMAN_F1_PLACING_PATHS;
 }

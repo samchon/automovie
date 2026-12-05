@@ -4,7 +4,8 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceSolids";
+import { humanBodySurfaceSolidsDraw } from "../internal/body-surface/body-surface-solids/humanBodySurfaceSolidsDraw";
+import { humanBodySurfaceSolidsNames } from "../internal/body-surface/body-surface-solids/humanBodySurfaceSolidsNames";
 
 /**
  * The skin of the solids: every chain a merge or diff names, and every face of
@@ -40,7 +41,7 @@ export namespace AutoMovieHumanBodySurfaceSolids {
   export function names(
     calibration: IAutoMovieHumanBodyCalibration,
   ): Set<string> {
-    return implementation.names(calibration);
+    return humanBodySurfaceSolidsNames(calibration);
   }
 
   /**
@@ -53,6 +54,6 @@ export namespace AutoMovieHumanBodySurfaceSolids {
     context: IAutoMovieHumanSurfaceContext,
     calibration: IAutoMovieHumanBodyCalibration,
   ): IAutoMovieLoftContract.IDiagnostic[] {
-    return implementation.draw(context, calibration);
+    return humanBodySurfaceSolidsDraw(context, calibration);
   }
 }

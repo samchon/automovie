@@ -3,7 +3,13 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanForearmBelly";
+import { HUMAN_FOREARM_BELLY_BELLY } from "../internal/arm/forearm-belly/HUMAN_FOREARM_BELLY_BELLY";
+import { HUMAN_FOREARM_BELLY_FALL_FORTY } from "../internal/arm/forearm-belly/HUMAN_FOREARM_BELLY_FALL_FORTY";
+import { HUMAN_FOREARM_BELLY_FALL_JUNCTION } from "../internal/arm/forearm-belly/HUMAN_FOREARM_BELLY_FALL_JUNCTION";
+import { HUMAN_FOREARM_BELLY_JUNCTION } from "../internal/arm/forearm-belly/HUMAN_FOREARM_BELLY_JUNCTION";
+import { humanForearmBellyEnd } from "../internal/arm/forearm-belly/humanForearmBellyEnd";
+import { humanForearmBellyGirthAtJunction } from "../internal/arm/forearm-belly/humanForearmBellyGirthAtJunction";
+import { humanForearmBellyPiece } from "../internal/arm/forearm-belly/humanForearmBellyPiece";
 
 /**
  * The forearm's belly: the span from the elbow's distal edge to the
@@ -27,20 +33,20 @@ import * as implementation from "../internal/arm/humanForearmBelly";
  */
 export namespace AutoMovieHumanForearmBelly {
   /** The belly, share of the elbow centre to stylion: fitted, median 0.215, spread 0.16. */
-  export const BELLY = implementation.BELLY;
+  export const BELLY = HUMAN_FOREARM_BELLY_BELLY;
 
   /** The junction row, share of the elbow centre to stylion: where the girth's steep fall ends (0.6). */
-  export const JUNCTION = implementation.JUNCTION;
+  export const JUNCTION = HUMAN_FOREARM_BELLY_JUNCTION;
 
   /** Girth at 0.4, share of the way from the wrist tape to the forearm tape: fitted, median 0.872, spread 0.11. */
-  export const FALL_FORTY = implementation.FALL_FORTY;
+  export const FALL_FORTY = HUMAN_FOREARM_BELLY_FALL_FORTY;
 
   /** Girth at the junction, same basis: fitted, median 0.521, spread 0.18. */
-  export const FALL_JUNCTION = implementation.FALL_JUNCTION;
+  export const FALL_JUNCTION = HUMAN_FOREARM_BELLY_FALL_JUNCTION;
 
   /** Girth at the junction, in the same units as the two tapes. */
   export function girthAtJunction(forearm: number, wrist: number): number {
-    return implementation.girthAtJunction(forearm, wrist);
+    return humanForearmBellyGirthAtJunction(forearm, wrist);
   }
 
   /**
@@ -52,7 +58,7 @@ export namespace AutoMovieHumanForearmBelly {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    return implementation.end(inputs);
+    return humanForearmBellyEnd(inputs);
   }
 
   /**
@@ -61,6 +67,6 @@ export namespace AutoMovieHumanForearmBelly {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    return implementation.piece(inputs);
+    return humanForearmBellyPiece(inputs);
   }
 }

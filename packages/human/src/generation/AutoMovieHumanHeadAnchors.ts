@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanHeadLayout,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadAnchors";
+import { humanHeadAnchorsOf } from "../internal/head/head-anchors/humanHeadAnchorsOf";
 
 /**
  * Attachment sites from the head lane's own profile and planned eye margins.
@@ -41,6 +41,6 @@ export namespace AutoMovieHumanHeadAnchors {
     plan: IAutoMovieHumanHeadLayout,
     eyes: readonly IAutoMovieHumanEyeSeat[],
   ): IAutoMovieHumanHeadAttachmentLandmarks {
-    return implementation.of(plan, eyes);
+    return humanHeadAnchorsOf(plan, eyes);
   }
 }

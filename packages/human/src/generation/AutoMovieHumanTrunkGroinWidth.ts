@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanTrunkGroinWidth } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkGroinWidth";
+import { humanTrunkGroinWidth } from "../internal/trunk/trunk-groin-width/humanTrunkGroinWidth";
 
 /**
  * The crotch ring's half width: the groin width the leg modeler reads.
@@ -21,6 +21,6 @@ export namespace AutoMovieHumanTrunkGroinWidth {
    * @returns The half width, mm.
    */
   export function width(input: IAutoMovieHumanTrunkGroinWidth.IInput): number {
-    return implementation.width(input);
+    return humanTrunkGroinWidth(input);
   }
 }

@@ -4,8 +4,11 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 import type { AutoMovieHumanSkinDatum } from "./AutoMovieHumanSkinDatum";
+import { HUMAN_F1_DATUMS_SKIN } from "../internal/native-body/f1-datums/HUMAN_F1_DATUMS_SKIN";
+import { humanF1DatumsEar } from "../internal/native-body/f1-datums/humanF1DatumsEar";
+import { humanF1DatumsLegOrigin } from "../internal/native-body/f1-datums/humanF1DatumsLegOrigin";
+import { humanF1DatumsPoint } from "../internal/native-body/f1-datums/humanF1DatumsPoint";
 
-import * as implementation from "../internal/native-body/humanF1Datums";
 
 /**
  * f1's datums that the native path moved by the trunk's tissue field (`AutoMovieHumanF1NativeBuild` `skinPoint`), each declared as a bone
@@ -34,7 +37,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the frame's own origin.
    */
   export function legOrigin(frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): AutoMovieVector3Tuple {
-    return implementation.legOrigin(frames);
+    return humanF1DatumsLegOrigin(frames);
   }
 
   /**
@@ -48,7 +51,7 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given chain or one edited array.
    */
   export function ear(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, wall: AutoMovieHumanSkinDatum.IWall): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.ear(chain, frames, wall);
+    return humanF1DatumsEar(chain, frames, wall);
   }
 
   /**
@@ -56,7 +59,7 @@ export namespace AutoMovieHumanF1Datums {
    * a bone datum, a point of its segment's frame. This declaration belongs with the placing table's rows
    * (`AutoMovieHumanF1Placing.POINTS`) once that table carries a datum's kind.
    */
-  export const SKIN = implementation.SKIN;
+  export const SKIN = HUMAN_F1_DATUMS_SKIN;
 
   /**
    * A stored datum at a person: a declared skin datum (`SKIN`) on the scaled trunk wall at its own station, any other datum as given.
@@ -69,6 +72,6 @@ export namespace AutoMovieHumanF1Datums {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the given point or one new point.
    */
   export function point(name: string, placed: AutoMovieVector3Tuple, wall: AutoMovieHumanSkinDatum.IWall): AutoMovieVector3Tuple {
-    return implementation.point(name, placed, wall);
+    return humanF1DatumsPoint(name, placed, wall);
   }
 }

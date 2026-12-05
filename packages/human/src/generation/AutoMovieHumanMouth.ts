@@ -4,7 +4,12 @@ import type {
   IAutoMovieHumanOralCavitySection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanMouth";
+import { HUMAN_MOUTH_CLOSED } from "../internal/head/mouth/HUMAN_MOUTH_CLOSED";
+import { HUMAN_MOUTH_PITCH } from "../internal/head/mouth/HUMAN_MOUTH_PITCH";
+import { humanMouthContactAt } from "../internal/head/mouth/humanMouthContactAt";
+import { humanMouthCreate } from "../internal/head/mouth/humanMouthCreate";
+import { humanMouthSlitAt } from "../internal/head/mouth/humanMouthSlitAt";
+import { humanMouthSweepAt } from "../internal/head/mouth/humanMouthSweepAt";
 
 /**
  * The mouth of one person: the oral fissure the skin is opened along, and the
@@ -35,7 +40,7 @@ export namespace AutoMovieHumanMouth {
   export function create(
     inputs: IAutoMovieHumanMouthConstruction.IInputs,
   ): IAutoMovieHumanMouthConstruction.IOutput {
-    return implementation.create(inputs);
+    return humanMouthCreate(inputs);
   }
 
   /** Height of the contact line at a lateral place, flat beyond the cheilia. */
@@ -43,12 +48,12 @@ export namespace AutoMovieHumanMouth {
     mouth: IAutoMovieHumanOralAnatomy,
     z: number,
   ): number {
-    return implementation.contactAt(mouth, z);
+    return humanMouthContactAt(mouth, z);
   }
 
   /** Half-height of the slit at a lateral place: whole, then a half circle at each cheilion. */
   export function slitAt(mouth: IAutoMovieHumanOralAnatomy, z: number): number {
-    return implementation.slitAt(mouth, z);
+    return humanMouthSlitAt(mouth, z);
   }
 
   /** Forward place of a section's wall at a lateral share. */
@@ -56,19 +61,19 @@ export namespace AutoMovieHumanMouth {
     section: IAutoMovieHumanOralCavitySection,
     share: number,
   ): number {
-    return implementation.sweepAt(section, share);
+    return humanMouthSweepAt(section, share);
   }
 
   /**
    * Station spacing the skin takes near an opening, mm: the finest station
    * pitch any head chain takes (`AutoMovieHumanHeadStationDensity`).
    */
-  export const PITCH = implementation.PITCH;
+  export const PITCH = HUMAN_MOUTH_PITCH;
 
   /**
    * Distance each side of the closed rim keeps from the contact line, mm:
    * far under any skin edge, and over the float32 resolution of a head's
    * coordinates, so the two sides stay apart in every consumer.
    */
-  export const CLOSED = implementation.CLOSED;
+  export const CLOSED = HUMAN_MOUTH_CLOSED;
 }

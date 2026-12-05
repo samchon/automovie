@@ -5,7 +5,12 @@ import type {
   IAutoMovieHumanNeutral,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutral";
+import { HUMAN_NEUTRAL_LEVEL } from "../internal/rest-pose/neutral/HUMAN_NEUTRAL_LEVEL";
+import { HUMAN_NEUTRAL_READS } from "../internal/rest-pose/neutral/HUMAN_NEUTRAL_READS";
+import { HUMAN_NEUTRAL_WRIST_TWIST } from "../internal/rest-pose/neutral/HUMAN_NEUTRAL_WRIST_TWIST";
+import { humanNeutralDerive } from "../internal/rest-pose/neutral/humanNeutralDerive";
+import { humanNeutralFrames } from "../internal/rest-pose/neutral/humanNeutralFrames";
+import { humanNeutralOf } from "../internal/rest-pose/neutral/humanNeutralOf";
 
 /**
  * The anatomical neutral of a generated body, derived from its bind skeleton.
@@ -44,7 +49,7 @@ import * as implementation from "../internal/rest-pose/humanNeutral";
  */
 export namespace AutoMovieHumanNeutral {
   /** The chains of skin the neutral reads, so a caller samples no more. */
-  export const READS = implementation.READS;
+  export const READS = HUMAN_NEUTRAL_READS;
 
   /**
    * The chains of {@link READS} whose stations are heights (the level trunk):
@@ -52,10 +57,10 @@ export namespace AutoMovieHumanNeutral {
    * the neutral's reads at heights take only these, and the limb and digit
    * clearances fall back to their bind directions as for an absent chain.
    */
-  export const LEVEL = implementation.LEVEL;
+  export const LEVEL = HUMAN_NEUTRAL_LEVEL;
 
   /** Share of the forearm's twist the wrist carries. */
-  export const WRIST_TWIST = implementation.WRIST_TWIST;
+  export const WRIST_TWIST = HUMAN_NEUTRAL_WRIST_TWIST;
 
   /**
    * Every bone's segment frame at neutral: the joint centres and clinical axes
@@ -71,7 +76,7 @@ export namespace AutoMovieHumanNeutral {
   export function frames(
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): IAutoMovieHumanNeutral.IFrame[] {
-    return implementation.frames(joints);
+    return humanNeutralFrames(joints);
   }
 
   /**
@@ -85,7 +90,7 @@ export namespace AutoMovieHumanNeutral {
     _calibration: IAutoMovieHumanBodyCalibration,
     source: IAutoMovieHumanNeutral.OfSource,
   ): IAutoMovieHumanNeutral.IOutput {
-    return implementation.of(_calibration, source);
+    return humanNeutralOf(_calibration, source);
   }
 
   /**
@@ -99,6 +104,6 @@ export namespace AutoMovieHumanNeutral {
     rings: readonly IAutoMovieHumanChainRings[],
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): IAutoMovieHumanNeutral.IOutput {
-    return implementation.derive(rings, joints);
+    return humanNeutralDerive(rings, joints);
   }
 }

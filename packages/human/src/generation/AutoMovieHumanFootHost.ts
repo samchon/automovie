@@ -6,7 +6,10 @@ import type {
   IAutoMovieHumanFootPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootHost";
+import { humanFootHostAcrossSupport } from "../internal/foot/foot-host/humanFootHostAcrossSupport";
+import { humanFootHostCreate } from "../internal/foot/foot-host/humanFootHostCreate";
+import { humanFootHostPlace } from "../internal/foot/foot-host/humanFootHostPlace";
+import { humanFootHostSourcePlan } from "../internal/foot/foot-host/humanFootHostSourcePlan";
 
 /**
  * Pure local foot input, floor placement and original station/support plans.
@@ -27,7 +30,7 @@ export namespace AutoMovieHumanFootHost {
     support: IAutoMovieHumanFootHost.ITransverse,
     transverse: number,
   ): IAutoMovieHumanFootPart.IInput {
-    return implementation.create(name, d, frame, plan, support, transverse);
+    return humanFootHostCreate(name, d, frame, plan, support, transverse);
   }
 
   /**
@@ -46,7 +49,7 @@ export namespace AutoMovieHumanFootHost {
     ankle: AutoMovieVector3Tuple,
     scale: number,
   ): IAutoMovieHumanFootHost.IFrame {
-    return implementation.place(name, d, ankle, scale);
+    return humanFootHostPlace(name, d, ankle, scale);
   }
 
   /**
@@ -63,7 +66,7 @@ export namespace AutoMovieHumanFootHost {
     d: IAutoMovieHumanFootFrame.IDimensions,
     plan: IAutoMovieHumanFootHost.IPlan,
   ): IAutoMovieHumanFootHost.ITransverse {
-    return implementation.acrossSupport(d, plan);
+    return humanFootHostAcrossSupport(d, plan);
   }
 
   /**
@@ -76,6 +79,6 @@ export namespace AutoMovieHumanFootHost {
     scale: number,
     back: number,
   ): IAutoMovieHumanFootHost.IPlan {
-    return implementation.sourcePlan(d, measures, scale, back);
+    return humanFootHostSourcePlan(d, measures, scale, back);
   }
 }

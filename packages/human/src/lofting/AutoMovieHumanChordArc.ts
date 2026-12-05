@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanChordArc,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-curves/humanChordArc";
+import { humanChordArcJet } from "../internal/loft-curves/chord-arc/humanChordArcJet";
+import { humanChordArcPublished } from "../internal/loft-curves/chord-arc/humanChordArcPublished";
 
 /**
  * A section arc between two guide points, built in the frame of its own chord.
@@ -38,7 +39,7 @@ export namespace AutoMovieHumanChordArc {
     fullness: number,
     xi: number,
   ): IAutoMovieHumanChordArc.Jet {
-    return implementation.jet(a, b, fullness, xi);
+    return humanChordArcJet(a, b, fullness, xi);
   }
 
   /**
@@ -51,6 +52,6 @@ export namespace AutoMovieHumanChordArc {
     fullness: number,
     xi: number,
   ): IAutoMovieArcLengthJet {
-    return implementation.published(a, b, fullness, xi);
+    return humanChordArcPublished(a, b, fullness, xi);
   }
 }

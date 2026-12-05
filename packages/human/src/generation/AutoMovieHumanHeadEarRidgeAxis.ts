@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanHeadEarRidgeAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEarRidgeAxis";
+import { humanHeadEarRidgeAxisOf } from "../internal/head/head-ear-ridge-axis/humanHeadEarRidgeAxisOf";
 
 /**
  * Original ridge coordinate sources and the frame that borrows a canonical
@@ -37,6 +37,6 @@ export namespace AutoMovieHumanHeadEarRidgeAxis {
     normal: AutoMovieVector3Tuple,
     ports: IAutoMovieHumanHeadEarRidge.IPorts,
   ): IAutoMovieHumanHeadEarRidgeAxis.IOfResult {
-    return implementation.of(name, points, stations, normal, ports);
+    return humanHeadEarRidgeAxisOf(name, points, stations, normal, ports);
   }
 }

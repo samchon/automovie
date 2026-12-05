@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanDigitSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitRing";
+import { humanDigitRingControls } from "../internal/digit/digit-ring/humanDigitRingControls";
 
 /**
  * A digit's section as four sectors between four guides, in the section's own
@@ -37,6 +37,6 @@ export namespace AutoMovieHumanDigitRing {
     shape: IAutoMovieHumanDigitSection.IShape,
     count: number,
   ): IAutoMovieHumanDigitRing.ControlsResult {
-    return implementation.controls(shape, count);
+    return humanDigitRingControls(shape, count);
   }
 }

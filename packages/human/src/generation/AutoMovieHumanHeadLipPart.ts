@@ -5,7 +5,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadLipPart";
+import { humanHeadLipPartMidline } from "../internal/head/head-lip-part/humanHeadLipPartMidline";
+import { humanHeadLipPartOf } from "../internal/head/head-lip-part/humanHeadLipPartOf";
 
 /**
  * Lip views across the mouth, with a shared resting contact curve. Each
@@ -56,7 +57,7 @@ export namespace AutoMovieHumanHeadLipPart {
     mass: IAutoMovieViewPart,
     attachment: IAutoMovieHumanHeadLipContact.IContact | undefined = undefined,
   ): IAutoMovieViewPart {
-    return implementation.of(plan, upper, mass, attachment);
+    return humanHeadLipPartOf(plan, upper, mass, attachment);
   }
 
   /**
@@ -75,6 +76,6 @@ export namespace AutoMovieHumanHeadLipPart {
     plan: IAutoMovieHumanHeadLayout,
     upper: boolean,
   ): AutoMovieVector3Tuple {
-    return implementation.midline(plan, upper);
+    return humanHeadLipPartMidline(plan, upper);
   }
 }

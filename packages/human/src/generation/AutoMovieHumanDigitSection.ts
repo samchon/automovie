@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanDigitSection } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitSection";
+import { humanDigitSectionControls } from "../internal/digit/digit-section/humanDigitSectionControls";
+import { humanDigitSectionGirth } from "../internal/digit/digit-section/humanDigitSectionGirth";
+import { humanDigitSectionKnots } from "../internal/digit/digit-section/humanDigitSectionKnots";
 
 /**
  * A digit's section square to its bone: a palmar half and a dorsal half that
@@ -41,7 +43,7 @@ export namespace AutoMovieHumanDigitSection {
     shape: IAutoMovieHumanDigitSection.IShape,
     count: number,
   ): IAutoMovieHumanDigitSection.ControlsResult {
-    return implementation.controls(shape, count);
+    return humanDigitSectionControls(shape, count);
   }
 
   /**
@@ -54,7 +56,7 @@ export namespace AutoMovieHumanDigitSection {
     shape: IAutoMovieHumanDigitSection.IShape,
     count: number,
   ): IAutoMovieHumanDigitSection.KnotsResult {
-    return implementation.knots(shape, count);
+    return humanDigitSectionKnots(shape, count);
   }
 
   /**
@@ -62,6 +64,6 @@ export namespace AutoMovieHumanDigitSection {
    * tape a girth solve compares with its input.
    */
   export function girth(shape: IAutoMovieHumanDigitSection.IShape): number {
-    return implementation.girth(shape);
+    return humanDigitSectionGirth(shape);
   }
 }

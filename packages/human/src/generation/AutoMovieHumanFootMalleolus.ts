@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootMalleolus";
+import { humanFootMalleolusOf } from "../internal/foot/foot-malleolus/humanFootMalleolusOf";
 
 /**
  * A malleolus: a relief window on the body's chain, centred where its border's
@@ -38,6 +38,6 @@ export namespace AutoMovieHumanFootMalleolus {
     sign: 1 | -1,
     side: "left" | "right",
   ): IAutoMovieLoftRelief {
-    return implementation.of(which, frame, body, sign, side);
+    return humanFootMalleolusOf(which, frame, body, sign, side);
   }
 }

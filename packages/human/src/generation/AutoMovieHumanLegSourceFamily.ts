@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLegSourceFamily } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegSourceFamily";
+import { humanLegSourceFamilyCreate } from "../internal/leg/leg-source-family/humanLegSourceFamilyCreate";
 
 /**
  * One leg family authors its local calf/ankle law before the full proximal
@@ -29,6 +29,6 @@ export namespace AutoMovieHumanLegSourceFamily {
   export function create(
     input: IAutoMovieHumanLegSourceFamily.IInput,
   ): IAutoMovieHumanLegSourceFamily.IOutput {
-    return implementation.create(input);
+    return humanLegSourceFamilyCreate(input);
   }
 }

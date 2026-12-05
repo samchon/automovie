@@ -3,7 +3,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanF1NativeRootLaw";
+import { humanF1NativeRootLawCalibrate } from "../internal/root-attachment/f1-native-root-law/humanF1NativeRootLawCalibrate";
+import { humanF1NativeRootLawPrepare } from "../internal/root-attachment/f1-native-root-law/humanF1NativeRootLawPrepare";
 
 /** Qualified shared-original root construction; every native entry consumes this same coordinated law. */
 export namespace AutoMovieHumanF1NativeRootLaw {
@@ -11,7 +12,7 @@ export namespace AutoMovieHumanF1NativeRootLaw {
   export function calibrate(
     input: IAutoMovieHumanF1NativeRoot.IOriginal,
   ): IAutoMovieHumanF1NativeRoot.ICalibration {
-    return implementation.calibrate(input);
+    return humanF1NativeRootLawCalibrate(input);
   }
 
   /** One range-independent path followed by one actual native root-control resolution. */
@@ -20,6 +21,6 @@ export namespace AutoMovieHumanF1NativeRootLaw {
     parent: IAutoMovieViewPart,
     scale: readonly [number, number],
   ): IAutoMovieHumanF1NativeRoot.IPrepared {
-    return implementation.prepare(original, parent, scale);
+    return humanF1NativeRootLawPrepare(original, parent, scale);
   }
 }

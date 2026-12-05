@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanSeamKnot } from "@automovie/interface";
 
-import * as implementation from "../internal/seam/humanSeamKnot";
+import { humanSeamKnot } from "../internal/seam/seam-knot/humanSeamKnot";
+import { humanSeamKnotAssemble } from "../internal/seam/seam-knot/humanSeamKnotAssemble";
+import { humanSeamKnotControls } from "../internal/seam/seam-knot/humanSeamKnotControls";
 
 /**
  * Knot jets of a uniform periodic cubic B-spline section, and the assembly of
@@ -46,7 +48,7 @@ export namespace AutoMovieHumanSeamKnot {
     after: readonly number[],
     h: number,
   ): IAutoMovieHumanSeamKnot.Jet {
-    return implementation.knot(before, at, after, h);
+    return humanSeamKnot(before, at, after, h);
   }
 
   /**
@@ -57,7 +59,7 @@ export namespace AutoMovieHumanSeamKnot {
     jet: IAutoMovieHumanSeamKnot.Jet,
     h: number,
   ): IAutoMovieHumanSeamKnot.ControlsResult {
-    return implementation.controls(jet, h);
+    return humanSeamKnotControls(jet, h);
   }
 
   /**
@@ -80,6 +82,6 @@ export namespace AutoMovieHumanSeamKnot {
     guides: readonly IAutoMovieHumanSeamKnot.IGuide[],
     sectors: readonly IAutoMovieHumanSeamKnot.ISector[],
   ): number[] {
-    return implementation.assemble(count, guides, sectors);
+    return humanSeamKnotAssemble(count, guides, sectors);
   }
 }

@@ -1,4 +1,5 @@
-import * as implementation from "../internal/digit/humanDigitPalmarShare";
+import { HUMAN_DIGIT_PALMAR_SHARE_HANDOVER } from "../internal/digit/digit-palmar-share/HUMAN_DIGIT_PALMAR_SHARE_HANDOVER";
+import { humanDigitPalmarSharePrepareShare } from "../internal/digit/digit-palmar-share/humanDigitPalmarSharePrepareShare";
 
 /**
  * The palmar half's depth over the dorsal half's along a digit: how the
@@ -16,7 +17,7 @@ import * as implementation from "../internal/digit/humanDigitPalmarShare";
  */
 export namespace AutoMovieHumanDigitPalmarShare {
   /** Share of a digit's distal phalanx over which the share hands over at a joint, either side: a convention. */
-  export const HANDOVER = implementation.HANDOVER;
+  export const HANDOVER = HUMAN_DIGIT_PALMAR_SHARE_HANDOVER;
 
   /**
    * The share `r` of palmar depth over dorsal depth at a length along the digit.
@@ -29,6 +30,6 @@ export namespace AutoMovieHumanDigitPalmarShare {
     joints: readonly number[],
     length: number,
   ): (s: number) => number {
-    return implementation.prepareShare(joints, length);
+    return humanDigitPalmarSharePrepareShare(joints, length);
   }
 }

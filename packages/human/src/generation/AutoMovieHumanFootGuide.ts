@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootGuide";
+import { humanFootGuideAt } from "../internal/foot/foot-guide/humanFootGuideAt";
+import { humanFootGuideFanned } from "../internal/foot/foot-guide/humanFootGuideFanned";
+import { humanFootGuideOf } from "../internal/foot/foot-guide/humanFootGuideOf";
 
 /**
  * One guide curve of the body, built from its landmarks' knots: the shared
@@ -41,7 +43,7 @@ export namespace AutoMovieHumanFootGuide {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     knots: readonly IAutoMovieHumanFootGuide.IFanKnot[],
   ): AutoMovieVector3Tuple[] {
-    return implementation.fanned(frame, line, knots);
+    return humanFootGuideFanned(frame, line, knots);
   }
 
   /**
@@ -56,7 +58,7 @@ export namespace AutoMovieHumanFootGuide {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     knots: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanFootGuide.IGuide {
-    return implementation.of(frame, line, knots);
+    return humanFootGuideOf(frame, line, knots);
   }
 
   /** A guide's point in the plane at a station. */
@@ -65,6 +67,6 @@ export namespace AutoMovieHumanFootGuide {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     station: number,
   ): AutoMovieVector3Tuple {
-    return implementation.at(g, line, station);
+    return humanFootGuideAt(g, line, station);
   }
 }

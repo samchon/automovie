@@ -6,7 +6,12 @@ import type {
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkViewPart";
+import { HUMAN_TRUNK_VIEW_PART_GAP } from "../internal/trunk/trunk-view-part/HUMAN_TRUNK_VIEW_PART_GAP";
+import { HUMAN_TRUNK_VIEW_PART_NAME } from "../internal/trunk/trunk-view-part/HUMAN_TRUNK_VIEW_PART_NAME";
+import { HUMAN_TRUNK_VIEW_PART_ORDER } from "../internal/trunk/trunk-view-part/HUMAN_TRUNK_VIEW_PART_ORDER";
+import { HUMAN_TRUNK_VIEW_PART_SAMPLES } from "../internal/trunk/trunk-view-part/HUMAN_TRUNK_VIEW_PART_SAMPLES";
+import { humanTrunkViewPartCreate } from "../internal/trunk/trunk-view-part/humanTrunkViewPartCreate";
+import { humanTrunkViewPartDefine } from "../internal/trunk/trunk-view-part/humanTrunkViewPartDefine";
 
 /**
  * The trunk base as a part lofted from its own views (campaign #3044,
@@ -42,16 +47,16 @@ import * as implementation from "../internal/trunk/humanTrunkViewPart";
  */
 export namespace AutoMovieHumanTrunkViewPart {
   /** The trunk's chain name. */
-  export const NAME = implementation.NAME;
+  export const NAME = HUMAN_TRUNK_VIEW_PART_NAME;
 
   /** Control points of every section: 256, the trunk's density (`generalization.md`, Trunk), a multiple of 4 so each guide stands on a knot. */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_TRUNK_VIEW_PART_ORDER;
 
   /** Uniform phases of the chain's rings: two per control point. */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_TRUNK_VIEW_PART_SAMPLES;
 
   /** Maximum distance between layers in millimetres, from the shared trunk row rule. */
-  export const GAP = implementation.GAP;
+  export const GAP = HUMAN_TRUNK_VIEW_PART_GAP;
 
   /**
    * Build the trunk base from its views.
@@ -72,7 +77,7 @@ export namespace AutoMovieHumanTrunkViewPart {
     views: IAutoMovieHumanTrunkViews,
     top?: IAutoMovieHumanTrunkViewPart.ITop,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(views, top);
+    return humanTrunkViewPartCreate(views, top);
   }
 
   /** Prepare the identical original outlines, fullness, canonical neck and axis before raw lofting. */
@@ -84,6 +89,6 @@ export namespace AutoMovieHumanTrunkViewPart {
       IAutoMovieHumanTrunkSectionFamily.IPlane
     > | undefined = undefined,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.define(views, top, sections);
+    return humanTrunkViewPartDefine(views, top, sections);
   }
 }

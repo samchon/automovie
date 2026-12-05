@@ -1,10 +1,11 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanNeckSurface,
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/neck/humanNeckSurfaceSampling";
+import { humanNeckSurfaceSamplingSection } from "../internal/neck/neck-surface-sampling/humanNeckSurfaceSamplingSection";
 
 /**
  * Source evaluation and physical copying for the prepared exterior descriptor.
@@ -37,7 +38,7 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     phases: readonly number[],
     scale: number,
   ): IAutoMovieHumanNeckSurface.ISection {
-    return implementation.section(chain, station, requestedHeight, phases, scale);
+    return humanNeckSurfaceSamplingSection(chain, station, requestedHeight, phases, scale);
   }
 
   /**
@@ -55,6 +56,6 @@ export namespace AutoMovieHumanNeckSurfaceSampling {
     point: Readonly<AutoMovieVector3Tuple>,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return implementation.scaled(point, scale);
+    return AutoMovieEngineSolidVector.scale(point, scale);
   }
 }

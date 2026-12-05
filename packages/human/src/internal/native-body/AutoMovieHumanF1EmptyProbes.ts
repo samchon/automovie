@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHumanEmptyProbes } from "../../generation/AutoMovieHumanEmptyProbes";
-import { AutoMovieHumanF1 } from "../../generation/AutoMovieHumanF1";
+import { HUMAN_F1_BODY } from "./f1/HUMAN_F1_BODY";
+import { HUMAN_F1_CUTTERS } from "./f1/HUMAN_F1_CUTTERS";
+import { HUMAN_F1_DIGITS } from "./f1/HUMAN_F1_DIGITS";
 
 /**
  * The four fingers in order across the hand, from the index finger, each
@@ -29,11 +31,11 @@ const FINGERS: readonly string[] = [
  *   `AutoMovieHumanF1.DIGITS`.
  */
 export const AutoMovieHumanF1EmptyProbes: AutoMovieHumanEmptyProbes.IListing = {
-  cutters: AutoMovieHumanF1.CUTTERS,
-  leg: AutoMovieHumanF1.BODY.leg,
+  cutters: HUMAN_F1_CUTTERS,
+  leg: HUMAN_F1_BODY.leg,
   fingers: FINGERS.map((name: string): IAutoMovieHumanConicLoft.IFamily => {
     const digit: IAutoMovieHumanF1.IDigit | undefined =
-      AutoMovieHumanF1.DIGITS.find(
+      HUMAN_F1_DIGITS.find(
         (d: IAutoMovieHumanF1.IDigit): boolean => d.family.name === name,
       );
     if (digit === undefined)

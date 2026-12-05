@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanHeadNose } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNose";
+import { HUMAN_HEAD_NOSE_NOSE } from "../internal/head/head-nose/HUMAN_HEAD_NOSE_NOSE";
+import { humanHeadNosePrepareHeight } from "../internal/head/head-nose/humanHeadNosePrepareHeight";
 
 /**
  * The nose assembled from its pieces: a column of the dorsum's ridge and the
@@ -25,9 +26,9 @@ export namespace AutoMovieHumanHeadNose {
   export function prepareHeight(
     input: IAutoMovieHumanHeadNose.IInput,
   ): (y: number, a: number) => number {
-    return implementation.prepareHeight(input);
+    return humanHeadNosePrepareHeight(input);
   }
 
   /** Sharpness of the soft maximum along the nose's own axis: the dorsum and the tip meet by a power mean of this order. */
-  export const NOSE = implementation.NOSE;
+  export const NOSE = HUMAN_HEAD_NOSE_NOSE;
 }

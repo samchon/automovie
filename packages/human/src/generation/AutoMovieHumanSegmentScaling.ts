@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanSegmentScaling";
+import { humanSegmentScalingChain } from "../internal/kinematics/segment-scaling/humanSegmentScalingChain";
+import { humanSegmentScalingSpread } from "../internal/kinematics/segment-scaling/humanSegmentScalingSpread";
 
 /**
  * Segment lengths as edits of a chain: a segment's length moves the joint at its far end along the segment, so every joint centre and
@@ -45,7 +46,7 @@ export namespace AutoMovieHumanSegmentScaling {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains two axes and two ratios.
    */
   export function spread(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, along: number, across: number): (p: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
-    return implementation.spread(a, b, along, across);
+    return humanSegmentScalingSpread(a, b, along, across);
   }
 
   /**
@@ -64,6 +65,6 @@ export namespace AutoMovieHumanSegmentScaling {
     base: readonly IAutoMovieHumanSegmentJoint[],
     scales: ReadonlyMap<string, IScale>,
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.chain(base, scales);
+    return humanSegmentScalingChain(base, scales);
   }
 }

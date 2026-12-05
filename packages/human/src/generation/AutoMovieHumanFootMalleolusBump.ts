@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanFootMalleolusBump } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootMalleolusBump";
+import { HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW } from "../internal/foot/foot-malleolus-bump/HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW";
+import { humanFootMalleolusBumpOf } from "../internal/foot/foot-malleolus-bump/humanFootMalleolusBumpOf";
 
 /**
  * The profile of a malleolus's relief window: the bump's height net.
@@ -17,7 +18,7 @@ import * as implementation from "../internal/foot/humanFootMalleolusBump";
  */
 export namespace AutoMovieHumanFootMalleolusBump {
   /** A window's half reach, in malleolus radii. Convention. */
-  export const WINDOW = implementation.WINDOW;
+  export const WINDOW = HUMAN_FOOT_MALLEOLUS_BUMP_WINDOW;
 
   /**
    * The net of a bump of a stated prominence.
@@ -27,6 +28,6 @@ export namespace AutoMovieHumanFootMalleolusBump {
   export function of(
     prominence: number,
   ): IAutoMovieHumanFootMalleolusBump.IBump {
-    return implementation.of(prominence);
+    return humanFootMalleolusBumpOf(prominence);
   }
 }

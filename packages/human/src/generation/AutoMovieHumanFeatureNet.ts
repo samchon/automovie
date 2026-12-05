@@ -3,8 +3,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
+import { humanFeatureNetCreate } from "../internal/body-surface/feature-net/humanFeatureNetCreate";
 
-import * as implementation from "../internal/body-surface/humanFeatureNet";
 
 /**
  * A relief net (`IAutoMovieLoftRelief`) drawn from feature templates over a base wall's chart window: the templates' height field
@@ -85,6 +85,6 @@ export namespace AutoMovieHumanFeatureNet {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function create(props: IProps): IAutoMovieLoftRelief {
-    return implementation.create(props);
+    return humanFeatureNetCreate(props);
   }
 }

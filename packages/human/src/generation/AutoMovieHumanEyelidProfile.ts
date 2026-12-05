@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanEyelidProfile,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanEyelidProfile";
+import { humanEyelidProfilePrepareProfile } from "../internal/head/eyelid-profile/humanEyelidProfilePrepareProfile";
 
 /**
  * Transverse eyelid profiles constrained by their generating skin boundary
@@ -16,7 +16,7 @@ export namespace AutoMovieHumanEyelidProfile {
    * anterior and rounded surfaces, the margin and the tuck.
    */
   export function prepareProfile(g: IAutoMovieHumanEyelid.IGlobe): IProfile {
-    return implementation.prepareProfile(g);
+    return humanEyelidProfilePrepareProfile(g);
   }
 
   /** Read one lid column in millimetres, excluding the outer edge. */

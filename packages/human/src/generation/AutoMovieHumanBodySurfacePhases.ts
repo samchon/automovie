@@ -4,7 +4,11 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfacePhases";
+import { HUMAN_BODY_SURFACE_PHASES_WEB_REFINE } from "../internal/body-surface/body-surface-phases/HUMAN_BODY_SURFACE_PHASES_WEB_REFINE";
+import { humanBodySurfacePhasesArcVertices } from "../internal/body-surface/body-surface-phases/humanBodySurfacePhasesArcVertices";
+import { humanBodySurfacePhasesInheritedPhases } from "../internal/body-surface/body-surface-phases/humanBodySurfacePhasesInheritedPhases";
+import { humanBodySurfacePhasesOwnPhases } from "../internal/body-surface/body-surface-phases/humanBodySurfacePhasesOwnPhases";
+import { humanBodySurfacePhasesWebPhases } from "../internal/body-surface/body-surface-phases/humanBodySurfacePhasesWebPhases";
 
 /** The phases a chain's rings are sampled at: its own rings' phases, refined beside a web, and the phases a child inherits from its parent's contact ring, with the arc vertices they share. */
 export namespace AutoMovieHumanBodySurfacePhases {
@@ -16,7 +20,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     context: IAutoMovieHumanSurfaceContext,
     target: IAutoMovieLoftChain,
   ): number[] {
-    return implementation.ownPhases(context, target);
+    return humanBodySurfacePhasesOwnPhases(context, target);
   }
 
   /**
@@ -32,11 +36,11 @@ export namespace AutoMovieHumanBodySurfacePhases {
     target: IAutoMovieLoftChain,
     spacing: number,
   ): number[] {
-    return implementation.webPhases(context, target, spacing);
+    return humanBodySurfacePhasesWebPhases(context, target, spacing);
   }
 
   /** First distance of a web's own phase from its pinch, in its margin's radius. */
-  export const WEB_REFINE = implementation.WEB_REFINE;
+  export const WEB_REFINE = HUMAN_BODY_SURFACE_PHASES_WEB_REFINE;
 
   /**
    * Phases of inherited ring vertices on the chain's own end section.
@@ -53,7 +57,7 @@ export namespace AutoMovieHumanBodySurfacePhases {
     station: number,
     ring: readonly number[],
   ): number[] {
-    return implementation.inheritedPhases(context, target, station, ring);
+    return humanBodySurfacePhasesInheritedPhases(context, target, station, ring);
   }
 
   /** Ring vertices whose phases lie on a forward arc, inclusive, in ring order. */
@@ -62,6 +66,6 @@ export namespace AutoMovieHumanBodySurfacePhases {
     phases: readonly number[],
     arc: IAutoMovieHumanBodySurfacePhases.ArcVerticesArc,
   ): number[] {
-    return implementation.arcVertices(ring, phases, arc);
+    return humanBodySurfacePhasesArcVertices(ring, phases, arc);
   }
 }

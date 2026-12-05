@@ -3,7 +3,11 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanDeltoidSpan";
+import { HUMAN_DELTOID_SPAN_ROOT } from "../internal/arm/deltoid-span/HUMAN_DELTOID_SPAN_ROOT";
+import { HUMAN_DELTOID_SPAN_ROOT_GIRTH } from "../internal/arm/deltoid-span/HUMAN_DELTOID_SPAN_ROOT_GIRTH";
+import { humanDeltoidSpanEnd } from "../internal/arm/deltoid-span/humanDeltoidSpanEnd";
+import { humanDeltoidSpanInsertion } from "../internal/arm/deltoid-span/humanDeltoidSpanInsertion";
+import { humanDeltoidSpanPiece } from "../internal/arm/deltoid-span/humanDeltoidSpanPiece";
 
 /**
  * The deltoid span: the upper arm from the arm's first own section, below the
@@ -30,13 +34,13 @@ import * as implementation from "../internal/arm/humanDeltoidSpan";
  */
 export namespace AutoMovieHumanDeltoidSpan {
   /** Share of the humerus' joint-centre length where the span's first observed row stands. */
-  export const ROOT = implementation.ROOT;
+  export const ROOT = HUMAN_DELTOID_SPAN_ROOT;
 
   /**
    * Upper arm girth at {@link ROOT} over the biceps girth: fitted, the median
    * of the four references (spread 0.034).
    */
-  export const ROOT_GIRTH = implementation.ROOT_GIRTH;
+  export const ROOT_GIRTH = HUMAN_DELTOID_SPAN_ROOT_GIRTH;
 
   /**
    * Walk length of the insertion: midway between the acromion, which stands
@@ -46,7 +50,7 @@ export namespace AutoMovieHumanDeltoidSpan {
    * @param inputs The fixed inputs.
    */
   export function insertion(inputs: IAutoMovieHumanArmPiece.IInputs): number {
-    return implementation.insertion(inputs);
+    return humanDeltoidSpanInsertion(inputs);
   }
 
   /**
@@ -58,7 +62,7 @@ export namespace AutoMovieHumanDeltoidSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    return implementation.end(inputs);
+    return humanDeltoidSpanEnd(inputs);
   }
 
   /**
@@ -67,6 +71,6 @@ export namespace AutoMovieHumanDeltoidSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    return implementation.piece(inputs);
+    return humanDeltoidSpanPiece(inputs);
   }
 }

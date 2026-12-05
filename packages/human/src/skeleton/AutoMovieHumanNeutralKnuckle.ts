@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralKnuckle";
+import { HUMAN_NEUTRAL_KNUCKLE_FINGERS } from "../internal/rest-pose/neutral-knuckle/HUMAN_NEUTRAL_KNUCKLE_FINGERS";
+import { humanNeutralKnuckleDerive } from "../internal/rest-pose/neutral-knuckle/humanNeutralKnuckleDerive";
+import { humanNeutralKnuckleLines } from "../internal/rest-pose/neutral-knuckle/humanNeutralKnuckleLines";
 
 /**
  * A finger's metacarpophalangeal neutral: the proximal phalanx extended along
@@ -24,7 +26,7 @@ import * as implementation from "../internal/rest-pose/humanNeutralKnuckle";
  */
 export namespace AutoMovieHumanNeutralKnuckle {
   /** The fingers, radial to ulnar. */
-  export const FINGERS = implementation.FINGERS;
+  export const FINGERS = HUMAN_NEUTRAL_KNUCKLE_FINGERS;
 
   /**
    * Each finger's line at neutral.
@@ -44,7 +46,7 @@ export namespace AutoMovieHumanNeutralKnuckle {
     hand: AutoMovieQuaternionTuple,
     down: AutoMovieVector3Tuple,
   ): Map<string, AutoMovieVector3Tuple> {
-    return implementation.lines(body, rings, side, hand, down);
+    return humanNeutralKnuckleLines(body, rings, side, hand, down);
   }
 
   /**
@@ -64,6 +66,6 @@ export namespace AutoMovieHumanNeutralKnuckle {
     hand: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.derive(body, side, finger, hand, line);
+    return humanNeutralKnuckleDerive(body, side, finger, hand, line);
   }
 }

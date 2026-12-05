@@ -7,7 +7,10 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadLandmarks";
+import { HUMAN_HEAD_LANDMARKS_NONE } from "../internal/head/head-landmarks/HUMAN_HEAD_LANDMARKS_NONE";
+import { humanHeadLandmarksAtTragion } from "../internal/head/head-landmarks/humanHeadLandmarksAtTragion";
+import { humanHeadLandmarksCompile } from "../internal/head/head-landmarks/humanHeadLandmarksCompile";
+import { humanHeadLandmarksLayout } from "../internal/head/head-landmarks/humanHeadLandmarksLayout";
 
 /**
  * The head's landmark skeleton. From the neck ring and the public head inputs
@@ -42,7 +45,7 @@ export namespace AutoMovieHumanHeadLandmarks {
   export function compile(
     prior: IAutoMovieHumanHeadPrior.IPrior | undefined = undefined,
   ): IAutoMovieHumanHeadCompiled {
-    return implementation.compile(prior);
+    return humanHeadLandmarksCompile(prior);
   }
 
   /**
@@ -56,7 +59,7 @@ export namespace AutoMovieHumanHeadLandmarks {
    * @evidence contracts/performance.md#reuse-equivalent-work Layout calls borrow this immutable policy record.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources Module retention is a fixed numeric record.
    */
-  export const NONE = implementation.NONE;
+  export const NONE = HUMAN_HEAD_LANDMARKS_NONE;
 
   /**
    * The person's landmarks, stations and sizes from the neck ring and the
@@ -77,7 +80,7 @@ export namespace AutoMovieHumanHeadLandmarks {
     scale: number,
     fix: IAutoMovieHumanHeadCorrections | undefined = undefined,
   ): IAutoMovieHumanHeadLayout {
-    return implementation.layout(compiled, inputs, neck, scale, fix);
+    return humanHeadLandmarksLayout(compiled, inputs, neck, scale, fix);
   }
 
   /**
@@ -98,6 +101,6 @@ export namespace AutoMovieHumanHeadLandmarks {
     plan: IAutoMovieHumanHeadLayout,
     height: number,
   ): IAutoMovieHumanHeadLayout {
-    return implementation.atTragion(plan, height);
+    return humanHeadLandmarksAtTragion(plan, height);
   }
 }

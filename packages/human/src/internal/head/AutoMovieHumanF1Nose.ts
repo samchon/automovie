@@ -1,11 +1,12 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicRelief } from "../../generation/AutoMovieHumanConicRelief";
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicReliefMirrored } from "../conic/conic-relief/humanConicReliefMirrored";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsNoseRoot } from "../kinematics/f1-joints/humanF1JointsNoseRoot";
+import { humanF1JointsNoseTip } from "../kinematics/f1-joints/humanF1JointsNoseTip";
 
-/*
+/**
  * f1's nose tape wall.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -23,10 +24,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
   name: "nose",
-  centres: [AutoMovieHumanF1Joints.noseRoot, AutoMovieHumanF1Joints.noseTip],
+  centres: [humanF1JointsNoseRoot, humanF1JointsNoseTip],
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("nose.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("nose.up"),
+  layout: humanConicSectionLimb(1),
   knots: [5.5, 8.5, 11.5, 14.75, 24],
   values: [
     // front (+u) extreme: u, mm
@@ -80,10 +81,10 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.floor",
       stations: { start: 8.5, end: 25 },
       phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.floor.axis"),
+      axis: humanF1PlacementDirection("nose.floor.axis"),
       rows: 15,
       columns: 17,
-      heights: AutoMovieHumanConicRelief.mirrored(
+      heights: humanConicReliefMirrored(
         15,
         17,
         [
@@ -103,10 +104,10 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.under",
       stations: { start: 22.5, end: 27 },
       phases: { start: 2.0416, end: 4.2416 },
-      axis: AutoMovieHumanF1Placement.direction("nose.under.axis"),
+      axis: humanF1PlacementDirection("nose.under.axis"),
       rows: 16,
       columns: 21,
-      heights: AutoMovieHumanConicRelief.mirrored(
+      heights: humanConicReliefMirrored(
         16,
         21,
         [
@@ -129,11 +130,11 @@ export const AutoMovieHumanF1Nose: IAutoMovieHumanConicLoft.IFamily = {
       name: "nose.side",
       stations: { start: 3, end: 20 },
       phases: { start: -2, end: 2 },
-      axis: AutoMovieHumanF1Placement.direction("nose.side.axis"),
-      turn: AutoMovieHumanF1Placement.direction("nose.side.turn"),
+      axis: humanF1PlacementDirection("nose.side.axis"),
+      turn: humanF1PlacementDirection("nose.side.turn"),
       rows: 19,
       columns: 41,
-      heights: AutoMovieHumanConicRelief.mirrored(
+      heights: humanConicReliefMirrored(
         19,
         41,
         [

@@ -1,4 +1,4 @@
-import * as implementation from "../internal/arm/humanArmPrior";
+import { HUMAN_ARM_PRIOR_PRIOR } from "../internal/arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 
 /**
  * Named constants of the arm construction: the population's arm and hand, and
@@ -11,5 +11,5 @@ import * as implementation from "../internal/arm/humanArmPrior";
  */
 export namespace AutoMovieHumanArmPrior {
   /** The law's constants. */
-  export const PRIOR = implementation.PRIOR;
+  export const PRIOR = HUMAN_ARM_PRIOR_PRIOR;
 }

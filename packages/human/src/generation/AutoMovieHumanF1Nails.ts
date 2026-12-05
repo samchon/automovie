@@ -4,7 +4,12 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanF1Nails";
+import { HUMAN_F1_NAILS_CHORD_MM } from "../internal/digit/f1-nails/HUMAN_F1_NAILS_CHORD_MM";
+import { HUMAN_F1_NAILS_ROWS } from "../internal/digit/f1-nails/HUMAN_F1_NAILS_ROWS";
+import { humanF1NailsAll } from "../internal/digit/f1-nails/humanF1NailsAll";
+import { humanF1NailsBedded } from "../internal/digit/f1-nails/humanF1NailsBedded";
+import { humanF1NailsCreate } from "../internal/digit/f1-nails/humanF1NailsCreate";
+import { humanF1NailsNames } from "../internal/digit/f1-nails/humanF1NailsNames";
 
 /**
  * f1's twenty nails: which distal segment each digit's nail stands on, how that segment's axes read as distal and dorsal, and the
@@ -43,14 +48,14 @@ import * as implementation from "../internal/digit/humanF1Nails";
  */
 export namespace AutoMovieHumanF1Nails {
   /** The rows, one per digit of a side. */
-  export const ROWS = implementation.ROWS;
+  export const ROWS = HUMAN_F1_NAILS_ROWS;
 
   /** The chord of the merge's blend either side of the fold's curve, mm: the fold's rounding, a quarter of the bed's ramp. */
-  export const CHORD_MM = implementation.CHORD_MM;
+  export const CHORD_MM = HUMAN_F1_NAILS_CHORD_MM;
 
   /** The plate's and the bed's names for a digit. */
   export function names(digit: string): INamesResult {
-    return implementation.names(digit);
+    return humanF1NailsNames(digit);
   }
 
   /**
@@ -60,7 +65,7 @@ export namespace AutoMovieHumanF1Nails {
    * @param frames Every segment's frame at the pose.
    */
   export function create(family: IAutoMovieHumanConicLoft.IFamily, frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): IAutoMovieHumanF1Nails.IMade {
-    return implementation.create(family, frames);
+    return humanF1NailsCreate(family, frames);
   }
 
   /**
@@ -70,7 +75,7 @@ export namespace AutoMovieHumanF1Nails {
    * @param frames Every segment's frame at the pose.
    */
   export function all(families: readonly IAutoMovieHumanConicLoft.IFamily[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>): IAutoMovieHumanF1Nails.IMade[] {
-    return implementation.all(families, frames);
+    return humanF1NailsAll(families, frames);
   }
 
   /**
@@ -81,7 +86,7 @@ export namespace AutoMovieHumanF1Nails {
    * @param close Whether the family is lofted for a close-up of the nail, with the free edge's strip; absent, the figure's level.
    */
   export function bedded(family: IAutoMovieHumanConicLoft.IFamily, made: IAutoMovieHumanF1Nails.IMade, close: boolean | undefined = undefined): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.bedded(family, made, close);
+    return humanF1NailsBedded(family, made, close);
   }
 
   /** The result of `names`. */

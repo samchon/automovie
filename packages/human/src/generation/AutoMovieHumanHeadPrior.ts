@@ -1,4 +1,4 @@
-import * as implementation from "../internal/head/humanHeadPrior";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../internal/head/head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 
 /**
  * Named constants of the head and ear construction, shared by every person and
@@ -16,5 +16,5 @@ import * as implementation from "../internal/head/humanHeadPrior";
  */
 export namespace AutoMovieHumanHeadPrior {
   /** The population's prior. */
-  export const PRIOR = implementation.PRIOR;
+  export const PRIOR = HUMAN_HEAD_PRIOR_PRIOR;
 }

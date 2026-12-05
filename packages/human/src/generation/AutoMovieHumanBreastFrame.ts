@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanBreastFrame";
+import { HUMAN_BREAST_FRAME_TILT } from "../internal/chest/breast-frame/HUMAN_BREAST_FRAME_TILT";
+import { humanBreastFrameCreate } from "../internal/chest/breast-frame/humanBreastFrameCreate";
 
 /**
  * The breast's own frame: its centre is the bust point on the chest wall, not
@@ -22,7 +23,7 @@ export namespace AutoMovieHumanBreastFrame {
    * its lower pole overhangs the fold. Conventional; to be read on the
    * references' sagittal profile through the bust point.
    */
-  export const TILT = implementation.TILT;
+  export const TILT = HUMAN_BREAST_FRAME_TILT;
 
   /**
    * The frame of the left breast.
@@ -33,6 +34,6 @@ export namespace AutoMovieHumanBreastFrame {
   export function create(
     input: IAutoMovieHumanBreastFrame.IInput,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.create(input);
+    return humanBreastFrameCreate(input);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanJointCentres,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/joint/humanJointCentres";
+import { humanJointCentresDerive } from "../internal/joint/joint-centres/humanJointCentresDerive";
 
 /**
  * The stickman skeleton of a generated body: the bind skeleton the body was
@@ -23,6 +23,6 @@ export namespace AutoMovieHumanJointCentres {
   export function derive(
     calibration: IAutoMovieHumanBodyCalibration,
   ): IAutoMovieHumanJointCentres.IJoint[] {
-    return implementation.derive(calibration);
+    return humanJointCentresDerive(calibration);
   }
 }

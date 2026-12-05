@@ -6,7 +6,8 @@ import type {
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkLegs";
+import { humanTrunkLegsPair } from "../internal/trunk/trunk-legs/humanTrunkLegsPair";
+import { humanTrunkLegsTrial } from "../internal/trunk/trunk-legs/humanTrunkLegsTrial";
 
 /** Couple the unmeasured proximal legs to each actual trial/final trunk original before reading their common-plane tape cuts. */
 export namespace AutoMovieHumanTrunkLegs {
@@ -15,7 +16,7 @@ export namespace AutoMovieHumanTrunkLegs {
     input: IAutoMovieHumanTrunkLegs.IInput,
     parent: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanTrunkLegs.IInput["legs"] {
-    return implementation.pair(input, parent);
+    return humanTrunkLegsPair(input, parent);
   }
 
   /** One shoulder trial prepares its actual whole trunk source and the legs that consume it. No raw loft, public-width clamp or alternate hip section supplies the cuts. */
@@ -25,6 +26,6 @@ export namespace AutoMovieHumanTrunkLegs {
     shoulder: number,
     sections: ReadonlyMap<string, IAutoMovieHumanTrunkSectionFamily.IPlane>,
   ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]> {
-    return implementation.trial(input, site, shoulder, sections);
+    return humanTrunkLegsTrial(input, site, shoulder, sections);
   }
 }

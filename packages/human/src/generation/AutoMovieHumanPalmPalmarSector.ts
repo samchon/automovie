@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanPalmPalmarSector } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanPalmPalmarSector";
+import { HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE } from "../internal/hand/palm-palmar-sector/HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE";
+import { humanPalmPalmarSectorArc } from "../internal/hand/palm-palmar-sector/humanPalmPalmarSectorArc";
 
 /**
  * The palm's palmar sector: the thick skin over the palmar aponeurosis, from
@@ -24,7 +25,7 @@ import * as implementation from "../internal/hand/humanPalmPalmarSector";
  */
 export namespace AutoMovieHumanPalmPalmarSector {
   /** Pad depth below the bones' palmar line over the palm's half width: a convention. */
-  export const PAD_SHARE = implementation.PAD_SHARE;
+  export const PAD_SHARE = HUMAN_PALM_PALMAR_SECTOR_PAD_SHARE;
 
   /**
    * Points of the sector's arc from the first side guide to the second,
@@ -37,6 +38,6 @@ export namespace AutoMovieHumanPalmPalmarSector {
     input: IAutoMovieHumanPalmPalmarSector.IInput,
     count: number,
   ): IAutoMovieHumanPalmPalmarSector.ArcResult {
-    return implementation.arc(input, count);
+    return humanPalmPalmarSectorArc(input, count);
   }
 }

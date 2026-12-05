@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealParent";
+import { humanGlutealParentCreate } from "../internal/trunk/gluteal-parent/humanGlutealParentCreate";
+import { humanGlutealParentTrunkOnly } from "../internal/trunk/gluteal-parent/humanGlutealParentTrunkOnly";
 
 /** Source-native parent chords for a gluteal footprint; no emitted skin is read. */
 export namespace AutoMovieHumanGlutealParent {
@@ -12,7 +13,7 @@ export namespace AutoMovieHumanGlutealParent {
   export function trunkOnly(
     part: IAutoMovieViewPart,
   ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> {
-    return implementation.trunkOnly(part);
+    return humanGlutealParentTrunkOnly(part);
   }
 
   /**
@@ -23,6 +24,6 @@ export namespace AutoMovieHumanGlutealParent {
     trunk: IAutoMovieViewPart,
     leg: IAutoMovieHumanGlutealParent.ICreateLeg,
   ): IAutoMovieResult<IAutoMovieHumanGlutealParent.IParent> {
-    return implementation.create(trunk, leg);
+    return humanGlutealParentCreate(trunk, leg);
   }
 }

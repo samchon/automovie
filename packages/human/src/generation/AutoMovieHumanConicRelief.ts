@@ -3,7 +3,10 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicRelief";
+import { humanConicReliefList } from "../internal/conic/conic-relief/humanConicReliefList";
+import { humanConicReliefMirrored } from "../internal/conic/conic-relief/humanConicReliefMirrored";
+import { humanConicReliefStored } from "../internal/conic/conic-relief/humanConicReliefStored";
+import { humanConicReliefTwin } from "../internal/conic/conic-relief/humanConicReliefTwin";
 
 /**
  * The compact forms a family's relief nets are stored in, and their expansion to the nets the engine reads.
@@ -31,7 +34,7 @@ export namespace AutoMovieHumanConicRelief {
     columns: number,
     half: readonly number[],
   ): number[] {
-    return implementation.mirrored(rows, columns, half);
+    return humanConicReliefMirrored(rows, columns, half);
   }
 
   /**
@@ -45,7 +48,7 @@ export namespace AutoMovieHumanConicRelief {
     original: IAutoMovieLoftRelief,
     own: Omit<IAutoMovieHumanConicRelief.ITwin, "twin">,
   ): IAutoMovieLoftRelief {
-    return implementation.twin(original, own);
+    return humanConicReliefTwin(original, own);
   }
 
   /**
@@ -58,11 +61,11 @@ export namespace AutoMovieHumanConicRelief {
       | IAutoMovieHumanConicRelief.ILegacyEntry
     )[],
   ): IAutoMovieLoftRelief[] {
-    return implementation.list(entries);
+    return humanConicReliefList(entries);
   }
 
   /** How many heights a net's module stores: its half's for a mirrored net, none for a twin, and all of them for a net written whole. */
   export function stored(relief: IAutoMovieLoftRelief): number {
-    return implementation.stored(relief);
+    return humanConicReliefStored(relief);
   }
 }

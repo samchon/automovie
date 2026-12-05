@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegProximal";
+import { humanLegProximalCreate } from "../internal/leg/leg-proximal/humanLegProximalCreate";
 
 /**
  * An unmeasured proximal leg outline constrained by its actual parent field.
@@ -37,6 +37,6 @@ export namespace AutoMovieHumanLegProximal {
     parent: IAutoMovieHumanLegProximal.IParent,
     outward: 1 | -1,
   ): IAutoMovieHumanLegProximal.IResult {
-    return implementation.create(child, thigh, parent, outward);
+    return humanLegProximalCreate(child, thigh, parent, outward);
   }
 }

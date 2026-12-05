@@ -1,6 +1,7 @@
+import { AutoMovieEngineCurveMath64, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegVector";
+import { humanLegVectorRotate } from "../internal/leg/leg-vector/humanLegVectorRotate";
 
 /**
  * The small vector and easing mathematics the leg's pieces share: points and
@@ -8,17 +9,20 @@ import * as implementation from "../internal/leg/humanLegVector";
  * that start and end without velocity.
  */
 export namespace AutoMovieHumanLegVector {
-  /** Difference `a - b` of any three-component lists. */
+  /** Difference `a - b`. */
   export function sub(
-    a: readonly number[],
-    b: readonly number[],
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Dot product. */
-  export function dot(a: readonly number[], b: readonly number[]): number {
-    return implementation.dot(a, b);
+  export function dot(
+    a: Readonly<AutoMovieVector3Tuple>,
+    b: Readonly<AutoMovieVector3Tuple>,
+  ): number {
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Linear interpolation `a + (b - a) t`. */
@@ -27,7 +31,7 @@ export namespace AutoMovieHumanLegVector {
     b: AutoMovieVector3Tuple,
     t: number,
   ): AutoMovieVector3Tuple {
-    return implementation.lerp(a, b, t);
+    return AutoMovieEngineCurveMath64.mix(a, b, t);
   }
 
   /** A vector turned about a unit axis by an angle (Rodrigues' formula). */
@@ -36,6 +40,6 @@ export namespace AutoMovieHumanLegVector {
     axis: AutoMovieVector3Tuple,
     angle: number,
   ): AutoMovieVector3Tuple {
-    return implementation.rotate(v, axis, angle);
+    return humanLegVectorRotate(v, axis, angle);
   }
 }

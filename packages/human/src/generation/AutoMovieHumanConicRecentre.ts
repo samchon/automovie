@@ -3,7 +3,9 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicRecentre";
+import { humanConicRecentreAxis } from "../internal/conic/conic-recentre/humanConicRecentreAxis";
+import { humanConicRecentrePhase } from "../internal/conic/conic-recentre/humanConicRecentrePhase";
+import { humanConicRecentreShift } from "../internal/conic/conic-recentre/humanConicRecentreShift";
 
 /**
  * A conic family re-expressed about another origin line in its own section planes: the same skin, read from a path point moved within
@@ -45,7 +47,7 @@ export namespace AutoMovieHumanConicRecentre {
     family: IAutoMovieHumanConicRecentre.IFields,
     line: IAutoMovieHumanConicRecentre.ILine,
   ): number[][] {
-    return implementation.shift(family, line);
+    return humanConicRecentreShift(family, line);
   }
 
   /**
@@ -65,7 +67,7 @@ export namespace AutoMovieHumanConicRecentre {
     knots: readonly number[],
     line: IAutoMovieHumanConicRecentre.ILine,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.axis(base, knots, line);
+    return humanConicRecentreAxis(base, knots, line);
   }
 
   /**
@@ -85,6 +87,6 @@ export namespace AutoMovieHumanConicRecentre {
     station: number,
     phase: number,
   ): number {
-    return implementation.phase(family, line, station, phase);
+    return humanConicRecentrePhase(family, line, station, phase);
   }
 }

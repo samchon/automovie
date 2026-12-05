@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanNeutralHip,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralHip";
+import { HUMAN_NEUTRAL_HIP_STEP } from "../internal/rest-pose/neutral-hip/HUMAN_NEUTRAL_HIP_STEP";
+import { humanNeutralHipDerive } from "../internal/rest-pose/neutral-hip/humanNeutralHipDerive";
 
 /**
  * The hip's neutral: the thigh hanging under the hip centre at the least
@@ -23,7 +24,7 @@ import * as implementation from "../internal/rest-pose/humanNeutralHip";
  */
 export namespace AutoMovieHumanNeutralHip {
   /** Step of the abduction scan, degrees. */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_NEUTRAL_HIP_STEP;
 
   /**
    * Derive one hip's neutral.
@@ -38,6 +39,6 @@ export namespace AutoMovieHumanNeutralHip {
     rings: readonly IAutoMovieHumanChainRings[],
     side: "left" | "right",
   ): IAutoMovieHumanNeutralHip.IOutput {
-    return implementation.derive(body, rings, side);
+    return humanNeutralHipDerive(body, rings, side);
   }
 }

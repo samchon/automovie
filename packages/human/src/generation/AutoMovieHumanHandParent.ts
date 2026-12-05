@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSourceDefinition,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandParent";
+import { humanHandParentFromControls } from "../internal/hand/hand-parent/humanHandParentFromControls";
+import { humanHandParentPrepare } from "../internal/hand/hand-parent/humanHandParentPrepare";
 
 /** Common hand-region scalar/frame controls and the explicit legacy part adapter. */
 export namespace AutoMovieHumanHandParent {
@@ -12,7 +13,7 @@ export namespace AutoMovieHumanHandParent {
   export function prepare(
     definition: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanHandParent.IOutput {
-    return implementation.prepare(definition);
+    return humanHandParentPrepare(definition);
   }
 
   /**
@@ -23,6 +24,6 @@ export namespace AutoMovieHumanHandParent {
   export function fromControls(
     prepared: IAutoMovieHumanArmWalk.IPrepared,
   ): IAutoMovieHumanHandParent.IOutput {
-    return implementation.fromControls(prepared);
+    return humanHandParentFromControls(prepared);
   }
 }

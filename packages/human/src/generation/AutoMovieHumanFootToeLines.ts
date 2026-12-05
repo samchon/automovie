@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeLines";
+import { humanFootToeLinesOf } from "../internal/digit/foot-toe-lines/humanFootToeLinesOf";
 
 /**
  * Each toe's line, from its metatarsal head to its apex.
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanFootToeLines {
     frame: IAutoMovieHumanFootFrame.IFrame,
     heads: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanFootToeLines.ILine[] {
-    return implementation.of(frame, heads);
+    return humanFootToeLinesOf(frame, heads);
   }
 }

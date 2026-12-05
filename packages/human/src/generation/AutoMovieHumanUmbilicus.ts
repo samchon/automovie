@@ -5,7 +5,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanUmbilicus";
+import { humanUmbilicusCreate } from "../internal/trunk/umbilicus/humanUmbilicusCreate";
+import { humanUmbilicusFeature } from "../internal/trunk/umbilicus/humanUmbilicusFeature";
 
 /**
  * The umbilicus merged into the trunk: the pit as a relief window centred on
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanUmbilicus {
   export function feature(
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.feature(frame);
+    return humanUmbilicusFeature(frame);
   }
 
   /**
@@ -39,6 +40,6 @@ export namespace AutoMovieHumanUmbilicus {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    return implementation.create(frame, base, halfPhase);
+    return humanUmbilicusCreate(frame, base, halfPhase);
   }
 }

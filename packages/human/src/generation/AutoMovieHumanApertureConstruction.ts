@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanLoftMesh,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanApertureConstruction";
+import { humanApertureConstructionGenerate } from "../internal/root-attachment/aperture-construction/humanApertureConstructionGenerate";
 
 /**
  * Construction paths read from the actual aperture columns, without another
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanApertureConstruction {
     edges: readonly IAutoMovieHumanApertureEdge[],
     columns: ReadonlyMap<number, readonly number[]>,
   ): IAutoMovieHumanConstructionPath[] {
-    return implementation.generate(mesh, name, edges, columns);
+    return humanApertureConstructionGenerate(mesh, name, edges, columns);
   }
 }

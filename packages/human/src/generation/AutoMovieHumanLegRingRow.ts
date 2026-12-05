@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanLegRingRow } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegRingRow";
+import { HUMAN_LEG_RING_ROW_HALF_WINDOW } from "../internal/leg/leg-ring-row/HUMAN_LEG_RING_ROW_HALF_WINDOW";
+import { HUMAN_LEG_RING_ROW_SAMPLES } from "../internal/leg/leg-ring-row/HUMAN_LEG_RING_ROW_SAMPLES";
+import { humanLegRingRowOf } from "../internal/leg/leg-ring-row/humanLegRingRowOf";
 
 /**
  * A neighbour's ring read as a row of the leg's shape: the foot's ankle ring or
@@ -24,10 +26,10 @@ export namespace AutoMovieHumanLegRingRow {
    * Half width of the angle window a guide's jet is read over, radians (12
    * degrees, as the landmark rows).
    */
-  export const HALF_WINDOW = implementation.HALF_WINDOW;
+  export const HALF_WINDOW = HUMAN_LEG_RING_ROW_HALF_WINDOW;
 
   /** Samples of the window. */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_LEG_RING_ROW_SAMPLES;
 
   /**
    * The row of a ring.
@@ -39,6 +41,6 @@ export namespace AutoMovieHumanLegRingRow {
   export function of(
     ring: IAutoMovieHumanLegRingRow.OfRing,
   ): IAutoMovieHumanLegRingRow.IRow {
-    return implementation.of(ring);
+    return humanLegRingRowOf(ring);
   }
 }

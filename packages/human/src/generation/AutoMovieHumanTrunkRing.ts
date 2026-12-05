@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkRing";
+import { humanTrunkRingControls } from "../internal/trunk/trunk-ring/humanTrunkRingControls";
+import { humanTrunkRingSpeeds } from "../internal/trunk/trunk-ring/humanTrunkRingSpeeds";
 
 /**
  * One trunk section as a chain ring: the seven guides of the canonical left
@@ -26,7 +27,7 @@ export namespace AutoMovieHumanTrunkRing {
     s: IAutoMovieHumanTrunkSection,
     arc?: IAutoMovieHumanArmRootArc,
   ): number[] {
-    return implementation.speeds(s, arc);
+    return humanTrunkRingSpeeds(s, arc);
   }
 
   /**
@@ -40,6 +41,6 @@ export namespace AutoMovieHumanTrunkRing {
     s: IAutoMovieHumanTrunkSection,
     arc?: IAutoMovieHumanArmRootArc,
   ): number[] {
-    return implementation.controls(s, arc);
+    return humanTrunkRingControls(s, arc);
   }
 }

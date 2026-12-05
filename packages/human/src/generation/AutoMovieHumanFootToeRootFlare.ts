@@ -1,4 +1,4 @@
-import * as implementation from "../internal/digit/humanFootToeRootFlare";
+import { humanFootToeRootFlarePrepareFactor } from "../internal/digit/foot-toe-root-flare/humanFootToeRootFlarePrepareFactor";
 
 /**
  * A toe's root flare: the proximal phalanx's base is broader than its shaft and
@@ -15,6 +15,6 @@ export namespace AutoMovieHumanFootToeRootFlare {
    * @returns The factor at a length from the metatarsal head, in millimetres.
    */
   export function prepareFactor(length: number): (s: number) => number {
-    return implementation.prepareFactor(length);
+    return humanFootToeRootFlarePrepareFactor(length);
   }
 }

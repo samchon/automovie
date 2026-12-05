@@ -33,7 +33,7 @@ import type {
  * and the rest of the body is untouched.
  */
 
-/*
+/**
  * Open both arms in place.
  * Parameter profile: The canonical Human profile.
  * Parameter poses: The seeded segment frames, changed in place.

@@ -1,0 +1,120 @@
+import type { IAutoMovieHumanEyeSeat, IAutoMovieHumanHeadAttachmentLandmarks, IAutoMovieHumanHeadLayout, IAutoMovieHumanLoftAperture } from "@automovie/interface";
+import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
+import { humanHeadEyeMargin } from "../head-eye-margin/humanHeadEyeMargin";
+import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
+import { humanLoftApertureEvaluate } from "../../loft-sampling/loft-aperture/humanLoftApertureEvaluate";
+
+/**
+ * Publish the head's attachment sites in calibration millimetres.
+ *
+ * The glabella is the most anterior profile point over the eye line in its 45
+ * mm forehead window. Nasion is the same generating nasofrontal landmark that
+ * owns n-sn, not the deepest nasofrontal point (sellion). Ear roots are
+ * absent until the realized ear module can publish their actual shared
+ * boundary.
+ *
+ * @evidence contracts/common.md#principled-implementation Reads the generating n that owns the public n-sn distance, and evaluates P and planned Fourier margins directly for the other observations. The forehead's finite pitch remains an observation limit; a profile minimum is not renamed nasion.
+ * @evidence contracts/common.md#clear-and-simple-design Returns only sites later consumers actually read and omits unavailable ear roots.
+ * @evidence contracts/common.md#prohibited-implementation-shortcuts Does not reconstruct old head chains, project onto triangles, or disguise an absent lid as a realized opening.
+ * @evidence contracts/common.md#meaningful-documentation Gives units, window definitions, sampling limits and the meaning of absent ear roots.
+ * @evidence contracts/performance.md#efficient-algorithms Evaluates a fixed 51 mm window at 0.25 mm and two 720-phase order-three curves, independent of mesh density.
+ * @evidence contracts/performance.md#reuse-equivalent-work Consumes the lane's single layout and already placed globe records.
+ * @evidence contracts/performance.md#bound-retention-and-release-resources Profile and margin samples are call-owned; the returned record contains five attachment sites.
+ */
+export function humanHeadAnchorsOf(
+  plan: IAutoMovieHumanHeadLayout,
+  eyes: readonly IAutoMovieHumanEyeSeat[],
+): IAutoMovieHumanHeadAttachmentLandmarks {
+  if (
+    plan.scale <= 0
+  )
+    throw new Error(
+      "Head attachment observation needs a positive scale",
+    );
+  if (plan.eye + PITCH * plan.scale <= plan.eye)
+    throw new Error(
+      "Head attachment profile has no representable sampling height above the eye",
+    );
+  const points: [number, number, number][] = [];
+  // Iterate in world offsets: an extreme scale cannot make the loop's
+  // increment disappear through floating-point rounding at a tall eye.
+  for (let offset: number = -6; offset <= 45; offset += PITCH) {
+    const y: number = plan.eye + offset * plan.scale;
+    const x: number = humanHeadMedianProfileProfileAt(plan, y);
+    if (Math.abs(x) === Infinity || Math.abs(y) === Infinity)
+      throw new Error(
+        `Head attachment profile overflows at eye offset ${offset} mm`,
+      );
+    points.push([x, y, 0]);
+  }
+  // The fixed offset window includes the eye line, so the forehead
+  // search is nonempty. Its sampling limitation is independent of n.
+  const forehead: [number, number, number][] = points.filter(
+    (p: [number, number, number]): boolean => p[1] >= plan.eye,
+  );
+  const glabella: [number, number, number] = forehead.reduce(
+    (
+      a: [number, number, number],
+      b: [number, number, number],
+    ): [number, number, number] => (b[0] > a[0] ? b : a),
+  );
+  const nasion: [number, number, number] = [
+    plan.landmarks.nasion[0],
+    plan.landmarks.nasion[1],
+    0,
+  ];
+
+  /*
+   * The lateral extreme of one side's planned margin, not an emitted lid
+   * vertex.
+   */
+  function exocanthion(
+    side: "left" | "right",
+    sign: 1 | -1,
+  ): [number, number, number] {
+    const eye: IAutoMovieHumanEyeSeat | undefined = eyes.find(
+      (item: IAutoMovieHumanEyeSeat): boolean => item.side === side,
+    );
+    if (eye === undefined)
+      throw new Error(
+        `Head attachment observation has no ${side} globe frame`,
+      );
+    const margin: IAutoMovieHumanLoftAperture =
+      humanHeadEyeMargin(
+        plan,
+        HUMAN_HEAD_PRIOR_PRIOR.face,
+        eye,
+        plan[side],
+        sign,
+      );
+    let best: [number, number, number] = [0, 0, 0];
+    for (let i: number = 0; i < PHASES; i++) {
+      const p: number[] = humanLoftApertureEvaluate(
+        margin,
+        (2 * Math.PI * i) / PHASES,
+      );
+      if (Math.abs(p[2]!) > Math.abs(best[2])) best = [p[0]!, p[1]!, p[2]!];
+    }
+    return best;
+  }
+  return {
+    vertex: [plan.centre, plan.vertex, 0],
+    glabella,
+    nasion,
+    exocanthion: {
+      left: exocanthion("left", 1),
+      right: exocanthion("right", -1),
+    },
+  };
+}
+
+/*
+ * Profile pitch in world mm, converted once per offset to calibration mm.
+ */
+const PITCH: number = 0.25;
+
+/*
+ * Phases per complete planned margin, preserving its existing observation
+ * convention.
+ */
+const PHASES: number = 720;

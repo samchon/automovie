@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanArmSources } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmSources";
+import { humanArmSourcesCreate } from "../internal/arm/arm-sources/humanArmSourcesCreate";
+import { humanArmSourcesNames } from "../internal/arm/arm-sources/humanArmSourcesNames";
 
 /**
  * Arm and hand original factories from direct rest/attachment definitions,
@@ -14,7 +15,7 @@ export namespace AutoMovieHumanArmSources {
   export function names(
     side: IAutoMovieHumanArmSources.IInput["side"],
   ): string[] {
-    return implementation.names(side);
+    return humanArmSourcesNames(side);
   }
 
   /**
@@ -24,6 +25,6 @@ export namespace AutoMovieHumanArmSources {
   export function create(
     input: IAutoMovieHumanArmSources.IInput,
   ): IAutoMovieHumanArmSources.IOutput {
-    return implementation.create(input);
+    return humanArmSourcesCreate(input);
   }
 }

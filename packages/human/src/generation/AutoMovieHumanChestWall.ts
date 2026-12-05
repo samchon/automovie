@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanChestWall,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanChestWall";
+import { HUMAN_CHEST_WALL_LINES } from "../internal/chest/chest-wall/HUMAN_CHEST_WALL_LINES";
+import { humanChestWallBox } from "../internal/chest/chest-wall/humanChestWallBox";
 
 /**
  * The chest wall's box at a girth: the thorax's breadth and depth without the
@@ -41,7 +42,7 @@ export namespace AutoMovieHumanChestWall {
    * 0.38 and 0.49 (residual SD 14.5 and 15.3 mm), diameter R2 0.54 and 0.53
    * (12.4 and 14.3 mm).
    */
-  export const LINES = implementation.LINES;
+  export const LINES = HUMAN_CHEST_WALL_LINES;
 
   /**
    * The chest wall's box at a girth.
@@ -62,6 +63,6 @@ export namespace AutoMovieHumanChestWall {
     measures: IAutoMovieHumanBodyMeasures,
     girth: number,
   ): IAutoMovieHumanChestWall.IBoxResult {
-    return implementation.box(measures, girth);
+    return humanChestWallBox(measures, girth);
   }
 }

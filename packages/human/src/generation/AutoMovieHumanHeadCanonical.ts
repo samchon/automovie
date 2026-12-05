@@ -5,7 +5,8 @@ import type {
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadCanonical";
+import { humanHeadCanonicalOf } from "../internal/head/head-canonical/humanHeadCanonicalOf";
+import { humanHeadCanonicalPrepare } from "../internal/head/head-canonical/humanHeadCanonicalPrepare";
 
 /**
  * One canonical original closes calipers and its actual brow-seat tape.
@@ -36,7 +37,7 @@ export namespace AutoMovieHumanHeadCanonical {
     ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
     places?: IAutoMovieHumanHeadCanonical.IOfPlaces,
   ): IAutoMovieHumanHeadCanonical.IOutput {
-    return implementation.of(input, bottom, ears, places);
+    return humanHeadCanonicalOf(input, bottom, ears, places);
   }
 
   /**
@@ -56,6 +57,6 @@ export namespace AutoMovieHumanHeadCanonical {
     ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
     places?: IAutoMovieHumanHeadCanonical.IOfPlaces,
   ): IAutoMovieHumanHeadCanonical.IPrepared {
-    return implementation.prepare(input, bottom, ears, places);
+    return humanHeadCanonicalPrepare(input, bottom, ears, places);
   }
 }

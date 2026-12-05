@@ -1,4 +1,8 @@
-import * as implementation from "../internal/head/humanF1EyeLaw";
+import { HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM } from "../internal/head/f1-eye-law/HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM";
+import { humanF1EyeLawCanthi } from "../internal/head/f1-eye-law/humanF1EyeLawCanthi";
+import { humanF1EyeLawMargin } from "../internal/head/f1-eye-law/humanF1EyeLawMargin";
+import { humanF1EyeLawPoint } from "../internal/head/f1-eye-law/humanF1EyeLawPoint";
+import { humanF1EyeLawRadius } from "../internal/head/f1-eye-law/humanF1EyeLawRadius";
 
 /**
  * The lids' law: the fissure's two canthi and two margins in the level frame the published contours are measured in, and what a blink
@@ -54,7 +58,7 @@ export namespace AutoMovieHumanF1EyeLaw {
   }
 
   /** The medial canthus below the pupil's centre, mm: van den Bosch et al. 1999, Br J Ophthalmol 83:347 (read in full), 3.7, SD 1.1. */
-  export const MEDIAL_CANTHUS_DROP_MM = implementation.MEDIAL_CANTHUS_DROP_MM;
+  export const MEDIAL_CANTHUS_DROP_MM = HUMAN_F1_EYE_LAW_MEDIAL_CANTHUS_DROP_MM;
 
   /**
    * A margin's distance from the pupil's centre along a direction, mm: the upper margin for 0 to 180 degrees, the lower for 195 to 345.
@@ -65,21 +69,21 @@ export namespace AutoMovieHumanF1EyeLaw {
    * fissure is shut at the pupil. It is the measure a lid's turn about the canthal line is solved from, not that turn itself.
    */
   export function margin(eye: IEye, degrees: number, blink: number | undefined = undefined): number {
-    return implementation.margin(eye, degrees, blink);
+    return humanF1EyeLawMargin(eye, degrees, blink);
   }
 
   /** A margin's point in the level frame at a direction. */
   export function point(eye: IEye, degrees: number, blink: number | undefined = undefined): P2 {
-    return implementation.point(eye, degrees, blink);
+    return humanF1EyeLawPoint(eye, degrees, blink);
   }
 
   /** The two canthi in the level frame, the medial first. */
   export function canthi(eye: IEye): [P2, P2] {
-    return implementation.canthi(eye);
+    return humanF1EyeLawCanthi(eye);
   }
 
   /** The radius of the lid's outer face about the globe's centre, mm: the globe's radius plus the lid's thickness, published where the person's are absent. */
   export function radius(globe: number | undefined = undefined, lid?: number): number {
-    return implementation.radius(globe, lid);
+    return humanF1EyeLawRadius(globe, lid);
   }
 }

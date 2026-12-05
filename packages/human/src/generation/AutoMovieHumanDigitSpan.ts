@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanDigitSpan,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitSpan";
+import { HUMAN_DIGIT_SPAN_KNOTS } from "../internal/digit/digit-span/HUMAN_DIGIT_SPAN_KNOTS";
+import { humanDigitSpanShape } from "../internal/digit/digit-span/humanDigitSpanShape";
 
 /**
  * A phalanx's span: how a digit's section shape runs along one bone, in
@@ -32,7 +33,7 @@ import * as implementation from "../internal/digit/humanDigitSpan";
  */
 export namespace AutoMovieHumanDigitSpan {
   /** The four stations' shares: web, PIP, DIP and the tip cap's start: OBSERVED means of f1's four fingers. */
-  export const KNOTS = implementation.KNOTS;
+  export const KNOTS = HUMAN_DIGIT_SPAN_KNOTS;
 
   /**
    * The section shape at a share along a phalanx.
@@ -46,6 +47,6 @@ export namespace AutoMovieHumanDigitSpan {
     phalanx: IAutoMovieHumanDigitSpan.Phalanx,
     sigma: number,
   ): IAutoMovieHumanDigitSection.IShape {
-    return implementation.shape(input, phalanx, sigma);
+    return humanDigitSpanShape(input, phalanx, sigma);
   }
 }

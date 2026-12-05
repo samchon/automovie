@@ -5,8 +5,21 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { HUMAN_F1_TRUNK_LENGTH_ANCHORS } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_ANCHORS";
+import { HUMAN_F1_TRUNK_LENGTH_BITRAGION } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_BITRAGION";
+import { HUMAN_F1_TRUNK_LENGTH_END } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_END";
+import { HUMAN_F1_TRUNK_LENGTH_HIP } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_HIP";
+import { HUMAN_F1_TRUNK_LENGTH_NECK } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_NECK";
+import { HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE";
+import { HUMAN_F1_TRUNK_LENGTH_VAULT } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_VAULT";
+import { HUMAN_F1_TRUNK_LENGTH_WINDOW_MM } from "../internal/trunk/f1-trunk-length/HUMAN_F1_TRUNK_LENGTH_WINDOW_MM";
+import { humanF1TrunkLengthCarry } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthCarry";
+import { humanF1TrunkLengthLocal } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthLocal";
+import { humanF1TrunkLengthMap } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthMap";
+import { humanF1TrunkLengthOffset } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthOffset";
+import { humanF1TrunkLengthPreimage } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthPreimage";
+import { humanF1TrunkLengthReliefs } from "../internal/trunk/f1-trunk-length/humanF1TrunkLengthReliefs";
 
-import * as implementation from "../internal/trunk/humanF1TrunkLength";
 
 /**
  * How the trunk's length from the hip centres' midpoint to suprasternale
@@ -83,7 +96,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * (`docs/sources/ansur-ii-trunk-ratios.md`, "Landmark heights against the
    * trunk's length").
    */
-  export const ANCHORS = implementation.ANCHORS;
+  export const ANCHORS = HUMAN_F1_TRUNK_LENGTH_ANCHORS;
 
   /**
    * The half window, mm, over which the map's slope turns at each corner. A
@@ -92,22 +105,22 @@ export namespace AutoMovieHumanF1TrunkLength {
    * must also stay under half the least gap between corners (63.8 mm,
    * iliocristale to the tenth rib on f1).
    */
-  export const WINDOW_MM = implementation.WINDOW_MM;
+  export const WINDOW_MM = HUMAN_F1_TRUNK_LENGTH_WINDOW_MM;
 
   /**
    * F1's station of the hip centres' midpoint (the pelvis's origin) on the
    * trunk path, mm.
    */
-  export const HIP = implementation.HIP;
+  export const HIP = HUMAN_F1_TRUNK_LENGTH_HIP;
 
   /** F1's station of suprasternale (the thorax's origin), mm. */
-  export const SUPRASTERNALE = implementation.SUPRASTERNALE;
+  export const SUPRASTERNALE = HUMAN_F1_TRUNK_LENGTH_SUPRASTERNALE;
 
   /** F1's station of the bitragion midpoint (the head's origin), mm. */
-  export const BITRAGION = implementation.BITRAGION;
+  export const BITRAGION = HUMAN_F1_TRUNK_LENGTH_BITRAGION;
 
   /** F1's trunk path length, mm. */
-  export const END = implementation.END;
+  export const END = HUMAN_F1_TRUNK_LENGTH_END;
 
   /**
    * The head's underside on f1, where the neck's ramp ends and the head stands
@@ -149,7 +162,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * the occiput turns out from the nape. The side's flat band spans the ear.
    * These are f1's readings and provisional estimates, not population values.
    */
-  export const NECK = implementation.NECK;
+  export const NECK = HUMAN_F1_TRUNK_LENGTH_NECK;
 
   /**
    * A trunk segment's offset at a person's length: the thorax's from the pelvis
@@ -167,7 +180,7 @@ export namespace AutoMovieHumanF1TrunkLength {
     offset: AutoMovieVector3Tuple,
     length: number,
   ): AutoMovieVector3Tuple {
-    return implementation.offset(segment, offset, length);
+    return humanF1TrunkLengthOffset(segment, offset, length);
   }
 
   /**
@@ -190,7 +203,7 @@ export namespace AutoMovieHumanF1TrunkLength {
     frames: IAutoMovieHumanF1Placement.IFrames,
     crown?: AutoMovieVector3Tuple,
   ): AutoMovieHumanPathRuns.IMap {
-    return implementation.map(frames, crown);
+    return humanF1TrunkLengthMap(frames, crown);
   }
 
   /**
@@ -204,7 +217,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function reliefs(
     frames: IAutoMovieHumanF1Placement.IFrames,
   ): IAutoMovieLoftRelief[] {
-    return implementation.reliefs(frames);
+    return humanF1TrunkLengthReliefs(frames);
   }
 
   /**
@@ -216,7 +229,7 @@ export namespace AutoMovieHumanF1TrunkLength {
    * @returns F1's station that the map carries there, mm, within 1e-9 mm.
    */
   export function preimage(m: AutoMovieHumanPathRuns.IMap, station: number): number {
-    return implementation.preimage(m, station);
+    return humanF1TrunkLengthPreimage(m, station);
   }
 
   /**
@@ -231,7 +244,7 @@ export namespace AutoMovieHumanF1TrunkLength {
   export function carry(
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.carry(chain);
+    return humanF1TrunkLengthCarry(chain);
   }
 
   /**
@@ -249,7 +262,7 @@ export namespace AutoMovieHumanF1TrunkLength {
     local: AutoMovieVector3Tuple,
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): AutoMovieVector3Tuple {
-    return implementation.local(name, local, chain);
+    return humanF1TrunkLengthLocal(name, local, chain);
   }
 
   /**
@@ -258,5 +271,5 @@ export namespace AutoMovieHumanF1TrunkLength {
    * trunk path, so the window under this station clears both, and the face,
    * the eyes, the ears and the nose stand rigid on the head.
    */
-  export const VAULT = implementation.VAULT;
+  export const VAULT = HUMAN_F1_TRUNK_LENGTH_VAULT;
 }

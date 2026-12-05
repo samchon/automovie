@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanSuprapatella";
+import { HUMAN_SUPRAPATELLA_MIDPATELLA } from "../internal/leg/suprapatella/HUMAN_SUPRAPATELLA_MIDPATELLA";
+import { HUMAN_SUPRAPATELLA_PATELLA_LENGTH } from "../internal/leg/suprapatella/HUMAN_SUPRAPATELLA_PATELLA_LENGTH";
+import { humanSuprapatellaHeight } from "../internal/leg/suprapatella/humanSuprapatellaHeight";
 
 /**
  * The suprapatella's height: the patella's superior point above the floor,
@@ -22,10 +24,10 @@ import * as implementation from "../internal/leg/humanSuprapatella";
  */
 export namespace AutoMovieHumanSuprapatella {
   /** Mid-patella height per stature, women and men, ANSUR II (means). */
-  export const MIDPATELLA = implementation.MIDPATELLA;
+  export const MIDPATELLA = HUMAN_SUPRAPATELLA_MIDPATELLA;
 
   /** The patella's length, superior to inferior pole, mm (Kafa et al. 2024, mean of 168). */
-  export const PATELLA_LENGTH = implementation.PATELLA_LENGTH;
+  export const PATELLA_LENGTH = HUMAN_SUPRAPATELLA_PATELLA_LENGTH;
 
   /**
    * The suprapatella's height above the floor.
@@ -34,6 +36,6 @@ export namespace AutoMovieHumanSuprapatella {
    * @returns Height, mm.
    */
   export function height(measures: IAutoMovieHumanBodyMeasures): number {
-    return implementation.height(measures);
+    return humanSuprapatellaHeight(measures);
   }
 }

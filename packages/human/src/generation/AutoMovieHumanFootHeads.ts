@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootHeads,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanFootHeads";
+import { humanFootHeadsOf } from "../internal/head/foot-heads/humanFootHeadsOf";
 
 /**
  * The metatarsal heads: the five joints the toes start from, and their mean,
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanFootHeads {
   export function of(
     frame: IAutoMovieHumanFootFrame.IFrame,
   ): IAutoMovieHumanFootHeads.IHeads {
-    return implementation.of(frame);
+    return humanFootHeadsOf(frame);
   }
 }

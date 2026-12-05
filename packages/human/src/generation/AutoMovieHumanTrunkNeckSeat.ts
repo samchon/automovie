@@ -3,7 +3,10 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkNeckSeat";
+import { HUMAN_TRUNK_NECK_SEAT_STEP } from "../internal/trunk/trunk-neck-seat/HUMAN_TRUNK_NECK_SEAT_STEP";
+import { humanTrunkNeckSeatLateral } from "../internal/trunk/trunk-neck-seat/humanTrunkNeckSeatLateral";
+import { humanTrunkNeckSeatLayer } from "../internal/trunk/trunk-neck-seat/humanTrunkNeckSeatLayer";
+import { humanTrunkNeckSeatRead } from "../internal/trunk/trunk-neck-seat/humanTrunkNeckSeatRead";
 
 /**
  * The neck's internal overlap ring as the remaining old shoulders read it. The
@@ -25,7 +28,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
    * Spacing of the heights the lateral outline's derivatives are read over, mm:
    * wide enough to stay clear of the sampling, narrow against the 20 mm flare.
    */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_TRUNK_NECK_SEAT_STEP;
 
   /**
    * Read the neck's bottom ring.
@@ -36,7 +39,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
   export function read(
     neck: IAutoMovieLoftChain,
   ): IAutoMovieHumanTrunkNeckSeat.ISeat {
-    return implementation.read(neck);
+    return humanTrunkNeckSeatRead(neck);
   }
 
   /**
@@ -52,7 +55,7 @@ export namespace AutoMovieHumanTrunkNeckSeat {
     neck: IAutoMovieLoftChain,
     y: number,
   ): IAutoMovieHumanTrunkNeckSeat.ILateral {
-    return implementation.lateral(neck, y);
+    return humanTrunkNeckSeatLateral(neck, y);
   }
 
   /**
@@ -83,6 +86,6 @@ export namespace AutoMovieHumanTrunkNeckSeat {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns owned numeric arrays and explicit endpoint/binding snapshots, and borrows immutable frame records for the receiving definition's lifetime without retaining the original chain globally.
    */
   export function layer(neck: IAutoMovieLoftChain): IAutoMovieLoftChain.ILayer {
-    return implementation.layer(neck);
+    return humanTrunkNeckSeatLayer(neck);
   }
 }

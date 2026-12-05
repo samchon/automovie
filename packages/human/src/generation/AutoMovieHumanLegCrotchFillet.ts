@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanLegCrotchRoot,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegCrotchFillet";
+import { HUMAN_LEG_CROTCH_FILLET_CORNER_SHARE } from "../internal/leg/leg-crotch-fillet/HUMAN_LEG_CROTCH_FILLET_CORNER_SHARE";
+import { HUMAN_LEG_CROTCH_FILLET_FILLET } from "../internal/leg/leg-crotch-fillet/HUMAN_LEG_CROTCH_FILLET_FILLET";
+import { HUMAN_LEG_CROTCH_FILLET_SLIT } from "../internal/leg/leg-crotch-fillet/HUMAN_LEG_CROTCH_FILLET_SLIT";
+import { humanLegCrotchFilletOf } from "../internal/leg/leg-crotch-fillet/humanLegCrotchFilletOf";
 
 /**
  * The crotch ring the leg starts on, rounded.
@@ -18,13 +21,13 @@ import * as implementation from "../internal/leg/humanLegCrotchFillet";
  */
 export namespace AutoMovieHumanLegCrotchFillet {
   /** Largest share of the slit or the arc a corner may take. */
-  export const CORNER_SHARE = implementation.CORNER_SHARE;
+  export const CORNER_SHARE = HUMAN_LEG_CROTCH_FILLET_CORNER_SHARE;
 
   /** Samples of a fillet. */
-  export const FILLET = implementation.FILLET;
+  export const FILLET = HUMAN_LEG_CROTCH_FILLET_FILLET;
 
   /** Samples of the slit. */
-  export const SLIT = implementation.SLIT;
+  export const SLIT = HUMAN_LEG_CROTCH_FILLET_SLIT;
 
   /**
    * The ring, rounded, at the leg's phases.
@@ -34,6 +37,6 @@ export namespace AutoMovieHumanLegCrotchFillet {
   export function of(
     root: IAutoMovieHumanLegCrotchRoot.IRoot,
   ): IAutoMovieHumanLegCrotchFillet.ILoop {
-    return implementation.of(root);
+    return humanLegCrotchFilletOf(root);
   }
 }

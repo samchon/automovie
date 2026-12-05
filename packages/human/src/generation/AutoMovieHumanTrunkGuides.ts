@@ -5,7 +5,12 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkGuides";
+import { HUMAN_TRUNK_GUIDES_KNOT } from "../internal/trunk/trunk-guides/HUMAN_TRUNK_GUIDES_KNOT";
+import { HUMAN_TRUNK_GUIDES_ORDER } from "../internal/trunk/trunk-guides/HUMAN_TRUNK_GUIDES_ORDER";
+import { HUMAN_TRUNK_GUIDES_SECTORS } from "../internal/trunk/trunk-guides/HUMAN_TRUNK_GUIDES_SECTORS";
+import { HUMAN_TRUNK_GUIDES_SHARE } from "../internal/trunk/trunk-guides/HUMAN_TRUNK_GUIDES_SHARE";
+import { humanTrunkGuidesJet } from "../internal/trunk/trunk-guides/humanTrunkGuidesJet";
+import { humanTrunkGuidesSector } from "../internal/trunk/trunk-guides/humanTrunkGuidesSector";
 
 /**
  * The trunk section's seven guides of the canonical left side and the six
@@ -63,17 +68,17 @@ import * as implementation from "../internal/trunk/humanTrunkGuides";
  */
 export namespace AutoMovieHumanTrunkGuides {
   /** The guides in knot order, front midline to back midline. */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_TRUNK_GUIDES_ORDER;
 
   /** Each guide's knot of the 256-control section, on the canonical left side. */
-  export const KNOT = implementation.KNOT;
+  export const KNOT = HUMAN_TRUNK_GUIDES_KNOT;
 
   /**
    * The lateral share of the half width a quadrant guide stands at: the bust
    * line's and the scapular line's always, the anterior axillary line's away
    * from the axilla, the posterior axillary line's where the section gives none.
    */
-  export const SHARE = implementation.SHARE;
+  export const SHARE = HUMAN_TRUNK_GUIDES_SHARE;
 
   /**
    * A guide's jet in a section, by arclength in the direction of rising phase.
@@ -87,11 +92,11 @@ export namespace AutoMovieHumanTrunkGuides {
     s: IAutoMovieHumanTrunkSection,
     folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
-    return implementation.jet(guide, s, folded);
+    return humanTrunkGuidesJet(guide, s, folded);
   }
 
   /** The left side's sectors, each after the guide of the same index. */
-  export const SECTORS = implementation.SECTORS;
+  export const SECTORS = HUMAN_TRUNK_GUIDES_SECTORS;
 
   /**
    * A sector of a section: its jet at a phase between its guides' knots, per
@@ -107,6 +112,6 @@ export namespace AutoMovieHumanTrunkGuides {
     s: IAutoMovieHumanTrunkSection,
     speeds: IAutoMovieHumanTrunkGuides.SectorSpeeds,
   ): IAutoMovieHumanTrunkAssembly.Sector {
-    return implementation.sector(sector, s, speeds);
+    return humanTrunkGuidesSector(sector, s, speeds);
   }
 }

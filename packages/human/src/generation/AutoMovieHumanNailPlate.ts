@@ -3,7 +3,13 @@ import type {
   IAutoMovieHumanNailPlate,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanNailPlate";
+import { HUMAN_NAIL_PLATE_LENGTH_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_LENGTH_SHARE";
+import { HUMAN_NAIL_PLATE_LIFT_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_LIFT_SHARE";
+import { HUMAN_NAIL_PLATE_SAG_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_SAG_SHARE";
+import { HUMAN_NAIL_PLATE_WIDTH_SHARE } from "../internal/digit/nail-plate/HUMAN_NAIL_PLATE_WIDTH_SHARE";
+import { humanNailPlateAcross } from "../internal/digit/nail-plate/humanNailPlateAcross";
+import { humanNailPlatePoint } from "../internal/digit/nail-plate/humanNailPlatePoint";
+import { humanNailPlateSize } from "../internal/digit/nail-plate/humanNailPlateSize";
 
 /**
  * The nail plate: a thin curved plate on the dorsal side of the distal
@@ -39,16 +45,16 @@ import * as implementation from "../internal/digit/humanNailPlate";
  */
 export namespace AutoMovieHumanNailPlate {
   /** Plate length over the distal phalanx's length: a convention (adult nails run about half). */
-  export const LENGTH_SHARE = implementation.LENGTH_SHARE;
+  export const LENGTH_SHARE = HUMAN_NAIL_PLATE_LENGTH_SHARE;
 
   /** Plate width over the section's full width at the root: a convention. */
-  export const WIDTH_SHARE = implementation.WIDTH_SHARE;
+  export const WIDTH_SHARE = HUMAN_NAIL_PLATE_WIDTH_SHARE;
 
   /** Transverse rise over the plate's width: a convention. */
-  export const SAG_SHARE = implementation.SAG_SHARE;
+  export const SAG_SHARE = HUMAN_NAIL_PLATE_SAG_SHARE;
 
   /** Free-edge lift over the plate's length: a convention. */
-  export const LIFT_SHARE = implementation.LIFT_SHARE;
+  export const LIFT_SHARE = HUMAN_NAIL_PLATE_LIFT_SHARE;
 
   /**
    * The plate's dimensions.
@@ -58,7 +64,7 @@ export namespace AutoMovieHumanNailPlate {
   export function size(
     input: IAutoMovieHumanNailPlate.IInput,
   ): IAutoMovieHumanNailPlate.ISize {
-    return implementation.size(input);
+    return humanNailPlateSize(input);
   }
 
   /**
@@ -69,7 +75,7 @@ export namespace AutoMovieHumanNailPlate {
   export function across(
     input: IAutoMovieHumanNailPlate.IInput,
   ): AutoMovieVector3Tuple {
-    return implementation.across(input);
+    return humanNailPlateAcross(input);
   }
 
   /**
@@ -84,6 +90,6 @@ export namespace AutoMovieHumanNailPlate {
     u: number,
     v: number,
   ): AutoMovieVector3Tuple {
-    return implementation.point(input, u, v);
+    return humanNailPlatePoint(input, u, v);
   }
 }

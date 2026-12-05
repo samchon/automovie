@@ -1,12 +1,18 @@
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionChartPoint,
   IAutoMovieConstructionPortLoop,
   IAutoMovieHumanSegmentFrame,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import type { AutoMovieHumanLandmarkSurface } from "./AutoMovieHumanLandmarkSurface";
+import { HUMAN_F1_ARMSCYE_CARRIED_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_CARRIED_MM";
+import { HUMAN_F1_ARMSCYE_LANDMARKS_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_LANDMARKS_MM";
+import { HUMAN_F1_ARMSCYE_NEAR_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_NEAR_MM";
+import { HUMAN_F1_ARMSCYE_RING_MM } from "../internal/native-body/f1-armscye/HUMAN_F1_ARMSCYE_RING_MM";
+import { humanF1ArmscyeCreate } from "../internal/native-body/f1-armscye/humanF1ArmscyeCreate";
+import { humanF1ArmscyeSurface } from "../internal/native-body/f1-armscye/humanF1ArmscyeSurface";
 
-import * as implementation from "../internal/native-body/humanF1Armscye";
 
 /**
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first
@@ -88,17 +94,17 @@ export namespace AutoMovieHumanF1Armscye {
    * outside the armpit's sagittal plane (`AutoMovieHumanF1Joints.armpit`). The trunk owns the skin medial of that plane and the arm the
    * skin lateral of it, so the two fields were fitted to meet there.
    */
-  export const RING_MM = implementation.RING_MM;
+  export const RING_MM = HUMAN_F1_ARMSCYE_RING_MM;
 
   /**
    * How far from the ring a crossing still belongs to the contact, mm of the arm's path. f1's crossings stand 26.4 to 35.8 mm along
    * the path, within 4.8 mm of the ring; a crossing farther off is another meeting of the two walls (the arm's wall re-entering the
    * trunk's front 11 mm inside the ring at the anterior fold), and the ring stands in for the contact there.
    */
-  export const NEAR_MM = implementation.NEAR_MM;
+  export const NEAR_MM = HUMAN_F1_ARMSCYE_NEAR_MM;
 
   /** How far before its first knot the arm's face is carried so the contact lies on it, mm: past the deepest crossing by 16 mm. */
-  export const CARRIED_MM = implementation.CARRIED_MM;
+  export const CARRIED_MM = HUMAN_F1_ARMSCYE_CARRIED_MM;
 
   /**
    * The armscye's four landmarks on f1's skin, mm in the thorax's frame: the skin straight above the shoulder joint, the axillary
@@ -107,7 +113,7 @@ export namespace AutoMovieHumanF1Armscye {
    * `test/src/reference-conics/FamilyConicLoop.ts`, whose surface clips the trunk's and the arm's fits. Stored in the thorax's frame
    * they ride the thorax; a law that places them for a person from her measures is not written yet.
    */
-  export const LANDMARKS_MM = implementation.LANDMARKS_MM;
+  export const LANDMARKS_MM = HUMAN_F1_ARMSCYE_LANDMARKS_MM;
 
   /**
    * The surface that divides the shoulder's skin between the trunk and the +Z arm: through the four landmarks, about the shoulder
@@ -125,8 +131,8 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains the surface's own closure only.
    * @evidence contracts/development/common.md#meaningful-documentation States frames and units.
    */
-  export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: readonly number[], elbow: readonly number[]): AutoMovieHumanLandmarkSurface.ISurface {
-    return implementation.surface(thorax, shoulder, elbow);
+  export function surface(thorax: IAutoMovieHumanSegmentFrame, shoulder: Readonly<AutoMovieVector3Tuple>, elbow: Readonly<AutoMovieVector3Tuple>): AutoMovieHumanLandmarkSurface.ISurface {
+    return humanF1ArmscyeSurface(thorax, shoulder, elbow);
   }
 
   /**
@@ -146,6 +152,6 @@ export namespace AutoMovieHumanF1Armscye {
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(trunk: IAutoMovieViewPart, arm: IAutoMovieViewPart, count: number, rule: IRule | undefined = undefined): IContact {
-    return implementation.create(trunk, arm, count, rule);
+    return humanF1ArmscyeCreate(trunk, arm, count, rule);
   }
 }

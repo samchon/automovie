@@ -1,4 +1,11 @@
-import * as implementation from "../internal/kinematics/humanBodyPaths";
+import { HUMAN_BODY_PATHS_ANSUR_II_AGE } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_ANSUR_II_AGE";
+import { HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH";
+import { HUMAN_BODY_PATHS_CROTCH_ON_HIP } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_CROTCH_ON_HIP";
+import { HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH";
+import { HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH";
+import { HUMAN_BODY_PATHS_LOWER_THIGH_MODEL } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_LOWER_THIGH_MODEL";
+import { HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE } from "../internal/kinematics/body-paths/HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE";
+import { humanBodyPathsLowerThigh } from "../internal/kinematics/body-paths/humanBodyPathsLowerThigh";
 
 /**
  * Defaults of the foot's girths and lengths and the crotch's paths that
@@ -17,28 +24,28 @@ export namespace AutoMovieHumanBodyPaths {
    * (`footbreadthhorizontal`), ANSUR II: R2 0.74 and 0.75, residual SD 6.0 and
    * 6.4 mm (on the foot length 0.37 and 0.36).
    */
-  export const BALL_OF_FOOT_ON_FOOT_BREADTH = implementation.BALL_OF_FOOT_ON_FOOT_BREADTH;
+  export const BALL_OF_FOOT_ON_FOOT_BREADTH = HUMAN_BODY_PATHS_BALL_OF_FOOT_ON_FOOT_BREADTH;
 
   /**
    * Heel-ankle circumference (`heelanklecircumference`) on the foot length,
    * ANSUR II: R2 0.64 and 0.63, residual SD 9.1 and 10.1 mm (on the heel
    * breadth 0.41 and 0.39, on the ankle circumference 0.42 and 0.52).
    */
-  export const HEEL_ANKLE_ON_FOOT_LENGTH = implementation.HEEL_ANKLE_ON_FOOT_LENGTH;
+  export const HEEL_ANKLE_ON_FOOT_LENGTH = HUMAN_BODY_PATHS_HEEL_ANKLE_ON_FOOT_LENGTH;
 
   /**
    * Instep length (`INSTEP_LNTH`) on the foot length (`FOOT_LNTH`), ANSUR
    * 1988, which ANSUR II does not take: R2 0.90 and 0.84, residual SD 3.0 and
    * 4.2 mm.
    */
-  export const INSTEP_ON_FOOT_LENGTH = implementation.INSTEP_ON_FOOT_LENGTH;
+  export const INSTEP_ON_FOOT_LENGTH = HUMAN_BODY_PATHS_INSTEP_ON_FOOT_LENGTH;
 
   /**
    * Crotch length at omphalion (`crotchlengthomphalion`) on the buttock
    * circumference, ANSUR II: R2 0.41 and 0.51, residual SD 32.7 mm (on
    * stature 0.20 and 0.17).
    */
-  export const CROTCH_ON_HIP = implementation.CROTCH_ON_HIP;
+  export const CROTCH_ON_HIP = HUMAN_BODY_PATHS_CROTCH_ON_HIP;
 
   /**
    * The posterior crotch length's share of the crotch length, ANSUR II, the
@@ -46,7 +53,7 @@ export namespace AutoMovieHumanBodyPaths {
    * predicts the posterior part better than any line (on the buttock
    * circumference R2 0.16 and 0.13, on stature 0.14 and 0.15).
    */
-  export const POSTERIOR_CROTCH_SHARE = implementation.POSTERIOR_CROTCH_SHARE;
+  export const POSTERIOR_CROTCH_SHARE = HUMAN_BODY_PATHS_POSTERIOR_CROTCH_SHARE;
 
   /**
    * Lower thigh circumference at suprapatella on stature, body mass index and
@@ -54,10 +61,10 @@ export namespace AutoMovieHumanBodyPaths {
    * B girth regressions"), R2 0.71 and 0.79, residual SD 18.9 and 14.6 mm,
    * `a + stature S + bmi BMI + age A` with S in mm.
    */
-  export const LOWER_THIGH_MODEL = implementation.LOWER_THIGH_MODEL;
+  export const LOWER_THIGH_MODEL = HUMAN_BODY_PATHS_LOWER_THIGH_MODEL;
 
   /** ANSUR II's mean age by sex, years, 28.9 and 30.2 (`docs/sources/ansur-ii.md`): the age model B is read at. */
-  export const ANSUR_II_AGE = implementation.ANSUR_II_AGE;
+  export const ANSUR_II_AGE = HUMAN_BODY_PATHS_ANSUR_II_AGE;
 
   /**
    * The lower thigh circumference's default: model B at the body mass index
@@ -75,6 +82,6 @@ export namespace AutoMovieHumanBodyPaths {
     stature: number,
     fat: number,
   ): number {
-    return implementation.lowerThigh(male, stature, fat);
+    return humanBodyPathsLowerThigh(male, stature, fat);
   }
 }

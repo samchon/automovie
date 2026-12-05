@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewParallelAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadSourceAxis";
+import { humanHeadSourceAxisOf } from "../internal/head/head-source-axis/humanHeadSourceAxisOf";
 
 /**
  * Author a head part's parallel planes from their original coordinate curves.
@@ -36,6 +36,6 @@ export namespace AutoMovieHumanHeadSourceAxis {
     u: AutoMovieVector3Tuple,
     v: AutoMovieVector3Tuple,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.of(origin, u, v);
+    return humanHeadSourceAxisOf(origin, u, v);
   }
 }

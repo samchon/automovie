@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanTrunkRows } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkRows";
+import { HUMAN_TRUNK_ROWS_MAX_GAP } from "../internal/trunk/trunk-rows/HUMAN_TRUNK_ROWS_MAX_GAP";
+import { HUMAN_TRUNK_ROWS_MERGE } from "../internal/trunk/trunk-rows/HUMAN_TRUNK_ROWS_MERGE";
+import { humanTrunkRowsStations } from "../internal/trunk/trunk-rows/humanTrunkRowsStations";
 
 /**
  * The sampling rule of a trunk chain's layers: where its rows stand between
@@ -24,10 +26,10 @@ import * as implementation from "../internal/trunk/humanTrunkRows";
  */
 export namespace AutoMovieHumanTrunkRows {
   /** Maximum trunk row spacing in millimetres, from the body sampling pitch. */
-  export const MAX_GAP = implementation.MAX_GAP;
+  export const MAX_GAP = HUMAN_TRUNK_ROWS_MAX_GAP;
 
   /** Share of the spacing under which two kept stations are one row. */
-  export const MERGE = implementation.MERGE;
+  export const MERGE = HUMAN_TRUNK_ROWS_MERGE;
 
   /**
    * The rows of a chain from its first station to its last.
@@ -44,6 +46,6 @@ export namespace AutoMovieHumanTrunkRows {
     marks: readonly number[],
     spacing: IAutoMovieHumanTrunkRows.StationsSpacing,
   ): number[] {
-    return implementation.stations(from, to, marks, spacing);
+    return humanTrunkRowsStations(from, to, marks, spacing);
   }
 }

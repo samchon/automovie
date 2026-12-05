@@ -5,7 +5,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanSpinalGroove";
+import { humanSpinalGrooveCreate } from "../internal/trunk/spinal-groove/humanSpinalGrooveCreate";
+import { humanSpinalGrooveFeature } from "../internal/trunk/spinal-groove/humanSpinalGrooveFeature";
 
 /**
  * The spinal furrow merged into the trunk: a groove window centred on the
@@ -25,7 +26,7 @@ export namespace AutoMovieHumanSpinalGroove {
     frame: IAutoMovieHumanTrunkFeatureFrame.IFrame,
     half: number,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.feature(frame, half);
+    return humanSpinalGrooveFeature(frame, half);
   }
 
   /**
@@ -43,6 +44,6 @@ export namespace AutoMovieHumanSpinalGroove {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    return implementation.create(frame, half, base, halfPhase);
+    return humanSpinalGrooveCreate(frame, half, base, halfPhase);
   }
 }

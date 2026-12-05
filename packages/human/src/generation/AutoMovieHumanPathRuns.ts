@@ -1,6 +1,16 @@
 import type { IAutoMovieViewAxis } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanPathRuns";
+import { humanPathRunsCornered } from "../internal/kinematics/path-runs/humanPathRunsCornered";
+import { humanPathRunsEnds } from "../internal/kinematics/path-runs/humanPathRunsEnds";
+import { humanPathRunsExtreme } from "../internal/kinematics/path-runs/humanPathRunsExtreme";
+import { humanPathRunsIdentity } from "../internal/kinematics/path-runs/humanPathRunsIdentity";
+import { humanPathRunsJoints } from "../internal/kinematics/path-runs/humanPathRunsJoints";
+import { humanPathRunsLength } from "../internal/kinematics/path-runs/humanPathRunsLength";
+import { humanPathRunsMap } from "../internal/kinematics/path-runs/humanPathRunsMap";
+import { humanPathRunsNearest } from "../internal/kinematics/path-runs/humanPathRunsNearest";
+import { humanPathRunsPlace } from "../internal/kinematics/path-runs/humanPathRunsPlace";
+import { humanPathRunsRounded } from "../internal/kinematics/path-runs/humanPathRunsRounded";
+import { humanPathRunsSmooth } from "../internal/kinematics/path-runs/humanPathRunsSmooth";
 
 /**
  * The runs of a family's path and the material map that carries a station from one person's path to another's by its run.
@@ -59,7 +69,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function joints(centres: readonly V3[], halves: readonly number[]): number[] {
-    return implementation.joints(centres, halves);
+    return humanPathRunsJoints(centres, halves);
   }
 
   /**
@@ -83,7 +93,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the two run arrays, the halves and the ratios.
    */
   export function smooth(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
-    return implementation.smooth(from, to, halves);
+    return humanPathRunsSmooth(from, to, halves);
   }
 
   /**
@@ -97,7 +107,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number and retains nothing.
    */
   export function length(centres: readonly V3[]): number {
-    return implementation.length(centres);
+    return humanPathRunsLength(centres);
   }
 
   /**
@@ -112,7 +122,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function nearest(axis: IAutoMovieViewAxis.IAxis, to: number, p: V3): number {
-    return implementation.nearest(axis, to, p);
+    return humanPathRunsNearest(axis, to, p);
   }
 
   /**
@@ -126,7 +136,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one bounded array.
    */
   export function ends(axis: IAutoMovieViewAxis.IAxis, centres: readonly V3[]): number[] {
-    return implementation.ends(axis, centres);
+    return humanPathRunsEnds(axis, centres);
   }
 
   /**
@@ -141,7 +151,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two numbers.
    */
   export function place(s: number, runs: IRuns): IPlace {
-    return implementation.place(s, runs);
+    return humanPathRunsPlace(s, runs);
   }
 
   /**
@@ -156,7 +166,7 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains copies of the two run arrays only.
    */
   export function map(from: IRuns, to: IRuns): (s: number) => number {
-    return implementation.map(from, to);
+    return humanPathRunsMap(from, to);
   }
 
   /**
@@ -170,7 +180,7 @@ export namespace AutoMovieHumanPathRuns {
    * @returns `[value, first derivative, second derivative]`.
    */
   export function rounded(s: number, c: number, w: number): [number, number, number] {
-    return implementation.rounded(s, c, w);
+    return humanPathRunsRounded(s, c, w);
   }
 
   /**
@@ -185,11 +195,11 @@ export namespace AutoMovieHumanPathRuns {
    * @returns The map.
    */
   export function cornered(from: IRuns, to: IRuns, halves: readonly number[]): IMap {
-    return implementation.cornered(from, to, halves);
+    return humanPathRunsCornered(from, to, halves);
   }
 
   /** The identity station map, shared by every unchanged path: its input bit for bit, slope one, no bend. */
-  export const identity = implementation.identity;
+  export const identity = humanPathRunsIdentity;
 
   /**
    * The first station of `from + k step` (k = 0, 1, ...) not past `to` at which `read` is greatest (`pick` 1) or least (`pick` -1); a
@@ -203,6 +213,6 @@ export namespace AutoMovieHumanPathRuns {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing beyond its scalar result.
    */
   export function extreme(read: (s: number) => number | null, from: number, to: number, step: number, pick: 1 | -1): number {
-    return implementation.extreme(read, from, to, step, pick);
+    return humanPathRunsExtreme(read, from, to, step, pick);
   }
 }

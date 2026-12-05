@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmGuides";
+import { HUMAN_ARM_GUIDES_ANGLES } from "../internal/arm/arm-guides/HUMAN_ARM_GUIDES_ANGLES";
+import { humanArmGuidesPrepareShape } from "../internal/arm/arm-guides/humanArmGuidesPrepareShape";
 
 /**
  * The arm's four guides and four sectors as functions of the walk: the spans'
@@ -18,7 +19,7 @@ import * as implementation from "../internal/arm/humanArmGuides";
  */
 export namespace AutoMovieHumanArmGuides {
   /** Section angles of the guides, radians: forward, lateral, back, medial. */
-  export const ANGLES = implementation.ANGLES;
+  export const ANGLES = HUMAN_ARM_GUIDES_ANGLES;
 
   /**
    * Prepare the station splines for the normalized sections of these spans.
@@ -28,6 +29,6 @@ export namespace AutoMovieHumanArmGuides {
   export function prepareShape(
     pieces: readonly IAutoMovieHumanArmPiece[],
   ): IAutoMovieHumanArmGuides.ShapeResult {
-    return implementation.prepareShape(pieces);
+    return humanArmGuidesPrepareShape(pieces);
   }
 }

@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -5,7 +6,11 @@ import type {
   IAutoMovieHumanSkeletonMath,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanSkeletonMath";
+import { humanSkeletonMathBoneAxes } from "../internal/kinematics/skeleton-math/humanSkeletonMathBoneAxes";
+import { humanSkeletonMathFromAxisAngle } from "../internal/kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
+import { humanSkeletonMathMultiply } from "../internal/kinematics/skeleton-math/humanSkeletonMathMultiply";
+import { humanSkeletonMathRotate } from "../internal/kinematics/skeleton-math/humanSkeletonMathRotate";
+import { humanSkeletonMathUnit } from "../internal/kinematics/skeleton-math/humanSkeletonMathUnit";
 
 /**
  * Existing registered-frame clinical axes and rigid-transform arithmetic,
@@ -25,7 +30,7 @@ export namespace AutoMovieHumanSkeletonMath {
     d: AutoMovieVector3Tuple,
     byBone: Map<string, IAutoMovieHumanJointCentres.IJoint>,
   ): IAutoMovieHumanSkeletonMath.IAxes {
-    return implementation.boneAxes(bone, d, byBone);
+    return humanSkeletonMathBoneAxes(bone, d, byBone);
   }
 
   /** Quaternion of a turn by `degrees` about a unit axis. */
@@ -33,7 +38,7 @@ export namespace AutoMovieHumanSkeletonMath {
     axis: AutoMovieVector3Tuple,
     degrees: number,
   ): AutoMovieQuaternionTuple {
-    return implementation.fromAxisAngle(axis, degrees);
+    return humanSkeletonMathFromAxisAngle(axis, degrees);
   }
 
   /** Hamilton product p q. */
@@ -41,7 +46,7 @@ export namespace AutoMovieHumanSkeletonMath {
     p: AutoMovieQuaternionTuple,
     q: AutoMovieQuaternionTuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.multiply(p, q);
+    return humanSkeletonMathMultiply(p, q);
   }
 
   /** Rotate v by unit quaternion q. */
@@ -49,7 +54,7 @@ export namespace AutoMovieHumanSkeletonMath {
     q: AutoMovieQuaternionTuple,
     v: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.rotate(q, v);
+    return humanSkeletonMathRotate(q, v);
   }
 
   /** Sum a + b. */
@@ -57,7 +62,7 @@ export namespace AutoMovieHumanSkeletonMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.add(a, b);
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Difference a - b. */
@@ -65,7 +70,7 @@ export namespace AutoMovieHumanSkeletonMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Scalar multiple. */
@@ -73,11 +78,11 @@ export namespace AutoMovieHumanSkeletonMath {
     v: AutoMovieVector3Tuple,
     k: number,
   ): AutoMovieVector3Tuple {
-    return implementation.times(v, k);
+    return AutoMovieEngineSolidVector.scale(v, k);
   }
 
   /** Unit vector. */
   export function unit(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return implementation.unit(v);
+    return humanSkeletonMathUnit(v);
   }
 }

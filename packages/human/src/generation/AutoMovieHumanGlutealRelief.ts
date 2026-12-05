@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealRelief";
+import { humanGlutealReliefCreate } from "../internal/trunk/gluteal-relief/humanGlutealReliefCreate";
 
 /**
  * The buttocks merged into the trunk: the left gluteal mass sampled as a
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanGlutealRelief {
   export function create(
     input: IAutoMovieHumanGlutealRelief.IInput,
   ): IAutoMovieLoftRelief[] {
-    return implementation.create(input);
+    return humanGlutealReliefCreate(input);
   }
 }

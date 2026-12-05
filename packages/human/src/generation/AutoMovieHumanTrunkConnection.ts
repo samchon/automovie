@@ -5,7 +5,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkConnection";
+import { humanTrunkConnectionApply } from "../internal/trunk/trunk-connection/humanTrunkConnectionApply";
+import { humanTrunkConnectionCaptureOriginal } from "../internal/trunk/trunk-connection/humanTrunkConnectionCaptureOriginal";
+import { humanTrunkConnectionNormal } from "../internal/trunk/trunk-connection/humanTrunkConnectionNormal";
 
 /**
  * Transfer the canonical regular neck family into the trunk's original sources,
@@ -19,7 +21,7 @@ export namespace AutoMovieHumanTrunkConnection {
   export function normal(
     definition: IAutoMovieHumanHeadNeckCurves.IDefinition,
   ): IAutoMovieHumanTrunkConnection.IDefinition {
-    return implementation.normal(definition);
+    return humanTrunkConnectionNormal(definition);
   }
 
   /**
@@ -30,7 +32,7 @@ export namespace AutoMovieHumanTrunkConnection {
     part: IAutoMovieViewPart,
     station: number,
   ): IAutoMovieHumanTrunkConnection.IConnection {
-    return implementation.captureOriginal(part, station);
+    return humanTrunkConnectionCaptureOriginal(part, station);
   }
 
   /**
@@ -43,6 +45,6 @@ export namespace AutoMovieHumanTrunkConnection {
     definition: IAutoMovieHumanSourceDefinition,
     connection: IAutoMovieHumanTrunkConnection.IDefinition,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.apply(definition, connection);
+    return humanTrunkConnectionApply(definition, connection);
   }
 }

@@ -4,7 +4,11 @@ import type {
   IAutoMovieHumanF1SegmentLengths,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1FieldModel";
+import { HUMAN_F1_FIELD_MODEL_CHECKS } from "../internal/native-body/f1-field-model/HUMAN_F1_FIELD_MODEL_CHECKS";
+import { HUMAN_F1_FIELD_MODEL_CONSTRAINTS } from "../internal/native-body/f1-field-model/HUMAN_F1_FIELD_MODEL_CONSTRAINTS";
+import { HUMAN_F1_FIELD_MODEL_PRIMARY } from "../internal/native-body/f1-field-model/HUMAN_F1_FIELD_MODEL_PRIMARY";
+import { HUMAN_F1_FIELD_MODEL_REQUESTS } from "../internal/native-body/f1-field-model/HUMAN_F1_FIELD_MODEL_REQUESTS";
+import { HUMAN_F1_FIELD_MODEL_UNRESOLVED } from "../internal/native-body/f1-field-model/HUMAN_F1_FIELD_MODEL_UNRESOLVED";
 
 /**
  * The working anatomical field model of the F1 derivation (#3172, campaign #3151): which measurable fields account for f1's controls,
@@ -105,20 +109,20 @@ export namespace AutoMovieHumanF1FieldModel {
   }
 
   /** The primary working fields, from the skeleton outward. */
-  export const PRIMARY = implementation.PRIMARY;
+  export const PRIMARY = HUMAN_F1_FIELD_MODEL_PRIMARY;
 
   /** The derived surface checks: read on the generated source, never written as inputs. */
-  export const CHECKS = implementation.CHECKS;
+  export const CHECKS = HUMAN_F1_FIELD_MODEL_CHECKS;
 
   /** What one person cannot give the model, with the issue that receives each. */
-  export const UNRESOLVED = implementation.UNRESOLVED;
+  export const UNRESOLVED = HUMAN_F1_FIELD_MODEL_UNRESOLVED;
 
   /**
    * Proposed domain constraints of the working fields, for the public parameter type (#3187). Each follows from the construction's own
    * premises or from an anatomical order that holds for every person; population ranges are left to the cross-person campaign.
    */
-  export const CONSTRAINTS = implementation.CONSTRAINTS;
+  export const CONSTRAINTS = HUMAN_F1_FIELD_MODEL_CONSTRAINTS;
 
   /** The changes this model asks of `AutoMovieHumanF1NativeFieldTypes`, whose owner applies them. */
-  export const REQUESTS = implementation.REQUESTS;
+  export const REQUESTS = HUMAN_F1_FIELD_MODEL_REQUESTS;
 }

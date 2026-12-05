@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanHandDigitLaw,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanHandDigitLaw";
+import { humanHandDigitLawDigit } from "../internal/digit/hand-digit-law/humanHandDigitLawDigit";
+import { humanHandDigitLawDigitAxes } from "../internal/digit/hand-digit-law/humanHandDigitLawDigitAxes";
+import { humanHandDigitLawLinePoint } from "../internal/digit/hand-digit-law/humanHandDigitLawLinePoint";
+import { humanHandDigitLawLineTangent } from "../internal/digit/hand-digit-law/humanHandDigitLawLineTangent";
 
 /**
  * A digit's law in the hand form's axes: the centre line through its anchors,
@@ -18,7 +21,7 @@ export namespace AutoMovieHumanHandDigitLaw {
     d: IAutoMovieHumanHandDigit,
     s: number,
   ): AutoMovieVector3Tuple {
-    return implementation.linePoint(d, s);
+    return humanHandDigitLawLinePoint(d, s);
   }
 
   /** A digit's unit tangent toward its tip. */
@@ -26,14 +29,14 @@ export namespace AutoMovieHumanHandDigitLaw {
     d: IAutoMovieHumanHandDigit,
     s: number,
   ): AutoMovieVector3Tuple {
-    return implementation.lineTangent(d, s);
+    return humanHandDigitLawLineTangent(d, s);
   }
 
   /** Axes across a digit's line: toward the thumb's side and through the hand. */
   export function digitAxes(
     t: AutoMovieVector3Tuple,
   ): IAutoMovieHumanHandDigitLaw.DigitAxesResult {
-    return implementation.digitAxes(t);
+    return humanHandDigitLawDigitAxes(t);
   }
 
   /**
@@ -47,6 +50,6 @@ export namespace AutoMovieHumanHandDigitLaw {
     root: AutoMovieVector3Tuple[],
     start: IAutoMovieHumanHandDigitLaw.IDigitStart | undefined = undefined,
   ): IAutoMovieHumanHandDigit {
-    return implementation.digit(source, root, start);
+    return humanHandDigitLawDigit(source, root, start);
   }
 }

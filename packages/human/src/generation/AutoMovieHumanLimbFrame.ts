@@ -5,7 +5,13 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanLimbFrame";
+import { humanLimbFrame } from "../internal/kinematics/limb-frame/humanLimbFrame";
+import { humanLimbFrameCarry } from "../internal/kinematics/limb-frame/humanLimbFrameCarry";
+import { humanLimbFrameControls } from "../internal/kinematics/limb-frame/humanLimbFrameControls";
+import { humanLimbFrameLayer } from "../internal/kinematics/limb-frame/humanLimbFrameLayer";
+import { humanLimbFrameLayers } from "../internal/kinematics/limb-frame/humanLimbFrameLayers";
+import { humanLimbFrameMirror } from "../internal/kinematics/limb-frame/humanLimbFrameMirror";
+import { humanLimbFrameNormal } from "../internal/kinematics/limb-frame/humanLimbFrameNormal";
 
 /**
  * Section frames of a limb lofted on its bones, and the layers they carry.
@@ -35,7 +41,7 @@ export namespace AutoMovieHumanLimbFrame {
     from: AutoMovieVector3Tuple,
     to: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.carry(u, from, to);
+    return humanLimbFrameCarry(u, from, to);
   }
 
   /**
@@ -47,12 +53,12 @@ export namespace AutoMovieHumanLimbFrame {
     normal: AutoMovieVector3Tuple,
     u: AutoMovieVector3Tuple,
   ): IAutoMovieLoftSectionFrame {
-    return implementation.frame(origin, normal, u);
+    return humanLimbFrame(origin, normal, u);
   }
 
   /** The frame's normal `v x u`, toward increasing station. */
   export function normal(f: IAutoMovieLoftSectionFrame): AutoMovieVector3Tuple {
-    return implementation.normal(f);
+    return humanLimbFrameNormal(f);
   }
 
   /**
@@ -62,7 +68,7 @@ export namespace AutoMovieHumanLimbFrame {
   export function mirror(
     f: IAutoMovieLoftSectionFrame,
   ): IAutoMovieLoftSectionFrame {
-    return implementation.mirror(f);
+    return humanLimbFrameMirror(f);
   }
 
   /** Spline controls and lift of a ring in its frame. */
@@ -70,7 +76,7 @@ export namespace AutoMovieHumanLimbFrame {
     sample: IAutoMovieHumanLimbFrame.ISample,
     order: number,
   ): IAutoMovieHumanLimbFrame.IControlsResult {
-    return implementation.controls(sample, order);
+    return humanLimbFrameControls(sample, order);
   }
 
   /**
@@ -85,7 +91,7 @@ export namespace AutoMovieHumanLimbFrame {
     after: IAutoMovieHumanLimbFrame.ISample,
     order: number,
   ): IAutoMovieLoftChain.ILayer {
-    return implementation.layer(here, before, after, order);
+    return humanLimbFrameLayer(here, before, after, order);
   }
 
   /**
@@ -97,6 +103,6 @@ export namespace AutoMovieHumanLimbFrame {
     samples: readonly IAutoMovieHumanLimbFrame.ISample[],
     order: number,
   ): IAutoMovieLoftChain.ILayer[] {
-    return implementation.layers(samples, order);
+    return humanLimbFrameLayers(samples, order);
   }
 }

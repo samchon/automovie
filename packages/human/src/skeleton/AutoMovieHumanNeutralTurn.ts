@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -5,7 +6,14 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralTurn";
+import { HUMAN_NEUTRAL_TURN_DOWN } from "../internal/rest-pose/neutral-turn/HUMAN_NEUTRAL_TURN_DOWN";
+import { HUMAN_NEUTRAL_TURN_FORWARD } from "../internal/rest-pose/neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
+import { humanNeutralTurnArc } from "../internal/rest-pose/neutral-turn/humanNeutralTurnArc";
+import { humanNeutralTurnBody } from "../internal/rest-pose/neutral-turn/humanNeutralTurnBody";
+import { humanNeutralTurnFrame } from "../internal/rest-pose/neutral-turn/humanNeutralTurnFrame";
+import { humanNeutralTurnLength } from "../internal/rest-pose/neutral-turn/humanNeutralTurnLength";
+import { humanNeutralTurnPerpendicular } from "../internal/rest-pose/neutral-turn/humanNeutralTurnPerpendicular";
+import { humanNeutralTurnStraighten } from "../internal/rest-pose/neutral-turn/humanNeutralTurnStraighten";
 
 /**
  * The turns every piece of the neutral posture is made of: the shortest turn
@@ -19,10 +27,10 @@ import * as implementation from "../internal/rest-pose/humanNeutralTurn";
  */
 export namespace AutoMovieHumanNeutralTurn {
   /** Forward in the registered frame. */
-  export const FORWARD = implementation.FORWARD;
+  export const FORWARD = HUMAN_NEUTRAL_TURN_FORWARD;
 
   /** Down in the registered frame. */
-  export const DOWN = implementation.DOWN;
+  export const DOWN = HUMAN_NEUTRAL_TURN_DOWN;
 
   /**
    * A body's bind skeleton as the neutral pieces read it.
@@ -33,7 +41,7 @@ export namespace AutoMovieHumanNeutralTurn {
   export function body(
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): IAutoMovieHumanNeutralBody {
-    return implementation.body(joints);
+    return humanNeutralTurnBody(joints);
   }
 
   /** Dot product. */
@@ -41,7 +49,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.dot(a, b);
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product a x b. */
@@ -49,7 +57,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.cross(a, b);
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Distance between two points. */
@@ -57,7 +65,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.length(a, b);
+    return humanNeutralTurnLength(a, b);
   }
 
   /** The part of v square to unit n. */
@@ -65,7 +73,7 @@ export namespace AutoMovieHumanNeutralTurn {
     v: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.perpendicular(v, n);
+    return humanNeutralTurnPerpendicular(v, n);
   }
 
   /**
@@ -79,7 +87,7 @@ export namespace AutoMovieHumanNeutralTurn {
     from: AutoMovieVector3Tuple,
     to: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.arc(from, to);
+    return humanNeutralTurnArc(from, to);
   }
 
   /**
@@ -97,7 +105,7 @@ export namespace AutoMovieHumanNeutralTurn {
     previous: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.straighten(body, bone, previous, line);
+    return humanNeutralTurnStraighten(body, bone, previous, line);
   }
 
   /**
@@ -115,6 +123,6 @@ export namespace AutoMovieHumanNeutralTurn {
     to: AutoMovieVector3Tuple,
     toSide: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.frame(from, side, to, toSide);
+    return humanNeutralTurnFrame(from, side, to, toSide);
   }
 }

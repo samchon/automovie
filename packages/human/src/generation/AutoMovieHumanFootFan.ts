@@ -4,7 +4,8 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootFan";
+import { humanFootFanPlane } from "../internal/foot/foot-fan/humanFootFanPlane";
+import { humanFootFanStation } from "../internal/foot/foot-fan/humanFootFanStation";
 
 /**
  * The body's section planes from the web line: the yaw fan, the turn fan and
@@ -31,7 +32,7 @@ export namespace AutoMovieHumanFootFan {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     station: number,
   ): IAutoMovieLoftSectionFrame {
-    return implementation.plane(line, station);
+    return humanFootFanPlane(line, station);
   }
 
   /** The station of the plane through a point. */
@@ -39,6 +40,6 @@ export namespace AutoMovieHumanFootFan {
     line: IAutoMovieHumanFootWebLine.IWebLine,
     p: AutoMovieVector3Tuple,
   ): number {
-    return implementation.station(line, p);
+    return humanFootFanStation(line, p);
   }
 }

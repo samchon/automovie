@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanHeadNeckCurves } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNeckCurves";
+import { humanHeadNeckCurvesClose } from "../internal/head/head-neck-curves/humanHeadNeckCurvesClose";
+import { humanHeadNeckCurvesDefine } from "../internal/head/head-neck-curves/humanHeadNeckCurvesDefine";
+import { humanHeadNeckCurvesOf } from "../internal/head/head-neck-curves/humanHeadNeckCurvesOf";
 
 /**
  * Original lower-head curves for two distinct neck measurements. The retained
@@ -47,7 +49,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
     input: IAutoMovieHumanHeadNeckCurves.IInputs,
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieHumanHeadNeckCurves.IOutput {
-    return implementation.of(input, work);
+    return humanHeadNeckCurvesOf(input, work);
   }
 
   /**
@@ -58,7 +60,7 @@ export namespace AutoMovieHumanHeadNeckCurves {
     input: IAutoMovieHumanHeadNeckCurves.IInputs,
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieHumanHeadNeckCurves.IDefinition {
-    return implementation.define(input, work);
+    return humanHeadNeckCurvesDefine(input, work);
   }
 
   /**
@@ -69,6 +71,6 @@ export namespace AutoMovieHumanHeadNeckCurves {
     definition: IAutoMovieHumanHeadNeckCurves.IDefinition,
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieHumanHeadNeckCurves.IOutput {
-    return implementation.close(definition, work);
+    return humanHeadNeckCurvesClose(definition, work);
   }
 }

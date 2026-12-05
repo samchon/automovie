@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanLegAnkleSeam,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanLegAnkleSeam";
+import { humanLegAnkleSeamLift } from "../internal/foot/leg-ankle-seam/humanLegAnkleSeamLift";
+import { humanLegAnkleSeamResidual } from "../internal/foot/leg-ankle-seam/humanLegAnkleSeamResidual";
+import { humanLegAnkleSeamRing } from "../internal/foot/leg-ankle-seam/humanLegAnkleSeamRing";
 
 /**
  * The seam at the ankle: the foot owns the ring the leg starts from, and the
@@ -27,7 +29,7 @@ export namespace AutoMovieHumanLegAnkleSeam {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): AutoMovieVector3Tuple[] {
-    return implementation.ring(calibration, side);
+    return humanLegAnkleSeamRing(calibration, side);
   }
 
   /**
@@ -43,7 +45,7 @@ export namespace AutoMovieHumanLegAnkleSeam {
     centre: IAutoMovieHumanLegAnkleSeam.ResidualCentre,
     radii: readonly number[],
   ): number[] {
-    return implementation.residual(ring, centre, radii);
+    return humanLegAnkleSeamResidual(ring, centre, radii);
   }
 
   /**
@@ -61,6 +63,6 @@ export namespace AutoMovieHumanLegAnkleSeam {
     world: readonly AutoMovieVector3Tuple[],
     level: number,
   ): number[] {
-    return implementation.lift(ring, centre, world, level);
+    return humanLegAnkleSeamLift(ring, centre, world, level);
   }
 }

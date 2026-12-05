@@ -6,7 +6,9 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandBones";
+import { humanHandBonesCrease } from "../internal/hand/hand-bones/humanHandBonesCrease";
+import { humanHandBonesOf } from "../internal/hand/hand-bones/humanHandBonesOf";
+import { humanHandBonesSided } from "../internal/hand/hand-bones/humanHandBonesSided";
 
 /**
  * Pure hand joint definitions, before skin: measured metacarpal and phalanx
@@ -54,7 +56,7 @@ export namespace AutoMovieHumanHandBones {
     scale: number,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanHandBones.IOutput {
-    return implementation.of(wrist, given, sex, scale, diagnostics);
+    return humanHandBonesOf(wrist, given, sex, scale, diagnostics);
   }
 
   /**
@@ -73,7 +75,7 @@ export namespace AutoMovieHumanHandBones {
     hand: IAutoMovieHumanHandBones.IOutput,
     sign: 1 | -1,
   ): IAutoMovieHumanHandBones.IOutput {
-    return implementation.sided(hand, sign);
+    return humanHandBonesSided(hand, sign);
   }
 
   /**
@@ -96,6 +98,6 @@ export namespace AutoMovieHumanHandBones {
     palm: number,
     scale: number,
   ): AutoMovieVector3Tuple {
-    return implementation.crease(wrist, mcp, pip, palm, scale);
+    return humanHandBonesCrease(wrist, mcp, pip, palm, scale);
   }
 }

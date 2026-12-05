@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanTrunkTape } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkTape";
+import { HUMAN_TRUNK_TAPE_PHASES } from "../internal/trunk/trunk-tape/HUMAN_TRUNK_TAPE_PHASES";
+import { humanTrunkTapeParent } from "../internal/trunk/trunk-tape/humanTrunkTapeParent";
+import { humanTrunkTapeSolve } from "../internal/trunk/trunk-tape/humanTrunkTapeSolve";
 
 /**
  * The trunk base's fullness at a tape site whose tape wraps the merged skin:
@@ -30,7 +32,7 @@ import * as implementation from "../internal/trunk/humanTrunkTape";
  */
 export namespace AutoMovieHumanTrunkTape {
   /** Phases read on the base's section and on each mass. */
-  export const PHASES = implementation.PHASES;
+  export const PHASES = HUMAN_TRUNK_TAPE_PHASES;
 
   /**
    * Project one actual parent cut into tape points and matching provenance
@@ -40,7 +42,7 @@ export namespace AutoMovieHumanTrunkTape {
     name: string,
     records: IAutoMovieHumanTrunkTape.ParentRecords,
   ): NonNullable<IAutoMovieHumanTrunkTape.IInput["parents"]>[number] {
-    return implementation.parent(name, records);
+    return humanTrunkTapeParent(name, records);
   }
 
   /**
@@ -52,6 +54,6 @@ export namespace AutoMovieHumanTrunkTape {
   export function solve(
     input: IAutoMovieHumanTrunkTape.IInput,
   ): IAutoMovieHumanTrunkTape.IResult {
-    return implementation.solve(input);
+    return humanTrunkTapeSolve(input);
   }
 }

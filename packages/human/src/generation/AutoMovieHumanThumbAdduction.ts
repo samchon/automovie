@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanThumbAdduction";
+import { HUMAN_THUMB_ADDUCTION_STEP } from "../internal/digit/thumb-adduction/HUMAN_THUMB_ADDUCTION_STEP";
+import { humanThumbAdductionLine } from "../internal/digit/thumb-adduction/humanThumbAdductionLine";
 
 /**
  * The thumb's Neutral-0 line at the carpometacarpal joint, whatever skin
@@ -22,7 +23,7 @@ export namespace AutoMovieHumanThumbAdduction {
    * Step of the share scanned from the index line back toward the thumb's own
    * direction, a fraction of the whole turn.
    */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_THUMB_ADDUCTION_STEP;
 
   /** A scanned candidate. */
   export interface ICandidate {
@@ -48,6 +49,6 @@ export namespace AutoMovieHumanThumbAdduction {
     index: AutoMovieVector3Tuple,
     clear: (along: AutoMovieVector3Tuple) => boolean,
   ): ICandidate {
-    return implementation.line(own, index, clear);
+    return humanThumbAdductionLine(own, index, clear);
   }
 }

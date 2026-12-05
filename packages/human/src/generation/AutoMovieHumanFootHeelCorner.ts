@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootHeelCorner";
+import { HUMAN_FOOT_HEEL_CORNER_HALF } from "../internal/foot/foot-heel-corner/HUMAN_FOOT_HEEL_CORNER_HALF";
+import { humanFootHeelCornerHeight } from "../internal/foot/foot-heel-corner/humanFootHeelCornerHeight";
+import { humanFootHeelCornerKnots } from "../internal/foot/foot-heel-corner/humanFootHeelCornerKnots";
 
 /**
  * The heel's posterior corner: where the plantar contact's two edges leave the
@@ -22,7 +24,7 @@ export namespace AutoMovieHumanFootHeelCorner {
    * breadths: half the contact's breadth where it closes (0.33 to 0.58 at
    * 0.075 of the length). Reference median.
    */
-  export const HALF = implementation.HALF;
+  export const HALF = HUMAN_FOOT_HEEL_CORNER_HALF;
 
   /**
    * The edge's knots from the contact's rear end round the corner.
@@ -34,7 +36,7 @@ export namespace AutoMovieHumanFootHeelCorner {
     frame: IAutoMovieHumanFootFrame.IFrame,
     side: -1 | 1,
   ): AutoMovieVector3Tuple[] {
-    return implementation.knots(frame, side);
+    return humanFootHeelCornerKnots(frame, side);
   }
 
   /**
@@ -45,6 +47,6 @@ export namespace AutoMovieHumanFootHeelCorner {
    * @param frame The foot's frame.
    */
   export function height(frame: IAutoMovieHumanFootFrame.IFrame): number {
-    return implementation.height(frame);
+    return humanFootHeelCornerHeight(frame);
   }
 }

@@ -4,7 +4,13 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyBox";
+import { HUMAN_BODY_BOX_FIELDS } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_FIELDS";
+import { HUMAN_BODY_BOX_LEVELS } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_LEVELS";
+import { HUMAN_BODY_BOX_ROUNDING } from "../internal/body-anatomy/body-box/HUMAN_BODY_BOX_ROUNDING";
+import { humanBodyBoxDiagnose } from "../internal/body-anatomy/body-box/humanBodyBoxDiagnose";
+import { humanBodyBoxOf } from "../internal/body-anatomy/body-box/humanBodyBoxOf";
+import { humanBodyBoxPlace } from "../internal/body-anatomy/body-box/humanBodyBoxPlace";
+import { humanBodyBoxRange } from "../internal/body-anatomy/body-box/humanBodyBoxRange";
 
 /**
  * The trunk's three boxes: at the chest, the natural waist and the hip, the
@@ -33,17 +39,17 @@ import * as implementation from "../internal/body-anatomy/humanBodyBox";
  */
 export namespace AutoMovieHumanBodyBox {
   /** The three levels, top down. */
-  export const LEVELS = implementation.LEVELS;
+  export const LEVELS = HUMAN_BODY_BOX_LEVELS;
 
   /** Each level's measures, by their `IAutoMovieHumanBodyAnatomy` names. */
-  export const FIELDS = implementation.FIELDS;
+  export const FIELDS = HUMAN_BODY_BOX_FIELDS;
 
   /**
    * Floating-point slack of the range test, mm: a default held at an end of
    * the range by {@link place} lands there only to rounding, a millionth of a
    * micrometre, far below any measurement.
    */
-  export const ROUNDING = implementation.ROUNDING;
+  export const ROUNDING = HUMAN_BODY_BOX_ROUNDING;
 
   /**
    * The range of taut-tape perimeters of a convex section touching all four
@@ -57,7 +63,7 @@ export namespace AutoMovieHumanBodyBox {
     breadth: number,
     depth: number,
   ): IAutoMovieHumanBodyBox.RangeResult {
-    return implementation.range(breadth, depth);
+    return humanBodyBoxRange(breadth, depth);
   }
 
   /**
@@ -68,7 +74,7 @@ export namespace AutoMovieHumanBodyBox {
   export function of(
     measures: IAutoMovieHumanBodyMeasures,
   ): IAutoMovieHumanBodyBox.IBox[] {
-    return implementation.of(measures);
+    return humanBodyBoxOf(measures);
   }
 
   /**
@@ -85,7 +91,7 @@ export namespace AutoMovieHumanBodyBox {
   export function diagnose(
     measures: IAutoMovieHumanBodyMeasures,
   ): IAutoMovieLoftContract.IDiagnostic[] {
-    return implementation.diagnose(measures);
+    return humanBodyBoxDiagnose(measures);
   }
 
   /**
@@ -120,6 +126,6 @@ export namespace AutoMovieHumanBodyBox {
     breadth: IAutoMovieHumanBodyBox.PlaceBreadth,
     depth: IAutoMovieHumanBodyBox.PlaceDepth,
   ): IAutoMovieHumanBodyBox.IPlaceResult {
-    return implementation.place(supplied, girth, breadth, depth);
+    return humanBodyBoxPlace(supplied, girth, breadth, depth);
   }
 }

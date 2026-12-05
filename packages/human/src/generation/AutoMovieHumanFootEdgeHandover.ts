@@ -1,6 +1,7 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootEdgeHandover";
+import { humanFootEdgeHandoverPrepareCorner } from "../internal/foot/foot-edge-handover/humanFootEdgeHandoverPrepareCorner";
+import { humanFootEdgeHandoverTangent } from "../internal/foot/foot-edge-handover/humanFootEdgeHandoverTangent";
 
 /**
  * The hand-over of a plantar contact edge's tangent and curvature from the
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanFootEdgeHandover {
    * @returns The share at an edge height over the floor, in millimetres.
    */
   export function prepareCorner(corner: number): (height: number) => number {
-    return implementation.prepareCorner(corner);
+    return humanFootEdgeHandoverPrepareCorner(corner);
   }
 
   /**
@@ -48,6 +49,6 @@ export namespace AutoMovieHumanFootEdgeHandover {
     edge: AutoMovieVector2Tuple,
     after: AutoMovieVector2Tuple,
   ): AutoMovieVector2Tuple {
-    return implementation.tangent(weight, before, edge, after);
+    return humanFootEdgeHandoverTangent(weight, before, edge, after);
   }
 }

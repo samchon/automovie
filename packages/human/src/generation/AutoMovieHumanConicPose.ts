@@ -4,7 +4,13 @@ import type {
   IAutoMovieHumanConicPose,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicPose";
+import { humanConicPoseAngles } from "../internal/conic/conic-pose/humanConicPoseAngles";
+import { humanConicPoseHalves } from "../internal/conic/conic-pose/humanConicPoseHalves";
+import { humanConicPoseMap } from "../internal/conic/conic-pose/humanConicPoseMap";
+import { humanConicPosePath } from "../internal/conic/conic-pose/humanConicPosePath";
+import { humanConicPoseRepose } from "../internal/conic/conic-pose/humanConicPoseRepose";
+import { humanConicPoseShare } from "../internal/conic/conic-pose/humanConicPoseShare";
+import { humanConicPoseTwist } from "../internal/conic/conic-pose/humanConicPoseTwist";
 
 /**
  * A conic family carried to a pose: what a change of its path's joint angles asks of the family besides moving its centres.
@@ -37,12 +43,12 @@ export namespace AutoMovieHumanConicPose {
    * no turn; its share is the limit 1 of a vanishing angle, where the turn lies along both segments.
    */
   export function share(angle: number): number {
-    return implementation.share(angle);
+    return humanConicPoseShare(angle);
   }
 
   /** The turn angle at each interior centre, radians, as the engine reads it: `atan2(|a x b|, a . b)` of the neighbouring unit directions. */
   export function angles(centres: readonly AutoMovieVector3Tuple[]): number[] {
-    return implementation.angles(centres);
+    return humanConicPoseAngles(centres);
   }
 
   /**
@@ -54,7 +60,7 @@ export namespace AutoMovieHumanConicPose {
     given: number[],
     posed: readonly AutoMovieVector3Tuple[],
   ): number[] {
-    return implementation.halves(reference, given, posed);
+    return humanConicPoseHalves(reference, given, posed);
   }
 
   /** A path's runs and turns in arclength. A straight joint keeps its half as the stretch its set-backs span, which the engine walks as plain line. */
@@ -62,7 +68,7 @@ export namespace AutoMovieHumanConicPose {
     centres: readonly AutoMovieVector3Tuple[],
     given: readonly number[],
   ): IAutoMovieHumanConicPose.IPath {
-    return implementation.path(centres, given);
+    return humanConicPosePath(centres, given);
   }
 
   /**
@@ -76,7 +82,7 @@ export namespace AutoMovieHumanConicPose {
     reference: IAutoMovieHumanConicPose.IPath,
     posed: IAutoMovieHumanConicPose.IPath,
   ): IAutoMovieHumanConicPose.MapResult {
-    return implementation.map(reference, posed);
+    return humanConicPoseMap(reference, posed);
   }
 
   /**
@@ -101,7 +107,7 @@ export namespace AutoMovieHumanConicPose {
    * @param stiff Whether run `k`'s segment has no axial turn on the run before it.
    */
   export function twist(reference: IAutoMovieHumanConicLoft.IFamily, posed: Pick<IAutoMovieHumanConicLoft.IFamily, "centres" | "halves" | "up">, carried: (run: number, direction: AutoMovieVector3Tuple) => AutoMovieVector3Tuple, stiff: ((run: number) => boolean) | undefined = undefined): IAutoMovieHumanConicLoft.IRoll | undefined {
-    return implementation.twist(reference, posed, carried, stiff);
+    return humanConicPoseTwist(reference, posed, carried, stiff);
   }
 
   /**
@@ -120,6 +126,6 @@ export namespace AutoMovieHumanConicPose {
    * the turn before it, and refuses a bone shortened by more than that span.
    */
   export function repose(family: IAutoMovieHumanConicLoft.IFamily, centres: AutoMovieVector3Tuple[], up: AutoMovieVector3Tuple, carried: IAutoMovieHumanConicPose.ReposeCarried, stations: "pose" | "material" | undefined = undefined, stiff?: (run: number) => boolean): IAutoMovieHumanConicPose.IReposeResult {
-    return implementation.repose(family, centres, up, carried, stations, stiff);
+    return humanConicPoseRepose(family, centres, up, carried, stations, stiff);
   }
 }

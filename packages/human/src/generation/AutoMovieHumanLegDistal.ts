@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegDistal";
+import { humanLegDistalRetain } from "../internal/leg/leg-distal/humanLegDistalRetain";
 
 /** Retain distal Human source authority. */
 export namespace AutoMovieHumanLegDistal {
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanLegDistal {
     part: IAutoMovieViewPart,
     thigh: number,
   ): IAutoMovieHumanFootSource.IRegion {
-    return implementation.retain(part, thigh);
+    return humanLegDistalRetain(part, thigh);
   }
 }

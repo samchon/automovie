@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanBreastConnection";
+import { humanBreastConnectionCreate } from "../internal/chest/breast-connection/humanBreastConnectionCreate";
 
 /**
  * Derive a breast's internal AP root from actual whole-parent local chords,
@@ -17,6 +17,6 @@ export namespace AutoMovieHumanBreastConnection {
   export function create(
     input: IAutoMovieHumanBreastConnection.IInput,
   ): IAutoMovieResult<IAutoMovieHumanBreastConnection.IConnection> {
-    return implementation.create(input);
+    return humanBreastConnectionCreate(input);
   }
 }

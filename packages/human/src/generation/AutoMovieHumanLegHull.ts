@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLegHull } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegHull";
+import { humanLegHullGirth } from "../internal/leg/leg-hull/humanLegHullGirth";
 
 /**
  * The taut tape round a leg section: the perimeter of the convex hull of its
@@ -15,6 +15,6 @@ export namespace AutoMovieHumanLegHull {
    * @returns Perimeter of their convex hull, mm; 0 for fewer than three points.
    */
   export function girth(points: IAutoMovieHumanLegHull.GirthPoints): number {
-    return implementation.girth(points);
+    return humanLegHullGirth(points);
   }
 }

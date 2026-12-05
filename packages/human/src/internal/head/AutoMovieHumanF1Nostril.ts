@@ -1,10 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsNostrilRoot } from "../kinematics/f1-joints/humanF1JointsNostrilRoot";
+import { humanF1JointsNostrilTip } from "../kinematics/f1-joints/humanF1JointsNostrilTip";
 
-/*
+/**
  * f1's nostril tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -33,12 +34,12 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
 export const AutoMovieHumanF1Nostril: IAutoMovieHumanConicLoft.IFamily = {
   name: "nostril",
   centres: [
-    AutoMovieHumanF1Joints.nostrilRoot,
-    AutoMovieHumanF1Joints.nostrilTip,
+    humanF1JointsNostrilRoot,
+    humanF1JointsNostrilTip,
   ],
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("nostril.up"),
-  layout: AutoMovieHumanConicSection.limb(0),
+  up: humanF1PlacementDirection("nostril.up"),
+  layout: humanConicSectionLimb(0),
   knots: [0, 3, 6, 9, 11, 13],
   values: [
     // Knots 0 to 9 carry knot 11's section (the corrected mouth, above); fitted, knot 9 stood at 8.24, 4.86, 3.07, 6.11, -6.08, 2.57,

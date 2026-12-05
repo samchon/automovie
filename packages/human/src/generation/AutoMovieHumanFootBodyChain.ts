@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootBodyChain";
+import { humanFootBodyChainOf } from "../internal/foot/foot-body-chain/humanFootBodyChainOf";
 
 /**
  * The body's loft chain `foot.<side>`, from the web ring (station 0) to the
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanFootBodyChain {
     sign: 1 | -1,
     reliefs: IAutoMovieLoftRelief[],
   ): IAutoMovieLoftChain {
-    return implementation.of(body, name, sign, reliefs);
+    return humanFootBodyChainOf(body, name, sign, reliefs);
   }
 }

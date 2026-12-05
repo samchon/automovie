@@ -1,7 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { AutoMovieHumanFeatureTemplate } from "./AutoMovieHumanFeatureTemplate";
+import { HUMAN_FEATURE_LAWS_ABSENT } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_ABSENT";
+import { HUMAN_FEATURE_LAWS_LAWS } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_LAWS";
+import { HUMAN_FEATURE_LAWS_WALL } from "../internal/body-surface/feature-laws/HUMAN_FEATURE_LAWS_WALL";
+import { humanFeatureLawsTemplate } from "../internal/body-surface/feature-laws/humanFeatureLawsTemplate";
 
-import * as implementation from "../internal/body-surface/humanFeatureLaws";
 
 /**
  * The body's surface features below the head as laws: which landmarks place each, what length sizes it, and its sizes as shares of that
@@ -82,13 +85,13 @@ export namespace AutoMovieHumanFeatureLaws {
   }
 
   /** The features that are templates. Every share is f1's reading as the namespace states; the comment gives the millimetres it was read at. */
-  export const LAWS = implementation.LAWS;
+  export const LAWS = HUMAN_FEATURE_LAWS_LAWS;
 
   /** The catalogue's forms the wall carries. */
-  export const WALL = implementation.WALL;
+  export const WALL = HUMAN_FEATURE_LAWS_WALL;
 
   /** The catalogue's features f1 does not show over its reading's floor and no opened source states a height for. */
-  export const ABSENT = implementation.ABSENT;
+  export const ABSENT = HUMAN_FEATURE_LAWS_ABSENT;
 
   /**
    * A law's template for a person.
@@ -106,6 +109,6 @@ export namespace AutoMovieHumanFeatureLaws {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function template(law: ILaw, datums: IDatums, scale: number): AutoMovieHumanFeatureTemplate.ITemplate {
-    return implementation.template(law, datums, scale);
+    return humanFeatureLawsTemplate(law, datums, scale);
   }
 }

@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanTrunkViewLaws,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkLaws";
+import { humanTrunkLawsOf } from "../internal/trunk/trunk-laws/humanTrunkLawsOf";
 
 /**
  * The trunk's laws bound for a person (#3047), in calibration millimetres:
@@ -46,6 +46,6 @@ export namespace AutoMovieHumanTrunkLaws {
     crotch: number,
     pending: IAutoMovieHumanTrunkLaws.IPending,
   ): IAutoMovieHumanTrunkViewLaws.ILaws {
-    return implementation.of(measures, scale, crotch, pending);
+    return humanTrunkLawsOf(measures, scale, crotch, pending);
   }
 }

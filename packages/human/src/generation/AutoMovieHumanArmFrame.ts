@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmFrame";
+import { humanArmFrameCreate } from "../internal/arm/arm-frame/humanArmFrameCreate";
 
 /**
  * Bone-relative material chart shared before arm or digit scalar constraints
@@ -17,6 +17,6 @@ export namespace AutoMovieHumanArmFrame {
   export function create(
     input: IAutoMovieHumanArmFrame.IInput,
   ): IAutoMovieResult<IAutoMovieHumanArmFrame.IOutput> {
-    return implementation.create(input);
+    return humanArmFrameCreate(input);
   }
 }

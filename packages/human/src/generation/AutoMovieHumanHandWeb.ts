@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanHandWeb,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandWeb";
+import { humanHandWebArcPoints } from "../internal/hand/hand-web/humanHandWebArcPoints";
+import { humanHandWebCrestOf } from "../internal/hand/hand-web/humanHandWebCrestOf";
+import { humanHandWebFirstOf } from "../internal/hand/hand-web/humanHandWebFirstOf";
+import { humanHandWebRootOf } from "../internal/hand/hand-web/humanHandWebRootOf";
 
 /**
  * The form's web geometry: each digit's root ring from its arcs of its
@@ -19,7 +22,7 @@ export namespace AutoMovieHumanHandWeb {
     arcs: IAutoMovieHumanHandWeb.RootOfArcs,
     read: IAutoMovieHumanHandWeb.RootOfRead,
   ): AutoMovieVector3Tuple[] {
-    return implementation.rootOf(order, arcs, read);
+    return humanHandWebRootOf(order, arcs, read);
   }
 
   /**
@@ -32,7 +35,7 @@ export namespace AutoMovieHumanHandWeb {
     from: number,
     to: number,
   ): IAutoMovieHumanHandClear {
-    return implementation.crestOf(ring, outward, from, to);
+    return humanHandWebCrestOf(ring, outward, from, to);
   }
 
   /** A child's arcs of its parent's ring, sampled, each to stand behind its first section. */
@@ -40,7 +43,7 @@ export namespace AutoMovieHumanHandWeb {
     ring: IAutoMovieHumanHandWeb.ArcPointsRing,
     arcs: IAutoMovieHumanHandWeb.ArcPointsArcs,
   ): IAutoMovieHumanHandClear[] {
-    return implementation.arcPoints(ring, arcs);
+    return humanHandWebArcPoints(ring, arcs);
   }
 
   /**
@@ -52,6 +55,6 @@ export namespace AutoMovieHumanHandWeb {
     d: IAutoMovieHumanHandDigit,
     clear: readonly IAutoMovieHumanHandClear[],
   ): number {
-    return implementation.firstOf(d, clear);
+    return humanHandWebFirstOf(d, clear);
   }
 }

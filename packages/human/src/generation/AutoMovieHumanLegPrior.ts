@@ -1,4 +1,4 @@
-import * as implementation from "../internal/leg/humanLegPrior";
+import { HUMAN_LEG_PRIOR_PRIOR } from "../internal/leg/leg-prior/HUMAN_LEG_PRIOR_PRIOR";
 
 /**
  * Named constants of the leg construction, in leg fractions and leg lengths,
@@ -11,5 +11,5 @@ import * as implementation from "../internal/leg/humanLegPrior";
  */
 export namespace AutoMovieHumanLegPrior {
   /** The law's constants. */
-  export const PRIOR = implementation.PRIOR;
+  export const PRIOR = HUMAN_LEG_PRIOR_PRIOR;
 }

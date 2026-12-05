@@ -3,7 +3,13 @@ import type {
   IAutoMovieHumanBindingLimb,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/anatomical-support/humanLimbCapsule";
+import { HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS } from "../internal/anatomical-support/limb-capsule/HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS";
+import { humanLimbCapsuleDepth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleDepth";
+import { humanLimbCapsuleFamily } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleFamily";
+import { humanLimbCapsuleGirth } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleGirth";
+import { humanLimbCapsuleHeight } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleHeight";
+import { humanLimbCapsuleLength } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleLength";
+import { humanLimbCapsuleNearest } from "../internal/anatomical-support/limb-capsule/humanLimbCapsuleNearest";
 
 /**
  * Capsule geometry of the binding's limbs: how far a point stands from a
@@ -18,7 +24,7 @@ import * as implementation from "../internal/anatomical-support/humanLimbCapsule
  */
 export namespace AutoMovieHumanLimbCapsule {
   /** Smallest limb radius a capsule is measured in, mm (convention: a bone's flesh is never thinner than a finger's tip). */
-  export const MINIMUM_RADIUS = implementation.MINIMUM_RADIUS;
+  export const MINIMUM_RADIUS = HUMAN_LIMB_CAPSULE_MINIMUM_RADIUS;
 
   /**
    * A limb's capsule radius from its joint's girth radius.
@@ -28,7 +34,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns The radius, metres, at least {@link MINIMUM_RADIUS}.
    */
   export function girth(radius: number, scale: number): number {
-    return implementation.girth(radius, scale);
+    return humanLimbCapsuleGirth(radius, scale);
   }
 
   /**
@@ -45,7 +51,7 @@ export namespace AutoMovieHumanLimbCapsule {
     p: AutoMovieVector3Tuple,
     limb: IAutoMovieHumanBindingLimb,
   ): number {
-    return implementation.height(p, limb);
+    return humanLimbCapsuleHeight(p, limb);
   }
 
   /**
@@ -59,7 +65,7 @@ export namespace AutoMovieHumanLimbCapsule {
     p: AutoMovieVector3Tuple,
     limbs: readonly IAutoMovieHumanBindingLimb[],
   ): number {
-    return implementation.nearest(p, limbs);
+    return humanLimbCapsuleNearest(p, limbs);
   }
 
   /**
@@ -70,7 +76,7 @@ export namespace AutoMovieHumanLimbCapsule {
   export function family(
     limb: IAutoMovieHumanBindingLimb,
   ): IAutoMovieHumanBindingLimb[] {
-    return implementation.family(limb);
+    return humanLimbCapsuleFamily(limb);
   }
 
   /**
@@ -79,7 +85,7 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns Distance from its start to its end, metres.
    */
   export function length(limb: IAutoMovieHumanBindingLimb): number {
-    return implementation.length(limb);
+    return humanLimbCapsuleLength(limb);
   }
 
   /**
@@ -90,6 +96,6 @@ export namespace AutoMovieHumanLimbCapsule {
    * @returns The distance, metres; infinity for no sample.
    */
   export function depth(p: AutoMovieVector3Tuple, skin: Float64Array): number {
-    return implementation.depth(p, skin);
+    return humanLimbCapsuleDepth(p, skin);
   }
 }

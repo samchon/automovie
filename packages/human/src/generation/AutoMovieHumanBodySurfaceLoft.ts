@@ -5,8 +5,12 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 import type { AutoMovieHumanBodySurfacePoles } from "./AutoMovieHumanBodySurfacePoles";
+import { HUMAN_BODY_SURFACE_LOFT_LOOP } from "../internal/body-surface/body-surface-loft/HUMAN_BODY_SURFACE_LOFT_LOOP";
+import { humanBodySurfaceLoft } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoft";
+import { humanBodySurfaceLoftBoundaryLoops } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftBoundaryLoops";
+import { humanBodySurfaceLoftHoleEdge } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftHoleEdge";
+import { humanBodySurfaceLoftJoin } from "../internal/body-surface/body-surface-loft/humanBodySurfaceLoftJoin";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceLoft";
 
 /**
  * A chain lofted between its owned and inherited rings and poles, its holes,
@@ -35,7 +39,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     target: IAutoMovieLoftChain,
     domes: AutoMovieHumanBodySurfacePoles.DomeNormals,
   ): void {
-    return implementation.loft(context, target, domes);
+    return humanBodySurfaceLoft(context, target, domes);
   }
 
   /**
@@ -47,7 +51,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     context: IAutoMovieHumanSurfaceContext,
     appendage: IAutoMovieHumanSurfaceAppendage,
   ): void {
-    return implementation.join(context, appendage);
+    return humanBodySurfaceLoftJoin(context, appendage);
   }
 
   /**
@@ -62,7 +66,7 @@ export namespace AutoMovieHumanBodySurfaceLoft {
     loopPolygon: IAutoMovieHumanBodySurfaceLoft.HoleEdgeLoopPolygon,
     winding: boolean | undefined = undefined,
   ): IAutoMovieHumanBodySurfaceLoft.HoleEdgeResult {
-    return implementation.holeEdge(context, baseName, loopPolygon, winding);
+    return humanBodySurfaceLoftHoleEdge(context, baseName, loopPolygon, winding);
   }
 
   /**
@@ -74,9 +78,9 @@ export namespace AutoMovieHumanBodySurfaceLoft {
   export function boundaryLoops(
     cells: readonly (readonly number[])[],
   ): number[][] {
-    return implementation.boundaryLoops(cells);
+    return humanBodySurfaceLoftBoundaryLoops(cells);
   }
 
   /** Samples of a root loop when testing cells against it. */
-  export const LOOP = implementation.LOOP;
+  export const LOOP = HUMAN_BODY_SURFACE_LOFT_LOOP;
 }

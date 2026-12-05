@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanEyeGlobe";
+import { humanEyeGlobeAnterior } from "../internal/head/eye-globe/humanEyeGlobeAnterior";
+import { humanEyeGlobeDerive } from "../internal/head/eye-globe/humanEyeGlobeDerive";
+import { humanEyeGlobeDimensions } from "../internal/head/eye-globe/humanEyeGlobeDimensions";
+import { humanEyeGlobeSeat } from "../internal/head/eye-globe/humanEyeGlobeSeat";
 
 /**
  * Biometric eye globe shape: the dimensions every eye shares and the
@@ -43,7 +46,7 @@ export namespace AutoMovieHumanEyeGlobe {
    *   pupillary margin (the iris is a shallow cone over the lens);
    *   conventional.
    */
-  export const dimensions = implementation.dimensions;
+  export const dimensions = humanEyeGlobeDimensions;
 
   /**
    * Evaluate {@link IDerived} from {@link dimensions}.
@@ -51,7 +54,7 @@ export namespace AutoMovieHumanEyeGlobe {
    * @returns Derived axial positions in millimetres
    */
   export function derive(): IAutoMovieHumanEyeGlobe.IDerived {
-    return implementation.derive();
+    return humanEyeGlobeDerive();
   }
 
   /**
@@ -63,7 +66,7 @@ export namespace AutoMovieHumanEyeGlobe {
    *   beyond the globe's radial semi-axis, where no anterior surface stands
    */
   export function anterior(rho: number): number | null {
-    return implementation.anterior(rho);
+    return humanEyeGlobeAnterior(rho);
   }
 
   /**
@@ -83,6 +86,6 @@ export namespace AutoMovieHumanEyeGlobe {
    *   the globe's centre
    */
   export function seat(radius: number): number {
-    return implementation.seat(radius);
+    return humanEyeGlobeSeat(radius);
   }
 }

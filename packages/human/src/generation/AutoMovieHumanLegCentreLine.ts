@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLegCentreLine } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegCentreLine";
+import { humanLegCentreLineOf } from "../internal/leg/leg-centre-line/humanLegCentreLineOf";
 
 /**
  * The leg's centre line: where each section's chart origin stands in its plane,
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanLegCentreLine {
   export function of(
     input: IAutoMovieHumanLegCentreLine.IInput,
   ): IAutoMovieHumanLegCentreLine.OfResult {
-    return implementation.of(input);
+    return humanLegCentreLineOf(input);
   }
 }

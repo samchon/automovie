@@ -5,7 +5,9 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanBodyApertures";
+import { humanBodyAperturesDetail } from "../internal/root-attachment/body-apertures/humanBodyAperturesDetail";
+import { humanBodyAperturesPrepare } from "../internal/root-attachment/body-apertures/humanBodyAperturesPrepare";
+import { humanBodyAperturesRefine } from "../internal/root-attachment/body-apertures/humanBodyAperturesRefine";
 
 /**
  * Openings prepared once: their margins, cut outlines and lids, and the rows
@@ -22,7 +24,7 @@ export namespace AutoMovieHumanBodyApertures {
     apertures: readonly IAutoMovieHumanLoftAperture[],
     eyes: readonly IAutoMovieHumanEyeSeat[],
   ): IAutoMovieHumanBodyApertures.IPrepared[] {
-    return implementation.prepare(apertures, eyes);
+    return humanBodyAperturesPrepare(apertures, eyes);
   }
 
   /**
@@ -42,7 +44,7 @@ export namespace AutoMovieHumanBodyApertures {
     heights: readonly number[],
     phases: readonly number[],
   ): number[] {
-    return implementation.detail(boxes, target, heights, phases);
+    return humanBodyAperturesDetail(boxes, target, heights, phases);
   }
 
   /**
@@ -64,6 +66,6 @@ export namespace AutoMovieHumanBodyApertures {
     heights: readonly number[],
     phases: readonly number[],
   ): number[] {
-    return implementation.refine(apertures, target, heights, phases);
+    return humanBodyAperturesRefine(apertures, target, heights, phases);
   }
 }

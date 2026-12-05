@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanLoftAperture,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEyeMargin";
+import { humanHeadEyeMargin } from "../internal/head/head-eye-margin/humanHeadEyeMargin";
 
 /**
  * One lid margin as a short Fourier series about its globe, the right one the
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanHeadEyeMargin {
     o: IAutoMovieHumanHeadEyeOpening,
     sign: 1 | -1,
   ): IAutoMovieHumanLoftAperture {
-    return implementation.margin(plan, face, eye, o, sign);
+    return humanHeadEyeMargin(plan, face, eye, o, sign);
   }
 }

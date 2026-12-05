@@ -1,6 +1,8 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanNativeSiteReaches";
+import { humanNativeSiteReachesExtreme } from "../internal/calibration/native-site-reaches/humanNativeSiteReachesExtreme";
+import { humanNativeSiteReachesSplit } from "../internal/calibration/native-site-reaches/humanNativeSiteReachesSplit";
+import { humanNativeSiteReachesTissue } from "../internal/calibration/native-site-reaches/humanNativeSiteReachesTissue";
 
 /**
  * A measurement site's four reaches about a stated centre, and how tissue and bone move them.
@@ -58,7 +60,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function split(depth: number, breadth: number, shares: IShares): IReaches {
-    return implementation.split(depth, breadth, shares);
+    return humanNativeSiteReachesSplit(depth, breadth, shares);
   }
 
   /**
@@ -77,7 +79,7 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function tissue(reaches: IReaches, bone: IReaches, ratio: number): IReaches {
-    return implementation.tissue(reaches, bone, ratio);
+    return humanNativeSiteReachesTissue(reaches, bone, ratio);
   }
 
   /**
@@ -98,6 +100,6 @@ export namespace AutoMovieHumanNativeSiteReaches {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
    */
   export function extreme(point: AutoMovieVector2Tuple, kind: "u" | "v", centre: AutoMovieVector2Tuple, from: IReaches, to: IReaches): AutoMovieVector2Tuple {
-    return implementation.extreme(point, kind, centre, from, to);
+    return humanNativeSiteReachesExtreme(point, kind, centre, from, to);
   }
 }

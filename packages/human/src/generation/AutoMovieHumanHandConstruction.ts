@@ -5,7 +5,8 @@ import type {
   IAutoMovieHumanHandWrist,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandConstruction";
+import { humanHandConstructionBuild } from "../internal/hand/hand-construction/humanHandConstructionBuild";
+import { humanHandConstructionFixedContour } from "../internal/hand/hand-construction/humanHandConstructionFixedContour";
 
 /**
  * The hand, composed from its pieces and nothing more: the form shared by
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanHandConstruction {
   export function fixedContour(
     value: IAutoMovieHumanHandConstruction.IFixedContourInput,
   ): IAutoMovieContourLoft64 {
-    return implementation.fixedContour(value);
+    return humanHandConstructionFixedContour(value);
   }
 
   /**
@@ -38,6 +39,6 @@ export namespace AutoMovieHumanHandConstruction {
     input: Omit<IAutoMovieHumanHandConstruction.IInput<A>, "key">,
     hand: IAutoMovieHumanHandForm | undefined = undefined,
   ): IAutoMovieHumanHandConstruction.IBuilt<A> {
-    return implementation.build<A>(input, hand);
+    return humanHandConstructionBuild<A>(input, hand);
   }
 }

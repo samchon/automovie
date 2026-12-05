@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanFootColumnLaw } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootColumnLaw";
+import { humanFootColumnLawFit } from "../internal/foot/foot-column-law/humanFootColumnLawFit";
+import { humanFootColumnLawPlan } from "../internal/foot/foot-column-law/humanFootColumnLawPlan";
 
 /**
  * A column region's plan place as a smooth law of its height: the ankle's
@@ -31,7 +32,7 @@ export namespace AutoMovieHumanFootColumnLaw {
     along: readonly number[],
     across: readonly number[],
   ): IAutoMovieHumanFootColumnLaw.IPlan {
-    return implementation.plan(heights, along, across);
+    return humanFootColumnLawPlan(heights, along, across);
   }
 
   /**
@@ -46,6 +47,6 @@ export namespace AutoMovieHumanFootColumnLaw {
     heights: readonly number[],
     values: readonly number[],
   ): IAutoMovieHumanFootColumnLaw.FitResult {
-    return implementation.fit(heights, values);
+    return humanFootColumnLawFit(heights, values);
   }
 }

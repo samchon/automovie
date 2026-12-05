@@ -5,7 +5,12 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanF1Frames";
+import { HUMAN_F1_FRAMES_ANGLES } from "../internal/kinematics/f1-frames/HUMAN_F1_FRAMES_ANGLES";
+import { HUMAN_F1_FRAMES_AURICLE } from "../internal/kinematics/f1-frames/HUMAN_F1_FRAMES_AURICLE";
+import { HUMAN_F1_FRAMES_BREAST_DEPTH } from "../internal/kinematics/f1-frames/HUMAN_F1_FRAMES_BREAST_DEPTH";
+import { humanF1FramesJoints } from "../internal/kinematics/f1-frames/humanF1FramesJoints";
+import { humanF1FramesSegments } from "../internal/kinematics/f1-frames/humanF1FramesSegments";
+import { humanF1FramesWorld } from "../internal/kinematics/f1-frames/humanF1FramesWorld";
 
 /**
  * f1's segment-frame tree in its reference pose: every segment's parent, its frame built from f1's own joint centres and landmarks
@@ -61,16 +66,16 @@ export namespace AutoMovieHumanF1Frames {
    * (about the parent's Z to the right, a positive turn carries the femur's distal end forward, flexion, and the tibia's forward too,
    * extension), since Grood and Suntay 1983, whom the knee follows, could not be reached. The wrist's section was not read.
    */
-  export const ANGLES = implementation.ANGLES;
+  export const ANGLES = HUMAN_F1_FRAMES_ANGLES;
 
   /**
    * The auricle's plane normal, from the least-squares plane `z = 26.36 - 0.651 x + 0.041 y` of the auricle read by
    * `FamilyConicScan.ts helix 79 7 ridges` (recorded on `AutoMovieHumanF1Joints.antihelix`): `(0.651, -0.041, 1)`, pointing out (+Z).
    */
-  export const AURICLE = implementation.AURICLE;
+  export const AURICLE = HUMAN_F1_FRAMES_AURICLE;
 
   /** How far the breast's path root stands inside the chest behind the dome's top along its normal, mm (`AutoMovieHumanF1Joints.breastRoot`). */
-  export const BREAST_DEPTH = implementation.BREAST_DEPTH;
+  export const BREAST_DEPTH = HUMAN_F1_FRAMES_BREAST_DEPTH;
 
   /**
    * Every segment parent-first, in the reference pose, by its rule.
@@ -82,18 +87,18 @@ export namespace AutoMovieHumanF1Frames {
     J: IAutoMovieHumanF1Frames.IJointLandmarks | undefined = undefined,
     L?: IAutoMovieHumanF1Frames.ILandmarks,
   ): IAutoMovieHumanF1Frames.ISegment[] {
-    return implementation.segments(J, L);
+    return humanF1FramesSegments(J, L);
   }
 
   /** The chain of reference rotations, parent-first: the stored chain, which the rules of `segments` return within rounding. */
   export function joints(): IAutoMovieHumanSegmentJoint[] {
-    return implementation.joints();
+    return humanF1FramesJoints();
   }
 
   /** The frames for a pose given as one rotation per joint by segment name; a joint the pose leaves undefined keeps its reference rotation. */
   export function world(
     pose: IAutoMovieHumanF1Placement.IPose,
   ): Map<string, IAutoMovieHumanSegmentFrame> {
-    return implementation.world(pose);
+    return humanF1FramesWorld(pose);
   }
 }

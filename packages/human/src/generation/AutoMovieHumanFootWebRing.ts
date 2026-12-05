@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootWebRing,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootWebRing";
+import { humanFootWebRingOf } from "../internal/foot/foot-web-ring/humanFootWebRingOf";
 
 /**
  * The web ring: the body's first section, in the oblique plane along the
@@ -23,6 +23,6 @@ export namespace AutoMovieHumanFootWebRing {
     k: IAutoMovieHumanFootFrame.IFrame,
     body: IAutoMovieHumanFootBody.IBody,
   ): IAutoMovieHumanFootWebRing.IWebRing {
-    return implementation.of(k, body);
+    return humanFootWebRingOf(k, body);
   }
 }

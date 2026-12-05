@@ -5,7 +5,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNeckScalars";
+import { humanHeadNeckScalarsAxis } from "../internal/head/head-neck-scalars/humanHeadNeckScalarsAxis";
+import { humanHeadNeckScalarsCreate } from "../internal/head/head-neck-scalars/humanHeadNeckScalarsCreate";
+import { humanHeadNeckScalarsHeight } from "../internal/head/head-neck-scalars/humanHeadNeckScalarsHeight";
 
 /** Original neck scalar controls and their declared radius-dependent bases, before numerical closure or any point/loft consumer. */
 export namespace AutoMovieHumanHeadNeckScalars {
@@ -13,7 +15,7 @@ export namespace AutoMovieHumanHeadNeckScalars {
   export function axis(
     neck: Pick<IAutoMovieHumanHeadNeck, "x" | "level" | "backSlope">,
   ): IAutoMovieHumanHeadNeckScalars.IAxis {
-    return implementation.axis(neck);
+    return humanHeadNeckScalarsAxis(neck);
   }
 
   /** Author common controls before the radius-dependent side-site/height trial; no external anterior-support estimate constrains front X. */
@@ -23,7 +25,7 @@ export namespace AutoMovieHumanHeadNeckScalars {
     lower: number,
     upper: number,
   ): IAutoMovieHumanHeadNeckScalars.IOutput {
-    return implementation.create(input, first, lower, upper);
+    return humanHeadNeckScalarsCreate(input, first, lower, upper);
   }
 
   /**
@@ -44,6 +46,6 @@ export namespace AutoMovieHumanHeadNeckScalars {
     input: IAutoMovieHumanHeadNeckCurves.IInputs,
     side: number,
   ): IAutoMovieViewPart.IOutline {
-    return implementation.height(input, side);
+    return humanHeadNeckScalarsHeight(input, side);
   }
 }

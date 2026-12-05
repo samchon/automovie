@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootBones";
+import { humanFootBonesOf } from "../internal/foot/foot-bones/humanFootBonesOf";
 
 /**
  * The foot's anatomical centres from its three dimensions, before any skin:
@@ -25,6 +25,6 @@ export namespace AutoMovieHumanFootBones {
     d: IAutoMovieHumanFootFrame.IDimensions,
     sign: 1 | -1,
   ): IAutoMovieHumanFootBones.ICentres {
-    return implementation.of(d, sign);
+    return humanFootBonesOf(d, sign);
   }
 }

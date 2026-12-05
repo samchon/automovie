@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanTrunkNeckSeat,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanShoulderLine";
+import { humanShoulderLineCreate } from "../internal/arm/shoulder-line/humanShoulderLineCreate";
 
 /**
  * The shoulder line: the trapezius' upper border in the frontal plane, from
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanShoulderLine {
     shoulder: IAutoMovieHumanShoulderLine.IPoint,
     neck: IAutoMovieHumanTrunkNeckSeat.ILateral,
   ): IAutoMovieHumanShoulderOutline {
-    return implementation.create(shoulder, neck);
+    return humanShoulderLineCreate(shoulder, neck);
   }
 }

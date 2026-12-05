@@ -1,11 +1,6 @@
-import type {
-  IAutoMovieHumanWebChild,
-  IAutoMovieHumanWebColumnPlain,
-  IAutoMovieHumanWebSurface,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumnPlain, IAutoMovieHumanWebSurface } from "@automovie/interface";
 
-import * as implementation from "../internal/attachment/humanWebSurface";
-import type { Vec3 } from "../internal/attachment/humanWebSurface";
+import { humanWebSurfaceOf } from "../internal/attachment/web-surface/humanWebSurfaceOf";
 
 /**
  * The third stage of a web's build: the surface's laws. Near a web a column's
@@ -25,7 +20,7 @@ export namespace AutoMovieHumanWebSurface {
     rows: number,
     crestRow: number,
   ): IPrepared {
-    return implementation.of(rows, crestRow);
+    return humanWebSurfaceOf(rows, crestRow);
   }
 
   /** The web's row laws, including a fixed column's chart reader. */
@@ -33,6 +28,6 @@ export namespace AutoMovieHumanWebSurface {
     prepareChart(
       col: IAutoMovieHumanWebColumnPlain,
       own: IAutoMovieHumanWebChild,
-    ): (r: number) => Vec3;
+    ): (r: number) => AutoMovieVector3Tuple;
   }
 }

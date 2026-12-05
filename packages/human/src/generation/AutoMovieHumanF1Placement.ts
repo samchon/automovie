@@ -8,7 +8,20 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1Placement";
+import { HUMAN_F1_PLACEMENT_ARTICULATED } from "../internal/native-body/f1-placement/HUMAN_F1_PLACEMENT_ARTICULATED";
+import { HUMAN_F1_PLACEMENT_BOUND } from "../internal/native-body/f1-placement/HUMAN_F1_PLACEMENT_BOUND";
+import { HUMAN_F1_PLACEMENT_NEUTRAL } from "../internal/native-body/f1-placement/HUMAN_F1_PLACEMENT_NEUTRAL";
+import { HUMAN_F1_PLACEMENT_REFERENCE } from "../internal/native-body/f1-placement/HUMAN_F1_PLACEMENT_REFERENCE";
+import { HUMAN_F1_PLACEMENT_RIGID } from "../internal/native-body/f1-placement/HUMAN_F1_PLACEMENT_RIGID";
+import { humanF1PlacementDirection } from "../internal/native-body/f1-placement/humanF1PlacementDirection";
+import { humanF1PlacementFrame } from "../internal/native-body/f1-placement/humanF1PlacementFrame";
+import { humanF1PlacementFrames } from "../internal/native-body/f1-placement/humanF1PlacementFrames";
+import { humanF1PlacementPath } from "../internal/native-body/f1-placement/humanF1PlacementPath";
+import { humanF1PlacementPlace } from "../internal/native-body/f1-placement/humanF1PlacementPlace";
+import { humanF1PlacementPoint } from "../internal/native-body/f1-placement/humanF1PlacementPoint";
+import { humanF1PlacementPoints } from "../internal/native-body/f1-placement/humanF1PlacementPoints";
+import { humanF1PlacementRepose } from "../internal/native-body/f1-placement/humanF1PlacementRepose";
+import { humanF1PlacementRuns } from "../internal/native-body/f1-placement/humanF1PlacementRuns";
 
 /**
  * f1's placing read at a pose: the stored local tables (`AutoMovieHumanF1Placing`) mapped through the chain of segment frames into the
@@ -26,20 +39,20 @@ import * as implementation from "../internal/native-body/humanF1Placement";
  */
 export namespace AutoMovieHumanF1Placement {
   /** The frames of the reference pose: the chain at its own rotations. */
-  export const REFERENCE = implementation.REFERENCE;
+  export const REFERENCE = HUMAN_F1_PLACEMENT_REFERENCE;
 
   /**
    * The rigid parts of the tree: the ear and the nose stand on the head and the breast on the thorax. They are not joints: a rigid
    * part's rotation says how the part stands on its parent and is a constant of the body, at every pose.
    */
-  export const RIGID = implementation.RIGID;
+  export const RIGID = HUMAN_F1_PLACEMENT_RIGID;
 
   /**
    * The articulated joints, each by the segment it moves: the shoulder (`humerus`), the elbow (`forearm`), the wrist (`hand`), every
    * finger's and the thumb's three joints, the hip (`femur`), the knee (`tibia`), the ankle (`foot`) and every toe's two. The pelvis is
    * the root, and the thorax and the head stand on it without a joint for now (the trunk is one family on one straight path).
    */
-  export const ARTICULATED = implementation.ARTICULATED;
+  export const ARTICULATED = HUMAN_F1_PLACEMENT_ARTICULATED;
 
   /**
    * The pose the neutral skin is built at: every articulated joint (`ARTICULATED`) at the identity, its segment's axes parallel to its
@@ -48,7 +61,7 @@ export namespace AutoMovieHumanF1Placement {
    * moved by `AutoMovieHumanF1Bind` to `AutoMovieHumanF1.neutralTarget`'s rotations.
    */
   export function NEUTRAL(name: string): AutoMovieMatrix3Tuple | undefined {
-    return implementation.NEUTRAL(name);
+    return HUMAN_F1_PLACEMENT_NEUTRAL(name);
   }
 
   /**
@@ -58,7 +71,7 @@ export namespace AutoMovieHumanF1Placement {
    * whose rebuilt phalanges part into separate swollen rolls and which keep the standing reference's floor contact. The hinges between (elbow, wrist, fingers, knee) are built at
    * neutral, where their rebuilt form matches the reference's.
    */
-  export const BOUND = implementation.BOUND;
+  export const BOUND = HUMAN_F1_PLACEMENT_BOUND;
 
   /**
    * The invocation's segment chain in the figure's frame, with its pose applied once.
@@ -78,7 +91,7 @@ export namespace AutoMovieHumanF1Placement {
     pose?: IAutoMovieHumanF1Placement.IPose,
     chain: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): IAutoMovieHumanF1Placement.IFrames {
-    return implementation.frames(pose, chain);
+    return humanF1PlacementFrames(pose, chain);
   }
 
   /** One segment's frame; a name the tree lacks is refused. */
@@ -86,17 +99,17 @@ export namespace AutoMovieHumanF1Placement {
     name: string,
     at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.frame(name, at);
+    return humanF1PlacementFrame(name, at);
   }
 
   /** A stored point in the figure's frame, mm: `o + A q` in its segment's frame, `q` the stored coordinates or the person's (`locals`). */
   export function point(name: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple {
-    return implementation.point(name, at, locals);
+    return humanF1PlacementPoint(name, at, locals);
   }
 
   /** A stored polyline in the figure's frame: the points `<name>.0`, `<name>.1` and so on. */
   export function points(name: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined): AutoMovieVector3Tuple[] {
-    return implementation.points(name, at);
+    return humanF1PlacementPoints(name, at);
   }
 
   /** A stored direction in the figure's frame: `A q` in its segment's frame. */
@@ -104,12 +117,12 @@ export namespace AutoMovieHumanF1Placement {
     name: string,
     at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
   ): AutoMovieVector3Tuple {
-    return implementation.direction(name, at);
+    return humanF1PlacementDirection(name, at);
   }
 
   /** A family's path in the figure's frame: the centres `AutoMovieHumanF1Placing.PATHS` names for it, at the person's coordinates when `locals` is given. */
   export function path(family: string, at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined, locals?: IAutoMovieHumanF1Placement.ILocals): AutoMovieVector3Tuple[] {
-    return implementation.path(family, at, locals);
+    return humanF1PlacementPath(family, at, locals);
   }
 
   /**
@@ -118,7 +131,7 @@ export namespace AutoMovieHumanF1Placement {
    * ends the humerus's run and is the forearm's origin).
    */
   export function runs(family: string): string[] {
-    return implementation.runs(family);
+    return humanF1PlacementRuns(family);
   }
 
   /**
@@ -131,7 +144,7 @@ export namespace AutoMovieHumanF1Placement {
     family: IAutoMovieHumanConicLoft.IFamily,
     at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
   ): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.place(family, at);
+    return humanF1PlacementPlace(family, at);
   }
 
   /**
@@ -146,6 +159,6 @@ export namespace AutoMovieHumanF1Placement {
     at: IAutoMovieHumanF1Placement.IFrames | undefined = undefined,
     locals?: IAutoMovieHumanF1Placement.ILocals,
   ): IAutoMovieHumanConicPose.IReposeResult {
-    return implementation.repose(family, at, locals);
+    return humanF1PlacementRepose(family, at, locals);
   }
 }

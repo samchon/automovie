@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanDeltoidCap } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanDeltoidCap";
+import { humanDeltoidCapAt } from "../internal/arm/deltoid-cap/humanDeltoidCapAt";
 
 /**
  * The deltoid cap: the arm's cap about the glenohumeral centre, the arm's
@@ -25,6 +25,6 @@ export namespace AutoMovieHumanDeltoidCap {
     input: IAutoMovieHumanDeltoidCap.IInput,
     y: number,
   ): IAutoMovieHumanDeltoidCap.IOval | null {
-    return implementation.at(input, y);
+    return humanDeltoidCapAt(input, y);
   }
 }

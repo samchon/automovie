@@ -5,7 +5,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEarFrame";
+import { HUMAN_HEAD_EAR_FRAME_LEAN } from "../internal/head/head-ear-frame/HUMAN_HEAD_EAR_FRAME_LEAN";
+import { HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH } from "../internal/head/head-ear-frame/HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH";
+import { humanHeadEarFrameOf } from "../internal/head/head-ear-frame/humanHeadEarFrameOf";
 
 /**
  * The auricle's own measurement chord and fixed orientation site.
@@ -25,10 +27,10 @@ import * as implementation from "../internal/head/humanHeadEarFrame";
  */
 export namespace AutoMovieHumanHeadEarFrame {
   /** Retained 17.5-degree sagittal lean within Banks/Cheney's 15-20 range. */
-  export const LEAN = implementation.LEAN;
+  export const LEAN = HUMAN_HEAD_EAR_FRAME_LEAN;
 
   /** Original relief-row breadth, world mm. */
-  export const PRIOR_BREADTH = implementation.PRIOR_BREADTH;
+  export const PRIOR_BREADTH = HUMAN_HEAD_EAR_FRAME_PRIOR_BREADTH;
 
   /**
    * Orient once at tragion and place the chosen highest/lowest endpoints.
@@ -50,6 +52,6 @@ export namespace AutoMovieHumanHeadEarFrame {
     ear: IAutoMovieHumanEar,
     top?: number,
   ): IAutoMovieHumanHeadEarFrame.IFrame {
-    return implementation.of(plan, mass, sign, ear, top);
+    return humanHeadEarFrameOf(plan, mass, sign, ear, top);
   }
 }

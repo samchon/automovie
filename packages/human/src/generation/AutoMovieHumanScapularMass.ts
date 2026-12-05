@@ -4,7 +4,13 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanScapularMass";
+import { HUMAN_SCAPULAR_MASS_LOWER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_LOWER";
+import { HUMAN_SCAPULAR_MASS_MEDIAL } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_MEDIAL";
+import { HUMAN_SCAPULAR_MASS_OUTER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_OUTER";
+import { HUMAN_SCAPULAR_MASS_PROJECTION } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_PROJECTION";
+import { HUMAN_SCAPULAR_MASS_UPPER } from "../internal/chest/scapular-mass/HUMAN_SCAPULAR_MASS_UPPER";
+import { humanScapularMassCreate } from "../internal/chest/scapular-mass/humanScapularMassCreate";
+import { humanScapularMassFeature } from "../internal/chest/scapular-mass/humanScapularMassFeature";
 
 /**
  * The scapula and the muscles on it (supraspinatus, infraspinatus, teres)
@@ -19,19 +25,19 @@ import * as implementation from "../internal/chest/humanScapularMass";
  */
 export namespace AutoMovieHumanScapularMass {
   /** The footprint's medial share of the half width: the blade's medial border. Conventional, flagged. */
-  export const MEDIAL = implementation.MEDIAL;
+  export const MEDIAL = HUMAN_SCAPULAR_MASS_MEDIAL;
 
   /** The footprint's outer share of the half width: the blade's lateral border at the posterior axillary fold. Conventional, flagged. */
-  export const OUTER = implementation.OUTER;
+  export const OUTER = HUMAN_SCAPULAR_MASS_OUTER;
 
   /** The footprint's reach below the centre, a share of the crotch-to-cervicale span: down to the inferior angle at the seventh rib. Conventional, flagged. */
-  export const LOWER = implementation.LOWER;
+  export const LOWER = HUMAN_SCAPULAR_MASS_LOWER;
 
   /** The footprint's reach above the centre, the same share basis: up to the superior angle at the second rib. Conventional, flagged. */
-  export const UPPER = implementation.UPPER;
+  export const UPPER = HUMAN_SCAPULAR_MASS_UPPER;
 
   /** The mass's projection over the envelope at its centre, mm. Conventional, flagged: no published skin relief of the blade is on the record. */
-  export const PROJECTION = implementation.PROJECTION;
+  export const PROJECTION = HUMAN_SCAPULAR_MASS_PROJECTION;
 
   /**
    * The left mass as a feature.
@@ -42,7 +48,7 @@ export namespace AutoMovieHumanScapularMass {
   export function feature(
     input: IAutoMovieHumanScapularMass.IInput,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.feature(input);
+    return humanScapularMassFeature(input);
   }
 
   /**
@@ -54,6 +60,6 @@ export namespace AutoMovieHumanScapularMass {
   export function create(
     input: IAutoMovieHumanScapularMass.IInput,
   ): IAutoMovieLoftRelief[] {
-    return implementation.create(input);
+    return humanScapularMassCreate(input);
   }
 }

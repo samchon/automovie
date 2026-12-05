@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanHandStarField,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandStar";
+import { humanHandStar } from "../internal/hand/hand-star/humanHandStar";
+import { humanHandStarPreparePalm } from "../internal/hand/hand-star/humanHandStarPreparePalm";
+import { humanHandStarStarPoint } from "../internal/hand/hand-star/humanHandStarStarPoint";
+import { humanHandStarWholeSkin } from "../internal/hand/hand-star/humanHandStarWholeSkin";
 
 /**
  * The hand's skin as radii about inner points along the hand: the star fields
@@ -18,7 +21,7 @@ export namespace AutoMovieHumanHandStar {
   export function star(
     field: IAutoMovieHumanArmPrior.IStar,
   ): IAutoMovieHumanHandStarField {
-    return implementation.star(field);
+    return humanHandStar(field);
   }
 
   /** A star's `[b, c]` at a station and polar angle, held past its ends. */
@@ -27,7 +30,7 @@ export namespace AutoMovieHumanHandStar {
     a: number,
     theta: number,
   ): IAutoMovieHumanHandStar.StarPointResult {
-    return implementation.starPoint(field, a, theta);
+    return humanHandStarStarPoint(field, a, theta);
   }
 
   /** Heel skin at a station and angle. */
@@ -36,7 +39,7 @@ export namespace AutoMovieHumanHandStar {
     a: number,
     theta: number,
   ): AutoMovieVector3Tuple {
-    return implementation.wholeSkin(field, a, theta);
+    return humanHandStarWholeSkin(field, a, theta);
   }
 
   /** Palm readers from the thumb's branch to the finger roots. */
@@ -53,6 +56,6 @@ export namespace AutoMovieHumanHandStar {
 
   /** Prepare the palm's knuckle line and its web valleys. */
   export function preparePalm(field: IAutoMovieHumanHandStarField): IPalm {
-    return implementation.preparePalm(field);
+    return humanHandStarPreparePalm(field);
   }
 }

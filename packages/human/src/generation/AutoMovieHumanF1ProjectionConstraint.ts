@@ -1,4 +1,4 @@
-import * as implementation from "../internal/native-body/humanF1ProjectionConstraint";
+import { humanF1ProjectionConstraintSolve } from "../internal/native-body/f1-projection-constraint/humanF1ProjectionConstraintSolve";
 
 /** Solve a bounded F1 projection constraint. */
 export namespace AutoMovieHumanF1ProjectionConstraint {
@@ -25,7 +25,7 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
     tolerance: number,
     read: (projection: number) => ISolveReadResult,
   ): ISolveResult {
-    return implementation.solve(base, target, tolerance, read);
+    return humanF1ProjectionConstraintSolve(base, target, tolerance, read);
   }
 
   /** The result of the `read` argument of `solve`. */

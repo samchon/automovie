@@ -8,7 +8,11 @@ import type {
   IAutoMovieHumanHandWrist,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandJoints";
+import { HUMAN_HAND_JOINTS_STYLION } from "../internal/hand/hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { humanHandJointsFrameOf } from "../internal/hand/hand-joints/humanHandJointsFrameOf";
+import { humanHandJointsJointsOf } from "../internal/hand/hand-joints/humanHandJointsJointsOf";
+import { humanHandJointsKnuckles } from "../internal/hand/hand-joints/humanHandJointsKnuckles";
+import { humanHandJointsProximal } from "../internal/hand/hand-joints/humanHandJointsProximal";
 
 /**
  * The hand's joints by its anatomy (`docs/anatomy/hand.md`): the knuckles and
@@ -20,7 +24,7 @@ export namespace AutoMovieHumanHandJoints {
    * The wrist centre distal of stylion, mm: de Leva's radiale-stylion
    * offset, the one the forearm shares with the hand at the wrist joint.
    */
-  export const STYLION = implementation.STYLION;
+  export const STYLION = HUMAN_HAND_JOINTS_STYLION;
 
   /**
    * The knuckles and the thumb's base for a hand's scales. Each finger's
@@ -34,7 +38,7 @@ export namespace AutoMovieHumanHandJoints {
     measures: IAutoMovieHumanHandScales,
     law: IAutoMovieHumanHandWrist,
   ): IAutoMovieHumanHandJoints {
-    return implementation.jointsOf(hand, measures, law);
+    return humanHandJointsJointsOf(hand, measures, law);
   }
 
   /**
@@ -46,7 +50,7 @@ export namespace AutoMovieHumanHandJoints {
     crease: AutoMovieVector3Tuple,
     mcps: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanHandFrame {
-    return implementation.frameOf(crease, mcps);
+    return humanHandJointsFrameOf(crease, mcps);
   }
 
   /**
@@ -57,7 +61,7 @@ export namespace AutoMovieHumanHandJoints {
     index: number,
     frame: IAutoMovieHumanHandFrame,
   ): AutoMovieVector3Tuple {
-    return implementation.proximal(index, frame);
+    return humanHandJointsProximal(index, frame);
   }
 
   /**
@@ -81,6 +85,6 @@ export namespace AutoMovieHumanHandJoints {
     hand: IAutoMovieHumanHandMeasures,
     roots: AutoMovieVector3Tuple[],
   ): IAutoMovieHumanHandJoints {
-    return implementation.knuckles(crease, hand, roots);
+    return humanHandJointsKnuckles(crease, hand, roots);
   }
 }

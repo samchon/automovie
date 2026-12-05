@@ -5,7 +5,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadInnerParts";
+import { HUMAN_HEAD_INNER_PARTS_INSET } from "../internal/head/head-inner-parts/HUMAN_HEAD_INNER_PARTS_INSET";
+import { humanHeadInnerPartsOf } from "../internal/head/head-inner-parts/humanHeadInnerPartsOf";
 
 /**
  * The parts inside the face's parts, each joined to its own parent part:
@@ -47,7 +48,7 @@ export namespace AutoMovieHumanHeadInnerParts {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar constant coordinates no computation.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar constant owns no retained population or handles.
    */
-  export const INSET = implementation.INSET;
+  export const INSET = HUMAN_HEAD_INNER_PARTS_INSET;
 
   /**
    * Every inner part of a person.
@@ -69,6 +70,6 @@ export namespace AutoMovieHumanHeadInnerParts {
     parents: ReadonlyMap<string, IAutoMovieViewPart>,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadFeatures.IFeature[] {
-    return implementation.of(plan, parents, attempts);
+    return humanHeadInnerPartsOf(plan, parents, attempts);
   }
 }

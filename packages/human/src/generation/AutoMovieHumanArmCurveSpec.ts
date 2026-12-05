@@ -1,9 +1,19 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanArmCurveSpec,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmCurveSpec";
+import { HUMAN_ARM_CURVE_SPEC_IDENTITY } from "../internal/arm/arm-curve-spec/HUMAN_ARM_CURVE_SPEC_IDENTITY";
+import { humanArmCurveSpecApply } from "../internal/arm/arm-curve-spec/humanArmCurveSpecApply";
+import { humanArmCurveSpecBezierPoint } from "../internal/arm/arm-curve-spec/humanArmCurveSpecBezierPoint";
+import { humanArmCurveSpecBezierSpans } from "../internal/arm/arm-curve-spec/humanArmCurveSpecBezierSpans";
+import { humanArmCurveSpecCompose } from "../internal/arm/arm-curve-spec/humanArmCurveSpecCompose";
+import { humanArmCurveSpecInverse } from "../internal/arm/arm-curve-spec/humanArmCurveSpecInverse";
+import { humanArmCurveSpecQuinticControls } from "../internal/arm/arm-curve-spec/humanArmCurveSpecQuinticControls";
+import { humanArmCurveSpecQuinticPoint } from "../internal/arm/arm-curve-spec/humanArmCurveSpecQuinticPoint";
+import { humanArmCurveSpecRotate } from "../internal/arm/arm-curve-spec/humanArmCurveSpecRotate";
+import { humanArmCurveSpecUnit } from "../internal/arm/arm-curve-spec/humanArmCurveSpecUnit";
 
 /**
  * Typed curve specification for the arm experiment: every original arm curve
@@ -18,7 +28,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     t: IAutoMovieHumanArmCurveSpec.ITransform,
     p: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.apply(t, p);
+    return humanArmCurveSpecApply(t, p);
   }
 
   /** Apply only the rotation to a child direction. */
@@ -26,7 +36,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     t: IAutoMovieHumanArmCurveSpec.ITransform,
     d: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.rotate(t, d);
+    return humanArmCurveSpecRotate(t, d);
   }
 
   /** Compose `parent ∘ child`: the child frame in the parent's parent. */
@@ -34,25 +44,25 @@ export namespace AutoMovieHumanArmCurveSpec {
     parent: IAutoMovieHumanArmCurveSpec.ITransform,
     child: IAutoMovieHumanArmCurveSpec.ITransform,
   ): IAutoMovieHumanArmCurveSpec.ITransform {
-    return implementation.compose(parent, child);
+    return humanArmCurveSpecCompose(parent, child);
   }
 
   /** Inverse rigid transform. */
   export function inverse(
     t: IAutoMovieHumanArmCurveSpec.ITransform,
   ): IAutoMovieHumanArmCurveSpec.ITransform {
-    return implementation.inverse(t);
+    return humanArmCurveSpecInverse(t);
   }
 
   /** Identity transform. */
-  export const IDENTITY = implementation.IDENTITY;
+  export const IDENTITY = HUMAN_ARM_CURVE_SPEC_IDENTITY;
 
   /** Dot product. */
   export function dot(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.dot(a, b);
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -60,7 +70,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.cross(a, b);
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /**
@@ -71,7 +81,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     chain: IAutoMovieHumanArmCurveSpec.IBezierChain,
     u: number,
   ): AutoMovieVector3Tuple {
-    return implementation.bezierPoint(chain, u);
+    return humanArmCurveSpecBezierPoint(chain, u);
   }
 
   /**
@@ -81,7 +91,7 @@ export namespace AutoMovieHumanArmCurveSpec {
   export function bezierSpans(
     chain: IAutoMovieHumanArmCurveSpec.IBezierChain,
   ): number {
-    return implementation.bezierSpans(chain);
+    return humanArmCurveSpecBezierSpans(chain);
   }
 
   /**
@@ -95,7 +105,7 @@ export namespace AutoMovieHumanArmCurveSpec {
     a: IAutoMovieHumanArmCurveSpec.IHermiteKnot,
     b: IAutoMovieHumanArmCurveSpec.IHermiteKnot,
   ): AutoMovieVector3Tuple[] {
-    return implementation.quinticControls(a, b);
+    return humanArmCurveSpecQuinticControls(a, b);
   }
 
   /**
@@ -106,11 +116,11 @@ export namespace AutoMovieHumanArmCurveSpec {
     curve: IAutoMovieHumanArmCurveSpec.IQuinticHermite,
     q: number,
   ): AutoMovieVector3Tuple {
-    return implementation.quinticPoint(curve, q);
+    return humanArmCurveSpecQuinticPoint(curve, q);
   }
 
   /** Unit vector; throws on a zero vector instead of substituting one. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return implementation.unit(a);
+    return humanArmCurveSpecUnit(a);
   }
 }

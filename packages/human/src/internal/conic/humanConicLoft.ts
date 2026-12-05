@@ -1,9 +1,0 @@
-export { eased } from "./humanConicLoft/eased";
-export { axis } from "./humanConicLoft/axis";
-export { reader } from "./humanConicLoft/reader";
-export { source } from "./humanConicLoft/source";
-export { part } from "./humanConicLoft/part";
-export { phaseCount } from "./humanConicLoft/phaseCount";
-export { sampled } from "./humanConicLoft/sampled";
-export { mirror } from "./humanConicLoft/mirror";
-export { create } from "./humanConicLoft/create";

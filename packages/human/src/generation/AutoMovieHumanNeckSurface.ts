@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanNeckSurface,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/neck/humanNeckSurface";
+import { humanNeckSurfaceDerive } from "../internal/neck/neck-surface/humanNeckSurfaceDerive";
 
 /**
  * A small display copy of the prepared body's actual neck and head exterior.
@@ -76,7 +76,7 @@ export namespace AutoMovieHumanNeckSurface {
     publicTargetCircumferenceMm: number | null,
     publicLengthMm: number | null,
   ): IAutoMovieHumanNeckSurface.IOutput {
-    return implementation.derive(
+    return humanNeckSurfaceDerive(
       body,
       scale,
       publicTargetCircumferenceMm,

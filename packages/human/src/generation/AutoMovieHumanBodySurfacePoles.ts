@@ -4,7 +4,17 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfacePoles";
+import { HUMAN_BODY_SURFACE_POLES_ASPECT } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_ASPECT";
+import { HUMAN_BODY_SURFACE_POLES_DOME } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME";
+import { HUMAN_BODY_SURFACE_POLES_DOME_MOST } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_MOST";
+import { HUMAN_BODY_SURFACE_POLES_DOME_TURN } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_DOME_TURN";
+import { HUMAN_BODY_SURFACE_POLES_FLOOR } from "../internal/body-surface/body-surface-poles/HUMAN_BODY_SURFACE_POLES_FLOOR";
+import { humanBodySurfacePolesBoundary } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesBoundary";
+import { humanBodySurfacePolesCells } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesCells";
+import { humanBodySurfacePolesDomeBase } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesDomeBase";
+import { humanBodySurfacePolesDomed } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesDomed";
+import { humanBodySurfacePolesPole } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesPole";
+import { humanBodySurfacePolesZipped } from "../internal/body-surface/body-surface-poles/humanBodySurfacePolesZipped";
 
 /**
  * A chain's closed ends: the pole caps and domes, their base rings, and the
@@ -36,7 +46,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     ring: number[],
     domes: DomeNormals,
   ): void {
-    return implementation.pole(context, target, end, ring, domes);
+    return humanBodySurfacePolesPole(context, target, end, ring, domes);
   }
 
   /**
@@ -58,20 +68,20 @@ export namespace AutoMovieHumanBodySurfacePoles {
     target: IAutoMovieLoftChain,
     end: "top" | "bottom",
   ): number | null {
-    return implementation.domeBase(context, target, end);
+    return humanBodySurfacePolesDomeBase(context, target, end);
   }
 
   /**
    * Fewest rings of the rounded dome closing a chain at a critical point, plus
    * one.
    */
-  export const DOME = implementation.DOME;
+  export const DOME = HUMAN_BODY_SURFACE_POLES_DOME;
 
   /** Most rings of such a dome, plus one. */
-  export const DOME_MOST = implementation.DOME_MOST;
+  export const DOME_MOST = HUMAN_BODY_SURFACE_POLES_DOME_MOST;
 
   /** Largest turn of a dome's profile between two of its rings, radians. */
-  export const DOME_TURN = implementation.DOME_TURN;
+  export const DOME_TURN = HUMAN_BODY_SURFACE_POLES_DOME_TURN;
 
   /** The dome normals emitted for this body's vertices. */
   export type DomeNormals = Map<number, [number, number, number]>;
@@ -84,17 +94,17 @@ export namespace AutoMovieHumanBodySurfacePoles {
     own: Readonly<DomeNormals>,
     normals: number[],
   ): number[] {
-    return implementation.domed(own, normals);
+    return humanBodySurfacePolesDomed(own, normals);
   }
 
   /**
    * Share of a chain's median layer radius below which an end layer is a point
    * ring.
    */
-  export const FLOOR = implementation.FLOOR;
+  export const FLOOR = HUMAN_BODY_SURFACE_POLES_FLOOR;
 
   /** Least apex height of a dome as a share of its base radius. */
-  export const ASPECT = implementation.ASPECT;
+  export const ASPECT = HUMAN_BODY_SURFACE_POLES_ASPECT;
 
   /**
    * Band between two rings of one phase set, leaving out every cell with a
@@ -110,7 +120,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     s1: number,
     phases: readonly number[],
   ): void {
-    return implementation.cells(context, target, lower, upper, s0, s1, phases);
+    return humanBodySurfacePolesCells(context, target, lower, upper, s0, s1, phases);
   }
 
   /**
@@ -130,7 +140,7 @@ export namespace AutoMovieHumanBodySurfacePoles {
     s0: number,
     s1: number,
   ): void {
-    return implementation.zipped(
+    return humanBodySurfacePolesZipped(
       context,
       target,
       lower,
@@ -148,6 +158,6 @@ export namespace AutoMovieHumanBodySurfacePoles {
     target: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): IAutoMovieHumanSurfaceBoundary {
-    return implementation.boundary(context, target, end);
+    return humanBodySurfacePolesBoundary(context, target, end);
   }
 }

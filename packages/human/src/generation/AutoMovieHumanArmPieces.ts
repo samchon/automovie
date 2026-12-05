@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmPieces";
+import { humanArmPiecesBuild } from "../internal/arm/arm-pieces/humanArmPiecesBuild";
+import { humanArmPiecesInputs } from "../internal/arm/arm-pieces/humanArmPiecesInputs";
 
 /**
  * The arm's spans as one list, proximal to distal, and the fixed inputs they
@@ -28,7 +29,7 @@ export namespace AutoMovieHumanArmPieces {
     axis: IAutoMovieHumanArmAxis.IAxis,
     tapes: IAutoMovieHumanArmPiece.ITapes,
   ): IAutoMovieHumanArmPiece.IInputs {
-    return implementation.inputs(bones, axis, tapes);
+    return humanArmPiecesInputs(bones, axis, tapes);
   }
 
   /**
@@ -39,6 +40,6 @@ export namespace AutoMovieHumanArmPieces {
   export function build(
     input: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece[] {
-    return implementation.build(input);
+    return humanArmPiecesBuild(input);
   }
 }

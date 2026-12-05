@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieHumanNativeControlLaw } from "./AutoMovieHumanNativeControlLaw";
 import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
-import type { IHumanNativeSourceSpec } from "../internal/conic/AutoMovieHumanNativeSourceAuthority";
+import type { IHumanNativeSourceSpec } from "../internal/conic/native-source-authority/IHumanNativeSourceSpec";
+import { humanNativeFamilyCreate } from "../internal/conic/native-family/humanNativeFamilyCreate";
 
-import * as implementation from "../internal/conic/humanNativeFamily";
 
 /** A full native source generated from qualified F1 controls, independently of any loft. */
 export namespace AutoMovieHumanNativeFamily {
@@ -63,7 +63,7 @@ export namespace AutoMovieHumanNativeFamily {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The returned family retains one spec and its borrowed immutable original bank for reader lifetime, with no global cache or process.
    */
   export function create(spec: ISpec): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.create(spec);
+    return humanNativeFamilyCreate(spec);
   }
 
   /** One element of `protection` of `ISpec`. */

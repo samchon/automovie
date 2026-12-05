@@ -4,7 +4,15 @@ import type {
   IAutoMovieHumanHeadSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadVault";
+import { humanHeadVaultBackProfile } from "../internal/head/head-vault/humanHeadVaultBackProfile";
+import { humanHeadVaultClosing } from "../internal/head/head-vault/humanHeadVaultClosing";
+import { humanHeadVaultCranial } from "../internal/head/head-vault/humanHeadVaultCranial";
+import { humanHeadVaultCranialBack } from "../internal/head/head-vault/humanHeadVaultCranialBack";
+import { humanHeadVaultCranialFront } from "../internal/head/head-vault/humanHeadVaultCranialFront";
+import { humanHeadVaultCranialWidth } from "../internal/head/head-vault/humanHeadVaultCranialWidth";
+import { humanHeadVaultFrontTaper } from "../internal/head/head-vault/humanHeadVaultFrontTaper";
+import { humanHeadVaultGauge } from "../internal/head/head-vault/humanHeadVaultGauge";
+import { humanHeadVaultVaultPower } from "../internal/head/head-vault/humanHeadVaultVaultPower";
 
 /**
  * Retained analytic cranial templates and section-gauge helpers: front and
@@ -33,7 +41,7 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return implementation.cranialFront(plan, y);
+    return humanHeadVaultCranialFront(plan, y);
   }
 
   /**
@@ -51,7 +59,7 @@ export namespace AutoMovieHumanHeadVault {
    * @returns `k`, held so the front half's width stays at least a fifth of the vault's.
    */
   export function frontTaper(plan: IAutoMovieHumanHeadLayout): number {
-    return implementation.frontTaper(plan);
+    return humanHeadVaultFrontTaper(plan);
   }
 
   /**
@@ -70,7 +78,7 @@ export namespace AutoMovieHumanHeadVault {
     x: number,
     z: number,
   ): number {
-    return implementation.gauge(section, x, z);
+    return humanHeadVaultGauge(section, x, z);
   }
 
   /**
@@ -83,14 +91,14 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return implementation.cranialBack(plan, y);
+    return humanHeadVaultCranialBack(plan, y);
   }
 
   /** The back profile's owners for a person. */
   export function backProfile(
     plan: IAutoMovieHumanHeadLayout,
   ): IAutoMovieHumanHeadBackProfile.IProfile {
-    return implementation.backProfile(plan);
+    return humanHeadVaultBackProfile(plan);
   }
 
   /** The cranium's half-width share at a height, before the neck. */
@@ -98,7 +106,7 @@ export namespace AutoMovieHumanHeadVault {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return implementation.cranialWidth(plan, y);
+    return humanHeadVaultCranialWidth(plan, y);
   }
 
   /** The cranium's radius along a ray. */
@@ -107,7 +115,7 @@ export namespace AutoMovieHumanHeadVault {
     ox: number,
     theta: number,
   ): number {
-    return implementation.cranial(section, ox, theta);
+    return humanHeadVaultCranial(section, ox, theta);
   }
 
   /**
@@ -120,7 +128,7 @@ export namespace AutoMovieHumanHeadVault {
    * @returns The bounded exponent of that retained proxy.
    */
   export function closing(plan: IAutoMovieHumanHeadLayout): number {
-    return implementation.closing(plan);
+    return humanHeadVaultClosing(plan);
   }
 
   /**
@@ -133,6 +141,6 @@ export namespace AutoMovieHumanHeadVault {
     breadth: number,
     tape: number,
   ): number {
-    return implementation.vaultPower(length, breadth, tape);
+    return humanHeadVaultVaultPower(length, breadth, tape);
   }
 }

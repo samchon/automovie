@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadLipContact";
+import { humanHeadLipContactCreate } from "../internal/head/head-lip-contact/humanHeadLipContactCreate";
 
 /**
  * Original mass contact and both lip borders in one declared level chart. Each
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanHeadLipContact {
     parent: IAutoMovieViewPart,
     height: number,
   ): IAutoMovieHumanHeadLipContact.IContact {
-    return implementation.create(parent, height);
+    return humanHeadLipContactCreate(parent, height);
   }
 }

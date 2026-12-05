@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/attachment/humanJoinLoop";
+import { humanJoinLoopAddress } from "../internal/attachment/join-loop/humanJoinLoopAddress";
+import { humanJoinLoopCreate } from "../internal/attachment/join-loop/humanJoinLoopCreate";
 
 /**
  * The loop of a part that stands on a host's side, generated for the person: both skins cut by the surface that divides them.
@@ -69,7 +70,7 @@ export namespace AutoMovieHumanJoinLoop {
    * @evidence contracts/development/common.md#meaningful-documentation States units, the premise of convergence and the refusal.
    */
   export function address(part: IAutoMovieViewPart, domain: readonly [number, number], p: readonly number[], guess: number): [number, number] {
-    return implementation.address(part, domain, p, guess);
+    return humanJoinLoopAddress(part, domain, p, guess);
   }
 
   /**
@@ -89,6 +90,6 @@ export namespace AutoMovieHumanJoinLoop {
    * @evidence contracts/development/common.md#meaningful-documentation States the inputs' premises, the units and each refusal.
    */
   export function create(host: IAutoMovieViewPart, part: IAutoMovieViewPart, count: number, side: (p: readonly number[]) => number): IContact {
-    return implementation.create(host, part, count, side);
+    return humanJoinLoopCreate(host, part, count, side);
   }
 }

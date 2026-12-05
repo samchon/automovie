@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanFootToeRoot,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeRoot";
+import { humanFootToeRootOf } from "../internal/digit/foot-toe-root/humanFootToeRootOf";
 
 /**
  * Where a toe's own sections start: from the toe's own anatomy alone, never
@@ -32,6 +32,6 @@ export namespace AutoMovieHumanFootToeRoot {
     depth: IAutoMovieHumanFootToeRoot.OfDepth,
     cap: number,
   ): number {
-    return implementation.of(breadth, clefts, depth, cap);
+    return humanFootToeRootOf(breadth, clefts, depth, cap);
   }
 }

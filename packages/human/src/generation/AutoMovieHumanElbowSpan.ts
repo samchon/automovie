@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanElbowSpan";
+import { HUMAN_ELBOW_SPAN_EDGE } from "../internal/arm/elbow-span/HUMAN_ELBOW_SPAN_EDGE";
+import { humanElbowSpanEnd } from "../internal/arm/elbow-span/humanElbowSpanEnd";
+import { humanElbowSpanPiece } from "../internal/arm/elbow-span/humanElbowSpanPiece";
 
 /**
  * The elbow span: from the supracondylar ridge above the joint, over the elbow
@@ -25,7 +27,7 @@ import * as implementation from "../internal/arm/humanElbowSpan";
  */
 export namespace AutoMovieHumanElbowSpan {
   /** The distal edge, share of the elbow centre to stylion: conventional, a tenth. */
-  export const EDGE = implementation.EDGE;
+  export const EDGE = HUMAN_ELBOW_SPAN_EDGE;
 
   /**
    * The row and girth knot at the distal edge, which this span owns and the
@@ -39,7 +41,7 @@ export namespace AutoMovieHumanElbowSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    return implementation.end(inputs);
+    return humanElbowSpanEnd(inputs);
   }
 
   /**
@@ -48,6 +50,6 @@ export namespace AutoMovieHumanElbowSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    return implementation.piece(inputs);
+    return humanElbowSpanPiece(inputs);
   }
 }

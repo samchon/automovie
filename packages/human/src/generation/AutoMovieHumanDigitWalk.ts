@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSourceRealization,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitWalk";
+import { humanDigitWalkCreate } from "../internal/digit/digit-walk/humanDigitWalkCreate";
+import { humanDigitWalkDefine } from "../internal/digit/digit-walk/humanDigitWalkDefine";
 
 /**
  * A digit (a finger, the thumb, a toe) as one walk over its phalanges (#3049,
@@ -37,13 +38,13 @@ export namespace AutoMovieHumanDigitWalk {
   export function create(
     input: IAutoMovieHumanDigitWalk.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanDigitWalkCreate(input);
   }
 
   /** Prepare the identical original digit, without constructing its raw loft. */
   export function define(
     input: IAutoMovieHumanDigitWalk.IInput,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.define(input);
+    return humanDigitWalkDefine(input);
   }
 }

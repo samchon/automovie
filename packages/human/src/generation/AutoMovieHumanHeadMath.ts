@@ -1,10 +1,26 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadJet,
   IAutoMovieHumanHeadMath,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadMath";
+import { humanHeadMathBell } from "../internal/head/head-math/humanHeadMathBell";
+import { humanHeadMathBell2 } from "../internal/head/head-math/humanHeadMathBell2";
+import { humanHeadMathBell4 } from "../internal/head/head-math/humanHeadMathBell4";
+import { humanHeadMathCentroid } from "../internal/head/head-math/humanHeadMathCentroid";
+import { humanHeadMathCrownShare } from "../internal/head/head-math/humanHeadMathCrownShare";
+import { humanHeadMathFlat } from "../internal/head/head-math/humanHeadMathFlat";
+import { humanHeadMathJoined } from "../internal/head/head-math/humanHeadMathJoined";
+import { humanHeadMathLame } from "../internal/head/head-math/humanHeadMathLame";
+import { humanHeadMathLifted } from "../internal/head/head-math/humanHeadMathLifted";
+import { humanHeadMathMean } from "../internal/head/head-math/humanHeadMathMean";
+import { humanHeadMathMix } from "../internal/head/head-math/humanHeadMathMix";
+import { humanHeadMathOutermost } from "../internal/head/head-math/humanHeadMathOutermost";
+import { humanHeadMathRounded } from "../internal/head/head-math/humanHeadMathRounded";
+import { humanHeadMathSoftMax } from "../internal/head/head-math/humanHeadMathSoftMax";
+import { humanHeadMathSoftMin } from "../internal/head/head-math/humanHeadMathSoftMin";
+import { humanHeadMathUniform } from "../internal/head/head-math/humanHeadMathUniform";
 
 /**
  * Shared mathematics of the head's pieces: the bells, the quintic smoothstep
@@ -25,7 +41,7 @@ export namespace AutoMovieHumanHeadMath {
     top: number,
     floor: number | undefined = undefined,
   ): number {
-    return implementation.crownShare(y, centre, top, floor);
+    return humanHeadMathCrownShare(y, centre, top, floor);
   }
 
   /**
@@ -37,12 +53,12 @@ export namespace AutoMovieHumanHeadMath {
     h: IAutoMovieHumanHeadMath.OutermostH,
     reach: number,
   ): number {
-    return implementation.outermost(h, reach);
+    return humanHeadMathOutermost(h, reach);
   }
 
   /** A jet standing still: a landmark where its contour is level. */
   export function flat(value: number): IAutoMovieHumanHeadJet {
-    return implementation.flat(value);
+    return humanHeadMathFlat(value);
   }
 
   /**
@@ -57,7 +73,7 @@ export namespace AutoMovieHumanHeadMath {
     b: number,
     y: number,
   ): number {
-    return implementation.joined(lo, hi, a, b, y);
+    return humanHeadMathJoined(lo, hi, a, b, y);
   }
 
   /**
@@ -67,27 +83,27 @@ export namespace AutoMovieHumanHeadMath {
    * at both edges of its blend.
    */
   export function softMax(a: number, b: number, width: number): number {
-    return implementation.softMax(a, b, width);
+    return humanHeadMathSoftMax(a, b, width);
   }
 
   /** Lame field of a unit super-ellipse. */
   export function lame(a: number, b: number, n: number): number {
-    return implementation.lame(a, b, n);
+    return humanHeadMathLame(a, b, n);
   }
 
   /** A flat-topped bell of unit height. */
   export function bell4(x: number): number {
-    return implementation.bell4(x);
+    return humanHeadMathBell4(x);
   }
 
   /** A bell of unit height. */
   export function bell(x: number): number {
-    return implementation.bell(x);
+    return humanHeadMathBell(x);
   }
 
   /** A two-dimensional bell of unit height. */
   export function bell2(x: number, y: number): number {
-    return implementation.bell2(x, y);
+    return humanHeadMathBell2(x, y);
   }
 
   /**
@@ -95,17 +111,17 @@ export namespace AutoMovieHumanHeadMath {
    * distances, its edge rounded at a radius: exact for two planes.
    */
   export function rounded(a: number, b: number, r: number): number {
-    return implementation.rounded(a, b, r);
+    return humanHeadMathRounded(a, b, r);
   }
 
   /** Cubic smooth minimum over an absolute width, C2 as {@link softMax}. */
   export function softMin(a: number, b: number, width: number): number {
-    return implementation.softMin(a, b, width);
+    return humanHeadMathSoftMin(a, b, width);
   }
 
   /** Mean of a list. */
   export function mean(v: readonly number[]): number {
-    return implementation.mean(v);
+    return humanHeadMathMean(v);
   }
 
   /** Distance. */
@@ -113,7 +129,7 @@ export namespace AutoMovieHumanHeadMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.dist(a, b);
+    return AutoMovieEngineSolidVector.distance(a, b);
   }
 
   /** Between two points. */
@@ -122,14 +138,14 @@ export namespace AutoMovieHumanHeadMath {
     b: IAutoMovieHumanHeadMath.P2,
     f: number,
   ): IAutoMovieHumanHeadMath.P2 {
-    return implementation.mix(a, b, f);
+    return humanHeadMathMix(a, b, f);
   }
 
   /** Mean of a loop's points. */
   export function centroid(
     loop: readonly IAutoMovieHumanHeadMath.P2[],
   ): IAutoMovieHumanHeadMath.P2 {
-    return implementation.centroid(loop);
+    return humanHeadMathCentroid(loop);
   }
 
   /** Difference. */
@@ -137,7 +153,7 @@ export namespace AutoMovieHumanHeadMath {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /**
@@ -150,7 +166,7 @@ export namespace AutoMovieHumanHeadMath {
    * @returns The stations, `a` first.
    */
   export function uniform(a: number, b: number, n: number): number[] {
-    return implementation.uniform(a, b, n);
+    return humanHeadMathUniform(a, b, n);
   }
 
   /** A section point on a side at a height. */
@@ -159,6 +175,6 @@ export namespace AutoMovieHumanHeadMath {
     y: number,
     sign: 1 | -1,
   ): AutoMovieVector3Tuple {
-    return implementation.lifted(p, y, sign);
+    return humanHeadMathLifted(p, y, sign);
   }
 }

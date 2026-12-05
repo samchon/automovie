@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanLegTube } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegTube";
+import { HUMAN_LEG_TUBE_COUNT } from "../internal/leg/leg-tube/HUMAN_LEG_TUBE_COUNT";
+import { HUMAN_LEG_TUBE_SPANS } from "../internal/leg/leg-tube/HUMAN_LEG_TUBE_SPANS";
+import { humanLegTubeOf } from "../internal/leg/leg-tube/humanLegTubeOf";
 
 /**
  * The leg's tube: the section at a station, in the section's own chart about
@@ -21,10 +23,10 @@ import * as implementation from "../internal/leg/humanLegTube";
  */
 export namespace AutoMovieHumanLegTube {
   /** Control points of the section: eight sectors of 33 knot spans. */
-  export const COUNT = implementation.COUNT;
+  export const COUNT = HUMAN_LEG_TUBE_COUNT;
 
   /** Knot spans of one sector. */
-  export const SPANS = implementation.SPANS;
+  export const SPANS = HUMAN_LEG_TUBE_SPANS;
 
   /**
    * The tube.
@@ -35,6 +37,6 @@ export namespace AutoMovieHumanLegTube {
   export function of(
     input: IAutoMovieHumanLegTube.IInput,
   ): IAutoMovieHumanLegTube.OfResult {
-    return implementation.of(input);
+    return humanLegTubeOf(input);
   }
 }

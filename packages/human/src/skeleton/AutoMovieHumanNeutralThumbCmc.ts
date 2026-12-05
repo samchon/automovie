@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralThumbCmc";
+import { HUMAN_NEUTRAL_THUMB_CMC_STEP } from "../internal/rest-pose/neutral-thumb-cmc/HUMAN_NEUTRAL_THUMB_CMC_STEP";
+import { humanNeutralThumbCmcDerive } from "../internal/rest-pose/neutral-thumb-cmc/humanNeutralThumbCmcDerive";
+import { humanNeutralThumbCmcLine } from "../internal/rest-pose/neutral-thumb-cmc/humanNeutralThumbCmcLine";
 
 /**
  * The thumb's carpometacarpal neutral: the metacarpal turned from the bind
@@ -27,7 +29,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
    * Step of the share scanned from the index line back toward the bind, a
    * fraction of the whole turn.
    */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_NEUTRAL_THUMB_CMC_STEP;
 
   /**
    * The line the thumb lies along at neutral.
@@ -45,7 +47,7 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     side: "left" | "right",
     hand: AutoMovieQuaternionTuple,
   ): AutoMovieVector3Tuple {
-    return implementation.line(body, rings, side, hand);
+    return humanNeutralThumbCmcLine(body, rings, side, hand);
   }
 
   /**
@@ -63,6 +65,6 @@ export namespace AutoMovieHumanNeutralThumbCmc {
     hand: AutoMovieQuaternionTuple,
     along: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return implementation.derive(body, side, hand, along);
+    return humanNeutralThumbCmcDerive(body, side, hand, along);
   }
 }

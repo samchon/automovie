@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSurfaceContext,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceContact";
+import { humanBodySurfaceContact } from "../internal/body-surface/body-surface-contact/humanBodySurfaceContact";
+import { humanBodySurfaceContactHeld } from "../internal/body-surface/body-surface-contact/humanBodySurfaceContactHeld";
 
 /** Each parent's contact rings, evaluated once with their pinch phases and shared with the children by vertex index, the webs they carry and the vertices they pin. */
 export namespace AutoMovieHumanBodySurfaceContact {
@@ -29,7 +30,7 @@ export namespace AutoMovieHumanBodySurfaceContact {
     event: IAutoMovieHumanBranchEvent,
     emitted: IEmitted,
   ): void {
-    return implementation.contact(context, event, emitted);
+    return humanBodySurfaceContact(context, event, emitted);
   }
 
   /** Construction paths and slit pinches emitted by this body build. */
@@ -51,6 +52,6 @@ export namespace AutoMovieHumanBodySurfaceContact {
     faces: readonly number[],
     normals: number[],
   ): number[] {
-    return implementation.held(pinned, faces, normals);
+    return humanBodySurfaceContactHeld(pinned, faces, normals);
   }
 }

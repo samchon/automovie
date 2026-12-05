@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSkeleton,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanSkeleton";
+import { humanSkeletonGenerate } from "../internal/kinematics/skeleton/humanSkeletonGenerate";
+import { humanSkeletonPrepare } from "../internal/kinematics/skeleton/humanSkeletonPrepare";
 
 /**
  * Lightweight Human forward kinematics in a +X forward, +Y up and +Z
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanSkeleton {
     params: IAutoMovieHumanParameters,
     clamp: boolean | undefined = undefined,
   ): IAutoMovieHumanSkeleton.IOutput {
-    return implementation.generate(params, clamp);
+    return humanSkeletonGenerate(params, clamp);
   }
 
   /**
@@ -37,6 +38,6 @@ export namespace AutoMovieHumanSkeleton {
     params: IAutoMovieHumanParameters,
     options: IAutoMovieHumanSkeleton.IPrepareOptions | undefined = undefined,
   ): IAutoMovieHumanPoseEvaluator {
-    return implementation.prepare(params, options);
+    return humanSkeletonPrepare(params, options);
   }
 }

@@ -1,6 +1,13 @@
 import type { IAutoMovieHumanLegGirth } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegGirth";
+import { HUMAN_LEG_GIRTH_CALF_SITE } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_CALF_SITE";
+import { HUMAN_LEG_GIRTH_MID_PATELLA } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_MID_PATELLA";
+import { HUMAN_LEG_GIRTH_SHANK } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_SHANK";
+import { HUMAN_LEG_GIRTH_THIGH } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_THIGH";
+import { HUMAN_LEG_GIRTH_THIGH_SITE } from "../internal/leg/leg-girth/HUMAN_LEG_GIRTH_THIGH_SITE";
+import { humanLegGirthOf } from "../internal/leg/leg-girth/humanLegGirthOf";
+import { humanLegGirthRatioAt } from "../internal/leg/leg-girth/humanLegGirthRatioAt";
+import { humanLegGirthTapeStation } from "../internal/leg/leg-girth/humanLegGirthTapeStation";
 
 /**
  * The girth the leg's section asks for along the walk: each tape at its
@@ -22,7 +29,7 @@ export namespace AutoMovieHumanLegGirth {
    * Mid-patella under the knee centre, world mm: the median of the references
    * (f1 38, f2 34, m1 36, m2 36).
    */
-  export const MID_PATELLA = implementation.MID_PATELLA;
+  export const MID_PATELLA = HUMAN_LEG_GIRTH_MID_PATELLA;
 
   /**
    * Shank rows, `[share of the shank, girth over the calf tape]`: the medians
@@ -30,7 +37,7 @@ export namespace AutoMovieHumanLegGirth {
    * calf maximum (rows 0.15 to 0.65). The rows 0.07 (29 mm under the knee
    * centre) is the knee tape's site's neighbour and is left to the knee knot.
    */
-  export const SHANK = implementation.SHANK;
+  export const SHANK = HUMAN_LEG_GIRTH_SHANK;
 
   /**
    * The calf tape's site, a share of the shank from the knee centre: the shank
@@ -38,14 +45,14 @@ export namespace AutoMovieHumanLegGirth {
    * the references (0.335 to 0.345 of the shank). The gastrocnemius bellies
    * stand there, since they are what makes the calf's maximum.
    */
-  export const CALF_SITE = implementation.CALF_SITE;
+  export const CALF_SITE = HUMAN_LEG_GIRTH_CALF_SITE;
 
   /**
    * Thigh rows, `[share of the thigh, girth over the thigh tape]`: the same
    * over the person's own maximum over the thigh rows (0.25 is the widest). The
    * row 1 is the knee centre and is left to the knee knot.
    */
-  export const THIGH = implementation.THIGH;
+  export const THIGH = HUMAN_LEG_GIRTH_THIGH;
 
   /**
    * The thigh tape's site, a share of the thigh from the hip centre: the
@@ -55,7 +62,7 @@ export namespace AutoMovieHumanLegGirth {
    * this share whatever row it falls between; an input measured at another site
    * moves only this declaration.
    */
-  export const THIGH_SITE = implementation.THIGH_SITE;
+  export const THIGH_SITE = HUMAN_LEG_GIRTH_THIGH_SITE;
 
   /**
    * A table's ratio at a share: linear between its two rows either side, held
@@ -68,7 +75,7 @@ export namespace AutoMovieHumanLegGirth {
     table: IAutoMovieHumanLegGirth.RatioAtTable,
     share: number,
   ): number {
-    return implementation.ratioAt(table, share);
+    return humanLegGirthRatioAt(table, share);
   }
 
   /**
@@ -80,7 +87,7 @@ export namespace AutoMovieHumanLegGirth {
    * @returns The station, mm.
    */
   export function tapeStation(input: IAutoMovieHumanLegGirth.IInput): number {
-    return implementation.tapeStation(input);
+    return humanLegGirthTapeStation(input);
   }
 
   /**
@@ -93,6 +100,6 @@ export namespace AutoMovieHumanLegGirth {
   export function of(
     input: IAutoMovieHumanLegGirth.IInput,
   ): IAutoMovieHumanLegGirth.OfResult {
-    return implementation.of(input);
+    return humanLegGirthOf(input);
   }
 }

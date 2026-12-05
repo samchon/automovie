@@ -4,7 +4,13 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanF1SegmentLengths";
+import { HUMAN_F1_SEGMENT_LENGTHS_F1 } from "../internal/calibration/f1-segment-lengths/HUMAN_F1_SEGMENT_LENGTHS_F1";
+import { humanF1SegmentLengthsChain } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsChain";
+import { humanF1SegmentLengthsElbow } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsElbow";
+import { humanF1SegmentLengthsLocal } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsLocal";
+import { humanF1SegmentLengthsReference } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsReference";
+import { humanF1SegmentLengthsStand } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsStand";
+import { humanF1SegmentLengthsStretch } from "../internal/calibration/f1-segment-lengths/humanF1SegmentLengthsStretch";
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
@@ -30,11 +36,11 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one plain record.
    */
   export function reference(): IAutoMovieHumanF1SegmentLengths.IFields {
-    return implementation.reference();
+    return humanF1SegmentLengthsReference();
   }
 
   /** f1's lengths, read once. */
-  export const F1 = implementation.F1;
+  export const F1 = HUMAN_F1_SEGMENT_LENGTHS_F1;
 
   /**
    * The chain at a person's lengths: each long bone's far joint scaled by its length's ratio, the digits' and toes' first joints and the
@@ -54,7 +60,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
     base: readonly IAutoMovieHumanSegmentJoint[] | undefined = undefined,
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.chain(fields, base);
+    return humanF1SegmentLengthsChain(fields, base);
   }
 
   /**
@@ -69,7 +75,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
   export function stand(
     chain: readonly IAutoMovieHumanSegmentJoint[],
   ): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.stand(chain);
+    return humanF1SegmentLengthsStand(chain);
   }
 
   /**
@@ -87,7 +93,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
     fields: IAutoMovieHumanF1SegmentLengths.IFields,
     name: string,
   ): AutoMovieVector3Tuple {
-    return implementation.local(fields, name);
+    return humanF1SegmentLengthsLocal(fields, name);
   }
 
   /**
@@ -103,7 +109,7 @@ export namespace AutoMovieHumanF1SegmentLengths {
    * @returns The stretched direction's length; exactly one at f1's lengths.
    */
   export function stretch(fields: IAutoMovieHumanF1SegmentLengths.IFields, direction: AutoMovieVector3Tuple): number {
-    return implementation.stretch(fields, direction);
+    return humanF1SegmentLengthsStretch(fields, direction);
   }
 
   /**
@@ -125,6 +131,6 @@ export namespace AutoMovieHumanF1SegmentLengths {
     offset: AutoMovieVector3Tuple,
     length: number,
   ): AutoMovieVector3Tuple {
-    return implementation.elbow(offset, length);
+    return humanF1SegmentLengthsElbow(offset, length);
   }
 }

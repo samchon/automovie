@@ -5,8 +5,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 import type { AutoMovieHumanNativeScaleProfile } from "./AutoMovieHumanNativeScaleProfile";
+import { humanNativeSourceLawCreate } from "../internal/conic/native-source-law/humanNativeSourceLawCreate";
+import { humanNativeSourceLawTranslate } from "../internal/conic/native-source-law/humanNativeSourceLawTranslate";
 
-import * as implementation from "../internal/conic/humanNativeSourceLaw";
 
 /**
  * One directional native source definition from complete native source
@@ -61,7 +62,7 @@ export namespace AutoMovieHumanNativeSourceLaw {
     original: IAutoMovieViewPart,
     displacement: AutoMovieHumanNativeScaleProfile.ICentre,
   ): IAutoMovieViewPart {
-    return implementation.translate(original, displacement);
+    return humanNativeSourceLawTranslate(original, displacement);
   }
 
   /** Build an actual native source under the requested directional scale. */
@@ -72,6 +73,6 @@ export namespace AutoMovieHumanNativeSourceLaw {
     features: IAutoMovieLoftRelief[],
     centre?: AutoMovieHumanNativeScaleProfile.ICentre,
   ): IAutoMovieViewPart {
-    return implementation.create(original, axis, scale, features, centre);
+    return humanNativeSourceLawCreate(original, axis, scale, features, centre);
   }
 }

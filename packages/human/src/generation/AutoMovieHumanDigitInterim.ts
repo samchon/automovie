@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanDigitWalk,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitInterim";
+import { humanDigitInterimFinger } from "../internal/digit/digit-interim/humanDigitInterimFinger";
+import { humanDigitInterimWalk } from "../internal/digit/digit-interim/humanDigitInterimWalk";
 
 /**
  * The digits' walks from their published joints. Each finger and the thumb
@@ -45,7 +46,7 @@ export namespace AutoMovieHumanDigitInterim {
     digit: 1 | 2 | 3 | 4 | 5,
     scale: number,
   ): IAutoMovieHumanDigitWalk.IInput {
-    return implementation.finger(
+    return humanDigitInterimFinger(
       name,
       centres,
       dorsal,
@@ -73,6 +74,6 @@ export namespace AutoMovieHumanDigitInterim {
     near: IAutoMovieHumanDigitWalk.ISiteLaw,
     far: IAutoMovieHumanDigitWalk.ISiteLaw,
   ): IAutoMovieHumanDigitWalk.IInput {
-    return implementation.walk(name, centres, dorsal, near, far);
+    return humanDigitInterimWalk(name, centres, dorsal, near, far);
   }
 }

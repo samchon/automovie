@@ -5,7 +5,8 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegReflection";
+import { humanLegReflectionPlaced } from "../internal/leg/leg-reflection/humanLegReflectionPlaced";
+import { humanLegReflectionSided } from "../internal/leg/leg-reflection/humanLegReflectionSided";
 
 /**
  * The right leg as the left's reflection (rule J6).
@@ -28,7 +29,7 @@ export namespace AutoMovieHumanLegReflection {
     f: IAutoMovieHumanLegAxis.IFrame,
     sign: 1 | -1,
   ): IAutoMovieLoftSectionFrame {
-    return implementation.placed(f, sign);
+    return humanLegReflectionPlaced(f, sign);
   }
 
   /**
@@ -42,6 +43,6 @@ export namespace AutoMovieHumanLegReflection {
     local: readonly AutoMovieVector3Tuple[],
     sign: 1 | -1,
   ): IAutoMovieHumanLegReflection.ISidedResult {
-    return implementation.sided(local, sign);
+    return humanLegReflectionSided(local, sign);
   }
 }

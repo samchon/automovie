@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/neck/humanNeckSource";
+import { humanNeckSourceOf } from "../internal/neck/neck-source/humanNeckSourceOf";
+import { humanNeckSourcePoint } from "../internal/neck/neck-source/humanNeckSourcePoint";
 
 /**
  * The retained neck's generating records, before any chain is constructed. The
@@ -40,7 +41,7 @@ export namespace AutoMovieHumanNeckSource {
     inputs: Pick<IAutoMovieHumanHeadInputs, "neck" | "neckBase" | "sex">,
     scale: number,
   ): IAutoMovieHumanNeckSource.IOutput {
-    return implementation.of(inputs, scale);
+    return humanNeckSourceOf(inputs, scale);
   }
 
   /**
@@ -58,6 +59,6 @@ export namespace AutoMovieHumanNeckSource {
     row: IAutoMovieHumanNeckSource.IRow,
     phase: number,
   ): AutoMovieVector3Tuple {
-    return implementation.point(row, phase);
+    return humanNeckSourcePoint(row, phase);
   }
 }

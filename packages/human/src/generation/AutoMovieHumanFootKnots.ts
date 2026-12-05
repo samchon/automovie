@@ -6,7 +6,9 @@ import type {
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootKnots";
+import { HUMAN_FOOT_KNOTS_GUIDES } from "../internal/foot/foot-knots/HUMAN_FOOT_KNOTS_GUIDES";
+import { humanFootKnots } from "../internal/foot/foot-knots/humanFootKnots";
+import { humanFootKnotsGuides } from "../internal/foot/foot-knots/humanFootKnotsGuides";
 
 /**
  * The foot's guide regions and the five guides they compose, as one table.
@@ -50,7 +52,7 @@ import * as implementation from "../internal/foot/humanFootKnots";
  */
 export namespace AutoMovieHumanFootKnots {
   /** Each guide's regions, front to back. */
-  export const GUIDES = implementation.GUIDES;
+  export const GUIDES = HUMAN_FOOT_KNOTS_GUIDES;
 
   /**
    * A region's knots as world points, front to back.
@@ -64,7 +66,7 @@ export namespace AutoMovieHumanFootKnots {
     frame: IAutoMovieHumanFootFrame.IFrame,
     line: IAutoMovieHumanFootWebLine.IWebLine,
   ): AutoMovieVector3Tuple[] {
-    return implementation.knots(region, frame, line);
+    return humanFootKnots(region, frame, line);
   }
 
   /**
@@ -79,6 +81,6 @@ export namespace AutoMovieHumanFootKnots {
     frame: IAutoMovieHumanFootFrame.IFrame,
     line: IAutoMovieHumanFootWebLine.IWebLine,
   ): IAutoMovieHumanFootBody.IGuides {
-    return implementation.guides(frame, line);
+    return humanFootKnotsGuides(frame, line);
   }
 }

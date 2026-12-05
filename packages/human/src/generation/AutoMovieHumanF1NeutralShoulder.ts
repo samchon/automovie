@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanF1NeutralShoulder";
+import { HUMAN_F1_NEUTRAL_SHOULDER_BIN } from "../internal/arm/f1-neutral-shoulder/HUMAN_F1_NEUTRAL_SHOULDER_BIN";
+import { HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM } from "../internal/arm/f1-neutral-shoulder/HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM";
+import { humanF1NeutralShoulderRotation } from "../internal/arm/f1-neutral-shoulder/humanF1NeutralShoulderRotation";
 
 /**
  * F1's shoulder at the neutral, on its own continuous skins.
@@ -21,13 +23,13 @@ import * as implementation from "../internal/arm/humanF1NeutralShoulder";
  */
 export namespace AutoMovieHumanF1NeutralShoulder {
   /** Widths of a bin, mm: depth under the shoulder, and front to back. */
-  export const BIN = implementation.BIN;
+  export const BIN = HUMAN_F1_NEUTRAL_SHOULDER_BIN;
 
   /**
    * The gap kept between the two skins, mm. ESTIMATE: more than the sampled
    * rings and the drawn facets stand off the skins.
    */
-  export const GAP_MM = implementation.GAP_MM;
+  export const GAP_MM = HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM;
 
   /**
    * The humerus's neutral rotation on the thorax.
@@ -43,6 +45,6 @@ export namespace AutoMovieHumanF1NeutralShoulder {
     hip: AutoMovieMatrix3Tuple,
     layer: number,
   ): AutoMovieMatrix3Tuple {
-    return implementation.rotation(placed, hip, layer);
+    return humanF1NeutralShoulderRotation(placed, hip, layer);
   }
 }

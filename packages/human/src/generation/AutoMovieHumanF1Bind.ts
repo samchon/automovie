@@ -4,7 +4,12 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1Bind";
+import { HUMAN_F1_BIND_ANKLE } from "../internal/native-body/f1-bind/HUMAN_F1_BIND_ANKLE";
+import { HUMAN_F1_BIND_HIP } from "../internal/native-body/f1-bind/HUMAN_F1_BIND_HIP";
+import { HUMAN_F1_BIND_NEUTRAL } from "../internal/native-body/f1-bind/HUMAN_F1_BIND_NEUTRAL";
+import { HUMAN_F1_BIND_SHOULDER } from "../internal/native-body/f1-bind/HUMAN_F1_BIND_SHOULDER";
+import { HUMAN_F1_BIND_THUMB } from "../internal/native-body/f1-bind/HUMAN_F1_BIND_THUMB";
+import { humanF1BindApply } from "../internal/native-body/f1-bind/humanF1BindApply";
 
 /**
  * F1's neutral reached from its built skin by weighted binds.
@@ -74,14 +79,14 @@ export namespace AutoMovieHumanF1Bind {
    * metacarpal past the joint. Fit to MPFB2 within
    * 0.099 over the 104 hand vertices it shares.
    */
-  export const THUMB = implementation.THUMB;
+  export const THUMB = HUMAN_F1_BIND_THUMB;
 
   /**
    * The glenohumeral joint: the arm's chain against the trunk's axis and both
    * legs, over every owner but the head's. Fit to MPFB2 within 0.081 over 415
    * vertices.
    */
-  export const SHOULDER = implementation.SHOULDER;
+  export const SHOULDER = HUMAN_F1_BIND_SHOULDER;
 
   /**
    * The hip: the leg's chain against the trunk's axis, the other leg and both
@@ -89,13 +94,13 @@ export namespace AutoMovieHumanF1Bind {
    * vertices. Bound before the shoulder, while the arms stand
    * clear of the thighs.
    */
-  export const HIP = implementation.HIP;
+  export const HIP = HUMAN_F1_BIND_HIP;
 
   /**
    * The ankle: the foot's chain against the shank, over the leg's own skin. Fit
    * to MPFB2 within 0.143 over 222 vertices.
    */
-  export const ANKLE = implementation.ANKLE;
+  export const ANKLE = HUMAN_F1_BIND_ANKLE;
 
   /**
    * The joints the neutral binds, child before parent, the legs before the arms
@@ -104,7 +109,7 @@ export namespace AutoMovieHumanF1Bind {
    * standing neutral's contact, and binding their straightening sheared the
    * plantar webs between neighbours.
    */
-  export const NEUTRAL = implementation.NEUTRAL;
+  export const NEUTRAL = HUMAN_F1_BIND_NEUTRAL;
 
   /**
    * Move a built skin to the target pose's rotations at the bound joints.
@@ -135,6 +140,6 @@ export namespace AutoMovieHumanF1Bind {
     positions: Float64Array;
     moved: { name: string; moved: number; full: number; degrees: number }[];
   } {
-    return implementation.apply(built, target, mesh, joints);
+    return humanF1BindApply(built, target, mesh, joints);
   }
 }

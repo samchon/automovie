@@ -1,4 +1,5 @@
-import * as implementation from "../internal/seam/humanSeamCarve";
+import { humanSeamCarveDent } from "../internal/seam/seam-carve/humanSeamCarveDent";
+import { humanSeamCarveFloor } from "../internal/seam/seam-carve/humanSeamCarveFloor";
 
 /**
  * The volume-removing merge of a recess into its base, along one ray of a
@@ -36,7 +37,7 @@ export namespace AutoMovieHumanSeamCarve {
    * @returns Carved radial distance, mm, never over `base`.
    */
   export function dent(base: number, depth: number): number {
-    return implementation.dent(base, depth);
+    return humanSeamCarveDent(base, depth);
   }
 
   /**
@@ -51,6 +52,6 @@ export namespace AutoMovieHumanSeamCarve {
    *   least that less `width / 6`.
    */
   export function floor(base: number, bottom: number, width: number): number {
-    return implementation.floor(base, bottom, width);
+    return humanSeamCarveFloor(base, bottom, width);
   }
 }

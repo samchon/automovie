@@ -5,8 +5,15 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { HUMAN_F1_NATIVE_SITES_F1 } from "../internal/calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_F1";
+import { HUMAN_F1_NATIVE_SITES_REFERENCE } from "../internal/calibration/f1-native-sites/HUMAN_F1_NATIVE_SITES_REFERENCE";
+import { humanF1NativeSitesCarry } from "../internal/calibration/f1-native-sites/humanF1NativeSitesCarry";
+import { humanF1NativeSitesEvaluate } from "../internal/calibration/f1-native-sites/humanF1NativeSitesEvaluate";
+import { humanF1NativeSitesMaps } from "../internal/calibration/f1-native-sites/humanF1NativeSitesMaps";
+import { humanF1NativeSitesResolve } from "../internal/calibration/f1-native-sites/humanF1NativeSitesResolve";
+import { humanF1NativeSitesRuns } from "../internal/calibration/f1-native-sites/humanF1NativeSitesRuns";
+import { humanF1NativeSitesWindows } from "../internal/calibration/f1-native-sites/humanF1NativeSitesWindows";
 
-import * as implementation from "../internal/calibration/humanF1NativeSites";
 
 /**
  * The one owner of the native path's measurement sites: where each tissue field is read on its family's path, by the site's published
@@ -140,7 +147,7 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns four fresh arrays.
    */
   export function runs(input: IInput): ISites["runs"] {
-    return implementation.runs(input);
+    return humanF1NativeSitesRuns(input);
   }
 
   /**
@@ -157,7 +164,7 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns four fresh arrays.
    */
   export function windows(input: IInput): ISites["runs"] {
-    return implementation.windows(input);
+    return humanF1NativeSitesWindows(input);
   }
 
   /**
@@ -175,7 +182,7 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Each closure retains two run arrays.
    */
   export function maps(reference: ISites, person: IInput): Record<keyof ISites["runs"], AutoMovieHumanPathRuns.IMap> {
-    return implementation.maps(reference, person);
+    return humanF1NativeSitesMaps(reference, person);
   }
 
   /**
@@ -189,7 +196,7 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain site records; readers and sources are released with the call.
    */
   export function evaluate(input: IInput): ISites {
-    return implementation.evaluate(input);
+    return humanF1NativeSitesEvaluate(input);
   }
 
   /**
@@ -204,14 +211,14 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh site records only.
    */
   export function carry(reference: ISites, person: IInput): ISites {
-    return implementation.carry(reference, person);
+    return humanF1NativeSitesCarry(reference, person);
   }
 
   /** f1 as stored, at the reference pose: the families of `AutoMovieHumanF1.BODY`, the placing table and the stored mammary loops. */
-  export const F1 = implementation.F1;
+  export const F1 = HUMAN_F1_NATIVE_SITES_F1;
 
   /** f1's sites by their definitions, evaluated once. */
-  export const REFERENCE = implementation.REFERENCE;
+  export const REFERENCE = HUMAN_F1_NATIVE_SITES_REFERENCE;
 
   /**
    * A person's sites: the reference's carried by the person's runs.
@@ -224,6 +231,6 @@ export namespace AutoMovieHumanF1NativeSites {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources As `carry`.
    */
   export function resolve(person: IInput): ISites {
-    return implementation.resolve(person);
+    return humanF1NativeSitesResolve(person);
   }
 }

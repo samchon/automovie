@@ -4,7 +4,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootSource";
+import { humanFootSourceAt } from "../internal/foot/foot-source/humanFootSourceAt";
+import { humanFootSourceFromControls } from "../internal/foot/foot-source/humanFootSourceFromControls";
+import { humanFootSourceFromRegion } from "../internal/foot/foot-source/humanFootSourceFromRegion";
+import { humanFootSourcePrepare } from "../internal/foot/foot-source/humanFootSourcePrepare";
 
 /**
  * A retained original view and its full native section owner, before lofting.
@@ -26,7 +29,7 @@ export namespace AutoMovieHumanFootSource {
   export function fromControls(
     prepared: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanFootSource.ISource {
-    return implementation.fromControls(prepared);
+    return humanFootSourceFromControls(prepared);
   }
 
   /**
@@ -44,7 +47,7 @@ export namespace AutoMovieHumanFootSource {
   export function prepare(
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanFootSource.IComplete {
-    return implementation.prepare(part);
+    return humanFootSourcePrepare(part);
   }
 
   /**
@@ -63,7 +66,7 @@ export namespace AutoMovieHumanFootSource {
     owner: IAutoMovieHumanFootSource.ISource,
     station: number,
   ): IAutoMovieHumanFootSource.IStation {
-    return implementation.at(owner, station);
+    return humanFootSourceAt(owner, station);
   }
 
   /**
@@ -82,6 +85,6 @@ export namespace AutoMovieHumanFootSource {
     region: IAutoMovieHumanFootSource.IRegion,
     resolve: IAutoMovieHumanFootSource.FromRegionResolve,
   ): IAutoMovieHumanFootSource.IRegional {
-    return implementation.fromRegion(region, resolve);
+    return humanFootSourceFromRegion(region, resolve);
   }
 }

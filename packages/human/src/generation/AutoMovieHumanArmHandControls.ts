@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanArmHandControls,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmHandControls";
+import { humanArmHandControlsCreate } from "../internal/arm/arm-hand-controls/humanArmHandControlsCreate";
 
 /** Anatomical hand-domain selection over a common original C2 scalar owner. */
 export namespace AutoMovieHumanArmHandControls {
@@ -11,6 +11,6 @@ export namespace AutoMovieHumanArmHandControls {
   export function create(
     frame: IAutoMovieHumanArmFrame.IOutput,
   ): IAutoMovieHumanArmHandControls.IOutput {
-    return implementation.create(frame);
+    return humanArmHandControlsCreate(frame);
   }
 }

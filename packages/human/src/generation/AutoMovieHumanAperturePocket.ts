@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanLoftMesh,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanAperturePocket";
+import { humanAperturePocketLoop } from "../internal/root-attachment/aperture-pocket/humanAperturePocketLoop";
 
 /**
  * Inferred nasal pocket, continuing the observed exterior into a rounded
@@ -36,6 +36,6 @@ export namespace AutoMovieHumanAperturePocket {
     slopes: ReadonlyArray<AutoMovieVector3Tuple>,
     emit: IAutoMovieHumanAperturePocket.LoopEmit,
   ): IAutoMovieHumanConstructionPath[] {
-    return implementation.loop(mesh, aperture, ring, rim, slopes, emit);
+    return humanAperturePocketLoop(mesh, aperture, ring, rim, slopes, emit);
   }
 }

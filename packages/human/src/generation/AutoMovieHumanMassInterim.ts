@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanTrunkViewLaws,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanMassInterim";
+import { humanMassInterimBreast } from "../internal/body-anatomy/mass-interim/humanMassInterimBreast";
+import { humanMassInterimBreastAmplitude } from "../internal/body-anatomy/mass-interim/humanMassInterimBreastAmplitude";
+import { humanMassInterimGluteal } from "../internal/body-anatomy/mass-interim/humanMassInterimGluteal";
+import { humanMassInterimGlutealAmplitude } from "../internal/body-anatomy/mass-interim/humanMassInterimGlutealAmplitude";
 
 /**
  * The trunk masses' laws: the left breast and gluteal mass, their footprints
@@ -34,7 +37,7 @@ export namespace AutoMovieHumanMassInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): number {
-    return implementation.breastAmplitude(measures, scale);
+    return humanMassInterimBreastAmplitude(measures, scale);
   }
 
   /**
@@ -51,7 +54,7 @@ export namespace AutoMovieHumanMassInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): number {
-    return implementation.glutealAmplitude(measures, scale);
+    return humanMassInterimGlutealAmplitude(measures, scale);
   }
 
   /**
@@ -75,7 +78,7 @@ export namespace AutoMovieHumanMassInterim {
     laws: IAutoMovieHumanTrunkViewLaws.ILaws,
     fold: number,
   ): IAutoMovieHumanTrunkBuild.IMassLaw | null {
-    return implementation.breast(measures, scale, laws, fold);
+    return humanMassInterimBreast(measures, scale, laws, fold);
   }
 
   /**
@@ -102,6 +105,6 @@ export namespace AutoMovieHumanMassInterim {
     laws: IAutoMovieHumanTrunkViewLaws.ILaws,
     fold: number,
   ): IAutoMovieHumanTrunkBuild.IMassLaw | null {
-    return implementation.gluteal(solution, measures, scale, laws, fold);
+    return humanMassInterimGluteal(solution, measures, scale, laws, fold);
   }
 }

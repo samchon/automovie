@@ -1,4 +1,7 @@
-import * as implementation from "../internal/anatomical-support/humanPelvicShare";
+import { HUMAN_PELVIC_SHARE_EXTENSION } from "../internal/anatomical-support/pelvic-share/HUMAN_PELVIC_SHARE_EXTENSION";
+import { HUMAN_PELVIC_SHARE_SHARE } from "../internal/anatomical-support/pelvic-share/HUMAN_PELVIC_SHARE_SHARE";
+import { humanPelvicShareJoint } from "../internal/anatomical-support/pelvic-share/humanPelvicShareJoint";
+import { humanPelvicShareTilt } from "../internal/anatomical-support/pelvic-share/humanPelvicShareTilt";
 
 /**
  * The lumbopelvic share of a hip flexion: the groin piece's carrier.
@@ -16,13 +19,13 @@ export namespace AutoMovieHumanPelvicShare {
    * before the opposite hip's extension limit applies. The value is 7/24, the
    * midpoint of one quarter and one third.
    */
-  export const SHARE = implementation.SHARE;
+  export const SHARE = HUMAN_PELVIC_SHARE_SHARE;
 
   /**
    * Positive nominal hip extension allowance in clinical degrees. Derived from
    * the negative lower bound of the canonical hip flexion channel.
    */
-  export const EXTENSION = implementation.EXTENSION;
+  export const EXTENSION = HUMAN_PELVIC_SHARE_EXTENSION;
 
   /**
    * Read the nonnegative posterior pelvis tilt in degrees given left and right
@@ -30,7 +33,7 @@ export namespace AutoMovieHumanPelvicShare {
    * other hip's available extension.
    */
   export function tilt(left: number, right: number): number {
-    return implementation.tilt(left, right);
+    return humanPelvicShareTilt(left, right);
   }
 
   /**
@@ -39,6 +42,6 @@ export namespace AutoMovieHumanPelvicShare {
    * is carried through.
    */
   export function joint(flexion: number): number {
-    return implementation.joint(flexion);
+    return humanPelvicShareJoint(flexion);
   }
 }

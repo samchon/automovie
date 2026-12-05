@@ -4,7 +4,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmBreadth";
+import { humanArmBreadthFit } from "../internal/arm/arm-breadth/humanArmBreadthFit";
+import { humanArmBreadthMaximum } from "../internal/arm/arm-breadth/humanArmBreadthMaximum";
 
 /**
  * The bideltoid owner in an explicitly straight, arms-down measuring frame.
@@ -20,7 +21,7 @@ export namespace AutoMovieHumanArmBreadth {
     side: "left" | "right",
     domain: IAutoMovieHumanArmBreadth.Domain,
   ): IAutoMovieHumanArmBreadth.IMaximumResult {
-    return implementation.maximum(input, side, domain);
+    return humanArmBreadthMaximum(input, side, domain);
   }
 
   /** Solve the fixed source family's public width, then verify the actual residual. */
@@ -31,6 +32,6 @@ export namespace AutoMovieHumanArmBreadth {
     breadth: number,
     lateral: number,
   ): IAutoMovieResult<IAutoMovieHumanArmBreadth.IResult> {
-    return implementation.fit(input, side, domain, breadth, lateral);
+    return humanArmBreadthFit(input, side, domain, breadth, lateral);
   }
 }

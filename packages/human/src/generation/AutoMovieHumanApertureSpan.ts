@@ -6,7 +6,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanApertureSpan";
+import { humanApertureSpanKey } from "../internal/root-attachment/aperture-span/humanApertureSpanKey";
+import { humanApertureSpanOf } from "../internal/root-attachment/aperture-span/humanApertureSpanOf";
+import { humanApertureSpanPhaseOf } from "../internal/root-attachment/aperture-span/humanApertureSpanPhaseOf";
 
 /**
  * The chains an opening is trimmed from, and its trim loop in each of their
@@ -46,7 +48,7 @@ export namespace AutoMovieHumanApertureSpan {
    * @param opening The opening's name.
    */
   export function key(opening: string): string {
-    return implementation.key(opening);
+    return humanApertureSpanKey(opening);
   }
 
   /**
@@ -62,7 +64,7 @@ export namespace AutoMovieHumanApertureSpan {
     chains: readonly IAutoMovieLoftChain[],
     events: readonly IAutoMovieHumanBranchEvent[],
   ): IAutoMovieResult<IAutoMovieHumanApertureSpan.ISpan> {
-    return implementation.of(prepared, chains, events);
+    return humanApertureSpanOf(prepared, chains, events);
   }
 
   /**
@@ -79,6 +81,6 @@ export namespace AutoMovieHumanApertureSpan {
     point: readonly number[],
     guess: number,
   ): number {
-    return implementation.phaseOf(chain, s, point, guess);
+    return humanApertureSpanPhaseOf(chain, s, point, guess);
   }
 }

@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootCrestForefoot";
+import { humanFootCrestForefootKnots } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootKnots";
+import { humanFootCrestForefootPrepareAcross } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootPrepareAcross";
+import { humanFootCrestForefootPrepareDepth } from "../internal/foot/foot-crest-forefoot/humanFootCrestForefootPrepareDepth";
 
 /**
  * The instep's crest over the forefoot: the dorsal profile of the foot from the
@@ -22,7 +24,7 @@ export namespace AutoMovieHumanFootCrestForefoot {
   export function knots(
     frame: IAutoMovieHumanFootFrame.IFrame,
   ): AutoMovieVector3Tuple[] {
-    return implementation.knots(frame);
+    return humanFootCrestForefootKnots(frame);
   }
 
   /**
@@ -33,7 +35,7 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * @returns The height by distance from the rearmost point, in foot lengths.
    */
   export function prepareDepth(): (a: number) => number {
-    return implementation.prepareDepth();
+    return humanFootCrestForefootPrepareDepth();
   }
 
   /**
@@ -44,6 +46,6 @@ export namespace AutoMovieHumanFootCrestForefoot {
    * @returns The across place by distance from the rearmost point, in foot lengths.
    */
   export function prepareAcross(): (a: number) => number {
-    return implementation.prepareAcross();
+    return humanFootCrestForefootPrepareAcross();
   }
 }

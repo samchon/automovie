@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkFeature,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanBreastDome";
+import { humanBreastDomeCreate } from "../internal/chest/breast-dome/humanBreastDomeCreate";
+import { humanBreastDomeSurface } from "../internal/chest/breast-dome/humanBreastDomeSurface";
 
 /**
  * The breast's dome: the profile swept over the footprint in the breast's own
@@ -20,7 +21,7 @@ export namespace AutoMovieHumanBreastDome {
   export function create(
     input: IAutoMovieHumanBreastDome.IInput,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.create(input);
+    return humanBreastDomeCreate(input);
   }
 
   /**
@@ -37,6 +38,6 @@ export namespace AutoMovieHumanBreastDome {
     rows: number,
     columns: number,
   ): IAutoMovieHumanBreastDome.SurfaceResult {
-    return implementation.surface(feature, rows, columns);
+    return humanBreastDomeSurface(feature, rows, columns);
   }
 }

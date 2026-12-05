@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanHeadSectionConstraints } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadSectionConstraints";
+import { humanHeadSectionConstraintsFrontal } from "../internal/head/head-section-constraints/humanHeadSectionConstraintsFrontal";
+import { humanHeadSectionConstraintsLateral } from "../internal/head/head-section-constraints/humanHeadSectionConstraintsLateral";
 
 /**
  * Independent named head points constrain the original section that owns them.
@@ -34,7 +35,7 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    return implementation.lateral(extents, shoulders, forward, half);
+    return humanHeadSectionConstraintsLateral(extents, shoulders, forward, half);
   }
 
   /**
@@ -57,6 +58,6 @@ export namespace AutoMovieHumanHeadSectionConstraints {
     forward: number,
     half: number,
   ): number {
-    return implementation.frontal(extents, posterior, forward, half);
+    return humanHeadSectionConstraintsFrontal(extents, posterior, forward, half);
   }
 }

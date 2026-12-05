@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanNativeFeatureLaw";
+import { humanNativeFeatureLawResolve } from "../internal/calibration/native-feature-law/humanNativeFeatureLawResolve";
 
 /**
  * Resolve original material features once, taking only their directions from
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanNativeFeatureLaw {
     scale: (feature: IAutoMovieLoftRelief) => AutoMovieVector2Tuple,
     station: (s: number) => number,
   ): IAutoMovieLoftRelief[] {
-    return implementation.resolve(original, placed, scale, station);
+    return humanNativeFeatureLawResolve(original, placed, scale, station);
   }
 }

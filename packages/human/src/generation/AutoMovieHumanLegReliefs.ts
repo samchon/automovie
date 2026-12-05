@@ -5,7 +5,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegReliefs";
+import { humanLegReliefsOf } from "../internal/leg/leg-reliefs/humanLegReliefsOf";
 
 /**
  * The leg's thirteen relief windows (`AutoMovieHumanLegReliefWindows`) composed
@@ -44,6 +44,6 @@ export namespace AutoMovieHumanLegReliefs {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
     furrow?: number,
   ): IAutoMovieLoftRelief[] {
-    return implementation.of(bones, girth, span, crotchReach, diagnostics, furrow);
+    return humanLegReliefsOf(bones, girth, span, crotchReach, diagnostics, furrow);
   }
 }

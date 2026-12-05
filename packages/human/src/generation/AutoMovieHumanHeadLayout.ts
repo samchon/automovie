@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadLayout";
+import { humanHeadLayoutCreate } from "../internal/head/head-layout/humanHeadLayoutCreate";
+import { humanHeadLayoutSeat } from "../internal/head/head-layout/humanHeadLayoutSeat";
 
 /**
  * The head lane's anatomical layout from a pure neck generating record.
@@ -40,7 +41,7 @@ export namespace AutoMovieHumanHeadLayout {
     source: IAutoMovieHumanNeckSource.IOutput,
     inputs: IAutoMovieHumanHeadInputs,
   ): IAutoMovieHumanHeadLayout {
-    return implementation.create(source, inputs);
+    return humanHeadLayoutCreate(source, inputs);
   }
 
   /**
@@ -56,6 +57,6 @@ export namespace AutoMovieHumanHeadLayout {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one number and retains nothing.
    */
   export function seat(inputs: IAutoMovieHumanHeadInputs): number {
-    return implementation.seat(inputs);
+    return humanHeadLayoutSeat(inputs);
   }
 }

@@ -6,7 +6,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanSiteControls";
+import { humanSiteControlsNative } from "../internal/calibration/site-controls/humanSiteControlsNative";
+import { humanSiteControlsOutline } from "../internal/calibration/site-controls/humanSiteControlsOutline";
+import { humanSiteControlsPrepare } from "../internal/calibration/site-controls/humanSiteControlsPrepare";
 
 /**
  * Common generating scalar controls and local native field, before either
@@ -25,7 +27,7 @@ export namespace AutoMovieHumanSiteControls {
     constraints?: IAutoMovieHumanSiteConstraints.IOwner,
     sharedFrame?: IAutoMovieHumanSiteControls.IFrame,
   ): IAutoMovieHumanSiteControls.IOutput {
-    return implementation.prepare(input, constraints, sharedFrame);
+    return humanSiteControlsPrepare(input, constraints, sharedFrame);
   }
 
   /**
@@ -37,7 +39,7 @@ export namespace AutoMovieHumanSiteControls {
     name: string,
     scalars: IAutoMovieLoftViewSource.IInput,
   ): IAutoMovieHumanSiteControls.IControls["field"] {
-    return implementation.native(name, scalars);
+    return humanSiteControlsNative(name, scalars);
   }
 
   /**
@@ -51,6 +53,6 @@ export namespace AutoMovieHumanSiteControls {
     >,
     quarter: 0 | 1 | 2 | 3,
   ): IAutoMovieViewPart.IOutline {
-    return implementation.outline(input, quarter);
+    return humanSiteControlsOutline(input, quarter);
   }
 }

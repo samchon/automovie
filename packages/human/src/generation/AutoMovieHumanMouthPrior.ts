@@ -1,4 +1,17 @@
-import * as implementation from "../internal/head/humanMouthPrior";
+import { HUMAN_MOUTH_PRIOR_ARCH_POWER } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_ARCH_POWER";
+import { HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET";
+import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
+import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
+import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
+import { HUMAN_MOUTH_PRIOR_INTERMOLAR } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_INTERMOLAR";
+import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
+import { HUMAN_MOUTH_PRIOR_LOWER } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_LOWER";
+import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
+import { HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT";
+import { HUMAN_MOUTH_PRIOR_OVERBITE } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_OVERBITE";
+import { HUMAN_MOUTH_PRIOR_OVERJET } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_OVERJET";
+import { HUMAN_MOUTH_PRIOR_PALATE } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_PALATE";
+import { HUMAN_MOUTH_PRIOR_UPPER } from "../internal/head/mouth-prior/HUMAN_MOUTH_PRIOR_UPPER";
 
 /**
  * Published anatomy the mouth's interior is generated from, shared by every
@@ -26,10 +39,10 @@ import * as implementation from "../internal/head/humanMouthPrior";
  */
 export namespace AutoMovieHumanMouthPrior {
   /** Maxillary quadrant, central incisor first (Wheeler Table 1-1). */
-  export const UPPER = implementation.UPPER;
+  export const UPPER = HUMAN_MOUTH_PRIOR_UPPER;
 
   /** Mandibular quadrant, central incisor first (Wheeler Table 1-1). */
-  export const LOWER = implementation.LOWER;
+  export const LOWER = HUMAN_MOUTH_PRIOR_LOWER;
 
   /**
    * Distance between the maxillary first molars' mesiobuccal cusp tips of
@@ -39,42 +52,42 @@ export namespace AutoMovieHumanMouthPrior {
    * The arch's intercanine width follows from it and the teeth, and the mouth
    * test reads it against the same norms' 33 to 35 mm.
    */
-  export const INTERMOLAR = implementation.INTERMOLAR;
+  export const INTERMOLAR = HUMAN_MOUTH_PRIOR_INTERMOLAR;
 
   /** Beta-function exponent of the arch (Braun et al. 1998). */
-  export const ARCH_POWER = implementation.ARCH_POWER;
+  export const ARCH_POWER = HUMAN_MOUTH_PRIOR_ARCH_POWER;
 
   /** Horizontal overlap of the upper incisors over the lower, mm. */
-  export const OVERJET = implementation.OVERJET;
+  export const OVERJET = HUMAN_MOUTH_PRIOR_OVERJET;
 
   /** Vertical overlap of the upper incisors over the lower, mm. */
-  export const OVERBITE = implementation.OVERBITE;
+  export const OVERBITE = HUMAN_MOUTH_PRIOR_OVERBITE;
 
   /**
    * How far the upper buccal cusps stand outside the lower ones at the
    * molars, mm: half a molar's buccolingual depth less the overjet's share,
    * so the lower buccal cusps sit in the upper central fossae.
    */
-  export const BUCCAL_OVERJET = implementation.BUCCAL_OVERJET;
+  export const BUCCAL_OVERJET = HUMAN_MOUTH_PRIOR_BUCCAL_OVERJET;
 
   /** Rise of the occlusal plane backward from the Frankfort plane, degrees (Downs 1948). */
-  export const OCCLUSAL_CANT = implementation.OCCLUSAL_CANT;
+  export const OCCLUSAL_CANT = HUMAN_MOUTH_PRIOR_OCCLUSAL_CANT;
 
   /** Upper incisal edge below the upper lip at rest, women, mm (Vig and Brundo 1978). */
-  export const DISPLAY_FEMININE = implementation.DISPLAY_FEMININE;
+  export const DISPLAY_FEMININE = HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE;
 
   /** Upper incisal edge below the upper lip at rest, men, mm (Vig and Brundo 1978). */
-  export const DISPLAY_MASCULINE = implementation.DISPLAY_MASCULINE;
+  export const DISPLAY_MASCULINE = HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE;
 
   /** Soft tissue over the upper incisors' labial faces at the vermilion, mm (Holdaway 1983). */
-  export const LIP_THICKNESS = implementation.LIP_THICKNESS;
+  export const LIP_THICKNESS = HUMAN_MOUTH_PRIOR_LIP_THICKNESS;
 
   /**
    * Depth of the palatal vault over the first molars' cervical line, mm: a
    * convention from the 17 to 20 mm adult range commonly quoted, no single
    * study read here.
    */
-  export const PALATE = implementation.PALATE;
+  export const PALATE = HUMAN_MOUTH_PRIOR_PALATE;
 
   /**
    * Gum over a tooth's neck, mm: the free gingiva rises about 1 mm over the
@@ -82,8 +95,8 @@ export namespace AutoMovieHumanMouthPrior {
    * the vestibule turns (Lindhe, Clinical Periodontology and Implant
    * Dentistry, ch. 1).
    */
-  export const GINGIVA = implementation.GINGIVA;
+  export const GINGIVA = HUMAN_MOUTH_PRIOR_GINGIVA;
 
   /** Clearance of the lining outside the teeth and gums, mm: the mucosa's own thickness. */
-  export const MUCOSA = implementation.MUCOSA;
+  export const MUCOSA = HUMAN_MOUTH_PRIOR_MUCOSA;
 }

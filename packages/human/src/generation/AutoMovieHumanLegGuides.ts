@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanLegStations,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegGuides";
+import { HUMAN_LEG_GUIDES_ANGLES } from "../internal/leg/leg-guides/HUMAN_LEG_GUIDES_ANGLES";
+import { humanLegGuidesShape } from "../internal/leg/leg-guides/humanLegGuidesShape";
 
 /**
  * The leg's eight guides and eight sectors composed: at any station the guides'
@@ -16,7 +17,7 @@ import * as implementation from "../internal/leg/humanLegGuides";
  */
 export namespace AutoMovieHumanLegGuides {
   /** Section angles of the guides, radians. */
-  export const ANGLES = implementation.ANGLES;
+  export const ANGLES = HUMAN_LEG_GUIDES_ANGLES;
 
   /**
    * The section's guides and fullness along the leg.
@@ -30,6 +31,6 @@ export namespace AutoMovieHumanLegGuides {
     bones: IAutoMovieHumanLegStations.IBones,
     ends: IAutoMovieHumanLegGuides.IEnds | undefined = undefined,
   ): IAutoMovieHumanLegGuides.ShapeResult {
-    return implementation.shape(bones, ends);
+    return humanLegGuidesShape(bones, ends);
   }
 }

@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadPose";
+import { humanHeadPoseCreate } from "../internal/head/head-pose/humanHeadPoseCreate";
 
 /**
  * Shared anatomical placement and original neck controls, before either
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanHeadPose {
     sex: AutoMovieHumanSex,
     source: IAutoMovieHumanNeckSource.IOutput,
   ): IAutoMovieHumanHeadPlacement.IOutput {
-    return implementation.create(inputs, sex, source);
+    return humanHeadPoseCreate(inputs, sex, source);
   }
 }

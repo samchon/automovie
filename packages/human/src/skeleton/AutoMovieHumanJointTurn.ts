@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanNeutral,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/joint/humanJointTurn";
+import { humanJointTurnDerive } from "../internal/joint/joint-turn/humanJointTurnDerive";
 
 /**
  * Each joint's largest turn from its parent between the bind and the ends of
@@ -27,6 +27,6 @@ export namespace AutoMovieHumanJointTurn {
     neutral: IAutoMovieHumanNeutral.IOutput,
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): Map<string, number> {
-    return implementation.derive(neutral, joints);
+    return humanJointTurnDerive(neutral, joints);
   }
 }

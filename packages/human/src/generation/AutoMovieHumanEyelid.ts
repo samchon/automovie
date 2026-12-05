@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanEyeSeat,
@@ -5,7 +6,13 @@ import type {
   IAutoMovieHumanLoftAperture,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanEyelid";
+import { HUMAN_EYELID_SAMPLES } from "../internal/head/eyelid/HUMAN_EYELID_SAMPLES";
+import { humanEyelidCreate } from "../internal/head/eyelid/humanEyelidCreate";
+import { humanEyelidNormalize } from "../internal/head/eyelid/humanEyelidNormalize";
+import { humanEyelidPrepareSmoothstep } from "../internal/head/eyelid/humanEyelidPrepareSmoothstep";
+import { humanEyelidRule } from "../internal/head/eyelid/humanEyelidRule";
+import { humanEyelidSeat } from "../internal/head/eyelid/humanEyelidSeat";
+import { humanEyelidSurface } from "../internal/head/eyelid/humanEyelidSurface";
 
 /**
  * Eyelid margin geometry around one eye opening, from its calibrated
@@ -55,10 +62,10 @@ export namespace AutoMovieHumanEyelid {
    * - `gap`: clearance of the posterior edge off the globe surface.
    * - `clearance`: least lid thickness over the globe across the band.
    */
-  export const rule = implementation.rule;
+  export const rule = humanEyelidRule;
 
   /** Margin samples per eye. */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_EYELID_SAMPLES;
 
   /**
    * Evaluate the lid of an eye aperture.
@@ -71,7 +78,7 @@ export namespace AutoMovieHumanEyelid {
     aperture: IAutoMovieHumanLoftAperture,
     eye: IAutoMovieHumanEyeSeat,
   ): IAutoMovieHumanEyelid.ILid {
-    return implementation.create(aperture, eye);
+    return humanEyelidCreate(aperture, eye);
   }
 
   /**
@@ -88,7 +95,7 @@ export namespace AutoMovieHumanEyelid {
     aperture: IAutoMovieHumanLoftAperture,
     eye: IAutoMovieHumanEyeSeat,
   ): IAutoMovieHumanEyelid.IGlobe {
-    return implementation.seat(aperture, eye);
+    return humanEyelidSeat(aperture, eye);
   }
 
   /**
@@ -103,7 +110,7 @@ export namespace AutoMovieHumanEyelid {
     globe: IAutoMovieHumanEyelid.IGlobe,
     p: Readonly<AutoMovieVector3Tuple>,
   ): number | null {
-    return implementation.surface(globe, p);
+    return humanEyelidSurface(globe, p);
   }
 
   /** Vector sum. */
@@ -111,7 +118,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.add(a, b);
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Vector difference. */
@@ -119,7 +126,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Scaled vector. */
@@ -127,7 +134,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     k: number,
   ): AutoMovieVector3Tuple {
-    return implementation.scale(a, k);
+    return AutoMovieEngineSolidVector.scale(a, k);
   }
 
   /** Dot product. */
@@ -135,7 +142,7 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): number {
-    return implementation.dot(a, b);
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -143,14 +150,14 @@ export namespace AutoMovieHumanEyelid {
     a: Readonly<AutoMovieVector3Tuple>,
     b: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.cross(a, b);
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Unit vector; a zero vector stays zero. */
   export function normalize(
     a: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.normalize(a);
+    return humanEyelidNormalize(a);
   }
 
   /** Prepare the Hermite smoothstep between two profile positions. */
@@ -159,6 +166,6 @@ export namespace AutoMovieHumanEyelid {
     b: number,
     smooth: ((ratio: number) => number) | undefined = undefined,
   ): (x: number) => number {
-    return implementation.prepareSmoothstep(a, b, smooth);
+    return humanEyelidPrepareSmoothstep(a, b, smooth);
   }
 }

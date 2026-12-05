@@ -1,10 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsVault } from "../kinematics/f1-joints/humanF1JointsVault";
 
-/*
+/**
  * f1's vault tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -22,10 +22,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1Vault: IAutoMovieHumanConicLoft.IFamily = {
   name: "vault",
-  centres: AutoMovieHumanF1Joints.vault,
+  centres: humanF1JointsVault,
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("vault.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("vault.up"),
+  layout: humanConicSectionLimb(1),
   knots: [2, 10, 18],
   values: [
     // front (+u) extreme: u, mm

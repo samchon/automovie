@@ -1,4 +1,7 @@
-import * as implementation from "../internal/chest/humanMoundLaw";
+import { HUMAN_MOUND_LAW_BASE_EXPONENT } from "../internal/chest/mound-law/HUMAN_MOUND_LAW_BASE_EXPONENT";
+import { humanMoundLawMound } from "../internal/chest/mound-law/humanMoundLawMound";
+import { humanMoundLawProjection } from "../internal/chest/mound-law/humanMoundLawProjection";
+import { humanMoundLawVolume } from "../internal/chest/mound-law/humanMoundLawVolume";
 
 /**
  * The breast mound's form from its volume: how a change of volume is shared between the base's radii and the projection, under the
@@ -50,7 +53,7 @@ export namespace AutoMovieHumanMoundLaw {
    * 1.004). Prone breasts, group means, read from a summary of the paper: a provisional prior, to be replaced by a regression on
    * individual women when one is read.
    */
-  export const BASE_EXPONENT = implementation.BASE_EXPONENT;
+  export const BASE_EXPONENT = HUMAN_MOUND_LAW_BASE_EXPONENT;
 
   /**
    * A mound's volume, mm^3, by Qiao's formula.
@@ -66,7 +69,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function volume(mound: IMound): number {
-    return implementation.volume(mound);
+    return humanMoundLawVolume(mound);
   }
 
   /**
@@ -84,7 +87,7 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function projection(target: number, radii: IRadii): number {
-    return implementation.projection(target, radii);
+    return humanMoundLawProjection(target, radii);
   }
 
   /**
@@ -104,6 +107,6 @@ export namespace AutoMovieHumanMoundLaw {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function mound(target: number, prior: IMound, bounds: Partial<IRadii> | undefined = undefined): IMound {
-    return implementation.mound(target, prior, bounds);
+    return humanMoundLawMound(target, prior, bounds);
   }
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootAchilles";
+import { humanFootAchillesKnots } from "../internal/foot/foot-achilles/humanFootAchillesKnots";
 
 /**
  * The Achilles: the back of the heel above its posterior corner and the tendon
@@ -24,6 +24,6 @@ export namespace AutoMovieHumanFootAchilles {
     frame: IAutoMovieHumanFootFrame.IFrame,
     side: -1 | 1,
   ): AutoMovieVector3Tuple[] {
-    return implementation.knots(frame, side);
+    return humanFootAchillesKnots(frame, side);
   }
 }

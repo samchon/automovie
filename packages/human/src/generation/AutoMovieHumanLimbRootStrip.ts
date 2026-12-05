@@ -3,7 +3,12 @@ import type {
   IAutoMovieHumanLimbRootStrip,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanLimbRootStrip";
+import { humanLimbRootStrip } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStrip";
+import { humanLimbRootStripBasis } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripBasis";
+import { humanLimbRootStripEdge } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripEdge";
+import { humanLimbRootStripJet } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripJet";
+import { humanLimbRootStripPrepareJet } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripPrepareJet";
+import { humanLimbRootStripUnder } from "../internal/body-anatomy/limb-root-strip/humanLimbRootStripUnder";
 
 /**
  * A limb's root strip: the skin between the trunk's ring, which the trunk owns,
@@ -34,7 +39,7 @@ export namespace AutoMovieHumanLimbRootStrip {
   export function strip(
     input: IAutoMovieHumanLimbRootStrip.IInputs,
   ): IAutoMovieHumanLimbRootStrip.IStrip {
-    return implementation.strip(input);
+    return humanLimbRootStrip(input);
   }
 
   /**
@@ -56,7 +61,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     ring: readonly IAutoMovieHumanLimbRootStrip.IJet[],
     toward: AutoMovieVector3Tuple,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    return implementation.under(centre, ring, toward);
+    return humanLimbRootStripUnder(centre, ring, toward);
   }
 
   /**
@@ -68,7 +73,7 @@ export namespace AutoMovieHumanLimbRootStrip {
    * @returns The six weights.
    */
   export function basis(t: number): number[] {
-    return implementation.basis(t);
+    return humanLimbRootStripBasis(t);
   }
 
   /**
@@ -85,7 +90,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    return implementation.jet(at, run, step);
+    return humanLimbRootStripJet(at, run, step);
   }
 
   /** Bind the central difference stencil before reading its phases. */
@@ -94,7 +99,7 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): (phase: number) => IAutoMovieHumanLimbRootStrip.IJet {
-    return implementation.prepareJet(station, run, step);
+    return humanLimbRootStripPrepareJet(station, run, step);
   }
 
   /**
@@ -111,6 +116,6 @@ export namespace AutoMovieHumanLimbRootStrip {
     run: number,
     step: number,
   ): IAutoMovieHumanLimbRootStrip.IJet {
-    return implementation.edge(at, run, step);
+    return humanLimbRootStripEdge(at, run, step);
   }
 }

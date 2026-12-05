@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanLegSectionProportion } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanLegSectionProportion";
+import { HUMAN_LEG_SECTION_PROPORTION_ROWS } from "../internal/root-attachment/leg-section-proportion/HUMAN_LEG_SECTION_PROPORTION_ROWS";
+import { humanLegSectionProportionAt } from "../internal/root-attachment/leg-section-proportion/humanLegSectionProportionAt";
+import { humanLegSectionProportionBox } from "../internal/root-attachment/leg-section-proportion/humanLegSectionProportionBox";
 
 /**
  * The leg section's breadth over depth and its fullness in its box along the
@@ -24,7 +26,7 @@ import * as implementation from "../internal/root-attachment/humanLegSectionProp
  */
 export namespace AutoMovieHumanLegSectionProportion {
   /** The rows, ankle to crotch. */
-  export const ROWS = implementation.ROWS;
+  export const ROWS = HUMAN_LEG_SECTION_PROPORTION_ROWS;
 
   /**
    * The ratio and fullness at a share, linear between the rows and held
@@ -35,7 +37,7 @@ export namespace AutoMovieHumanLegSectionProportion {
   export function at(
     share: number,
   ): IAutoMovieHumanLegSectionProportion.IAtResult {
-    return implementation.at(share);
+    return humanLegSectionProportionAt(share);
   }
 
   /**
@@ -49,6 +51,6 @@ export namespace AutoMovieHumanLegSectionProportion {
     girth: number,
     share: number,
   ): IAutoMovieHumanLegSectionProportion.IBoxResult {
-    return implementation.box(girth, share);
+    return humanLegSectionProportionBox(girth, share);
   }
 }

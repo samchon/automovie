@@ -5,7 +5,10 @@ import type {
   IAutoMovieLoftSectionFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadTapeStation";
+import { humanHeadTapeStationCreate } from "../internal/head/head-tape-station/humanHeadTapeStationCreate";
+import { humanHeadTapeStationPartition } from "../internal/head/head-tape-station/humanHeadTapeStationPartition";
+import { humanHeadTapeStationPrepare } from "../internal/head/head-tape-station/humanHeadTapeStationPrepare";
+import { humanHeadTapeStationVector } from "../internal/head/head-tape-station/humanHeadTapeStationVector";
 
 /** Call-owned exact-station numeric preparation for actual head-tape queries. */
 export namespace AutoMovieHumanHeadTapeStation {
@@ -18,7 +21,7 @@ export namespace AutoMovieHumanHeadTapeStation {
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     station: number,
   ): IAutoMovieHumanHeadTapeStation.IPrepared {
-    return implementation.prepare(reader, station);
+    return humanHeadTapeStationPrepare(reader, station);
   }
 
   /**
@@ -30,7 +33,7 @@ export namespace AutoMovieHumanHeadTapeStation {
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     ends: IAutoMovieHumanHeadTapeStation.CreateEnds,
   ): IAutoMovieHumanHeadTapeStation.IOutput {
-    return implementation.create(reader, ends);
+    return humanHeadTapeStationCreate(reader, ends);
   }
 
   /**
@@ -41,7 +44,7 @@ export namespace AutoMovieHumanHeadTapeStation {
     reader: IAutoMovieHumanHeadTapeSource.IReader,
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
   ): number[] {
-    return implementation.partition(reader, plane);
+    return humanHeadTapeStationPartition(reader, plane);
   }
 
   /** Restore a native local vector without an origin translation. */
@@ -49,6 +52,6 @@ export namespace AutoMovieHumanHeadTapeStation {
     frame: IAutoMovieLoftSectionFrame,
     local: IAutoMovieHumanHeadTapeStation.VectorLocal,
   ): AutoMovieVector3Tuple {
-    return implementation.vector(frame, local);
+    return humanHeadTapeStationVector(frame, local);
   }
 }

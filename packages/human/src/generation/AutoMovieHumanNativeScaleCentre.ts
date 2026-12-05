@@ -1,4 +1,4 @@
-import * as implementation from "../internal/calibration/humanNativeScaleCentre";
+import { humanNativeScaleCentreApply } from "../internal/calibration/native-scale-centre/humanNativeScaleCentreApply";
 
 /**
  * A tissue scale applied about a scaling centre: the proposal for the native source law's coordinate scale.
@@ -33,6 +33,6 @@ export namespace AutoMovieHumanNativeScaleCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one triple or the given one.
    */
   export function apply(a: IJet, f: IJet, c: IJet): IJet {
-    return implementation.apply(a, f, c);
+    return humanNativeScaleCentreApply(a, f, c);
   }
 }

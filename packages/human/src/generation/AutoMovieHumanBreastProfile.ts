@@ -1,4 +1,4 @@
-import * as implementation from "../internal/chest/humanBreastProfile";
+import { humanBreastProfileStart } from "../internal/chest/breast-profile/humanBreastProfileStart";
 
 /**
  * The breast's side profile alone: its height over the chest wall against the
@@ -25,6 +25,6 @@ export namespace AutoMovieHumanBreastProfile {
    * @returns The projection, mm; 0 when the chest is not larger than the underbust.
    */
   export function start(chest: number, underbust: number): number {
-    return implementation.start(chest, underbust);
+    return humanBreastProfileStart(chest, underbust);
   }
 }

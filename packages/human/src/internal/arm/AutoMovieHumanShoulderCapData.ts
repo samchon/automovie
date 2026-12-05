@@ -1,1 +1,0 @@
-export { HUMAN_F1_SHOULDER_CAP_HUMERUS } from "./AutoMovieHumanShoulderCapData/HUMAN_F1_SHOULDER_CAP_HUMERUS";

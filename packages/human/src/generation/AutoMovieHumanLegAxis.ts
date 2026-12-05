@@ -3,7 +3,12 @@ import type {
   IAutoMovieHumanLegAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegAxis";
+import { HUMAN_LEG_AXIS_FRAME_STEP } from "../internal/leg/leg-axis/HUMAN_LEG_AXIS_FRAME_STEP";
+import { HUMAN_LEG_AXIS_PAD } from "../internal/leg/leg-axis/HUMAN_LEG_AXIS_PAD";
+import { humanLegAxisFrameAt } from "../internal/leg/leg-axis/humanLegAxisFrameAt";
+import { humanLegAxisFrameRate } from "../internal/leg/leg-axis/humanLegAxisFrameRate";
+import { humanLegAxisInterpolated } from "../internal/leg/leg-axis/humanLegAxisInterpolated";
+import { humanLegAxisOf } from "../internal/leg/leg-axis/humanLegAxisOf";
 
 /**
  * The leg's axis and its section planes, in the left leg's canonical frame.
@@ -43,7 +48,7 @@ export namespace AutoMovieHumanLegAxis {
     ankle: number,
     crotch: number,
   ): IAutoMovieHumanLegAxis.IFrames {
-    return implementation.of(bones, s0, s1, knee, ankle, crotch);
+    return humanLegAxisOf(bones, s0, s1, knee, ankle, crotch);
   }
 
   /**
@@ -60,7 +65,7 @@ export namespace AutoMovieHumanLegAxis {
     first: number,
     s: number,
   ): AutoMovieVector3Tuple {
-    return implementation.interpolated(table, rate, first, s);
+    return humanLegAxisInterpolated(table, rate, first, s);
   }
 
   /** The frame at station s, canonical. */
@@ -68,7 +73,7 @@ export namespace AutoMovieHumanLegAxis {
     frames: IAutoMovieHumanLegAxis.IFrames,
     s: number,
   ): IAutoMovieHumanLegAxis.IFrame {
-    return implementation.frameAt(frames, s);
+    return humanLegAxisFrameAt(frames, s);
   }
 
   /**
@@ -84,12 +89,12 @@ export namespace AutoMovieHumanLegAxis {
     s: number,
     side: 1 | -1 | 0,
   ): IAutoMovieHumanLegAxis.IFrame {
-    return implementation.frameRate(frames, s, side);
+    return humanLegAxisFrameRate(frames, s, side);
   }
 
   /** Margin of the origin's table past the rings, mm. */
-  export const PAD = implementation.PAD;
+  export const PAD = HUMAN_LEG_AXIS_PAD;
 
   /** Station step of the frame differences, mm. */
-  export const FRAME_STEP = implementation.FRAME_STEP;
+  export const FRAME_STEP = HUMAN_LEG_AXIS_FRAME_STEP;
 }

@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanBodyCalibration,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmShoulder";
+import { humanArmShoulderGlenohumeral } from "../internal/arm/arm-shoulder/humanArmShoulderGlenohumeral";
 
 /**
  * The glenohumeral centre from the shoulders the trunk builds, by the same
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanArmShoulder {
     side: "left" | "right",
     acromionRadiale: number,
   ): AutoMovieVector3Tuple {
-    return implementation.glenohumeral(calibration, side, acromionRadiale);
+    return humanArmShoulderGlenohumeral(calibration, side, acromionRadiale);
   }
 }

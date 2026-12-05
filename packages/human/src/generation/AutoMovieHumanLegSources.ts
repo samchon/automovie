@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLegSources } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegSources";
+import { humanLegSourcesCreate } from "../internal/leg/leg-sources/humanLegSourcesCreate";
 
 /** Local leg, foot and toe original factories, before trunk or whole-skeleton assembly. */
 export namespace AutoMovieHumanLegSources {
@@ -8,6 +8,6 @@ export namespace AutoMovieHumanLegSources {
   export function create(
     input: IAutoMovieHumanLegSources.IInput,
   ): IAutoMovieHumanLegSources.IOutput {
-    return implementation.create(input);
+    return humanLegSourcesCreate(input);
   }
 }

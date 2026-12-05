@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbRest } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanLimbRest";
+import { humanLimbRestCreate } from "../internal/kinematics/limb-rest/humanLimbRestCreate";
 
 /** Pure sided rest definitions shared by source authors and the full skeleton. */
 export namespace AutoMovieHumanLimbRest {
@@ -11,6 +11,6 @@ export namespace AutoMovieHumanLimbRest {
   export function create(
     input: IAutoMovieHumanLimbRest.IInput,
   ): IAutoMovieHumanLimbRest.IOutput {
-    return implementation.create(input);
+    return humanLimbRestCreate(input);
   }
 }

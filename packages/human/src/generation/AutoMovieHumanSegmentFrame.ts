@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieMatrix3Tuple,
   AutoMovieVector3Tuple,
@@ -5,7 +6,35 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanSegmentFrame";
+import { HUMAN_SEGMENT_FRAME_IDENTITY } from "../internal/kinematics/segment-frame/HUMAN_SEGMENT_FRAME_IDENTITY";
+import { humanSegmentFrameAbout } from "../internal/kinematics/segment-frame/humanSegmentFrameAbout";
+import { humanSegmentFrameCardanZXY } from "../internal/kinematics/segment-frame/humanSegmentFrameCardanZXY";
+import { humanSegmentFrameChain } from "../internal/kinematics/segment-frame/humanSegmentFrameChain";
+import { humanSegmentFrameColumns } from "../internal/kinematics/segment-frame/humanSegmentFrameColumns";
+import { humanSegmentFrameCompose } from "../internal/kinematics/segment-frame/humanSegmentFrameCompose";
+import { humanSegmentFrameEulerYXY } from "../internal/kinematics/segment-frame/humanSegmentFrameEulerYXY";
+import { humanSegmentFrameFemur } from "../internal/kinematics/segment-frame/humanSegmentFrameFemur";
+import { humanSegmentFrameForearm } from "../internal/kinematics/segment-frame/humanSegmentFrameForearm";
+import { humanSegmentFrameFromXY } from "../internal/kinematics/segment-frame/humanSegmentFrameFromXY";
+import { humanSegmentFrameFromYX } from "../internal/kinematics/segment-frame/humanSegmentFrameFromYX";
+import { humanSegmentFrameFromYZ } from "../internal/kinematics/segment-frame/humanSegmentFrameFromYZ";
+import { humanSegmentFrameHumerus } from "../internal/kinematics/segment-frame/humanSegmentFrameHumerus";
+import { humanSegmentFrameInverse } from "../internal/kinematics/segment-frame/humanSegmentFrameInverse";
+import { humanSegmentFrameMatrix } from "../internal/kinematics/segment-frame/humanSegmentFrameMatrix";
+import { humanSegmentFrameMid } from "../internal/kinematics/segment-frame/humanSegmentFrameMid";
+import { humanSegmentFrameMirror } from "../internal/kinematics/segment-frame/humanSegmentFrameMirror";
+import { humanSegmentFrameMultiply } from "../internal/kinematics/segment-frame/humanSegmentFrameMultiply";
+import { humanSegmentFrameMultiplyVector } from "../internal/kinematics/segment-frame/humanSegmentFrameMultiplyVector";
+import { humanSegmentFrameParallel } from "../internal/kinematics/segment-frame/humanSegmentFrameParallel";
+import { humanSegmentFramePerpendicular } from "../internal/kinematics/segment-frame/humanSegmentFramePerpendicular";
+import { humanSegmentFrameRelative } from "../internal/kinematics/segment-frame/humanSegmentFrameRelative";
+import { humanSegmentFrameToLocal } from "../internal/kinematics/segment-frame/humanSegmentFrameToLocal";
+import { humanSegmentFrameToLocalDirection } from "../internal/kinematics/segment-frame/humanSegmentFrameToLocalDirection";
+import { humanSegmentFrameToWorld } from "../internal/kinematics/segment-frame/humanSegmentFrameToWorld";
+import { humanSegmentFrameToWorldDirection } from "../internal/kinematics/segment-frame/humanSegmentFrameToWorldDirection";
+import { humanSegmentFrameTranspose } from "../internal/kinematics/segment-frame/humanSegmentFrameTranspose";
+import { humanSegmentFrameUnit } from "../internal/kinematics/segment-frame/humanSegmentFrameUnit";
+import { humanSegmentFrameWorld } from "../internal/kinematics/segment-frame/humanSegmentFrameWorld";
 
 /**
  * The segment-frame law: a body segment's frame built from its landmarks by a written definition, and the chain that hangs the segments
@@ -29,7 +58,7 @@ export namespace AutoMovieHumanSegmentFrame {
     y: AutoMovieVector3Tuple,
     z: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.fromYZ(origin, y, z);
+    return humanSegmentFrameFromYZ(origin, y, z);
   }
 
   /** A frame from an exact Y and a hint for X: X is the hint made square to Y, Z = X x Y. */
@@ -38,7 +67,7 @@ export namespace AutoMovieHumanSegmentFrame {
     y: AutoMovieVector3Tuple,
     x: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.fromYX(origin, y, x);
+    return humanSegmentFrameFromYX(origin, y, x);
   }
 
   /** A frame from an exact X and a hint for Y: Y is the hint made square to X, Z = X x Y. */
@@ -47,7 +76,7 @@ export namespace AutoMovieHumanSegmentFrame {
     x: AutoMovieVector3Tuple,
     y: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.fromXY(origin, x, y);
+    return humanSegmentFrameFromXY(origin, x, y);
   }
 
   /** A frame at `origin` with the axes of `parent`: a segment rigid to and parallel with its parent. */
@@ -55,7 +84,7 @@ export namespace AutoMovieHumanSegmentFrame {
     origin: AutoMovieVector3Tuple,
     parent: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.parallel(origin, parent);
+    return humanSegmentFrameParallel(origin, parent);
   }
 
   /**
@@ -68,7 +97,7 @@ export namespace AutoMovieHumanSegmentFrame {
     el: AutoMovieVector3Tuple,
     em: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.humerus(gh, el, em);
+    return humanSegmentFrameHumerus(gh, el, em);
   }
 
   /**
@@ -84,7 +113,7 @@ export namespace AutoMovieHumanSegmentFrame {
     el: AutoMovieVector3Tuple,
     em: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.forearm(elbow, us, rs, el, em);
+    return humanSegmentFrameForearm(elbow, us, rs, el, em);
   }
 
   /**
@@ -97,14 +126,14 @@ export namespace AutoMovieHumanSegmentFrame {
     lateral: AutoMovieVector3Tuple,
     medial: AutoMovieVector3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.femur(hip, lateral, medial);
+    return humanSegmentFrameFemur(hip, lateral, medial);
   }
 
   /** The axes as the columns of a matrix. */
   export function matrix(
     frame: IAutoMovieHumanSegmentFrame,
   ): AutoMovieMatrix3Tuple {
-    return implementation.matrix(frame);
+    return humanSegmentFrameMatrix(frame);
   }
 
   /** The frame whose axes are the columns of `m`. */
@@ -112,7 +141,7 @@ export namespace AutoMovieHumanSegmentFrame {
     origin: AutoMovieVector3Tuple,
     m: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.columns(origin, m);
+    return humanSegmentFrameColumns(origin, m);
   }
 
   /** A point of the figure's frame in the segment's frame: `A^T (p - o)`. */
@@ -120,7 +149,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     p: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.toLocal(frame, p);
+    return humanSegmentFrameToLocal(frame, p);
   }
 
   /** A direction of the figure's frame in the segment's frame: `A^T d`. */
@@ -128,7 +157,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     d: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.toLocalDirection(frame, d);
+    return humanSegmentFrameToLocalDirection(frame, d);
   }
 
   /** A point of the segment's frame in the figure's frame: `o + A q`. */
@@ -136,7 +165,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     q: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.toWorld(frame, q);
+    return humanSegmentFrameToWorld(frame, q);
   }
 
   /** A direction of the segment's frame in the figure's frame: `A q`. */
@@ -144,7 +173,7 @@ export namespace AutoMovieHumanSegmentFrame {
     frame: IAutoMovieHumanSegmentFrame,
     q: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.toWorldDirection(frame, q);
+    return humanSegmentFrameToWorldDirection(frame, q);
   }
 
   /** `child`, written in `parent`'s frame, placed in the figure's frame: the rigid transform `parent o child`. */
@@ -152,14 +181,14 @@ export namespace AutoMovieHumanSegmentFrame {
     parent: IAutoMovieHumanSegmentFrame,
     child: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.compose(parent, child);
+    return humanSegmentFrameCompose(parent, child);
   }
 
   /** The inverse rigid transform: the figure's frame written in the segment's frame, so `compose(frame, inverse(frame))` is the identity. */
   export function inverse(
     frame: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.inverse(frame);
+    return humanSegmentFrameInverse(frame);
   }
 
   /** `child` written in `parent`'s frame: its origin `A_p^T (o_c - o_p)` and its rotation `A_p^T A_c`. */
@@ -167,7 +196,7 @@ export namespace AutoMovieHumanSegmentFrame {
     parent: IAutoMovieHumanSegmentFrame,
     child: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame.IRelativeResult {
-    return implementation.relative(parent, child);
+    return humanSegmentFrameRelative(parent, child);
   }
 
   /**
@@ -177,7 +206,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function mirror(
     frame: IAutoMovieHumanSegmentFrame,
   ): IAutoMovieHumanSegmentFrame {
-    return implementation.mirror(frame);
+    return humanSegmentFrameMirror(frame);
   }
 
   /**
@@ -187,7 +216,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function chain(
     segments: IAutoMovieHumanSegmentFrame.ChainSegments,
   ): IAutoMovieHumanSegmentJoint[] {
-    return implementation.chain(segments);
+    return humanSegmentFrameChain(segments);
   }
 
   /**
@@ -200,12 +229,12 @@ export namespace AutoMovieHumanSegmentFrame {
     joints: readonly IAutoMovieHumanSegmentJoint[],
     pose: IAutoMovieHumanSegmentFrame.WorldPose,
   ): Map<string, IAutoMovieHumanSegmentFrame> {
-    return implementation.world(joints, pose);
+    return humanSegmentFrameWorld(joints, pose);
   }
 
   /** The rotation by `angle` radians about the unit axis `axis` (0 X, 1 Y, 2 Z) of the frame it acts in. */
   export function about(axis: 0 | 1 | 2, angle: number): AutoMovieMatrix3Tuple {
-    return implementation.about(axis, angle);
+    return humanSegmentFrameAbout(axis, angle);
   }
 
   /**
@@ -217,7 +246,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function cardanZXY(
     r: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame.CardanZXYResult {
-    return implementation.cardanZXY(r);
+    return humanSegmentFrameCardanZXY(r);
   }
 
   /**
@@ -231,7 +260,7 @@ export namespace AutoMovieHumanSegmentFrame {
   export function eulerYXY(
     r: AutoMovieMatrix3Tuple,
   ): IAutoMovieHumanSegmentFrame.EulerYXYResult {
-    return implementation.eulerYXY(r);
+    return humanSegmentFrameEulerYXY(r);
   }
 
   /** Matrix product. */
@@ -239,7 +268,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieMatrix3Tuple,
     b: AutoMovieMatrix3Tuple,
   ): AutoMovieMatrix3Tuple {
-    return implementation.multiply(a, b);
+    return humanSegmentFrameMultiply(a, b);
   }
 
   /** Matrix times a vector. */
@@ -247,23 +276,23 @@ export namespace AutoMovieHumanSegmentFrame {
     m: AutoMovieMatrix3Tuple,
     v: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.multiplyVector(m, v);
+    return humanSegmentFrameMultiplyVector(m, v);
   }
 
   /** Transpose. */
   export function transpose(m: AutoMovieMatrix3Tuple): AutoMovieMatrix3Tuple {
-    return implementation.transpose(m);
+    return humanSegmentFrameTranspose(m);
   }
 
   /** The identity rotation. */
-  export const IDENTITY = implementation.IDENTITY;
+  export const IDENTITY = HUMAN_SEGMENT_FRAME_IDENTITY;
 
   /** Midpoint. */
   export function mid(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.mid(a, b);
+    return humanSegmentFrameMid(a, b);
   }
 
   /** Difference. */
@@ -271,7 +300,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Sum. */
@@ -279,7 +308,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.add(a, b);
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Multiple. */
@@ -287,7 +316,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return implementation.scale(a, s);
+    return AutoMovieEngineSolidVector.scale(a, s);
   }
 
   /** Scalar product. */
@@ -295,7 +324,7 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.dot(a, b);
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Right-handed vector product. */
@@ -303,12 +332,12 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.cross(a, b);
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Unit vector; a zero vector has no direction and is refused. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return implementation.unit(a);
+    return humanSegmentFrameUnit(a);
   }
 
   /** `a` made square to the unit `n`, unit; `a` along `n` has no square part and is refused. */
@@ -316,6 +345,6 @@ export namespace AutoMovieHumanSegmentFrame {
     a: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.perpendicular(a, n);
+    return humanSegmentFramePerpendicular(a, n);
   }
 }

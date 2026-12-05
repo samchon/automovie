@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanToeVertical,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanToeVertical";
+import { humanToeVerticalCreate } from "../internal/digit/toe-vertical/humanToeVerticalCreate";
 
 /**
  * A toe's origin and plantar edge as one same-clock linear source combination.
@@ -34,6 +34,6 @@ export namespace AutoMovieHumanToeVertical {
     hidden: IAutoMovieHumanFootConnection.IChord,
     distal: number,
   ): IAutoMovieHumanToeVertical.ISource {
-    return implementation.create(stations, root, hidden, distal);
+    return humanToeVerticalCreate(stations, root, hidden, distal);
   }
 }

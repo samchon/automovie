@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanBodySurface,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurface";
+import { humanBodySurfaceGenerate } from "../internal/body-surface/body-surface/humanBodySurfaceGenerate";
 
 /**
  * Whole-body skin assembled from the calibrated chains and their events.
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanBodySurface {
     calibration: IAutoMovieHumanBodyCalibration,
     details: IAutoMovieHumanBodySurface.GenerateDetails | undefined = undefined,
   ): IAutoMovieHumanBodySurface.IOutput {
-    return implementation.generate(calibration, details);
+    return humanBodySurfaceGenerate(calibration, details);
   }
 }

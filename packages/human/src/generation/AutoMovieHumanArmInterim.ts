@@ -5,7 +5,8 @@ import type {
   IAutoMovieHumanArmWalk,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmInterim";
+import { humanArmInterimEllipseDepth } from "../internal/arm/arm-interim/humanArmInterimEllipseDepth";
+import { humanArmInterimSites } from "../internal/arm/arm-interim/humanArmInterimSites";
 
 /**
  * The arm's site laws from the person's tapes. Each section's four extents
@@ -62,7 +63,7 @@ export namespace AutoMovieHumanArmInterim {
     crease: boolean | undefined = undefined,
     radialCenter?: number,
   ): IAutoMovieHumanArmWalk.ISiteLaw[] {
-    return implementation.sites(
+    return humanArmInterimSites(
       side,
       inputs,
       elbow,
@@ -84,6 +85,6 @@ export namespace AutoMovieHumanArmInterim {
    * @returns The whole depth, mm.
    */
   export function ellipseDepth(breadth: number, girth: number): number {
-    return implementation.ellipseDepth(breadth, girth);
+    return humanArmInterimEllipseDepth(breadth, girth);
   }
 }

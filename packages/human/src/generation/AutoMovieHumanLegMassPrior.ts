@@ -1,4 +1,6 @@
-import * as implementation from "../internal/leg/humanLegMassPrior";
+import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../internal/leg/leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
+import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../internal/leg/leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
+import { humanLegMassPriorOffset } from "../internal/leg/leg-mass-prior/humanLegMassPriorOffset";
 
 /**
  * Where the leg's mass stands about its bone: at each station share of a
@@ -33,10 +35,10 @@ import * as implementation from "../internal/leg/humanLegMassPrior";
  */
 export namespace AutoMovieHumanLegMassPrior {
   /** The thigh's rows, hip to knee. */
-  export const THIGH = implementation.THIGH;
+  export const THIGH = HUMAN_LEG_MASS_PRIOR_THIGH;
 
   /** The shank's rows, knee to ankle. */
-  export const SHANK = implementation.SHANK;
+  export const SHANK = HUMAN_LEG_MASS_PRIOR_SHANK;
 
   /**
    * The section's centre's offset ahead of the bone: with the section reaching
@@ -49,6 +51,6 @@ export namespace AutoMovieHumanLegMassPrior {
    * @returns The centre's offset ahead of the bone, mm.
    */
   export function offset(front: number, ahead: number, behind: number): number {
-    return implementation.offset(front, ahead, behind);
+    return humanLegMassPriorOffset(front, ahead, behind);
   }
 }

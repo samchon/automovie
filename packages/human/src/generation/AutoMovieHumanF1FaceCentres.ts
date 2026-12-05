@@ -3,7 +3,12 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1FaceCentres";
+import { humanF1FaceCentresEye } from "../internal/native-body/f1-face-centres/humanF1FaceCentresEye";
+import { humanF1FaceCentresMuzzle } from "../internal/native-body/f1-face-centres/humanF1FaceCentresMuzzle";
+import { humanF1FaceCentresNasal } from "../internal/native-body/f1-face-centres/humanF1FaceCentresNasal";
+import { humanF1FaceCentresOrbit } from "../internal/native-body/f1-face-centres/humanF1FaceCentresOrbit";
+import { humanF1FaceCentresRing } from "../internal/native-body/f1-face-centres/humanF1FaceCentresRing";
+import { humanF1FaceCentresWedge } from "../internal/native-body/f1-face-centres/humanF1FaceCentresWedge";
 
 /**
  * The face's centres, frames and dividing surfaces as functions of landmarks: definitions only, with no coordinate of any person.
@@ -41,7 +46,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * to it, Y = Z x X. The lids' skin is star-shaped about the line through the origin along Z, and a lid's margin is a phase about it.
    */
   export function eye(globe: AutoMovieVector3Tuple, endocanthion: AutoMovieVector3Tuple, exocanthion: AutoMovieVector3Tuple, forward: AutoMovieVector3Tuple): IAutoMovieHumanSegmentFrame {
-    return implementation.eye(globe, endocanthion, exocanthion, forward);
+    return humanF1FaceCentresEye(globe, endocanthion, exocanthion, forward);
   }
 
   /**
@@ -52,7 +57,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * cheek.
    */
   export function muzzle(stomion: AutoMovieVector3Tuple, cheilion: AutoMovieVector3Tuple, forward: AutoMovieVector3Tuple, lateral: AutoMovieVector3Tuple): IMuzzle {
-    return implementation.muzzle(stomion, cheilion, forward, lateral);
+    return humanF1FaceCentresMuzzle(stomion, cheilion, forward, lateral);
   }
 
   /**
@@ -61,7 +66,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * along the path, negative below it.
    */
   export function ring(neckBase: AutoMovieVector3Tuple, headOrigin: AutoMovieVector3Tuple, cervical: AutoMovieVector3Tuple): IPlane {
-    return implementation.ring(neckBase, headOrigin, cervical);
+    return humanF1FaceCentresRing(neckBase, headOrigin, cervical);
   }
 
   /**
@@ -71,7 +76,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * behind that plane: negative inside, where the skin is the eye's.
    */
   export function orbit(frame: IAutoMovieHumanSegmentFrame, breadth: number | undefined = undefined, height?: number): (p: AutoMovieVector3Tuple) => number {
-    return implementation.orbit(frame, breadth, height);
+    return humanF1FaceCentresOrbit(frame, breadth, height);
   }
 
   /**
@@ -80,7 +85,7 @@ export namespace AutoMovieHumanF1FaceCentres {
    * and the distance past an end: negative inside, where the skin is the lips'.
    */
   export function wedge(mouth: IMuzzle, sublabiale: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
-    return implementation.wedge(mouth, sublabiale, subnasale);
+    return humanF1FaceCentresWedge(mouth, sublabiale, subnasale);
   }
 
   /**
@@ -91,6 +96,6 @@ export namespace AutoMovieHumanF1FaceCentres {
    * them, 578 vertices of the eye's own.
    */
   export function nasal(nasion: AutoMovieVector3Tuple, subnasale: AutoMovieVector3Tuple, alarBase: AutoMovieVector3Tuple): (p: AutoMovieVector3Tuple) => number {
-    return implementation.nasal(nasion, subnasale, alarBase);
+    return humanF1FaceCentresNasal(nasion, subnasale, alarBase);
   }
 }

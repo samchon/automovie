@@ -4,7 +4,9 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkReliefNet";
+import { HUMAN_TRUNK_RELIEF_NET_COUNT } from "../internal/trunk/trunk-relief-net/HUMAN_TRUNK_RELIEF_NET_COUNT";
+import { humanTrunkReliefNetFromFeature } from "../internal/trunk/trunk-relief-net/humanTrunkReliefNetFromFeature";
+import { humanTrunkReliefNetMirror } from "../internal/trunk/trunk-relief-net/humanTrunkReliefNetMirror";
 
 /**
  * The merge of a feature into the trunk: a relief window over the trunk's
@@ -27,7 +29,7 @@ import * as implementation from "../internal/trunk/humanTrunkReliefNet";
  */
 export namespace AutoMovieHumanTrunkReliefNet {
   /** Controls across each direction of a trunk window. */
-  export const COUNT = implementation.COUNT;
+  export const COUNT = HUMAN_TRUNK_RELIEF_NET_COUNT;
 
   /**
    * A relief window from a feature.
@@ -44,7 +46,7 @@ export namespace AutoMovieHumanTrunkReliefNet {
     window: IAutoMovieHumanTrunkReliefNet.IWindow,
     base: IAutoMovieHumanTrunkReliefNet.IBase,
   ): IAutoMovieLoftRelief {
-    return implementation.fromFeature(name, feature, window, base);
+    return humanTrunkReliefNetFromFeature(name, feature, window, base);
   }
 
   /**
@@ -59,6 +61,6 @@ export namespace AutoMovieHumanTrunkReliefNet {
     relief: IAutoMovieLoftRelief,
     name: string,
   ): IAutoMovieLoftRelief {
-    return implementation.mirror(relief, name);
+    return humanTrunkReliefNetMirror(relief, name);
   }
 }

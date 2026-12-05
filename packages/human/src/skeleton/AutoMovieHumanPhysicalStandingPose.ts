@@ -1,7 +1,6 @@
 import type { IAutoMovieFitHumanPhysicalStandingPose } from "@automovie/interface";
 
-import * as implementation from "../internal/physical-standing/humanPhysicalStandingPose";
-import type { Result } from "../internal/physical-standing/humanPhysicalStandingPose";
+import { humanPhysicalStandingPoseFit } from "../internal/physical-standing/physical-standing-pose/humanPhysicalStandingPoseFit";
 
 /** Fit an authored Human standing pose to physical support. */
 export namespace AutoMovieHumanPhysicalStandingPose {
@@ -65,7 +64,7 @@ export namespace AutoMovieHumanPhysicalStandingPose {
    */
   export function fit(
     input: IAutoMovieFitHumanPhysicalStandingPose.IInput,
-  ): Result {
-    return implementation.fit(input);
+  ): IAutoMovieFitHumanPhysicalStandingPose.IResult {
+    return humanPhysicalStandingPoseFit(input);
   }
 }

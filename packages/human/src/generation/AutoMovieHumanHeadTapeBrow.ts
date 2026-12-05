@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanHeadTapeSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadTapeBrow";
+import { humanHeadTapeBrowMaximum } from "../internal/head/head-tape-brow/humanHeadTapeBrowMaximum";
 
 /**
  * Posterior tape search at one explicitly supplied anterior brow-seat datum.
@@ -45,6 +45,6 @@ export namespace AutoMovieHumanHeadTapeBrow {
     seed?: IAutoMovieHumanHeadTapeBrow.MaximumSeed,
     mode: IAutoMovieHumanHeadTapeBrow.Mode | undefined = undefined,
   ): IAutoMovieHumanHeadTape.IPath {
-    return implementation.maximum(reader, first, brow, attachments, seed, mode);
+    return humanHeadTapeBrowMaximum(reader, first, brow, attachments, seed, mode);
   }
 }

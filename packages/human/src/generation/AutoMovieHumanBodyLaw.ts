@@ -7,7 +7,14 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyLaw";
+import { humanBodyLawCalibrate } from "../internal/body-anatomy/body-law/humanBodyLawCalibrate";
+import { humanBodyLawDefine } from "../internal/body-anatomy/body-law/humanBodyLawDefine";
+import { humanBodyLawFootDimensions } from "../internal/body-anatomy/body-law/humanBodyLawFootDimensions";
+import { humanBodyLawHeadInputs } from "../internal/body-anatomy/body-law/humanBodyLawHeadInputs";
+import { humanBodyLawLimbInputs } from "../internal/body-anatomy/body-law/humanBodyLawLimbInputs";
+import { humanBodyLawPrepare } from "../internal/body-anatomy/body-law/humanBodyLawPrepare";
+import { humanBodyLawPrepareSources } from "../internal/body-anatomy/body-law/humanBodyLawPrepareSources";
+import { humanBodyLawSlider } from "../internal/body-anatomy/body-law/humanBodyLawSlider";
 
 /**
  * The law from the public parameters to the body the generator lofts.
@@ -36,7 +43,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function limbInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyLaw.ILimbInputs {
-    return implementation.limbInputs(params);
+    return humanBodyLawLimbInputs(params);
   }
 
   /**
@@ -59,7 +66,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function prepareSources(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return implementation.prepareSources(params);
+    return humanBodyLawPrepareSources(params);
   }
 
   /**
@@ -70,7 +77,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     original?: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    return implementation.prepare(params, original);
+    return humanBodyLawPrepare(params, original);
   }
 
   /**
@@ -83,7 +90,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     prepared?: IAutoMovieHumanBodyPreparation.IOutput,
   ): IAutoMovieHumanBodyLaw.IDefinition {
-    return implementation.define(params, prepared);
+    return humanBodyLawDefine(params, prepared);
   }
 
   /**
@@ -101,7 +108,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function calibrate(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyLaw.IOutput {
-    return implementation.calibrate(params);
+    return humanBodyLawCalibrate(params);
   }
 
   /**
@@ -111,7 +118,7 @@ export namespace AutoMovieHumanBodyLaw {
   export function footDimensions(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanFootConstruction.IInputs {
-    return implementation.footDimensions(params);
+    return humanBodyLawFootDimensions(params);
   }
 
   /**
@@ -132,7 +139,7 @@ export namespace AutoMovieHumanBodyLaw {
     params: IAutoMovieHumanParameters,
     name: "fat" | "muscularity" | "masculineFeminine",
   ): number {
-    return implementation.slider(params, name);
+    return humanBodyLawSlider(params, name);
   }
 
   /**
@@ -151,6 +158,6 @@ export namespace AutoMovieHumanBodyLaw {
   export function headInputs(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanHeadInputs {
-    return implementation.headInputs(params);
+    return humanBodyLawHeadInputs(params);
   }
 }

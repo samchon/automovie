@@ -3,7 +3,11 @@ import type {
   IAutoMovieHumanHandVector,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandVector";
+import { HUMAN_HAND_VECTOR_TWO_PI } from "../internal/hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
+import { humanHandVectorAcross } from "../internal/hand/hand-vector/humanHandVectorAcross";
+import { humanHandVectorHull } from "../internal/hand/hand-vector/humanHandVectorHull";
+import { humanHandVectorMean } from "../internal/hand/hand-vector/humanHandVectorMean";
+import { humanHandVectorSoftMax } from "../internal/hand/hand-vector/humanHandVectorSoftMax";
 
 /**
  * The small vector and curve mathematics the hand's pieces share: three-vectors
@@ -13,19 +17,19 @@ import * as implementation from "../internal/hand/humanHandVector";
  */
 export namespace AutoMovieHumanHandVector {
   /** A whole turn, radians. */
-  export const TWO_PI = implementation.TWO_PI;
+  export const TWO_PI = HUMAN_HAND_VECTOR_TWO_PI;
 
   /** The part of a vector across a unit heading, as a unit vector. */
   export function across(
     v: AutoMovieVector3Tuple,
     t: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.across(v, t);
+    return humanHandVectorAcross(v, t);
   }
 
   /** Mean of one coordinate of a ring of points. */
   export function mean(ring: AutoMovieVector3Tuple[], c: number): number {
-    return implementation.mean(ring, c);
+    return humanHandVectorMean(ring, c);
   }
 
   /**
@@ -34,7 +38,7 @@ export namespace AutoMovieHumanHandVector {
    * overlap's square over `k` (Quilez's polynomial smooth maximum).
    */
   export function softMax(a: number, b: number, k: number): number {
-    return implementation.softMax(a, b, k);
+    return humanHandVectorSoftMax(a, b, k);
   }
 
   /**
@@ -43,6 +47,6 @@ export namespace AutoMovieHumanHandVector {
    * a girth.
    */
   export function hull(points: IAutoMovieHumanHandVector.HullPoints): number {
-    return implementation.hull(points);
+    return humanHandVectorHull(points);
   }
 }

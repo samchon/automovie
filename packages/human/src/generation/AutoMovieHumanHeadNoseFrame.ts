@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNoseFrame";
+import { humanHeadNoseFrameAt } from "../internal/head/head-nose-frame/humanHeadNoseFrameAt";
 
 /**
  * The nose's own frame: origin at the pronasale's height, the axis running
@@ -34,6 +34,6 @@ export namespace AutoMovieHumanHeadNoseFrame {
     face: Pick<IAutoMovieHumanHeadPrior.IFace, "ala">,
     y: number,
   ): IAutoMovieHumanHeadNoseFrame.IFrame {
-    return implementation.at(plan, face, y);
+    return humanHeadNoseFrameAt(plan, face, y);
   }
 }

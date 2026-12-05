@@ -1,4 +1,4 @@
-import * as implementation from "../internal/kinematics/humanBendArc";
+import { humanBendArcHalf } from "../internal/kinematics/bend-arc/humanBendArcHalf";
 
 /** Convert a geometric bend-radius condition into the engine's jointed-axis half arclength. */
 export namespace AutoMovieHumanBendArc {
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanBendArc {
     after: readonly number[],
     radius: number,
   ): number {
-    return implementation.half(before, joint, after, radius);
+    return humanBendArcHalf(before, joint, after, radius);
   }
 }

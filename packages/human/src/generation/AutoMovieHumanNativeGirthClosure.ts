@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanNativeGirthClosure";
+import { humanNativeGirthClosureShift } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureShift";
+import { humanNativeGirthClosureSolve } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureSolve";
+import { humanNativeGirthClosureTape } from "../internal/calibration/native-girth-closure/humanNativeGirthClosureTape";
 
 /**
  * A girth closed by fullness: the section whose extremes are given takes the one fullness at which its taut tape measures a published
@@ -48,7 +50,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing past the call.
    */
   export function tape(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout): number {
-    return implementation.tape(values, layout);
+    return humanNativeGirthClosureTape(values, layout);
   }
 
   /**
@@ -67,7 +69,7 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh array.
    */
   export function shift(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, fullness: number): number[] {
-    return implementation.shift(values, layout, fullness);
+    return humanNativeGirthClosureShift(values, layout, fullness);
   }
 
   /**
@@ -86,6 +88,6 @@ export namespace AutoMovieHumanNativeGirthClosure {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, girth: number): IClosed {
-    return implementation.solve(values, layout, girth);
+    return humanNativeGirthClosureSolve(values, layout, girth);
   }
 }

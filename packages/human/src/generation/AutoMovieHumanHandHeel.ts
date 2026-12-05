@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanHandHeel,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandHeel";
+import { humanHandHeelPrepareCreaseJet } from "../internal/hand/hand-heel/humanHandHeelPrepareCreaseJet";
+import { humanHandHeelPrepareHeel } from "../internal/hand/hand-heel/humanHandHeelPrepareHeel";
 
 /**
  * The wrist heel: the hand's skin from the wrist crease to the thumb's
@@ -44,7 +45,7 @@ export namespace AutoMovieHumanHandHeel {
   export function prepareHeel(
     input: IAutoMovieHumanHandHeel.IInput,
   ): (a: number) => Pick<IAutoMovieHumanArmLaw.ISection, "anchor" | "point"> {
-    return implementation.prepareHeel(input);
+    return humanHandHeelPrepareHeel(input);
   }
 
   /**
@@ -58,6 +59,6 @@ export namespace AutoMovieHumanHandHeel {
   export function prepareCreaseJet(
     input: IAutoMovieHumanHandHeel.IInput,
   ): (t: number) => IAutoMovieArcLengthJet {
-    return implementation.prepareCreaseJet(input);
+    return humanHandHeelPrepareCreaseJet(input);
   }
 }

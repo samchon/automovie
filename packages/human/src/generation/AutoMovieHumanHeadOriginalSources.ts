@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadOriginalSources";
+import { humanHeadOriginalSourcesCreate } from "../internal/head/head-original-sources/humanHeadOriginalSourcesCreate";
+import { humanHeadOriginalSourcesNames } from "../internal/head/head-original-sources/humanHeadOriginalSourcesNames";
+import { humanHeadOriginalSourcesTapeInvariant } from "../internal/head/head-original-sources/humanHeadOriginalSourcesTapeInvariant";
 
 /**
  * Explicit selected/full regional source requests on one canonical numerical
@@ -35,7 +37,7 @@ export namespace AutoMovieHumanHeadOriginalSources {
    * composition.
    */
   export function names(): string[] {
-    return implementation.names();
+    return humanHeadOriginalSourcesNames();
   }
 
   /**
@@ -43,7 +45,7 @@ export namespace AutoMovieHumanHeadOriginalSources {
    * host serves them exactly (see the namespace comment for each read).
    */
   export function tapeInvariant(name: string): boolean {
-    return implementation.tapeInvariant(name);
+    return humanHeadOriginalSourcesTapeInvariant(name);
   }
 
   /**
@@ -55,6 +57,6 @@ export namespace AutoMovieHumanHeadOriginalSources {
     ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
     places?: IAutoMovieHumanHeadComposer.IPlaces,
   ): IAutoMovieHumanHeadOriginalSources.IOutput {
-    return implementation.create(base, ears, places);
+    return humanHeadOriginalSourcesCreate(base, ears, places);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieViewPart } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanNativeCalipers";
+import { humanNativeCalipersRead } from "../internal/calibration/native-calipers/humanNativeCalipersRead";
 
 /** Reads physical conic-wall calipers from actual native sources. */
 export namespace AutoMovieHumanNativeCalipers {
@@ -19,7 +19,7 @@ export namespace AutoMovieHumanNativeCalipers {
     part: IAutoMovieViewPart,
     station: number,
   ): IReadResult {
-    return implementation.read(part, station);
+    return humanNativeCalipersRead(part, station);
   }
 
   /** The result of `read`. */

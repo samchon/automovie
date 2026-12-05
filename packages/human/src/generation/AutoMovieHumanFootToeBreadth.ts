@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootToeBreadth } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeBreadth";
+import { humanFootToeBreadthOf } from "../internal/digit/foot-toe-breadth/humanFootToeBreadthOf";
 
 /**
  * A toe's breadth along its line, composed of its parts: the shaft
@@ -16,6 +16,6 @@ export namespace AutoMovieHumanFootToeBreadth {
   export function of(
     input: IAutoMovieHumanFootToeBreadth.IInput,
   ): IAutoMovieHumanFootToeBreadth.IBreadth {
-    return implementation.of(input);
+    return humanFootToeBreadthOf(input);
   }
 }

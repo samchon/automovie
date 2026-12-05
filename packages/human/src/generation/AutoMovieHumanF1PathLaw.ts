@@ -3,7 +3,11 @@ import type {
   IAutoMovieHumanConicRecentre,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1PathLaw";
+import { HUMAN_F1_PATH_LAW_SKELETON } from "../internal/native-body/f1-path-law/HUMAN_F1_PATH_LAW_SKELETON";
+import { humanF1PathLawCentreLine } from "../internal/native-body/f1-path-law/humanF1PathLawCentreLine";
+import { humanF1PathLawFolds } from "../internal/native-body/f1-path-law/humanF1PathLawFolds";
+import { humanF1PathLawHalfLeast } from "../internal/native-body/f1-path-law/humanF1PathLawHalfLeast";
+import { humanF1PathLawSkeleton } from "../internal/native-body/f1-path-law/humanF1PathLawSkeleton";
 
 /**
  * The laws of a path (the Human skill's Centres Before Curves, steps 2 and 3): the line a family's sections are centred on, the
@@ -48,7 +52,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * bitragion midpoint), so the trunk's line is a stand-in whose place front to back is uncertain by the sternum-to-vertebral-body depth
    * at the thorax.
    */
-  export const SKELETON = implementation.SKELETON;
+  export const SKELETON = HUMAN_F1_PATH_LAW_SKELETON;
 
   /**
    * The least half length of a turn whose sections stay apart on the concave side, mm.
@@ -68,7 +72,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one number.
    */
   export function halfLeast(angle: number, reach: number): number {
-    return implementation.halfLeast(angle, reach);
+    return humanF1PathLawHalfLeast(angle, reach);
   }
 
   /**
@@ -83,7 +87,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function folds(family: IAutoMovieHumanConicLoft.IFamily): IFold[] {
-    return implementation.folds(family);
+    return humanF1PathLawFolds(family);
   }
 
   /**
@@ -98,7 +102,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain pairs.
    */
   export function skeleton(family: IAutoMovieHumanConicLoft.IFamily): ([number, number] | null)[] {
-    return implementation.skeleton(family);
+    return humanF1PathLawSkeleton(family);
   }
 
   /**
@@ -119,7 +123,7 @@ export namespace AutoMovieHumanF1PathLaw {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
   export function centreLine(family: IAutoMovieHumanConicLoft.IFamily, choice: "path" | "sections", scale?: number): IAutoMovieHumanConicRecentre.ILine {
-    return implementation.centreLine(family, choice, scale);
+    return humanF1PathLawCentreLine(family, choice, scale);
   }
 
   /** The `SKELETON`. */

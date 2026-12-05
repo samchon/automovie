@@ -4,7 +4,8 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeChain";
+import { humanFootToeChainNail } from "../internal/digit/foot-toe-chain/humanFootToeChainNail";
+import { humanFootToeChainOf } from "../internal/digit/foot-toe-chain/humanFootToeChainOf";
 
 /**
  * A toe's loft chain: its sections ({@link AutoMovieHumanFootToeSection})
@@ -19,7 +20,7 @@ export namespace AutoMovieHumanFootToeChain {
     name: string,
     sign: 1 | -1,
   ): IAutoMovieLoftChain {
-    return implementation.of(t, name, sign);
+    return humanFootToeChainOf(t, name, sign);
   }
 
   /**
@@ -35,6 +36,6 @@ export namespace AutoMovieHumanFootToeChain {
     name: string,
     sign: 1 | -1,
   ): IAutoMovieHumanNailWindow {
-    return implementation.nail(t, name, sign);
+    return humanFootToeChainNail(t, name, sign);
   }
 }

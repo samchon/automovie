@@ -1,6 +1,6 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanSkinCutLoop";
+import { humanSkinCutLoopShares } from "../internal/body-surface/skin-cut-loop/humanSkinCutLoopShares";
 
 /**
  * A join's loop as a face's skin cut by a declared surface: the shares of a port loop (`IAutoMovieConstructionPort.ILoop.shape`) at
@@ -59,6 +59,6 @@ export namespace AutoMovieHumanSkinCutLoop {
    * rounding of the share, so a share is the first crossing from the centre and nothing is interpolated between columns.
    */
   export function shares(input: IInput): IAutoMovieResult<number[]> {
-    return implementation.shares(input);
+    return humanSkinCutLoopShares(input);
   }
 }

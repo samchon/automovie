@@ -1,6 +1,10 @@
 import type { IAutoMovieHumanTrunkSolve } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkSolve";
+import { HUMAN_TRUNK_SOLVE_STEPS } from "../internal/trunk/trunk-solve/HUMAN_TRUNK_SOLVE_STEPS";
+import { humanTrunkSolveBisect } from "../internal/trunk/trunk-solve/humanTrunkSolveBisect";
+import { humanTrunkSolveJet } from "../internal/trunk/trunk-solve/humanTrunkSolveJet";
+import { humanTrunkSolvePrepareWindow } from "../internal/trunk/trunk-solve/humanTrunkSolvePrepareWindow";
+import { humanTrunkSolveQuintic } from "../internal/trunk/trunk-solve/humanTrunkSolveQuintic";
 
 /**
  * The small numerical rules the trunk's solves share: the bisection of a
@@ -8,7 +12,7 @@ import * as implementation from "../internal/trunk/humanTrunkSolve";
  */
 export namespace AutoMovieHumanTrunkSolve {
   /** Bisections of a path's landmark: a landmark within a thousandth of its interval, well under the ISO 20685-1 error of any path. Conventional. */
-  export const STEPS = implementation.STEPS;
+  export const STEPS = HUMAN_TRUNK_SOLVE_STEPS;
 
   /**
    * The root of a monotone function over an interval.
@@ -29,7 +33,7 @@ export namespace AutoMovieHumanTrunkSolve {
     f: IAutoMovieHumanTrunkSolve.BisectF,
     sign: 1 | -1,
   ): number {
-    return implementation.bisect(lo, hi, f, sign);
+    return humanTrunkSolveBisect(lo, hi, f, sign);
   }
 
   /**
@@ -42,7 +46,7 @@ export namespace AutoMovieHumanTrunkSolve {
    * @returns The window's weight at a position in millimetres.
    */
   export function prepareWindow(from: number, to: number): (z: number) => number {
-    return implementation.prepareWindow(from, to);
+    return humanTrunkSolvePrepareWindow(from, to);
   }
 
   /**
@@ -56,7 +60,7 @@ export namespace AutoMovieHumanTrunkSolve {
   export function jet(
     f: IAutoMovieHumanTrunkSolve.JetF,
   ): IAutoMovieHumanTrunkSolve.JetResult {
-    return implementation.jet(f);
+    return humanTrunkSolveJet(f);
   }
 
   /**
@@ -78,6 +82,6 @@ export namespace AutoMovieHumanTrunkSolve {
     y1: number,
     y: number,
   ): IAutoMovieHumanTrunkSolve.IJet {
-    return implementation.quintic(a, b, y0, y1, y);
+    return humanTrunkSolveQuintic(a, b, y0, y1, y);
   }
 }

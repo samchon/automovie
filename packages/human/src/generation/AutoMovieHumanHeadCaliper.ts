@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanHeadLayout } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadCaliper";
+import { humanHeadCaliperClose } from "../internal/head/head-caliper/humanHeadCaliperClose";
 
 /**
  * The retained posterior shape's reach closes the maximum cranial caliper, not
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanHeadCaliper {
     bottom?: number,
     faceExponent?: number,
   ): IAutoMovieHumanHeadLayout {
-    return implementation.close(plan, bottom, faceExponent);
+    return humanHeadCaliperClose(plan, bottom, faceExponent);
   }
 }

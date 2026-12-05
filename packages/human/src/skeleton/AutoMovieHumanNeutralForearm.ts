@@ -5,7 +5,8 @@ import type {
   IAutoMovieHumanNeutralForearm,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralForearm";
+import { HUMAN_NEUTRAL_FOREARM_WRIST_TWIST } from "../internal/rest-pose/neutral-forearm/HUMAN_NEUTRAL_FOREARM_WRIST_TWIST";
+import { humanNeutralForearmDerive } from "../internal/rest-pose/neutral-forearm/humanNeutralForearmDerive";
 
 /**
  * The forearm's neutral: thumb forward.
@@ -18,7 +19,7 @@ import * as implementation from "../internal/rest-pose/humanNeutralForearm";
  */
 export namespace AutoMovieHumanNeutralForearm {
   /** Share of the forearm's twist the wrist carries. */
-  export const WRIST_TWIST = implementation.WRIST_TWIST;
+  export const WRIST_TWIST = HUMAN_NEUTRAL_FOREARM_WRIST_TWIST;
 
   /**
    * Derive one forearm's neutral.
@@ -37,6 +38,6 @@ export namespace AutoMovieHumanNeutralForearm {
     bent: AutoMovieQuaternionTuple,
     down: AutoMovieVector3Tuple,
   ): IAutoMovieHumanNeutralForearm.IOutput {
-    return implementation.derive(body, side, straight, bent, down);
+    return humanNeutralForearmDerive(body, side, straight, bent, down);
   }
 }

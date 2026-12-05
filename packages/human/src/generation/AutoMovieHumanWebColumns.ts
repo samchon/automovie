@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanWebInput,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/attachment/humanWebColumns";
+import { humanWebColumnsOf } from "../internal/attachment/web-columns/humanWebColumnsOf";
 
 /**
  * The second stage of a web's build: every child's columns, and how many rows
@@ -23,6 +23,6 @@ export namespace AutoMovieHumanWebColumns {
     input: IAutoMovieHumanWebInput,
     crests: IAutoMovieHumanWebCrests,
   ): IAutoMovieHumanWebColumns {
-    return implementation.of(input, crests);
+    return humanWebColumnsOf(input, crests);
   }
 }

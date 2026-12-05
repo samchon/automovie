@@ -1,4 +1,4 @@
-import * as implementation from "../internal/foot/humanFootGuideSmoothing";
+import { humanFootGuideSmoothingOf } from "../internal/foot/foot-guide-smoothing/humanFootGuideSmoothingOf";
 
 /**
  * A guide's knots smoothed to their own noise: the cubic smoothing spline of
@@ -38,6 +38,6 @@ export namespace AutoMovieHumanFootGuideSmoothing {
    * @returns The smoothing spline's values at the stations.
    */
   export function of(t: readonly number[], y: readonly (readonly number[])[]): number[][] {
-    return implementation.of(t, y);
+    return humanFootGuideSmoothingOf(t, y);
   }
 }

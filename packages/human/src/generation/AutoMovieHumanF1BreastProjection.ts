@@ -7,7 +7,12 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanF1BreastProjection";
+import { HUMAN_F1_BREAST_PROJECTION_MARGIN } from "../internal/chest/f1-breast-projection/HUMAN_F1_BREAST_PROJECTION_MARGIN";
+import { humanF1BreastProjectionAttachment } from "../internal/chest/f1-breast-projection/humanF1BreastProjectionAttachment";
+import { humanF1BreastProjectionPlace } from "../internal/chest/f1-breast-projection/humanF1BreastProjectionPlace";
+import { humanF1BreastProjectionPrepare } from "../internal/chest/f1-breast-projection/humanF1BreastProjectionPrepare";
+import { humanF1BreastProjectionReliefs } from "../internal/chest/f1-breast-projection/humanF1BreastProjectionReliefs";
+import { humanF1BreastProjectionShift } from "../internal/chest/f1-breast-projection/humanF1BreastProjectionShift";
 
 /**
  * How the breast's projection
@@ -45,7 +50,7 @@ export namespace AutoMovieHumanF1BreastProjection {
    * How far outside the port loop the trunk's move fades, as a share of the
    * loop's own radius at each clock: 28 mm along the station.
    */
-  export const MARGIN = implementation.MARGIN;
+  export const MARGIN = HUMAN_F1_BREAST_PROJECTION_MARGIN;
 
   /**
    * One side's unit field: the relief at `lambda - 1 = 1`, in f1's frame, and
@@ -86,7 +91,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IPrepared {
-    return implementation.prepare(original, originals);
+    return humanF1BreastProjectionPrepare(original, originals);
   }
 
   /**
@@ -103,7 +108,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     lambda: number,
     axis: AutoMovieVector3Tuple,
   ): IAutoMovieLoftRelief[] {
-    return implementation.reliefs(prepared, lambda, axis);
+    return humanF1BreastProjectionReliefs(prepared, lambda, axis);
   }
 
   /** The source changes that keep the mammary attachment on the chest wall. */
@@ -120,7 +125,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     current: IAttachment,
     underbust: number,
   ): IAttachmentPlan {
-    return implementation.attachment(original, current, underbust);
+    return humanF1BreastProjectionAttachment(original, current, underbust);
   }
 
   /** Carry the native mound, including its sampled and reflected sources. */
@@ -129,7 +134,7 @@ export namespace AutoMovieHumanF1BreastProjection {
     rail: number,
     advance: number,
   ): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.place(family, rail, advance);
+    return humanF1BreastProjectionPlace(family, rail, advance);
   }
 
   /** The measured chest and mound sources at one mammary port. */
@@ -158,6 +163,6 @@ export namespace AutoMovieHumanF1BreastProjection {
     lambda: number,
     axis: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.shift(prepared, lambda, axis);
+    return humanF1BreastProjectionShift(prepared, lambda, axis);
   }
 }

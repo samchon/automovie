@@ -1,6 +1,7 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanEventJoinVector";
+import { humanLimbFrameUnit } from "../internal/kinematics/limb-frame/humanLimbFrameUnit";
 
 /**
  * The vector arithmetic of the event join: points and directions as triples of
@@ -12,7 +13,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.sub(a, b);
+    return AutoMovieEngineSolidVector.sub(a, b);
   }
 
   /** Sum. */
@@ -20,7 +21,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.add(a, b);
+    return AutoMovieEngineSolidVector.add(a, b);
   }
 
   /** Scalar multiple. */
@@ -28,7 +29,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     s: number,
   ): AutoMovieVector3Tuple {
-    return implementation.scale(a, s);
+    return AutoMovieEngineSolidVector.scale(a, s);
   }
 
   /** Dot product. */
@@ -36,7 +37,7 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return implementation.dot(a, b);
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product. */
@@ -44,16 +45,16 @@ export namespace AutoMovieHumanEventJoinVector {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.cross(a, b);
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Euclidean length. */
   export function norm(a: AutoMovieVector3Tuple): number {
-    return implementation.norm(a);
+    return AutoMovieEngineSolidVector.norm(a);
   }
 
   /** Unit vector. */
   export function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return implementation.unit(a);
+    return humanLimbFrameUnit(a);
   }
 }

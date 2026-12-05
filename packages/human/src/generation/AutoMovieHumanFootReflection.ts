@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanLimbFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootReflection";
+import { humanFootReflectionArcs } from "../internal/foot/foot-reflection/humanFootReflectionArcs";
+import { humanFootReflectionSample } from "../internal/foot/foot-reflection/humanFootReflectionSample";
 
 /**
  * The declared reflection from the left foot's construction to the right's:
@@ -18,7 +19,7 @@ export namespace AutoMovieHumanFootReflection {
     s: IAutoMovieHumanLimbFrame.ISample,
     sign: 1 | -1,
   ): IAutoMovieHumanLimbFrame.ISample {
-    return implementation.sample(s, sign);
+    return humanFootReflectionSample(s, sign);
   }
 
   /** A left foot's arcs of a ring for a side. */
@@ -26,6 +27,6 @@ export namespace AutoMovieHumanFootReflection {
     list: IAutoMovieHumanFootReflection.ArcsList,
     sign: 1 | -1,
   ): IAutoMovieHumanFootReflection.ArcsResult {
-    return implementation.arcs(list, sign);
+    return humanFootReflectionArcs(list, sign);
   }
 }

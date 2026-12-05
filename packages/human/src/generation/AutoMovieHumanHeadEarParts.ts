@@ -7,7 +7,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEarParts";
+import { HUMAN_HEAD_EAR_PARTS_INSET } from "../internal/head/head-ear-parts/HUMAN_HEAD_EAR_PARTS_INSET";
+import { humanHeadEarPartsOf } from "../internal/head/head-ear-parts/humanHeadEarPartsOf";
 
 /**
  * Each auricle and the parts inside it, in the ear's own frame
@@ -36,7 +37,7 @@ import * as implementation from "../internal/head/humanHeadEarParts";
  */
 export namespace AutoMovieHumanHeadEarParts {
   /** Depth of a part's base inside its parent, mm. */
-  export const INSET = implementation.INSET;
+  export const INSET = HUMAN_HEAD_EAR_PARTS_INSET;
 
   /**
    * Both auricles and their parts.
@@ -61,6 +62,6 @@ export namespace AutoMovieHumanHeadEarParts {
     tops?: IAutoMovieHumanPair<number>,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadFeatures.IFeature[] {
-    return implementation.of(plan, mass, ears, tops, attempts);
+    return humanHeadEarPartsOf(plan, mass, ears, tops, attempts);
   }
 }

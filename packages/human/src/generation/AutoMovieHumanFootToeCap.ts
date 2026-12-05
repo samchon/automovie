@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootToeBreadth } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeCap";
+import { humanFootToeCapOf } from "../internal/digit/foot-toe-cap/humanFootToeCapOf";
 
 /**
  * Where a toe's tip starts to close: the length along the line at which the
@@ -20,6 +20,6 @@ export namespace AutoMovieHumanFootToeCap {
     breadth: IAutoMovieHumanFootToeBreadth.IBreadth,
     index: number,
   ): number {
-    return implementation.of(breadth, index);
+    return humanFootToeCapOf(breadth, index);
   }
 }

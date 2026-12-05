@@ -1,4 +1,6 @@
-import * as implementation from "../internal/seam/humanSeamUnion";
+import { humanSeamUnionBody } from "../internal/seam/seam-union/humanSeamUnionBody";
+import { humanSeamUnionBump } from "../internal/seam/seam-union/humanSeamUnionBump";
+import { humanSeamUnionWidth } from "../internal/seam/seam-union/humanSeamUnionWidth";
 
 /**
  * The volume-adding merge of a piece onto its base, along one ray of a
@@ -43,7 +45,7 @@ export namespace AutoMovieHumanSeamUnion {
    * @returns Merged radial distance, mm, never under `base`.
    */
   export function bump(base: number, height: number): number {
-    return implementation.bump(base, height);
+    return humanSeamUnionBump(base, height);
   }
 
   /**
@@ -57,7 +59,7 @@ export namespace AutoMovieHumanSeamUnion {
    *   most that plus `width / 6`.
    */
   export function body(base: number, piece: number, width: number): number {
-    return implementation.body(base, piece, width);
+    return humanSeamUnionBody(base, piece, width);
   }
 
   /**
@@ -73,6 +75,6 @@ export namespace AutoMovieHumanSeamUnion {
    * @returns Width, mm, positive.
    */
   export function width(height: number, halfExtent: number): number {
-    return implementation.width(height, halfExtent);
+    return humanSeamUnionWidth(height, halfExtent);
   }
 }

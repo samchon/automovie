@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanBodyCalibration,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmScye";
+import { HUMAN_ARM_SCYE_STEP } from "../internal/arm/arm-scye/HUMAN_ARM_SCYE_STEP";
+import { humanArmScyeOf } from "../internal/arm/arm-scye/humanArmScyeOf";
 
 /**
  * The arm's scye: its arc of the shoulder ring, the bottom layer of the
@@ -18,7 +19,7 @@ export namespace AutoMovieHumanArmScye {
    * ring, calibration mm: three steps span under a millimetre, well inside the
    * chain's last station span, where its station spline is one cubic.
    */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_ARM_SCYE_STEP;
 
   /**
    * The arc of a side.
@@ -30,6 +31,6 @@ export namespace AutoMovieHumanArmScye {
     calibration: IAutoMovieHumanBodyCalibration,
     side: "left" | "right",
   ): IAutoMovieHumanArmScye.IRing {
-    return implementation.of(calibration, side);
+    return humanArmScyeOf(calibration, side);
   }
 }

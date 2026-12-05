@@ -1,4 +1,4 @@
-import * as implementation from "../internal/shape-curves/humanKnotRule";
+import { humanKnotRuleKnots } from "../internal/shape-curves/knot-rule/humanKnotRuleKnots";
 
 /**
  * Where a family's station knots stand: at the part's landmarks, not where one person's trace needed them.
@@ -57,6 +57,6 @@ export namespace AutoMovieHumanKnotRule {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one array.
    */
   export function knots(input: IInput): IKnot[] {
-    return implementation.knots(input);
+    return humanKnotRuleKnots(input);
   }
 }

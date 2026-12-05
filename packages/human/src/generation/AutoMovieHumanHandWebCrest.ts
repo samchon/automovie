@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanHandWebCrest } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandWebCrest";
+import { HUMAN_HAND_WEB_CREST_PALMAR_SHARE } from "../internal/hand/hand-web-crest/HUMAN_HAND_WEB_CREST_PALMAR_SHARE";
+import { humanHandWebCrestPair } from "../internal/hand/hand-web-crest/humanHandWebCrestPair";
 
 /**
  * A hand web's two crests: the dorsal crest, where neighbouring fingers part
@@ -22,7 +23,7 @@ import * as implementation from "../internal/hand/humanHandWebCrest";
  */
 export namespace AutoMovieHumanHandWebCrest {
   /** Where the palmar web stands along the proximal phalanx from the knuckle: Gray 1918, conventional. */
-  export const PALMAR_SHARE = implementation.PALMAR_SHARE;
+  export const PALMAR_SHARE = HUMAN_HAND_WEB_CREST_PALMAR_SHARE;
 
   /**
    * The web's two crests.
@@ -32,6 +33,6 @@ export namespace AutoMovieHumanHandWebCrest {
   export function pair(
     input: IAutoMovieHumanHandWebCrest.IInput,
   ): IAutoMovieHumanHandWebCrest.IPair {
-    return implementation.pair(input);
+    return humanHandWebCrestPair(input);
   }
 }

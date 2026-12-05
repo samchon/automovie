@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanF1NativeLaw,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1Engineering";
+import { humanF1EngineeringResolve } from "../internal/native-body/f1-engineering/humanF1EngineeringResolve";
 
 /** Shared source-field conversion for the campaign's explicit engineering falsifiers. */
 export namespace AutoMovieHumanF1Engineering {
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanF1Engineering {
     measure: (fields: IAutoMovieHumanF1NativeLaw.IFields) => IAutoMovieHumanF1Engineering.IReading,
     tolerance: number,
   ): IAutoMovieHumanF1Engineering.IResolvedCase[] {
-    return implementation.resolve(base, baseline, measure, tolerance);
+    return humanF1EngineeringResolve(base, baseline, measure, tolerance);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1SourceScope";
+import { humanF1SourceScopeResolve } from "../internal/native-body/f1-source-scope/humanF1SourceScopeResolve";
 
 /** Production cap/clock requests shared by construction and complete original-source readers. */
 export namespace AutoMovieHumanF1SourceScope {
@@ -45,6 +45,6 @@ export namespace AutoMovieHumanF1SourceScope {
 
   /** Resolve the same cap/kept-wall request for the source producer and its independent reader. */
   export function resolve(family: IAutoMovieHumanConicLoft.IFamily, scope: Scope): IResult {
-    return implementation.resolve(family, scope);
+    return humanF1SourceScopeResolve(family, scope);
   }
 }

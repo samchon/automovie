@@ -1,6 +1,10 @@
 import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitStations";
+import { HUMAN_DIGIT_STATIONS_JOINT_STEP } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_JOINT_STEP";
+import { HUMAN_DIGIT_STATIONS_JOINT_WINDOW } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_JOINT_WINDOW";
+import { HUMAN_DIGIT_STATIONS_RESOLVE } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_RESOLVE";
+import { HUMAN_DIGIT_STATIONS_STEP } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_STEP";
+import { humanDigitStationsOf } from "../internal/digit/digit-stations/humanDigitStationsOf";
 
 /**
  * Where along a digit's centre line its sections stand.
@@ -27,17 +31,17 @@ import * as implementation from "../internal/digit/humanDigitStations";
  */
 export namespace AutoMovieHumanDigitStations {
   /** Spacing of a digit's sections along its line, mm: the reference's own spacing of 1.9 mm, rounded. */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_DIGIT_STATIONS_STEP;
 
   /** Spacing within a joint's window, mm: half the base spacing. */
-  export const JOINT_STEP = implementation.JOINT_STEP;
+  export const JOINT_STEP = HUMAN_DIGIT_STATIONS_JOINT_STEP;
 
   /**
    * Half width of a joint's window, mm: about half of the half-length over
    * which the line turns (the elbow's rule scaled to the joint, 0.9 of its
    * radius, near 8 mm for a finger's PIP), a convention of the hand's joints.
    */
-  export const JOINT_WINDOW = implementation.JOINT_WINDOW;
+  export const JOINT_WINDOW = HUMAN_DIGIT_STATIONS_JOINT_WINDOW;
 
   /**
    * Stations per half width inside a relief window: a C2 window read by the
@@ -45,7 +49,7 @@ export namespace AutoMovieHumanDigitStations {
    * keeps its height to about one percent; one or two samples across a
    * window narrower than the base step turn its bump into a step.
    */
-  export const RESOLVE = implementation.RESOLVE;
+  export const RESOLVE = HUMAN_DIGIT_STATIONS_RESOLVE;
 
   /**
    * The stations of one digit, increasing, from its first section to its cap.
@@ -62,6 +66,6 @@ export namespace AutoMovieHumanDigitStations {
     joints: readonly number[],
     windows: readonly IAutoMovieHumanDigitProfile.IWindow[],
   ): number[] {
-    return implementation.of(first, cap, joints, windows);
+    return humanDigitStationsOf(first, cap, joints, windows);
   }
 }

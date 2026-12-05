@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanDigitSector } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitSector";
+import { humanDigitSectorOf } from "../internal/digit/digit-sector/humanDigitSectorOf";
 
 /**
  * One sector of a digit's section: the arc between two guides, built in the
@@ -34,6 +34,6 @@ export namespace AutoMovieHumanDigitSector {
     span: number,
     start: number,
   ): IAutoMovieHumanDigitSector.OfResult {
-    return implementation.of(from, to, span, start);
+    return humanDigitSectorOf(from, to, span, start);
   }
 }

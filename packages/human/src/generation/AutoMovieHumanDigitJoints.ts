@@ -3,7 +3,7 @@ import type {
   IAutoMovieHandAnthropometry,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitJoints";
+import { humanDigitJointsAt } from "../internal/digit/digit-joints/humanDigitJointsAt";
 
 /**
  * Each digit's breadth and girth at its two joints nearest the tip: the
@@ -39,6 +39,6 @@ export namespace AutoMovieHumanDigitJoints {
     digit: 1 | 2 | 3 | 4 | 5,
     joint: 1 | 2,
   ): IAutoMovieHandAnthropometry.IJoint {
-    return implementation.at(sex, handLength, digit, joint);
+    return humanDigitJointsAt(sex, handLength, digit, joint);
   }
 }

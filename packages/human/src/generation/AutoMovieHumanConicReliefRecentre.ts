@@ -3,7 +3,8 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicReliefRecentre";
+import { humanConicReliefRecentreConvert } from "../internal/conic/conic-relief-recentre/humanConicReliefRecentreConvert";
+import { humanConicReliefRecentreLay } from "../internal/conic/conic-relief-recentre/humanConicReliefRecentreLay";
 
 /**
  * A family's relief nets re-expressed in the chart of a family re-centred on another origin line (`AutoMovieHumanConicRecentre`): the
@@ -130,7 +131,7 @@ export namespace AutoMovieHumanConicReliefRecentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one fresh net of zero heights.
    */
   export function lay(props: IProps, index: number): IAutoMovieLoftRelief {
-    return implementation.lay(props, index);
+    return humanConicReliefRecentreLay(props, index);
   }
 
   /**
@@ -144,6 +145,6 @@ export namespace AutoMovieHumanConicReliefRecentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources One target grid lives per net; the result holds the nets alone.
    */
   export function convert(props: IProps): INet[] {
-    return implementation.convert(props);
+    return humanConicReliefRecentreConvert(props);
   }
 }

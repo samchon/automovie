@@ -1,4 +1,4 @@
-import * as implementation from "../internal/conic/humanTipDome";
+import { humanTipDomeStart } from "../internal/conic/tip-dome/humanTipDomeStart";
 
 /**
  * Where a closed end's dome begins: the station at which the stretch left before the pole is a stated share of the section's own reach
@@ -44,6 +44,6 @@ export namespace AutoMovieHumanTipDome {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function start(reach: (station: number) => number, pole: number, share: number, least: number): IStart {
-    return implementation.start(reach, pole, share, least);
+    return humanTipDomeStart(reach, pole, share, least);
   }
 }

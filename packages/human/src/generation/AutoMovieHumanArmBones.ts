@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanArmBones,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmBones";
+import { HUMAN_ARM_BONES_ACROMION } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_ACROMION";
+import { HUMAN_ARM_BONES_RADIALE } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_RADIALE";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
+import { humanArmBonesPlace } from "../internal/arm/arm-bones/humanArmBonesPlace";
 
 /**
  * The arm's bony landmarks and joint centres, placed from the glenohumeral
@@ -54,7 +57,7 @@ export namespace AutoMovieHumanArmBones {
     radialeStylion: number,
     acromionProjection: number,
   ): IAutoMovieHumanArmBones.IBones {
-    return implementation.place(
+    return humanArmBonesPlace(
       shoulder,
       upper,
       lower,
@@ -69,11 +72,11 @@ export namespace AutoMovieHumanArmBones {
    * acromion-radiale (de Leva 1996 Table 2 over the reconstruction from
    * Table 4 joint-centre lengths plus Table 2 landmark offsets).
    */
-  export const ACROMION = implementation.ACROMION;
+  export const ACROMION = HUMAN_ARM_BONES_ACROMION;
 
   /** The elbow centre's distance proximal of radiale, same basis. */
-  export const RADIALE = implementation.RADIALE;
+  export const RADIALE = HUMAN_ARM_BONES_RADIALE;
 
   /** The wrist centre past stylion, mm (de Leva 1996 Table 2). */
-  export const STYLION_WRIST = implementation.STYLION_WRIST;
+  export const STYLION_WRIST = HUMAN_ARM_BONES_STYLION_WRIST;
 }

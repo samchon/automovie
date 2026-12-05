@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanHandWrist,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanHandFingers";
+import { humanHandFingersDigitsOf } from "../internal/digit/hand-fingers/humanHandFingersDigitsOf";
 
 /**
  * Every digit of a hand on its bones, thumb first, composed from the finger's
@@ -29,6 +29,6 @@ export namespace AutoMovieHumanHandFingers {
     law: IAutoMovieHumanHandWrist,
     joints: IAutoMovieHumanHandJoints,
   ): IAutoMovieHumanHandFinger[] {
-    return implementation.digitsOf(hand, measures, law, joints);
+    return humanHandFingersDigitsOf(hand, measures, law, joints);
   }
 }

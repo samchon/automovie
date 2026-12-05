@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanPair,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadComposer";
+import { humanHeadComposerCompose } from "../internal/head/head-composer/humanHeadComposerCompose";
+import { humanHeadComposerDefine } from "../internal/head/head-composer/humanHeadComposerDefine";
+import { humanHeadComposerPrepare } from "../internal/head/head-composer/humanHeadComposerPrepare";
 
 /**
  * The head subtree's parts placed: the head mass authored from its views
@@ -44,7 +46,7 @@ export namespace AutoMovieHumanHeadComposer {
     neckBase?: number,
     places?: IAutoMovieHumanHeadComposer.IPlaces,
   ): IAutoMovieHumanHeadComposer.IBase {
-    return implementation.prepare(skeleton, ears, neckBase, places);
+    return humanHeadComposerPrepare(skeleton, ears, neckBase, places);
   }
 
   /**
@@ -63,7 +65,7 @@ export namespace AutoMovieHumanHeadComposer {
     ears: IAutoMovieHumanPair<IAutoMovieHumanEar>,
     places?: IAutoMovieHumanHeadComposer.IPlaces,
   ): IAutoMovieHumanHeadComposer.IDefinition {
-    return implementation.define(base, ears, places);
+    return humanHeadComposerDefine(base, ears, places);
   }
 
   /**
@@ -92,7 +94,7 @@ export namespace AutoMovieHumanHeadComposer {
     prepared?: IAutoMovieHumanHeadComposer.IBase,
     originals?: IAutoMovieHumanHeadComposer.IDefinition,
   ): IAutoMovieHumanHeadComposer.IOutput {
-    return implementation.compose(
+    return humanHeadComposerCompose(
       skeleton,
       ears,
       neckBase,

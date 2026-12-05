@@ -1,9 +1,0 @@
-export { cranialFront } from "./humanHeadVault/cranialFront";
-export { frontTaper } from "./humanHeadVault/frontTaper";
-export { gauge } from "./humanHeadVault/gauge";
-export { cranialBack } from "./humanHeadVault/cranialBack";
-export { backProfile } from "./humanHeadVault/backProfile";
-export { cranialWidth } from "./humanHeadVault/cranialWidth";
-export { cranial } from "./humanHeadVault/cranial";
-export { closing } from "./humanHeadVault/closing";
-export { vaultPower } from "./humanHeadVault/vaultPower";

@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSiteControls,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeSources";
+import { humanFootToeSourcesCreate } from "../internal/digit/foot-toe-sources/humanFootToeSourcesCreate";
+import { humanFootToeSourcesNames } from "../internal/digit/foot-toe-sources/humanFootToeSourcesNames";
 
 /**
  * Toe inputs from the shared foot scalar/section/frame owner, before any
@@ -23,7 +24,7 @@ export namespace AutoMovieHumanFootToeSources {
    * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the finite string array; no global cache or source context is retained.
    */
   export function names(side: "left" | "right"): readonly string[] {
-    return implementation.names(side);
+    return humanFootToeSourcesNames(side);
   }
 
   /**
@@ -34,6 +35,6 @@ export namespace AutoMovieHumanFootToeSources {
     foot: IAutoMovieHumanFootPart.IInput,
     controls: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanFootToeSources.ICandidate[] {
-    return implementation.create(foot, controls);
+    return humanFootToeSourcesCreate(foot, controls);
   }
 }

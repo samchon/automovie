@@ -6,7 +6,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanNativeControlLaw";
+import { humanNativeControlLawOutline } from "../internal/calibration/native-control-law/humanNativeControlLawOutline";
+import { humanNativeControlLawRoot } from "../internal/calibration/native-control-law/humanNativeControlLawRoot";
+import { humanNativeControlLawSection } from "../internal/calibration/native-control-law/humanNativeControlLawSection";
+import { humanNativeControlLawSkinPath } from "../internal/calibration/native-control-law/humanNativeControlLawSkinPath";
 
 /** Native control operations in physical millimetres, before any loft. */
 export namespace AutoMovieHumanNativeControlLaw {
@@ -47,7 +50,7 @@ export namespace AutoMovieHumanNativeControlLaw {
     delta: AutoMovieVector2Tuple,
     scale: AutoMovieVector2Tuple,
   ): IAutoMovieHumanConicSection.IChain {
-    return implementation.section(original, centre, delta, scale);
+    return humanNativeControlLawSection(original, centre, delta, scale);
   }
 
   /**
@@ -67,7 +70,7 @@ export namespace AutoMovieHumanNativeControlLaw {
     rail: number,
     release: number,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.root(skin, bone, rail, release);
+    return humanNativeControlLawRoot(skin, bone, rail, release);
   }
 
   /**
@@ -84,7 +87,7 @@ export namespace AutoMovieHumanNativeControlLaw {
   export function skinPath(
     skin: IAutoMovieViewAxis.IAxis,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.skinPath(skin);
+    return humanNativeControlLawSkinPath(skin);
   }
 
   /**
@@ -111,7 +114,7 @@ export namespace AutoMovieHumanNativeControlLaw {
     originalEnds: IAutoMovieViewOutline.IEnds | undefined = undefined,
     changedEnds?: IAutoMovieViewOutline.IEnds,
   ): IAutoMovieViewPart.IOutline {
-    return implementation.outline(
+    return humanNativeControlLawOutline(
       original,
       changed,
       request,

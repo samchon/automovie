@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSiteControls,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegRegion";
+import { humanLegRegionFromControls } from "../internal/leg/leg-region/humanLegRegionFromControls";
 
 /** Build a bounded Human leg-region reader from controls. */
 export namespace AutoMovieHumanLegRegion {
@@ -11,6 +11,6 @@ export namespace AutoMovieHumanLegRegion {
   export function fromControls(
     prepared: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanFootSource.IRegion {
-    return implementation.fromControls(prepared);
+    return humanLegRegionFromControls(prepared);
   }
 }

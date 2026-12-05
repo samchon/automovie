@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkSectionFamily";
+import { humanTrunkSectionFamilyAt } from "../internal/trunk/trunk-section-family/humanTrunkSectionFamilyAt";
+import { humanTrunkSectionFamilyDefine } from "../internal/trunk/trunk-section-family/humanTrunkSectionFamilyDefine";
 
 /** Common world-Y section definitions, authored before the trunk and its differently oriented attached originals. */
 export namespace AutoMovieHumanTrunkSectionFamily {
@@ -12,7 +13,7 @@ export namespace AutoMovieHumanTrunkSectionFamily {
     views: IAutoMovieHumanTrunkViews,
     previous?: ReadonlyMap<string, IAutoMovieHumanTrunkSectionFamily.IPlane>,
   ): ReadonlyMap<string, IAutoMovieHumanTrunkSectionFamily.IPlane> {
-    return implementation.define(views, previous);
+    return humanTrunkSectionFamilyDefine(views, previous);
   }
 
   /** A moved plane keeps its new frame; only identical local box/fullness data may share a scalar solve or its original failure. */
@@ -20,6 +21,6 @@ export namespace AutoMovieHumanTrunkSectionFamily {
     site: IAutoMovieHumanTrunkViews.ISite,
     previous?: IAutoMovieHumanTrunkSectionFamily.IPlane,
   ): IAutoMovieHumanTrunkSectionFamily.IPlane {
-    return implementation.at(site, previous);
+    return humanTrunkSectionFamilyAt(site, previous);
   }
 }

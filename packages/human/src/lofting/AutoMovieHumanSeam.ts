@@ -4,7 +4,19 @@ import type {
   IAutoMovieHumanSeamConstruction,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/seam/humanSeam";
+import { humanSeamAdopt } from "../internal/seam/seam/humanSeamAdopt";
+import { humanSeamArc } from "../internal/seam/seam/humanSeamArc";
+import { humanSeamDefect } from "../internal/seam/seam/humanSeamDefect";
+import { humanSeamExact } from "../internal/seam/seam/humanSeamExact";
+import { humanSeamHermite } from "../internal/seam/seam/humanSeamHermite";
+import { humanSeamMeasure } from "../internal/seam/seam/humanSeamMeasure";
+import { humanSeamMeasureArc } from "../internal/seam/seam/humanSeamMeasureArc";
+import { humanSeamPublish } from "../internal/seam/seam/humanSeamPublish";
+import { humanSeamQuintic } from "../internal/seam/seam/humanSeamQuintic";
+import { humanSeamReflect } from "../internal/seam/seam/humanSeamReflect";
+import { humanSeamRibbon } from "../internal/seam/seam/humanSeamRibbon";
+import { humanSeamSquare } from "../internal/seam/seam/humanSeamSquare";
+import { humanSeamViolations } from "../internal/seam/seam/humanSeamViolations";
 
 /**
  * The shared joining mathematics of divided parts: how an owner publishes a
@@ -51,7 +63,7 @@ export namespace AutoMovieHumanSeam {
     d1: readonly number[],
     d2: readonly number[],
   ): IAutoMovieHumanSeamConstruction.ArcResult {
-    return implementation.arc(d1, d2);
+    return humanSeamArc(d1, d2);
   }
 
   /**
@@ -67,7 +79,7 @@ export namespace AutoMovieHumanSeam {
     d1: readonly number[],
     d2: readonly number[],
   ): IAutoMovieArcLengthJet {
-    return implementation.publish(point, d1, d2);
+    return humanSeamPublish(point, d1, d2);
   }
 
   /**
@@ -89,7 +101,7 @@ export namespace AutoMovieHumanSeam {
     lambda: number,
     mu: number | undefined = undefined,
   ): IAutoMovieHumanSeamConstruction.AdoptResult {
-    return implementation.adopt(jet, lambda, mu);
+    return humanSeamAdopt(jet, lambda, mu);
   }
 
   /**
@@ -109,7 +121,7 @@ export namespace AutoMovieHumanSeam {
     alpha: number,
     beta: number,
   ): IAutoMovieHumanSeamConstruction.RibbonResult {
-    return implementation.ribbon(owner, alpha, beta);
+    return humanSeamRibbon(owner, alpha, beta);
   }
 
   /**
@@ -136,7 +148,7 @@ export namespace AutoMovieHumanSeam {
     cross: IAutoMovieHumanSeamConstruction.SquareCross,
     along: IAutoMovieHumanSeamConstruction.SquareAlong,
   ): IAutoMovieHumanSeamConstruction.SquareResult {
-    return implementation.square(metric, cross, along);
+    return humanSeamSquare(metric, cross, along);
   }
 
   /**
@@ -152,7 +164,7 @@ export namespace AutoMovieHumanSeam {
     jet: IAutoMovieHumanSeam.ISurfaceJet,
     axis: number | undefined = undefined,
   ): IAutoMovieHumanSeam.ISurfaceJet {
-    return implementation.reflect(jet, axis);
+    return humanSeamReflect(jet, axis);
   }
 
   /**
@@ -164,7 +176,7 @@ export namespace AutoMovieHumanSeam {
     before: IAutoMovieArcLengthJet,
     after: IAutoMovieArcLengthJet,
   ): IAutoMovieHumanSeamConstruction.IMeasure {
-    return implementation.measureArc(before, after);
+    return humanSeamMeasureArc(before, after);
   }
 
   /**
@@ -184,7 +196,7 @@ export namespace AutoMovieHumanSeam {
     owner: IAutoMovieHumanSeam.ISurfaceJet,
     neighbour: IAutoMovieHumanSeam.ISurfaceJet,
   ): IAutoMovieHumanSeamConstruction.IMeasure {
-    return implementation.measure(owner, neighbour);
+    return humanSeamMeasure(owner, neighbour);
   }
 
   /**
@@ -197,7 +209,7 @@ export namespace AutoMovieHumanSeam {
     continuity: IAutoMovieHumanSeam.Continuity,
     tolerance: IAutoMovieHumanSeamConstruction.ITolerance,
   ): string[] {
-    return implementation.violations(reading, continuity, tolerance);
+    return humanSeamViolations(reading, continuity, tolerance);
   }
 
   /**
@@ -212,7 +224,7 @@ export namespace AutoMovieHumanSeam {
   export function exact(
     scale: number,
   ): IAutoMovieHumanSeamConstruction.ITolerance {
-    return implementation.exact(scale);
+    return humanSeamExact(scale);
   }
 
   /**
@@ -227,7 +239,7 @@ export namespace AutoMovieHumanSeam {
     parent: readonly number[],
     child: readonly number[],
   ): number {
-    return implementation.defect(N, parent, child);
+    return humanSeamDefect(N, parent, child);
   }
 
   /**
@@ -250,7 +262,7 @@ export namespace AutoMovieHumanSeam {
     h: number,
     u: number,
   ): number[] {
-    return implementation.quintic(lo, hi, h, u);
+    return humanSeamQuintic(lo, hi, h, u);
   }
 
   /**
@@ -265,6 +277,6 @@ export namespace AutoMovieHumanSeam {
     tb: readonly number[],
     u: number,
   ): number[] {
-    return implementation.hermite(a, ta, b, tb, u);
+    return humanSeamHermite(a, ta, b, tb, u);
   }
 }

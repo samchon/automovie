@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanWebResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyWeb";
+import { humanBodyWebBuild } from "../internal/body-anatomy/body-web/humanBodyWebBuild";
 
 /**
  * The skin between a parent's ring and children that start apart from it: the
@@ -60,6 +60,6 @@ export namespace AutoMovieHumanBodyWeb {
   export function build(
     input: IAutoMovieHumanWebInput,
   ): IAutoMovieHumanWebResult {
-    return implementation.build(input);
+    return humanBodyWebBuild(input);
   }
 }

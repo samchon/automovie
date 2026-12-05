@@ -1,6 +1,11 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanLegSites";
+import { HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS";
+import { HUMAN_LEG_SITES_CALF_SHARE } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_CALF_SHARE";
+import { HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH } from "../internal/calibration/leg-sites/HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH";
+import { humanLegSitesAnkle } from "../internal/calibration/leg-sites/humanLegSitesAnkle";
+import { humanLegSitesCalf } from "../internal/calibration/leg-sites/humanLegSitesCalf";
+import { humanLegSitesThighDepth } from "../internal/calibration/leg-sites/humanLegSitesThighDepth";
 
 /**
  * The leg's surveyed sites and depth: where the calf's greatest girth stands,
@@ -24,10 +29,10 @@ import * as implementation from "../internal/calibration/humanLegSites";
  */
 export namespace AutoMovieHumanLegSites {
   /** The calf level's share of the lateral malleolus to mid-patella span, women and men: 0.6414 (SD 0.0345) and 0.6537 (0.0269). */
-  export const CALF_SHARE = implementation.CALF_SHARE;
+  export const CALF_SHARE = HUMAN_LEG_SITES_CALF_SHARE;
 
   /** Thigh clearance on the proximal thigh girth, women and men, mm: R2 0.66 and 0.74, residual SD 7.0 and 6.4 mm. */
-  export const THIGH_DEPTH_ON_THIGH = implementation.THIGH_DEPTH_ON_THIGH;
+  export const THIGH_DEPTH_ON_THIGH = HUMAN_LEG_SITES_THIGH_DEPTH_ON_THIGH;
 
   /**
    * The calf's greatest girth's height.
@@ -42,7 +47,7 @@ export namespace AutoMovieHumanLegSites {
     malleolus: number,
     patella: number,
   ): number {
-    return implementation.calf(measures, malleolus, patella);
+    return humanLegSitesCalf(measures, malleolus, patella);
   }
 
   /**
@@ -53,7 +58,7 @@ export namespace AutoMovieHumanLegSites {
    * @returns The thigh's depth, mm.
    */
   export function thighDepth(measures: IAutoMovieHumanBodyMeasures): number {
-    return implementation.thighDepth(measures);
+    return humanLegSitesThighDepth(measures);
   }
 
   /**
@@ -63,7 +68,7 @@ export namespace AutoMovieHumanLegSites {
    * `test_human_estimate_sites` reads 1.913 (SD 0.138) on eight legs of four
    * people, 0.0747 (SD 0.0057) of stature.
    */
-  export const ANKLE_ON_MALLEOLUS = implementation.ANKLE_ON_MALLEOLUS;
+  export const ANKLE_ON_MALLEOLUS = HUMAN_LEG_SITES_ANKLE_ON_MALLEOLUS;
 
   /**
    * The ankle's least girth's height.
@@ -72,6 +77,6 @@ export namespace AutoMovieHumanLegSites {
    * @returns The least girth's level above the floor, mm.
    */
   export function ankle(malleolus: number): number {
-    return implementation.ankle(malleolus);
+    return humanLegSitesAnkle(malleolus);
   }
 }

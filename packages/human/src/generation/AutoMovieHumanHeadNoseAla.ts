@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNoseAla";
+import { humanHeadNoseAlaLobes } from "../internal/head/head-nose-ala/humanHeadNoseAlaLobes";
 
 /**
  * The alar lobules as a relief window in the nose's frame: two rounded wings,
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanHeadNoseAla {
     y: number,
     a: number,
   ): number {
-    return implementation.lobes(frame, ala, y, a);
+    return humanHeadNoseAlaLobes(frame, ala, y, a);
   }
 }

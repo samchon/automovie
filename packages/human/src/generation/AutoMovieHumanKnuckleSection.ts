@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanKnuckleSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanKnuckleSection";
+import { humanKnuckleSectionMeasure } from "../internal/hand/knuckle-section/humanKnuckleSectionMeasure";
 
 /**
  * The hand's section through knuckles II and V on a meshed skin, as ANSUR II
@@ -33,6 +33,6 @@ export namespace AutoMovieHumanKnuckleSection {
     mcps: IAutoMovieHumanKnuckleSection.MeasureMcps,
     centre: AutoMovieVector3Tuple,
   ): IAutoMovieHumanKnuckleSection.IMeasure {
-    return implementation.measure(positions, indices, mcps, centre);
+    return humanKnuckleSectionMeasure(positions, indices, mcps, centre);
   }
 }

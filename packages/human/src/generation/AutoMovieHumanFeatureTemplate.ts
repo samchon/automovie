@@ -3,7 +3,14 @@ import type {
   IAutoMovieHumanSegmentFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanFeatureTemplate";
+import { humanFeatureTemplateAt } from "../internal/body-surface/feature-template/humanFeatureTemplateAt";
+import { humanFeatureTemplateBetween } from "../internal/body-surface/feature-template/humanFeatureTemplateBetween";
+import { humanFeatureTemplateCurve } from "../internal/body-surface/feature-template/humanFeatureTemplateCurve";
+import { humanFeatureTemplateDirection } from "../internal/body-surface/feature-template/humanFeatureTemplateDirection";
+import { humanFeatureTemplateHeight } from "../internal/body-surface/feature-template/humanFeatureTemplateHeight";
+import { humanFeatureTemplatePlace } from "../internal/body-surface/feature-template/humanFeatureTemplatePlace";
+import { humanFeatureTemplateRead } from "../internal/body-surface/feature-template/humanFeatureTemplateRead";
+import { humanFeatureTemplateUnion } from "../internal/body-surface/feature-template/humanFeatureTemplateUnion";
 
 /**
  * A surface feature with its own centre as a template in its bone's frame: a bone end, a tendon, a pad, a plate's bed.
@@ -219,7 +226,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function between(from: AutoMovieVector3Tuple, to: AutoMovieVector3Tuple, span: ISpan): ITemplate {
-    return implementation.between(from, to, span);
+    return humanFeatureTemplateBetween(from, to, span);
   }
 
   /**
@@ -237,7 +244,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function at(template: ITemplate, change: IChange): ITemplate {
-    return implementation.at(template, change);
+    return humanFeatureTemplateAt(template, change);
   }
 
   /**
@@ -255,7 +262,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function place(template: ITemplate, frame: IAutoMovieHumanSegmentFrame): IPlaced {
-    return implementation.place(template, frame);
+    return humanFeatureTemplatePlace(template, frame);
   }
 
   /**
@@ -274,7 +281,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function height(template: ITemplate, x: number, y: number): number {
-    return implementation.height(template, x, y);
+    return humanFeatureTemplateHeight(template, x, y);
   }
 
   /**
@@ -293,7 +300,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function curve(through: readonly AutoMovieVector3Tuple[], span: ISpan): ITemplate {
-    return implementation.curve(through, span);
+    return humanFeatureTemplateCurve(through, span);
   }
 
   /**
@@ -315,7 +322,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function read(template: ITemplate, p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): IReading {
-    return implementation.read(template, p, normal);
+    return humanFeatureTemplateRead(template, p, normal);
   }
 
   /**
@@ -334,7 +341,7 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function direction(template: ITemplate, normal?: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return implementation.direction(template, normal);
+    return humanFeatureTemplateDirection(template, normal);
   }
 
   /**
@@ -357,6 +364,6 @@ export namespace AutoMovieHumanFeatureTemplate {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function union(templates: readonly ITemplate[], p: AutoMovieVector3Tuple, normal?: AutoMovieVector3Tuple): number {
-    return implementation.union(templates, p, normal);
+    return humanFeatureTemplateUnion(templates, p, normal);
   }
 }

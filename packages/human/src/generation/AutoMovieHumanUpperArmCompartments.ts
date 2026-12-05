@@ -3,7 +3,12 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanUpperArmCompartments";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_LOWER";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR";
+import { HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH } from "../internal/arm/upper-arm-compartments/HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH";
+import { humanUpperArmCompartmentsEnd } from "../internal/arm/upper-arm-compartments/humanUpperArmCompartmentsEnd";
+import { humanUpperArmCompartmentsPiece } from "../internal/arm/upper-arm-compartments/humanUpperArmCompartmentsPiece";
 
 /**
  * The upper arm's compartments: the span from the deltoid insertion to the
@@ -29,19 +34,19 @@ export namespace AutoMovieHumanUpperArmCompartments {
    * of the humerus: fitted, the median of the four references (16.6 mm, spread
    * 8.2 mm).
    */
-  export const SUPRACONDYLAR = implementation.SUPRACONDYLAR;
+  export const SUPRACONDYLAR = HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR;
 
   /** Girth at the supracondylar ridge over the elbow girth: fitted, median 1.011, spread 0.025. */
-  export const SUPRACONDYLAR_GIRTH = implementation.SUPRACONDYLAR_GIRTH;
+  export const SUPRACONDYLAR_GIRTH = HUMAN_UPPER_ARM_COMPARTMENTS_SUPRACONDYLAR_GIRTH;
 
   /** Station of the girth's middle knot, share of the humerus. */
-  export const LOWER = implementation.LOWER;
+  export const LOWER = HUMAN_UPPER_ARM_COMPARTMENTS_LOWER;
 
   /**
    * Girth at {@link LOWER} as a share of the way from the supracondylar girth up
    * to the biceps girth: fitted, median 0.58, spread 0.21.
    */
-  export const LOWER_GIRTH = implementation.LOWER_GIRTH;
+  export const LOWER_GIRTH = HUMAN_UPPER_ARM_COMPARTMENTS_LOWER_GIRTH;
 
   /**
    * The row and girth knot at the supracondylar ridge, which this span owns and
@@ -52,7 +57,7 @@ export namespace AutoMovieHumanUpperArmCompartments {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    return implementation.end(inputs);
+    return humanUpperArmCompartmentsEnd(inputs);
   }
 
   /**
@@ -61,6 +66,6 @@ export namespace AutoMovieHumanUpperArmCompartments {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    return implementation.piece(inputs);
+    return humanUpperArmCompartmentsPiece(inputs);
   }
 }

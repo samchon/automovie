@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEyeParts";
+import { humanHeadEyePartsOf } from "../internal/head/head-eye-parts/humanHeadEyePartsOf";
 
 /**
  * Original globe and fissure views for the eye module's curve inspection. These
@@ -40,6 +40,6 @@ export namespace AutoMovieHumanHeadEyeParts {
    * @evidence contracts/performance.md#bound-retention-and-release-resources All source arrays and frame functions belong to the returned four parts; no person, source image or asynchronous handle is retained globally.
    */
   export function of(plan: IAutoMovieHumanHeadLayout): IAutoMovieViewPart[] {
-    return implementation.of(plan);
+    return humanHeadEyePartsOf(plan);
   }
 }

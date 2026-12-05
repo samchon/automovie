@@ -5,8 +5,8 @@ import type {
   IAutoMovieHumanWebResult,
 } from "@automovie/interface";
 import type { AutoMovieHumanWebSurface } from "./AutoMovieHumanWebSurface";
+import { humanWebMeshOf } from "../internal/attachment/web-mesh/humanWebMeshOf";
 
-import * as implementation from "../internal/attachment/humanWebMesh";
 
 /**
  * The last stage of a web's build: the surface's vertices and cells in the
@@ -30,6 +30,6 @@ export namespace AutoMovieHumanWebMesh {
     columns: IAutoMovieHumanWebColumns,
     surface: AutoMovieHumanWebSurface.IPrepared,
   ): IAutoMovieHumanWebResult {
-    return implementation.of(input, crests, columns, surface);
+    return humanWebMeshOf(input, crests, columns, surface);
   }
 }

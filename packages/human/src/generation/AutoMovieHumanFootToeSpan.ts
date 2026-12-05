@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootToeSpan } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeSpan";
+import { humanFootToeSpanOf } from "../internal/digit/foot-toe-span/humanFootToeSpanOf";
 
 /**
  * A toe laid on its line from its metatarsal head to its apex: its breadth
@@ -14,6 +14,6 @@ export namespace AutoMovieHumanFootToeSpan {
   export function of(
     input: IAutoMovieHumanFootToeSpan.IInput,
   ): IAutoMovieHumanFootToeSpan.IToe {
-    return implementation.of(input);
+    return humanFootToeSpanOf(input);
   }
 }

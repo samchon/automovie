@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeSection";
+import { humanFootToeSectionOf } from "../internal/digit/foot-toe-section/humanFootToeSectionOf";
 
 /**
  * A toe's section in its own plane, composed of its two halves on one breadth:
@@ -18,6 +18,6 @@ export namespace AutoMovieHumanFootToeSection {
     hp: number,
     count: number,
   ): AutoMovieVector2Tuple[] {
-    return implementation.of(w, hd, hp, count);
+    return humanFootToeSectionOf(w, hd, hp, count);
   }
 }

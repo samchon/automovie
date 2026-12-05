@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanArmSpanEnd,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanWristSpan";
+import { HUMAN_WRIST_SPAN_FALL_EIGHTY } from "../internal/hand/wrist-span/HUMAN_WRIST_SPAN_FALL_EIGHTY";
+import { humanWristSpanEnd } from "../internal/hand/wrist-span/humanWristSpanEnd";
+import { humanWristSpanPiece } from "../internal/hand/wrist-span/humanWristSpanPiece";
 
 /**
  * The wrist span: from the musculotendinous junction to the wrist crease, where
@@ -23,7 +25,7 @@ import * as implementation from "../internal/hand/humanWristSpan";
  */
 export namespace AutoMovieHumanWristSpan {
   /** Girth at 0.8, share of the way from the wrist tape to the forearm tape: fitted, median 0.201, spread 0.06. */
-  export const FALL_EIGHTY = implementation.FALL_EIGHTY;
+  export const FALL_EIGHTY = HUMAN_WRIST_SPAN_FALL_EIGHTY;
 
   /**
    * The row and girth knot at the wrist crease, which this span owns and the
@@ -40,7 +42,7 @@ export namespace AutoMovieHumanWristSpan {
   export function end(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmSpanEnd {
-    return implementation.end(inputs);
+    return humanWristSpanEnd(inputs);
   }
 
   /**
@@ -49,6 +51,6 @@ export namespace AutoMovieHumanWristSpan {
   export function piece(
     inputs: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece {
-    return implementation.piece(inputs);
+    return humanWristSpanPiece(inputs);
   }
 }

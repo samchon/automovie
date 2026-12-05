@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLegCrotchHeight } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegCrotchHeight";
+import { humanLegCrotchHeightOf } from "../internal/leg/leg-crotch-height/humanLegCrotchHeightOf";
 
 /**
  * The crotch's height from the inseam's definition: ISO 8559-1 5.7.6 defines
@@ -23,6 +23,6 @@ export namespace AutoMovieHumanLegCrotchHeight {
    * @throws {Error} When either input is not positive.
    */
   export function of(input: IAutoMovieHumanLegCrotchHeight.IInput): number {
-    return implementation.of(input);
+    return humanLegCrotchHeightOf(input);
   }
 }

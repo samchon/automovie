@@ -4,7 +4,10 @@ import type {
   IAutoMovieHumanConicLoft,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanRootMerge";
+import { humanRootMerge } from "../internal/root-attachment/root-merge/humanRootMerge";
+import { humanRootMergeExtend } from "../internal/root-attachment/root-merge/humanRootMergeExtend";
+import { humanRootMergeRegister } from "../internal/root-attachment/root-merge/humanRootMergeRegister";
+import { humanRootMergeSize } from "../internal/root-attachment/root-merge/humanRootMergeSize";
 
 /**
  * A part that leaves another part's end: both lofts run past each other and the
@@ -82,7 +85,7 @@ export namespace AutoMovieHumanRootMerge {
     parent: IAutoMovieHumanConicLoft.IFamily,
     places: readonly IPlace[],
   ): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.register(child, parent, places);
+    return humanRootMergeRegister(child, parent, places);
   }
 
   /**
@@ -93,7 +96,7 @@ export namespace AutoMovieHumanRootMerge {
     family: IAutoMovieHumanConicLoft.IFamily,
     root: IRoot,
   ): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.extend(family, root);
+    return humanRootMergeExtend(family, root);
   }
 
   /** What one merge joins. */
@@ -145,7 +148,7 @@ export namespace AutoMovieHumanRootMerge {
 
   /** One child merged onto its parent. */
   export function merge(props: IMerge): IAutoMovieConstructionJoin {
-    return implementation.merge(props);
+    return humanRootMerge(props);
   }
 
   /**
@@ -153,6 +156,6 @@ export namespace AutoMovieHumanRootMerge {
    * section's four extremes, mm.
    */
   export function size(family: IAutoMovieHumanConicLoft.IFamily): number {
-    return implementation.size(family);
+    return humanRootMergeSize(family);
   }
 }

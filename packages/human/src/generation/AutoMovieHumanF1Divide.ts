@@ -1,4 +1,6 @@
-import * as implementation from "../internal/native-body/humanF1Divide";
+import { HUMAN_F1_DIVIDE_ARMSCYE_MM } from "../internal/native-body/f1-divide/HUMAN_F1_DIVIDE_ARMSCYE_MM";
+import { humanF1DivideCreate } from "../internal/native-body/f1-divide/humanF1DivideCreate";
+import { humanF1DivideOutside } from "../internal/native-body/f1-divide/humanF1DivideOutside";
 
 /**
  * Every surface that divides the body's skin between two neighbouring parts, each declared once as a rule on joint centres.
@@ -189,7 +191,7 @@ export namespace AutoMovieHumanF1Divide {
   export type IInputEnds = { wrist: IEnd; hand: IEnd; foot: IEnd };
 
   /** How near the shoulder joint the armscye's surface divides, mm: the reach of the skin its landmarks were read on. */
-  export const ARMSCYE_MM = implementation.ARMSCYE_MM;
+  export const ARMSCYE_MM = HUMAN_F1_DIVIDE_ARMSCYE_MM;
 
   /**
    * Every dividing surface of the stored side.
@@ -203,7 +205,7 @@ export namespace AutoMovieHumanF1Divide {
    * @evidence contracts/development/common.md#meaningful-documentation The namespace text states each rule.
    */
   export function create(input: IInput): ISurface[] {
-    return implementation.create(input);
+    return humanF1DivideCreate(input);
   }
 
   /**
@@ -220,6 +222,6 @@ export namespace AutoMovieHumanF1Divide {
    * @evidence contracts/development/common.md#meaningful-documentation States the sign and the unit.
    */
   export function outside(surfaces: readonly ISurface[], name: string): (p: V) => number {
-    return implementation.outside(surfaces, name);
+    return humanF1DivideOutside(surfaces, name);
   }
 }

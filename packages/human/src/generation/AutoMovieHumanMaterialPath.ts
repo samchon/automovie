@@ -1,7 +1,8 @@
 import type { IAutoMovieViewAxis } from "@automovie/interface";
 import type { AutoMovieHumanPathRuns } from "./AutoMovieHumanPathRuns";
+import { humanMaterialPathCreate } from "../internal/kinematics/material-path/humanMaterialPathCreate";
+import { humanMaterialPathMap } from "../internal/kinematics/material-path/humanMaterialPathMap";
 
-import * as implementation from "../internal/kinematics/humanMaterialPath";
 
 /**
  * A person's path read in the reference's material stations: the section of material station `s` stands where the person's path
@@ -46,7 +47,7 @@ export namespace AutoMovieHumanMaterialPath {
    * @evidence contracts/development/common.md#meaningful-documentation States the composition, its derivatives, the speed's meaning and the identity case.
    */
   export function create(axis: IAutoMovieViewAxis.IAxis, map: AutoMovieHumanPathRuns.IMap): IAutoMovieViewAxis.IAxis {
-    return implementation.create(axis, map);
+    return humanMaterialPathCreate(axis, map);
   }
 
   /**
@@ -70,7 +71,7 @@ export namespace AutoMovieHumanMaterialPath {
     person: IPath,
     hold?: IHold,
   ): AutoMovieHumanPathRuns.IMap {
-    return implementation.map(reference, person, hold);
+    return humanMaterialPathMap(reference, person, hold);
   }
 
   /**

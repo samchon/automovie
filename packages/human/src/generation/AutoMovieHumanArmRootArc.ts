@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmRootArc";
+import { HUMAN_ARM_ROOT_ARC_CROSS } from "../internal/arm/arm-root-arc/HUMAN_ARM_ROOT_ARC_CROSS";
+import { HUMAN_ARM_ROOT_ARC_QUARTER } from "../internal/arm/arm-root-arc/HUMAN_ARM_ROOT_ARC_QUARTER";
+import { humanArmRootArcCreate } from "../internal/arm/arm-root-arc/humanArmRootArcCreate";
 
 /**
  * The arm's arc of the shoulder ring: where the arm's horizontal ellipse
@@ -34,10 +36,10 @@ export namespace AutoMovieHumanArmRootArc {
    * inside the ellipse's front-most and rear-most points, where its sides
    * leave the torso.
    */
-  export const CROSS = implementation.CROSS;
+  export const CROSS = HUMAN_ARM_ROOT_ARC_CROSS;
 
   /** A quarter turn's arc over its chord: `pi / (2 sqrt 2)`. Derived. */
-  export const QUARTER = implementation.QUARTER;
+  export const QUARTER = HUMAN_ARM_ROOT_ARC_QUARTER;
 
   /**
    * The arc at a height.
@@ -54,6 +56,6 @@ export namespace AutoMovieHumanArmRootArc {
     extreme: number,
     torso: number,
   ): IAutoMovieHumanArmRootArc {
-    return implementation.create(s, oval, extreme, torso);
+    return humanArmRootArcCreate(s, oval, extreme, torso);
   }
 }

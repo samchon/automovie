@@ -4,7 +4,13 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadDome";
+import { HUMAN_HEAD_DOME_LAYERS } from "../internal/head/head-dome/HUMAN_HEAD_DOME_LAYERS";
+import { HUMAN_HEAD_DOME_ORDER } from "../internal/head/head-dome/HUMAN_HEAD_DOME_ORDER";
+import { HUMAN_HEAD_DOME_SAMPLES } from "../internal/head/head-dome/HUMAN_HEAD_DOME_SAMPLES";
+import { HUMAN_HEAD_DOME_STEM } from "../internal/head/head-dome/HUMAN_HEAD_DOME_STEM";
+import { humanHeadDomeAttempt } from "../internal/head/head-dome/humanHeadDomeAttempt";
+import { humanHeadDomeOf } from "../internal/head/head-dome/humanHeadDomeOf";
+import { humanHeadDomeSagitta } from "../internal/head/head-dome/humanHeadDomeSagitta";
 
 /**
  * A small part rising from its base to an apex along its own axis, drawn from
@@ -56,7 +62,7 @@ export namespace AutoMovieHumanHeadDome {
     point: AutoMovieVector3Tuple,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadDome.IPart | null {
-    return implementation.attempt(dome, parent, point, attempts);
+    return humanHeadDomeAttempt(dome, parent, point, attempts);
   }
 
   /**
@@ -70,7 +76,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar count coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar count retains no resources.
    */
-  export const STEM = implementation.STEM;
+  export const STEM = HUMAN_HEAD_DOME_STEM;
 
   /**
    * Layers from the base to the apex.
@@ -83,7 +89,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar count coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar count retains no resources.
    */
-  export const LAYERS = implementation.LAYERS;
+  export const LAYERS = HUMAN_HEAD_DOME_LAYERS;
 
   /**
    * Control points per section, a multiple of 4.
@@ -96,7 +102,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar order coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar order retains no resources.
    */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_HEAD_DOME_ORDER;
 
   /**
    * Ring samples of the emitted chain.
@@ -109,7 +115,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar hint coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar hint retains no resources.
    */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_HEAD_DOME_SAMPLES;
 
   /**
    * The dome as a view part.
@@ -125,7 +131,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidence contracts/performance.md#bound-retention-and-release-resources The returned part owns its bounded knot arrays and small closures; call-local intermediates and no global references survive separately.
    */
   export function of(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovieViewPart {
-    return implementation.of(dome);
+    return humanHeadDomeOf(dome);
   }
 
   /**
@@ -143,6 +149,6 @@ export namespace AutoMovieHumanHeadDome {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one scalar and retains no temporary native geometry or borrowed source.
    */
   export function sagitta(dome: IAutoMovieHumanHeadDome.IDome): number {
-    return implementation.sagitta(dome);
+    return humanHeadDomeSagitta(dome);
   }
 }

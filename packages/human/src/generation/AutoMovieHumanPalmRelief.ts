@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHandDigit,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanPalmRelief";
+import { humanPalmReliefRing } from "../internal/hand/palm-relief/humanPalmReliefRing";
 
 /**
  * The palm's reliefs on its own sections, in the hand form's axes (`a` along
@@ -49,6 +49,6 @@ export namespace AutoMovieHumanPalmRelief {
     ring: readonly AutoMovieVector3Tuple[],
     start: number,
   ): AutoMovieVector3Tuple[] {
-    return implementation.ring(digits, ring, start);
+    return humanPalmReliefRing(digits, ring, start);
   }
 }

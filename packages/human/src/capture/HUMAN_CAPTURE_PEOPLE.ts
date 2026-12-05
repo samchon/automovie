@@ -4,7 +4,7 @@ import { AutoMovieHumanEmptyProbes } from "../generation/AutoMovieHumanEmptyProb
 import { AutoMovieHumanF1 } from "../generation/AutoMovieHumanF1";
 import { AutoMovieHumanF1EmptyProbes } from "../internal/native-body/AutoMovieHumanF1EmptyProbes";
 
-/*
+/**
  * Every person the package defines, as the capture subjects offer them: the
  * person's authored families, how its surface is generated, and the poses it
  * can be drawn in.

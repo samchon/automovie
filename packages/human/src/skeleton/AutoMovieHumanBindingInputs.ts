@@ -4,7 +4,11 @@ import type {
   IAutoMovieHumanChainRings,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/joint/humanBindingInputs";
+import { HUMAN_BINDING_INPUTS_PHASES } from "../internal/joint/binding-inputs/HUMAN_BINDING_INPUTS_PHASES";
+import { HUMAN_BINDING_INPUTS_SAMPLE_PHASES } from "../internal/joint/binding-inputs/HUMAN_BINDING_INPUTS_SAMPLE_PHASES";
+import { humanBindingInputsDerive } from "../internal/joint/binding-inputs/humanBindingInputsDerive";
+import { humanBindingInputsRings } from "../internal/joint/binding-inputs/humanBindingInputsRings";
+import { humanBindingInputsSamples } from "../internal/joint/binding-inputs/humanBindingInputsSamples";
 
 /**
  * Everything the skin's binding reads from a body, as one fixed record.
@@ -22,10 +26,10 @@ export namespace AutoMovieHumanBindingInputs {
    * enough to find the widest skin of a section for the resting arm and the
    * thighs, and holding the rings of 24, 12, 8 and 4 phases as subsets).
    */
-  export const PHASES = implementation.PHASES;
+  export const PHASES = HUMAN_BINDING_INPUTS_PHASES;
 
   /** Phases per ring the joints' skin depth and ramp widths are read at: every fourth of {@link PHASES}. */
-  export const SAMPLE_PHASES = implementation.SAMPLE_PHASES;
+  export const SAMPLE_PHASES = HUMAN_BINDING_INPUTS_SAMPLE_PHASES;
 
   /**
    * Derive a body's binding inputs.
@@ -38,7 +42,7 @@ export namespace AutoMovieHumanBindingInputs {
     calibration: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): IAutoMovieHumanBindingInputs.IInputs {
-    return implementation.derive(calibration, scale);
+    return humanBindingInputsDerive(calibration, scale);
   }
 
   /**
@@ -52,7 +56,7 @@ export namespace AutoMovieHumanBindingInputs {
     calibration: IAutoMovieHumanBodyCalibration,
     names: RegExp | null,
   ): IAutoMovieHumanChainRings[] {
-    return implementation.rings(calibration, names);
+    return humanBindingInputsRings(calibration, names);
   }
 
   /**
@@ -63,6 +67,6 @@ export namespace AutoMovieHumanBindingInputs {
   export function samples(
     inputs: IAutoMovieHumanBindingInputs.IInputs,
   ): Float64Array {
-    return implementation.samples(inputs);
+    return humanBindingInputsSamples(inputs);
   }
 }

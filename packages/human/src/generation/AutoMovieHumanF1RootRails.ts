@@ -1,17 +1,20 @@
-import * as implementation from "../internal/shape-curves/humanF1RootRails";
+import { humanF1RootRailsArm } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsArm";
+import { humanF1RootRailsForArm } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsForArm";
+import { humanF1RootRailsLanding } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsLanding";
+import { humanF1RootRailsNose } from "../internal/shape-curves/f1-root-rails/humanF1RootRailsNose";
 
 /** Actual accepted F1 periodic rail control values, mm; shared by declaration and full-domain native protection. */
 export namespace AutoMovieHumanF1RootRails {
   /** Actual periodic arm rail control values, in millimetres. */
-  export const arm = implementation.arm;
+  export const arm = humanF1RootRailsArm;
 
   /** Original stored/twin phase map, shared by construction and root calibration. */
   export function forArm(side: 1 | -1): number[] {
-    return implementation.forArm(side);
+    return humanF1RootRailsForArm(side);
   }
 
   /** Actual accepted nose rail control values, in millimetres. */
-  export const nose = implementation.nose;
+  export const nose = humanF1RootRailsNose;
 
   /** Named landing contract for the authored root stations, in millimetres. */
   export interface ILanding {
@@ -32,5 +35,5 @@ export namespace AutoMovieHumanF1RootRails {
    * landing stations of the leg's split band and the mammary port, f1's authored values (`AutoMovieHumanF1.RAIL_MM`, which documents
    * them). Leaf data with no import, so the calibration and the figure share it without a module cycle.
    */
-  export const landing = implementation.landing;
+  export const landing = humanF1RootRailsLanding;
 }

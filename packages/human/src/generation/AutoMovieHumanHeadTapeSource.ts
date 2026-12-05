@@ -3,7 +3,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadTapeSource";
+import { humanHeadTapeSourceAt } from "../internal/head/head-tape-source/humanHeadTapeSourceAt";
+import { humanHeadTapeSourceMeasure } from "../internal/head/head-tape-source/humanHeadTapeSourceMeasure";
+import { humanHeadTapeSourceOf } from "../internal/head/head-tape-source/humanHeadTapeSourceOf";
+import { humanHeadTapeSourcePlane } from "../internal/head/head-tape-source/humanHeadTapeSourcePlane";
 
 /**
  * Actual oblique head-tape paths on the original native generating field.
@@ -36,7 +39,7 @@ export namespace AutoMovieHumanHeadTapeSource {
   export function of(
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTapeSource.IReader {
-    return implementation.of(part);
+    return humanHeadTapeSourceOf(part);
   }
 
   /**
@@ -55,7 +58,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     front: number,
     back: number,
   ): IAutoMovieHumanHeadTapeSource.IPlane {
-    return implementation.plane(reader, front, back);
+    return humanHeadTapeSourcePlane(reader, front, back);
   }
 
   /**
@@ -74,7 +77,7 @@ export namespace AutoMovieHumanHeadTapeSource {
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
     phase: number,
   ): IAutoMovieHumanHeadTapeSource.IReading {
-    return implementation.at(reader, plane, phase);
+    return humanHeadTapeSourceAt(reader, plane, phase);
   }
 
   /**
@@ -93,6 +96,6 @@ export namespace AutoMovieHumanHeadTapeSource {
     plane: IAutoMovieHumanHeadTapeSource.IPlane,
     subdivisions: number | undefined = undefined,
   ): IAutoMovieHumanHeadTapeSource.MeasureResult {
-    return implementation.measure(reader, plane, subdivisions);
+    return humanHeadTapeSourceMeasure(reader, plane, subdivisions);
   }
 }

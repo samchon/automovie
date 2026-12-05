@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanHandMeasures,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmConstruction";
+import { humanArmConstructionAdd } from "../internal/arm/arm-construction/humanArmConstructionAdd";
+import { humanArmConstructionBones } from "../internal/arm/arm-construction/humanArmConstructionBones";
+import { humanArmConstructionExpected } from "../internal/arm/arm-construction/humanArmConstructionExpected";
+import { humanArmConstructionOwns } from "../internal/arm/arm-construction/humanArmConstructionOwns";
 
 /**
  * Both arms and hands composed from their pieces, by one construction on the
@@ -45,7 +48,7 @@ export namespace AutoMovieHumanArmConstruction {
     inputs: IAutoMovieHumanArmConstruction.IInputs,
     skeleton?: readonly IAutoMovieHumanCalibrationBone[],
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.add(calibration, inputs, skeleton);
+    return humanArmConstructionAdd(calibration, inputs, skeleton);
   }
 
   /**
@@ -55,7 +58,7 @@ export namespace AutoMovieHumanArmConstruction {
    * @returns Whether the arm's construction owns it.
    */
   export function owns(name: string): boolean {
-    return implementation.owns(name);
+    return humanArmConstructionOwns(name);
   }
 
   /**
@@ -72,7 +75,7 @@ export namespace AutoMovieHumanArmConstruction {
     tape: number,
     scale: number,
   ): IAutoMovieHumanHandMeasures {
-    return implementation.expected(stature, tape, scale);
+    return humanArmConstructionExpected(stature, tape, scale);
   }
 
   /**
@@ -88,6 +91,6 @@ export namespace AutoMovieHumanArmConstruction {
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanArmConstruction.IInputs,
   ): Record<"left" | "right", IAutoMovieHumanArmConstruction.IBones> {
-    return implementation.bones(calibration, inputs);
+    return humanArmConstructionBones(calibration, inputs);
   }
 }

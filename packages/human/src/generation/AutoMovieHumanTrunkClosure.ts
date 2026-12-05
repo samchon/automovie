@@ -4,7 +4,10 @@ import type {
   IAutoMovieHumanTrunkState,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkClosure";
+import { humanTrunkClosureGirthAt } from "../internal/trunk/trunk-closure/humanTrunkClosureGirthAt";
+import { humanTrunkClosureGroin } from "../internal/trunk/trunk-closure/humanTrunkClosureGroin";
+import { humanTrunkClosurePaths } from "../internal/trunk/trunk-closure/humanTrunkClosurePaths";
+import { humanTrunkClosureTapes } from "../internal/trunk/trunk-closure/humanTrunkClosureTapes";
 
 /**
  * The closure of the trunk's tapes and paths on its own surface: each tape
@@ -32,7 +35,7 @@ export namespace AutoMovieHumanTrunkClosure {
     y: number,
     reliefs: IAutoMovieHumanTrunkClosure.Reliefs,
   ): number {
-    return implementation.girthAt(ctx, st, y, reliefs);
+    return humanTrunkClosureGirthAt(ctx, st, y, reliefs);
   }
 
   /**
@@ -45,7 +48,7 @@ export namespace AutoMovieHumanTrunkClosure {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): void {
-    return implementation.tapes(ctx, st);
+    return humanTrunkClosureTapes(ctx, st);
   }
 
   /**
@@ -58,7 +61,7 @@ export namespace AutoMovieHumanTrunkClosure {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): void {
-    return implementation.paths(ctx, st);
+    return humanTrunkClosurePaths(ctx, st);
   }
 
   /**
@@ -72,6 +75,6 @@ export namespace AutoMovieHumanTrunkClosure {
     ctx: IAutoMovieHumanTrunkContext,
     st: IAutoMovieHumanTrunkState,
   ): number {
-    return implementation.groin(ctx, st);
+    return humanTrunkClosureGroin(ctx, st);
   }
 }

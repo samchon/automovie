@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanTrunkAssembly } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkAssembly";
+import { humanTrunkAssemblyControls } from "../internal/trunk/trunk-assembly/humanTrunkAssemblyControls";
 
 /**
  * One ring from the left side's guides and sectors: the right side is the
@@ -26,6 +26,6 @@ export namespace AutoMovieHumanTrunkAssembly {
     guides: readonly IAutoMovieHumanTrunkAssembly.IGuide[],
     sectors: readonly IAutoMovieHumanTrunkAssembly.Sector[],
   ): number[] {
-    return implementation.controls(guides, sectors);
+    return humanTrunkAssemblyControls(guides, sectors);
   }
 }

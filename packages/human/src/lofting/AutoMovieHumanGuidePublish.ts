@@ -3,7 +3,7 @@ import type {
   IAutoMoviePolarSector,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-sampling/humanGuidePublish";
+import { humanGuidePublish } from "../internal/loft-sampling/guide-publish/humanGuidePublish";
 
 /**
  * A polar guide's jet published by arclength in its section's chart (rule
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanGuidePublish {
     guide: IAutoMoviePolarSector.IGuide,
     scale: number | undefined = undefined,
   ): IAutoMovieArcLengthJet {
-    return implementation.publish(guide, scale);
+    return humanGuidePublish(guide, scale);
   }
 }

@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanBodyMeasures } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootArch";
+import { HUMAN_FOOT_ARCH_ARCH_HEIGHT_INDEX } from "../internal/foot/foot-arch/HUMAN_FOOT_ARCH_ARCH_HEIGHT_INDEX";
+import { HUMAN_FOOT_ARCH_NAVICULAR_OVER_FOOT_LENGTH } from "../internal/foot/foot-arch/HUMAN_FOOT_ARCH_NAVICULAR_OVER_FOOT_LENGTH";
+import { humanFootArchDorsum } from "../internal/foot/foot-arch/humanFootArchDorsum";
+import { humanFootArchNavicular } from "../internal/foot/foot-arch/humanFootArchNavicular";
 
 /**
  * The foot's dorsum and medial arch heights, standing: the side view's knots
@@ -27,10 +30,10 @@ import * as implementation from "../internal/foot/humanFootArch";
  */
 export namespace AutoMovieHumanFootArch {
   /** Dorsum height over truncated foot length, standing (arch height index), Williams and McClay 2000. */
-  export const ARCH_HEIGHT_INDEX = implementation.ARCH_HEIGHT_INDEX;
+  export const ARCH_HEIGHT_INDEX = HUMAN_FOOT_ARCH_ARCH_HEIGHT_INDEX;
 
   /** Navicular height over foot length, standing, Williams and McClay 2000. */
-  export const NAVICULAR_OVER_FOOT_LENGTH = implementation.NAVICULAR_OVER_FOOT_LENGTH;
+  export const NAVICULAR_OVER_FOOT_LENGTH = HUMAN_FOOT_ARCH_NAVICULAR_OVER_FOOT_LENGTH;
 
   /**
    * The dorsum's height at half the foot's length, standing.
@@ -39,7 +42,7 @@ export namespace AutoMovieHumanFootArch {
    * @returns Height above the floor, mm.
    */
   export function dorsum(measures: IAutoMovieHumanBodyMeasures): number {
-    return implementation.dorsum(measures);
+    return humanFootArchDorsum(measures);
   }
 
   /**
@@ -49,6 +52,6 @@ export namespace AutoMovieHumanFootArch {
    * @returns Height above the floor, mm.
    */
   export function navicular(footLength: number): number {
-    return implementation.navicular(footLength);
+    return humanFootArchNavicular(footLength);
   }
 }

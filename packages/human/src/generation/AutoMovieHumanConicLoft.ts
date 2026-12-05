@@ -5,7 +5,15 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicLoft";
+import { humanConicLoftAxis } from "../internal/conic/conic-loft/humanConicLoftAxis";
+import { humanConicLoftCreate } from "../internal/conic/conic-loft/humanConicLoftCreate";
+import { humanConicLoftEased } from "../internal/conic/conic-loft/humanConicLoftEased";
+import { humanConicLoftMirror } from "../internal/conic/conic-loft/humanConicLoftMirror";
+import { humanConicLoftPart } from "../internal/conic/conic-loft/humanConicLoftPart";
+import { humanConicLoftPhaseCount } from "../internal/conic/conic-loft/humanConicLoftPhaseCount";
+import { humanConicLoftReader } from "../internal/conic/conic-loft/humanConicLoftReader";
+import { humanConicLoftSampled } from "../internal/conic/conic-loft/humanConicLoftSampled";
+import { humanConicLoftSource } from "../internal/conic/conic-loft/humanConicLoftSource";
 
 /**
  * A conic family as it is authored, and its generation through the engine's
@@ -32,7 +40,7 @@ export namespace AutoMovieHumanConicLoft {
   export function eased(
     roll: IAutoMovieHumanConicLoft.IRoll,
   ): (station: number) => [number, number, number] {
-    return implementation.eased(roll);
+    return humanConicLoftEased(roll);
   }
 
   /**
@@ -51,14 +59,14 @@ export namespace AutoMovieHumanConicLoft {
     > &
       Partial<Pick<IAutoMovieHumanConicLoft.IFamily, "origin" | "knots">>,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.axis(family);
+    return humanConicLoftAxis(family);
   }
 
   /** The family's field vector at one station. */
   export function reader(
     family: Pick<IAutoMovieHumanConicLoft.IFamily, "knots" | "values">,
   ): (s: number) => number[] {
-    return implementation.reader(family);
+    return humanConicLoftReader(family);
   }
 
   /**
@@ -72,7 +80,7 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     requested: number[] | undefined = undefined,
   ): IAutoMovieViewPart {
-    return implementation.source(family, requested);
+    return humanConicLoftSource(family, requested);
   }
 
   /**
@@ -93,7 +101,7 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     requested: number[],
   ): IAutoMovieViewPart {
-    return implementation.part(family, requested);
+    return humanConicLoftPart(family, requested);
   }
 
   /**
@@ -114,7 +122,7 @@ export namespace AutoMovieHumanConicLoft {
     >,
     girth: number,
   ): number {
-    return implementation.phaseCount(family, girth);
+    return humanConicLoftPhaseCount(family, girth);
   }
 
   /**
@@ -139,7 +147,7 @@ export namespace AutoMovieHumanConicLoft {
     made: IAutoMovieViewPart,
     stations: readonly number[],
   ): IAutoMovieViewPart {
-    return implementation.sampled(family, made, stations);
+    return humanConicLoftSampled(family, made, stations);
   }
 
   /**
@@ -164,7 +172,7 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     name: string,
   ): IAutoMovieHumanConicLoft.IFamily {
-    return implementation.mirror(family, name);
+    return humanConicLoftMirror(family, name);
   }
 
   /** Loft a family through the engine. */
@@ -172,6 +180,6 @@ export namespace AutoMovieHumanConicLoft {
     family: IAutoMovieHumanConicLoft.IFamily,
     stations: number[],
   ): IAutoMovieViewLoft.IResult {
-    return implementation.create(family, stations);
+    return humanConicLoftCreate(family, stations);
   }
 }

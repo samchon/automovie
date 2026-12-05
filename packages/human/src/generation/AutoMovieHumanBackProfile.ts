@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/shape-curves/humanBackProfile";
+import { HUMAN_BACK_PROFILE_COLUMN } from "../internal/shape-curves/back-profile/HUMAN_BACK_PROFILE_COLUMN";
+import { HUMAN_BACK_PROFILE_SHAPE } from "../internal/shape-curves/back-profile/HUMAN_BACK_PROFILE_SHAPE";
+import { humanBackProfileAt } from "../internal/shape-curves/back-profile/humanBackProfileAt";
+import { humanBackProfileOf } from "../internal/shape-curves/back-profile/humanBackProfileOf";
 
 /**
  * The back's median line in the side view: the skin over the spinous
@@ -53,13 +56,13 @@ import * as implementation from "../internal/shape-curves/humanBackProfile";
  */
 export namespace AutoMovieHumanBackProfile {
   /** Women and men, Ohlendorf et al. 2023, 21 to 60 years (means). */
-  export const SHAPE = implementation.SHAPE;
+  export const SHAPE = HUMAN_BACK_PROFILE_SHAPE;
 
   /**
    * The thoracic and lumbar columns' lengths, mm: Gray 1918's 28 cm and
    * 18 cm of a 71 cm male column; only their ratio is read.
    */
-  export const COLUMN = implementation.COLUMN;
+  export const COLUMN = HUMAN_BACK_PROFILE_COLUMN;
 
   /**
    * A person's back line from cervicale's height, stature, sex and posture
@@ -76,7 +79,7 @@ export namespace AutoMovieHumanBackProfile {
   export function of(
     measures: IAutoMovieHumanBodyMeasures,
   ): IAutoMovieHumanBackProfile.IProfile {
-    return implementation.of(measures);
+    return humanBackProfileOf(measures);
   }
 
   /**
@@ -90,6 +93,6 @@ export namespace AutoMovieHumanBackProfile {
     measures: IAutoMovieHumanBodyMeasures,
     height: number,
   ): number {
-    return implementation.at(measures, height);
+    return humanBackProfileAt(measures, height);
   }
 }

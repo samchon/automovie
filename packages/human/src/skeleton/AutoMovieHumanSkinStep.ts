@@ -1,4 +1,9 @@
-import * as implementation from "../internal/anatomical-support/humanSkinStep";
+import { HUMAN_SKIN_STEP_GLIDE } from "../internal/anatomical-support/skin-step/HUMAN_SKIN_STEP_GLIDE";
+import { HUMAN_SKIN_STEP_LEVEL } from "../internal/anatomical-support/skin-step/HUMAN_SKIN_STEP_LEVEL";
+import { HUMAN_SKIN_STEP_SLOPE } from "../internal/anatomical-support/skin-step/HUMAN_SKIN_STEP_SLOPE";
+import { humanSkinStepGlide } from "../internal/anatomical-support/skin-step/humanSkinStepGlide";
+import { humanSkinStepPrepareRamp } from "../internal/anatomical-support/skin-step/humanSkinStepPrepareRamp";
+import { humanSkinStepSlide } from "../internal/anatomical-support/skin-step/humanSkinStepSlide";
 
 /**
  * The steps a skin share climbs on from one bone to the next.
@@ -15,35 +20,35 @@ export namespace AutoMovieHumanSkinStep {
    * keeps the peak slope at 4/3 of the mean while the share's curvature at the
    * ends stays within twice the quintic's (convention).
    */
-  export const GLIDE = implementation.GLIDE;
+  export const GLIDE = HUMAN_SKIN_STEP_GLIDE;
 
   /**
    * Peak slope of the `slide` step per half width, `1 / (2 (1 - GLIDE))`
    * (derived from `glide`).
    */
-  export const SLOPE = implementation.SLOPE;
+  export const SLOPE = HUMAN_SKIN_STEP_SLOPE;
 
   /**
    * Share of a ramp's half width over which the slope is level, `1 - 2 GLIDE`
    * (derived from `glide`).
    */
-  export const LEVEL = implementation.LEVEL;
+  export const LEVEL = HUMAN_SKIN_STEP_LEVEL;
 
   /**
    * A quintic step from 0 at -1 to 1 at 1, flat to the second derivative at
    * both.
    */
   export function prepareRamp(): (x: number) => number {
-    return implementation.prepareRamp();
+    return humanSkinStepPrepareRamp();
   }
 
   /** A limb's step from 0 at -1 to 1 at 1, see {@link glide}. */
   export function slide(x: number): number {
-    return implementation.slide(x);
+    return humanSkinStepSlide(x);
   }
 
   /** A step from 0 at 0 to 1 at 1 with a level middle and cubic shoulders. */
   export function glide(x: number): number {
-    return implementation.glide(x);
+    return humanSkinStepGlide(x);
   }
 }

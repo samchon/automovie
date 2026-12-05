@@ -5,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootBreadth";
+import { humanFootBreadthMeasure } from "../internal/foot/foot-breadth/humanFootBreadthMeasure";
 
 /**
  * Across support of the actual foot-plus-toe source in its metatarsal region.
@@ -40,6 +40,6 @@ export namespace AutoMovieHumanFootBreadth {
     toes: readonly IAutoMovieHumanToePart.IInput[],
     definition?: IAutoMovieHumanFootBreadth.IDefinition,
   ): IAutoMovieResult<IAutoMovieHumanFootBreadth.ISupport> {
-    return implementation.measure(foot, toes, definition);
+    return humanFootBreadthMeasure(foot, toes, definition);
   }
 }

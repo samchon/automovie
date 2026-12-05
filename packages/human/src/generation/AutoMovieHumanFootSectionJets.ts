@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootSectionJets } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootSectionJets";
+import { humanFootSectionJetsPrepareJets } from "../internal/foot/foot-section-jets/humanFootSectionJetsPrepareJets";
 
 /**
  * The jets a body section's five guide points own: place, unit tangent in the
@@ -19,6 +19,6 @@ export namespace AutoMovieHumanFootSectionJets {
   export function prepareJets(
     corner: number,
   ): (input: IAutoMovieHumanFootSectionJets.IInput) => IAutoMovieHumanFootSectionJets.IJets {
-    return implementation.prepareJets(corner);
+    return humanFootSectionJetsPrepareJets(corner);
   }
 }

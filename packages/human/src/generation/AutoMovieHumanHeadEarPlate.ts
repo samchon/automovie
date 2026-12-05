@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEarPlate";
+import { humanHeadEarPlateOf } from "../internal/head/head-ear-plate/humanHeadEarPlateOf";
 
 /**
  * Auricular source curves in horizontal parallel planes. Sa/sba own the entire
@@ -47,6 +47,6 @@ export namespace AutoMovieHumanHeadEarPlate {
     f: IAutoMovieHumanHeadEarFrame.IFrame,
     side: string,
   ): IAutoMovieHumanHeadEarPlate.IOutput {
-    return implementation.of(plan, mass, f, side);
+    return humanHeadEarPlateOf(plan, mass, f, side);
   }
 }

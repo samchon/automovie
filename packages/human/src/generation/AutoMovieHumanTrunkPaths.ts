@@ -6,7 +6,12 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkPaths";
+import { humanTrunkPathsAcrossBack } from "../internal/trunk/trunk-paths/humanTrunkPathsAcrossBack";
+import { humanTrunkPathsAcrossFront } from "../internal/trunk/trunk-paths/humanTrunkPathsAcrossFront";
+import { humanTrunkPathsBackNeckToWaist } from "../internal/trunk/trunk-paths/humanTrunkPathsBackNeckToWaist";
+import { humanTrunkPathsPoint } from "../internal/trunk/trunk-paths/humanTrunkPathsPoint";
+import { humanTrunkPathsSideNeckToBust } from "../internal/trunk/trunk-paths/humanTrunkPathsSideNeckToBust";
+import { humanTrunkPathsTaut } from "../internal/trunk/trunk-paths/humanTrunkPathsTaut";
 
 /**
  * The trunk's path inputs read on the construction's own surface, by their
@@ -27,7 +32,7 @@ export namespace AutoMovieHumanTrunkPaths {
     out: AutoMovieVector3Tuple,
     points: readonly AutoMovieVector3Tuple[],
   ): number {
-    return implementation.taut(a, b, out, points);
+    return humanTrunkPathsTaut(a, b, out, points);
   }
 
   /**
@@ -39,7 +44,7 @@ export namespace AutoMovieHumanTrunkPaths {
     waist: number,
     cervicale: AutoMovieVector3Tuple,
   ): number {
-    return implementation.backNeckToWaist(column, waist, cervicale);
+    return humanTrunkPathsBackNeckToWaist(column, waist, cervicale);
   }
 
   /** The skin point of a section at a lateral place, front (phases 0 to L) or back (L to S), reliefs included. */
@@ -50,7 +55,7 @@ export namespace AutoMovieHumanTrunkPaths {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     controls: number[] | undefined = undefined,
   ): AutoMovieVector3Tuple {
-    return implementation.point(s, reliefs, z, side, controls);
+    return humanTrunkPathsPoint(s, reliefs, z, side, controls);
   }
 
   /**
@@ -63,7 +68,7 @@ export namespace AutoMovieHumanTrunkPaths {
     neck: AutoMovieVector3Tuple,
     bust: AutoMovieVector3Tuple,
   ): number {
-    return implementation.sideNeckToBust(column, reliefs, neck, bust);
+    return humanTrunkPathsSideNeckToBust(column, reliefs, neck, bust);
   }
 
   /**
@@ -75,7 +80,7 @@ export namespace AutoMovieHumanTrunkPaths {
     shoulder: AutoMovieVector3Tuple,
     cervicale: AutoMovieVector3Tuple,
   ): number {
-    return implementation.acrossBack(column, shoulder, cervicale);
+    return humanTrunkPathsAcrossBack(column, shoulder, cervicale);
   }
 
   /**
@@ -86,6 +91,6 @@ export namespace AutoMovieHumanTrunkPaths {
     s: IAutoMovieHumanTrunkSection,
     reliefs: readonly IAutoMovieLoftRelief[],
   ): number {
-    return implementation.acrossFront(s, reliefs);
+    return humanTrunkPathsAcrossFront(s, reliefs);
   }
 }

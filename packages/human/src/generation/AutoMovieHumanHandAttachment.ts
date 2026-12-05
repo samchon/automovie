@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanHandParent,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandAttachment";
+import { humanHandAttachmentAttach } from "../internal/hand/hand-attachment/humanHandAttachmentAttach";
 
 /**
  * Parent-owned hand attachments, before either side is lofted.
@@ -27,6 +27,6 @@ export namespace AutoMovieHumanHandAttachment {
     parent: IAutoMovieHumanHandParent.IOutput,
     input: IAutoMovieHumanDigitWalk.IInput,
   ): IAutoMovieHumanHandAttachment.IAttached {
-    return implementation.attach(parent, input);
+    return humanHandAttachmentAttach(parent, input);
   }
 }

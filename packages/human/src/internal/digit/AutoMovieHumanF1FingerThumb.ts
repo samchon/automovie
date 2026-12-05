@@ -1,10 +1,13 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsThumb1 } from "../kinematics/f1-joints/humanF1JointsThumb1";
+import { humanF1JointsThumb2 } from "../kinematics/f1-joints/humanF1JointsThumb2";
+import { humanF1JointsThumb3 } from "../kinematics/f1-joints/humanF1JointsThumb3";
+import { humanF1JointsThumbEnd } from "../kinematics/f1-joints/humanF1JointsThumbEnd";
 
-/*
+/**
  * f1's finger.thumb tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -22,10 +25,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1FingerThumb: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.thumb",
-  centres: [AutoMovieHumanF1Joints.thumb1, AutoMovieHumanF1Joints.thumb2, AutoMovieHumanF1Joints.thumb3, AutoMovieHumanF1Joints.thumbEnd],
+  centres: [humanF1JointsThumb1, humanF1JointsThumb2, humanF1JointsThumb3, humanF1JointsThumbEnd],
   halves: [5,5],
-  up: AutoMovieHumanF1Placement.direction("finger.thumb.up"),
-  layout: AutoMovieHumanConicSection.limb(0),
+  up: humanF1PlacementDirection("finger.thumb.up"),
+  layout: humanConicSectionLimb(0),
   // The thumb's ray: from the carpometacarpal joint, through the thenar, to the tip. ESTIMATE: the four sections to 38 mm follow the hand's
   // own skin along this path, proud of it on the radial and palmar sides, where the hand's wall ends in a corner at the metacarpophalangeal
   // joint, and inside it toward the palm and the first web; `AutoMovieHumanF1DigitRoots` registers them on the person's hand. The section

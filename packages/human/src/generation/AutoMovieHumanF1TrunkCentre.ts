@@ -6,7 +6,10 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanF1TrunkCentre";
+import { HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE } from "../internal/trunk/f1-trunk-centre/HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE";
+import { humanF1TrunkCentreCentroid } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreCentroid";
+import { humanF1TrunkCentreLine } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreLine";
+import { humanF1TrunkCentreRecentre } from "../internal/trunk/f1-trunk-centre/humanF1TrunkCentreRecentre";
 
 /**
  * f1's trunk about its own centre line (the Human skill's step 2, Re-base, and Centres Before Curves, steps 2 and 3): the line its
@@ -61,7 +64,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * Half: the least smoothing at which no worst reading of f1's sections is lost to the line passing a narrow stretch by (the namespace's
    * measurement). A share of the family's own size, so a larger person's line is smoothed over more of her path.
    */
-  export const SCALE_SHARE = implementation.SCALE_SHARE;
+  export const SCALE_SHARE = HUMAN_F1_TRUNK_CENTRE_SCALE_SHARE;
 
   /**
    * The centroid of a section's area in its chart, `[u, v]` mm about the point the section is charted about.
@@ -78,7 +81,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one pair.
    */
   export function centroid(section: IAutoMovieViewChain.ISection): [number, number] {
-    return implementation.centroid(section);
+    return humanF1TrunkCentreCentroid(section);
   }
 
   /**
@@ -94,7 +97,7 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns two fresh arrays.
    */
   export function line(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, share?: number): IAutoMovieHumanConicRecentre.ILine {
-    return implementation.line(family, share);
+    return humanF1TrunkCentreLine(family, share);
   }
 
   /**
@@ -112,6 +115,6 @@ export namespace AutoMovieHumanF1TrunkCentre {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh rows; the path retains the base path and two knot-sized splines.
    */
   export function recentre(family: IAutoMovieHumanConicLoft.IFamily | undefined = undefined, origin?: IAutoMovieHumanConicRecentre.ILine): IRecentred {
-    return implementation.recentre(family, origin);
+    return humanF1TrunkCentreRecentre(family, origin);
   }
 }

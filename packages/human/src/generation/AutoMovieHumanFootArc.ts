@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanFootArc,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootArc";
+import { HUMAN_FOOT_ARC_BODY } from "../internal/foot/foot-arc/HUMAN_FOOT_ARC_BODY";
+import { HUMAN_FOOT_ARC_TOE } from "../internal/foot/foot-arc/HUMAN_FOOT_ARC_TOE";
+import { humanFootArcPieces } from "../internal/foot/foot-arc/humanFootArcPieces";
+import { humanFootArcQuintic } from "../internal/foot/foot-arc/humanFootArcQuintic";
 
 /**
  * The foot's section arcs between junctions (the junctions' curvature channel
@@ -36,7 +39,7 @@ export namespace AutoMovieHumanFootArc {
    * - dorsalMedial: from the medial border over the dorsum's medial slope (the
    *   first ray's dorsum and the arch's flank) to the crest.
    */
-  export const BODY = implementation.BODY;
+  export const BODY = HUMAN_FOOT_ARC_BODY;
 
   /**
    * A toe section's four pieces in ring order from the dorsal point toward the
@@ -44,7 +47,7 @@ export namespace AutoMovieHumanFootArc {
    * side's medial piece. The halves meet G2 at the side points, the section's
    * tightest turn.
    */
-  export const TOE = implementation.TOE;
+  export const TOE = HUMAN_FOOT_ARC_TOE;
 
   /**
    * A section's pieces from its junctions' jets.
@@ -59,7 +62,7 @@ export namespace AutoMovieHumanFootArc {
     jets: Readonly<Record<Junction, IAutoMovieHumanFootArc.IJet>>,
     count: number,
   ): AutoMovieVector2Tuple[][] {
-    return implementation.pieces<Junction>(pieces, jets, count);
+    return humanFootArcPieces<Junction>(pieces, jets, count);
   }
 
   /**
@@ -73,6 +76,6 @@ export namespace AutoMovieHumanFootArc {
     j1: IAutoMovieHumanFootArc.IJet,
     count: number,
   ): AutoMovieVector2Tuple[] {
-    return implementation.quintic(j0, j1, count);
+    return humanFootArcQuintic(j0, j1, count);
   }
 }

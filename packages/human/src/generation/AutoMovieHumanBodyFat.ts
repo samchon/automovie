@@ -1,6 +1,7 @@
 import type { AutoMovieHumanSex } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyFat";
+import { HUMAN_BODY_FAT_MEN_NATURAL_WAIST } from "../internal/body-anatomy/body-fat/HUMAN_BODY_FAT_MEN_NATURAL_WAIST";
+import { humanBodyFatNavy } from "../internal/body-anatomy/body-fat/humanBodyFatNavy";
 
 /**
  * The default of an omitted body fat percentage: the US Navy circumference
@@ -15,7 +16,7 @@ export namespace AutoMovieHumanBodyFat {
    * 0.92 (`docs/sources/ansur-1988.md`). Inverted, it gives the navel-level
    * abdomen the men's circumference estimate reads.
    */
-  export const MEN_NATURAL_WAIST = implementation.MEN_NATURAL_WAIST;
+  export const MEN_NATURAL_WAIST = HUMAN_BODY_FAT_MEN_NATURAL_WAIST;
 
   /**
    * The US Navy circumference estimate of body fat percentage, in its
@@ -37,6 +38,6 @@ export namespace AutoMovieHumanBodyFat {
     waist: number,
     hip: number,
   ): number {
-    return implementation.navy(sex, stature, neckGirth, waist, hip);
+    return humanBodyFatNavy(sex, stature, neckGirth, waist, hip);
   }
 }

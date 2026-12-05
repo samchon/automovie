@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanFootSectors,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootSectors";
+import { humanFootSectorsJoin } from "../internal/foot/foot-sectors/humanFootSectorsJoin";
+import { humanFootSectorsPiece } from "../internal/foot/foot-sectors/humanFootSectorsPiece";
 
 /**
  * A section ring of pieces, each owning a fixed run of the ring's phases (its
@@ -15,7 +16,7 @@ export namespace AutoMovieHumanFootSectors {
   export function piece(
     points: AutoMovieVector2Tuple[],
   ): IAutoMovieHumanFootSectors.IPiece {
-    return implementation.piece(points);
+    return humanFootSectorsPiece(points);
   }
 
   /**
@@ -30,6 +31,6 @@ export namespace AutoMovieHumanFootSectors {
     shares: readonly number[],
     miss?: IAutoMovieHumanFootSectors.JoinMiss,
   ): IAutoMovieHumanFootSectors.ISectors {
-    return implementation.join(pieces, shares, miss);
+    return humanFootSectorsJoin(pieces, shares, miss);
   }
 }

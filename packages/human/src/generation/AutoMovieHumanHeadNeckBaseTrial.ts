@@ -5,7 +5,8 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNeckBaseTrial";
+import { humanHeadNeckBaseTrialCreate } from "../internal/head/head-neck-base-trial/humanHeadNeckBaseTrialCreate";
+import { humanHeadNeckBaseTrialPrepareNative } from "../internal/head/head-neck-base-trial/humanHeadNeckBaseTrialPrepareNative";
 
 /** A complete radius-dependent original neck trial, before any emitted curve or loft. */
 export namespace AutoMovieHumanHeadNeckBaseTrial {
@@ -21,7 +22,7 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
     template: IAutoMovieViewSection.ISection,
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
   ): IAutoMovieHumanHeadNeckBaseTrial.IPolar {
-    return implementation.prepareNative(template, work);
+    return humanHeadNeckBaseTrialPrepareNative(template, work);
   }
 
   /**
@@ -53,7 +54,7 @@ export namespace AutoMovieHumanHeadNeckBaseTrial {
     work?: IAutoMovieHumanHeadNeckCurves.IWork,
     sharedPolar?: IAutoMovieHumanHeadNeckBaseTrial.IPolar,
   ): IAutoMovieHumanHeadNeckBaseTrial.IOutput {
-    return implementation.create(
+    return humanHeadNeckBaseTrialCreate(
       input,
       family,
       template,

@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadMassSource";
+import { humanHeadMassSourceOf } from "../internal/head/head-mass-source/humanHeadMassSourceOf";
+import { humanHeadMassSourcePrepare } from "../internal/head/head-mass-source/humanHeadMassSourcePrepare";
 
 /**
  * Original mass outlines, fullness and placement, retaining the existing source
@@ -21,7 +22,7 @@ export namespace AutoMovieHumanHeadMassSource {
     faceExponent?: number,
     bottom?: number,
   ): IAutoMovieViewPart {
-    return implementation.of(plan, density, faceExponent, bottom);
+    return humanHeadMassSourceOf(plan, density, faceExponent, bottom);
   }
 
   /**
@@ -36,6 +37,6 @@ export namespace AutoMovieHumanHeadMassSource {
     faceExponent?: number,
     bottom?: number,
   ): IAutoMovieHumanHeadMassSource.PrepareResult {
-    return implementation.prepare(plan, density, faceExponent, bottom);
+    return humanHeadMassSourcePrepare(plan, density, faceExponent, bottom);
   }
 }

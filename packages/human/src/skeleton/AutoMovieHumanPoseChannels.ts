@@ -5,4 +5,4 @@
  * anatomical left and right. A true final flag reflects the right-side sign
  * for a shared direction.
  */
-export { AutoMovieHumanPoseChannels } from "../internal/joint/humanPoseChannels";
+export { AutoMovieHumanPoseChannels } from "../internal/joint/pose-channels/AutoMovieHumanPoseChannels";

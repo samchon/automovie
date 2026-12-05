@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitProfile";
+import { humanDigitProfileNail } from "../internal/digit/digit-profile/humanDigitProfileNail";
+import { humanDigitProfileOf } from "../internal/digit/digit-profile/humanDigitProfileOf";
+import { humanDigitProfileSpan } from "../internal/digit/digit-profile/humanDigitProfileSpan";
+import { humanDigitProfileWindows } from "../internal/digit/digit-profile/humanDigitProfileWindows";
 
 /**
  * A digit's section shape along its centre line, composed from the digit's
@@ -35,7 +38,7 @@ export namespace AutoMovieHumanDigitProfile {
     root: IAutoMovieHumanDigitProfile.SpanRoot,
     stations: IAutoMovieHumanDigitProfile.SpanStations,
   ): IAutoMovieHumanDigitProfile.SpanResult {
-    return implementation.span(root, stations);
+    return humanDigitProfileSpan(root, stations);
   }
 
   /**
@@ -49,7 +52,7 @@ export namespace AutoMovieHumanDigitProfile {
   export function windows(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.IWindow[] {
-    return implementation.windows(input);
+    return humanDigitProfileWindows(input);
   }
 
   /**
@@ -62,7 +65,7 @@ export namespace AutoMovieHumanDigitProfile {
   export function nail(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.INailResult {
-    return implementation.nail(input);
+    return humanDigitProfileNail(input);
   }
 
   /**
@@ -73,6 +76,6 @@ export namespace AutoMovieHumanDigitProfile {
   export function of(
     input: IAutoMovieHumanDigitProfile.IInput,
   ): IAutoMovieHumanDigitProfile.OfResult {
-    return implementation.of(input);
+    return humanDigitProfileOf(input);
   }
 }

@@ -1,0 +1,19 @@
+import { HUMAN_FOOT_PLACES_TOES } from "../../foot/foot-places/HUMAN_FOOT_PLACES_TOES";
+
+/**
+ * Enumerate the actual toe production names without preparing any geometry.
+ *
+ * @evidence contracts/common.md#principled-implementation The same FootPlaces.TOES row inventory drives both these names and the attachment producer that consumes them.
+ * @evidence contracts/common.md#clear-and-simple-design One naming owner serves production and lazy viewer selection metadata.
+ * @evidence contracts/common.md#prohibited-implementation-shortcuts No viewer-only count, parallel name table, source preparation or missing-part success is introduced.
+ * @evidence contracts/common.md#meaningful-documentation States that these are production identifiers and enumeration performs no geometry work.
+ * @evidence contracts/performance.md#efficient-algorithms One O(n) pass over the retained toe rows creates n names, with n currently five.
+ * @evidence contracts/performance.md#reuse-equivalent-work Each attachment definition reads this name list once; metadata needs no geometric definition to recover identifiers.
+ * @evidence contracts/performance.md#bound-retention-and-release-resources The caller owns the finite string array; no global cache or source context is retained.
+ */
+export function humanFootToeSourcesNames(side: "left" | "right"): readonly string[] {
+  return Array.from(
+    HUMAN_FOOT_PLACES_TOES.keys(),
+    (index: number): string => `toe.${side}.${index + 1}`,
+  );
+}

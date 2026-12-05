@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmGirth";
+import { humanArmGirthPrepareKnots } from "../internal/arm/arm-girth/humanArmGirthPrepareKnots";
 
 /**
  * The girth the arm asks for along its walk: the spans' knots laid end to end,
@@ -26,7 +26,7 @@ export namespace AutoMovieHumanArmGirth {
   export function prepareKnots(
     pieces: readonly IAutoMovieHumanArmPiece[],
   ): IPreparedKnots {
-    return implementation.prepareKnots(pieces);
+    return humanArmGirthPrepareKnots(pieces);
   }
 
   /** The same ordered knot stations for every wrist tape. */

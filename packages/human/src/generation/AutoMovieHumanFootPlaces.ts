@@ -1,4 +1,9 @@
-import * as implementation from "../internal/foot/humanFootPlaces";
+import { HUMAN_FOOT_PLACES_ANKLE } from "../internal/foot/foot-places/HUMAN_FOOT_PLACES_ANKLE";
+import { HUMAN_FOOT_PLACES_FOREFOOT } from "../internal/foot/foot-places/HUMAN_FOOT_PLACES_FOREFOOT";
+import { HUMAN_FOOT_PLACES_TOES } from "../internal/foot/foot-places/HUMAN_FOOT_PLACES_TOES";
+import { HUMAN_FOOT_PLACES_YAW } from "../internal/foot/foot-places/HUMAN_FOOT_PLACES_YAW";
+import { humanFootPlacesAnkle } from "../internal/foot/foot-places/humanFootPlacesAnkle";
+import { humanFootPlacesDorsum } from "../internal/foot/foot-places/humanFootPlacesDorsum";
 
 /**
  * The standing foot's observed yaw, ankle skin-loop place, dorsum heights
@@ -37,17 +42,17 @@ export namespace AutoMovieHumanFootPlaces {
   /**
    * Observed heel-to-foremost yaw, toe out, degrees.
    */
-  export const YAW = implementation.YAW;
+  export const YAW = HUMAN_FOOT_PLACES_YAW;
 
   /**
    * Observed ankle skin-loop vertex-mean X ahead of heel X, per body-X span.
    */
-  export const ANKLE = implementation.ANKLE;
+  export const ANKLE = HUMAN_FOOT_PLACES_ANKLE;
 
   /**
    * Dorsum height per body-X span, at projected shares from heel X.
    */
-  export const FOREFOOT = implementation.FOREFOOT;
+  export const FOREFOOT = HUMAN_FOOT_PLACES_FOREFOOT;
 
   /**
    * Scale the observed body-X ankle ratio by the caller's length.
@@ -66,7 +71,7 @@ export namespace AutoMovieHumanFootPlaces {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Retains no call state and returns one number.
    */
   export function ankle(footLength: number): number {
-    return implementation.ankle(footLength);
+    return humanFootPlacesAnkle(footLength);
   }
 
   /**
@@ -87,7 +92,7 @@ export namespace AutoMovieHumanFootPlaces {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Locals retain only the module table during the call; the returned scalar owns no resource.
    */
   export function dorsum(footLength: number, share: number): number {
-    return implementation.dorsum(footLength, share);
+    return humanFootPlacesDorsum(footLength, share);
   }
 
   /**
@@ -112,5 +117,5 @@ export namespace AutoMovieHumanFootPlaces {
    * construction proxy. Combining the along maximum and first-loop across
    * mean gives a generated apex proxy, not an observed three-dimensional tip.
    */
-  export const TOES = implementation.TOES;
+  export const TOES = HUMAN_FOOT_PLACES_TOES;
 }

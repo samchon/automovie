@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanThumbBones,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanThumbBones";
+import { humanThumbBonesOf } from "../internal/digit/thumb-bones/humanThumbBonesOf";
 
 /**
  * The thumb on its bones, the fingers' structure with the thumb's own
@@ -38,6 +38,6 @@ export namespace AutoMovieHumanThumbBones {
     hand: IAutoMovieHumanHandScales,
     map: IAutoMovieHumanThumbBones.OfMap,
   ): IAutoMovieHumanHandFinger {
-    return implementation.of(d, joints, hand, map);
+    return humanThumbBonesOf(d, joints, hand, map);
   }
 }

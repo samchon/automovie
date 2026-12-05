@@ -1,5 +1,5 @@
-import * as implementation from "../internal/body-surface/humanLandmarkSurface";
-import type { V } from "../internal/body-surface/humanLandmarkSurface";
+import type { HumanLandmarkSurfaceV } from "../internal/body-surface/landmark-surface/HumanLandmarkSurfaceV";
+import { humanLandmarkSurfaceCreate } from "../internal/body-surface/landmark-surface/humanLandmarkSurfaceCreate";
 
 /**
  * A dividing surface through landmarks about a centre: the surface two neighbouring parts take complementary sides of, so that no skin
@@ -31,7 +31,7 @@ export namespace AutoMovieHumanLandmarkSurface {
     normal: [number, number, number];
 
     /** How far a point stands past the surface along the normal, mm; positive on the far side. */
-    side: (p: V) => number;
+    side: (p: HumanLandmarkSurfaceV) => number;
   }
 
   /**
@@ -49,7 +49,7 @@ export namespace AutoMovieHumanLandmarkSurface {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources The closure retains the knots and their second derivatives.
    * @evidence contracts/development/common.md#meaningful-documentation States each input's role and each refusal.
    */
-  export function create(centre: V, landmarks: readonly V[], toward: V): ISurface {
-    return implementation.create(centre, landmarks, toward);
+  export function create(centre: HumanLandmarkSurfaceV, landmarks: readonly HumanLandmarkSurfaceV[], toward: HumanLandmarkSurfaceV): ISurface {
+    return humanLandmarkSurfaceCreate(centre, landmarks, toward);
   }
 }

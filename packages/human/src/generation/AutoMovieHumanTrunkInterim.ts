@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanTrunkViewLaws,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkInterim";
+import { humanTrunkInterimFoldRadius } from "../internal/trunk/trunk-interim/humanTrunkInterimFoldRadius";
+import { humanTrunkInterimUpperSites } from "../internal/trunk/trunk-interim/humanTrunkInterimUpperSites";
 
 /**
  * The trunk's interim accessors (#3044's rule for priors the campaign has
@@ -44,7 +45,7 @@ export namespace AutoMovieHumanTrunkInterim {
     stature: number,
     cervicale: number,
   ): IAutoMovieHumanTrunkViewLaws.ILaws["upper"] {
-    return implementation.upperSites(
+    return humanTrunkInterimUpperSites(
       solution,
       measures,
       scale,
@@ -65,6 +66,6 @@ export namespace AutoMovieHumanTrunkInterim {
    * @returns The radius, calibration mm.
    */
   export function foldRadius(solution: IAutoMovieHumanTrunkSolution): number {
-    return implementation.foldRadius(solution);
+    return humanTrunkInterimFoldRadius(solution);
   }
 }

@@ -1,0 +1,5 @@
+/**
+ * The gap kept between the two skins, mm. ESTIMATE: more than the sampled
+ * rings and the drawn facets stand off the skins.
+ */
+export const HUMAN_F1_NEUTRAL_SHOULDER_GAP_MM: number = 2;

@@ -8,7 +8,10 @@ import type {
   IAutoMovieHumanToePart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootInterim";
+import { humanFootInterimDefine } from "../internal/foot/foot-interim/humanFootInterimDefine";
+import { humanFootInterimOf } from "../internal/foot/foot-interim/humanFootInterimOf";
+import { humanFootInterimPrepare } from "../internal/foot/foot-interim/humanFootInterimPrepare";
+import { humanFootInterimToes } from "../internal/foot/foot-interim/humanFootInterimToes";
 
 /**
  * A foot and its toes from the person's foot dimensions and the reference set's
@@ -80,14 +83,14 @@ export namespace AutoMovieHumanFootInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanFootInterim.IPrepared {
-    return implementation.prepare(name, d, ankle, leg, measures, scale);
+    return humanFootInterimPrepare(name, d, ankle, leg, measures, scale);
   }
 
   /** Explicit original-parent publication preserves the previous public definition contract. */
   export function define(
     ...args: IAutoMovieHumanFootInterim.DefineArgs
   ): IAutoMovieHumanFootInterim.IDefinition {
-    return implementation.define(...args);
+    return humanFootInterimDefine(...args);
   }
 
   /**
@@ -108,7 +111,7 @@ export namespace AutoMovieHumanFootInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanFootPart.IInput {
-    return implementation.of(name, d, ankle, leg, measures, scale);
+    return humanFootInterimOf(name, d, ankle, leg, measures, scale);
   }
 
   /**
@@ -129,6 +132,6 @@ export namespace AutoMovieHumanFootInterim {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanToePart.IInput[] {
-    return implementation.toes(name, d, ankle, leg, measures, scale);
+    return humanFootInterimToes(name, d, ankle, leg, measures, scale);
   }
 }

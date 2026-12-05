@@ -6,7 +6,10 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanSternalNotch";
+import { HUMAN_STERNAL_NOTCH_CLEARANCE } from "../internal/chest/sternal-notch/HUMAN_STERNAL_NOTCH_CLEARANCE";
+import { humanSternalNotchCreate } from "../internal/chest/sternal-notch/humanSternalNotchCreate";
+import { humanSternalNotchFeature } from "../internal/chest/sternal-notch/humanSternalNotchFeature";
+import { humanSternalNotchFrame } from "../internal/chest/sternal-notch/humanSternalNotchFrame";
 
 /**
  * The sternal notch carved into the shoulders: the hollow as a relief window
@@ -19,7 +22,7 @@ import * as implementation from "../internal/chest/humanSternalNotch";
  */
 export namespace AutoMovieHumanSternalNotch {
   /** Gap between the window's top and the neck's bottom ring, mm: the window ends inside the shoulders' chain. */
-  export const CLEARANCE = implementation.CLEARANCE;
+  export const CLEARANCE = HUMAN_STERNAL_NOTCH_CLEARANCE;
 
   /**
    * The notch's frame under a neck ring.
@@ -32,7 +35,7 @@ export namespace AutoMovieHumanSternalNotch {
     neck: number,
     front: IAutoMovieHumanSternalNotch.FrameFront,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.frame(neck, front);
+    return humanSternalNotchFrame(neck, front);
   }
 
   /**
@@ -44,7 +47,7 @@ export namespace AutoMovieHumanSternalNotch {
   export function feature(
     at: IAutoMovieHumanTrunkFeatureFrame.IFrame,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.feature(at);
+    return humanSternalNotchFeature(at);
   }
 
   /**
@@ -60,6 +63,6 @@ export namespace AutoMovieHumanSternalNotch {
     base: IAutoMovieHumanTrunkReliefNet.IBase,
     halfPhase: number,
   ): IAutoMovieLoftRelief {
-    return implementation.create(at, base, halfPhase);
+    return humanSternalNotchCreate(at, base, halfPhase);
   }
 }

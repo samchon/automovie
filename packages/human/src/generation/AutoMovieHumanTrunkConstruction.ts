@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkConstruction";
+import { humanTrunkConstructionApply } from "../internal/trunk/trunk-construction/humanTrunkConstructionApply";
+import { humanTrunkConstructionLoft } from "../internal/trunk/trunk-construction/humanTrunkConstructionLoft";
+import { humanTrunkConstructionPrepare } from "../internal/trunk/trunk-construction/humanTrunkConstructionPrepare";
 
 /**
  * The trunk and shoulders composed from their pieces: the solve closes the
@@ -32,7 +34,7 @@ export namespace AutoMovieHumanTrunkConstruction {
     inputs: IAutoMovieHumanTrunkInputs,
     floor: number,
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.apply(calibration, inputs, floor);
+    return humanTrunkConstructionApply(calibration, inputs, floor);
   }
 
   /**
@@ -51,7 +53,7 @@ export namespace AutoMovieHumanTrunkConstruction {
     floor: number,
     original?: IAutoMovieHumanTrunkConstruction.IPrepareOriginal,
   ): IAutoMovieHumanTrunkConstruction.IPlacement {
-    return implementation.prepare(calibration, inputs, floor, original);
+    return humanTrunkConstructionPrepare(calibration, inputs, floor, original);
   }
 
   /**
@@ -67,6 +69,6 @@ export namespace AutoMovieHumanTrunkConstruction {
   export function loft(
     prepared: IAutoMovieHumanTrunkConstruction.IPlacement,
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.loft(prepared);
+    return humanTrunkConstructionLoft(prepared);
   }
 }

@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanHandScales,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanHandDigitBones";
+import { humanHandDigitBonesOnBones } from "../internal/digit/hand-digit-bones/humanHandDigitBonesOnBones";
 
 /**
  * A digit on its bones: its centre line from its legs, its sections as palmar
@@ -37,6 +37,6 @@ export namespace AutoMovieHumanHandDigitBones {
     joints: readonly number[],
     hand: IAutoMovieHumanHandScales,
   ): IAutoMovieHumanHandFinger {
-    return implementation.onBones(d, start, legs, rootAt, joints, hand);
+    return humanHandDigitBonesOnBones(d, start, legs, rootAt, joints, hand);
   }
 }

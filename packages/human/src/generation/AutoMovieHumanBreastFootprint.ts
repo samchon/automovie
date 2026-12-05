@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanBreastFootprint } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanBreastFootprint";
+import { HUMAN_BREAST_FOOTPRINT_REACH } from "../internal/chest/breast-footprint/HUMAN_BREAST_FOOTPRINT_REACH";
+import { HUMAN_BREAST_FOOTPRINT_UPPER } from "../internal/chest/breast-footprint/HUMAN_BREAST_FOOTPRINT_UPPER";
+import { humanBreastFootprintCreate } from "../internal/chest/breast-footprint/humanBreastFootprintCreate";
 
 /**
  * The breast's footprint on the chest wall, in the breast's frame about the
@@ -16,10 +18,10 @@ import * as implementation from "../internal/chest/humanBreastFootprint";
  */
 export namespace AutoMovieHumanBreastFootprint {
   /** Upper reach over lower reach. Conventional, flagged: to be read on f1 and f2's sagittal profile. */
-  export const UPPER = implementation.UPPER;
+  export const UPPER = HUMAN_BREAST_FOOTPRINT_UPPER;
 
   /** Lateral half width over the bust point's place off the midline. Conventional, flagged. */
-  export const REACH = implementation.REACH;
+  export const REACH = HUMAN_BREAST_FOOTPRINT_REACH;
 
   /**
    * The footprint.
@@ -32,6 +34,6 @@ export namespace AutoMovieHumanBreastFootprint {
     lateral: number,
     lower: number,
   ): IAutoMovieHumanBreastFootprint.IFootprint {
-    return implementation.create(lateral, lower);
+    return humanBreastFootprintCreate(lateral, lower);
   }
 }

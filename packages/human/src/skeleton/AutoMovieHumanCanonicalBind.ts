@@ -1,10 +1,6 @@
-import type {
-  IAutoMovieHumanCalibrationBone,
-  IAutoMovieHumanParameters,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanCalibrationBone, IAutoMovieHumanParameters } from "@automovie/interface";
 
-import * as implementation from "../internal/canonical-body/humanCanonicalBind";
-import type { Vec3 } from "../internal/canonical-body/humanCanonicalBind";
+import { humanCanonicalBindOf } from "../internal/canonical-body/canonical-bind/humanCanonicalBindOf";
 
 /**
  * Place the stock polygon body's bind joints in Human calibration space (+X
@@ -36,14 +32,14 @@ export namespace AutoMovieHumanCanonicalBind {
      * millimetres. Each point is at floor level and uses the transverse station of
      * that foot's hallux-tip prior.
      */
-    heels: Record<"left" | "right", Vec3>;
+    heels: Record<"left" | "right", AutoMovieVector3Tuple>;
 
     /**
      * Station for the lateral ear ray relative to the head's tragion-level
      * pivot, in Human calibration millimetres. The sagittal coordinate
      * follows tragion and the height follows the upper auricle.
      */
-    earRayOffset: Vec3;
+    earRayOffset: AutoMovieVector3Tuple;
   }
 
   /**
@@ -58,6 +54,6 @@ export namespace AutoMovieHumanCanonicalBind {
    * ear ray offset, all in Human calibration millimetres.
    */
   export function of(params: IAutoMovieHumanParameters): IOutput {
-    return implementation.of(params);
+    return humanCanonicalBindOf(params);
   }
 }

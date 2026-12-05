@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewAxis,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmAxis";
+import { humanArmAxisObserved } from "../internal/arm/arm-axis/humanArmAxisObserved";
+import { humanArmAxisWalk } from "../internal/arm/arm-axis/humanArmAxisWalk";
 
 /**
  * The arm's axis: the bone polyline from the shoulder centre through the elbow
@@ -34,7 +35,7 @@ export namespace AutoMovieHumanArmAxis {
   export function observed(
     planes: readonly IAutoMovieHumanArmAxis.IFixedChart[],
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.observed(planes);
+    return humanArmAxisObserved(planes);
   }
 
   /**
@@ -47,6 +48,6 @@ export namespace AutoMovieHumanArmAxis {
     bones: IAutoMovieHumanArmBones.IBones,
     soft: number,
   ): IAutoMovieHumanArmAxis.IAxis {
-    return implementation.walk(bones, soft);
+    return humanArmAxisWalk(bones, soft);
   }
 }

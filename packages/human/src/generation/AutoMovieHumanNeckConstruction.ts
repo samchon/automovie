@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/neck/humanNeckConstruction";
+import { humanNeckConstructionDefine } from "../internal/neck/neck-construction/humanNeckConstructionDefine";
+import { humanNeckConstructionGenerate } from "../internal/neck/neck-construction/humanNeckConstructionGenerate";
 
 /**
  * The old trunk's temporary neck chain from the actual composed head source.
@@ -47,7 +48,7 @@ export namespace AutoMovieHumanNeckConstruction {
     mass: IAutoMovieViewPart,
     placement: IAutoMovieHumanNeckSource.IOutput,
   ): IAutoMovieHumanNeckConstruction.IOutput {
-    return implementation.generate(mass, placement);
+    return humanNeckConstructionGenerate(mass, placement);
   }
 
   /**
@@ -58,6 +59,6 @@ export namespace AutoMovieHumanNeckConstruction {
     mass: IAutoMovieViewPart,
     placement: IAutoMovieHumanNeckSource.IOutput,
   ): IAutoMovieViewPart {
-    return implementation.define(mass, placement);
+    return humanNeckConstructionDefine(mass, placement);
   }
 }

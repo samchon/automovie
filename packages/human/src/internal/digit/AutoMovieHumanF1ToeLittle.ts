@@ -1,10 +1,12 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsLittletoe1 } from "../kinematics/f1-joints/humanF1JointsLittletoe1";
+import { humanF1JointsLittletoe2 } from "../kinematics/f1-joints/humanF1JointsLittletoe2";
+import { humanF1JointsLittletoeEnd } from "../kinematics/f1-joints/humanF1JointsLittletoeEnd";
 
-/*
+/**
  * f1's toe.little tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -22,10 +24,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1ToeLittle: IAutoMovieHumanConicLoft.IFamily = {
   name: "toe.little",
-  centres: [AutoMovieHumanF1Joints.littletoe1, AutoMovieHumanF1Joints.littletoe2, AutoMovieHumanF1Joints.littletoeEnd],
+  centres: [humanF1JointsLittletoe1, humanF1JointsLittletoe2, humanF1JointsLittletoeEnd],
   halves: [5],
-  up: AutoMovieHumanF1Placement.direction("toe.little.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("toe.little.up"),
+  layout: humanConicSectionLimb(1),
   knots: [20, 25, 30],
   values: [
     // front (+u) extreme: u, mm

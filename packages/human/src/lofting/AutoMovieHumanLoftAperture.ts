@@ -4,7 +4,12 @@ import type {
   IAutoMovieHumanLoftApertureConstruction,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-sampling/humanLoftAperture";
+import { humanLoftApertureEvaluate } from "../internal/loft-sampling/loft-aperture/humanLoftApertureEvaluate";
+import { humanLoftApertureOutline } from "../internal/loft-sampling/loft-aperture/humanLoftApertureOutline";
+import { humanLoftAperturePolyline } from "../internal/loft-sampling/loft-aperture/humanLoftAperturePolyline";
+import { humanLoftApertureRange } from "../internal/loft-sampling/loft-aperture/humanLoftApertureRange";
+import { humanLoftApertureSigned } from "../internal/loft-sampling/loft-aperture/humanLoftApertureSigned";
+import { humanLoftApertureSnap } from "../internal/loft-sampling/loft-aperture/humanLoftApertureSnap";
 
 /**
  * Openings in the lofted skin, bounded by a closed world curve.
@@ -46,21 +51,21 @@ export namespace AutoMovieHumanLoftAperture {
     aperture: IAutoMovieHumanLoftAperture,
     t: number,
   ): AutoMovieVector3Tuple {
-    return implementation.evaluate(aperture, t);
+    return humanLoftApertureEvaluate(aperture, t);
   }
 
   /** Dense margin polyline, used for the range, crossings and the inside test. */
   export function polyline(
     aperture: IAutoMovieHumanLoftAperture,
   ): AutoMovieVector3Tuple[] {
-    return implementation.polyline(aperture);
+    return humanLoftAperturePolyline(aperture);
   }
 
   /** Lowest and highest world height of the margin, mm. */
   export function range(
     margin: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanLoftApertureConstruction.RangeResult {
-    return implementation.range(margin);
+    return humanLoftApertureRange(margin);
   }
 
   /** Project a dense margin along the aperture's `forward` axis. */
@@ -68,7 +73,7 @@ export namespace AutoMovieHumanLoftAperture {
     aperture: IAutoMovieHumanLoftAperture,
     margin: readonly AutoMovieVector3Tuple[],
   ): IAutoMovieHumanLoftApertureConstruction.IOutline {
-    return implementation.outline(aperture, margin);
+    return humanLoftApertureOutline(aperture, margin);
   }
 
   /**
@@ -91,7 +96,7 @@ export namespace AutoMovieHumanLoftAperture {
     p: Readonly<AutoMovieVector3Tuple>,
     reach: number,
   ): number {
-    return implementation.signed(outline, p, reach);
+    return humanLoftApertureSigned(outline, p, reach);
   }
 
   /**
@@ -109,6 +114,6 @@ export namespace AutoMovieHumanLoftAperture {
     outline: IAutoMovieHumanLoftApertureConstruction.IOutline,
     p: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.snap(outline, p);
+    return humanLoftApertureSnap(outline, p);
   }
 }

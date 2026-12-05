@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanMouthArch";
+import { humanMouthArch } from "../internal/head/mouth-arch/humanMouthArch";
+import { humanMouthArchBeta } from "../internal/head/mouth-arch/humanMouthArchBeta";
+import { humanMouthArchPlace } from "../internal/head/mouth-arch/humanMouthArchPlace";
 
 /**
  * The dental arch of the mouth: the beta curve one quadrant's crowns stand
@@ -33,7 +35,7 @@ export namespace AutoMovieHumanMouthArch {
   export function arch(
     teeth: readonly IAutoMovieHumanMouthPrior.ITooth[],
   ): IAutoMovieHumanMouthArch.IArch {
-    return implementation.arch(teeth);
+    return humanMouthArch(teeth);
   }
 
   /**
@@ -58,7 +60,7 @@ export namespace AutoMovieHumanMouthArch {
     cant: number,
     jaw: "upper" | "lower",
   ): IAutoMovieHumanToothPlacement[] {
-    return implementation.place(crowns, upper, inset, start, edge, cant, jaw);
+    return humanMouthArchPlace(crowns, upper, inset, start, edge, cant, jaw);
   }
 
   /**
@@ -71,6 +73,6 @@ export namespace AutoMovieHumanMouthArch {
     a: IAutoMovieHumanMouthArch.IArch,
     lateral: number,
   ): number {
-    return implementation.beta(a, lateral);
+    return humanMouthArchBeta(a, lateral);
   }
 }

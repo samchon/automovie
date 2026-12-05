@@ -1,6 +1,10 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/shape-curves/humanNativeScaleProfile";
+import { humanNativeScaleProfileCentre } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileCentre";
+import { humanNativeScaleProfileConstant } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
+import { humanNativeScaleProfileCreate } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
+import { humanNativeScaleProfileHandoff } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
+import { humanNativeScaleProfileOf } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 
 /**
  * A directional tissue scale along a family's path, as a function of material station with its own 2-jet.
@@ -75,7 +79,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains only its copied anchors for the caller's lifetime.
    */
   export function create(anchors: readonly (readonly [number, AutoMovieVector2Tuple])[]): IScale {
-    return implementation.create(anchors);
+    return humanNativeScaleProfileCreate(anchors);
   }
 
   /**
@@ -92,7 +96,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains one copied pair.
    */
   export function constant(value: AutoMovieVector2Tuple): IScale {
-    return implementation.constant(value);
+    return humanNativeScaleProfileConstant(value);
   }
 
   /**
@@ -118,7 +122,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
     start: number,
     end: number,
   ): IScale {
-    return implementation.handoff(before, after, start, end);
+    return humanNativeScaleProfileHandoff(before, after, start, end);
   }
 
   /**
@@ -160,7 +164,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
     u: readonly number[],
     v: readonly number[],
   ): ICentre {
-    return implementation.centre(knots, u, v);
+    return humanNativeScaleProfileCentre(knots, u, v);
   }
 
   /**
@@ -177,6 +181,6 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
    */
   export function of(scale: (station: number) => AutoMovieVector2Tuple): IScale | null {
-    return implementation.of(scale);
+    return humanNativeScaleProfileOf(scale);
   }
 }

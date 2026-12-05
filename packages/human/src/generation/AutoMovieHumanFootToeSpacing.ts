@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeSpacing";
+import { humanFootToeSpacingLimit } from "../internal/digit/foot-toe-spacing/humanFootToeSpacingLimit";
 
 /**
  * The spacing between neighbouring toes: they touch. A toe's own breadth,
@@ -25,6 +25,6 @@ export namespace AutoMovieHumanFootToeSpacing {
     p: AutoMovieVector3Tuple,
     neighbours: readonly IAutoMovieHumanFootToeLines.ILine[],
   ): number {
-    return implementation.limit(own, p, neighbours);
+    return humanFootToeSpacingLimit(own, p, neighbours);
   }
 }

@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNeckBase";
+import { humanHeadNeckBaseCreate } from "../internal/head/head-neck-base/humanHeadNeckBaseCreate";
 
 /** Explicit positive-radius selection of one shared named-height neck family. */
 export namespace AutoMovieHumanHeadNeckBase {
@@ -42,7 +42,7 @@ export namespace AutoMovieHumanHeadNeckBase {
     | "measured"
     | "baseLandmarkPolygon"
   > {
-    return implementation.create(
+    return humanHeadNeckBaseCreate(
       input,
       template,
       extents,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/chest/humanBreastRelief";
+import { humanBreastReliefCreate } from "../internal/chest/breast-relief/humanBreastReliefCreate";
 
 /**
  * The breasts merged into the trunk: the left breast's dome sampled as a
@@ -23,6 +23,6 @@ export namespace AutoMovieHumanBreastRelief {
   export function create(
     input: IAutoMovieHumanBreastRelief.IInput,
   ): IAutoMovieLoftRelief[] {
-    return implementation.create(input);
+    return humanBreastReliefCreate(input);
   }
 }

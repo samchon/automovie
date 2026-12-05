@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralAnkle";
+import { humanNeutralAnkleDerive } from "../internal/rest-pose/neutral-ankle/humanNeutralAnkleDerive";
 
 /**
  * The ankle's neutral: the foot keeps the floor and points straight ahead.
@@ -29,6 +29,6 @@ export namespace AutoMovieHumanNeutralAnkle {
     body: IAutoMovieHumanNeutralBody,
     side: "left" | "right",
   ): AutoMovieQuaternionTuple {
-    return implementation.derive(body, side);
+    return humanNeutralAnkleDerive(body, side);
   }
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanFootBody } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootBody";
+import { HUMAN_FOOT_BODY_ORDER } from "../internal/foot/foot-body/HUMAN_FOOT_BODY_ORDER";
+import { humanFootBodyOf } from "../internal/foot/foot-body/humanFootBodyOf";
 
 /**
  * The foot's body from the web ring to the ankle ring, composed of its pieces.
@@ -16,12 +17,12 @@ import * as implementation from "../internal/foot/humanFootBody";
  */
 export namespace AutoMovieHumanFootBody {
   /** Control points of a body section. */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_FOOT_BODY_ORDER;
 
   /** A foot's body. */
   export function of(
     input: IAutoMovieHumanFootBody.IInput,
   ): IAutoMovieHumanFootBody.IBody {
-    return implementation.of(input);
+    return humanFootBodyOf(input);
   }
 }

@@ -1,14 +1,16 @@
-import type {
-  AutoMovieVector2Tuple,
-  AutoMovieVector3Tuple,
-  IAutoMovieHumanF1,
-  IAutoMovieHumanNativeProjectionPath,
-  IAutoMovieViewAxis,
-  IAutoMovieViewPart,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple, IAutoMovieHumanF1, IAutoMovieHumanF1NativeLaw, IAutoMovieHumanNativeProjectionPath, IAutoMovieViewAxis, IAutoMovieViewPart } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanF1NativeCalibration";
-import type { IFields, ISize } from "../internal/calibration/humanF1NativeCalibration";
+import { HUMAN_F1_NATIVE_CALIBRATION_ARM } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_ARM";
+import { HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES";
+import { HUMAN_F1_NATIVE_CALIBRATION_LEG } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_LEG";
+import { HUMAN_F1_NATIVE_CALIBRATION_RAIL } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_RAIL";
+import { HUMAN_F1_NATIVE_CALIBRATION_WALL } from "../internal/calibration/f1-native-calibration/HUMAN_F1_NATIVE_CALIBRATION_WALL";
+import { humanF1NativeCalibrationRatio } from "../internal/calibration/f1-native-calibration/humanF1NativeCalibrationRatio";
+import { humanF1NativeCalibrationReadReference } from "../internal/calibration/f1-native-calibration/humanF1NativeCalibrationReadReference";
+import { humanF1NativeCalibrationReference } from "../internal/calibration/f1-native-calibration/humanF1NativeCalibrationReference";
+import { humanF1NativeCalibrationSame } from "../internal/calibration/f1-native-calibration/humanF1NativeCalibrationSame";
+import { humanF1NativeCalibrationTranslated } from "../internal/calibration/f1-native-calibration/humanF1NativeCalibrationTranslated";
+import { humanNativeScaleProfileSmooth } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileSmooth";
 
 /**
  * F1's native calibration: the calipers of her stored families at the
@@ -27,7 +29,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
      * Qualified source fields, with projection measured from the original
      * endpoint metric.
      */
-    fields: IFields;
+    fields: IAutoMovieHumanF1NativeLaw.IFields;
     /** Same immutable-original owner shared by every full/tape candidate. */
     projectionOwner: IAutoMovieHumanNativeProjectionPath.IProjectionOwner;
   }
@@ -40,25 +42,25 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * names are the native inputs'
    * (`AutoMovieHumanF1NativeFieldTypes.IFields.wall`).
    */
-  export const WALL = implementation.WALL;
+  export const WALL = HUMAN_F1_NATIVE_CALIBRATION_WALL;
 
   /**
    * The arm's caliper sites on its path, mm, from the site owner: mid upper
    * arm, elbow, maximum forearm girth and wrist over stylion.
    */
-  export const ARM = implementation.ARM;
+  export const ARM = HUMAN_F1_NATIVE_CALIBRATION_ARM;
 
   /**
    * The leg's caliper sites on its path, mm, from the site owner: knee joint
    * centre, widest calf and least ankle girth.
    */
-  export const LEG = implementation.LEG;
+  export const LEG = HUMAN_F1_NATIVE_CALIBRATION_LEG;
 
   /**
    * Root caliper offsets past each child's first knot, mm: where its band
    * lands, from the rails' single owner.
    */
-  export const RAIL = implementation.RAIL;
+  export const RAIL = HUMAN_F1_NATIVE_CALIBRATION_RAIL;
 
   /**
    * The hand's and the foot's caliper sites, mm on the hand and leg paths,
@@ -66,30 +68,30 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * hand circumference at metacarpale) and the ball of the foot (ANSUR II ball
    * of foot circumference).
    */
-  export const EXTREMITIES = implementation.EXTREMITIES;
+  export const EXTREMITIES = HUMAN_F1_NATIVE_CALIBRATION_EXTREMITIES;
 
   /**
    * Endpoint-flat quintic blend on normalized position, held at zero/one
    * outside its interval.
    */
   export function smooth(t: number): number {
-    return implementation.smooth(t);
+    return humanNativeScaleProfileSmooth(t);
   }
 
   /**
    * Independent dimensionless depth/breadth ratios; the caller owns positive
    * input admission.
    */
-  export function ratio(a: ISize, b: ISize): AutoMovieVector2Tuple {
-    return implementation.ratio(a, b);
+  export function ratio(a: IAutoMovieHumanF1NativeLaw.ISize, b: IAutoMovieHumanF1NativeLaw.ISize): AutoMovieVector2Tuple {
+    return humanF1NativeCalibrationRatio(a, b);
   }
 
   /**
    * Exact zero-edit identity, preserving the native law's unchanged-control
    * branch.
    */
-  export function same(a: ISize, b: ISize): boolean {
-    return implementation.same(a, b);
+  export function same(a: IAutoMovieHumanF1NativeLaw.ISize, b: IAutoMovieHumanF1NativeLaw.ISize): boolean {
+    return humanF1NativeCalibrationSame(a, b);
   }
 
   /**
@@ -100,7 +102,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
     axis: IAutoMovieViewAxis.IAxis,
     delta: AutoMovieVector3Tuple,
   ): IAutoMovieViewAxis.IAxis {
-    return implementation.translated(axis, delta);
+    return humanF1NativeCalibrationTranslated(axis, delta);
   }
 
   /**
@@ -117,8 +119,8 @@ export namespace AutoMovieHumanF1NativeCalibration {
   export function reference(
     figure: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
-  ): IFields {
-    return implementation.reference(figure, originals);
+  ): IAutoMovieHumanF1NativeLaw.IFields {
+    return humanF1NativeCalibrationReference(figure, originals);
   }
 
   /**
@@ -130,6 +132,6 @@ export namespace AutoMovieHumanF1NativeCalibration {
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
     onRead?: () => void,
   ): IReference {
-    return implementation.readReference(figure, originals, onRead);
+    return humanF1NativeCalibrationReadReference(figure, originals, onRead);
   }
 }

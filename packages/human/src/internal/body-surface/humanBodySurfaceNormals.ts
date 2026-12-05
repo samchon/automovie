@@ -1,9 +1,0 @@
-export { surfaceNormals } from "./humanBodySurfaceNormals/surfaceNormals";
-export { ringBlend } from "./humanBodySurfaceNormals/ringBlend";
-export { BLEND } from "./humanBodySurfaceNormals/BLEND";
-export { PASSES } from "./humanBodySurfaceNormals/PASSES";
-export { FOLD } from "./humanBodySurfaceNormals/FOLD";
-export { STEP } from "./humanBodySurfaceNormals/STEP";
-export { AGREE } from "./humanBodySurfaceNormals/AGREE";
-export { stationJet } from "./humanBodySurfaceNormals/stationJet";
-export { place } from "./humanBodySurfaceNormals/place";

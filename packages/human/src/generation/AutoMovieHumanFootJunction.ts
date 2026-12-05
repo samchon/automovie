@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootJunction";
+import { humanFootJunctionCurvature } from "../internal/foot/foot-junction/humanFootJunctionCurvature";
 
 /**
  * A junction's curvature channel: the curvature a section's guide point owns
@@ -36,6 +36,6 @@ export namespace AutoMovieHumanFootJunction {
     tangent: AutoMovieVector2Tuple,
     neighbours: AutoMovieVector2Tuple[],
   ): number {
-    return implementation.curvature(p, tangent, neighbours);
+    return humanFootJunctionCurvature(p, tangent, neighbours);
   }
 }

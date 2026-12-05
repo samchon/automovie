@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSourceDefinition,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanSiteDefinition";
+import { humanSiteDefinitionOf } from "../internal/calibration/site-definition/humanSiteDefinitionOf";
+import { humanSiteDefinitionPublish } from "../internal/calibration/site-definition/humanSiteDefinitionPublish";
 
 /** Publish a part from its shared original scalar controls; preparation and contact acquisition remain separate. */
 export namespace AutoMovieHumanSiteDefinition {
@@ -12,13 +13,13 @@ export namespace AutoMovieHumanSiteDefinition {
   export function of(
     input: IAutoMovieHumanSectionSource,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.of(input);
+    return humanSiteDefinitionOf(input);
   }
 
   /** Construct the actual original part/view from the same admitted controls, without solving or rebuilding another part. */
   export function publish(
     prepared: IAutoMovieHumanSiteControls.IOutput,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.publish(prepared);
+    return humanSiteDefinitionPublish(prepared);
   }
 }

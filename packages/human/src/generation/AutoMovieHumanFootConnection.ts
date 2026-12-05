@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanFootSource,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootConnection";
+import { humanFootConnectionAnkle } from "../internal/foot/foot-connection/humanFootConnectionAnkle";
+import { humanFootConnectionChord } from "../internal/foot/foot-connection/humanFootConnectionChord";
 
 /**
  * Local contacts evaluated on the same generating source, through either its
@@ -38,7 +39,7 @@ export namespace AutoMovieHumanFootConnection {
     across: number,
     slope: number | undefined = undefined,
   ): IAutoMovieHumanFootConnection.IChord {
-    return implementation.chord(owner, station, across, slope);
+    return humanFootConnectionChord(owner, station, across, slope);
   }
 
   /**
@@ -58,6 +59,6 @@ export namespace AutoMovieHumanFootConnection {
     station: number,
     along: AutoMovieVector3Tuple,
   ): IAutoMovieHumanFootConnection.IAnkle {
-    return implementation.ankle(owner, station, along);
+    return humanFootConnectionAnkle(owner, station, along);
   }
 }

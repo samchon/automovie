@@ -4,7 +4,29 @@ import type {
   IAutoMovieViewChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanConicSection";
+import { humanConicSectionAlong } from "../internal/conic/conic-section/humanConicSectionAlong";
+import { humanConicSectionBilateral } from "../internal/conic/conic-section/humanConicSectionBilateral";
+import { humanConicSectionChain } from "../internal/conic/conic-section/humanConicSectionChain";
+import { humanConicSectionClamp } from "../internal/conic/conic-section/humanConicSectionClamp";
+import { humanConicSectionContinuous } from "../internal/conic/conic-section/humanConicSectionContinuous";
+import { humanConicSectionConvert } from "../internal/conic/conic-section/humanConicSectionConvert";
+import { humanConicSectionDependents } from "../internal/conic/conic-section/humanConicSectionDependents";
+import { humanConicSectionFeatured } from "../internal/conic/conic-section/humanConicSectionFeatured";
+import { humanConicSectionFrame } from "../internal/conic/conic-section/humanConicSectionFrame";
+import { humanConicSectionInflected } from "../internal/conic/conic-section/humanConicSectionInflected";
+import { humanConicSectionLeastOf } from "../internal/conic/conic-section/humanConicSectionLeastOf";
+import { humanConicSectionLens } from "../internal/conic/conic-section/humanConicSectionLens";
+import { humanConicSectionLimb } from "../internal/conic/conic-section/humanConicSectionLimb";
+import { humanConicSectionMatchShoulders } from "../internal/conic/conic-section/humanConicSectionMatchShoulders";
+import { humanConicSectionMeet } from "../internal/conic/conic-section/humanConicSectionMeet";
+import { humanConicSectionNeighbours } from "../internal/conic/conic-section/humanConicSectionNeighbours";
+import { humanConicSectionOffsets } from "../internal/conic/conic-section/humanConicSectionOffsets";
+import { humanConicSectionPlace } from "../internal/conic/conic-section/humanConicSectionPlace";
+import { humanConicSectionPrepare } from "../internal/conic/conic-section/humanConicSectionPrepare";
+import { humanConicSectionResolve } from "../internal/conic/conic-section/humanConicSectionResolve";
+import { humanConicSectionShoulder } from "../internal/conic/conic-section/humanConicSectionShoulder";
+import { humanConicSectionUnits } from "../internal/conic/conic-section/humanConicSectionUnits";
+import { humanConicSectionUnplace } from "../internal/conic/conic-section/humanConicSectionUnplace";
 
 /**
  * Builds a closed conic section from fields packed in anchor order.
@@ -24,7 +46,7 @@ import * as implementation from "../internal/conic/humanConicSection";
 export namespace AutoMovieHumanConicSection {
   /** The limb layout: four extremes, each quarter halved `depth` times by nested medians (4, 8 or 16 conics). */
   export function limb(depth: number): IAutoMovieHumanConicSection.ILayout {
-    return implementation.limb(depth);
+    return humanConicSectionLimb(depth);
   }
 
   /**
@@ -34,7 +56,7 @@ export namespace AutoMovieHumanConicSection {
    * Nested medians halve each quarter `depth` times.
    */
   export function lens(depth: number): IAutoMovieHumanConicSection.ILayout {
-    return implementation.lens(depth);
+    return humanConicSectionLens(depth);
   }
 
   /**
@@ -46,7 +68,7 @@ export namespace AutoMovieHumanConicSection {
   export function bilateral(
     depth: number,
   ): IAutoMovieHumanConicSection.ILayout {
-    return implementation.bilateral(depth);
+    return humanConicSectionBilateral(depth);
   }
 
   /**
@@ -59,7 +81,7 @@ export namespace AutoMovieHumanConicSection {
     depth: number,
     after: readonly number[],
   ): IAutoMovieHumanConicSection.ILayout {
-    return implementation.inflected(depth, after);
+    return humanConicSectionInflected(depth, after);
   }
 
   /**
@@ -74,7 +96,7 @@ export namespace AutoMovieHumanConicSection {
     runs: readonly IAutoMovieHumanConicSection.IFeatureRun[],
     freed: readonly number[] | undefined = undefined,
   ): IAutoMovieHumanConicSection.ILayout {
-    return implementation.featured(base, runs, freed);
+    return humanConicSectionFeatured(base, runs, freed);
   }
 
   /**
@@ -91,28 +113,28 @@ export namespace AutoMovieHumanConicSection {
     runs: readonly IAutoMovieHumanConicSection.IFeatureRun[],
     freed: readonly number[] | undefined = undefined,
   ): number[] {
-    return implementation.convert(values, base, runs, freed);
+    return humanConicSectionConvert(values, base, runs, freed);
   }
 
   /** Unit of every field of a layout, in field order: each anchor's numbers, then one shoulder per arc. */
   export function units(
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.Unit[] {
-    return implementation.units(layout);
+    return humanConicSectionUnits(layout);
   }
 
   /** Offsets of every anchor's first field, and the offset of the first shoulder. */
   export function offsets(
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.IOffsetsResult {
-    return implementation.offsets(layout);
+    return humanConicSectionOffsets(layout);
   }
 
   /** Dependent anchors (`m`, `i`) by increasing level, the order they are resolved in. */
   export function dependents(
     layout: IAutoMovieHumanConicSection.ILayout,
   ): number[] {
-    return implementation.dependents(layout);
+    return humanConicSectionDependents(layout);
   }
 
   /**
@@ -124,7 +146,7 @@ export namespace AutoMovieHumanConicSection {
     k: number,
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.FrameResult {
-    return implementation.frame(k, layout);
+    return humanConicSectionFrame(k, layout);
   }
 
   /**
@@ -133,7 +155,7 @@ export namespace AutoMovieHumanConicSection {
    * Use zero for `previous` at the first feature of a run.
    */
   export function along(previous: number, share: number): number {
-    return implementation.along(previous, share);
+    return humanConicSectionAlong(previous, share);
   }
 
   /**
@@ -149,7 +171,7 @@ export namespace AutoMovieHumanConicSection {
     o: number,
     h: number,
   ): IAutoMovieHumanConicSection.IPlaceResult {
-    return implementation.place(p0, p2, t, o, h);
+    return humanConicSectionPlace(p0, p2, t, o, h);
   }
 
   /**
@@ -164,7 +186,7 @@ export namespace AutoMovieHumanConicSection {
     heading: number,
     previous: number,
   ): IAutoMovieHumanConicSection.IUnplaceResult {
-    return implementation.unplace(p0, p2, p, heading, previous);
+    return humanConicSectionUnplace(p0, p2, p, heading, previous);
   }
 
   /** The nearest resolved anchors before and after anchor `k`, each direction reading every anchor at most once; throws when none is resolved. */
@@ -172,7 +194,7 @@ export namespace AutoMovieHumanConicSection {
     k: number,
     done: readonly (AutoMovieVector2Tuple | null)[],
   ): IAutoMovieHumanConicSection.NeighboursResult {
-    return implementation.neighbours(k, done);
+    return humanConicSectionNeighbours(k, done);
   }
 
   /**
@@ -185,7 +207,7 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number | undefined = undefined,
   ): number {
-    return implementation.shoulder(value, layout, arc);
+    return humanConicSectionShoulder(value, layout, arc);
   }
 
   /** Reads the uniform or per-arc minimum shoulder, if set. */
@@ -193,12 +215,12 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     arc: number,
   ): number | undefined {
-    return implementation.leastOf(layout, arc);
+    return humanConicSectionLeastOf(layout, arc);
   }
 
   /** Confine a share to the model's bounds. */
   export function clamp(share: number): number {
-    return implementation.clamp(share);
+    return humanConicSectionClamp(share);
   }
 
   /** Meeting point of two tangent lines; the chord midpoint when they are parallel. */
@@ -208,7 +230,7 @@ export namespace AutoMovieHumanConicSection {
     p2: AutoMovieVector2Tuple,
     t2: AutoMovieVector2Tuple,
   ): AutoMovieVector2Tuple {
-    return implementation.meet(p0, t0, p2, t2);
+    return humanConicSectionMeet(p0, t0, p2, t2);
   }
 
   /** Resolve a field vector into its closed chain. */
@@ -216,7 +238,7 @@ export namespace AutoMovieHumanConicSection {
     values: readonly number[],
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieHumanConicSection.IChain {
-    return implementation.resolve(values, layout);
+    return humanConicSectionResolve(values, layout);
   }
 
   /**
@@ -234,7 +256,7 @@ export namespace AutoMovieHumanConicSection {
   export function prepare(
     layout: IAutoMovieHumanConicSection.ILayout,
   ): (values: readonly number[]) => IAutoMovieHumanConicSection.IChain {
-    return implementation.prepare(layout);
+    return humanConicSectionPrepare(layout);
   }
 
   /**
@@ -250,7 +272,7 @@ export namespace AutoMovieHumanConicSection {
     layout: IAutoMovieHumanConicSection.ILayout,
     k: number,
   ): number[] {
-    return implementation.continuous(values, layout, k);
+    return humanConicSectionContinuous(values, layout, k);
   }
 
   /**
@@ -264,7 +286,7 @@ export namespace AutoMovieHumanConicSection {
     k: number,
     share: number,
   ): [number, number] {
-    return implementation.matchShoulders(chain, layout, k, share);
+    return humanConicSectionMatchShoulders(chain, layout, k, share);
   }
 
   /** Build the engine's native conic chain from a field vector. */
@@ -272,6 +294,6 @@ export namespace AutoMovieHumanConicSection {
     values: readonly number[],
     layout: IAutoMovieHumanConicSection.ILayout,
   ): IAutoMovieViewChain.ISection {
-    return implementation.chain(values, layout);
+    return humanConicSectionChain(values, layout);
   }
 }

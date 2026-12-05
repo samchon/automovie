@@ -3,7 +3,9 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegReliefWindow";
+import { HUMAN_LEG_RELIEF_WINDOW_COUNT } from "../internal/leg/leg-relief-window/HUMAN_LEG_RELIEF_WINDOW_COUNT";
+import { humanLegReliefWindowBump } from "../internal/leg/leg-relief-window/humanLegReliefWindowBump";
+import { humanLegReliefWindowCreate } from "../internal/leg/leg-relief-window/humanLegReliefWindowCreate";
 
 /**
  * The shared mathematics of the leg's relief windows: a named bump or hollow
@@ -21,7 +23,7 @@ import * as implementation from "../internal/leg/humanLegReliefWindow";
  */
 export namespace AutoMovieHumanLegReliefWindow {
   /** Controls across each direction of a window. */
-  export const COUNT = implementation.COUNT;
+  export const COUNT = HUMAN_LEG_RELIEF_WINDOW_COUNT;
 
   /**
    * A one-sided bump on [0, 1]: zero with zero slope at both ends, one at
@@ -29,7 +31,7 @@ export namespace AutoMovieHumanLegReliefWindow {
    * apex in each side's own length.
    */
   export function bump(u: number, apex: number): number {
-    return implementation.bump(u, apex);
+    return humanLegReliefWindowBump(u, apex);
   }
 
   /**
@@ -43,6 +45,6 @@ export namespace AutoMovieHumanLegReliefWindow {
     window: IAutoMovieHumanLegReliefWindow.IWindow,
     input: IAutoMovieHumanLegReliefWindow.IInput,
   ): IAutoMovieLoftRelief {
-    return implementation.create(window, input);
+    return humanLegReliefWindowCreate(window, input);
   }
 }

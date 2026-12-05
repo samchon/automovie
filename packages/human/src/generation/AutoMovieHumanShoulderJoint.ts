@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanShoulderJoint } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanShoulderJoint";
+import { humanShoulderJointOf } from "../internal/arm/shoulder-joint/humanShoulderJointOf";
 
 /**
  * Campbell et al. 2009's male-population generic GH offset [12,-49,6] mm,
@@ -29,6 +29,6 @@ export namespace AutoMovieHumanShoulderJoint {
     scale: number,
     side: 1 | -1 | undefined = undefined,
   ): IAutoMovieHumanShoulderJoint.IPlacement {
-    return implementation.of(acromion, neck, scale, side);
+    return humanShoulderJointOf(acromion, neck, scale, side);
   }
 }

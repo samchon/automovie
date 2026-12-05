@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHandScales,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandMap";
+import { humanHandMapHandPoint } from "../internal/hand/hand-map/humanHandMapHandPoint";
 
 /**
  * The hand's map from the form's axes to the left frame: along, across and
@@ -16,6 +16,6 @@ export namespace AutoMovieHumanHandMap {
     hand: IAutoMovieHumanHandScales,
     origin: Readonly<AutoMovieVector3Tuple>,
   ): AutoMovieVector3Tuple {
-    return implementation.handPoint(q, hand, origin);
+    return humanHandMapHandPoint(q, hand, origin);
   }
 }

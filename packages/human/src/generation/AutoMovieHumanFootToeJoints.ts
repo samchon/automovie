@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootToeLines,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeJoints";
+import { humanFootToeJointsOf } from "../internal/digit/foot-toe-joints/humanFootToeJointsOf";
 
 /**
  * The joints of each toe along its line: its phalanges' spans. The hallux has
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanFootToeJoints {
   export function of(
     lines: readonly IAutoMovieHumanFootToeLines.ILine[],
   ): AutoMovieVector3Tuple[][] {
-    return implementation.of(lines);
+    return humanFootToeJointsOf(lines);
   }
 }

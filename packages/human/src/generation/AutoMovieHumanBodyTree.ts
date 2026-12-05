@@ -7,7 +7,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyTree";
+import { humanBodyTreeContext } from "../internal/body-anatomy/body-tree/humanBodyTreeContext";
+import { humanBodyTreeJoin } from "../internal/body-anatomy/body-tree/humanBodyTreeJoin";
+import { humanBodyTreeMassFold } from "../internal/body-anatomy/body-tree/humanBodyTreeMassFold";
+import { humanBodyTreeRealize } from "../internal/body-anatomy/body-tree/humanBodyTreeRealize";
+import { humanBodyTreeSources } from "../internal/body-anatomy/body-tree/humanBodyTreeSources";
 
 /**
  * The body's construction tree (#3044, construction step 2; #3047 to #3051)
@@ -40,7 +44,7 @@ export namespace AutoMovieHumanBodyTree {
     fold: IAutoMovieHumanBodyTree.IFold,
     limits: IAutoMovieHumanBodyTree.ILimits,
   ): IAutoMovieConstructionJoin {
-    return implementation.join(host, fold, limits);
+    return humanBodyTreeJoin(host, fold, limits);
   }
 
   /**
@@ -58,7 +62,7 @@ export namespace AutoMovieHumanBodyTree {
     sources: readonly IAutoMovieHumanNamedSource[],
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanBodyTree.IFold | null {
-    return implementation.massFold(fold, sources, diagnostics);
+    return humanBodyTreeMassFold(fold, sources, diagnostics);
   }
 
   /**
@@ -71,7 +75,7 @@ export namespace AutoMovieHumanBodyTree {
     parts: ReadonlyMap<string, IAutoMovieViewPart>,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieConstructionNode | null {
-    return implementation.sources(root, parts, diagnostics);
+    return humanBodyTreeSources(root, parts, diagnostics);
   }
 
   /** Retain only each builder's last actual original, including failed replacements. */
@@ -79,7 +83,7 @@ export namespace AutoMovieHumanBodyTree {
     head: ReadonlyMap<string, IAutoMovieViewPart> | undefined,
     records: IAutoMovieHumanBodyTree.ContextRecords,
   ): ReadonlyMap<string, IAutoMovieViewPart> {
-    return implementation.context(head, records);
+    return humanBodyTreeContext(head, records);
   }
 
   /**
@@ -106,6 +110,6 @@ export namespace AutoMovieHumanBodyTree {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
     sources?: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanBodyTree.IOutput {
-    return implementation.realize(name, root, limits, diagnostics, sources);
+    return humanBodyTreeRealize(name, root, limits, diagnostics, sources);
   }
 }

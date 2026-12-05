@@ -1,6 +1,9 @@
-import type { IAutoMovieHumanNail } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanNail } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanNail";
+import { humanNailCreate } from "../internal/digit/nail/humanNailCreate";
+import { humanNailOwns } from "../internal/digit/nail/humanNailOwns";
+import { humanNailSink } from "../internal/digit/nail/humanNailSink";
+import { humanNailStep } from "../internal/digit/nail/humanNailStep";
 
 /**
  * A nail on a digit's distal segment: one law for every finger and toe.
@@ -66,9 +69,9 @@ export namespace AutoMovieHumanNail {
    */
   export function owns(
     nail: IAutoMovieHumanNail.INail,
-    point: readonly number[],
+    point: Readonly<AutoMovieVector3Tuple>,
   ): boolean {
-    return implementation.owns(nail, point);
+    return humanNailOwns(nail, point);
   }
 
   /**
@@ -85,12 +88,12 @@ export namespace AutoMovieHumanNail {
     w: number,
     z: number,
   ): number {
-    return implementation.sink(side, drop, w, z);
+    return humanNailSink(side, drop, w, z);
   }
 
   /** The quintic step from 0 at 0 to 1 at 1, C2 at both ends. */
   export function step(t: number): number {
-    return implementation.step(t);
+    return humanNailStep(t);
   }
 
   /**
@@ -116,7 +119,7 @@ export namespace AutoMovieHumanNail {
     margin: number,
     spread: number,
   ): IAutoMovieHumanNail.INail {
-    return implementation.create(
+    return humanNailCreate(
       name,
       bed,
       segment,

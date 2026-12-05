@@ -4,7 +4,7 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanHandDigitChain";
+import { humanHandDigitChainFingerOf } from "../internal/digit/hand-digit-chain/humanHandDigitChainFingerOf";
 
 /**
  * A digit's chain: its sections square to its line and their frames carried
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanHandDigitChain {
     side: "left" | "right",
     sign: 1 | -1,
   ): IAutoMovieLoftChain {
-    return implementation.fingerOf(d, index, f, side, sign);
+    return humanHandDigitChainFingerOf(d, index, f, side, sign);
   }
 }

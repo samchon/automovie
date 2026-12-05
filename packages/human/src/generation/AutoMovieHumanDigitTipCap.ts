@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanDigitTipCap,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitTipCap";
+import { humanDigitTipCapApex } from "../internal/digit/digit-tip-cap/humanDigitTipCapApex";
+import { humanDigitTipCapStart } from "../internal/digit/digit-tip-cap/humanDigitTipCapStart";
 
 /**
  * A digit's tip cap: where the tube's sections end and the rounded tip begins.
@@ -28,7 +29,7 @@ export namespace AutoMovieHumanDigitTipCap {
    * @param input The cap's inputs.
    */
   export function start(input: IAutoMovieHumanDigitTipCap.IInput): number {
-    return implementation.start(input);
+    return humanDigitTipCapStart(input);
   }
 
   /**
@@ -45,6 +46,6 @@ export namespace AutoMovieHumanDigitTipCap {
     cap: number,
     length: number,
   ): AutoMovieVector3Tuple {
-    return implementation.apex(at, tangent, cap, length);
+    return humanDigitTipCapApex(at, tangent, cap, length);
   }
 }

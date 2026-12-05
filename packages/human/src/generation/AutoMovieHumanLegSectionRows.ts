@@ -1,4 +1,5 @@
-import * as implementation from "../internal/leg/humanLegSectionRows";
+import { HUMAN_LEG_SECTION_ROWS_GUIDES } from "../internal/leg/leg-section-rows/HUMAN_LEG_SECTION_ROWS_GUIDES";
+import { HUMAN_LEG_SECTION_ROWS_SECTORS } from "../internal/leg/leg-section-rows/HUMAN_LEG_SECTION_ROWS_SECTORS";
 
 /**
  * The landmark rows of the leg's section, as one table: the eight guides'
@@ -20,8 +21,8 @@ import * as implementation from "../internal/leg/humanLegSectionRows";
  */
 export namespace AutoMovieHumanLegSectionRows {
   /** The eight guides by increasing angle, 0 to 315 degrees; each owns its point, tangent and curvature in every section it crosses, which both neighbouring sectors copy (G2 across the guide). */
-  export const GUIDES = implementation.GUIDES;
+  export const GUIDES = HUMAN_LEG_SECTION_ROWS_GUIDES;
 
   /** The eight sectors, sector `j` following guide `j`; each owns 33 of the section's 264 knot spans. */
-  export const SECTORS = implementation.SECTORS;
+  export const SECTORS = HUMAN_LEG_SECTION_ROWS_SECTORS;
 }

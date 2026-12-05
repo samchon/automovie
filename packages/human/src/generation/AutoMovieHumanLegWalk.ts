@@ -7,7 +7,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegWalk";
+import { HUMAN_LEG_WALK_ORDER } from "../internal/leg/leg-walk/HUMAN_LEG_WALK_ORDER";
+import { HUMAN_LEG_WALK_SITES } from "../internal/leg/leg-walk/HUMAN_LEG_WALK_SITES";
+import { humanLegWalkCreate } from "../internal/leg/leg-walk/humanLegWalkCreate";
+import { humanLegWalkDefine } from "../internal/leg/leg-walk/humanLegWalkDefine";
+import { humanLegWalkReparent } from "../internal/leg/leg-walk/humanLegWalkReparent";
+import { humanLegWalkSource } from "../internal/leg/leg-walk/humanLegWalkSource";
 
 /**
  * One leg as one walk over the femur and the tibia (#3048): straight along each
@@ -37,14 +42,14 @@ import * as implementation from "../internal/leg/humanLegWalk";
  */
 export namespace AutoMovieHumanLegWalk {
   /** The sites, from the hip down. */
-  export const SITES = implementation.SITES;
+  export const SITES = HUMAN_LEG_WALK_SITES;
 
   /**
    * Control points and ring phases of every section: 256, over four times the
    * reference pack's about 57 spans per leg section (`generalization.md`, Leg),
    * a multiple of 4.
    */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_LEG_WALK_ORDER;
 
   /**
    * Prepare the actual leg family once; its retained distal interval serves the
@@ -65,7 +70,7 @@ export namespace AutoMovieHumanLegWalk {
     gap: number,
     parent?: IAutoMovieHumanLegProximal.IParent,
   ): IAutoMovieHumanLegWalk.IDefinition {
-    return implementation.define(name, bones, law, gap, parent);
+    return humanLegWalkDefine(name, bones, law, gap, parent);
   }
 
   /**
@@ -85,7 +90,7 @@ export namespace AutoMovieHumanLegWalk {
     base: IAutoMovieHumanLegWalk.IDefinition,
     parent: IAutoMovieHumanLegProximal.IParent,
   ): IAutoMovieHumanLegWalk.IDefinition {
-    return implementation.reparent(base, parent);
+    return humanLegWalkReparent(base, parent);
   }
 
   /**
@@ -106,7 +111,7 @@ export namespace AutoMovieHumanLegWalk {
     gap: number,
     parent?: IAutoMovieHumanLegProximal.IParent,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(name, bones, law, gap, parent);
+    return humanLegWalkCreate(name, bones, law, gap, parent);
   }
 
   /**
@@ -130,6 +135,6 @@ export namespace AutoMovieHumanLegWalk {
     law: IAutoMovieHumanLegWalk.ILaw,
     gap: number,
   ): IAutoMovieResult<IAutoMovieHumanWalkPart.ISource> {
-    return implementation.source(name, bones, law, gap);
+    return humanLegWalkSource(name, bones, law, gap);
   }
 }

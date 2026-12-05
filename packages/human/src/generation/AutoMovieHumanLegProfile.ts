@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanLegStations,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegProfile";
+import { humanLegProfileChannel } from "../internal/leg/leg-profile/humanLegProfileChannel";
+import { humanLegProfileJoined } from "../internal/leg/leg-profile/humanLegProfileJoined";
+import { humanLegProfileReach } from "../internal/leg/leg-profile/humanLegProfileReach";
 
 /**
  * A landmark table carried along the leg: rows at landmark stations (shares of
@@ -41,7 +43,7 @@ export namespace AutoMovieHumanLegProfile {
     bottom: IAutoMovieHumanLegProfile.IKnot | undefined,
     top: IAutoMovieHumanLegProfile.IKnot | undefined,
   ): IAutoMovieHumanLegProfile.IKnot[] {
-    return implementation.joined(knots, bottom, top);
+    return humanLegProfileJoined(knots, bottom, top);
   }
 
   /**
@@ -62,7 +64,7 @@ export namespace AutoMovieHumanLegProfile {
     k: number,
     ends: IAutoMovieHumanLegProfile.IEnds | undefined = undefined,
   ): IAutoMovieHumanLegProfile.Channel {
-    return implementation.channel(rows, bones, k, ends);
+    return humanLegProfileChannel(rows, bones, k, ends);
   }
 
   /**
@@ -81,6 +83,6 @@ export namespace AutoMovieHumanLegProfile {
     at: number,
     side: "bottom" | "top",
   ): number {
-    return implementation.reach(rows, bones, at, side);
+    return humanLegProfileReach(rows, bones, at, side);
   }
 }

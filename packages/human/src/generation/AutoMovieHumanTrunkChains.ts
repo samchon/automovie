@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanTrunkSolution,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkChains";
+import { humanTrunkChainsBuild } from "../internal/trunk/trunk-chains/humanTrunkChainsBuild";
 
 /**
  * The trunk's two chains from a solved trunk: `trunk` from the crotch ring to
@@ -44,6 +44,6 @@ export namespace AutoMovieHumanTrunkChains {
     solution: IAutoMovieHumanTrunkSolution,
     sampling: IAutoMovieHumanTrunkChains.ISampling,
   ): IAutoMovieHumanTrunkChains.BuildResult {
-    return implementation.build(solution, sampling);
+    return humanTrunkChainsBuild(solution, sampling);
   }
 }

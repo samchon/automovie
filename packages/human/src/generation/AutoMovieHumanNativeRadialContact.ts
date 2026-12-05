@@ -1,4 +1,4 @@
-import * as implementation from "../internal/attachment/humanNativeRadialContact";
+import { humanNativeRadialContactSeed } from "../internal/attachment/native-radial-contact/humanNativeRadialContactSeed";
 
 /**
  * Where a cutter's seed line enters a host whose sections are star-shaped about a straight path: the point seed of a diff join, derived
@@ -59,6 +59,6 @@ export namespace AutoMovieHumanNativeRadialContact {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain numbers; nothing is retained.
    */
   export function seed(line: (s: number) => readonly number[], from: number, to: number, host: IHost, samples: number | undefined = undefined): IResult {
-    return implementation.seed(line, from, to, host, samples);
+    return humanNativeRadialContactSeed(line, from, to, host, samples);
   }
 }

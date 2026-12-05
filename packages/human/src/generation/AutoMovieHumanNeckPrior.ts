@@ -1,4 +1,4 @@
-import * as implementation from "../internal/neck/humanNeckPrior";
+import { HUMAN_NECK_PRIOR_PRIOR } from "../internal/neck/neck-prior/HUMAN_NECK_PRIOR_PRIOR";
 
 /**
  * Named constants of the neck construction: a ring per layer as harmonics, and
@@ -18,5 +18,5 @@ import * as implementation from "../internal/neck/humanNeckPrior";
  */
 export namespace AutoMovieHumanNeckPrior {
   /** The law's constants. */
-  export const PRIOR = implementation.PRIOR;
+  export const PRIOR = HUMAN_NECK_PRIOR_PRIOR;
 }

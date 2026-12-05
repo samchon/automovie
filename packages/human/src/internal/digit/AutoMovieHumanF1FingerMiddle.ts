@@ -1,10 +1,13 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsMiddle1 } from "../kinematics/f1-joints/humanF1JointsMiddle1";
+import { humanF1JointsMiddle2 } from "../kinematics/f1-joints/humanF1JointsMiddle2";
+import { humanF1JointsMiddle3 } from "../kinematics/f1-joints/humanF1JointsMiddle3";
+import { humanF1JointsMiddleEnd } from "../kinematics/f1-joints/humanF1JointsMiddleEnd";
 
-/*
+/**
  * f1's finger.middle tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -22,10 +25,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1FingerMiddle: IAutoMovieHumanConicLoft.IFamily = {
   name: "finger.middle",
-  centres: [AutoMovieHumanF1Joints.middle1, AutoMovieHumanF1Joints.middle2, AutoMovieHumanF1Joints.middle3, AutoMovieHumanF1Joints.middleEnd],
+  centres: [humanF1JointsMiddle1, humanF1JointsMiddle2, humanF1JointsMiddle3, humanF1JointsMiddleEnd],
   halves: [5,5],
-  up: AutoMovieHumanF1Placement.direction("finger.middle.up"),
-  layout: AutoMovieHumanConicSection.limb(0),
+  up: humanF1PlacementDirection("finger.middle.up"),
+  layout: humanConicSectionLimb(0),
   knots: [21, 33, 41, 49, 61, 69, 81, 89],
   values: [
     // front (+u) extreme: u, mm

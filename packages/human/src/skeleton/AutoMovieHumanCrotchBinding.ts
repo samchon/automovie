@@ -6,7 +6,12 @@ import type {
   IAutoMovieHumanCrotchBinding,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/anatomical-support/humanCrotchBinding";
+import { HUMAN_CROTCH_BINDING_CROTCH } from "../internal/anatomical-support/crotch-binding/HUMAN_CROTCH_BINDING_CROTCH";
+import { HUMAN_CROTCH_BINDING_CROTCH_RAMP } from "../internal/anatomical-support/crotch-binding/HUMAN_CROTCH_BINDING_CROTCH_RAMP";
+import { humanCrotchBindingHeight } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingHeight";
+import { humanCrotchBindingPlace } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingPlace";
+import { humanCrotchBindingRelease } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingRelease";
+import { humanCrotchBindingStart } from "../internal/anatomical-support/crotch-binding/humanCrotchBindingStart";
 
 /**
  * The crotch region: where the legs part below the pelvis, and the inner thigh
@@ -24,10 +29,10 @@ export namespace AutoMovieHumanCrotchBinding {
    * Where a thigh has left the crotch, in skin depths at the hip below the hip
    * (convention).
    */
-  export const CROTCH = implementation.CROTCH;
+  export const CROTCH = HUMAN_CROTCH_BINDING_CROTCH;
 
   /** Least half of that release, in skin depths at the hip (convention). */
-  export const CROTCH_RAMP = implementation.CROTCH_RAMP;
+  export const CROTCH_RAMP = HUMAN_CROTCH_BINDING_CROTCH_RAMP;
 
   /**
    * The crotch's height: the trunk's lowest skin on the midline.
@@ -40,7 +45,7 @@ export namespace AutoMovieHumanCrotchBinding {
     calibration: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): number {
-    return implementation.height(calibration, scale);
+    return humanCrotchBindingHeight(calibration, scale);
   }
 
   /**
@@ -57,7 +62,7 @@ export namespace AutoMovieHumanCrotchBinding {
     along: AutoMovieVector3Tuple,
     reach: number,
   ): IAutoMovieHumanBindingPlane {
-    return implementation.start(hip, along, reach);
+    return humanCrotchBindingStart(hip, along, reach);
   }
 
   /**
@@ -73,7 +78,7 @@ export namespace AutoMovieHumanCrotchBinding {
     crotch: number,
     ramp: number | undefined,
   ): void {
-    return implementation.place(limb, crotch, ramp);
+    return humanCrotchBindingPlace(limb, crotch, ramp);
   }
 
   /**
@@ -97,6 +102,6 @@ export namespace AutoMovieHumanCrotchBinding {
     ramp: number,
     least: number,
   ): IAutoMovieHumanCrotchBinding.IRelease {
-    return implementation.release(hip, along, crotch, length, knee, ramp, least);
+    return humanCrotchBindingRelease(hip, along, crotch, length, knee, ramp, least);
   }
 }

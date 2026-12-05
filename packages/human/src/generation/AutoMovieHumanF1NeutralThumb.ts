@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanF1NeutralThumb";
+import { HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE } from "../internal/digit/f1-neutral-thumb/HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE";
+import { humanF1NeutralThumbRotation } from "../internal/digit/f1-neutral-thumb/humanF1NeutralThumbRotation";
 
 /**
  * F1's thumb carpometacarpal neutral, on its own continuous skins.
@@ -28,7 +29,7 @@ import * as implementation from "../internal/digit/humanF1NeutralThumb";
  */
 export namespace AutoMovieHumanF1NeutralThumb {
   /** Tangential tolerance of the sheet feet, mm, the production seeds'. */
-  export const FOOT_TOLERANCE = implementation.FOOT_TOLERANCE;
+  export const FOOT_TOLERANCE = HUMAN_F1_NEUTRAL_THUMB_FOOT_TOLERANCE;
 
   /**
    * The thumb metacarpal's neutral rotation on the hand.
@@ -51,6 +52,6 @@ export namespace AutoMovieHumanF1NeutralThumb {
     placed: IAutoMovieHumanF1.IAssembly,
     layer: number,
   ): AutoMovieMatrix3Tuple {
-    return implementation.rotation(placed, layer);
+    return humanF1NeutralThumbRotation(placed, layer);
   }
 }

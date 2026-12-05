@@ -1,5 +1,0 @@
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
-
-export function along(o: AutoMovieVector3Tuple, d: AutoMovieVector3Tuple, t: number): AutoMovieVector3Tuple {
-  return [o[0] + t * d[0], o[1] + t * d[1], o[2] + t * d[2]];
-}

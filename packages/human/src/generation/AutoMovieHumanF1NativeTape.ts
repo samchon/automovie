@@ -3,7 +3,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1NativeTape";
+import { humanF1NativeTapeRead } from "../internal/native-body/f1-native-tape/humanF1NativeTapeRead";
 
 /** Read F1 native source tapes. */
 export namespace AutoMovieHumanF1NativeTape {
@@ -31,7 +31,7 @@ export namespace AutoMovieHumanF1NativeTape {
     phases: number,
     report?: (counts: IReadReportCounts) => void,
   ): IAutoMovieHumanF1Engineering.IReading {
-    return implementation.read(parts, revision, phases, report);
+    return humanF1NativeTapeRead(parts, revision, phases, report);
   }
 
   /** The `parts` argument of `read`. */

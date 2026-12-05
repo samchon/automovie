@@ -3,7 +3,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealConnection";
+import { humanGlutealConnectionCreate } from "../internal/trunk/gluteal-connection/humanGlutealConnectionCreate";
 
 /** A gluteal root/contact derived from its actual composite original parent. */
 export namespace AutoMovieHumanGlutealConnection {
@@ -14,6 +14,6 @@ export namespace AutoMovieHumanGlutealConnection {
   export function create(
     input: IAutoMovieHumanGlutealConnection.IInput,
   ): IAutoMovieResult<IAutoMovieHumanGlutealConnection.IConnection> {
-    return implementation.create(input);
+    return humanGlutealConnectionCreate(input);
   }
 }

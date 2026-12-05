@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanHeadLayout } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadMedianProfile";
+import { humanHeadMedianProfileProfileAt } from "../internal/head/head-median-profile/humanHeadMedianProfileProfileAt";
 
 /**
  * The median front profile P as one curve: the vault's ellipse about the
@@ -18,6 +18,6 @@ export namespace AutoMovieHumanHeadMedianProfile {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return implementation.profileAt(plan, y);
+    return humanHeadMedianProfileProfileAt(plan, y);
   }
 }

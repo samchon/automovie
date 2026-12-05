@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanTrunkSolve,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmRootOval";
+import { humanArmRootOvalAt } from "../internal/arm/arm-root-oval/humanArmRootOvalAt";
+import { humanArmRootOvalCurvature } from "../internal/arm/arm-root-oval/humanArmRootOvalCurvature";
+import { humanArmRootOvalOutline } from "../internal/arm/arm-root-oval/humanArmRootOvalOutline";
 
 /**
  * The arm's horizontal section at a height, the ellipse the arm's root is
@@ -33,7 +35,7 @@ export namespace AutoMovieHumanArmRootOval {
     input: IAutoMovieHumanArmRootOval.IInput,
     y: number,
   ): IAutoMovieHumanDeltoidCap.IOval | null {
-    return implementation.at(input, y);
+    return humanArmRootOvalAt(input, y);
   }
 
   /**
@@ -48,7 +50,7 @@ export namespace AutoMovieHumanArmRootOval {
     input: IAutoMovieHumanArmRootOval.IInput,
     y: number,
   ): IAutoMovieHumanTrunkSolve.IJet {
-    return implementation.outline(input, y);
+    return humanArmRootOvalOutline(input, y);
   }
 
   /**
@@ -58,6 +60,6 @@ export namespace AutoMovieHumanArmRootOval {
    * @returns The curvature.
    */
   export function curvature(oval: IAutoMovieHumanDeltoidCap.IOval): number {
-    return implementation.curvature(oval);
+    return humanArmRootOvalCurvature(oval);
   }
 }

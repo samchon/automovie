@@ -4,7 +4,17 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-sampling/humanLoftMesh";
+import { humanLoftMeshBand } from "../internal/loft-sampling/loft-mesh/humanLoftMeshBand";
+import { humanLoftMeshCap } from "../internal/loft-sampling/loft-mesh/humanLoftMeshCap";
+import { humanLoftMeshCreate } from "../internal/loft-sampling/loft-mesh/humanLoftMeshCreate";
+import { humanLoftMeshFans } from "../internal/loft-sampling/loft-mesh/humanLoftMeshFans";
+import { humanLoftMeshGroup } from "../internal/loft-sampling/loft-mesh/humanLoftMeshGroup";
+import { humanLoftMeshNormals } from "../internal/loft-sampling/loft-mesh/humanLoftMeshNormals";
+import { humanLoftMeshPosition } from "../internal/loft-sampling/loft-mesh/humanLoftMeshPosition";
+import { humanLoftMeshSampled } from "../internal/loft-sampling/loft-mesh/humanLoftMeshSampled";
+import { humanLoftMeshSplit } from "../internal/loft-sampling/loft-mesh/humanLoftMeshSplit";
+import { humanLoftMeshVertices } from "../internal/loft-sampling/loft-mesh/humanLoftMeshVertices";
+import { humanLoftMeshZipper } from "../internal/loft-sampling/loft-mesh/humanLoftMeshZipper";
 
 /**
  * Indexed triangle emission for lofted rings.
@@ -27,7 +37,7 @@ import * as implementation from "../internal/loft-sampling/humanLoftMesh";
 export namespace AutoMovieHumanLoftMesh {
   /** Empty buffers. */
   export function create(): IAutoMovieHumanLoftMesh.IContext {
-    return implementation.create();
+    return humanLoftMeshCreate();
   }
 
   /**
@@ -40,7 +50,7 @@ export namespace AutoMovieHumanLoftMesh {
     stations: readonly number[],
     phases: number,
   ): IAutoMovieHumanLoftMesh.IContext {
-    return implementation.sampled(chain, stations, phases);
+    return humanLoftMeshSampled(chain, stations, phases);
   }
 
   /** Append the original station-grid pole fans to the supplied mesh buffers. */
@@ -51,7 +61,7 @@ export namespace AutoMovieHumanLoftMesh {
     positions: number[],
     indices: number[],
   ): void {
-    return implementation.fans(caps, rows, phases, positions, indices);
+    return humanLoftMeshFans(caps, rows, phases, positions, indices);
   }
 
   /**
@@ -64,7 +74,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     name: string,
   ): void {
-    return implementation.group(context, name);
+    return humanLoftMeshGroup(context, name);
   }
 
   /**
@@ -83,7 +93,7 @@ export namespace AutoMovieHumanLoftMesh {
     normals: readonly number[],
     coordinates: readonly number[],
   ): IAutoMovieHumanLoftMesh.IPiece[] {
-    return implementation.split(context, normals, coordinates);
+    return humanLoftMeshSplit(context, normals, coordinates);
   }
 
   /**
@@ -96,7 +106,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     points: IAutoMovieHumanLoftMesh.VerticesPoints,
   ): number[] {
-    return implementation.vertices(context, points);
+    return humanLoftMeshVertices(context, points);
   }
 
   /** World position of one vertex. */
@@ -104,7 +114,7 @@ export namespace AutoMovieHumanLoftMesh {
     context: IAutoMovieHumanLoftMesh.IContext,
     index: number,
   ): AutoMovieVector3Tuple {
-    return implementation.position(context, index);
+    return humanLoftMeshPosition(context, index);
   }
 
   /**
@@ -119,7 +129,7 @@ export namespace AutoMovieHumanLoftMesh {
     lower: readonly number[],
     upper: readonly number[],
   ): void {
-    return implementation.band(context, lower, upper);
+    return humanLoftMeshBand(context, lower, upper);
   }
 
   /**
@@ -148,7 +158,7 @@ export namespace AutoMovieHumanLoftMesh {
     upper: readonly number[],
     upperPhases: readonly number[],
   ): void {
-    return implementation.zipper(context, lower, lowerPhases, upper, upperPhases);
+    return humanLoftMeshZipper(context, lower, lowerPhases, upper, upperPhases);
   }
 
   /**
@@ -168,7 +178,7 @@ export namespace AutoMovieHumanLoftMesh {
     apex: number,
     top: boolean,
   ): void {
-    return implementation.cap(context, ring, apex, top);
+    return humanLoftMeshCap(context, ring, apex, top);
   }
 
   /**
@@ -180,6 +190,6 @@ export namespace AutoMovieHumanLoftMesh {
    * instead of showing a shading seam.
    */
   export function normals(context: IAutoMovieHumanLoftMesh.IContext): number[] {
-    return implementation.normals(context);
+    return humanLoftMeshNormals(context);
   }
 }

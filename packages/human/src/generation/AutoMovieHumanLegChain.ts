@@ -7,7 +7,13 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegChain";
+import { HUMAN_LEG_CHAIN_ANKLE_STEP } from "../internal/leg/leg-chain/HUMAN_LEG_CHAIN_ANKLE_STEP";
+import { HUMAN_LEG_CHAIN_CURVE_STEP } from "../internal/leg/leg-chain/HUMAN_LEG_CHAIN_CURVE_STEP";
+import { HUMAN_LEG_CHAIN_STEP } from "../internal/leg/leg-chain/HUMAN_LEG_CHAIN_STEP";
+import { humanLegChainJoints } from "../internal/leg/leg-chain/humanLegChainJoints";
+import { humanLegChainKept } from "../internal/leg/leg-chain/humanLegChainKept";
+import { humanLegChainNeighboured } from "../internal/leg/leg-chain/humanLegChainNeighboured";
+import { humanLegChainOf } from "../internal/leg/leg-chain/humanLegChainOf";
 
 /**
  * One leg's chain `leg.<side>`: the layers between the ankle ring and the
@@ -27,7 +33,7 @@ export namespace AutoMovieHumanLegChain {
     side: "left" | "right",
     sign: 1 | -1,
   ): IAutoMovieHumanLegAxis.IJoints {
-    return implementation.joints(skeleton, side, sign);
+    return humanLegChainJoints(skeleton, side, sign);
   }
 
   /**
@@ -48,25 +54,25 @@ export namespace AutoMovieHumanLegChain {
     skeleton: readonly IAutoMovieHumanCalibrationBone[],
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftChain {
-    return implementation.of(calibration, side, inputs, skeleton, diagnostics);
+    return humanLegChainOf(calibration, side, inputs, skeleton, diagnostics);
   }
 
   /** Station step of the section differences, mm. */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_LEG_CHAIN_STEP;
 
   /**
    * Station step of the one-sided differences of the foot's chain under its top
    * ring, mm: three steps span under a millimetre, inside the foot's last
    * station span, where its station spline is one cubic.
    */
-  export const ANKLE_STEP = implementation.ANKLE_STEP;
+  export const ANKLE_STEP = HUMAN_LEG_CHAIN_ANKLE_STEP;
 
   /**
    * Station step of the rings' one-sided second differences, mm: ten section
    * steps, so the second difference stands well over the section's own rounding
    * and stays within the first millimetre past each ring.
    */
-  export const CURVE_STEP = implementation.CURVE_STEP;
+  export const CURVE_STEP = HUMAN_LEG_CHAIN_CURVE_STEP;
 
   /**
    * The stations that keep the layer contract: each at least the least layer
@@ -82,7 +88,7 @@ export namespace AutoMovieHumanLegChain {
     stations: readonly number[],
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): number[] {
-    return implementation.kept(producer, stations, diagnostics);
+    return humanLegChainKept(producer, stations, diagnostics);
   }
 
   /**
@@ -98,6 +104,6 @@ export namespace AutoMovieHumanLegChain {
     built: readonly (IAutoMovieLoftChain.ILayer | null)[],
     stations: readonly number[],
   ): IAutoMovieLoftChain.ILayer[] {
-    return implementation.neighboured(built, stations);
+    return humanLegChainNeighboured(built, stations);
   }
 }

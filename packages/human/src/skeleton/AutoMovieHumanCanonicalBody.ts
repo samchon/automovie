@@ -5,7 +5,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/canonical-body/humanCanonicalBody";
+import { HUMAN_CANONICAL_BODY_DIGIT_SHARES } from "../internal/canonical-body/canonical-body/HUMAN_CANONICAL_BODY_DIGIT_SHARES";
+import { HUMAN_CANONICAL_BODY_REFLECTION } from "../internal/canonical-body/canonical-body/HUMAN_CANONICAL_BODY_REFLECTION";
+import { humanCanonicalBodyDisplay } from "../internal/canonical-body/canonical-body/humanCanonicalBodyDisplay";
+import { humanCanonicalBodyPlace } from "../internal/canonical-body/canonical-body/humanCanonicalBodyPlace";
+import { humanCanonicalBodyPrepare } from "../internal/canonical-body/canonical-body/humanCanonicalBodyPrepare";
+import { humanCanonicalBodyPrepareDisplay } from "../internal/canonical-body/canonical-body/humanCanonicalBodyPrepareDisplay";
 
 /**
  * Prepare and pose the stock polygon body on the canonical VRM T-pose rig. The
@@ -30,7 +35,7 @@ export namespace AutoMovieHumanCanonicalBody {
    * ring and little fingers met the little finger's proximal phalanx before
    * its pad.
    */
-  export const DIGIT_SHARES = implementation.DIGIT_SHARES;
+  export const DIGIT_SHARES = HUMAN_CANONICAL_BODY_DIGIT_SHARES;
 
   /**
    * Prepare the stock skeleton, joint map and contact profile once for a
@@ -62,7 +67,7 @@ export namespace AutoMovieHumanCanonicalBody {
     params: IAutoMovieHumanParameters,
     options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
   ): IAutoMovieHumanCanonicalBody.IBody {
-    return implementation.prepare(params, options);
+    return humanCanonicalBodyPrepare(params, options);
   }
 
   /**
@@ -79,7 +84,7 @@ export namespace AutoMovieHumanCanonicalBody {
     body: IAutoMovieHumanCanonicalBody.IBody,
     pose: IAutoMoviePose,
   ): IAutoMovieHumanCanonicalBody.IPlacement[] {
-    return implementation.place(body, pose);
+    return humanCanonicalBodyPlace(body, pose);
   }
 
   /**
@@ -103,7 +108,7 @@ export namespace AutoMovieHumanCanonicalBody {
     body: IAutoMovieHumanCanonicalBody.IBody,
     pose?: IAutoMoviePose,
   ): Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression"> {
-    return implementation.display(body, pose);
+    return humanCanonicalBodyDisplay(body, pose);
   }
 
   /**
@@ -120,7 +125,7 @@ export namespace AutoMovieHumanCanonicalBody {
   export function prepareDisplay(
     body: IAutoMovieHumanCanonicalBody.IBody,
   ): IAutoMovieHumanCanonicalBody.IDisplay {
-    return implementation.prepareDisplay(body);
+    return humanCanonicalBodyPrepareDisplay(body);
   }
 
   /**
@@ -128,5 +133,5 @@ export namespace AutoMovieHumanCanonicalBody {
    * the parent of a display result to move the Human-frame drawing into the
    * canonical scene.
    */
-  export const REFLECTION = implementation.REFLECTION;
+  export const REFLECTION = HUMAN_CANONICAL_BODY_REFLECTION;
 }

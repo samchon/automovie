@@ -529,7 +529,7 @@ The auricle's lateral nets, the brow ridge and the zygomatic relief go on the bo
 | A profile with two sides | `sides: [number, number]`, the half widths toward `across` and away from it, in place of `extent[1]` | Half widths 4 and 8: the points at +2 and -4 read the same height |
 | The direction the height stands along | `stands: "frame" or "host"`: along `along x across`, as today, or along the host wall's own normal at each point of the footprint | A ridge of height `h` on a cylinder of radius `R`, half round it: its crest stands `R + h` from the axis at every phase |
 
-The four are built (`AutoMovieHumanFeatureTemplate`, `test_human_feature_template_widening`), with what the made cases taught:
+The four are built (`AutoMovieHumanFeatureTemplate`, its "Feature templates" unit suite), with what the made cases taught:
 
 - A C2 cubic through three landmarks on a circle is not the circle, so a point is read off the line's own normal at its arc length (`read`); a ridge's height is its across profile times a share that is whole except within its half width of each end, so it reads the same across it wherever along it.
 - No C2 maximum is exact where two fields are equal: the cubic smooth maximum of width `k` stands `k / 6` above them, so two equal ridges meet at `h + k / 6`. The branch's share is weighed by the quintic smoothstep of its own height over `k`, so the union is exact wherever the branch has no height.

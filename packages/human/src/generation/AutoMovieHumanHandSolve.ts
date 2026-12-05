@@ -7,7 +7,7 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandSolve";
+import { humanHandSolve } from "../internal/hand/hand-solve/humanHandSolve";
 
 /**
  * The hand's three scales and the wrist's circle, each solved at its measure's
@@ -38,7 +38,7 @@ export namespace AutoMovieHumanHandSolve {
     targets?: IAutoMovieHumanHandSkinTargets.ISkinTargetsResult,
     diagnostics?: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanHandSolve.ISolved<A> {
-    return implementation.solve<A>(
+    return humanHandSolve<A>(
       hand,
       given,
       circumference,

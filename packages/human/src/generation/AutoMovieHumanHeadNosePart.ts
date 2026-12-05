@@ -3,7 +3,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNosePart";
+import { HUMAN_HEAD_NOSE_PART_LAYERS } from "../internal/head/head-nose-part/HUMAN_HEAD_NOSE_PART_LAYERS";
+import { HUMAN_HEAD_NOSE_PART_ORDER } from "../internal/head/head-nose-part/HUMAN_HEAD_NOSE_PART_ORDER";
+import { HUMAN_HEAD_NOSE_PART_SAMPLES } from "../internal/head/head-nose-part/HUMAN_HEAD_NOSE_PART_SAMPLES";
+import { humanHeadNosePartOf } from "../internal/head/head-nose-part/humanHeadNosePartOf";
 
 /**
  * The nose's body (the dorsum from the nasion down to the tip and the columella
@@ -35,13 +38,13 @@ import * as implementation from "../internal/head/humanHeadNosePart";
  */
 export namespace AutoMovieHumanHeadNosePart {
   /** Layers between the poles. */
-  export const LAYERS = implementation.LAYERS;
+  export const LAYERS = HUMAN_HEAD_NOSE_PART_LAYERS;
 
   /** Control points per section, a multiple of 4. */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_HEAD_NOSE_PART_ORDER;
 
   /** Ring samples of the emitted chain. */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_HEAD_NOSE_PART_SAMPLES;
 
   /**
    * The nose's body as a view part.
@@ -55,6 +58,6 @@ export namespace AutoMovieHumanHeadNosePart {
     plan: IAutoMovieHumanHeadLayout,
     depth: number,
   ): IAutoMovieViewPart {
-    return implementation.of(plan, depth);
+    return humanHeadNosePartOf(plan, depth);
   }
 }

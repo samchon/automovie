@@ -4,7 +4,10 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanEventJoinRing";
+import { HUMAN_EVENT_JOIN_RING_RING } from "../internal/root-attachment/event-join-ring/HUMAN_EVENT_JOIN_RING_RING";
+import { HUMAN_EVENT_JOIN_RING_TAPER } from "../internal/root-attachment/event-join-ring/HUMAN_EVENT_JOIN_RING_TAPER";
+import { humanEventJoinRingNearest } from "../internal/root-attachment/event-join-ring/humanEventJoinRingNearest";
+import { humanEventJoinRingParentRing } from "../internal/root-attachment/event-join-ring/humanEventJoinRingParentRing";
 
 /**
  * The parent's ring at an event as the event join reads it: sampled densely by
@@ -14,10 +17,10 @@ import * as implementation from "../internal/root-attachment/humanEventJoinRing"
  */
 export namespace AutoMovieHumanEventJoinRing {
   /** Fade length before a pinch, mm. */
-  export const TAPER = implementation.TAPER;
+  export const TAPER = HUMAN_EVENT_JOIN_RING_TAPER;
 
   /** Samples of the dense parent ring. */
-  export const RING = implementation.RING;
+  export const RING = HUMAN_EVENT_JOIN_RING_RING;
 
   /**
    * The parent's ring at an event and the weight of its phases on the child's
@@ -28,7 +31,7 @@ export namespace AutoMovieHumanEventJoinRing {
     direction: "down" | "up",
     arcs: IAutoMovieHumanEventJoinRing.ParentRingArcs,
   ): IAutoMovieHumanEventJoinRing.IRing {
-    return implementation.parentRing(parent, direction, arcs);
+    return humanEventJoinRingParentRing(parent, direction, arcs);
   }
 
   /**
@@ -43,6 +46,6 @@ export namespace AutoMovieHumanEventJoinRing {
     p: AutoMovieVector3Tuple,
     guess?: number,
   ): IAutoMovieHumanEventJoinRing.NearestResult {
-    return implementation.nearest(ring, p, guess);
+    return humanEventJoinRingNearest(ring, p, guess);
   }
 }

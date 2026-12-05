@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanLoftMesh,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanEyelidSurface";
+import { humanEyelidSurfaceLoop } from "../internal/head/eyelid-surface/humanEyelidSurfaceLoop";
 
 /** Lid bands from an eye's trim loop, their columns starting on the base surface's own derivative across the loop. */
 export namespace AutoMovieHumanEyelidSurface {
@@ -32,6 +32,6 @@ export namespace AutoMovieHumanEyelidSurface {
     slopes: readonly AutoMovieVector3Tuple[],
     emit: IAutoMovieHumanEyelidSurface.LoopEmit,
   ): IAutoMovieHumanConstructionPath[] {
-    return implementation.loop(mesh, lid, ring, slopes, emit);
+    return humanEyelidSurfaceLoop(mesh, lid, ring, slopes, emit);
   }
 }

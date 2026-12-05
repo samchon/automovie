@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanHeadEarRidge,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadEarRidge";
+import { humanHeadEarRidgeOf } from "../internal/head/head-ear-ridge/humanHeadEarRidgeOf";
+import { humanHeadEarRidgePort } from "../internal/head/head-ear-ridge/humanHeadEarRidgePort";
 
 /**
  * An ear ridge swept on its own anatomical path. A curved helix or crural
@@ -48,7 +49,7 @@ export namespace AutoMovieHumanHeadEarRidge {
     width: number,
     ports: IAutoMovieHumanHeadEarRidge.IPorts | undefined = undefined,
   ): IAutoMovieHumanHeadEarRidge.IRidge {
-    return implementation.of(name, path, normal, height, width, ports);
+    return humanHeadEarRidgeOf(name, path, normal, height, width, ports);
   }
 
   /**
@@ -69,6 +70,6 @@ export namespace AutoMovieHumanHeadEarRidge {
     owner: IAutoMovieHumanHeadEarRidge.IRidge,
     site: string,
   ): IAutoMovieHumanHeadEarRidge.IPort {
-    return implementation.port(owner, site);
+    return humanHeadEarRidgePort(owner, site);
   }
 }

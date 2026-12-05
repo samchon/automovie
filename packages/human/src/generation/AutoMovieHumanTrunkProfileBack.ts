@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkProfileBack,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkProfileBack";
+import { humanTrunkProfileBackApexes } from "../internal/trunk/trunk-profile-back/humanTrunkProfileBackApexes";
+import { humanTrunkProfileBackCreate } from "../internal/trunk/trunk-profile-back/humanTrunkProfileBackCreate";
 
 /**
  * The trunk's back median profile alone: the forward place of the back
@@ -29,7 +30,7 @@ export namespace AutoMovieHumanTrunkProfileBack {
   export function create(
     keys: readonly IAutoMovieHumanTrunkKey[],
   ): IAutoMovieHumanTrunkProfileBack.IProfile {
-    return implementation.create(keys);
+    return humanTrunkProfileBackCreate(keys);
   }
 
   /**
@@ -46,6 +47,6 @@ export namespace AutoMovieHumanTrunkProfileBack {
     lumbar: IAutoMovieHumanTrunkProfileBack.ApexesLumbar,
     thoracic: IAutoMovieHumanTrunkProfileBack.ApexesThoracic,
   ): IAutoMovieHumanTrunkProfileBack.ApexesResult {
-    return implementation.apexes(profile, lumbar, thoracic);
+    return humanTrunkProfileBackApexes(profile, lumbar, thoracic);
   }
 }

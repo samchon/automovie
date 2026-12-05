@@ -9,7 +9,15 @@ import type {
   IAutoMovieHumanRigControls,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanRigControls";
+import { humanRigControlsBlend } from "../internal/kinematics/rig-controls/humanRigControlsBlend";
+import { humanRigControlsBounds } from "../internal/kinematics/rig-controls/humanRigControlsBounds";
+import { humanRigControlsChain } from "../internal/kinematics/rig-controls/humanRigControlsChain";
+import { humanRigControlsChannel } from "../internal/kinematics/rig-controls/humanRigControlsChannel";
+import { humanRigControlsIsChannel } from "../internal/kinematics/rig-controls/humanRigControlsIsChannel";
+import { humanRigControlsIsJoint } from "../internal/kinematics/rig-controls/humanRigControlsIsJoint";
+import { humanRigControlsJoint } from "../internal/kinematics/rig-controls/humanRigControlsJoint";
+import { humanRigControlsMillimetreBounds } from "../internal/kinematics/rig-controls/humanRigControlsMillimetreBounds";
+import { humanRigControlsReadApplied } from "../internal/kinematics/rig-controls/humanRigControlsReadApplied";
 
 /**
  * Typed clinical controls derived from the public pose and the canonical
@@ -21,7 +29,7 @@ export namespace AutoMovieHumanRigControls {
    * spelling as the joint name. Throws for an unregistered value.
    */
   export function joint(value: string): AutoMovieHumanJointName {
-    return implementation.joint(value);
+    return humanRigControlsJoint(value);
   }
 
   /**
@@ -29,7 +37,7 @@ export namespace AutoMovieHumanRigControls {
    * when an unknown value should return false.
    */
   export function isJoint(value: string): value is AutoMovieHumanJointName {
-    return implementation.isJoint(value);
+    return humanRigControlsIsJoint(value);
   }
 
   /**
@@ -38,7 +46,7 @@ export namespace AutoMovieHumanRigControls {
    * Throws for an unregistered angular path.
    */
   export function channel(value: string): AutoMovieHumanPoseDegreeChannel {
-    return implementation.channel(value);
+    return humanRigControlsChannel(value);
   }
 
   /**
@@ -48,7 +56,7 @@ export namespace AutoMovieHumanRigControls {
   export function isChannel(
     value: string,
   ): value is AutoMovieHumanPoseDegreeChannel {
-    return implementation.isChannel(value);
+    return humanRigControlsIsChannel(value);
   }
 
   /**
@@ -61,7 +69,7 @@ export namespace AutoMovieHumanRigControls {
     path: AutoMovieHumanPoseDegreeChannel,
     pose?: IAutoMovieHumanPose,
   ): IAutoMovieHumanRigControls.IBoundsResult {
-    return implementation.bounds(path, pose);
+    return humanRigControlsBounds(path, pose);
   }
 
   /**
@@ -71,7 +79,7 @@ export namespace AutoMovieHumanRigControls {
   export function millimetreBounds(
     path: AutoMovieHumanPoseMillimetreChannel,
   ): IAutoMovieHumanRigControls.IMillimetreBoundsResult {
-    return implementation.millimetreBounds(path);
+    return humanRigControlsMillimetreBounds(path);
   }
 
   /**
@@ -86,7 +94,7 @@ export namespace AutoMovieHumanRigControls {
     path: AutoMovieHumanPoseChannel,
     clamped: readonly IAutoMovieHumanPoseClamp[],
   ): number {
-    return implementation.readApplied(pose, path, clamped);
+    return humanRigControlsReadApplied(pose, path, clamped);
   }
 
   /**
@@ -99,7 +107,7 @@ export namespace AutoMovieHumanRigControls {
   export function chain(
     selection: IAutoMovieHumanAnatomicalChain,
   ): AutoMovieHumanPoseDegreeChannel[] {
-    return implementation.chain(selection);
+    return humanRigControlsChain(selection);
   }
 
   /**
@@ -113,6 +121,6 @@ export namespace AutoMovieHumanRigControls {
     to: IAutoMovieHumanPose,
     weight: number,
   ): IAutoMovieHumanPose {
-    return implementation.blend(from, to, weight);
+    return humanRigControlsBlend(from, to, weight);
   }
 }

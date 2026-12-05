@@ -9,8 +9,8 @@ test("normalizes the anatomical triple without reading later components", () => 
   assert.deepEqual(direction, [3, -4, -0, 9]);
 });
 
-test("retains the division results for degenerate and overflowing norms", () => {
-  assert.deepEqual(normalizeHumanDirection([0, 0, 0]), [NaN, NaN, NaN]);
+test("refuses a zero direction and keeps the division results of an overflowing norm", () => {
+  assert.throws(() => normalizeHumanDirection([0, 0, 0]), /has no length/);
   assert.deepEqual(
     normalizeHumanDirection([Number.MAX_VALUE, Number.MAX_VALUE, 0]),
     [0, 0, 0],

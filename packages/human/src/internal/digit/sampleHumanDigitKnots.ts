@@ -1,6 +1,6 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-/*
+/**
  * Sample a closed uniform cubic B-spline at its knots: each knot is
  * `(before + 4 current + after) / 6` of its cyclic neighbours. Ordinary and
  * refined digit sections both read their ring controls through this one

@@ -1,13 +1,17 @@
-import type {
-  IAutoMovieHumanBodyRoots,
-  IAutoMovieHumanLoftApertureConstruction,
-  IAutoMovieHumanLoftMesh,
-  IAutoMovieHumanSurfaceAppendage,
-  IAutoMovieLoftChain,
-} from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyRoots, IAutoMovieHumanLoftApertureConstruction, IAutoMovieHumanLoftMesh, IAutoMovieHumanSurfaceAppendage, IAutoMovieLoftChain } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanBodyRoots";
-import type { V } from "../internal/root-attachment/humanBodyRoots";
+import { humanBodyRootsBeyond } from "../internal/root-attachment/body-roots/humanBodyRootsBeyond";
+import { humanBodyRootsInside } from "../internal/root-attachment/body-roots/humanBodyRootsInside";
+import { humanBodyRootsJoin } from "../internal/root-attachment/body-roots/humanBodyRootsJoin";
+import { humanBodyRootsOrient } from "../internal/root-attachment/body-roots/humanBodyRootsOrient";
+import { humanBodyRootsOutward } from "../internal/root-attachment/body-roots/humanBodyRootsOutward";
+import { humanBodyRootsPoint } from "../internal/root-attachment/body-roots/humanBodyRootsPoint";
+import { humanBodyRootsPolygon } from "../internal/root-attachment/body-roots/humanBodyRootsPolygon";
+import { humanBodyRootsPrepareInside } from "../internal/root-attachment/body-roots/humanBodyRootsPrepareInside";
+import { humanBodyRootsPrepareStation } from "../internal/root-attachment/body-roots/humanBodyRootsPrepareStation";
+import { humanBodyRootsStation } from "../internal/root-attachment/body-roots/humanBodyRootsStation";
+import { humanBodyRootsTrim } from "../internal/root-attachment/body-roots/humanBodyRootsTrim";
+import { humanBodyRootsZip } from "../internal/root-attachment/body-roots/humanBodyRootsZip";
 
 /**
  * Root loops on a chain's chart and the transition strips that join an
@@ -31,7 +35,7 @@ export namespace AutoMovieHumanBodyRoots {
     u: number,
     winding: number | undefined = undefined,
   ): IAutoMovieHumanBodyRoots.PointResult {
-    return implementation.point(root, u, winding);
+    return humanBodyRootsPoint(root, u, winding);
   }
 
   /** The loop sampled at n uniform parameters, `[s, t]` per sample. */
@@ -40,7 +44,7 @@ export namespace AutoMovieHumanBodyRoots {
     n: number,
     winding: number | undefined = undefined,
   ): IAutoMovieHumanBodyRoots.PolygonResult {
-    return implementation.polygon(root, n, winding);
+    return humanBodyRootsPolygon(root, n, winding);
   }
 
   /**
@@ -55,7 +59,7 @@ export namespace AutoMovieHumanBodyRoots {
     t: number,
     toward: number,
   ): boolean {
-    return implementation.beyond(loop, s, t, toward);
+    return humanBodyRootsBeyond(loop, s, t, toward);
   }
 
   /** A winding loop's station at a phase, between its samples ordered by phase. */
@@ -63,14 +67,14 @@ export namespace AutoMovieHumanBodyRoots {
     loop: IAutoMovieHumanBodyRoots.StationLoop,
     t: number,
   ): number {
-    return implementation.station(loop, t);
+    return humanBodyRootsStation(loop, t);
   }
 
   /** Order a winding loop once for its station reads. */
   export function prepareStation(
     loop: IAutoMovieHumanBodyRoots.StationLoop,
   ): (t: number) => number {
-    return implementation.prepareStation(loop);
+    return humanBodyRootsPrepareStation(loop);
   }
 
   /**
@@ -82,14 +86,14 @@ export namespace AutoMovieHumanBodyRoots {
     s: number,
     t: number,
   ): boolean {
-    return implementation.inside(loop, s, t);
+    return humanBodyRootsInside(loop, s, t);
   }
 
   /** Bind a root loop's phase centre and station range for cell queries. */
   export function prepareInside(
     loop: IAutoMovieHumanBodyRoots.InsideLoop,
   ): (s: number, t: number) => boolean {
-    return implementation.prepareInside(loop);
+    return humanBodyRootsPrepareInside(loop);
   }
 
   /**
@@ -120,7 +124,7 @@ export namespace AutoMovieHumanBodyRoots {
     hole: readonly number[],
     holeCharts: IAutoMovieHumanBodyRoots.JoinHoleCharts,
   ): void {
-    return implementation.join(
+    return humanBodyRootsJoin(
       mesh,
       coordinates,
       base,
@@ -152,7 +156,7 @@ export namespace AutoMovieHumanBodyRoots {
     outline: IAutoMovieHumanLoftApertureConstruction.IOutline,
     heights: IAutoMovieHumanBodyRoots.TrimHeights,
   ): IAutoMovieHumanBodyRoots.TrimResult {
-    return implementation.trim(chain, outline, heights);
+    return humanBodyRootsTrim(chain, outline, heights);
   }
 
   /** {@link seam}, for openings. */
@@ -164,7 +168,7 @@ export namespace AutoMovieHumanBodyRoots {
     outerCharts: readonly [number, number][],
     period?: number,
   ): void {
-    return implementation.zip(
+    return humanBodyRootsZip(
       mesh,
       inner,
       innerCharts,
@@ -177,14 +181,14 @@ export namespace AutoMovieHumanBodyRoots {
   /** {@link oriented}, for openings. */
   export function orient(
     mesh: IAutoMovieHumanLoftMesh.IContext,
-    reference: V,
+    reference: AutoMovieVector3Tuple,
     emit: () => void,
   ): void {
-    return implementation.orient(mesh, reference, emit);
+    return humanBodyRootsOrient(mesh, reference, emit);
   }
 
   /** Outward unit normal of a chain at a chart point. */
-  export function outward(chain: IAutoMovieLoftChain, s: number, t: number): V {
-    return implementation.outward(chain, s, t);
+  export function outward(chain: IAutoMovieLoftChain, s: number, t: number): AutoMovieVector3Tuple {
+    return humanBodyRootsOutward(chain, s, t);
   }
 }

@@ -10,8 +10,33 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 import type { AutoMovieHumanF1SourceScope } from "./AutoMovieHumanF1SourceScope";
+import { HUMAN_F1_ARM_TO_MM } from "../internal/native-body/f1/HUMAN_F1_ARM_TO_MM";
+import { HUMAN_F1_BODY } from "../internal/native-body/f1/HUMAN_F1_BODY";
+import { HUMAN_F1_CUTTERS } from "../internal/native-body/f1/HUMAN_F1_CUTTERS";
+import { HUMAN_F1_DIGITS } from "../internal/native-body/f1/HUMAN_F1_DIGITS";
+import { HUMAN_F1_FAMILIES } from "../internal/native-body/f1/HUMAN_F1_FAMILIES";
+import { HUMAN_F1_LOOSE } from "../internal/native-body/f1/HUMAN_F1_LOOSE";
+import { HUMAN_F1_NOSE_RAILS_MM } from "../internal/native-body/f1/HUMAN_F1_NOSE_RAILS_MM";
+import { HUMAN_F1_RAIL_MM } from "../internal/native-body/f1/HUMAN_F1_RAIL_MM";
+import { HUMAN_F1_ROOT_CONTROLS } from "../internal/native-body/f1/HUMAN_F1_ROOT_CONTROLS";
+import { humanF1Armscye } from "../internal/native-body/f1/humanF1Armscye";
+import { humanF1Assemble } from "../internal/native-body/f1/humanF1Assemble";
+import { humanF1AssembleBody } from "../internal/native-body/f1/humanF1AssembleBody";
+import { humanF1AssembleNative } from "../internal/native-body/f1/humanF1AssembleNative";
+import { humanF1Construction } from "../internal/native-body/f1/humanF1Construction";
+import { humanF1ConstructionFrom } from "../internal/native-body/f1/humanF1ConstructionFrom";
+import { humanF1Create } from "../internal/native-body/f1/humanF1Create";
+import { humanF1EyePieces } from "../internal/native-body/f1/humanF1EyePieces";
+import { humanF1FanRoots } from "../internal/native-body/f1/humanF1FanRoots";
+import { humanF1FanSeams } from "../internal/native-body/f1/humanF1FanSeams";
+import { humanF1Mammary } from "../internal/native-body/f1/humanF1Mammary";
+import { humanF1NativeFrom } from "../internal/native-body/f1/humanF1NativeFrom";
+import { humanF1NeutralTarget } from "../internal/native-body/f1/humanF1NeutralTarget";
+import { humanF1Nostril } from "../internal/native-body/f1/humanF1Nostril";
+import { humanF1RootSection } from "../internal/native-body/f1/humanF1RootSection";
+import { humanF1SourceScope } from "../internal/native-body/f1/humanF1SourceScope";
+import { humanF1Valley } from "../internal/native-body/f1/humanF1Valley";
 
-import * as implementation from "../internal/native-body/humanF1";
 
 /**
  * The f1 figure in its reference pose, generated from its authored conic
@@ -49,25 +74,25 @@ export namespace AutoMovieHumanF1 {
    * The stored root controls (`AutoMovieHumanF1RootControls`), as the
    * assembly's `roots`.
    */
-  export const ROOT_CONTROLS = implementation.ROOT_CONTROLS;
+  export const ROOT_CONTROLS = HUMAN_F1_ROOT_CONTROLS;
 
   /** The families the sewn body is built from. */
-  export const BODY = implementation.BODY;
+  export const BODY = HUMAN_F1_BODY;
 
   /**
    * The digits sewn to the body, each merged onto its limb's closed end
    * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
    */
-  export const DIGITS = implementation.DIGITS;
+  export const DIGITS = HUMAN_F1_DIGITS;
 
   /**
    * The families not sewn: none now. A loose family is emitted as a closed tube
    * of its own, carried by its reach under its neighbour's skin.
    */
-  export const LOOSE = implementation.LOOSE;
+  export const LOOSE = HUMAN_F1_LOOSE;
 
   /** Every authored family of the figure. */
-  export const FAMILIES = implementation.FAMILIES;
+  export const FAMILIES = HUMAN_F1_FAMILIES;
 
   /**
    * Every stored cutter of the figure: each nostril is a loft cut out of the
@@ -77,7 +102,7 @@ export namespace AutoMovieHumanF1 {
    * reader that changes a cutter's stored fields reads through `cut` the wall
    * the figure would cut with them.
    */
-  export const CUTTERS = implementation.CUTTERS;
+  export const CUTTERS = HUMAN_F1_CUTTERS;
 
   /**
    * Place every family of the figure at a pose: each family's path, `up` and
@@ -113,7 +138,7 @@ export namespace AutoMovieHumanF1 {
     pose?: IAutoMovieHumanF1Placement.IPose,
     chain?: readonly IAutoMovieHumanSegmentJoint[],
   ): IAutoMovieHumanF1.IAssembly {
-    return implementation.assemble(pose, chain);
+    return humanF1Assemble(pose, chain);
   }
 
   /**
@@ -139,7 +164,7 @@ export namespace AutoMovieHumanF1 {
   export function neutralTarget(
     built: IAutoMovieHumanF1.IAssembly,
   ): (name: string) => AutoMovieMatrix3Tuple {
-    return implementation.neutralTarget(built);
+    return humanF1NeutralTarget(built);
   }
 
   /**
@@ -164,7 +189,7 @@ export namespace AutoMovieHumanF1 {
       Pick<IAutoMovieHumanBodyIdentity, "hipJointCentreBreadth">
     >,
   ): IAutoMovieHumanF1.IAssembly {
-    return implementation.assembleBody(inputs);
+    return humanF1AssembleBody(inputs);
   }
 
   /**
@@ -184,7 +209,7 @@ export namespace AutoMovieHumanF1 {
   export function assembleNative(
     fields: IAutoMovieHumanF1NativeLaw.IFields,
   ): IAutoMovieHumanF1.IAssembly {
-    return implementation.assembleNative(fields);
+    return humanF1AssembleNative(fields);
   }
 
   /**
@@ -206,7 +231,7 @@ export namespace AutoMovieHumanF1 {
     fields: IAutoMovieHumanF1NativeLaw.IFields,
     prepared: IAutoMovieHumanF1NativeLaw.IPrepared,
   ): IAutoMovieHumanF1.IAssembly {
-    return implementation.nativeFrom(fields, prepared);
+    return humanF1NativeFrom(fields, prepared);
   }
 
   /**
@@ -218,7 +243,7 @@ export namespace AutoMovieHumanF1 {
    * turn still follows, and the arm stops 3 mm before it so that the band
    * starts on the arm's own surface, not on a ring the hand's fit also claims.
    */
-  export const ARM_TO_MM = implementation.ARM_TO_MM;
+  export const ARM_TO_MM = HUMAN_F1_ARM_TO_MM;
 
   /**
    * Where each limb's band lands on it, mm from the limb's first station: the
@@ -227,7 +252,7 @@ export namespace AutoMovieHumanF1 {
    * 25 mm, so its ring 10 mm on lies beside the plane. The nose's band lands on
    * a curve (`NOSE_RAILS_MM`).
    */
-  export const RAIL_MM = implementation.RAIL_MM;
+  export const RAIL_MM = HUMAN_F1_RAIL_MM;
 
   /**
    * Where the nose's band lands on it, mm from its first station, at its phases
@@ -264,7 +289,7 @@ export namespace AutoMovieHumanF1 {
    * 5 to 8 mm in, the farther the higher, so its loop, 2.5 mm outside this
    * curve, stays on the face's own skin.
    */
-  export const NOSE_RAILS_MM = implementation.NOSE_RAILS_MM;
+  export const NOSE_RAILS_MM = HUMAN_F1_NOSE_RAILS_MM;
 
   /**
    * The armscye's port on the trunk's chart.
@@ -292,7 +317,7 @@ export namespace AutoMovieHumanF1 {
     side: 1 | -1,
     placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
-    return implementation.armscye(side, placed);
+    return humanF1Armscye(side, placed);
   }
 
   /**
@@ -307,7 +332,7 @@ export namespace AutoMovieHumanF1 {
   export function nostril(
     placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
-    return implementation.nostril(placed);
+    return humanF1Nostril(placed);
   }
 
   /**
@@ -327,7 +352,7 @@ export namespace AutoMovieHumanF1 {
     side: 1 | -1,
     placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): IAutoMovieConstructionPortLoop {
-    return implementation.mammary(side, placed);
+    return humanF1Mammary(side, placed);
   }
 
   /**
@@ -349,7 +374,7 @@ export namespace AutoMovieHumanF1 {
     joints: [[number[], number[]], [number[], number[]]],
     up: number[],
   ): [number, number] {
-    return implementation.valley(family, station, joints, up);
+    return humanF1Valley(family, station, joints, up);
   }
 
   /**
@@ -378,7 +403,7 @@ export namespace AutoMovieHumanF1 {
     child: IAutoMovieHumanConicLoft.IFamily,
     phases: number | undefined = undefined,
   ): IAutoMovieHumanF1.IRootSection {
-    return implementation.rootSection(parent, child, phases);
+    return humanF1RootSection(parent, child, phases);
   }
 
   /**
@@ -394,7 +419,7 @@ export namespace AutoMovieHumanF1 {
     which: "arm" | "leg",
     placed: IAutoMovieHumanF1.IAssembly | undefined = undefined,
   ): { name: string; root: IAutoMovieHumanF1.IRootSection }[] {
-    return implementation.fanRoots(which, placed);
+    return humanF1FanRoots(which, placed);
   }
 
   /**
@@ -424,7 +449,7 @@ export namespace AutoMovieHumanF1 {
     normal: number[];
     up: number[];
   } {
-    return implementation.fanSeams(which, placed);
+    return humanF1FanSeams(which, placed);
   }
 
   /**
@@ -446,7 +471,7 @@ export namespace AutoMovieHumanF1 {
     layer: number | undefined = undefined,
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): IAutoMovieHumanF1.IConstruction {
-    return implementation.construction(layer, pose);
+    return humanF1Construction(layer, pose);
   }
 
   /**
@@ -457,7 +482,7 @@ export namespace AutoMovieHumanF1 {
     placed: IAutoMovieHumanF1.IAssembly,
     name: keyof IAutoMovieHumanF1.IAssembly["body"],
   ): AutoMovieHumanF1SourceScope.IResult {
-    return implementation.sourceScope(placed, name);
+    return humanF1SourceScope(placed, name);
   }
 
   /**
@@ -489,7 +514,7 @@ export namespace AutoMovieHumanF1 {
     layer: number | undefined = undefined,
     neutralShoulder?: 1 | -1,
   ): IAutoMovieHumanF1.IConstruction {
-    return implementation.constructionFrom(placed, layer, neutralShoulder);
+    return humanF1ConstructionFrom(placed, layer, neutralShoulder);
   }
 
   /**
@@ -506,7 +531,7 @@ export namespace AutoMovieHumanF1 {
     joins: IAutoMovieConstructionRealization.IRealization["joins"],
     chord: number | undefined = undefined,
   ): IAutoMovieHumanF1.IPiece[] {
-    return implementation.eyePieces(placed, joins, chord);
+    return humanF1EyePieces(placed, joins, chord);
   }
 
   /**
@@ -522,6 +547,6 @@ export namespace AutoMovieHumanF1 {
     phases?: number,
     chord?: number,
   ): IAutoMovieHumanF1.IPiece[] {
-    return implementation.create(step, phases, chord);
+    return humanF1Create(step, phases, chord);
   }
 }

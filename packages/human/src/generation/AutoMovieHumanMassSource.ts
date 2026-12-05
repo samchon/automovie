@@ -5,7 +5,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanMassSource";
+import { humanMassSourceRebase } from "../internal/body-anatomy/mass-source/humanMassSourceRebase";
+import { humanMassSourceSeed } from "../internal/body-anatomy/mass-source/humanMassSourceSeed";
 
 /**
  * Preserve an actual supported mass source, or prepend only an inward extension
@@ -27,7 +28,7 @@ export namespace AutoMovieHumanMassSource {
     part: IAutoMovieViewPart,
     connection: IAutoMovieHumanMassSource.IConnection,
   ): IAutoMovieResult<IAutoMovieHumanMassSource.ISeed> {
-    return implementation.seed(part, connection);
+    return humanMassSourceSeed(part, connection);
   }
 
   /**
@@ -41,6 +42,6 @@ export namespace AutoMovieHumanMassSource {
     definition: IAutoMovieHumanSourceDefinition,
     connection: IAutoMovieHumanMassSource.IConnection,
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.rebase(definition, connection);
+    return humanMassSourceRebase(definition, connection);
   }
 }

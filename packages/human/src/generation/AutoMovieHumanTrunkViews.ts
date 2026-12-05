@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanTrunkViews,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkViews";
+import { humanTrunkViewsOf } from "../internal/trunk/trunk-views/humanTrunkViewsOf";
 
 /**
  * The trunk base's views from a person's measures: every site's height, half
@@ -74,7 +74,7 @@ export namespace AutoMovieHumanTrunkViews {
     amplitudes: IAutoMovieHumanTrunkViewLaws.IOfAmplitudes,
     connection?: IAutoMovieHumanTrunkConnection.IDefinition,
   ): IAutoMovieHumanTrunkViews {
-    return implementation.of(
+    return humanTrunkViewsOf(
       measures,
       crotch,
       scale,

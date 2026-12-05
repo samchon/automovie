@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanNeutralShoulder,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/rest-pose/humanNeutralShoulder";
+import { HUMAN_NEUTRAL_SHOULDER_BIN } from "../internal/rest-pose/neutral-shoulder/HUMAN_NEUTRAL_SHOULDER_BIN";
+import { HUMAN_NEUTRAL_SHOULDER_STRAIGHT } from "../internal/rest-pose/neutral-shoulder/HUMAN_NEUTRAL_SHOULDER_STRAIGHT";
+import { humanNeutralShoulderDerive } from "../internal/rest-pose/neutral-shoulder/humanNeutralShoulderDerive";
 
 /**
  * The shoulder's neutral: the arm hanging at the side, resting against the
@@ -34,7 +36,7 @@ export namespace AutoMovieHumanNeutralShoulder {
     rings: readonly IAutoMovieHumanChainRings[],
     side: "left" | "right",
   ): IAutoMovieHumanNeutralShoulder.IOutput {
-    return implementation.derive(body, rings, side);
+    return humanNeutralShoulderDerive(body, rings, side);
   }
 
   /**
@@ -42,8 +44,8 @@ export namespace AutoMovieHumanNeutralShoulder {
    * and has no elbow plane: one degree, far under any carrying or flexion angle
    * a bind is built with, and far over the rounding of unit directions.
    */
-  export const STRAIGHT = implementation.STRAIGHT;
+  export const STRAIGHT = HUMAN_NEUTRAL_SHOULDER_STRAIGHT;
 
   /** Width of a station bin of the arm's radius profile, mm. */
-  export const BIN = implementation.BIN;
+  export const BIN = HUMAN_NEUTRAL_SHOULDER_BIN;
 }

@@ -5,7 +5,9 @@ import type {
   IAutoMovieHumanSourceRealization,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanSiteViewPart";
+import { humanSiteViewPartCreate } from "../internal/calibration/site-view-part/humanSiteViewPartCreate";
+import { humanSiteViewPartLazy } from "../internal/calibration/site-view-part/humanSiteViewPartLazy";
+import { humanSiteViewPartLoft } from "../internal/calibration/site-view-part/humanSiteViewPartLoft";
 
 /**
  * A body part lofted from view knots at named sites: the composition every
@@ -47,14 +49,14 @@ export namespace AutoMovieHumanSiteViewPart {
     factory: IAutoMovieHumanSiteViewPart.LazyFactory<T>,
     owner: IAutoMovieHumanSiteViewPart.LazyOwner | undefined = undefined,
   ): IAutoMovieHumanSiteViewPart.LazyResult<T> {
-    return implementation.lazy<T>(factory, owner);
+    return humanSiteViewPartLazy<T>(factory, owner);
   }
 
   /** Loft this exact prepared part once; copy diagnostics so the shared definition remains unchanged. */
   export function loft(
     definition: IAutoMovieHumanSourceDefinition,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.loft(definition);
+    return humanSiteViewPartLoft(definition);
   }
 
   /**
@@ -66,6 +68,6 @@ export namespace AutoMovieHumanSiteViewPart {
   export function create(
     input: IAutoMovieHumanSectionSource,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanSiteViewPartCreate(input);
   }
 }

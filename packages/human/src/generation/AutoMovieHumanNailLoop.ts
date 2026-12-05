@@ -4,7 +4,7 @@ import type {
   IAutoMovieViewLoft,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanNailLoop";
+import { humanNailLoopCreate } from "../internal/digit/nail-loop/humanNailLoopCreate";
 
 /**
  * The curve a nail's plate and its digit meet on, as a declared loop on the digit's chart (`IAutoMovieConstructionJoin.loop`).
@@ -28,6 +28,6 @@ export namespace AutoMovieHumanNailLoop {
    * @param count The join's columns.
    */
   export function create(nail: IAutoMovieHumanNail.INail, plate: Chain, host: Chain, tip: number, count: number): IAutoMovieHumanNailLoop.ILoop {
-    return implementation.create(nail, plate, host, tip, count);
+    return humanNailLoopCreate(nail, plate, host, tip, count);
   }
 }

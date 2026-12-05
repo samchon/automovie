@@ -1,9 +1,10 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanF1PlacementPoints } from "../native-body/f1-placement/humanF1PlacementPoints";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
 
-/*
+/**
  * f1's auricle on the +Z side; the other side is its mirror image in the median plane.
  *
  * One loft whose sections are the closed rings of an ear's own topology: from the ring on the head round the auricle's root, in behind it to
@@ -25,10 +26,10 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
  */
 export const AutoMovieHumanF1Auricle: IAutoMovieHumanConicLoft.IFamily = {
   name: "auricle",
-  centres: AutoMovieHumanF1Placement.points("auricle"),
+  centres: humanF1PlacementPoints("auricle"),
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("auricle.up"),
-  layout: AutoMovieHumanConicSection.limb(0),
+  up: humanF1PlacementDirection("auricle.up"),
+  layout: humanConicSectionLimb(0),
   knots: [0, 1, 2, 3.2, 4.4, 5.6, 6.8, 8, 9.2, 10.4, 11, 11.6],
   values: [
     // front (+u) extreme: u
@@ -64,8 +65,8 @@ export const AutoMovieHumanF1Auricle: IAutoMovieHumanConicLoft.IFamily = {
       name: "auricle.radius",
       stations: { start: -3, end: 12 },
       phases: { start: -Math.PI, end: Math.PI },
-      axis: AutoMovieHumanF1Placement.direction("auricle.radius.axis"),
-      turn: AutoMovieHumanF1Placement.direction("auricle.radius.turn"),
+      axis: humanF1PlacementDirection("auricle.radius.axis"),
+      turn: humanF1PlacementDirection("auricle.radius.turn"),
       rows: 44,
       columns: 111,
       heights: [
@@ -381,7 +382,7 @@ export const AutoMovieHumanF1Auricle: IAutoMovieHumanConicLoft.IFamily = {
       name: "auricle.height",
       stations: { start: -3, end: 12 },
       phases: { start: 0, end: 2 * Math.PI },
-      axis: AutoMovieHumanF1Placement.direction("auricle.height.axis"),
+      axis: humanF1PlacementDirection("auricle.height.axis"),
       rows: 56,
       columns: 111,
       heights: [
@@ -780,7 +781,7 @@ export const AutoMovieHumanF1Auricle: IAutoMovieHumanConicLoft.IFamily = {
       name: "auricle.pole",
       stations: { start: 10.4, end: 12 },
       phases: { start: 0, end: 2 * Math.PI },
-      axis: AutoMovieHumanF1Placement.direction("auricle.pole.axis"),
+      axis: humanF1PlacementDirection("auricle.pole.axis"),
       rows: 26,
       columns: 43,
       heights: [

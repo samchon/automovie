@@ -1,4 +1,4 @@
-import * as implementation from "../internal/shape-curves/humanPeriodicRailRange";
+import { humanPeriodicRailRangeOf } from "../internal/shape-curves/periodic-rail-range/humanPeriodicRailRangeOf";
 
 /** Read a conservative range for periodic Human rail controls. */
 export namespace AutoMovieHumanPeriodicRailRange {
@@ -16,6 +16,6 @@ export namespace AutoMovieHumanPeriodicRailRange {
   export function of(
     values: readonly number[],
   ): readonly [number, number] {
-    return implementation.of(values);
+    return humanPeriodicRailRangeOf(values);
   }
 }

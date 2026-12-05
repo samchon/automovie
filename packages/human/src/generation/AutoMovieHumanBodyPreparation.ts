@@ -10,7 +10,14 @@ import type {
   IAutoMovieHumanTrunkInputs,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyPreparation";
+import { humanBodyPreparationBodyInput } from "../internal/body-anatomy/body-preparation/humanBodyPreparationBodyInput";
+import { humanBodyPreparationComplete } from "../internal/body-anatomy/body-preparation/humanBodyPreparationComplete";
+import { humanBodyPreparationLoft } from "../internal/body-anatomy/body-preparation/humanBodyPreparationLoft";
+import { humanBodyPreparationOf } from "../internal/body-anatomy/body-preparation/humanBodyPreparationOf";
+import { humanBodyPreparationOriginal } from "../internal/body-anatomy/body-preparation/humanBodyPreparationOriginal";
+import { humanBodyPreparationPrepareSources } from "../internal/body-anatomy/body-preparation/humanBodyPreparationPrepareSources";
+import { humanBodyPreparationTrunkInputs } from "../internal/body-anatomy/body-preparation/humanBodyPreparationTrunkInputs";
+import { humanBodyPreparationTrunkSource } from "../internal/body-anatomy/body-preparation/humanBodyPreparationTrunkSource";
 
 /**
  * Requested original factories and explicit production completion.
@@ -23,28 +30,28 @@ export namespace AutoMovieHumanBodyPreparation {
   export function prepareSources(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return implementation.prepareSources(input);
+    return humanBodyPreparationPrepareSources(input);
   }
 
   /** Explicit production preparation adds actual head/eye and whole bind records, before tree assembly. */
   export function of(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    return implementation.of(input);
+    return humanBodyPreparationOf(input);
   }
 
   /** Explicitly add actual head/eye and full skeleton metadata to the same originals; no raw request is made. */
   export function complete(
     original: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    return implementation.complete(original);
+    return humanBodyPreparationComplete(original);
   }
 
   /** Prepare the same lazy original factories, without evaluating unrelated siblings. */
   export function bodyInput(
     context: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyLane.IInput {
-    return implementation.bodyInput(context);
+    return humanBodyPreparationBodyInput(context);
   }
 
   /** The production's two original tape passes, without raw lofts or face composition. */
@@ -52,7 +59,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     input?: IAutoMovieHumanBodyLane.IInput,
   ): IAutoMovieHumanTrunkBuild.IOutput {
-    return implementation.trunkSource(context, input);
+    return humanBodyPreparationTrunkSource(context, input);
   }
 
   /** Read one production original; null means an unrecognized request, not a successful missing part. */
@@ -60,7 +67,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     name: string,
   ): IAutoMovieHumanSourceDefinition | null {
-    return implementation.original(context, name);
+    return humanBodyPreparationOriginal(context, name);
   }
 
   /** Loft exactly the requested original once; failures keep their actual diagnostics, without a fallback or unrelated generation. */
@@ -68,7 +75,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     name: string,
   ): IAutoMovieHumanSourceRealization | null {
-    return implementation.loft(context, name);
+    return humanBodyPreparationLoft(context, name);
   }
 
   /** Resolve the same trunk input identities once at the canonical preparation boundary, in calibration mm. */
@@ -76,6 +83,6 @@ export namespace AutoMovieHumanBodyPreparation {
     params: IAutoMovieHumanParameters,
     inputs: IAutoMovieHumanBodyLaw.ILimbInputs["legs"],
   ): IAutoMovieHumanTrunkInputs {
-    return implementation.trunkInputs(params, inputs);
+    return humanBodyPreparationTrunkInputs(params, inputs);
   }
 }

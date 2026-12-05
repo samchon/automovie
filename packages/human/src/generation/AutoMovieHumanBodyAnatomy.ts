@@ -4,7 +4,37 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyAnatomy";
+import { HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL";
+import { HUMAN_BODY_ANATOMY_ANKLE_ON_CALF } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ANKLE_ON_CALF";
+import { HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH";
+import { HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_BIMALLEOLAR_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_BIMALLEOLAR_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_BMI } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_BMI";
+import { HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_CHEST_BREADTH_ON_CHEST } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_CHEST_BREADTH_ON_CHEST";
+import { HUMAN_BODY_ANATOMY_ELBOW_BREADTH_ON_FOREARM } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_ELBOW_BREADTH_ON_FOREARM";
+import { HUMAN_BODY_ANATOMY_GLUTEAL_FURROW_ON_CROTCH } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_GLUTEAL_FURROW_ON_CROTCH";
+import { HUMAN_BODY_ANATOMY_HAND_BREADTH_ON_HAND_CIRCUMFERENCE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_HAND_BREADTH_ON_HAND_CIRCUMFERENCE";
+import { HUMAN_BODY_ANATOMY_HEEL_ON_FOOT_BREADTH } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_HEEL_ON_FOOT_BREADTH";
+import { HUMAN_BODY_ANATOMY_KNEE_BREADTH_ON_KNEE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_KNEE_BREADTH_ON_KNEE";
+import { HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE";
+import { HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE";
+import { HUMAN_BODY_ANATOMY_MEAN_AGE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_MEAN_AGE";
+import { HUMAN_BODY_ANATOMY_SIDE_NECK_POINT_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_SIDE_NECK_POINT_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_STATURE";
+import { HUMAN_BODY_ANATOMY_SUPRASTERNALE_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_SUPRASTERNALE_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_TAPE_FIELD } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_TAPE_FIELD";
+import { HUMAN_BODY_ANATOMY_TAPE_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_TAPE_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH";
+import { HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE";
+import { HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE";
+import { HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST } from "../internal/body-anatomy/body-anatomy/HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST";
+import { humanBodyAnatomyAdiposity } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyAdiposity";
+import { humanBodyAnatomyResolve } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanBodyAnatomySexCoordinate } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomySexCoordinate";
+import { humanBodyAnatomySexOf } from "../internal/body-anatomy/body-anatomy/humanBodyAnatomySexOf";
 
 /**
  * The body's measures under their published names, every field of
@@ -37,7 +67,7 @@ export namespace AutoMovieHumanBodyAnatomy {
   export function resolve(
     params: IAutoMovieHumanParameters,
   ): IAutoMovieHumanBodyMeasures {
-    return implementation.resolve(params);
+    return humanBodyAnatomyResolve(params);
   }
 
   /**
@@ -47,7 +77,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @param params Public input.
    */
   export function sexOf(params: IAutoMovieHumanParameters): AutoMovieHumanSex {
-    return implementation.sexOf(params);
+    return humanBodyAnatomySexOf(params);
   }
 
   /**
@@ -63,7 +93,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @returns Adiposity coordinate, -1 to 1.
    */
   export function adiposity(measures: IAutoMovieHumanBodyMeasures): number {
-    return implementation.adiposity(measures);
+    return humanBodyAnatomyAdiposity(measures);
   }
 
   /**
@@ -73,36 +103,36 @@ export namespace AutoMovieHumanBodyAnatomy {
    * @param measures The person's resolved measures.
    */
   export function sexCoordinate(measures: IAutoMovieHumanBodyMeasures): number {
-    return implementation.sexCoordinate(measures);
+    return humanBodyAnatomySexCoordinate(measures);
   }
 
   /** Mean age by sex, years; ANSUR 1988, 26.2 and 27.2 (`docs/sources/ansur-1988.md`). */
-  export const MEAN_AGE = implementation.MEAN_AGE;
+  export const MEAN_AGE = HUMAN_BODY_ANATOMY_MEAN_AGE;
 
   /** Body mass index mean and SD by sex, kg/m2; ANSUR 1988 working data, 23.34 (2.65) and 25.42 (3.00). */
-  export const BMI = implementation.BMI;
+  export const BMI = HUMAN_BODY_ANATOMY_BMI;
 
   /** Biacromial breadth on stature, mm; ANSUR 1988, R2 0.26 and 0.24. */
-  export const BIACROMIAL_ON_STATURE = implementation.BIACROMIAL_ON_STATURE;
+  export const BIACROMIAL_ON_STATURE = HUMAN_BODY_ANATOMY_BIACROMIAL_ON_STATURE;
 
   /** Acromial height on stature, mm; ANSUR II, R2 0.94 and 0.93 (`docs/sources/ansur-ii.md`). */
-  export const ACROMIAL_HEIGHT_ON_STATURE = implementation.ACROMIAL_HEIGHT_ON_STATURE;
+  export const ACROMIAL_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_ACROMIAL_HEIGHT_ON_STATURE;
 
   /** Cervicale height on stature, mm; ANSUR II, R2 0.97 and 0.97. */
-  export const CERVICALE_HEIGHT_ON_STATURE = implementation.CERVICALE_HEIGHT_ON_STATURE;
+  export const CERVICALE_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_CERVICALE_HEIGHT_ON_STATURE;
 
   /** Side neck point height (lateral neck height) on stature, mm; ANSUR 1988, R2 0.98 and 0.97. */
-  export const SIDE_NECK_POINT_HEIGHT_ON_STATURE = implementation.SIDE_NECK_POINT_HEIGHT_ON_STATURE;
+  export const SIDE_NECK_POINT_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_SIDE_NECK_POINT_HEIGHT_ON_STATURE;
 
   /** Suprasternale height on stature, mm; ANSUR 1988, R2 0.97 and 0.96. */
-  export const SUPRASTERNALE_HEIGHT_ON_STATURE = implementation.SUPRASTERNALE_HEIGHT_ON_STATURE;
+  export const SUPRASTERNALE_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_SUPRASTERNALE_HEIGHT_ON_STATURE;
 
   /**
    * Trochanterion height on stature, mm; ANSUR II, R2 0.74 and 0.72
    * (`docs/sources/ansur-ii.md`): the lower end of the span the natural waist
    * height is read on.
    */
-  export const TROCHANTERION_HEIGHT_ON_STATURE = implementation.TROCHANTERION_HEIGHT_ON_STATURE;
+  export const TROCHANTERION_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_TROCHANTERION_HEIGHT_ON_STATURE;
 
   /**
    * The natural waist's place on the span from trochanterion to cervicale,
@@ -110,59 +140,59 @@ export namespace AutoMovieHumanBodyAnatomy {
    * per-subject share's mean (`docs/sources/ansur-1988.md`). The default of an
    * unknown natural waist height is this share of the person's own span.
    */
-  export const WAIST_HEIGHT_SHARE = implementation.WAIST_HEIGHT_SHARE;
+  export const WAIST_HEIGHT_SHARE = HUMAN_BODY_ANATOMY_WAIST_HEIGHT_SHARE;
 
   /** Axilla height on stature, mm; ANSUR II. */
-  export const AXILLA_HEIGHT_ON_STATURE = implementation.AXILLA_HEIGHT_ON_STATURE;
+  export const AXILLA_HEIGHT_ON_STATURE = HUMAN_BODY_ANATOMY_AXILLA_HEIGHT_ON_STATURE;
 
   /** Chest breadth on chest circumference, mm; ANSUR 1988, R2 0.71 and 0.81. */
-  export const CHEST_BREADTH_ON_CHEST = implementation.CHEST_BREADTH_ON_CHEST;
+  export const CHEST_BREADTH_ON_CHEST = HUMAN_BODY_ANATOMY_CHEST_BREADTH_ON_CHEST;
 
   /**
    * Humerus biepicondylar breadth on the relaxed maximum forearm girth, mm;
    * Heinz et al. 2003, per side, R2 0.43 and 0.38.
    */
-  export const ELBOW_BREADTH_ON_FOREARM = implementation.ELBOW_BREADTH_ON_FOREARM;
+  export const ELBOW_BREADTH_ON_FOREARM = HUMAN_BODY_ANATOMY_ELBOW_BREADTH_ON_FOREARM;
 
   /** Bistyloid breadth on wrist girth, mm; Heinz et al. 2003, per side, R2 0.56 and 0.40. */
-  export const WRIST_BREADTH_ON_WRIST = implementation.WRIST_BREADTH_ON_WRIST;
+  export const WRIST_BREADTH_ON_WRIST = HUMAN_BODY_ANATOMY_WRIST_BREADTH_ON_WRIST;
 
   /** Femur biepicondylar breadth on knee girth, mm; Heinz et al. 2003, per side, R2 0.59 and 0.33. */
-  export const KNEE_BREADTH_ON_KNEE = implementation.KNEE_BREADTH_ON_KNEE;
+  export const KNEE_BREADTH_ON_KNEE = HUMAN_BODY_ANATOMY_KNEE_BREADTH_ON_KNEE;
 
   /** Bimalleolar breadth on stature, mm; ANSUR 1988, R2 0.30 and 0.27. */
-  export const BIMALLEOLAR_ON_STATURE = implementation.BIMALLEOLAR_ON_STATURE;
+  export const BIMALLEOLAR_ON_STATURE = HUMAN_BODY_ANATOMY_BIMALLEOLAR_ON_STATURE;
 
   /** Minimum ankle circumference on calf circumference, mm; ANSUR 1988, R2 0.61 and 0.64. */
-  export const ANKLE_ON_CALF = implementation.ANKLE_ON_CALF;
+  export const ANKLE_ON_CALF = HUMAN_BODY_ANATOMY_ANKLE_ON_CALF;
 
   /** Heel breadth on foot breadth, mm; ANSUR 1988, R2 0.34 and 0.31. */
-  export const HEEL_ON_FOOT_BREADTH = implementation.HEEL_ON_FOOT_BREADTH;
+  export const HEEL_ON_FOOT_BREADTH = HUMAN_BODY_ANATOMY_HEEL_ON_FOOT_BREADTH;
 
   /** Ball-of-foot length on foot length, mm; ANSUR II, R2 0.88 and 0.86. */
-  export const BALL_OF_FOOT_ON_FOOT_LENGTH = implementation.BALL_OF_FOOT_ON_FOOT_LENGTH;
+  export const BALL_OF_FOOT_ON_FOOT_LENGTH = HUMAN_BODY_ANATOMY_BALL_OF_FOOT_ON_FOOT_LENGTH;
 
   /** Gluteal furrow height on crotch height, mm; ANSUR 1988, R2 0.91 and 0.90. */
-  export const GLUTEAL_FURROW_ON_CROTCH = implementation.GLUTEAL_FURROW_ON_CROTCH;
+  export const GLUTEAL_FURROW_ON_CROTCH = HUMAN_BODY_ANATOMY_GLUTEAL_FURROW_ON_CROTCH;
 
   /** Hand breadth at metacarpale on hand circumference at metacarpale, mm; ANSUR 1988, R2 0.93 and 0.90. */
-  export const HAND_BREADTH_ON_HAND_CIRCUMFERENCE = implementation.HAND_BREADTH_ON_HAND_CIRCUMFERENCE;
+  export const HAND_BREADTH_ON_HAND_CIRCUMFERENCE = HUMAN_BODY_ANATOMY_HAND_BREADTH_ON_HAND_CIRCUMFERENCE;
 
   /** Thumb breadth on hand breadth, mm; ANSUR 1988, R2 0.33 and 0.32. */
-  export const THUMB_ON_HAND_BREADTH = implementation.THUMB_ON_HAND_BREADTH;
+  export const THUMB_ON_HAND_BREADTH = HUMAN_BODY_ANATOMY_THUMB_ON_HAND_BREADTH;
 
   /**
    * Thoracic kyphotic angle by sex, degrees, the default of an unknown one:
    * the surface-topography means of Bioengineering 2022 (PMC9774435) Table 4,
    * 50.1 (SD 8.2) women and 49.6 (8.6) men (`trunk/AutoMovieHumanTrunkBackProfile`).
    */
-  export const KYPHOTIC_ANGLE = implementation.KYPHOTIC_ANGLE;
+  export const KYPHOTIC_ANGLE = HUMAN_BODY_ANATOMY_KYPHOTIC_ANGLE;
 
   /** Lumbar lordotic angle by sex, degrees, the default of an unknown one: same source, 44.0 (8.5) women and 34.9 (7.3) men. */
-  export const LORDOTIC_ANGLE = implementation.LORDOTIC_ANGLE;
+  export const LORDOTIC_ANGLE = HUMAN_BODY_ANATOMY_LORDOTIC_ANGLE;
 
   /** Mean stature by sex, mm, the default of an unknown height: ANSUR II, 1628.5 and 1756.2. */
-  export const STATURE = implementation.STATURE;
+  export const STATURE = HUMAN_BODY_ANATOMY_STATURE;
 
   /**
    * Ratio of the ISO 8559-1 5.4.3 across back shoulder width to the straight
@@ -171,7 +201,7 @@ export namespace AutoMovieHumanBodyAnatomy {
    * 363.2): the default of an unknown across back width on the person's
    * biacromial breadth, since no survey takes the ISO path.
    */
-  export const ACROSS_BACK_OVER_BIACROMIAL = implementation.ACROSS_BACK_OVER_BIACROMIAL;
+  export const ACROSS_BACK_OVER_BIACROMIAL = HUMAN_BODY_ANATOMY_ACROSS_BACK_OVER_BIACROMIAL;
 
   /**
    * Each tape and length on stature, mm, the default of an unknown control:
@@ -186,8 +216,8 @@ export namespace AutoMovieHumanBodyAnatomy {
    * with stature in hand takes relaxed, is NHANES 2015-2018's mean at 20 to 29
    * years over its mean stature (315 over 1626, 341 over 1758).
    */
-  export const TAPE_ON_STATURE = implementation.TAPE_ON_STATURE;
+  export const TAPE_ON_STATURE = HUMAN_BODY_ANATOMY_TAPE_ON_STATURE;
 
   /** The anatomy record's field for each body control it replaces. */
-  export const TAPE_FIELD = implementation.TAPE_FIELD;
+  export const TAPE_FIELD = HUMAN_BODY_ANATOMY_TAPE_FIELD;
 }

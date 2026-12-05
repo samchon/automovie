@@ -1,10 +1,11 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsBreastRoot } from "../kinematics/f1-joints/humanF1JointsBreastRoot";
+import { humanF1JointsBreastTip } from "../kinematics/f1-joints/humanF1JointsBreastTip";
 
-/*
+/**
  * f1's breast tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -23,12 +24,12 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
 export const AutoMovieHumanF1Breast: IAutoMovieHumanConicLoft.IFamily = {
   name: "breast",
   centres: [
-    AutoMovieHumanF1Joints.breastRoot,
-    AutoMovieHumanF1Joints.breastTip,
+    humanF1JointsBreastRoot,
+    humanF1JointsBreastTip,
   ],
   halves: [],
-  up: AutoMovieHumanF1Placement.direction("breast.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("breast.up"),
+  layout: humanConicSectionLimb(1),
   knots: [11, 15, 19.5, 23, 28],
   values: [
     // front (+u) extreme: u, mm

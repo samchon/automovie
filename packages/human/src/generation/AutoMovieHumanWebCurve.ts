@@ -4,7 +4,9 @@ import type {
   IAutoMovieHumanWebCurve,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/shape-curves/humanWebCurve";
+import { HumanWebCurveH } from "../internal/shape-curves/web-curve/HumanWebCurveH";
+import { humanWebCurveLeaving } from "../internal/shape-curves/web-curve/humanWebCurveLeaving";
+import { humanWebCurveSampled } from "../internal/shape-curves/web-curve/humanWebCurveSampled";
 
 /**
  * The two curve readings a web's surface needs: a station curve's jet at a
@@ -14,7 +16,7 @@ import * as implementation from "../internal/shape-curves/humanWebCurve";
  */
 export namespace AutoMovieHumanWebCurve {
   /** Station step of a surface derivative, mm. */
-  export const H = implementation.H;
+  export const H = HumanWebCurveH;
 
   /**
    * A station curve's jet at a chain's end ring from three samples a step `H`
@@ -28,7 +30,7 @@ export namespace AutoMovieHumanWebCurve {
     deep: AutoMovieVector3Tuple,
     sense: number,
   ): IAutoMovieArcLengthJet {
-    return implementation.leaving(on, inner, deep, sense);
+    return humanWebCurveLeaving(on, inner, deep, sense);
   }
 
   /**
@@ -42,6 +44,6 @@ export namespace AutoMovieHumanWebCurve {
     curve: IAutoMovieHumanWebCurve.SampledCurve,
     direction: AutoMovieVector3Tuple,
   ): IAutoMovieHumanWebCurve.SampledResult {
-    return implementation.sampled(curve, direction);
+    return humanWebCurveSampled(curve, direction);
   }
 }

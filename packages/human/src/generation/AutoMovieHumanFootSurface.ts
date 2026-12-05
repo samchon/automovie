@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanFootSurface,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootSurface";
+import { humanFootSurfaceDerive } from "../internal/foot/foot-surface/humanFootSurfaceDerive";
 
 /**
  * Source paths for the original rigid polygon foot, sampled from the same
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanFootSurface {
     body: IAutoMovieHumanBodyCalibration,
     scale: number,
   ): IAutoMovieHumanFootSurface.IOutput {
-    return implementation.derive(body, scale);
+    return humanFootSurfaceDerive(body, scale);
   }
 }

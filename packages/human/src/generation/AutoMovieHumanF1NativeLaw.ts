@@ -4,7 +4,9 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1NativeLaw";
+import { humanF1NativeLawApply } from "../internal/native-body/f1-native-law/humanF1NativeLawApply";
+import { humanF1NativeLawPrepare } from "../internal/native-body/f1-native-law/humanF1NativeLawPrepare";
+import { humanF1NativeLawTapeFamilies } from "../internal/native-body/f1-native-law/humanF1NativeLawTapeFamilies";
 
 /** Public qualified F1 field/calibration/native-source entries, sharing one original invocation. */
 export namespace AutoMovieHumanF1NativeLaw {
@@ -23,7 +25,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1NativeLaw.IPrepared {
-    return implementation.prepare(original, originals);
+    return humanF1NativeLawPrepare(original, originals);
   }
 
   /**
@@ -43,7 +45,7 @@ export namespace AutoMovieHumanF1NativeLaw {
     bone: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1.IAssembly {
-    return implementation.apply(fields, original, bone, originals);
+    return humanF1NativeLawApply(fields, original, bone, originals);
   }
 
   /**
@@ -62,6 +64,6 @@ export namespace AutoMovieHumanF1NativeLaw {
     original: IAutoMovieHumanF1.IAssembly,
     originals: ReadonlyMap<string, IAutoMovieViewPart>,
   ): IAutoMovieHumanF1NativeLaw.ITapeFamilies {
-    return implementation.tapeFamilies(fields, original, originals);
+    return humanF1NativeLawTapeFamilies(fields, original, originals);
   }
 }

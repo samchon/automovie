@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmRows";
+import { humanArmRowsRow } from "../internal/arm/arm-rows/humanArmRowsRow";
 
 /**
  * A span's shape row at a landmark station, from one table of the columns
@@ -45,6 +45,6 @@ export namespace AutoMovieHumanArmRows {
     station: AutoMovieHumanArmStation,
     s: number,
   ): IAutoMovieHumanArmPiece.IRow {
-    return implementation.row(station, s);
+    return humanArmRowsRow(station, s);
   }
 }

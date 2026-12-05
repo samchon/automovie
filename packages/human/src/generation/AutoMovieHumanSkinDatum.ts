@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanSkinDatum";
+import { humanSkinDatumAttach } from "../internal/body-surface/skin-datum/humanSkinDatumAttach";
+import { humanSkinDatumSkin } from "../internal/body-surface/skin-datum/humanSkinDatumSkin";
 
 /**
  * The one rule for a datum that stands on a wall, and for the rigid child that hangs on it.
@@ -49,7 +50,7 @@ export namespace AutoMovieHumanSkinDatum {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one point.
    */
   export function skin(point: AutoMovieVector3Tuple, wall: IWall): AutoMovieVector3Tuple {
-    return implementation.skin(point, wall);
+    return humanSkinDatumSkin(point, wall);
   }
 
   /**
@@ -64,6 +65,6 @@ export namespace AutoMovieHumanSkinDatum {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources A changed result owns one array and one record.
    */
   export function attach(chain: readonly IAutoMovieHumanSegmentJoint[], frames: ReadonlyMap<string, IAutoMovieHumanSegmentFrame>, joint: string, origin: AutoMovieVector3Tuple): readonly IAutoMovieHumanSegmentJoint[] {
-    return implementation.attach(chain, frames, joint, origin);
+    return humanSkinDatumAttach(chain, frames, joint, origin);
   }
 }

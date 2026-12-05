@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanHandForm,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandEvents";
+import { humanHandEvents } from "../internal/hand/hand-events/humanHandEvents";
 
 /**
  * Both hands' events: the form's for the left, reflected for the right.
@@ -13,6 +13,6 @@ export namespace AutoMovieHumanHandEvents {
   export function events(
     form: IAutoMovieHumanHandForm | undefined = undefined,
   ): IAutoMovieHumanBranchEvent[] {
-    return implementation.events(form);
+    return humanHandEvents(form);
   }
 }

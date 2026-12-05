@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanNeckBoundary,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanNeckBoundary";
+import { humanNeckBoundaryCreate } from "../internal/body-surface/neck-boundary/humanNeckBoundaryCreate";
 
 /** Original regular neck boundary from shared scalar/section/frame laws, before either part or any raw chain. */
 export namespace AutoMovieHumanNeckBoundary {
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanNeckBoundary {
     controls: IAutoMovieHumanHeadNeckCurves.IOutput,
     station: number,
   ): IAutoMovieHumanNeckBoundary.IOutput {
-    return implementation.create(controls, station);
+    return humanNeckBoundaryCreate(controls, station);
   }
 }

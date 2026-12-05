@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanFacePlan";
+import { HUMAN_FACE_PLAN_NORMS } from "../internal/head/face-plan/HUMAN_FACE_PLAN_NORMS";
+import { humanFacePlanExponent } from "../internal/head/face-plan/humanFacePlanExponent";
 
 /**
  * The face's plan: the exponent of the super-ellipse `|x / a|^n + |z / b|^n
@@ -34,7 +35,7 @@ import * as implementation from "../internal/head/humanFacePlan";
  */
 export namespace AutoMovieHumanFacePlan {
   /** 3D Facial Norms' means, women and men, mm: cranial base width, middle facial depth, maximum facial width. */
-  export const NORMS = implementation.NORMS;
+  export const NORMS = HUMAN_FACE_PLAN_NORMS;
 
   /**
    * The face plan's exponent for a person.
@@ -47,6 +48,6 @@ export namespace AutoMovieHumanFacePlan {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): number {
-    return implementation.exponent(head, sex);
+    return humanFacePlanExponent(head, sex);
   }
 }

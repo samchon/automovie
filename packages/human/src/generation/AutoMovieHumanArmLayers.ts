@@ -3,7 +3,7 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmLayers";
+import { humanArmLayersOf } from "../internal/arm/arm-layers/humanArmLayersOf";
 
 /**
  * The arm's chain `arm.<side>` from its law: one layer per parameter of the
@@ -27,6 +27,6 @@ export namespace AutoMovieHumanArmLayers {
     side: "left" | "right",
     sign: 1 | -1,
   ): IAutoMovieLoftChain {
-    return implementation.of(law, side, sign);
+    return humanArmLayersOf(law, side, sign);
   }
 }

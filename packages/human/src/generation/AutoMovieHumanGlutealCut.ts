@@ -4,7 +4,8 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealCut";
+import { humanGlutealCutCreate } from "../internal/trunk/gluteal-cut/humanGlutealCutCreate";
+import { humanGlutealCutRecords } from "../internal/trunk/gluteal-cut/humanGlutealCutRecords";
 
 /** Original horizontal cuts of the same leg field consumed by the pelvis. */
 export namespace AutoMovieHumanGlutealCut {
@@ -17,7 +18,7 @@ export namespace AutoMovieHumanGlutealCut {
     y: number,
     count: number,
   ): IAutoMovieHumanGlutealCut.CreateResult {
-    return implementation.create(part, y, count);
+    return humanGlutealCutCreate(part, y, count);
   }
 
   /**
@@ -35,6 +36,6 @@ export namespace AutoMovieHumanGlutealCut {
     y: number,
     count: number,
   ): IAutoMovieResult<IAutoMovieHumanGlutealCut.IPoint[]> {
-    return implementation.records(part, y, count);
+    return humanGlutealCutRecords(part, y, count);
   }
 }

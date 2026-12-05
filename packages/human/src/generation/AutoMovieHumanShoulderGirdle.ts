@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanShoulderGirdle";
+import { humanShoulderGirdleSection } from "../internal/arm/shoulder-girdle/humanShoulderGirdleSection";
 
 /**
  * The shoulder girdle: the clavicle, the acromion and the scapular spine's
@@ -32,6 +32,6 @@ export namespace AutoMovieHumanShoulderGirdle {
     input: IAutoMovieHumanShoulderGirdle.IInput,
     y: number,
   ): IAutoMovieHumanTrunkSection {
-    return implementation.section(input, y);
+    return humanShoulderGirdleSection(input, y);
   }
 }

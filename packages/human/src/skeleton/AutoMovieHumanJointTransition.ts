@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanJointTransition,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/joint/humanJointTransition";
+import { HUMAN_JOINT_TRANSITION_SECTORS } from "../internal/joint/joint-transition/HUMAN_JOINT_TRANSITION_SECTORS";
+import { HUMAN_JOINT_TRANSITION_STRETCH } from "../internal/joint/joint-transition/HUMAN_JOINT_TRANSITION_STRETCH";
+import { humanJointTransitionHalf } from "../internal/joint/joint-transition/humanJointTransitionHalf";
+import { humanJointTransitionMeasure } from "../internal/joint/joint-transition/humanJointTransitionMeasure";
 
 /**
  * A joint's transition piece: the skin between two rigid shaft pieces, its
@@ -27,14 +30,14 @@ export namespace AutoMovieHumanJointTransition {
    * fails in tension at a strain of 0.54 +- 0.17 (Ní Annaidh 2012), so 2 is a
    * tear for nearly all of it.
    */
-  export const STRETCH = implementation.STRETCH;
+  export const STRETCH = HUMAN_JOINT_TRANSITION_STRETCH;
 
   /**
    * Sectors a ramp's farthest skin is read in round its joint, 30 degrees
    * each (convention): enough to separate the opening and closing sides of a
    * hinge and the front and back of the hip, which two harmonics then carry.
    */
-  export const SECTORS = implementation.SECTORS;
+  export const SECTORS = HUMAN_JOINT_TRANSITION_SECTORS;
 
   /**
    * Measure a transition's half width per sector.
@@ -45,7 +48,7 @@ export namespace AutoMovieHumanJointTransition {
   export function measure(
     input: IAutoMovieHumanJointTransition.IMeasure,
   ): IAutoMovieHumanJointTransition.ISectors {
-    return implementation.measure(input);
+    return humanJointTransitionMeasure(input);
   }
 
   /**
@@ -59,6 +62,6 @@ export namespace AutoMovieHumanJointTransition {
     sectors: IAutoMovieHumanJointTransition.ISectors,
     r: AutoMovieVector3Tuple,
   ): number {
-    return implementation.half(sectors, r);
+    return humanJointTransitionHalf(sectors, r);
   }
 }

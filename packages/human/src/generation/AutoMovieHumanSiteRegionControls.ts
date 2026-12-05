@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanSiteRegionControls,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/calibration/humanSiteRegionControls";
+import { humanSiteRegionControlsCreate } from "../internal/calibration/site-region-controls/humanSiteRegionControlsCreate";
 
 /**
  * A shared distal C2 scalar region, directly authored from original site
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanSiteRegionControls {
     input: IAutoMovieHumanSectionSource,
     supportName: string,
   ): IAutoMovieHumanSiteRegionControls.IOutput {
-    return implementation.create(input, supportName);
+    return humanSiteRegionControlsCreate(input, supportName);
   }
 }

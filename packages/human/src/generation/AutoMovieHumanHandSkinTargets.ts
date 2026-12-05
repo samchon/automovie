@@ -5,7 +5,7 @@ import type {
   IAutoMovieHumanHandSkinTargets,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandSkinTargets";
+import { humanHandSkinTargets } from "../internal/hand/hand-skin-targets/humanHandSkinTargets";
 
 /**
  * What the solve's knuckle section, read on the chains, must measure for the
@@ -39,7 +39,7 @@ export namespace AutoMovieHumanHandSkinTargets {
     wristTape: number,
     makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
   ): IAutoMovieHumanHandSkinTargets.ISkinTargetsResult {
-    return implementation.skinTargets(
+    return humanHandSkinTargets(
       calibration,
       hand,
       given,

@@ -1,6 +1,10 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
-import * as implementation from "../internal/conic/humanGrooveFade";
+import { humanGrooveFadeAdmitted } from "../internal/conic/groove-fade/humanGrooveFadeAdmitted";
+import { humanGrooveFadeAnchors } from "../internal/conic/groove-fade/humanGrooveFadeAnchors";
+import { humanGrooveFadeHolds } from "../internal/conic/groove-fade/humanGrooveFadeHolds";
+import { humanGrooveFadeNarrowed } from "../internal/conic/groove-fade/humanGrooveFadeNarrowed";
+import { humanGrooveFadeShare } from "../internal/conic/groove-fade/humanGrooveFadeShare";
 
 /**
  * How a groove on a section's median ends along the path: by narrowing, its depth and its inflection's turn going down with its
@@ -65,7 +69,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function narrowed(groove: IGroove, q: number): IGroove {
-    return implementation.narrowed(groove, q);
+    return humanGrooveFadeNarrowed(groove, q);
   }
 
   /**
@@ -82,7 +86,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function admitted(groove: IGroove): boolean {
-    return implementation.admitted(groove);
+    return humanGrooveFadeAdmitted(groove);
   }
 
   /**
@@ -99,7 +103,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function holds(groove: IGroove): boolean {
-    return implementation.holds(groove);
+    return humanGrooveFadeHolds(groove);
   }
 
   /**
@@ -117,7 +121,7 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function anchors(groove: IGroove, back: number): IAnchors {
-    return implementation.anchors(groove, back);
+    return humanGrooveFadeAnchors(groove, back);
   }
 
   /**
@@ -137,6 +141,6 @@ export namespace AutoMovieHumanGrooveFade {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Owns nothing.
    */
   export function share(station: number, from: number, to: number, least: number): number {
-    return implementation.share(station, from, to, least);
+    return humanGrooveFadeShare(station, from, to, least);
   }
 }

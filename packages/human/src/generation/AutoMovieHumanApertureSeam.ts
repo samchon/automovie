@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanLoftAperture,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/root-attachment/humanApertureSeam";
+import { humanApertureSeamDrawn } from "../internal/root-attachment/aperture-seam/humanApertureSeamDrawn";
 
 /**
  * A slit opening's rim drawn on its base chains as the line it closes on: each
@@ -34,6 +34,6 @@ export namespace AutoMovieHumanApertureSeam {
     chainOf: IAutoMovieHumanApertureSeam.DrawnChainOf,
     across: IAutoMovieHumanApertureSeam.DrawnAcross,
   ): IAutoMovieHumanApertureSpan.IPoint[] {
-    return implementation.drawn(points, seam, chainOf, across);
+    return humanApertureSeamDrawn(points, seam, chainOf, across);
   }
 }

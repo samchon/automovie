@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
-/*
+/**
  * Tag a layout's least shoulder once, so section building reads only the
  * tag. Stored layouts, F1's toe layout among them, still write the untagged
  * forms: a bare number is one shoulder for every arc and a list is one per

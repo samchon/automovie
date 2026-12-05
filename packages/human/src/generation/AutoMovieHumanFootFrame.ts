@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootFrame } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootFrame";
+import { humanFootFrameOf } from "../internal/foot/foot-frame/humanFootFrameOf";
 
 /**
  * The foot's own frame from its three dimensions: the one place a person's
@@ -26,6 +26,6 @@ export namespace AutoMovieHumanFootFrame {
   export function of(
     d: IAutoMovieHumanFootFrame.IDimensions,
   ): IAutoMovieHumanFootFrame.IFrame {
-    return implementation.of(d);
+    return humanFootFrameOf(d);
   }
 }

@@ -1,6 +1,9 @@
 import type { IAutoMovieHumanArmF1Lines } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmF1Lines";
+import { HUMAN_ARM_F1_LINES_FOREARM } from "../internal/arm/arm-f1-lines/HUMAN_ARM_F1_LINES_FOREARM";
+import { HUMAN_ARM_F1_LINES_HAND } from "../internal/arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HAND";
+import { HUMAN_ARM_F1_LINES_HUMERUS } from "../internal/arm/arm-f1-lines/HUMAN_ARM_F1_LINES_HUMERUS";
+import { humanArmF1LinesSleeve } from "../internal/arm/arm-f1-lines/humanArmF1LinesSleeve";
 
 /**
  * F1's arm lines: the control points of the arm's sparse 2D view curves for the
@@ -52,18 +55,18 @@ export namespace AutoMovieHumanArmF1Lines {
     rows: readonly IAutoMovieHumanArmF1Lines.IFixedRing[],
     wrist: IAutoMovieHumanArmF1Lines.IFixedRing,
   ): IAutoMovieHumanArmF1Lines.IFixedMesh {
-    return implementation.sleeve(shoulder, rows, wrist);
+    return humanArmF1LinesSleeve(shoulder, rows, wrist);
   }
 
   /** The upper arm from GH. */
-  export const HUMERUS = implementation.HUMERUS;
+  export const HUMERUS = HUMAN_ARM_F1_LINES_HUMERUS;
 
   /** The forearm from the elbow centre, supinated. */
-  export const FOREARM = implementation.FOREARM;
+  export const FOREARM = HUMAN_ARM_F1_LINES_FOREARM;
 
   /**
    * The hand from the wrist zero (extracted to the distal palm; the knuckles
    * and their arc drawn).
    */
-  export const HAND = implementation.HAND;
+  export const HAND = HUMAN_ARM_F1_LINES_HAND;
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieHumanHandForm } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandForm";
+import { humanHandForm } from "../internal/hand/hand-form/humanHandForm";
+import { humanHandFormOmega } from "../internal/hand/hand-form/humanHandFormOmega";
 
 /**
  * The hand as one form in its own axes, shared by every person and mapped to
@@ -10,7 +11,7 @@ import * as implementation from "../internal/hand/humanHandForm";
 export namespace AutoMovieHumanHandForm {
   /** Prepare the fixed hand form for one construction. */
   export function form(): IAutoMovieHumanHandForm {
-    return implementation.form();
+    return humanHandForm();
   }
 
   /**
@@ -18,6 +19,6 @@ export namespace AutoMovieHumanHandForm {
    * across the hand toward its back, the star's the other way.
    */
   export function omega(): number {
-    return implementation.omega();
+    return humanHandFormOmega();
   }
 }

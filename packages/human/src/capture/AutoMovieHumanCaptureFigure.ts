@@ -6,7 +6,7 @@ import { AutoMovieHumanCaptureProbes } from "./AutoMovieHumanCaptureProbes";
 import { AutoMovieHumanCaptureSubject } from "./AutoMovieHumanCaptureSubject";
 import { HUMAN_CAPTURE_PEOPLE } from "./HUMAN_CAPTURE_PEOPLE";
 
-/*
+/**
  * Builds the inspection figure and marks for one capture subject.
  */
 export namespace AutoMovieHumanCaptureFigure {

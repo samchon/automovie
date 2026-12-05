@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanHeadBackProfile } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadBackProfile";
+import { humanHeadBackProfileAt } from "../internal/head/head-back-profile/humanHeadBackProfileAt";
 
 /**
  * The head's analytic median back authoring profile B: forward place on the
@@ -31,6 +31,6 @@ export namespace AutoMovieHumanHeadBackProfile {
     p: IAutoMovieHumanHeadBackProfile.IProfile,
     y: number,
   ): number {
-    return implementation.at(p, y);
+    return humanHeadBackProfileAt(p, y);
   }
 }

@@ -1,6 +1,13 @@
 import type { IAutoMovieHumanLegBones } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegBones";
+import { HUMAN_LEG_BONES_HARA_DROP } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_DROP";
+import { HUMAN_LEG_BONES_HARA_DROP_SLOPE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_DROP_SLOPE";
+import { HUMAN_LEG_BONES_HARA_LATERAL } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_LATERAL";
+import { HUMAN_LEG_BONES_HARA_LATERAL_SLOPE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HARA_LATERAL_SLOPE";
+import { HUMAN_LEG_BONES_HIP } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_HIP";
+import { HUMAN_LEG_BONES_KNEE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_KNEE";
+import { HUMAN_LEG_BONES_STANCE } from "../internal/leg/leg-bones/HUMAN_LEG_BONES_STANCE";
+import { humanLegBonesOf } from "../internal/leg/leg-bones/humanLegBonesOf";
 
 /**
  * The leg's three joint centres, placed from the person's inputs at their
@@ -36,22 +43,22 @@ import * as implementation from "../internal/leg/humanLegBones";
  */
 export namespace AutoMovieHumanLegBones {
   /** Hip joint centre height, share of stature: ANSUR II trochanterion height plus de Leva's 2.8 / 3.2 mm, sexes averaged. */
-  export const HIP = implementation.HIP;
+  export const HIP = HUMAN_LEG_BONES_HIP;
 
   /** Knee joint centre height, share of stature: ANSUR II tibiale height plus de Leva's 29.4 / 33.5 mm, sexes averaged. */
-  export const KNEE = implementation.KNEE;
+  export const KNEE = HUMAN_LEG_BONES_KNEE;
 
   /** Hara 2016, lateral: constant of `Y = 8 + 0.086 LL`, world mm. */
-  export const HARA_LATERAL = implementation.HARA_LATERAL;
+  export const HARA_LATERAL = HUMAN_LEG_BONES_HARA_LATERAL;
 
   /** Hara 2016, lateral: slope of `Y` in `LL`. */
-  export const HARA_LATERAL_SLOPE = implementation.HARA_LATERAL_SLOPE;
+  export const HARA_LATERAL_SLOPE = HUMAN_LEG_BONES_HARA_LATERAL_SLOPE;
 
   /** Hara 2016, vertical: constant of `Z = -9 - 0.078 LL`, world mm (the hip centre's drop below the spines). */
-  export const HARA_DROP = implementation.HARA_DROP;
+  export const HARA_DROP = HUMAN_LEG_BONES_HARA_DROP;
 
   /** Hara 2016, vertical: slope of the drop in `LL`. */
-  export const HARA_DROP_SLOPE = implementation.HARA_DROP_SLOPE;
+  export const HARA_DROP_SLOPE = HUMAN_LEG_BONES_HARA_DROP_SLOPE;
 
   /**
    * Half the distance between the ankle centres, world mm: the median of the
@@ -60,7 +67,7 @@ export namespace AutoMovieHumanLegBones {
    * of the median of the others). A bind-posture convention, not a body
    * proportion: it does not follow stature or hip breadth in the four.
    */
-  export const STANCE = implementation.STANCE;
+  export const STANCE = HUMAN_LEG_BONES_STANCE;
 
   /**
    * The left leg's joint centres.
@@ -72,6 +79,6 @@ export namespace AutoMovieHumanLegBones {
   export function of(
     input: IAutoMovieHumanLegBones.IInput,
   ): IAutoMovieHumanLegBones.IBones {
-    return implementation.of(input);
+    return humanLegBonesOf(input);
   }
 }

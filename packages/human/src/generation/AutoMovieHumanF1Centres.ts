@@ -6,7 +6,13 @@ import type {
   IAutoMovieHumanSegmentJoint,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanF1Centres";
+import { HUMAN_F1_CENTRES_ANCHORS } from "../internal/native-body/f1-centres/HUMAN_F1_CENTRES_ANCHORS";
+import { humanF1CentresDescribe } from "../internal/native-body/f1-centres/humanF1CentresDescribe";
+import { humanF1CentresInventory } from "../internal/native-body/f1-centres/humanF1CentresInventory";
+import { humanF1CentresLocal } from "../internal/native-body/f1-centres/humanF1CentresLocal";
+import { humanF1CentresOffsets } from "../internal/native-body/f1-centres/humanF1CentresOffsets";
+import { humanF1CentresPath } from "../internal/native-body/f1-centres/humanF1CentresPath";
+import { humanF1CentresTurns } from "../internal/native-body/f1-centres/humanF1CentresTurns";
 
 /**
  * f1's centres before her curves (the Human skill's Centres Before Curves): which points every part is lofted about, what kind each is,
@@ -100,7 +106,7 @@ export namespace AutoMovieHumanF1Centres {
    * they share. The arm's path starts inside the thorax below the glenohumeral centre and the armpit's cutters stand beside it, so all
    * of them follow the shoulder's joint centre when a shoulder breadth moves it. Provisional: one person gives the offset, not its law.
    */
-  export const ANCHORS = implementation.ANCHORS;
+  export const ANCHORS = HUMAN_F1_CENTRES_ANCHORS;
 
   /**
    * One centre's inventory row: its kind by the placing table, and its generating rule.
@@ -113,7 +119,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function describe(name: string): ICentre {
-    return implementation.describe(name);
+    return humanF1CentresDescribe(name);
   }
 
   /**
@@ -127,7 +133,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns fresh records.
    */
   export function inventory(): Record<string, ICentre[]> {
-    return implementation.inventory();
+    return humanF1CentresInventory();
   }
 
   /**
@@ -143,7 +149,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns the stored triple or one new triple.
    */
   export function local(name: string, fields: IAutoMovieHumanF1SegmentLengths.IFields | undefined = undefined, chain?: readonly IAutoMovieHumanSegmentJoint[]): AutoMovieVector3Tuple {
-    return implementation.local(name, fields, chain);
+    return humanF1CentresLocal(name, fields, chain);
   }
 
   /**
@@ -164,7 +170,7 @@ export namespace AutoMovieHumanF1Centres {
     chain?: readonly IAutoMovieHumanSegmentJoint[],
     pose?: IAutoMovieHumanF1Placement.IPose,
   ): AutoMovieVector3Tuple[] {
-    return implementation.path(family, fields, chain, pose);
+    return humanF1CentresPath(family, fields, chain, pose);
   }
 
   /**
@@ -179,7 +185,7 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function turns(family: IAutoMovieHumanConicLoft.IFamily): ITurn[] {
-    return implementation.turns(family);
+    return humanF1CentresTurns(family);
   }
 
   /**
@@ -193,6 +199,6 @@ export namespace AutoMovieHumanF1Centres {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Returns plain records.
    */
   export function offsets(family: IAutoMovieHumanConicLoft.IFamily): IOffset[] {
-    return implementation.offsets(family);
+    return humanF1CentresOffsets(family);
   }
 }

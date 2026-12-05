@@ -5,7 +5,10 @@ import type {
   IAutoMovieHumanFootFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootConstruction";
+import { humanFootConstructionAdd } from "../internal/foot/foot-construction/humanFootConstructionAdd";
+import { humanFootConstructionBones } from "../internal/foot/foot-construction/humanFootConstructionBones";
+import { humanFootConstructionExpected } from "../internal/foot/foot-construction/humanFootConstructionExpected";
+import { humanFootConstructionOwns } from "../internal/foot/foot-construction/humanFootConstructionOwns";
 
 /**
  * Both feet generated from foot length, foot breadth and lateral malleolus
@@ -38,7 +41,7 @@ export namespace AutoMovieHumanFootConstruction {
     calibration: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanFootConstruction.IInputs,
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.add(calibration, inputs);
+    return humanFootConstructionAdd(calibration, inputs);
   }
 
   /**
@@ -49,7 +52,7 @@ export namespace AutoMovieHumanFootConstruction {
   export function bones(
     inputs: IAutoMovieHumanFootConstruction.IInputs,
   ): Record<"left" | "right", IAutoMovieHumanFootBones.IBones> {
-    return implementation.bones(inputs);
+    return humanFootConstructionBones(inputs);
   }
 
   /**
@@ -66,11 +69,11 @@ export namespace AutoMovieHumanFootConstruction {
     sex: number,
     scale: number,
   ): IAutoMovieHumanFootFrame.IDimensions {
-    return implementation.expected(stature, sex, scale);
+    return humanFootConstructionExpected(stature, sex, scale);
   }
 
   /** Whether a chain belongs to a foot. */
   export function owns(name: string): boolean {
-    return implementation.owns(name);
+    return humanFootConstructionOwns(name);
   }
 }

@@ -5,7 +5,10 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadFeatures";
+import { HUMAN_HEAD_FEATURES_INSET } from "../internal/head/head-features/HUMAN_HEAD_FEATURES_INSET";
+import { humanHeadFeaturesNames } from "../internal/head/head-features/humanHeadFeaturesNames";
+import { humanHeadFeaturesOf } from "../internal/head/head-features/humanHeadFeaturesOf";
+import { humanHeadFeaturesPrepare } from "../internal/head/head-features/humanHeadFeaturesPrepare";
 
 /**
  * The face's parts that join the head mass, each drawn from its views in its
@@ -46,7 +49,7 @@ export namespace AutoMovieHumanHeadFeatures {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar constant coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar constant retains no resources.
    */
-  export const INSET = implementation.INSET;
+  export const INSET = HUMAN_HEAD_FEATURES_INSET;
 
   /**
    * Every face part of a person.
@@ -68,7 +71,7 @@ export namespace AutoMovieHumanHeadFeatures {
     mass: IAutoMovieViewPart,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadFeatures.IFeature[] {
-    return implementation.of(plan, mass, attempts);
+    return humanHeadFeaturesOf(plan, mass, attempts);
   }
 
   /**
@@ -76,7 +79,7 @@ export namespace AutoMovieHumanHeadFeatures {
    * required.
    */
   export function names(): string[] {
-    return implementation.names();
+    return humanHeadFeaturesNames();
   }
 
   /**
@@ -88,6 +91,6 @@ export namespace AutoMovieHumanHeadFeatures {
     mass: IAutoMovieViewPart,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadFeatures.IPrepared {
-    return implementation.prepare(plan, mass, attempts);
+    return humanHeadFeaturesPrepare(plan, mass, attempts);
   }
 }

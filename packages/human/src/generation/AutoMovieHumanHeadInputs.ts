@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanParameters,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadInputs";
+import { humanHeadInputsOf } from "../internal/head/head-inputs/humanHeadInputsOf";
 
 /** World-unit head inputs and the common C7 datum, before either head or torso originals. */
 export namespace AutoMovieHumanHeadInputs {
@@ -22,6 +22,6 @@ export namespace AutoMovieHumanHeadInputs {
     sex: number,
     fat: number,
   ): IAutoMovieHumanHeadInputs {
-    return implementation.of(parameters, anatomy, sex, fat);
+    return humanHeadInputsOf(parameters, anatomy, sex, fat);
   }
 }

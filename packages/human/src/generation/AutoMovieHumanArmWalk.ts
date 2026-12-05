@@ -7,7 +7,11 @@ import type {
   IAutoMovieHumanSourceRealization,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmWalk";
+import { HUMAN_ARM_WALK_ORDER } from "../internal/arm/arm-walk/HUMAN_ARM_WALK_ORDER";
+import { HUMAN_ARM_WALK_SITES } from "../internal/arm/arm-walk/HUMAN_ARM_WALK_SITES";
+import { humanArmWalkCreate } from "../internal/arm/arm-walk/humanArmWalkCreate";
+import { humanArmWalkDefine } from "../internal/arm/arm-walk/humanArmWalkDefine";
+import { humanArmWalkPrepare } from "../internal/arm/arm-walk/humanArmWalkPrepare";
 
 /**
  * One arm with its palm as one walk over the humerus, the forearm and the third
@@ -44,13 +48,13 @@ export namespace AutoMovieHumanArmWalk {
    * The published sites, from the shoulder to the knuckles; a caller may give
    * fewer while a law is owed.
    */
-  export const SITES = implementation.SITES;
+  export const SITES = HUMAN_ARM_WALK_SITES;
 
   /**
    * Control points and ring phases of every section, a multiple of 4: the
    * trunk's density, over the reference arm's spans.
    */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_ARM_WALK_ORDER;
 
   /**
    * Prepare the common scalar/frame laws before either adjoining original is
@@ -89,7 +93,7 @@ export namespace AutoMovieHumanArmWalk {
     measuring?: IAutoMovieHumanArmWalk.IMeasuring,
     connection?: IAutoMovieHumanArmWalk.IShared,
   ): IAutoMovieHumanArmWalk.IPrepared {
-    return implementation.prepare(
+    return humanArmWalkPrepare(
       name,
       bones,
       knuckle,
@@ -111,7 +115,7 @@ export namespace AutoMovieHumanArmWalk {
   export function define(
     ...args: IAutoMovieHumanArmWalk.DefineArgs
   ): IAutoMovieHumanSourceDefinition {
-    return implementation.define(...args);
+    return humanArmWalkDefine(...args);
   }
 
   /** Loft the same normalized definition that attachment consumers can retain. */
@@ -127,7 +131,7 @@ export namespace AutoMovieHumanArmWalk {
     radial?: AutoMovieVector3Tuple,
     measuring?: IAutoMovieHumanArmWalk.IMeasuring,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(
+    return humanArmWalkCreate(
       name,
       bones,
       knuckle,

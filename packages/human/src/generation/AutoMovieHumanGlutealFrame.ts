@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanTrunkFeatureFrame,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealFrame";
+import { HUMAN_GLUTEAL_FRAME_TILT } from "../internal/trunk/gluteal-frame/HUMAN_GLUTEAL_FRAME_TILT";
+import { humanGlutealFrameCreate } from "../internal/trunk/gluteal-frame/humanGlutealFrameCreate";
 
 /**
  * The gluteal mass's own frame: its centre is the buttock point on the
@@ -14,7 +15,7 @@ import * as implementation from "../internal/trunk/humanGlutealFrame";
  */
 export namespace AutoMovieHumanGlutealFrame {
   /** Downward tilt of the axis, radians (10 degrees). Conventional; to be read on the references' sagittal profile through the buttock point. */
-  export const TILT = implementation.TILT;
+  export const TILT = HUMAN_GLUTEAL_FRAME_TILT;
 
   /**
    * The frame of the left buttock.
@@ -25,6 +26,6 @@ export namespace AutoMovieHumanGlutealFrame {
   export function create(
     input: IAutoMovieHumanGlutealFrame.IInput,
   ): IAutoMovieHumanTrunkFeatureFrame.IFrame {
-    return implementation.create(input);
+    return humanGlutealFrameCreate(input);
   }
 }

@@ -5,7 +5,7 @@ import type {
   IAutoMovieSolidBody,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyPublication";
+import { humanBodyPublicationOf } from "../internal/body-anatomy/body-publication/humanBodyPublicationOf";
 
 /**
  * Publish finite realized chains and only bodies whose complete face owners
@@ -31,6 +31,6 @@ export namespace AutoMovieHumanBodyPublication {
     bodies: IAutoMovieSolidBody.IPublished[],
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanBodyLane.IOutput {
-    return implementation.of(chains, bodies, diagnostics);
+    return humanBodyPublicationOf(chains, bodies, diagnostics);
   }
 }

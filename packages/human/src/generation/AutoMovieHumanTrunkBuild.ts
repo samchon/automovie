@@ -3,7 +3,9 @@ import type {
   IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkBuild";
+import { humanTrunkBuildCreate } from "../internal/trunk/trunk-build/humanTrunkBuildCreate";
+import { humanTrunkBuildDefine } from "../internal/trunk/trunk-build/humanTrunkBuildDefine";
+import { humanTrunkBuildWithHead } from "../internal/trunk/trunk-build/humanTrunkBuildWithHead";
 
 /**
  * The trunk subtree built and joined (#3047): the base lofted from its views,
@@ -56,7 +58,7 @@ export namespace AutoMovieHumanTrunkBuild {
     head: IAutoMovieHumanTrunkBuild.IWithHeadHead,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
   ): IAutoMovieHumanTrunkBuild.IInput {
-    return implementation.withHead(trunk, head, diagnostics);
+    return humanTrunkBuildWithHead(trunk, head, diagnostics);
   }
 
   /**
@@ -69,7 +71,7 @@ export namespace AutoMovieHumanTrunkBuild {
     input: IAutoMovieHumanTrunkBuild.IInput,
     prepared?: IAutoMovieHumanTrunkBuild.IOutput,
   ): IAutoMovieHumanTrunkBuild.IOutput {
-    return implementation.create(input, prepared);
+    return humanTrunkBuildCreate(input, prepared);
   }
 
   /**
@@ -79,6 +81,6 @@ export namespace AutoMovieHumanTrunkBuild {
   export function define(
     input: IAutoMovieHumanTrunkBuild.IInput,
   ): IAutoMovieHumanTrunkBuild.IOutput {
-    return implementation.define(input);
+    return humanTrunkBuildDefine(input);
   }
 }

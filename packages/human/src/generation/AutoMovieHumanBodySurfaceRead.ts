@@ -3,7 +3,13 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceRead";
+import { humanBodySurfaceReadCapHeight } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadCapHeight";
+import { humanBodySurfaceReadChain } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadChain";
+import { humanBodySurfaceReadCircular } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadCircular";
+import { humanBodySurfaceReadEndHeight } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadEndHeight";
+import { humanBodySurfaceReadForward } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadForward";
+import { humanBodySurfaceReadInterval } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadInterval";
+import { humanBodySurfaceReadRingVertices } from "../internal/body-surface/body-surface-read/humanBodySurfaceReadRingVertices";
 
 /** The body surface's readers: a chain by name, a ring's vertices, an end's height and the interval and circular arithmetic of phases. */
 export namespace AutoMovieHumanBodySurfaceRead {
@@ -12,7 +18,7 @@ export namespace AutoMovieHumanBodySurfaceRead {
     context: IAutoMovieHumanSurfaceContext,
     name: string,
   ): IAutoMovieLoftChain {
-    return implementation.chain(context, name);
+    return humanBodySurfaceReadChain(context, name);
   }
 
   /**
@@ -24,17 +30,17 @@ export namespace AutoMovieHumanBodySurfaceRead {
     lower: number,
     upper: number,
   ): string {
-    return implementation.interval(target, lower, upper);
+    return humanBodySurfaceReadInterval(target, lower, upper);
   }
 
   /** Forward phase distance from a to b in `[0, 2pi)`. */
   export function forward(a: number, b: number): number {
-    return implementation.forward(a, b);
+    return humanBodySurfaceReadForward(a, b);
   }
 
   /** Shortest circular distance between two phases. */
   export function circular(a: number, b: number): number {
-    return implementation.circular(a, b);
+    return humanBodySurfaceReadCircular(a, b);
   }
 
   /** Height of a chain's bottom or top principal layer in mm. */
@@ -42,7 +48,7 @@ export namespace AutoMovieHumanBodySurfaceRead {
     target: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): number {
-    return implementation.endHeight(target, end);
+    return humanBodySurfaceReadEndHeight(target, end);
   }
 
   /** Read a retained true tip through the public Point0 owner. Stale or clipped ownership propagates its original failure; no private source domain or guessed endpoint is used. */
@@ -50,7 +56,7 @@ export namespace AutoMovieHumanBodySurfaceRead {
     target: IAutoMovieLoftChain,
     end: "bottom" | "top",
   ): number | null {
-    return implementation.capHeight(target, end);
+    return humanBodySurfaceReadCapHeight(target, end);
   }
 
   /**
@@ -64,6 +70,6 @@ export namespace AutoMovieHumanBodySurfaceRead {
     station: number,
     phases: readonly number[],
   ): number[] {
-    return implementation.ringVertices(context, target, station, phases);
+    return humanBodySurfaceReadRingVertices(context, target, station, phases);
   }
 }

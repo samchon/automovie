@@ -5,7 +5,15 @@ import type {
   IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceNormals";
+import { HUMAN_BODY_SURFACE_NORMALS_AGREE } from "../internal/body-surface/body-surface-normals/HUMAN_BODY_SURFACE_NORMALS_AGREE";
+import { HUMAN_BODY_SURFACE_NORMALS_BLEND } from "../internal/body-surface/body-surface-normals/HUMAN_BODY_SURFACE_NORMALS_BLEND";
+import { HUMAN_BODY_SURFACE_NORMALS_FOLD } from "../internal/body-surface/body-surface-normals/HUMAN_BODY_SURFACE_NORMALS_FOLD";
+import { HUMAN_BODY_SURFACE_NORMALS_PASSES } from "../internal/body-surface/body-surface-normals/HUMAN_BODY_SURFACE_NORMALS_PASSES";
+import { HUMAN_BODY_SURFACE_NORMALS_STEP } from "../internal/body-surface/body-surface-normals/HUMAN_BODY_SURFACE_NORMALS_STEP";
+import { humanBodySurfaceNormals } from "../internal/body-surface/body-surface-normals/humanBodySurfaceNormals";
+import { humanBodySurfaceNormalsPlace } from "../internal/body-surface/body-surface-normals/humanBodySurfaceNormalsPlace";
+import { humanBodySurfaceNormalsRingBlend } from "../internal/body-surface/body-surface-normals/humanBodySurfaceNormalsRingBlend";
+import { humanBodySurfaceNormalsStationJet } from "../internal/body-surface/body-surface-normals/humanBodySurfaceNormalsStationJet";
 
 /**
  * The skin's normals: each vertex's station jet and the blend of the normals of
@@ -37,7 +45,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
     coordinates: readonly number[],
     mesh: number[],
   ): number[] {
-    return implementation.surfaceNormals(calibration, coordinates, mesh);
+    return humanBodySurfaceNormals(calibration, coordinates, mesh);
   }
 
   /**
@@ -63,30 +71,30 @@ export namespace AutoMovieHumanBodySurfaceNormals {
     indices: readonly number[],
     normals: number[],
   ): number[] {
-    return implementation.ringBlend(calibration, coordinates, indices, normals);
+    return humanBodySurfaceNormalsRingBlend(calibration, coordinates, indices, normals);
   }
 
   /** Station half-width of the normal blend across an event ring, mm. */
-  export const BLEND = implementation.BLEND;
+  export const BLEND = HUMAN_BODY_SURFACE_NORMALS_BLEND;
 
   /** Averaging passes of the ring blend. */
-  export const PASSES = implementation.PASSES;
+  export const PASSES = HUMAN_BODY_SURFACE_NORMALS_PASSES;
 
   /** Largest normal difference a blended neighbour may have, degrees. */
-  export const FOLD = implementation.FOLD;
+  export const FOLD = HUMAN_BODY_SURFACE_NORMALS_FOLD;
 
   /** Station step of the surface normals' station derivative, mm. */
-  export const STEP = implementation.STEP;
+  export const STEP = HUMAN_BODY_SURFACE_NORMALS_STEP;
 
   /** Largest angle between the surface and mesh normals still replaced, degrees. */
-  export const AGREE = implementation.AGREE;
+  export const AGREE = HUMAN_BODY_SURFACE_NORMALS_AGREE;
 
   /** Sections at a station and STEP mm to either side, clamped into the chain. */
   export function stationJet(
     target: IAutoMovieLoftChain,
     s: number,
   ): IAutoMovieHumanBodySurfaceNormals.IStationJet {
-    return implementation.stationJet(target, s);
+    return humanBodySurfaceNormalsStationJet(target, s);
   }
 
   /** World point of a phase on a sampled station. */
@@ -95,6 +103,6 @@ export namespace AutoMovieHumanBodySurfaceNormals {
     sample: IAutoMovieHumanBodySurfaceNormals.IStationSample,
     t: number,
   ): AutoMovieVector3Tuple {
-    return implementation.place(target, sample, t);
+    return humanBodySurfaceNormalsPlace(target, sample, t);
   }
 }

@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanLegConstruction,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegConstruction";
+import { humanLegConstructionAdd } from "../internal/leg/leg-construction/humanLegConstructionAdd";
+import { humanLegConstructionApply } from "../internal/leg/leg-construction/humanLegConstructionApply";
 
 /**
  * Both legs generated on their own bones, from the ankle ring, the crotch
@@ -45,7 +46,7 @@ export namespace AutoMovieHumanLegConstruction {
     inputs: IAutoMovieHumanLegConstruction.IInputs,
     skeleton: readonly IAutoMovieHumanCalibrationBone[],
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.apply(calibration, inputs, skeleton);
+    return humanLegConstructionApply(calibration, inputs, skeleton);
   }
 
   /**
@@ -60,6 +61,6 @@ export namespace AutoMovieHumanLegConstruction {
     inputs: IAutoMovieHumanLegConstruction.IInputs,
     skeleton: readonly IAutoMovieHumanCalibrationBone[],
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.add(calibration, inputs, skeleton);
+    return humanLegConstructionAdd(calibration, inputs, skeleton);
   }
 }

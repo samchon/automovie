@@ -5,7 +5,8 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmTube";
+import { humanArmTubeControls } from "../internal/arm/arm-tube/humanArmTubeControls";
+import { humanArmTubePrepare } from "../internal/arm/arm-tube/humanArmTubePrepare";
 
 /**
  * The arm's tube: about the axis, in the plane square to the walk at each
@@ -50,7 +51,7 @@ export namespace AutoMovieHumanArmTube {
     from: number,
     to: number,
   ): (target: IAutoMovieHumanArmTube.BuildTarget) => ITube {
-    return implementation.prepare(axis, shape, reliefs, from, to);
+    return humanArmTubePrepare(axis, shape, reliefs, from, to);
   }
 
   /**
@@ -68,6 +69,6 @@ export namespace AutoMovieHumanArmTube {
     s: number,
     count: number,
   ): AutoMovieVector3Tuple[] {
-    return implementation.controls(tube, s, count);
+    return humanArmTubeControls(tube, s, count);
   }
 }

@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanBodyFrame";
+import { humanBodyFrameCreate } from "../internal/kinematics/body-frame/humanBodyFrameCreate";
+import { humanBodyFrameSkeletalAnkleForward } from "../internal/kinematics/body-frame/humanBodyFrameSkeletalAnkleForward";
 
 /**
  * Shared ankle-relative anatomical placement, before local curves or constraints.
@@ -25,7 +26,7 @@ export namespace AutoMovieHumanBodyFrame {
     muscularity: number,
     scale: number,
   ): number {
-    return implementation.skeletalAnkleForward(fat, muscularity, scale);
+    return humanBodyFrameSkeletalAnkleForward(fat, muscularity, scale);
   }
 
   /** Apply the original aggregate priors in world mm, then the publication scale. */
@@ -33,6 +34,6 @@ export namespace AutoMovieHumanBodyFrame {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanBodyFrame.IOutput {
-    return implementation.create(measures, scale);
+    return humanBodyFrameCreate(measures, scale);
   }
 }

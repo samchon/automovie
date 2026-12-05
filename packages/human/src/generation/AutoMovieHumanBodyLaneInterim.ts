@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanBodyLaneInterim,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyLaneInterim";
+import { humanBodyLaneInterimOf } from "../internal/body-anatomy/body-lane-interim/humanBodyLaneInterimOf";
 
 /**
  * The body lane's input for a person while some of its laws are still owed
@@ -33,6 +33,6 @@ export namespace AutoMovieHumanBodyLaneInterim {
   export function of(
     input: IAutoMovieHumanBodyLaneInterim.IInput,
   ): IAutoMovieHumanBodyLane.IInput {
-    return implementation.of(input);
+    return humanBodyLaneInterimOf(input);
   }
 }

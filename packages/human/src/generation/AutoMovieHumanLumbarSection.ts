@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanLumbarSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanLumbarSection";
+import { humanLumbarSectionBox } from "../internal/trunk/lumbar-section/humanLumbarSectionBox";
 
 /**
  * The lumbar section's box at a girth: the breadth and depth of the trunk at
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanLumbarSection {
     measures: IAutoMovieHumanBodyMeasures,
     girth: number,
   ): IAutoMovieHumanLumbarSection.IBoxResult {
-    return implementation.box(measures, girth);
+    return humanLumbarSectionBox(measures, girth);
   }
 }

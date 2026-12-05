@@ -4,7 +4,8 @@ import type {
   IAutoMovieHumanFootWebLine,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootColumn";
+import { humanFootColumnCentre } from "../internal/foot/foot-column/humanFootColumnCentre";
+import { humanFootColumnKnots } from "../internal/foot/foot-column/humanFootColumnKnots";
 
 /**
  * The two borders up the ankle's column, one rule over two knot tables: a
@@ -46,7 +47,7 @@ export namespace AutoMovieHumanFootColumn {
     frame: IAutoMovieHumanFootFrame.IFrame,
     line: IAutoMovieHumanFootWebLine.IWebLine,
   ): AutoMovieVector3Tuple[] {
-    return implementation.knots(which, frame, line);
+    return humanFootColumnKnots(which, frame, line);
   }
 
   /**
@@ -63,6 +64,6 @@ export namespace AutoMovieHumanFootColumn {
     frame: IAutoMovieHumanFootFrame.IFrame,
     height: number,
   ): AutoMovieVector3Tuple {
-    return implementation.centre(which, frame, height);
+    return humanFootColumnCentre(which, frame, height);
   }
 }

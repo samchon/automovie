@@ -4,7 +4,11 @@ import type {
   IAutoMovieHumanF1,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/native-body/humanEmptyProbes";
+import { humanEmptyProbesBetween } from "../internal/native-body/empty-probes/humanEmptyProbesBetween";
+import { humanEmptyProbesList } from "../internal/native-body/empty-probes/humanEmptyProbesList";
+import { humanEmptyProbesMiddle } from "../internal/native-body/empty-probes/humanEmptyProbesMiddle";
+import { humanEmptyProbesReflect } from "../internal/native-body/empty-probes/humanEmptyProbesReflect";
+import { humanEmptyProbesSplit } from "../internal/native-body/empty-probes/humanEmptyProbesSplit";
 
 /**
  * Points a figure's skin must leave empty, read from its families' own paths
@@ -109,7 +113,7 @@ export namespace AutoMovieHumanEmptyProbes {
    *   stored hand and of its twin.
    */
   export function list(listing: IListing): IProbe[] {
-    return implementation.list(listing);
+    return humanEmptyProbesList(listing);
   }
 
   /**
@@ -124,7 +128,7 @@ export namespace AutoMovieHumanEmptyProbes {
     name: string,
     family: IAutoMovieHumanConicLoft.IFamily,
   ): IProbe {
-    return implementation.middle(name, family);
+    return humanEmptyProbesMiddle(name, family);
   }
 
   /**
@@ -143,7 +147,7 @@ export namespace AutoMovieHumanEmptyProbes {
     a: IAutoMovieHumanConicLoft.IFamily,
     b: IAutoMovieHumanConicLoft.IFamily,
   ): IProbe {
-    return implementation.between(name, a, b);
+    return humanEmptyProbesBetween(name, a, b);
   }
 
   /**
@@ -158,7 +162,7 @@ export namespace AutoMovieHumanEmptyProbes {
    * @returns The probe, or the widest gap found when none is wide enough.
    */
   export function split(name: string, a: ISide, b: ISide): IProbe {
-    return implementation.split(name, a, b);
+    return humanEmptyProbesSplit(name, a, b);
   }
 
   /**
@@ -169,6 +173,6 @@ export namespace AutoMovieHumanEmptyProbes {
    * @returns The twin's probe.
    */
   export function reflect(probe: IProbe): IProbe {
-    return implementation.reflect(probe);
+    return humanEmptyProbesReflect(probe);
   }
 }

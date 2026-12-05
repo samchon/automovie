@@ -1,4 +1,4 @@
-import * as implementation from "../internal/digit/humanFootToePulp";
+import { humanFootToePulpPrepareFactor } from "../internal/digit/foot-toe-pulp/humanFootToePulpPrepareFactor";
 
 /**
  * A toe's pulp: the distal pad's widening of the shaft, a factor of 1 along
@@ -15,6 +15,6 @@ export namespace AutoMovieHumanFootToePulp {
    * @returns The factor by ratio along the line from the metatarsal head.
    */
   export function prepareFactor(index: number): (ratio: number) => number {
-    return implementation.prepareFactor(index);
+    return humanFootToePulpPrepareFactor(index);
   }
 }

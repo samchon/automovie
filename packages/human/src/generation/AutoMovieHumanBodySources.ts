@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanBodySources } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodySources";
+import { humanBodySourcesCreate } from "../internal/body-anatomy/body-sources/humanBodySourcesCreate";
 
 /** Direct common anatomical definitions and explicit original-family requests, before tree assembly or raw geometry. */
 export namespace AutoMovieHumanBodySources {
@@ -20,6 +20,6 @@ export namespace AutoMovieHumanBodySources {
   export function create(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    return implementation.create(input);
+    return humanBodySourcesCreate(input);
   }
 }

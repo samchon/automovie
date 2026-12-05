@@ -1,10 +1,15 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsArmRoot } from "../kinematics/f1-joints/humanF1JointsArmRoot";
+import { humanF1JointsArmTurn } from "../kinematics/f1-joints/humanF1JointsArmTurn";
+import { humanF1JointsHand } from "../kinematics/f1-joints/humanF1JointsHand";
+import { humanF1JointsHandEnd } from "../kinematics/f1-joints/humanF1JointsHandEnd";
+import { humanF1JointsLowerarm } from "../kinematics/f1-joints/humanF1JointsLowerarm";
+import { humanF1JointsMiddle1 } from "../kinematics/f1-joints/humanF1JointsMiddle1";
 
-/*
+/**
  * f1's arm tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -23,16 +28,16 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
 export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
   name: "arm",
   centres: [
-    AutoMovieHumanF1Joints.armRoot,
-    AutoMovieHumanF1Joints.armTurn,
-    AutoMovieHumanF1Joints.lowerarm,
-    AutoMovieHumanF1Joints.hand,
-    AutoMovieHumanF1Joints.middle1,
-    AutoMovieHumanF1Joints.handEnd,
+    humanF1JointsArmRoot,
+    humanF1JointsArmTurn,
+    humanF1JointsLowerarm,
+    humanF1JointsHand,
+    humanF1JointsMiddle1,
+    humanF1JointsHandEnd,
   ],
   halves: [65, 30, 10, 16],
-  up: AutoMovieHumanF1Placement.direction("arm.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("arm.up"),
+  layout: humanConicSectionLimb(1),
   // Keep the measured median and calipers while the two conics share curvature
   // where the proximal arm meets the shoulder loft. The window is an estimate.
   curvatureMatch: { anchor: 7, stations: [24, 36, 42, 65] },
@@ -186,8 +191,8 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
       name: "arm.hollow.0",
       stations: { start: 2, end: 96 },
       phases: { start: -1.4393, end: 4.4439 },
-      axis: AutoMovieHumanF1Placement.direction("arm.hollow.0.axis"),
-      turn: AutoMovieHumanF1Placement.direction("arm.hollow.0.turn"),
+      axis: humanF1PlacementDirection("arm.hollow.0.axis"),
+      turn: humanF1PlacementDirection("arm.hollow.0.turn"),
       rows: 13,
       columns: 43,
       heights: [
@@ -233,8 +238,8 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
       name: "arm.hollow.1",
       stations: { start: 204, end: 310 },
       phases: { start: -1.4393, end: 4.4439 },
-      axis: AutoMovieHumanF1Placement.direction("arm.hollow.1.axis"),
-      turn: AutoMovieHumanF1Placement.direction("arm.hollow.1.turn"),
+      axis: humanF1PlacementDirection("arm.hollow.1.axis"),
+      turn: humanF1PlacementDirection("arm.hollow.1.turn"),
       rows: 14,
       columns: 22,
       heights: [
@@ -263,8 +268,8 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
       name: "arm.fore",
       stations: { start: 300, end: 440 },
       phases: { start: 0, end: 6.283185307179586 },
-      axis: AutoMovieHumanF1Placement.direction("arm.fore.axis"),
-      turn: AutoMovieHumanF1Placement.direction("arm.fore.turn"),
+      axis: humanF1PlacementDirection("arm.fore.axis"),
+      turn: humanF1PlacementDirection("arm.fore.turn"),
       rows: 19,
       columns: 26,
       heights: [
@@ -310,8 +315,8 @@ export const AutoMovieHumanF1Arm: IAutoMovieHumanConicLoft.IFamily = {
       name: "arm.hand",
       stations: { start: 400, end: 575 },
       phases: { start: 0, end: 6.283185307179586 },
-      axis: AutoMovieHumanF1Placement.direction("arm.hand.axis"),
-      turn: AutoMovieHumanF1Placement.direction("arm.hand.turn"),
+      axis: humanF1PlacementDirection("arm.hand.axis"),
+      turn: humanF1PlacementDirection("arm.hand.turn"),
       rows: 36,
       columns: 38,
       heights: [

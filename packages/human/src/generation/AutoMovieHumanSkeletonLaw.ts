@@ -4,7 +4,10 @@ import type {
   IAutoMovieHumanSkeletonLaw,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanSkeletonLaw";
+import { humanSkeletonLawBody } from "../internal/kinematics/skeleton-law/humanSkeletonLawBody";
+import { humanSkeletonLawComplete } from "../internal/kinematics/skeleton-law/humanSkeletonLawComplete";
+import { humanSkeletonLawDefine } from "../internal/kinematics/skeleton-law/humanSkeletonLawDefine";
+import { humanSkeletonLawDerive } from "../internal/kinematics/skeleton-law/humanSkeletonLawDerive";
 
 /**
  * The bind skeleton, placed by rule before any limb is lofted, in calibration
@@ -45,7 +48,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanSkeletonLaw.IInputs,
   ): IAutoMovieHumanCalibrationBone[] {
-    return implementation.derive(root, inputs);
+    return humanSkeletonLawDerive(root, inputs);
   }
 
   /**
@@ -68,7 +71,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: IAutoMovieHumanBodyCalibration,
     inputs: IAutoMovieHumanSkeletonLaw.IInputs,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    return implementation.define(root, inputs);
+    return humanSkeletonLawDefine(root, inputs);
   }
 
   /**
@@ -87,7 +90,7 @@ export namespace AutoMovieHumanSkeletonLaw {
     root: Pick<IAutoMovieHumanBodyCalibration, "stature" | "diagnostics">,
     inputs: IAutoMovieHumanSkeletonLaw.IBodyInputs,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    return implementation.body(root, inputs);
+    return humanSkeletonLawBody(root, inputs);
   }
 
   /**
@@ -101,6 +104,6 @@ export namespace AutoMovieHumanSkeletonLaw {
     head: IAutoMovieHumanSkeletonLaw.IInputs["head"],
     S: number,
   ): IAutoMovieHumanSkeletonLaw.IOutput {
-    return implementation.complete(body, head, S);
+    return humanSkeletonLawComplete(body, head, S);
   }
 }

@@ -3,8 +3,8 @@ import type {
   IAutoMovieHumanConicSection,
 } from "@automovie/interface";
 import type { AutoMovieHumanNativeSiteReaches } from "./AutoMovieHumanNativeSiteReaches";
+import { humanNativeSiteSectionSolve } from "../internal/calibration/native-site-section/humanNativeSiteSectionSolve";
 
-import * as implementation from "../internal/calibration/humanNativeSiteSection";
 
 /**
  * One section at a measurement site solved from the site's measures: its extremes carried to the person's four reaches about the
@@ -61,6 +61,6 @@ export namespace AutoMovieHumanNativeSiteSection {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Returns one record.
    */
   export function solve(values: readonly number[], layout: IAutoMovieHumanConicSection.ILayout, site: ISite): ISolved {
-    return implementation.solve(values, layout, site);
+    return humanNativeSiteSectionSolve(values, layout, site);
   }
 }

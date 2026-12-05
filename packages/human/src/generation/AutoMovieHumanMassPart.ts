@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanSourceRealization,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanMassPart";
+import { humanMassPartCreate } from "../internal/body-anatomy/mass-part/humanMassPartCreate";
+import { humanMassPartDefine } from "../internal/body-anatomy/mass-part/humanMassPartDefine";
 
 /**
  * A mass that rises from its host along the host's outward normal (a breast on
@@ -74,7 +75,7 @@ export namespace AutoMovieHumanMassPart {
   export function create(
     input: IAutoMovieHumanMassPart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanMassPartCreate(input);
   }
 
   /**
@@ -84,6 +85,6 @@ export namespace AutoMovieHumanMassPart {
   export function define(
     input: IAutoMovieHumanMassPart.IInput,
   ): IAutoMovieHumanMassPart.IDefinition {
-    return implementation.define(input);
+    return humanMassPartDefine(input);
   }
 }

@@ -1,10 +1,14 @@
 import type { IAutoMovieHumanConicLoft } from "@automovie/interface";
 
-import { AutoMovieHumanConicSection } from "../../generation/AutoMovieHumanConicSection";
-import { AutoMovieHumanF1Joints } from "../../generation/AutoMovieHumanF1Joints";
-import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Placement";
+import { humanF1PlacementDirection } from "../native-body/f1-placement/humanF1PlacementDirection";
+import { humanConicSectionLimb } from "../conic/conic-section/humanConicSectionLimb";
+import { humanF1JointsCalf } from "../kinematics/f1-joints/humanF1JointsCalf";
+import { humanF1JointsFoot } from "../kinematics/f1-joints/humanF1JointsFoot";
+import { humanF1JointsFootBall } from "../kinematics/f1-joints/humanF1JointsFootBall";
+import { humanF1JointsFootEnd } from "../kinematics/f1-joints/humanF1JointsFootEnd";
+import { humanF1JointsThigh } from "../kinematics/f1-joints/humanF1JointsThigh";
 
-/*
+/**
  * f1's leg tape wall on the +Z side; the other side is its mirror image in the median plane z = 0, which f1's reference satisfies exactly.
  *
  * Frame: the figure's absolute reference pose, millimetres, forward +X, up +Y, +Z the reference's left. The path runs
@@ -23,15 +27,15 @@ import { AutoMovieHumanF1Placement } from "../../generation/AutoMovieHumanF1Plac
 export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
   name: "leg",
   centres: [
-    AutoMovieHumanF1Joints.thigh,
-    AutoMovieHumanF1Joints.calf,
-    AutoMovieHumanF1Joints.foot,
-    AutoMovieHumanF1Joints.footBall,
-    AutoMovieHumanF1Joints.footEnd,
+    humanF1JointsThigh,
+    humanF1JointsCalf,
+    humanF1JointsFoot,
+    humanF1JointsFootBall,
+    humanF1JointsFootEnd,
   ],
   halves: [40, 62, 10],
-  up: AutoMovieHumanF1Placement.direction("leg.up"),
-  layout: AutoMovieHumanConicSection.limb(1),
+  up: humanF1PlacementDirection("leg.up"),
+  layout: humanConicSectionLimb(1),
   knots: [
     104, 116, 128, 144, 164, 192, 212, 232, 244, 256, 328, 344, 356, 368, 380,
     396, 412, 436, 448, 480, 492, 516, 530, 556, 568, 580, 604, 656, 772, 788,
@@ -210,8 +214,8 @@ export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
       name: "leg.hollow.0",
       stations: { start: 74, end: 164 },
       phases: { start: -0.2953, end: 5.5879 },
-      axis: AutoMovieHumanF1Placement.direction("leg.hollow.0.axis"),
-      turn: AutoMovieHumanF1Placement.direction("leg.hollow.0.turn"),
+      axis: humanF1PlacementDirection("leg.hollow.0.axis"),
+      turn: humanF1PlacementDirection("leg.hollow.0.turn"),
       rows: 12,
       columns: 22,
       heights: [
@@ -237,8 +241,8 @@ export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
       name: "leg.hollow.1",
       stations: { start: 366, end: 508 },
       phases: { start: -0.2953, end: 5.5879 },
-      axis: AutoMovieHumanF1Placement.direction("leg.hollow.1.axis"),
-      turn: AutoMovieHumanF1Placement.direction("leg.hollow.1.turn"),
+      axis: humanF1PlacementDirection("leg.hollow.1.axis"),
+      turn: humanF1PlacementDirection("leg.hollow.1.turn"),
       rows: 14,
       columns: 32,
       heights: [
@@ -277,8 +281,8 @@ export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
       name: "leg.hollow.2",
       stations: { start: 766, end: 960 },
       phases: { start: -0.2953, end: 5.5879 },
-      axis: AutoMovieHumanF1Placement.direction("leg.hollow.2.axis"),
-      turn: AutoMovieHumanF1Placement.direction("leg.hollow.2.turn"),
+      axis: humanF1PlacementDirection("leg.hollow.2.axis"),
+      turn: humanF1PlacementDirection("leg.hollow.2.turn"),
       rows: 23,
       columns: 43,
       heights: [
@@ -359,7 +363,7 @@ export const AutoMovieHumanF1Leg: IAutoMovieHumanConicLoft.IFamily = {
       name: "leg.sole",
       stations: { start: 930, end: 960 },
       phases: { start: 0, end: 6.283185307179586 },
-      axis: AutoMovieHumanF1Placement.direction("leg.sole.axis"),
+      axis: humanF1PlacementDirection("leg.sole.axis"),
       rows: 16,
       columns: 35,
       heights: [

@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootToeTaper } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeTaper";
+import { humanFootToeTaperPrepareTaper } from "../internal/digit/foot-toe-taper/humanFootToeTaperPrepareTaper";
 
 /**
  * A toe's taper along its line: the digit span law
@@ -35,6 +35,6 @@ export namespace AutoMovieHumanFootToeTaper {
     length: number,
     shaft: number,
   ): (s: number) => IAutoMovieHumanFootToeTaper.AtResult {
-    return implementation.prepareTaper(index, length, shaft);
+    return humanFootToeTaperPrepareTaper(index, length, shaft);
   }
 }

@@ -4,7 +4,11 @@ import type {
   IAutoMovieHumanHeadIdentity,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadArcs";
+import { HUMAN_HEAD_ARCS_ARCS } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_ARCS";
+import { HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE";
+import { HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE } from "../internal/head/head-arcs/HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE";
+import { humanHeadArcsOf } from "../internal/head/head-arcs/humanHeadArcsOf";
+import { humanHeadArcsTragionDrop } from "../internal/head/head-arcs/humanHeadArcsTragionDrop";
 
 /**
  * The head's surface arcs over the head from tragion to tragion and the
@@ -33,13 +37,13 @@ export namespace AutoMovieHumanHeadArcs {
    * 0.46), the face's on the bizygomatic breadth (subnasale 0.37 and 0.40,
    * menton 0.29 and 0.31, submandibular 0.26 and 0.26).
    */
-  export const ARCS = implementation.ARCS;
+  export const ARCS = HUMAN_HEAD_ARCS_ARCS;
 
   /** The arcs read on the head circumference; the rest read the bizygomatic breadth. */
-  export const ON_CIRCUMFERENCE = implementation.ON_CIRCUMFERENCE;
+  export const ON_CIRCUMFERENCE = HUMAN_HEAD_ARCS_ON_CIRCUMFERENCE;
 
   /** Tragion to the top of the head on the head circumference, ANSUR II: R2 0.14 and 0.15, residual SD 6.1 and 5.7 mm. */
-  export const TRAGION_DROP_ON_CIRCUMFERENCE = implementation.TRAGION_DROP_ON_CIRCUMFERENCE;
+  export const TRAGION_DROP_ON_CIRCUMFERENCE = HUMAN_HEAD_ARCS_TRAGION_DROP_ON_CIRCUMFERENCE;
 
   /**
    * The person's six arcs.
@@ -51,7 +55,7 @@ export namespace AutoMovieHumanHeadArcs {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): IAutoMovieHumanHeadArcs.IArcs {
-    return implementation.of(head, sex);
+    return humanHeadArcsOf(head, sex);
   }
 
   /**
@@ -65,6 +69,6 @@ export namespace AutoMovieHumanHeadArcs {
     head: IAutoMovieHumanHeadIdentity,
     sex: AutoMovieHumanSex,
   ): number {
-    return implementation.tragionDrop(head, sex);
+    return humanHeadArcsTragionDrop(head, sex);
   }
 }

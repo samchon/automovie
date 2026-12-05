@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanToePart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanToePart";
+import { humanToePartCreate } from "../internal/digit/toe-part/humanToePartCreate";
+import { humanToePartDefine } from "../internal/digit/toe-part/humanToePartDefine";
+import { humanToePartSource } from "../internal/digit/toe-part/humanToePartSource";
 
 /**
  * Toe skin from foot-axis observations, with parallel source section planes.
@@ -36,7 +38,7 @@ export namespace AutoMovieHumanToePart {
   export function create(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanSourceRealization {
-    return implementation.create(input);
+    return humanToePartCreate(input);
   }
 
   /**
@@ -53,7 +55,7 @@ export namespace AutoMovieHumanToePart {
   export function define(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanToePart.IDefinition {
-    return implementation.define(input);
+    return humanToePartDefine(input);
   }
 
   /**
@@ -83,6 +85,6 @@ export namespace AutoMovieHumanToePart {
   export function source(
     input: IAutoMovieHumanToePart.IInput,
   ): IAutoMovieHumanToePart.ISourceResult {
-    return implementation.source(input);
+    return humanToePartSource(input);
   }
 }

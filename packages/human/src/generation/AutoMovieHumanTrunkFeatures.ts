@@ -8,7 +8,16 @@ import type {
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkFeatures";
+import { humanTrunkFeaturesAll } from "../internal/trunk/trunk-features/humanTrunkFeaturesAll";
+import { humanTrunkFeaturesBaseSurface } from "../internal/trunk/trunk-features/humanTrunkFeaturesBaseSurface";
+import { humanTrunkFeaturesBreastDome } from "../internal/trunk/trunk-features/humanTrunkFeaturesBreastDome";
+import { humanTrunkFeaturesBreasts } from "../internal/trunk/trunk-features/humanTrunkFeaturesBreasts";
+import { humanTrunkFeaturesButtocks } from "../internal/trunk/trunk-features/humanTrunkFeaturesButtocks";
+import { humanTrunkFeaturesGlutealDome } from "../internal/trunk/trunk-features/humanTrunkFeaturesGlutealDome";
+import { humanTrunkFeaturesGuarded } from "../internal/trunk/trunk-features/humanTrunkFeaturesGuarded";
+import { humanTrunkFeaturesMidline } from "../internal/trunk/trunk-features/humanTrunkFeaturesMidline";
+import { humanTrunkFeaturesPhaseAt } from "../internal/trunk/trunk-features/humanTrunkFeaturesPhaseAt";
+import { humanTrunkFeaturesScapulae } from "../internal/trunk/trunk-features/humanTrunkFeaturesScapulae";
 
 /**
  * The trunk's features merged into its chart: the breasts, the buttocks, the
@@ -34,7 +43,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     z: number,
   ): number {
-    return implementation.phaseAt(controls, side, z);
+    return humanTrunkFeaturesPhaseAt(controls, side, z);
   }
 
   /**
@@ -48,7 +57,7 @@ export namespace AutoMovieHumanTrunkFeatures {
   export function baseSurface(
     col: IAutoMovieHumanTrunkColumn.IColumn,
   ): IAutoMovieHumanTrunkReliefNet.IBase {
-    return implementation.baseSurface(col);
+    return humanTrunkFeaturesBaseSurface(col);
   }
 
   /**
@@ -62,7 +71,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.breastDome(col, sites);
+    return humanTrunkFeaturesBreastDome(col, sites);
   }
 
   /**
@@ -76,7 +85,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    return implementation.breasts(col, sites);
+    return humanTrunkFeaturesBreasts(col, sites);
   }
 
   /**
@@ -90,7 +99,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.glutealDome(col, sites);
+    return humanTrunkFeaturesGlutealDome(col, sites);
   }
 
   /**
@@ -104,7 +113,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    return implementation.buttocks(col, sites);
+    return humanTrunkFeaturesButtocks(col, sites);
   }
 
   /**
@@ -118,7 +127,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     col: IAutoMovieHumanTrunkColumn.IColumn,
     sites: IAutoMovieHumanTrunkFeatures.ISites,
   ): IAutoMovieLoftRelief[] {
-    return implementation.scapulae(col, sites);
+    return humanTrunkFeaturesScapulae(col, sites);
   }
 
   /**
@@ -134,7 +143,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     sites: IAutoMovieHumanTrunkFeatures.ISites,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftRelief[] {
-    return implementation.midline(col, sites, diagnostics);
+    return humanTrunkFeaturesMidline(col, sites, diagnostics);
   }
 
   /**
@@ -153,7 +162,7 @@ export namespace AutoMovieHumanTrunkFeatures {
     sites: IAutoMovieHumanTrunkFeatures.ISites,
     diagnostics: IAutoMovieLoftContract.IDiagnostic[] | undefined = undefined,
   ): IAutoMovieLoftRelief[] {
-    return implementation.all(col, sites, diagnostics);
+    return humanTrunkFeaturesAll(col, sites, diagnostics);
   }
 
   /**
@@ -172,6 +181,6 @@ export namespace AutoMovieHumanTrunkFeatures {
     diagnostics: IAutoMovieLoftContract.IDiagnostic[],
     make: IAutoMovieHumanTrunkFeatures.GuardedMake,
   ): IAutoMovieLoftRelief[] {
-    return implementation.guarded(producer, level, diagnostics, make);
+    return humanTrunkFeaturesGuarded(producer, level, diagnostics, make);
   }
 }

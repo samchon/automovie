@@ -1,4 +1,5 @@
-import * as implementation from "../internal/foot/humanFootPrior";
+import { HUMAN_FOOT_PRIOR_CASCADE_FOOT } from "../internal/foot/foot-prior/HUMAN_FOOT_PRIOR_CASCADE_FOOT";
+import { HUMAN_FOOT_PRIOR_PRIOR } from "../internal/foot/foot-prior/HUMAN_FOOT_PRIOR_PRIOR";
 
 /**
  * Named constants of the foot construction that are not one piece's own, in
@@ -22,8 +23,8 @@ import * as implementation from "../internal/foot/humanFootPrior";
  */
 export namespace AutoMovieHumanFootPrior {
   /** Foot length Maestro's millimetres are read at, mm (adult mean of ANSUR II women and men). */
-  export const CASCADE_FOOT = implementation.CASCADE_FOOT;
+  export const CASCADE_FOOT = HUMAN_FOOT_PRIOR_CASCADE_FOOT;
 
   /** The constants. */
-  export const PRIOR = implementation.PRIOR;
+  export const PRIOR = HUMAN_FOOT_PRIOR_PRIOR;
 }

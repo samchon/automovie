@@ -6,7 +6,8 @@ import type {
   IAutoMovieViewSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/hand/humanHandParentRead";
+import { humanHandParentReadLocate } from "../internal/hand/hand-parent-read/humanHandParentReadLocate";
+import { humanHandParentReadSection } from "../internal/hand/hand-parent-read/humanHandParentReadSection";
 
 /**
  * Original parent-coordinate and native-section reads shared by hand
@@ -21,13 +22,13 @@ export namespace AutoMovieHumanHandParentRead {
     parent: IAutoMovieHumanHandParent.IOutput,
     point: AutoMovieVector3Tuple,
   ): IAutoMovieHumanHandAttachment.ISection | null {
-    return implementation.locate(parent, point);
+    return humanHandParentReadLocate(parent, point);
   }
 
   /** Native section admission retains all four parent quarter owners. */
   export function section(
     values: IAutoMovieLoftViewRead.IValues,
   ): IAutoMovieViewSection.ISection {
-    return implementation.section(values);
+    return humanHandParentReadSection(values);
   }
 }

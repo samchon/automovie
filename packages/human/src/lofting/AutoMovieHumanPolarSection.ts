@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanPolarSection } from "@automovie/interface";
 
-import * as implementation from "../internal/loft-curves/humanPolarSection";
+import { humanPolarSectionGirth } from "../internal/loft-curves/polar-section/humanPolarSectionGirth";
+import { humanPolarSectionMeasure } from "../internal/loft-curves/polar-section/humanPolarSectionMeasure";
+import { humanPolarSectionRadius } from "../internal/loft-curves/polar-section/humanPolarSectionRadius";
 
 /**
  * Star-shaped closed section read in polar form about its area centroid,
@@ -12,7 +14,7 @@ export namespace AutoMovieHumanPolarSection {
   export function measure(
     polygon: IAutoMovieHumanPolarSection.MeasurePolygon,
   ): IAutoMovieHumanPolarSection.ISection {
-    return implementation.measure(polygon);
+    return humanPolarSectionMeasure(polygon);
   }
 
   /**
@@ -28,7 +30,7 @@ export namespace AutoMovieHumanPolarSection {
     origin: IAutoMovieHumanPolarSection.RadiusOrigin,
     angle: number,
   ): number {
-    return implementation.radius(polygon, origin, angle);
+    return humanPolarSectionRadius(polygon, origin, angle);
   }
 
   /**
@@ -38,6 +40,6 @@ export namespace AutoMovieHumanPolarSection {
    * @param radii Radii at uniform polar angles.
    */
   export function girth(radii: readonly number[]): number {
-    return implementation.girth(radii);
+    return humanPolarSectionGirth(radii);
   }
 }

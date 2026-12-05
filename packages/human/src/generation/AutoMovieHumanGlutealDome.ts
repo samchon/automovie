@@ -3,7 +3,10 @@ import type {
   IAutoMovieHumanTrunkFeature,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanGlutealDome";
+import { HUMAN_GLUTEAL_DOME_LATERAL } from "../internal/trunk/gluteal-dome/HUMAN_GLUTEAL_DOME_LATERAL";
+import { HUMAN_GLUTEAL_DOME_MEDIAL } from "../internal/trunk/gluteal-dome/HUMAN_GLUTEAL_DOME_MEDIAL";
+import { HUMAN_GLUTEAL_DOME_OUTER } from "../internal/trunk/gluteal-dome/HUMAN_GLUTEAL_DOME_OUTER";
+import { humanGlutealDomeCreate } from "../internal/trunk/gluteal-dome/humanGlutealDomeCreate";
 
 /**
  * The gluteal mass: the profile swept over its footprint in the gluteal
@@ -23,13 +26,13 @@ import * as implementation from "../internal/trunk/humanGlutealDome";
  */
 export namespace AutoMovieHumanGlutealDome {
   /** The apex's lateral share of the half width: the buttock point lies a little inside the mass's middle. Conventional, flagged. */
-  export const LATERAL = implementation.LATERAL;
+  export const LATERAL = HUMAN_GLUTEAL_DOME_LATERAL;
 
   /** The footprint's medial share of the half width. Conventional, flagged. */
-  export const MEDIAL = implementation.MEDIAL;
+  export const MEDIAL = HUMAN_GLUTEAL_DOME_MEDIAL;
 
   /** The footprint's outer share of the half width. Conventional, flagged. */
-  export const OUTER = implementation.OUTER;
+  export const OUTER = HUMAN_GLUTEAL_DOME_OUTER;
 
   /**
    * The dome as a feature.
@@ -40,6 +43,6 @@ export namespace AutoMovieHumanGlutealDome {
   export function create(
     input: IAutoMovieHumanGlutealDome.IInput,
   ): IAutoMovieHumanTrunkFeature {
-    return implementation.create(input);
+    return humanGlutealDomeCreate(input);
   }
 }

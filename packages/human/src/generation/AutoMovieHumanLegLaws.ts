@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanLegWalk,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegLaws";
+import { HUMAN_LEG_LAWS_MIDPATELLA } from "../internal/leg/leg-laws/HUMAN_LEG_LAWS_MIDPATELLA";
+import { humanLegLawsOf } from "../internal/leg/leg-laws/humanLegLawsOf";
 
 /**
  * A leg's site laws bound for a person (#3048), in calibration millimetres,
@@ -45,7 +46,7 @@ import * as implementation from "../internal/leg/humanLegLaws";
  */
 export namespace AutoMovieHumanLegLaws {
   /** ANSUR II midpatella height over stature, women and men (`docs/sources/ansur-ii.md`). Measured. */
-  export const MIDPATELLA = implementation.MIDPATELLA;
+  export const MIDPATELLA = HUMAN_LEG_LAWS_MIDPATELLA;
 
   /**
    * One leg's site laws.
@@ -68,7 +69,7 @@ export namespace AutoMovieHumanLegLaws {
     crotch: number,
     side: "left" | "right",
   ): IAutoMovieHumanLegWalk.ILaw {
-    return implementation.of(
+    return humanLegLawsOf(
       measures,
       scale,
       knee,

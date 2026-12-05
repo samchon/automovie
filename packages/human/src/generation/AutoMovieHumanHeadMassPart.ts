@@ -5,7 +5,16 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadMassPart";
+import { HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH } from "../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH";
+import { HUMAN_HEAD_MASS_PART_ORDER } from "../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_ORDER";
+import { HUMAN_HEAD_MASS_PART_SAMPLES } from "../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_SAMPLES";
+import { HUMAN_HEAD_MASS_PART_SPACING } from "../internal/head/head-mass-part/HUMAN_HEAD_MASS_PART_SPACING";
+import { humanHeadMassPartCervical } from "../internal/head/head-mass-part/humanHeadMassPartCervical";
+import { humanHeadMassPartFrontAt } from "../internal/head/head-mass-part/humanHeadMassPartFrontAt";
+import { humanHeadMassPartFrontRadiusAt } from "../internal/head/head-mass-part/humanHeadMassPartFrontRadiusAt";
+import { humanHeadMassPartHalfWidth } from "../internal/head/head-mass-part/humanHeadMassPartHalfWidth";
+import { humanHeadMassPartOf } from "../internal/head/head-mass-part/humanHeadMassPartOf";
+import { humanHeadMassPartSideAt } from "../internal/head/head-mass-part/humanHeadMassPartSideAt";
 
 /**
  * The head mass and its neck (cranium, face and neck without the nose,
@@ -58,7 +67,7 @@ export namespace AutoMovieHumanHeadMassPart {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One module scalar owns no resources.
    */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_HEAD_MASS_PART_ORDER;
 
   /**
    * Ring samples of the emitted chain, distinct from original source knots.
@@ -71,7 +80,7 @@ export namespace AutoMovieHumanHeadMassPart {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One module scalar owns no resources.
    */
-  export const SAMPLES = implementation.SAMPLES;
+  export const SAMPLES = HUMAN_HEAD_MASS_PART_SAMPLES;
 
   /**
    * Largest retained source-station interval, calibration mm.
@@ -84,7 +93,7 @@ export namespace AutoMovieHumanHeadMassPart {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One module scalar owns no resources.
    */
-  export const SPACING = implementation.SPACING;
+  export const SPACING = HUMAN_HEAD_MASS_PART_SPACING;
 
   /**
    * The head mass as a view part.
@@ -107,7 +116,7 @@ export namespace AutoMovieHumanHeadMassPart {
     faceExponent?: number,
     bottom?: number,
   ): IAutoMovieViewPart {
-    return implementation.of(plan, faceExponent, bottom);
+    return humanHeadMassPartOf(plan, faceExponent, bottom);
   }
 
   /**
@@ -133,7 +142,7 @@ export namespace AutoMovieHumanHeadMassPart {
   export function cervical(
     plan: IAutoMovieHumanHeadLayout,
   ): IAutoMovieHumanHeadMassPart.CervicalResult {
-    return implementation.cervical(plan);
+    return humanHeadMassPartCervical(plan);
   }
 
   /**
@@ -147,7 +156,7 @@ export namespace AutoMovieHumanHeadMassPart {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar owns no resources.
    */
-  export const HEIGHT_DEPTH = implementation.HEIGHT_DEPTH;
+  export const HEIGHT_DEPTH = HUMAN_HEAD_MASS_PART_HEIGHT_DEPTH;
 
   /**
    * Forward attachment on the mass's actual original level-section curves,
@@ -173,7 +182,7 @@ export namespace AutoMovieHumanHeadMassPart {
     y: number,
     z: number,
   ): number {
-    return implementation.frontAt(part, y, z);
+    return humanHeadMassPartFrontAt(part, y, z);
   }
 
   /**
@@ -192,7 +201,7 @@ export namespace AutoMovieHumanHeadMassPart {
     y: number,
     z: number,
   ): number {
-    return implementation.frontRadiusAt(part, y, z);
+    return humanHeadMassPartFrontRadiusAt(part, y, z);
   }
 
   /**
@@ -215,7 +224,7 @@ export namespace AutoMovieHumanHeadMassPart {
     x: number,
     sign: 1 | -1,
   ): AutoMovieVector3Tuple {
-    return implementation.sideAt(part, y, x, sign);
+    return humanHeadMassPartSideAt(part, y, x, sign);
   }
 
   /**
@@ -236,6 +245,6 @@ export namespace AutoMovieHumanHeadMassPart {
     plan: IAutoMovieHumanHeadLayout,
     y: number,
   ): number {
-    return implementation.halfWidth(plan, y);
+    return humanHeadMassPartHalfWidth(plan, y);
   }
 }

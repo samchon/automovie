@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanFootToeSpan } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanFootToeStations";
+import { humanFootToeStationsOf } from "../internal/digit/foot-toe-stations/humanFootToeStationsOf";
 
 /**
  * The lengths along a toe's line at which its chain has sections: a fixed
@@ -26,6 +26,6 @@ export namespace AutoMovieHumanFootToeStations {
     toe: IAutoMovieHumanFootToeSpan.IToe,
     sections: number,
   ): number[] {
-    return implementation.of(toe, sections);
+    return humanFootToeStationsOf(toe, sections);
   }
 }

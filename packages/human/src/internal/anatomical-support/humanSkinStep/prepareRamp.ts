@@ -1,8 +1,0 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
-
-/** Blend a signed skin coordinate across the interval from -1 to 1. */
-export function prepareRamp(): (x: number) => number {
-  const smoother: (ratio: number) => number =
-    AutoMovieEngineEnvelope.prepareSmoother();
-  return (x: number): number => smoother((x + 1) / 2);
-}

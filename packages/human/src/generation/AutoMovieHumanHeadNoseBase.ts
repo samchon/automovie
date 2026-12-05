@@ -3,7 +3,9 @@ import type {
   IAutoMovieHumanHeadPrior,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadNoseBase";
+import { humanHeadNoseBaseFilleted } from "../internal/head/head-nose-base/humanHeadNoseBaseFilleted";
+import { humanHeadNoseBaseFloor } from "../internal/head/head-nose-base/humanHeadNoseBaseFloor";
+import { humanHeadNoseBaseLine } from "../internal/head/head-nose-base/humanHeadNoseBaseLine";
 
 /**
  * The nose's base: the surface the nose stands on, rising forward from the lip
@@ -39,7 +41,7 @@ export namespace AutoMovieHumanHeadNoseBase {
     face: Pick<IAutoMovieHumanHeadPrior.IFace, "underside">,
     a: number,
   ): IAutoMovieHumanHeadNoseBase.LineResult {
-    return implementation.line(plan, face, a);
+    return humanHeadNoseBaseLine(plan, face, a);
   }
 
   /**
@@ -58,7 +60,7 @@ export namespace AutoMovieHumanHeadNoseBase {
     y: number,
     a: number,
   ): number {
-    return implementation.floor(plan, face, y, a);
+    return humanHeadNoseBaseFloor(plan, face, y, a);
   }
 
   /**
@@ -77,6 +79,6 @@ export namespace AutoMovieHumanHeadNoseBase {
     angle: number,
     radius: number,
   ): number {
-    return implementation.filleted(above, angle, radius);
+    return humanHeadNoseBaseFilleted(above, angle, radius);
   }
 }

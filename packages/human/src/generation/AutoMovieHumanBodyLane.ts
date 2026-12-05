@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanBodyLane } from "@automovie/interface";
 
-import * as implementation from "../internal/body-anatomy/humanBodyLane";
+import { humanBodyLaneCreate } from "../internal/body-anatomy/body-lane/humanBodyLaneCreate";
+import { humanBodyLaneDefine } from "../internal/body-anatomy/body-lane/humanBodyLaneDefine";
+import { humanBodyLaneRealize } from "../internal/body-anatomy/body-lane/humanBodyLaneRealize";
 
 /**
  * The body lane's subtree (#3047 to #3051) as one construction tree realized by
@@ -41,7 +43,7 @@ export namespace AutoMovieHumanBodyLane {
   export function create(
     input: IAutoMovieHumanBodyLane.IInput,
   ): IAutoMovieHumanBodyLane.IOutput {
-    return implementation.create(input);
+    return humanBodyLaneCreate(input);
   }
 
   /**
@@ -58,7 +60,7 @@ export namespace AutoMovieHumanBodyLane {
   export function realize(
     definition: IAutoMovieHumanBodyLane.IDefinition,
   ): IAutoMovieHumanBodyLane.IOutput {
-    return implementation.realize(definition);
+    return humanBodyLaneRealize(definition);
   }
 
   /**
@@ -76,6 +78,6 @@ export namespace AutoMovieHumanBodyLane {
   export function define(
     input: IAutoMovieHumanBodyLane.IInput,
   ): IAutoMovieHumanBodyLane.IDefinition {
-    return implementation.define(input);
+    return humanBodyLaneDefine(input);
   }
 }

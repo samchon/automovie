@@ -7,7 +7,17 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/head/humanHeadTree";
+import { HUMAN_HEAD_TREE_COUNT } from "../internal/head/head-tree/HUMAN_HEAD_TREE_COUNT";
+import { HUMAN_HEAD_TREE_END } from "../internal/head/head-tree/HUMAN_HEAD_TREE_END";
+import { HUMAN_HEAD_TREE_GRAZING } from "../internal/head/head-tree/HUMAN_HEAD_TREE_GRAZING";
+import { HUMAN_HEAD_TREE_METRES } from "../internal/head/head-tree/HUMAN_HEAD_TREE_METRES";
+import { HUMAN_HEAD_TREE_ROWS } from "../internal/head/head-tree/HUMAN_HEAD_TREE_ROWS";
+import { HUMAN_HEAD_TREE_SHARE } from "../internal/head/head-tree/HUMAN_HEAD_TREE_SHARE";
+import { HUMAN_HEAD_TREE_TOLERANCE } from "../internal/head/head-tree/HUMAN_HEAD_TREE_TOLERANCE";
+import { humanHeadTreeLeaf } from "../internal/head/head-tree/humanHeadTreeLeaf";
+import { humanHeadTreeOf } from "../internal/head/head-tree/humanHeadTreeOf";
+import { humanHeadTreeSource } from "../internal/head/head-tree/humanHeadTreeSource";
+import { humanHeadTreeView } from "../internal/head/head-tree/humanHeadTreeView";
 
 /**
  * The composed head as a construction tree (`IAutoMovieConstruction`), which
@@ -50,7 +60,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const METRES = implementation.METRES;
+  export const METRES = HUMAN_HEAD_TREE_METRES;
 
   /**
    * Existing blend-width share of each actual normal-section radius.
@@ -63,7 +73,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const SHARE = implementation.SHARE;
+  export const SHARE = HUMAN_HEAD_TREE_SHARE;
 
   /**
    * Existing width cap as a share of the rail's nearer station end distance.
@@ -76,7 +86,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const END = implementation.END;
+  export const END = HUMAN_HEAD_TREE_END;
 
   /**
    * Existing trace population per join.
@@ -89,7 +99,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const COUNT = implementation.COUNT;
+  export const COUNT = HUMAN_HEAD_TREE_COUNT;
 
   /**
    * Existing join-curve gap tolerance, calibration mm.
@@ -102,7 +112,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const TOLERANCE = implementation.TOLERANCE;
+  export const TOLERANCE = HUMAN_HEAD_TREE_TOLERANCE;
 
   /**
    * Existing least admitted tangent-plane angle, radians.
@@ -115,7 +125,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const GRAZING = implementation.GRAZING;
+  export const GRAZING = HUMAN_HEAD_TREE_GRAZING;
 
   /**
    * Existing blend rows between the incident rails.
@@ -128,7 +138,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work No preparation occurs.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources One scalar owns no resource.
    */
-  export const ROWS = implementation.ROWS;
+  export const ROWS = HUMAN_HEAD_TREE_ROWS;
 
   /**
    * The head's tree.
@@ -146,7 +156,7 @@ export namespace AutoMovieHumanHeadTree {
   export function of(
     composed: Pick<IAutoMovieHumanHeadComposer.IOutput, "massView" | "parts">,
   ): IAutoMovieConstruction {
-    return implementation.of(composed);
+    return humanHeadTreeOf(composed);
   }
 
   /**
@@ -165,7 +175,7 @@ export namespace AutoMovieHumanHeadTree {
   export function source(
     part: IAutoMovieViewPart,
   ): IAutoMovieHumanHeadTree.ISourceResult {
-    return implementation.source(part);
+    return humanHeadTreeSource(part);
   }
 
   /**
@@ -180,7 +190,7 @@ export namespace AutoMovieHumanHeadTree {
    * @evidence contracts/performance.md#bound-retention-and-release-resources The leaf owns strings only; its caller owns the map and source lifetime.
    */
   export function leaf(part: IAutoMovieViewPart): IAutoMovieConstructionSource {
-    return implementation.leaf(part);
+    return humanHeadTreeLeaf(part);
   }
 
   /**
@@ -198,6 +208,6 @@ export namespace AutoMovieHumanHeadTree {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns new caller-owned numeric declaration arrays with no source registry.
    */
   export function view(part: IAutoMovieViewPart): IAutoMovieConstructionView {
-    return implementation.view(part);
+    return humanHeadTreeView(part);
   }
 }

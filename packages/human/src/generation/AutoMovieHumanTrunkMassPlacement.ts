@@ -5,7 +5,7 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkMassPlacement";
+import { humanTrunkMassPlacementOf } from "../internal/trunk/trunk-mass-placement/humanTrunkMassPlacementOf";
 
 /**
  * A trunk mass's AP axis from the actual original trunk section and its
@@ -41,6 +41,6 @@ export namespace AutoMovieHumanTrunkMassPlacement {
     target: AutoMovieVector3Tuple,
     facing: 1 | -1,
   ): IAutoMovieResult<IAutoMovieHumanTrunkMassPlacement.IPlacement> {
-    return implementation.of(part, target, facing);
+    return humanTrunkMassPlacementOf(part, target, facing);
   }
 }

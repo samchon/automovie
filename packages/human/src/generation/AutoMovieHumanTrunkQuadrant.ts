@@ -5,7 +5,20 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/trunk/humanTrunkQuadrant";
+import { HUMAN_TRUNK_QUADRANT_ORDER } from "../internal/trunk/trunk-quadrant/HUMAN_TRUNK_QUADRANT_ORDER";
+import { humanTrunkQuadrant } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrant";
+import { humanTrunkQuadrantArclength } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantArclength";
+import { humanTrunkQuadrantBase } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantBase";
+import { humanTrunkQuadrantBetween } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantBetween";
+import { humanTrunkQuadrantDepth } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantDepth";
+import { humanTrunkQuadrantFold } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantFold";
+import { humanTrunkQuadrantOnMidline } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantOnMidline";
+import { humanTrunkQuadrantOnQuadrant } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantOnQuadrant";
+import { humanTrunkQuadrantOnWidest } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantOnWidest";
+import { humanTrunkQuadrantPhase } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantPhase";
+import { humanTrunkQuadrantReflect } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantReflect";
+import { humanTrunkQuadrantSector } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantSector";
+import { humanTrunkQuadrantSquare } from "../internal/trunk/trunk-quadrant/humanTrunkQuadrantSquare";
 
 /**
  * The shared mathematics of the trunk's section pieces: the quadrant rule the
@@ -26,7 +39,7 @@ import * as implementation from "../internal/trunk/humanTrunkQuadrant";
  */
 export namespace AutoMovieHumanTrunkQuadrant {
   /** Control points of the trunk's sections. */
-  export const ORDER = implementation.ORDER;
+  export const ORDER = HUMAN_TRUNK_QUADRANT_ORDER;
 
   /**
    * The normalised quadrant `xi(zeta) = (1 - zeta^n)^(1/n)` with its first
@@ -37,7 +50,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns `[xi, d xi / d zeta, d2 xi / d zeta2]`.
    */
   export function quadrant(zeta: number, n: number): AutoMovieScalarJet2 {
-    return implementation.quadrant(zeta, n);
+    return humanTrunkQuadrant(zeta, n);
   }
 
   /**
@@ -51,7 +64,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
   ): number {
-    return implementation.depth(s, side);
+    return humanTrunkQuadrantDepth(s, side);
   }
 
   /**
@@ -65,7 +78,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     s: IAutoMovieHumanTrunkSection,
     side: IAutoMovieHumanTrunkQuadrant.Side,
   ): number {
-    return implementation.square(s, side);
+    return humanTrunkQuadrantSquare(s, side);
   }
 
   /**
@@ -81,7 +94,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     zeta: number,
   ): IAutoMovieHumanTrunkQuadrant.BaseResult {
-    return implementation.base(s, side, zeta);
+    return humanTrunkQuadrantBase(s, side, zeta);
   }
 
   /**
@@ -97,7 +110,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     side: IAutoMovieHumanTrunkQuadrant.Side,
     z: number,
   ): AutoMovieScalarJet2 {
-    return implementation.fold(s, side, z);
+    return humanTrunkQuadrantFold(s, side, z);
   }
 
   /**
@@ -117,7 +130,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     zeta: number,
     folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
-    return implementation.onQuadrant(s, side, zeta, folded);
+    return humanTrunkQuadrantOnQuadrant(s, side, zeta, folded);
   }
 
   /**
@@ -137,7 +150,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     next: number,
     folded: boolean | undefined = undefined,
   ): IAutoMovieArcLengthJet {
-    return implementation.onMidline(s, side, next, folded);
+    return humanTrunkQuadrantOnMidline(s, side, next, folded);
   }
 
   /**
@@ -155,7 +168,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     before: number,
     after: number,
   ): IAutoMovieArcLengthJet {
-    return implementation.onWidest(s, before, after);
+    return humanTrunkQuadrantOnWidest(s, before, after);
   }
 
   /**
@@ -175,7 +188,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     from: number,
     to: number,
   ): number {
-    return implementation.arclength(s, side, from, to);
+    return humanTrunkQuadrantArclength(s, side, from, to);
   }
 
   /**
@@ -185,7 +198,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns The phase, radians.
    */
   export function phase(knot: number): number {
-    return implementation.phase(knot);
+    return humanTrunkQuadrantPhase(knot);
   }
 
   /**
@@ -211,7 +224,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     t: number,
     shift: IAutoMovieHumanTrunkQuadrant.SectorShift,
   ): IAutoMovieHumanTrunkQuadrant.SectorResult {
-    return implementation.sector(a, b, t0, t1, speeds, t, shift);
+    return humanTrunkQuadrantSector(a, b, t0, t1, speeds, t, shift);
   }
 
   /**
@@ -237,7 +250,7 @@ export namespace AutoMovieHumanTrunkQuadrant {
     speeds: IAutoMovieHumanTrunkQuadrant.BetweenSpeeds,
     folded: boolean,
   ): IAutoMovieHumanTrunkQuadrant.BetweenResult {
-    return implementation.between(s, side, a, b, knots, speeds, folded);
+    return humanTrunkQuadrantBetween(s, side, a, b, knots, speeds, folded);
   }
 
   /**
@@ -249,6 +262,6 @@ export namespace AutoMovieHumanTrunkQuadrant {
    * @returns The right guide's jet.
    */
   export function reflect(jet: IAutoMovieArcLengthJet): IAutoMovieArcLengthJet {
-    return implementation.reflect(jet);
+    return humanTrunkQuadrantReflect(jet);
   }
 }

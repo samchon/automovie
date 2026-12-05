@@ -7,7 +7,8 @@ import type {
   IAutoMovieHumanHandScales,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/arm/humanArmLaw";
+import { humanArmLawCentreOf } from "../internal/arm/arm-law/humanArmLawCentreOf";
+import { humanArmLawPrepare } from "../internal/arm/arm-law/humanArmLawPrepare";
 
 /**
  * The arm's law of one side: its bones, walk and tube from the arm's pieces,
@@ -45,7 +46,7 @@ export namespace AutoMovieHumanArmLaw {
     inputs: IAutoMovieHumanArmLawInputs.IInputs,
     elbow?: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return implementation.centreOf(centre, inputs, elbow);
+    return humanArmLawCentreOf(centre, inputs, elbow);
   }
 
   /**
@@ -65,6 +66,6 @@ export namespace AutoMovieHumanArmLaw {
     centre: AutoMovieVector3Tuple,
     elbow?: AutoMovieVector3Tuple,
   ): (hand: IAutoMovieHumanHandScales) => IAutoMovieHumanArmLaw {
-    return implementation.prepare(ring, inputs, shape, centre, elbow);
+    return humanArmLawPrepare(ring, inputs, shape, centre, elbow);
   }
 }

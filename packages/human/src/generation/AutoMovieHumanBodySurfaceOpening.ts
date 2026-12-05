@@ -6,7 +6,7 @@ import type {
   IAutoMovieHumanSurfaceContext,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/body-surface/humanBodySurfaceOpening";
+import { humanBodySurfaceOpeningOpen } from "../internal/body-surface/body-surface-opening/humanBodySurfaceOpeningOpen";
 
 /**
  * An opening closed from its trim (`AutoMovieHumanApertureSpan`): the rim's
@@ -36,6 +36,6 @@ export namespace AutoMovieHumanBodySurfaceOpening {
     span: IAutoMovieHumanApertureSpan.ISpan,
     events: readonly IAutoMovieHumanBranchEvent[],
   ): IAutoMovieHumanConstructionPath[] {
-    return implementation.open(context, prepared, span, events);
+    return humanBodySurfaceOpeningOpen(context, prepared, span, events);
   }
 }

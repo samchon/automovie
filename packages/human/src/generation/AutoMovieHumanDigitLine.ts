@@ -3,7 +3,7 @@ import type {
   IAutoMovieHumanDigitLine,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/digit/humanDigitLine";
+import { humanDigitLineBuild } from "../internal/digit/digit-line/humanDigitLineBuild";
 
 /**
  * A digit's centre line on its bones: straight legs, one per bone, from a
@@ -31,6 +31,6 @@ export namespace AutoMovieHumanDigitLine {
     legs: readonly IAutoMovieHumanDigitLine.ILeg[],
     step: number,
   ): IAutoMovieHumanDigitLine.ILine {
-    return implementation.build(start, legs, step);
+    return humanDigitLineBuild(start, legs, step);
   }
 }

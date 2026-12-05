@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanPreparedKinematics,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/kinematics/humanPreparedKinematics";
+import { humanPreparedKinematicsPrepare } from "../internal/kinematics/prepared-kinematics/humanPreparedKinematicsPrepare";
 
 /**
  * One body's clinical FK law, shared by complete snapshots and fixed-bone
@@ -24,6 +24,6 @@ export namespace AutoMovieHumanPreparedKinematics {
     scale: number,
     mmScale: number,
   ): IAutoMovieHumanPreparedKinematics.IPrepared {
-    return implementation.prepare(joints, neutral, scale, mmScale);
+    return humanPreparedKinematicsPrepare(joints, neutral, scale, mmScale);
   }
 }

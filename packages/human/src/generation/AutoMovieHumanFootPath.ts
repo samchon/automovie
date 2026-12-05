@@ -3,7 +3,8 @@ import type {
   IAutoMovieHumanFootSurface,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/foot/humanFootPath";
+import { humanFootPath } from "../internal/foot/foot-path/humanFootPath";
+import { humanFootPathMinimum } from "../internal/foot/foot-path/humanFootPathMinimum";
 
 /**
  * Samples generated loft paths for the optional rigid foot display, never a construction input.
@@ -35,7 +36,7 @@ export namespace AutoMovieHumanFootPath {
     address: IAutoMovieHumanFootPath.IAddress,
     score: IAutoMovieHumanFootPath.MinimumScore,
   ): IAutoMovieHumanFootPath.IMinimum {
-    return implementation.minimum(address, score);
+    return humanFootPathMinimum(address, score);
   }
 
   /**
@@ -56,6 +57,6 @@ export namespace AutoMovieHumanFootPath {
     phases: number[],
     scale: number,
   ): IAutoMovieHumanFootSurface.IPath {
-    return implementation.path(address, phases, scale);
+    return humanFootPath(address, phases, scale);
   }
 }

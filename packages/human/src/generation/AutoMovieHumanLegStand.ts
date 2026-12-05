@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanLegConstruction,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/leg/humanLegStand";
+import { humanLegStandOf } from "../internal/leg/leg-stand/humanLegStandOf";
 
 /**
  * The feet moved rigidly under the stance: each foot stands under its leg's
@@ -27,6 +27,6 @@ export namespace AutoMovieHumanLegStand {
     inputs: IAutoMovieHumanLegConstruction.IInputs,
     skeleton?: readonly IAutoMovieHumanCalibrationBone[],
   ): IAutoMovieHumanBodyCalibration {
-    return implementation.of(calibration, inputs, skeleton);
+    return humanLegStandOf(calibration, inputs, skeleton);
   }
 }

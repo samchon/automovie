@@ -6,7 +6,11 @@ import type {
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import * as implementation from "../internal/construction/humanConstructionView";
+import { HUMAN_CONSTRUCTION_VIEW_METRES } from "../internal/construction/construction-view/HUMAN_CONSTRUCTION_VIEW_METRES";
+import { humanConstructionViewDirection } from "../internal/construction/construction-view/humanConstructionViewDirection";
+import { humanConstructionViewLength } from "../internal/construction/construction-view/humanConstructionViewLength";
+import { humanConstructionViewOf } from "../internal/construction/construction-view/humanConstructionViewOf";
+import { humanConstructionViewPoint } from "../internal/construction/construction-view/humanConstructionViewPoint";
 
 /**
  * A body part's view record in the construction tree (`IAutoMovieConstructionView`)
@@ -18,7 +22,7 @@ import * as implementation from "../internal/construction/humanConstructionView"
  */
 export namespace AutoMovieHumanConstructionView {
   /** Metres per millimetre: the tree's unit over the kernel's. */
-  export const METRES = implementation.METRES;
+  export const METRES = HUMAN_CONSTRUCTION_VIEW_METRES;
 
   /**
    * The view record.
@@ -31,7 +35,7 @@ export namespace AutoMovieHumanConstructionView {
     part: IAutoMovieViewPart,
     axis: IAutoMovieConstructionAxis,
   ): IAutoMovieConstructionView {
-    return implementation.of(part, axis);
+    return humanConstructionViewOf(part, axis);
   }
 
   /**
@@ -41,7 +45,7 @@ export namespace AutoMovieHumanConstructionView {
    * @returns The point, metres.
    */
   export function point(p: readonly number[]): IAutoMovieVector3 {
-    return implementation.point(p);
+    return humanConstructionViewPoint(p);
   }
 
   /**
@@ -51,7 +55,7 @@ export namespace AutoMovieHumanConstructionView {
    * @returns The same direction as a record.
    */
   export function direction(d: readonly number[]): IAutoMovieVector3 {
-    return implementation.direction(d);
+    return humanConstructionViewDirection(d);
   }
 
   /**
@@ -65,6 +69,6 @@ export namespace AutoMovieHumanConstructionView {
   export function length(
     outline: IAutoMovieViewPart.IOutline,
   ): IAutoMovieConstructionOutline {
-    return implementation.length(outline);
+    return humanConstructionViewLength(outline);
   }
 }
