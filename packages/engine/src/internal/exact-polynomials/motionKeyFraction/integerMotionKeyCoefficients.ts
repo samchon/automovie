@@ -1,7 +1,12 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { gcd } from "./gcd";
 
-/** Clear positive denominators before a fixed-degree integer sign computation. */
+/**
+ * Scale fractions by their least common denominator into integers.
+ *
+ * The ratios are kept, so an integer sign computation on the result matches the
+ * fractions.
+ */
 export function integerMotionKeyCoefficients(values: readonly IMotionKeyFraction[]): bigint[] {
   const denominator: bigint = values.reduce(
     (common: bigint, value: IMotionKeyFraction): bigint =>

@@ -17,14 +17,23 @@ import {
   makeMotionKeyFraction,
 } from "../motionKeyFraction";
 
+/** A root interval with its count of distinct roots. */
 interface ICountedInterval extends IUnitPolynomialRootInterval {
   readonly count: number;
 }
 
-/*
- * FCL ae86ecde788086110f8a4cea54ae1949df8a21d3, polysolver-inl.h, supplies
- * the closed-form candidates. Certify coverage with the square-free Sturm
- * sequence (FLINT, Counting and isolating real roots over Z).
+/**
+ * Isolate a polynomial's distinct roots in (0, 1) until `accept` returns a
+ * result.
+ *
+ * Closed-form candidates seed narrow intervals, which a square-free Sturm count
+ * certifies or replaces with the whole interval. The widest interval then
+ * splits. `accept` sees the intervals every eight splits, and the search
+ * returns `undefined` after 256 splits.
+ *
+ * Candidates from FCL ae86ecde788086110f8a4cea54ae1949df8a21d3,
+ * `polysolver-inl.h`. Counting from FLINT, Counting and isolating real roots
+ * over Z.
  */
 export function solveUnitPolynomialRoots<T>(
   coefficients: readonly IMotionKeyFraction[],
@@ -94,6 +103,9 @@ export function solveUnitPolynomialRoots<T>(
   return undefined;
 }
 
+/**
+ * Estimate real roots in closed form, treating the polynomial as at most cubic.
+ */
 function candidates(p: readonly bigint[]): number[] {
   const leading: bigint = p.at(-1)!;
   const constant: number = roundMotionKeyFraction(makeMotionKeyFraction(p[0]!, leading));

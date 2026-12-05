@@ -1,7 +1,12 @@
 import type { IDivision } from "./IDivision";
 import { trim } from "./trim";
 
-/** Pseudo-division multiplies the dividend by positive factors only. */
+/**
+ * Pseudo-divide integer polynomials, scaling the dividend by positive factors
+ * only.
+ *
+ * Positive factors keep the remainder's sign, as a Sturm sequence needs.
+ */
 export function divide(a: readonly bigint[], b: readonly bigint[]): IDivision {
   let remainder: bigint[] = [...a];
   let quotient: bigint[] = new Array<bigint>(

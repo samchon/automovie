@@ -2,7 +2,12 @@ import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { exponent } from "./exponent";
 import { onGrid } from "./onGrid";
 
-/** Enclose a nonnegative square root by exact integer-square comparisons. */
+/**
+ * Round the square root of a nonnegative fraction to binary64.
+ *
+ * `direction` rounds as in `roundMotionKeyFraction`, decided by exact
+ * integer-square comparisons.
+ */
 export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 | 1): number {
   if (a.numerator === 0n) return 0;
   const grid: number = Math.max(-1074, Math.floor(exponent(a) / 2) - 52);
@@ -26,7 +31,11 @@ export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 |
   return Number(mantissa) * 2 ** grid;
 }
 
-// Integer Newton iteration from an upper power of two.
+/**
+ * Return the floor of an integer's square root.
+ *
+ * Newton iteration from an upper power of two.
+ */
 function integerSqrt(value: bigint): bigint {
   if (value <= 1n) return value;
   let upper: bigint = 1n << BigInt(Math.ceil(value.toString(2).length / 2));

@@ -2,6 +2,12 @@ import { primitive } from "./primitive";
 import { derivative } from "./derivative";
 import { divide } from "./divide";
 
+/**
+ * Build a polynomial's Sturm sequence from negated pseudo-remainders.
+ *
+ * The last term is the greatest common divisor of the polynomial and its
+ * derivative. `reduceContent` makes each term primitive.
+ */
 export function sturm(p: bigint[], reduceContent: boolean): bigint[][] {
   const sequence: bigint[][] = reduceContent
     ? [primitive(p), primitive(derivative(p))]

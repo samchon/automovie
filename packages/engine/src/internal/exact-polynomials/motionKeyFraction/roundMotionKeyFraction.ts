@@ -3,7 +3,13 @@ import { absMotionKeyFraction } from "./absMotionKeyFraction";
 import { exponent } from "./exponent";
 import { onGrid } from "./onGrid";
 
-/** Round on the binary64 grid using the quotient and exact remainder. */
+/**
+ * Round a fraction to binary64.
+ *
+ * `direction` 0 rounds to nearest with ties to even, 1 rounds up and -1 rounds
+ * down. A magnitude beyond the finite range becomes `Infinity`, or
+ * `Number.MAX_VALUE` when rounding toward zero.
+ */
 export function roundMotionKeyFraction(
   a: IMotionKeyFraction,
   direction: -1 | 0 | 1 = 0,
