@@ -260,7 +260,7 @@ export namespace AutoMovieEngineCompositionPose {
     const weight: number = input.approachWeight ?? 0.05;
     return (t: number): IAutoMovieResolveRelationalGoal.IResult => {
       const prior: Record<string, IAutoMovieRigidTransform> = performer.pose(t);
-      if (!(start <= t && t < end))
+      if (t < start || t >= end)
       return {
         targets: prior,
         point: null,

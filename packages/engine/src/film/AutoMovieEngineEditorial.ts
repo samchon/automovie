@@ -479,8 +479,7 @@ export namespace AutoMovieEngineEditorial {
                 Math.abs(other.start - globalEnd) <= TIME_EPSILON;
         }
         if (plays.length === 1) return false;
-        if (!orderedStarts || !Number.isFinite(globalEnd))
-          return plays.some(owns);
+        if (!orderedStarts) return plays.some(owns);
 
         // Compare the rounded differences directly, as the tolerance test does.
         // Adding the tolerance to the end would round on a different clock.

@@ -13,7 +13,7 @@ export function readInterval(
   if (fields === null) return null;
   const start: number | null = readTimeField(fields.start, fields.from);
   const end: number | null = readTimeField(fields.end, fields.to);
-  if (start === null || end === null || !(start <= end)) return null;
+  if (start === null || end === null || start > end) return null;
   if (fields.from === undefined && fields.to === undefined)
     return value as IAutoMovieInspectionDiagnostics.IInterval;
   const { from: _from, to: _to, ...rest } = fields;

@@ -211,13 +211,16 @@ export namespace AutoMovieEngineCameraClearance {
     const shared: IClearanceClockSample[] = scheduled.flatMap((plan) =>
       plan.ready ? plan.clock : [],
     );
-    shared.sort((left, right) => compareClearanceTimes(left.time, right.time));
+    // Equal seconds compare first, so infinite seconds compare equal too.
+    shared.sort((left, right) =>
+      left.time === right.time ? 0 : left.time - right.time,
+    );
     let place: number = -1;
     let previous: IClearanceClockSample | undefined;
     for (const sample of shared) {
       if (
         previous === undefined ||
-        compareClearanceTimes(previous.time, sample.time) !== 0
+        previous.time !== sample.time
       )
         ++place;
       sample.place = place;
@@ -577,14 +580,6 @@ export namespace AutoMovieEngineCameraClearance {
         autoMovieSectionPlaneDistance(plane, point) <= 0,
     );
   }
-}
-
-/* Sort the fixed clock, coalescing equal numbers and any NaNs as Map keys did. */
-function compareClearanceTimes(left: number, right: number): number {
-  if (left === right) return 0;
-  if (Number.isNaN(left)) return Number.isNaN(right) ? 0 : 1;
-  if (Number.isNaN(right)) return -1;
-  return left - right;
 }
 
 interface IClearanceClockSample {

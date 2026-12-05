@@ -836,7 +836,7 @@ function prepareReadSegmentFace(
       outward,
       AutoMovieEngineVector3.subtract(edge, station),
     );
-    if (!Number.isFinite(reach) || reach < 0) return undefined;
+    if (reach < 0) return undefined;
     const hit = AutoMovieEnginePhysicalShapeRay.cast(
       colliders.read,
       AutoMovieEngineVector3.addScaled(station, outward, reach),
@@ -844,10 +844,10 @@ function prepareReadSegmentFace(
       reach,
     );
     if (
-    hit === undefined ||
-    !(AutoMovieEngineVector3.dot(hit.normal, outward) > 0)
-  )
-    return undefined;
+      hit === undefined ||
+      AutoMovieEngineVector3.dot(hit.normal, outward) <= 0
+    )
+      return undefined;
     const y: IAutoMovieVector3 = hit.normal;
     let along: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
       axis,
