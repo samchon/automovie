@@ -695,7 +695,7 @@ export function humanNailCreate(
   }
   let cap: number = proportions.thickness;
   for (let gap: number = pole(cap); gap >= 0; gap = pole(cap)) {
-    if (!(cap > proportions.thickness / 64))
+    if (cap <= proportions.thickness / 64)
       throw new Error(
         "nail: " +
           name +

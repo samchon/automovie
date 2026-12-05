@@ -71,7 +71,7 @@ export function humanF1NeutralShoulderRotation(
       thorax,
       AutoMovieEngineSolidVector.sub(p, humerus.origin),
     );
-    if (!(-y > 0)) return;
+    if (-y <= 0) return;
     for (const dy of [-1, 0, 1])
       for (const dx of [-1, 0, 1]) {
         const m: number | undefined = reach.get(
