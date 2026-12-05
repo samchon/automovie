@@ -9,7 +9,7 @@ import type {
 import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanMaterialGlove } from "../../authoring/internal/prepareHumanMaterialGlove";
-import { prepareHumanMaterialSock } from "../../authoring/internal/prepareHumanMaterialSock";
+import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
 import { prepareHumanMaterialThread } from "../../authoring/internal/prepareHumanMaterialThread";
 import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";
 import { prepareHumanReachClosedCollar } from "../apparel/overhead/prepareHumanReachClosedCollar";

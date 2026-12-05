@@ -15,15 +15,15 @@ import {
   describe,
   it,
 } from "../../../../../test/src/support/unit";
-import {
-  type ISockFaceProbe,
-  type ISockObservedSolid,
-  type SockFaceClearance,
-  prepareSockFaceClearance,
-} from "./prepareSockFaceClearance";
+import type { ISockFaceProbe } from "./ISockFaceProbe";
+import type { ISockObservedSolid } from "./ISockObservedSolid";
+import type { SockFaceClearance } from "./SockFaceClearance";
+import { prepareSockFaceClearance } from "./prepareSockFaceClearance";
 
 const refinement: number = AutoMovieEngineFilmTolerance.REFINEMENT;
 const rigid: number = AutoMovieEngineFilmTolerance.RIGID;
+const certify: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+  AutoMovieEnginePhysics.preparePhysicalShapeGjk(refinement);
 const identity: IAutoMovieRigidTransform = {
   position: point(0, 0, 0),
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -44,6 +44,7 @@ describe("prepareSockFaceClearance", () => {
     const sock: SockFaceClearance = prepareSockFaceClearance(
       stationary(triangle),
       sweep,
+      certify,
     );
     const sphere: ITestProbe = ball();
     const probe: ISockFaceProbe = {
@@ -58,6 +59,7 @@ describe("prepareSockFaceClearance", () => {
     const sock: SockFaceClearance = prepareSockFaceClearance(
       stationary(triangle),
       sweep,
+      certify,
     );
     const sphere: ITestProbe = ball();
     // Its center is inside the XY box, on the exterior side of x + y = 0.08.
@@ -68,6 +70,7 @@ describe("prepareSockFaceClearance", () => {
     const sock: SockFaceClearance = prepareSockFaceClearance(
       stationary(triangle),
       sweep,
+      certify,
     );
     const sphere: ITestProbe = ball();
     // The padded upper face here is the plane z = refinement / 2.
@@ -103,6 +106,7 @@ describe("prepareSockFaceClearance", () => {
     const sock: SockFaceClearance = prepareSockFaceClearance(
       stationary(side),
       { min: point(0, -0.08, -0.08), max: point(0, 0.08, 0.08) },
+      certify,
     );
     const box: ITestProbe = bind({
       kind: "box",

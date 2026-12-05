@@ -25,23 +25,26 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
-import { preparePlacePreparedBone } from "../../internal/prepared-track-sampling/preparePlacePreparedBone";
-import { frameHumanSurface } from "../../internal/reference-frames/frameHumanSurface";
-import { measureHumanThreadOpening } from "../../internal/apparel/overhead/measureHumanThreadOpening";
-import {
-  type ISockFaceProbe,
-  type ISockObservedSolid,
-  type SockFaceClearance,
-  prepareSockFaceClearance,
-  sockFaceBoundsGap,
-} from "./prepareSockFaceClearance";
+import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
+import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
+import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
+import type { ISockFaceProbe } from "./ISockFaceProbe";
+import type { ISockObservedSolid } from "./ISockObservedSolid";
+import type { SockFaceClearance } from "./SockFaceClearance";
+import { prepareSockFaceClearance } from "./prepareSockFaceClearance";
+import { sockFaceBoundsGap } from "./sockFaceBoundsGap";
 
+/** The engine's vector operations. */
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+
+/** The film's site tolerance, metres. */
 const site: number = AutoMovieEngineFilmTolerance.SITE;
+
+/** The identity placement. */
 const identity: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -346,10 +349,15 @@ function verifyPassage(
     body,
     track,
   );
+  const certify: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjk(
+      AutoMovieEngineFilmTolerance.REFINEMENT,
+    );
   const faces: number[][] = Array.from(
     { length: indices.length / 3 },
     (_, index): number[] => indices.slice(index * 3, index * 3 + 3),
   );
+  // Place the displayed foot at a second and hold it to that second's cue.
   function observe(time: number): ISockObservation {
     const posture: IAutoMovieMotionHumanPosture = lay(time, [], entry.posture);
     const front: IAutoMovieVector3 = project(readToe(posture));
@@ -398,7 +406,7 @@ function verifyPassage(
         if (sockFaceBoundsGap(sweep, box) >= AutoMovieEngineFilmTolerance.REFINEMENT)
           continue;
         const read: SockFaceClearance = (clearance ??=
-          prepareSockFaceClearance(endpoints, sweep));
+          prepareSockFaceClearance(endpoints, sweep, certify));
         const probe: ISockProbe = probes[index]!;
         for (const observation of observations) {
           const limb: IPlacedSolid = observation.solids[index]!;
@@ -453,12 +461,14 @@ function enclose(points: readonly IAutoMovieVector3[]): IAutoMoviePropBox {
   };
 }
 
+/** Bound several boxes in one. */
 function join(boxes: readonly IAutoMoviePropBox[]): IAutoMoviePropBox {
   return enclose(
     boxes.flatMap(({ min, max }): IAutoMovieVector3[] => [min, max]),
   );
 }
 
+/** Refuse a sock passage the staged cloth or cues do not admit. */
 function refuse(axis: string, value: string | number, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({
     kind: "affordance",
@@ -469,49 +479,98 @@ function refuse(axis: string, value: string | number, reason: string): never {
   });
 }
 
+/** The sock passage's cues in action seconds. */
 interface ISockTimes {
+  /** The foot lies whole outside the cuff. */
   ready: number;
+
+  /** The toe reaches the cuff. */
   opening: number;
+
+  /** The heel and toe lie past the cuff. */
   clear: number;
+
+  /** The action ends. */
   end: number;
 }
 
+/** The cloth's particles at one action second, in the passage frame. */
 interface ISockSample {
+  /** The action second. */
   time: number;
+
+  /** The particles' positions. */
   points: IAutoMovieVector3[];
 }
 
+/** One ankle stop or pass of the foot's track. */
 interface ISockTarget {
+  /** The cue the target serves. */
   cue: "entry" | "retreat" | "ready" | "opening" | "clear";
+
+  /** The action second. */
   time: number;
+
+  /** The ankle, world metres. */
   point: IAutoMovieVector3;
 }
 
+/** One native shin, foot or toe solid bound to its posed bone. */
 interface ISockProbe extends ISockFaceProbe {
+  /** The limb part the solid belongs to. */
   part: "shin" | "foot" | "toe";
+
+  /** The bone carrying the solid. */
   bone: AutoMovieHumanoidBone;
+
+  /** The solid's collider ID. */
   id: string;
+
+  /** Place the solid at a posture in the passage frame. */
   read(posture: IAutoMovieMotionHumanPosture): IPlacedSolid;
 }
 
+/** A placed limb solid with a point inside it. */
 interface IPlacedSolid extends ISockObservedSolid {
+  /** A point inside the solid, passage frame. */
   interior: IAutoMovieVector3;
 }
 
+/** The displayed foot at one action second, in the passage frame. */
 interface ISockObservation {
+  /** The toe's sole site. */
   front: IAutoMovieVector3;
+
+  /** The heel's sole site. */
   back: IAutoMovieVector3;
+
+  /** Every probe's placed solid, in probe order. */
   solids: IPlacedSolid[];
 }
 
+/** The cues and passage-frame readings the passage check needs. */
 interface ISockPassage extends Pick<ISockTimes, "ready" | "opening" | "clear"> {
+  /** The end of the foot's retreat, or zero without one. */
   approach: number;
+
+  /** The cuff plane's least depth over the passage. */
   first: number;
+
+  /** The cuff plane's greatest depth over the passage. */
   last: number;
+
+  /** Read the toe's sole site, world metres. */
   readToe: SoleSite;
+
+  /** Read the heel's sole site, world metres. */
   readHeel: SoleSite;
+
+  /** Carry a world point into the passage frame. */
   project(point: IAutoMovieVector3): IAutoMovieVector3;
 }
 
+/** Read a sole site at a posture, world metres. */
 type SoleSite = (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
+
+/** A solid's exact contact geometry. */
 type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
