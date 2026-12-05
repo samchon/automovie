@@ -105,6 +105,15 @@ test("checks only the selected windows when seeking across sparse contact interv
     // At the tied boundary at most four records can contribute to membership.
     assert.ok(bounds - before <= 8, `read ${bounds - before} contact bounds at ${time} s`);
   }
+  // The former reader tested every bound window at each read for membership
+  // and boundary: at least both bounds of all 131 windows, which the bound
+  // above refuses.
+  const before: number = bounds;
+  read.contacts.map(({ start, end }) => ({
+    active: start <= 0.5 && 0.5 < end,
+    boundary: 0.5 === start || 0.5 === end,
+  }));
+  assert.equal(bounds - before, 2 * 131);
   assert.deepEqual(frames, [
     { subject: "late", time: 0.75 },
     { subject: "early", time: 0.5 },
