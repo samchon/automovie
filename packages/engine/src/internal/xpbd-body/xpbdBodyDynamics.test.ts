@@ -1,7 +1,8 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { addXpbdBodyPointForce } from "./addXpbdBodyPointForce";
 import { applyXpbdBodyPointImpulse } from "./applyXpbdBodyPointImpulse";
 import { freezeXpbdBodyInverseInertia } from "./freezeXpbdBodyInverseInertia";
@@ -14,12 +15,7 @@ import { readXpbdBodyPointVelocity } from "./readXpbdBodyPointVelocity";
 describe("XPBD body inertia", () => {
   it("maps rotated principal moments and holds the frozen inverse for a substep", () => {
     const cycle: IAutoMovieQuaternion = { x: 0.5, y: 0.5, z: 0.5, w: 0.5 };
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      0,
-      true,
-      ORIGIN,
-      cycle,
-    );
+    const body: AutoMovieEngineXpbdBody = create(cycle);
     body.inertia = { x: 2, y: 4, z: 0 };
     const v: IAutoMovieVector3 = { x: 8, y: 4, z: 12 };
     assert.deepEqual(prepareXpbdBodyInverseInertia(body)(v), { x: 0, y: 2, z: 3 });
@@ -35,12 +31,7 @@ describe("XPBD body inertia", () => {
   });
 
   it("admits inverse mass only for a dynamic body with positive mass", () => {
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      0,
-      true,
-      ORIGIN,
-      IDENTITY,
-    );
+    const body: AutoMovieEngineXpbdBody = create(IDENTITY);
     assert.equal(readXpbdBodyInverseMass(body), 0);
     body.bodyMass = 4;
     assert.equal(readXpbdBodyInverseMass(body), 1 / 4);
@@ -51,12 +42,7 @@ describe("XPBD body inertia", () => {
 
 describe("XPBD point forces and impulses", () => {
   it("uses the centre as the lever-arm origin and refuses kinematic impulses", () => {
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      0,
-      true,
-      ORIGIN,
-      IDENTITY,
-    );
+    const body: AutoMovieEngineXpbdBody = create(IDENTITY);
     body.bodyMass = 2;
     body.inertia = { x: 2, y: 4, z: 8 };
     body.velocity = { x: 1, y: 2, z: 3 };
@@ -82,3 +68,22 @@ describe("XPBD point forces and impulses", () => {
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ORIGIN: IAutoMovieVector3 = { x: 10, y: 20, z: 30 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+/** The first, dynamic body of an empty world runtime, at `ORIGIN`. */
+function create(rotation: IAutoMovieQuaternion): AutoMovieEngineXpbdBody {
+  return new XpbdWorldRuntime(
+    {
+      gravity: ZERO,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("A lone body has no joints");
+      },
+    },
+    ZERO,
+  ).createBody(true, { position: ORIGIN, rotation });
+}

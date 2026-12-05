@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareReadXpbdJointCoordinate } from "./prepareReadXpbdJointCoordinate";
 import { prepareReadXpbdJointDirections } from "./prepareReadXpbdJointDirections";
 import { prepareReadXpbdJointRelation } from "./prepareReadXpbdJointRelation";
@@ -79,8 +80,23 @@ describe("XPBD joint frames", () => {
   });
 
   it("reads the current child orientation through the bound frames", () => {
-    const parent: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(0, false, ORIGIN, IDENTITY);
-    const child: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(1, true, ORIGIN, IDENTITY);
+    const world: XpbdWorldRuntime = new XpbdWorldRuntime(
+      {
+        gravity: ORIGIN,
+        bodies: [],
+        colliders: [],
+        joints: [],
+        timestep: 1 / 60,
+        allowedError: 0.001,
+        contactFrequency: 30,
+        adoptJoint: () => {
+          throw new Error("The relation reads bare frames, not a joint");
+        },
+      },
+      ORIGIN,
+    );
+    const parent: AutoMovieEngineXpbdBody = world.createBody(false, FRAME);
+    const child: AutoMovieEngineXpbdBody = world.createBody(true, FRAME);
     const read: () => IAutoMovieQuaternion = prepareReadXpbdJointRelation({
       parent,
       child,

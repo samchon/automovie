@@ -2,9 +2,10 @@ import type { IAutoMoviePhysicalShapeSphere, IAutoMovieVector3 } from "@automovi
 
 import { assert, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
 import { commitXpbdArticulationSupport } from "./commitXpbdArticulationSupport";
 
@@ -90,13 +91,28 @@ function contactPoint(): AutoMovieEngineXpbdWorld.IContact {
   };
 }
 
+/** A sphere collider on its own body, both with the given handle. */
 function collider(handle: number, dynamic: boolean): AutoMovieEngineXpbdCollider {
-  return new AutoMovieEngineXpbdCollider(
-    handle,
-    new AutoMovieEngineXpbdBody(handle, dynamic, ORIGIN, SPHERE.transform.rotation),
-    SPHERE,
-    1,
-    0,
-    false,
+  const world: XpbdWorldRuntime = new XpbdWorldRuntime(
+    {
+      gravity: ORIGIN,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("Isolated colliders have no joints");
+      },
+    },
+    ORIGIN,
   );
+  world.resume(handle);
+  const body: AutoMovieEngineXpbdBody = world.createBody(dynamic, {
+    position: ORIGIN,
+    rotation: SPHERE.transform.rotation,
+  });
+  world.resume(handle);
+  return world.createCollider(body, SPHERE, 1, 0, false);
 }

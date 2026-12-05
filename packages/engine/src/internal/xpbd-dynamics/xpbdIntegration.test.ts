@@ -1,7 +1,8 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { freezeXpbdInertiaMap } from "./freezeXpbdInertiaMap";
 import { multiplyXpbdInertiaMatrix } from "./multiplyXpbdInertiaMatrix";
 import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
@@ -66,12 +67,21 @@ const START: IAutoMovieVector3 = { x: 10, y: 20, z: 30 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 function makeBody(dynamic: boolean): AutoMovieEngineXpbdBody {
-  const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-    0,
-    dynamic,
-    START,
-    IDENTITY,
-  );
+  const body: AutoMovieEngineXpbdBody = new XpbdWorldRuntime(
+    {
+      gravity: ZERO,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("A lone body has no joints");
+      },
+    },
+    ZERO,
+  ).createBody(dynamic, { position: START, rotation: IDENTITY });
   body.bodyMass = 2;
   return body;
 }

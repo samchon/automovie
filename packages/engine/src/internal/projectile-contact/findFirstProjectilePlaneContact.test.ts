@@ -3,8 +3,9 @@ import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovie
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
+import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
+import { ballisticPrepareFlight } from "../motion-ballistic/ballisticPrepareFlight";
 import { createProjectilePlaneCollider } from "./createProjectilePlaneCollider";
 import { findFirstProjectilePlaneContact } from "./findFirstProjectilePlaneContact";
 
@@ -15,7 +16,7 @@ const EPS: number = 1e-12;
 
 /** A placed leg over film seconds [3, 4] whose own clock runs [0, 2]. */
 function leg(projectile: IAutoMovieProjectile, radius: number = 0): AutoMovieEngineMotionBallistic.IFlightLeg {
-  const prepared = AutoMovieEngineMotionBallistic.prepareFlight({ projectile, radius, scope: { start: 3, end: 4 }, placement: { offset: 5, scale: 2 } });
+  const prepared = ballisticPrepareFlight({ projectile, radius, scope: { start: 3, end: 4 }, placement: { offset: 5, scale: 2 } });
   if (!prepared.success) throw new Error(prepared.fix);
   return prepared.value;
 }

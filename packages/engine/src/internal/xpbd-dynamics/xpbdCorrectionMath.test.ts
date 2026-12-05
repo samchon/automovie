@@ -1,7 +1,8 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { applyXpbdPointCorrection } from "./applyXpbdPointCorrection";
 import { applyXpbdRotationCorrection } from "./applyXpbdRotationCorrection";
 import { prepareXpbdPositionalCorrection } from "./prepareXpbdPositionalCorrection";
@@ -53,12 +54,26 @@ const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 function body(handle: number, dynamic: boolean): AutoMovieEngineXpbdBody {
-  const value: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-    handle,
-    dynamic,
+  const runtime: XpbdWorldRuntime = new XpbdWorldRuntime(
+    {
+      gravity: ZERO,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("Correction fixtures have no joints");
+      },
+    },
     ZERO,
-    IDENTITY,
   );
+  runtime.resume(handle);
+  const value: AutoMovieEngineXpbdBody = runtime.createBody(dynamic, {
+    position: ZERO,
+    rotation: IDENTITY,
+  });
   value.bodyMass = 2;
   return value;
 }

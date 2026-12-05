@@ -13,8 +13,8 @@ import { ProjectileMovingPartFixture } from "../../../../../test/src/features/in
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEnginePhysicalProjectile";
+import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
+import { prepareProjectileContinue } from "../projectile-flight/prepareProjectileContinue";
 import { createProjectilePlaneCollider } from "./createProjectilePlaneCollider";
 import { createProjectileShapeCollider } from "./createProjectileShapeCollider";
 import { findFirstProjectileContact } from "./findFirstProjectileContact";
@@ -78,9 +78,10 @@ describe("findFirstProjectileContact resolved plane departure", () => {
     const drop: IAutoMovieProjectile = { origin: { x: 0, y: 1, z: 0 }, velocity: ZERO, gravity: { x: 0, y: -1, z: 0 } };
     const first = findFirstProjectileContact(drop, [ground], { start: 0, end: 3 }, options);
     assert.ok(first !== null && nclose(first.time, Math.sqrt(2), CONTACT_TIME));
-    const next = AutoMovieEnginePhysicalProjectile.prepareContinueFlight(drop, { kind: "bounce", restitution: 0.5, friction: 0 })(first);
+    const next = prepareProjectileContinue(drop, { kind: "bounce", restitution: 0.5, friction: 0 })(first);
     assert.ok(next.kind === "flight");
-    const impact: number = AutoMovieEngineAir.prepareProjectile(drop)(first.time).position.y;
+    // A drag-free projectile with no attitude moves on its ballistic state.
+    const impact: number = prepareBallisticProjectileKinematics(drop).state(first.time).position.y;
     assert.ok(impact < 0 && Object.is(next.projectile.origin.y, impact));
     const again = findFirstProjectileContact(next.projectile, [ground], { start: 0, end: 3 }, options);
     assert.ok(again !== null && again.time > 0 && nclose(again.time, Math.sqrt(2), CONTACT_TIME));

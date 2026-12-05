@@ -7,8 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareXpbdColliderGeometry } from "./prepareXpbdColliderGeometry";
 import { readXpbdColliderBodyPose } from "./readXpbdColliderBodyPose";
 import { readXpbdColliderBounds } from "./readXpbdColliderBounds";
@@ -44,12 +45,22 @@ describe("prepareXpbdColliderGeometry", () => {
 
 describe("XPBD collider placement", () => {
   it("composes the shape in the body frame and binds the result to public bounds", () => {
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      0,
-      true,
+    const world: XpbdWorldRuntime = new XpbdWorldRuntime(
+      {
+        gravity: BODY_ORIGIN,
+        bodies: [],
+        colliders: [],
+        joints: [],
+        timestep: 1 / 60,
+        allowedError: 0.001,
+        contactFrequency: 30,
+        adoptJoint: () => {
+          throw new Error("A lone collider has no joints");
+        },
+      },
       BODY_ORIGIN,
-      CYCLE,
     );
+    const body: AutoMovieEngineXpbdBody = world.createBody(true, POSE);
     assert.deepEqual(readXpbdColliderBodyPose(body), POSE);
     assert.deepEqual(readXpbdColliderTranslation(body, BOX), {
       x: 14,
@@ -58,14 +69,14 @@ describe("XPBD collider placement", () => {
     });
     assert.deepEqual(readXpbdColliderRotation(body, BOX), CYCLE);
 
-    const collider: AutoMovieEngineXpbdCollider = new AutoMovieEngineXpbdCollider(
-      1,
+    const collider: AutoMovieEngineXpbdCollider = world.createCollider(
       body,
       BOX,
       0,
       0,
       false,
     );
+    assert.deepEqual([body.handle, collider.handle], [0, 1]);
     assert.deepEqual(collider.bounds(), {
       min: { x: 6, y: 20, z: 23 },
       max: { x: 22, y: 24, z: 31 },

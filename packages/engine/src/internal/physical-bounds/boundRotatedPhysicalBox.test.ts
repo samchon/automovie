@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { boundRotatedPhysicalBox } from "./boundRotatedPhysicalBox";
+import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
 
 describe("boundRotatedPhysicalBox", () => {
   it("permutes box spans under a 120-degree turn about the cube diagonal", () => {
@@ -37,7 +37,7 @@ describe("boundRotatedPhysicalBox", () => {
       transform: { position: CENTRE, rotation: CYCLE },
       halfExtents: half,
     };
-    const read = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(box);
+    const read = preparePhysicalShapeBoundsFromFrame(box);
     half.x = 1;
     assert.deepEqual(read(CENTRE, CYCLE), {
       min: { x: 2, y: 19, z: 26 },

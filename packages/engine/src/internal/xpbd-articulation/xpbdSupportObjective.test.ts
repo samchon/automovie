@@ -1,8 +1,9 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareXpbdSupportObjectiveRow } from "./prepareXpbdSupportObjectiveRow";
 import { prepareXpbdSupportRoom } from "./prepareXpbdSupportRoom";
 import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
@@ -69,6 +70,23 @@ const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
+/** A dynamic body with the given handle, built by an empty world runtime. */
 function body(handle: number): AutoMovieEngineXpbdBody {
-  return new AutoMovieEngineXpbdBody(handle, true, ORIGIN, ROTATION);
+  const world: XpbdWorldRuntime = new XpbdWorldRuntime(
+    {
+      gravity: ORIGIN,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("A lone body has no joints");
+      },
+    },
+    ORIGIN,
+  );
+  world.resume(handle);
+  return world.createBody(true, { position: ORIGIN, rotation: ROTATION });
 }

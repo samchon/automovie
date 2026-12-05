@@ -6,8 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
 import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
 import { prepareXpbdJointPlace } from "./prepareXpbdJointPlace";
@@ -15,7 +16,7 @@ import { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
 
 describe("XPBD joint placement", () => {
   it("reads a prepared anchor about the current mass centre and orientation", () => {
-    const body: AutoMovieEngineXpbdBody = makeBody(0);
+    const body: AutoMovieEngineXpbdBody = makeBody(runtime());
     body.centerOfMass = { x: 1, y: 2, z: 3 };
     const read = prepareXpbdJointAnchorArm(body, { x: 5, y: 7, z: 11 });
     assert.deepEqual(read(), { x: 4, y: 5, z: 8 });
@@ -24,14 +25,15 @@ describe("XPBD joint placement", () => {
   });
 
   it("places a permitted free-axis change from the parent's live pose", () => {
-    const parent: AutoMovieEngineXpbdBody = makeBody(0);
-    const child: AutoMovieEngineXpbdBody = makeBody(1);
-    const joint: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
-      2,
+    const world: XpbdWorldRuntime = runtime();
+    const parent: AutoMovieEngineXpbdBody = makeBody(world);
+    const child: AutoMovieEngineXpbdBody = makeBody(world);
+    const joint: AutoMovieEngineXpbdJoint = world.createJoint(
+      PIVOT,
       parent,
       child,
-      PIVOT,
     );
+    assert.deepEqual([parent.handle, child.handle, joint.handle], [0, 1, 2]);
     const place = prepareXpbdJointPlace(joint);
     parent.center = { x: 2, y: 4, z: 8 };
     const relation = { relative: IDENTITY, gap: { x: 1, y: 2, z: 3 } };
@@ -84,6 +86,23 @@ const PIVOT: IAutoMoviePhysicalJoint = {
   ],
 };
 
-function makeBody(handle: number): AutoMovieEngineXpbdBody {
-  return new AutoMovieEngineXpbdBody(handle, true, ZERO, IDENTITY);
+/** An empty world runtime whose joints stay unadopted, as a bare joint is. */
+function runtime(): XpbdWorldRuntime {
+  return new XpbdWorldRuntime(
+    {
+      gravity: ZERO,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: (): void => undefined,
+    },
+    ZERO,
+  );
+}
+
+function makeBody(world: XpbdWorldRuntime): AutoMovieEngineXpbdBody {
+  return world.createBody(true, FRAME);
 }

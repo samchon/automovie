@@ -1,15 +1,15 @@
 import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { prepareBranchSway } from "./prepareBranchSway";
 import { prepareWindField } from "./prepareWindField";
 
 describe("prepareBranchSway", () => {
   it("bends a cylindrical branch under a uniform crosswind", () => {
     const response = sway(BRANCH, wind({ mean: CROSSWIND }))(5);
-    const load = 0.5 * AutoMovieEngineAir.DENSITY * 8 ** 2 * 0.4;
+    const load = 0.5 * AIR_DENSITY * 8 ** 2 * 0.4;
     const slope = (load * 2 ** 3) / (6 * RIGIDITY);
     const sag = (load * 2 ** 4) / (8 * RIGIDITY);
     const stretch = Math.hypot(1, slope);
@@ -49,7 +49,7 @@ describe("prepareBranchSway", () => {
     );
     assert.deepEqual(calls, []);
     const bend = read(2);
-    const load = 0.5 * AutoMovieEngineAir.DENSITY * 8 ** 2 * 0.35;
+    const load = 0.5 * AIR_DENSITY * 8 ** 2 * 0.35;
     const slope = (load * 2 ** 3) / (3 * RIGIDITY);
     // The compliance integral of u³/(1-u/2) from zero to one.
     const sag = (load * 2 ** 4 * (16 * Math.LN2 - 32 / 3)) / (2 * RIGIDITY);

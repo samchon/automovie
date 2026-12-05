@@ -7,24 +7,27 @@ import type {
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { buildXpbdArticulationForest } from "./buildXpbdArticulationForest";
 import { prepareXpbdArticulationImpulse } from "./prepareXpbdArticulationImpulse";
 
 describe("buildXpbdArticulationForest", () => {
   it("retains the first parent and routes cycles and kinematic children to loops", () => {
-    const root: AutoMovieEngineXpbdBody = makeBody(0, true);
-    const middle: AutoMovieEngineXpbdBody = makeBody(1, true);
-    const end: AutoMovieEngineXpbdBody = makeBody(2, true);
-    const held: AutoMovieEngineXpbdBody = makeBody(3, false);
+    const world: XpbdWorldRuntime = runtime();
+    const root: AutoMovieEngineXpbdBody = makeBody(world, true);
+    const middle: AutoMovieEngineXpbdBody = makeBody(world, true);
+    const end: AutoMovieEngineXpbdBody = makeBody(world, true);
+    const held: AutoMovieEngineXpbdBody = makeBody(world, false);
     const joints: AutoMovieEngineXpbdJoint[] = [
-      new AutoMovieEngineXpbdJoint(4, root, middle, JOINT),
-      new AutoMovieEngineXpbdJoint(5, middle, end, JOINT),
-      new AutoMovieEngineXpbdJoint(6, end, root, JOINT),
-      new AutoMovieEngineXpbdJoint(7, held, end, JOINT),
-      new AutoMovieEngineXpbdJoint(8, middle, held, JOINT),
+      world.createJoint(JOINT, root, middle),
+      world.createJoint(JOINT, middle, end),
+      world.createJoint(JOINT, end, root),
+      world.createJoint(JOINT, held, end),
+      world.createJoint(JOINT, middle, held),
     ];
+    assert.deepEqual(joints.map(({ handle }) => handle), [4, 5, 6, 7, 8]);
     const forest: AutoMovieEngineXpbdArticulation.IForest =
       buildXpbdArticulationForest(joints);
     assert.deepEqual(forest.loops.map(({ handle }) => handle), [6, 7, 8]);
@@ -48,20 +51,17 @@ describe("prepareXpbdArticulationImpulse", () => {
       forestReads++;
       return forest;
     });
-    const body: AutoMovieEngineXpbdBody = makeBody(0, true);
-    const held: AutoMovieEngineXpbdBody = makeBody(1, false);
+    const world: XpbdWorldRuntime = runtime();
+    const body: AutoMovieEngineXpbdBody = makeBody(world, true);
+    const held: AutoMovieEngineXpbdBody = makeBody(world, false);
     strike(body, ZERO, { x: 4, y: 0, z: 0 });
     strike(held, ZERO, { x: 4, y: 0, z: 0 });
     assert.deepEqual(body.velocity, { x: 2, y: 0, z: 0 });
     assert.deepEqual(held.velocity, ZERO);
     assert.equal(forestReads, 1);
 
-    const singular: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      2,
-      true,
-      ZERO,
-      IDENTITY,
-    );
+    // A body with no mass set: its inverse inertia is singular.
+    const singular: AutoMovieEngineXpbdBody = world.createBody(true, FRAME);
     assert.throws(() => strike(singular, ZERO, { x: 4, y: 0, z: 0 }), {
       message: "A struck articulation has a singular inertia",
     });
@@ -80,13 +80,25 @@ const JOINT: IAutoMoviePhysicalJoint = {
   axes: [],
 };
 
-function makeBody(handle: number, dynamic: boolean): AutoMovieEngineXpbdBody {
-  const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-    handle,
-    dynamic,
+/** An empty world runtime whose joints stay unadopted, as bare joints are. */
+function runtime(): XpbdWorldRuntime {
+  return new XpbdWorldRuntime(
+    {
+      gravity: ZERO,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: (): void => undefined,
+    },
     ZERO,
-    IDENTITY,
   );
+}
+
+function makeBody(world: XpbdWorldRuntime, dynamic: boolean): AutoMovieEngineXpbdBody {
+  const body: AutoMovieEngineXpbdBody = world.createBody(dynamic, FRAME);
   body.bodyMass = 2;
   body.inertia = { x: 2, y: 3, z: 4 };
   return body;

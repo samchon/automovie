@@ -2,7 +2,8 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
 import { readXpbdArticulationPointChange } from "./readXpbdArticulationPointChange";
@@ -75,8 +76,23 @@ describe("readXpbdArticulationPointChange", () => {
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
+/** The first, dynamic body of an empty world runtime. */
 function bodyAt(center: IAutoMovieVector3): AutoMovieEngineXpbdBody {
-  return new AutoMovieEngineXpbdBody(0, true, center, ROTATION);
+  return new XpbdWorldRuntime(
+    {
+      gravity: ORIGIN,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("A lone body has no joints");
+      },
+    },
+    ORIGIN,
+  ).createBody(true, { position: center, rotation: ROTATION });
 }
 
 function tree(own: number[]): AutoMovieEngineXpbdArticulation.ITree {
