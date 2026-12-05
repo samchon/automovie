@@ -1,5 +1,7 @@
 import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 
+import { humanConicSectionNest } from "./humanConicSectionNest";
+
 /**
  * Builds a section symmetric about `v = 0`.
  *
@@ -9,28 +11,26 @@ import type { IAutoMovieHumanConicSection } from "@automovie/interface";
 export function humanConicSectionBilateral(
   depth: number,
 ): IAutoMovieHumanConicSection.ILayout {
-  let anchors: IAutoMovieHumanConicSection.IAnchor[] = [
-    {
-      kind: "u",
-      mid: true,
-      guide: true,
-      window: [-Math.PI / 2, Math.PI / 2],
-    },
-    { kind: "v", guide: true, pick: "max" },
-    {
-      kind: "u",
-      mid: true,
-      guide: true,
-      window: [Math.PI / 2, (3 * Math.PI) / 2],
-    },
-  ];
-  for (let level: number = 1; level <= depth; ++level)
-    anchors = anchors.flatMap(
-      (
-        anchor: IAutoMovieHumanConicSection.IAnchor,
-        k: number,
-      ): IAutoMovieHumanConicSection.IAnchor[] =>
-        k < anchors.length - 1 ? [anchor, { kind: "m", level }] : [anchor],
-    );
-  return { mirror: true, anchors };
+  return {
+    mirror: true,
+    anchors: humanConicSectionNest(
+      [
+        {
+          kind: "u",
+          mid: true,
+          guide: true,
+          window: [-Math.PI / 2, Math.PI / 2],
+        },
+        { kind: "v", guide: true, pick: "max" },
+        {
+          kind: "u",
+          mid: true,
+          guide: true,
+          window: [Math.PI / 2, (3 * Math.PI) / 2],
+        },
+      ],
+      depth,
+      false,
+    ),
+  };
 }

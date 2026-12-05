@@ -32,11 +32,10 @@ export function humanConicPoseMap(
     if (station <= x[0]!) return y[0]! + (station - x[0]!);
     for (let i: number = 1; i < x.length; ++i)
       if (station <= x[i]!)
-        return x[i] === x[i - 1]
-          ? y[i]!
-          : y[i - 1]! +
-              ((y[i]! - y[i - 1]!) * (station - x[i - 1]!)) /
-                (x[i]! - x[i - 1]!);
+        return (
+          y[i - 1]! +
+          ((y[i]! - y[i - 1]!) * (station - x[i - 1]!)) / (x[i]! - x[i - 1]!)
+        );
     return y.at(-1)! + (station - x.at(-1)!);
   };
 }
