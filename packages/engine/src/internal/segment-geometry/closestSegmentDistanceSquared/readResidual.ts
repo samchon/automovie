@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IClosestSegmentParameters } from "../IClosestSegmentParameters";
-import { solveClosestSegmentParameters, prepareClosestSegment } from "../solveClosestSegmentParameters";
+import { prepareClosestSegment } from "../prepareClosestSegment";
+import { solveClosestSegmentParameters } from "../solveClosestSegmentParameters";
 
 /** Read the residual between segments `ab` and `cd`'s closest pair. */
 export function readResidual<Result>(

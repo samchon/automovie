@@ -1,7 +1,9 @@
-import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+
+import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
+import type { IClosestSegmentOffer } from "./IClosestSegmentOffer";
 import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
+import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
 
 /**
  * Solve the closest pair's parameters along two segments.
@@ -32,15 +34,8 @@ export function solveClosestSegmentParameters(
     Math.abs(rawRy),
     Math.abs(rawRz),
   );
-  // The differences also determine the scale. Inspect them separately only
-  // when a NaN could hide an overflow in another component.
-  if (
-    scale === Infinity ||
-    (Number.isNaN(scale) &&
-      [rawUx, rawUy, rawUz, rawVx, rawVy, rawVz, rawRx, rawRy, rawRz].some(
-        AutoMovieEngineMath.overflowsBinary64,
-      ))
-  )
+  // The differences also determine the scale, so one test covers both.
+  if (scale === Infinity)
     throw new Error("Segment proximity coordinates or differences overflow.");
   if (scale === 0) return null;
   const ux: number = rawUx / scale;
@@ -68,24 +63,24 @@ export function solveClosestSegmentParameters(
   const offers: IClosestSegmentParameters[] = [{ s: 0, t: 0 }];
   if (A > 0 || E > 0) {
     if (E > 0) {
-      offers.push({ s: 0, t: AutoMovieEngineMath.clampUnitInterval(F / E) });
+      offers.push({ s: 0, t: clampUnitInterval(F / E) });
       offers.push({
         s: 1,
-        t: AutoMovieEngineMath.clampUnitInterval((F + B) / E),
+        t: clampUnitInterval((F + B) / E),
       });
     }
     if (A > 0) {
-      offers.push({ s: AutoMovieEngineMath.clampUnitInterval(-C / A), t: 0 });
+      offers.push({ s: clampUnitInterval(-C / A), t: 0 });
       offers.push({
-        s: AutoMovieEngineMath.clampUnitInterval((B - C) / A),
+        s: clampUnitInterval((B - C) / A),
         t: 1,
       });
     }
     if (A > 0 && E > 0) {
       if (B === 0)
         offers.push({
-          s: AutoMovieEngineMath.clampUnitInterval(-C / A),
-          t: AutoMovieEngineMath.clampUnitInterval(F / E),
+          s: clampUnitInterval(-C / A),
+          t: clampUnitInterval(F / E),
         });
       else {
         const first: number = C / B,
@@ -93,10 +88,10 @@ export function solveClosestSegmentParameters(
         const low: number = Math.max(0, Math.min(first, last));
         const high: number = Math.min(1, Math.max(first, last));
         if (low <= high) {
-          const s0: number = AutoMovieEngineMath.clampUnitInterval(
+          const s0: number = clampUnitInterval(
             (B * low - C) / A,
           );
-          const s1: number = AutoMovieEngineMath.clampUnitInterval(
+          const s1: number = clampUnitInterval(
             (B * high - C) / A,
           );
           const qx: number = rx + ux * s0 - vx * low;
@@ -112,7 +107,7 @@ export function solveClosestSegmentParameters(
             const ex: number = dx / length;
             const ey: number = dy / length;
             const ez: number = dz / length;
-            const fraction: number = AutoMovieEngineMath.clampUnitInterval(
+            const fraction: number = clampUnitInterval(
               -(qx * ex + qy * ey + qz * ez) / length,
             );
             offers.push({
@@ -127,10 +122,10 @@ export function solveClosestSegmentParameters(
   // The shortest residual wins, then the lower first and second parameter.
   return offers.reduce(
     (
-      best: IOffer,
+      best: IClosestSegmentOffer,
       { s, t }: IClosestSegmentParameters,
       index: number,
-    ): IOffer => {
+    ): IClosestSegmentOffer => {
       const distance: number = Math.hypot(
         rx + ux * s - vx * t,
         ry + uy * s - vy * t,
@@ -145,11 +140,6 @@ export function solveClosestSegmentParameters(
     },
     { s: 0, t: 0, distance: 0 },
   );
-}
-
-/** A competing parameter pair and its scaled residual length. */
-interface IOffer extends IClosestSegmentParameters {
-  distance: number;
 }
 
 export type { IPreparedClosestSegment } from "./IPreparedClosestSegment";

@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
  * Project onto the closed segment with scaled differences, choosing its start
@@ -18,9 +20,9 @@ export function preparePointSegmentMeasurement<T>(
   const dy: number = b.y - ay;
   const dz: number = b.z - az;
   const overflowing: boolean =
-    AutoMovieEngineMath.overflowsBinary64(dx) ||
-    AutoMovieEngineMath.overflowsBinary64(dy) ||
-    AutoMovieEngineMath.overflowsBinary64(dz);
+    overflowsBinary64(dx) ||
+    overflowsBinary64(dy) ||
+    overflowsBinary64(dz);
   const widest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
   const spans: boolean = widest > 0;
   return (point: IAutoMovieVector3): T => {
@@ -29,9 +31,9 @@ export function preparePointSegmentMeasurement<T>(
     const rz: number = az - point.z;
     if (
       overflowing ||
-      AutoMovieEngineMath.overflowsBinary64(rx) ||
-      AutoMovieEngineMath.overflowsBinary64(ry) ||
-      AutoMovieEngineMath.overflowsBinary64(rz)
+      overflowsBinary64(rx) ||
+      overflowsBinary64(ry) ||
+      overflowsBinary64(rz)
     )
       throw new Error("Segment proximity coordinates or differences overflow.");
     const scale: number = Math.max(
@@ -54,7 +56,7 @@ export function preparePointSegmentMeasurement<T>(
           "Segment proximity cannot represent a nonzero scaled span.",
         );
       if (length > 0) {
-        const projected: number = AutoMovieEngineMath.clampUnitInterval(
+        const projected: number = clampUnitInterval(
           -(ux * x + uy * y + uz * z) / length,
         );
         if (

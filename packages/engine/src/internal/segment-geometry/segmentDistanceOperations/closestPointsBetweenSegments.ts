@@ -2,10 +2,8 @@ import {
   IAutoMovieVector3,
   type IAutoMovieClosestSegmentPoints,
 } from "@automovie/interface";
-import {
-  prepareClosestSegment,
-  closestPreparedSegmentPoints,
-} from "../solveClosestSegmentParameters";
+import { closestPreparedSegmentPoints } from "../closestPreparedSegmentPoints";
+import { prepareClosestSegment } from "../prepareClosestSegment";
 
 /**
  * Closest witnesses on bounded segments in one metre coordinate frame. Inputs

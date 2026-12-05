@@ -1,5 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IAxisAlignedBounds } from "./IAxisAlignedBounds";
+import type { IAxisAlignedClipPolicy } from "./IAxisAlignedClipPolicy";
+
 /**
  * Clip a segment or ray to an axis-aligned box; null when it misses.
  *
@@ -48,31 +51,4 @@ export function clipAxisAlignedInterval<Axis extends keyof IAutoMovieVector3>(
     if (entry > exit || (!policy.acceptsTouch && entry === exit)) return null;
   }
   return [entry, exit];
-}
-
-/** Inclusive box corners on the clipped axes. */
-interface IAxisAlignedBounds<Axis extends keyof IAutoMovieVector3> {
-  min: Readonly<Record<Axis, number>>;
-  max: Readonly<Record<Axis, number>>;
-}
-
-/** One consumer's slab policy. */
-interface IAxisAlignedClipPolicy {
-  /** Whether the second point is the segment's end or the ray's direction. */
-  vector: "endpoint" | "direction";
-
-  /** Largest admitted parameter: one for a segment, the reach for a ray. */
-  limit: number;
-
-  /** Outward margin added to both box faces on every clipped axis. */
-  padding?: number;
-
-  /** Step magnitude below which an axis counts as parallel. */
-  parallelTolerance: number;
-
-  /** Whether a step exactly equal to the tolerance is also parallel. */
-  parallelEquality: boolean;
-
-  /** Whether a zero-length touch is admitted, not only a positive overlap. */
-  acceptsTouch: boolean;
 }

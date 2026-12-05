@@ -1,7 +1,11 @@
-import { squaredLength } from "./squaredLength";
-import { readResidual } from "./readResidual";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { segmentResidualDistance } from "../solveClosestSegmentParameters";
+
+import { segmentResidualDistance } from "../segmentResidualDistance";
+import { squaredLength } from "../squaredLength";
+import { ORDINARY_MAX } from "./ORDINARY_MAX";
+import { ORDINARY_MIN } from "./ORDINARY_MIN";
+import { readResidual } from "./readResidual";
+import { ROUNDING_GUARD } from "./ROUNDING_GUARD";
 
 /** Bind an ordinary squared threshold and retain the metre boundary. */
 export function prepareSegmentDistanceSquaredBelow(
@@ -34,13 +38,3 @@ export function prepareSegmentDistanceSquaredBelow(
     d: IAutoMovieVector3,
   ): boolean => readResidual(a, b, c, d, below);
 }
-
-// Keep squared norms away from the underflow and overflow edges. Ambiguous
-// comparisons use the old scaled norm. The guard covers the products and
-// sums here and the scaling, compensated sum, square root and rescaling in
-// V8's three-argument Math.hypot (src/builtins/math.tq, FastMathHypot).
-const ORDINARY_MIN: number = 2 ** -1000;
-
-const ORDINARY_MAX: number = 2 ** 1000;
-
-const ROUNDING_GUARD: number = 32 * Number.EPSILON;

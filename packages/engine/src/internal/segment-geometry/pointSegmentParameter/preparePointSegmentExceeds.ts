@@ -1,6 +1,6 @@
 import { preparePointSegmentMeasurement } from "./preparePointSegmentMeasurement";
 import { segmentResidualDistance } from "../segmentResidualDistance";
-import { measureSquaredLength } from "./measureSquaredLength";
+import { squaredLength } from "../squaredLength";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Prepare a strict distance limit for a nonnegative radius in metres. */
@@ -22,7 +22,7 @@ export function preparePointSegmentExceeds(
   const lower: number = limit - roundoff;
   const upper: number = limit + roundoff;
   return preparePointSegmentMeasurement(a, b, (x, y, z): boolean => {
-    const squared: number = measureSquaredLength(x, y, z);
+    const squared: number = squaredLength(x, y, z);
     if (squared < lower) return false;
     if (squared > upper && squared <= Number.MAX_VALUE) return true;
     return segmentResidualDistance(x, y, z) > radius;

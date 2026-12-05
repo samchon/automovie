@@ -1,5 +1,5 @@
 import { readResidual } from "./readResidual";
-import { squaredLength } from "./squaredLength";
+import { squaredLength } from "../squaredLength";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**

@@ -1,8 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
-import {
-  prepareClosestSegment,
-  closestPreparedSegmentPoints,
-} from "../solveClosestSegmentParameters";
+import { closestPreparedSegmentPoints } from "../closestPreparedSegmentPoints";
+import { prepareClosestSegment } from "../prepareClosestSegment";
 
 /**
  * Prepare the closest horizontal point on the closed start/end segment, with
