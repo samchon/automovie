@@ -6,8 +6,6 @@ import {
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBox,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -34,25 +32,25 @@ export function tread(
   const depth: number = affordance.depth;
   // Named dimensions and placed solid differ only by rigid-frame roundoff.
   const precision: number = 64 * Number.EPSILON * Math.max(1, width, depth);
-  const shape: IAutoMoviePhysicalShapeBox | undefined = support.shapes.find(
-    (item: IAutoMoviePhysicalShape): item is IAutoMoviePhysicalShapeBox => {
-      if (item.kind !== "box") return false;
-      const {
-        min,
-        max,
-      }: ReturnType<ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>> =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(item)(local);
-      return (
-        Math.abs(min.x + width / 2) <= precision &&
-        Math.abs(max.x - width / 2) <= precision &&
-        Math.abs(min.z + depth / 2) <= precision &&
-        Math.abs(max.z - depth / 2) <= precision &&
-        Math.abs(max.y) <= precision
-      );
-    },
-  );
-  if (shape === undefined) return undefined;
-  const plate: IPrepareMountTreadPlate = { pose: local, shape };
+  let plate: IPrepareMountTreadPlate | undefined;
+  for (const shape of support.shapes) {
+    if (shape.kind !== "box") continue;
+    const bounds: IPrepareMountTreadPlate["bounds"] =
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(local);
+    const { min, max } = bounds;
+    if (
+      Math.abs(min.x + width / 2) <= precision &&
+      Math.abs(max.x - width / 2) <= precision &&
+      Math.abs(min.z + depth / 2) <= precision &&
+      Math.abs(max.z - depth / 2) <= precision &&
+      Math.abs(max.y) <= precision
+    ) {
+      plate = { pose: local, shape, bounds };
+      break;
+    }
+  }
+  if (plate === undefined) return undefined;
+  const { shape } = plate;
   const iron: ITread["iron"] = support.shapes
     .filter((item) => item !== shape)
     .map((item) => ({ pose: local, shape: item }));
