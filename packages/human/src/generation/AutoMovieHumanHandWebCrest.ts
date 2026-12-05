@@ -16,7 +16,7 @@ import { humanHandWebCrestPair } from "../internal/hand/hand-web-crest/humanHand
  * half the pinches' chord past their middle); the palmar crest is the same
  * point moved along the hand to {@link PALMAR_SHARE} of the proximal phalanx
  * from the knuckle, keeping its place across and through the hand. Each
- * crest is the top side of its own web patch (`AutoMovieHumanWebPatch`).
+ * crest is the top side of its own web patch.
  *
  * {@link PALMAR_SHARE} is a CONVENTION (Gray's "the middle of the proximal
  * phalanges"), to be read on the references' palmar web margins.

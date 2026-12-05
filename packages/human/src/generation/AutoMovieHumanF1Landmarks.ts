@@ -29,11 +29,10 @@ import { humanF1LandmarksTragion } from "../internal/native-body/f1-landmarks/hu
  * Frame: millimetres, forward +X, up +Y, +Z the stored side, the side whose datums the joint table holds (the reference rig's `_r`
  * joints). Its twin is the reflection in z = 0, because the reference is mirror-symmetric.
  *
- * Each value was read once from the reference skin at its palpation site by the written definition in its comment, with
- * `test/src/reference-conics/FamilyConicLandmarks.ts` (from `test/`: `pnpm conic:build`, then
- * `node .shots/esbuild/FamilyConicLandmarks.cjs`), reading of 2026-11-14 `test/.shots/family-conic-landmarks/2026-11-14T08-08-13.033Z`,
- * rounded to 0.01 mm. Each is stored in the frame of the segment it belongs to (`AutoMovieHumanF1Placing.POINTS`, re-based by
- * `FamilyConicRebase.ts --tables`) and read here through the chain at the reference pose, so this module holds no coordinate. A skin
+ * Each value was read once from the reference skin at its palpation site by the written definition in its comment, with the
+ * reference conic family's landmark reader in its reading of 2026-11-14, rounded to 0.01 mm. Each is stored in the frame of the
+ * segment it belongs to (`AutoMovieHumanF1Placing.POINTS`, re-based by the conic family's rebase tool) and read here through the
+ * chain at the reference pose, so this module holds no coordinate. A skin
  * reading stands on the soft tissue over the bone, so a breadth between two of them is a skin breadth and reads wider than the caliper's
  * bony breadth (Heinz et al. 2003, women, per side, `docs/sources/heinz-2003-body-dimensions.md`).
  *
@@ -140,7 +139,7 @@ export namespace AutoMovieHumanF1Landmarks {
 
   /**
    * The base of the third metacarpal, Wu et al. 2005 4.3.4's proximal landmark of the hand's frame: the reference rig's bind joint
-   * `middle_metacarpal_r`, read like the joint table (`FamilyConicSource.load`, native centimetres to the figure's frame), rounded to
+   * `middle_metacarpal_r`, read like the joint table (the conic family's source loader, native centimetres to the figure's frame), rounded to
    * 0.01 mm. The metacarpal's head is the joint table's `middle1`.
    */
   export const metacarpalBase = humanF1LandmarksMetacarpalBase;

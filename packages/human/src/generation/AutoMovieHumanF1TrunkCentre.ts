@@ -22,7 +22,7 @@ import { humanF1TrunkCentreRecentre } from "../internal/trunk/f1-trunk-centre/hu
  * front through the head. The centre line is those centroids averaged along the path by a Gaussian of half the family's mean guide
  * reach, then drawn as the natural cubic through the knots, which is twice differentiable.
  *
- * The scale is measured (`test/src/reference-conics/FamilyConicTrunkCentre.ts`, every half millimetre of the wall): at the whole mean
+ * The scale is measured (the reference conic family's trunk-centre study, every half millimetre of the wall): at the whole mean
  * reach (105 mm) the line passes the neck by, and the shoulders' sections read worse than about the authoring axis (least star-shape
  * margin 0.433 against 0.456, greatest chord ratio between uniform phases 6.76 against 6.00); at half of it every worst reading improves
  * (0.483, 5.25, and the least ratio of back reach to front reach 0.671 against 0.343); at a quarter the margin gains 0.02 more and the

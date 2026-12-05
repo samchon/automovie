@@ -17,8 +17,8 @@ import { humanF1FramesWorld } from "../internal/kinematics/f1-frames/humanF1Fram
  * (`AutoMovieHumanF1Joints`, `AutoMovieHumanF1Landmarks`) by the rule written beside it, and the chain of reference rotations that
  * returns it.
  *
- * The chain is stored (`AutoMovieHumanF1Placing.CHAIN`, written from these rules by `test/src/reference-conics/FamilyConicRebase.ts
- * --tables`) and is the one definition every part is placed by: `joints` and `world` read it. The rules here are its written
+ * The chain is stored (`AutoMovieHumanF1Placing.CHAIN`, written from these rules by the reference conic family's rebase tool) and is
+ * the one definition every part is placed by: `joints` and `world` read it. The rules here are its written
  * definition: `segments` applies them to the landmarks, which at the reference pose are themselves read through the stored chain, and a
  * unit test holds that the rules return that chain within rounding, so a rule and the stored chain cannot part unnoticed.
  *
@@ -47,7 +47,7 @@ import { humanF1FramesWorld } from "../internal/kinematics/f1-frames/humanF1Fram
  * - The elbow reads 27.0 degrees of flexion, while the lines through the joint centres (GH to the elbow centre, the elbow centre to the
  *   wrist centre) stand 36.6 degrees apart. ISB's long axes are not those lines: the humerus's runs from the epicondyles' midpoint to
  *   GH and the forearm's from the ulnar styloid to that midpoint, and US stands on the wrist's ulnar side, off the wrist centre, so the
- *   two ISB axes stand 27.4 degrees apart (`FamilyConicFrames.ts`).
+ *   two ISB axes stand 27.4 degrees apart (read by the reference conic family's frame study).
  * - The wrist reads -19.8 degrees of axial rotation. The forearm's Z comes from the plane of the two styloids and the epicondyles'
  *   midpoint, the hand's from the line across the knuckles (the fifth metacarpal head to the second), a declared substitute for the
  *   third metacarpal's unpalpable sagittal plane; the two substitutes are different lines of the wrist and the hand, and their angle
@@ -70,7 +70,8 @@ export namespace AutoMovieHumanF1Frames {
 
   /**
    * The auricle's plane normal, from the least-squares plane `z = 26.36 - 0.651 x + 0.041 y` of the auricle read by
-   * `FamilyConicScan.ts helix 79 7 ridges` (recorded on `AutoMovieHumanF1Joints.antihelix`): `(0.651, -0.041, 1)`, pointing out (+Z).
+   * the reference conic family's helix ridge scan (recorded on `AutoMovieHumanF1Joints.antihelix`): `(0.651, -0.041, 1)`, pointing
+   * out (+Z).
    */
   export const AURICLE = HUMAN_F1_FRAMES_AURICLE;
 

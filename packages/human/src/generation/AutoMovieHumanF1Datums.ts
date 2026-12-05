@@ -11,7 +11,7 @@ import { humanF1DatumsPoint } from "../internal/native-body/f1-datums/humanF1Dat
 
 
 /**
- * f1's datums that the native path moved by the trunk's tissue field (`AutoMovieHumanF1NativeBuild` `skinPoint`), each declared as a bone
+ * f1's datums that the native path moved by the trunk's tissue field, each declared as a bone
  * or a skin datum under the one rule of `AutoMovieHumanSkinDatum`:
  *
  * - the leg's path origin is the hip joint centre, a bone datum: the femur's origin, moved only by the chain (its support breadth and

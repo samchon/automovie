@@ -26,7 +26,7 @@ import { humanArmF1LinesSleeve } from "../internal/arm/arm-f1-lines/humanArmF1Li
  * 2. Re-base: each knot's four world points re-expressed in the frame curve's zero
  *    frame at its station are the values below; mapping them back returns the
  *    world points to 2.7e-13 mm. The neutral pose is the straight, supinated
- *    arm of `AutoMovieHumanArmSegmentFrames`; her pose is the frame curve's
+ *    arm of the arm's segment frames; her pose is the frame curve's
  *    (flexion 20.7, carrying -23.0, pronation 92.5, wrist flexion -5.8,
  *    deviation -10.6 degrees).
  *

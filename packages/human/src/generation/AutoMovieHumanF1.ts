@@ -70,18 +70,15 @@ import { humanF1Valley } from "../internal/native-body/f1/humanF1Valley";
  * fills) reads it through those frames.
  */
 export namespace AutoMovieHumanF1 {
-  /**
-   * The stored root controls (`AutoMovieHumanF1RootControls`), as the
-   * assembly's `roots`.
-   */
+  /** The stored root controls, as the assembly's `roots`. */
   export const ROOT_CONTROLS = HUMAN_F1_ROOT_CONTROLS;
 
   /** The families the sewn body is built from. */
   export const BODY = HUMAN_F1_BODY;
 
   /**
-   * The digits sewn to the body, each merged onto its limb's closed end
-   * (`AutoMovieHumanF1DigitRoots`). A toe's end is a round dome (`rounded`).
+   * The digits sewn to the body, each merged onto its limb's closed end at
+   * its stored root. A toe's end is a round dome (`rounded`).
    */
   export const DIGITS = HUMAN_F1_DIGITS;
 
@@ -236,7 +233,7 @@ export namespace AutoMovieHumanF1 {
 
   /**
    * Where the arm's face ends, mm along its path, and the hand's family
-   * (`AutoMovieHumanF1Hand`, from 448) takes over across `WRIST`. The arm
+   * (fitted from 448) takes over across `WRIST`. The arm
    * family's one knuckle turn (half 10) drew the hand's back as two
    * flat-bottomed valleys and creased the palm; the hand's own turn (half 22)
    * is fitted from 448, past the forearm's last level that a single section
@@ -263,14 +260,14 @@ export namespace AutoMovieHumanF1 {
    * first sections are closed by its box's chords at the top, inside the
    * dorsum, and at the bottom, inside the lip behind the subnasale. Read off
    * the nose's own wall by its distance to the reference skin
-   * (`FamilyConicScan.ts nose-rail`, the station from which it lies within 0.3
+   * (the reference scan's nose rail, the station from which it lies within 0.3
    * mm of the skin): the wings' faces from the first station, and the dorsum
    * from 10 mm in (x 123.5). Below, the wall leaves the lip's flesh for the
    * skin 7 to 10.5 mm in, but there the nostrils lie, back to 117.6 mm forward,
    * and a cut that crossed the band admitted only a knife-edged blend. Below,
    * from 135 to 225 degrees round, the band lands on the line where the lip's
    * front meets the nose's floor at 1,543 mm, read off level sections at 1,542
-   * and 1,544 mm (`FamilyConicScan.ts alar`): x 123 on the median line (9 mm
+   * and 1,544 mm (the reference scan's alar sections): x 123 on the median line (9 mm
    * in), 122.8 at 2.6 mm across (8.5), 122.2 at 5.4 mm (8), 120 at 8.7 mm (5.5,
    * just behind each nostril's blended rim at 120.2 to 120.9) and 116.5 at 13
    * mm (3), so the band rises from the lip straight into the floor. Landed 3 mm
@@ -281,11 +278,11 @@ export namespace AutoMovieHumanF1 {
    * first station the band still lands 2 mm in, so it rounds the alar groove;
    * under the back of each wing, where the alar groove is sharpest (110 to 125
    * and 235 to 250 degrees), only 1.5 mm in, so the crease there is crisp and
-   * softer above. The floor's net (`AutoMovieHumanF1Nose`, `nose.floor`) lifts
+   * softer above. The nose floor's net (`nose.floor`) lifts
    * the ring between the wings onto the underside's skin, which leaves it no
    * longer star-shaped about its centroid, so the port matches it to its loop
    * by length (`correspondence`); by angle it was refused. Above the wings the
-   * face keeps the sidewalls (`FamilyConicBody.ts noseCut`), and the band lands
+   * face keeps the sidewalls (the conic family body construction's nose cut), and the band lands
    * 5 to 8 mm in, the farther the higher, so its loop, 2.5 mm outside this
    * curve, stays on the face's own skin.
    */
@@ -429,7 +426,7 @@ export namespace AutoMovieHumanF1 {
    * enclosing the one before; each seam's heading, toward the middle of the gap
    * between the two digits' facing skins
    * (`IAutoMovieConstructionSplit.IProfile.heading`); and the end's station,
-   * outward normal and palm or sole normal. The study tools and `FamilyConicScan.ts webs` read it.
+   * outward normal and palm or sole normal. The study tools and the reference conic family's web scan read it.
    *
    * The joints are the datums at the pose. The palm's normal is the vector
    * product of the wrist's lines to the index and the pinky finger's first

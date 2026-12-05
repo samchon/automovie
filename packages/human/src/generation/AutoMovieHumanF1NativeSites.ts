@@ -125,7 +125,7 @@ export namespace AutoMovieHumanF1NativeSites {
     /** The families whose paths hold sites. */
     body: Record<"trunk" | "arm" | "hand" | "leg" | "breast", IAutoMovieHumanConicLoft.IFamily>;
 
-    /** The breast's port loops on the trunk's chart (`AutoMovieHumanF1RootControls.breast`); the first is the stored side's. */
+    /** The breast's stored port loops on the trunk's chart; the first is the stored side's. */
     roots: IInputRoots;
 
     /** The representative finger's and toe's families, the digits whose calipers stand for their hand's and foot's digits. */
@@ -133,7 +133,10 @@ export namespace AutoMovieHumanF1NativeSites {
   }
 
   /** The roots object of {@link IInput}. */
-  export type IInputRoots = { breast: readonly IAutoMovieConstructionPortLoop[] };
+  export type IInputRoots = {
+    /** The breast's port loops; the first is the stored side's. */
+    breast: readonly IAutoMovieConstructionPortLoop[];
+  };
 
   /**
    * The run ends of a person's four paths, mm. The trunk's path is straight, so its run ends are the projections of the pelvis's, the

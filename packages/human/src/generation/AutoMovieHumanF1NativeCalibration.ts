@@ -39,8 +39,7 @@ export namespace AutoMovieHumanF1NativeCalibration {
    * (`AutoMovieHumanF1NativeSites`): ISO 8559-1 5.3.13 hip level, ANSUR II
    * omphalion, ISO 8559-1 5.3.8 under bust and 5.3.4 bust point levels, and the
    * provisional neck (5.3.2, thyroid unreadable) and head sites. The field
-   * names are the native inputs'
-   * (`AutoMovieHumanF1NativeFieldTypes.IFields.wall`).
+   * names are those of the native inputs' `wall`.
    */
   export const WALL = HUMAN_F1_NATIVE_CALIBRATION_WALL;
 

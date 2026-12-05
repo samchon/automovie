@@ -81,8 +81,8 @@ import { humanF1JointsVault } from "../internal/kinematics/f1-joints/humanF1Join
  *
  * Frame: millimetres, forward +X, up +Y, +Z the stored side. Each value is stored in the frame of the segment it belongs to
  * (`AutoMovieHumanF1Placing.POINTS`) and read here through the chain at the reference pose (`AutoMovieHumanF1Placement.point`), so this
- * module holds no coordinate. The joint centres are the reference rig's bind joint centres, read once offline by
- * `test/src/reference-conics/FamilyConicBody.ts --emit-joints` and re-based by `FamilyConicRebase.ts --tables`. A family names its
+ * module holds no coordinate. The joint centres are the reference rig's bind joint centres, read once offline by the reference
+ * conic family's body construction and re-based by its rebase tool. A family names its
  * path by these datums and holds no joint coordinate of its own, so a law that places the joints from a person's measurements
  * replaces the table and every path follows.
  */
@@ -308,13 +308,17 @@ export namespace AutoMovieHumanF1Joints {
   export const littletoeEnd = humanF1JointsLittletoeEnd;
 
   /**
-   * The path of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as
-   * `test/src/reference-conics/FamilyConicBody.ts` laid it (`AXILLA`); points of the thorax, on whose side the slit was read. The figure
-   * cuts no slit; the armscye's observers read the reference's slit along it (`FamilyConicAxillaSlit`).
+   * The path of the reference's armpit slit, through the slit's air from under the crease's front to the cusp behind it, as the
+   * reference conic family's body construction laid it; points of the thorax, on whose side the slit was read. The figure cuts no
+   * slit; the armscye's observers read the reference's slit along it.
    */
   export const axilla = humanF1JointsAxilla;
 
-  /** The path of the vault cutter (`AutoMovieHumanF1Vault`, a constructed form outside the body), as `FamilyConicBody.ts` laid it (`VAULT`); points of the thorax. */
+  /**
+   * The path of the vault cutter, a constructed form outside the body.
+   *
+   * Laid as the reference conic family's body construction laid it, in points of the thorax.
+   */
   export const vault = humanF1JointsVault;
 
   /**

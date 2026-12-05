@@ -37,7 +37,7 @@ import { humanCanonicalProfileBuild } from "../internal/canonical-body/canonical
  * direction with limits read through `AutoMovieEngineHumanoidRestFrame`, so the
  * physical zero is the T-pose. A drive's strength is the person's peak joint
  * torque where Harbo, Brincks and Andersen (2012) measured the motion, each
- * direction its own (`AutoMovieHumanJointStrength`): hip and knee flexion and
+ * direction its own: hip and knee flexion and
  * extension, ankle dorsi- and plantar flexion, shoulder abduction and
  * adduction, elbow and wrist flexion and extension; the hip's abduction,
  * adduction and rotations take McNabb et al.'s (2024) per-kilogram means

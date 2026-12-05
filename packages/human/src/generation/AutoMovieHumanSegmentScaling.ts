@@ -9,8 +9,8 @@ import { humanSegmentScalingSpread } from "../internal/kinematics/segment-scalin
 /**
  * Segment lengths as edits of a chain: a segment's length moves the joint at its far end along the segment, so every joint centre and
  * relative frame past it follows through the chain composer (`AutoMovieHumanSegmentFrame.world`), and a later segment keeps its own
- * length and translates. This is the station law the limb law proved on f1 in step 2 of #3151
- * (`test/src/reference-conics/FamilyConicLimbLaw.ts`, `chainWith`, `extremityFrames`, `scaleIn`), moved into the package.
+ * length and translates. This is the station law the reference conic family's limb law proved on f1 in step 2 of #3151, moved into
+ * the package.
  *
  * A joint's offset in its parent's frame is scaled by one ratio (a long bone: the far joint along the bone), or, inside a segment whose
  * children spread across it (the hand's metacarpal heads, the foot's metatarsal heads), by one ratio along the segment's axis and another
@@ -22,15 +22,25 @@ export namespace AutoMovieHumanSegmentScaling {
 
   /** Multiply the parent-local joint offset by a positive ratio. */
   export interface IUniform {
+    /** Discriminates a uniform ratio. */
     type: "uniform";
+
+    /** The positive ratio. */
     ratio: number;
+
+    /** Absent on a uniform edit. */
     transform?: never;
   }
 
   /** Transform a joint offset expressed in the parent's local frame. */
   export interface IOffset {
+    /** Discriminates an offset transform. */
     type: "offset";
+
+    /** Map the parent-local offset to its scaled offset. */
     transform: (offset: AutoMovieVector3Tuple) => AutoMovieVector3Tuple;
+
+    /** Absent on an offset edit. */
     ratio?: never;
   }
 

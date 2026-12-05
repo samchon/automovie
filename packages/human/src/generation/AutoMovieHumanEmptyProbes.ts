@@ -21,7 +21,7 @@ import { humanEmptyProbesSplit } from "../internal/native-body/empty-probes/huma
  * stand far enough apart that the realized skin cannot reach it: at least twice
  * the larger ring phase spacing of the two families there, since a ring's chord
  * strays from the wall it samples by less than one phase step. Wall points are
- * read on the families' original sections by `AutoMovieHumanEmptyProbeWalls`,
+ * read on the families' original sections,
  * along the ray toward the other family's path, so the skin is measured
  * against the construction's intent.
  *
@@ -38,6 +38,7 @@ export namespace AutoMovieHumanEmptyProbes {
 
   /** A placed probe. */
   export interface IPlaced {
+    /** Discriminates a placed probe. */
     type: "placed";
     /**
      * The probe's name, unique in its listing; a mirrored twin's ends in
@@ -57,6 +58,7 @@ export namespace AutoMovieHumanEmptyProbes {
 
   /** A probe that could not be placed. */
   export interface IUnplaced {
+    /** Discriminates an unplaced probe. */
     type: "unplaced";
     /** The probe's name, unique in its listing. */
     name: string;

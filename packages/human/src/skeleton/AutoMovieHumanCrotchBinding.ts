@@ -18,7 +18,7 @@ import { humanCrotchBindingStart } from "../internal/anatomical-support/crotch-b
  * below it.
  *
  * Above the crotch the two sides are one skin, which the midline holds
- * ({@link AutoMovieHumanGroinBinding}). Below it the legs are apart, so the
+ * (the groin binding). Below it the legs are apart, so the
  * midline's fall is released from the crotch down on the hip's ramp, and the
  * release ends before the knee's ramp begins: a release reaching above the
  * crotch left leg weight on the midline, and one reaching the knee would leave

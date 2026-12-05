@@ -19,7 +19,7 @@ import { HUMAN_F1_FIELD_MODEL_UNRESOLVED } from "../internal/native-body/f1-fiel
  * published bony breadth exists, then the tissue reach at each measurement site. Girths, tapes and stature are derived checks of the
  * generated source, never inputs, and are listed apart (`CHECKS`). The typed records the fields live in are declared by their owners and
  * only referenced here: `IPrimary` joins the segment lengths (`AutoMovieHumanF1SegmentLengths.IFields`) and the native path's tissue
- * inputs with the hip support (`AutoMovieHumanF1NativeFieldTypes.IFields`). The
+ * inputs with the hip support. The
  * tape reading is `IAutoMovieHumanF1Engineering.IReading`. Each catalogue row
  * names the members it documents so a renamed member fails at compile time.
  * Documentation and audits read this model.
@@ -123,6 +123,6 @@ export namespace AutoMovieHumanF1FieldModel {
    */
   export const CONSTRAINTS = HUMAN_F1_FIELD_MODEL_CONSTRAINTS;
 
-  /** The changes this model asks of `AutoMovieHumanF1NativeFieldTypes`, whose owner applies them. */
+  /** The changes this model asks of the native path's field types, whose owner applies them. */
   export const REQUESTS = HUMAN_F1_FIELD_MODEL_REQUESTS;
 }

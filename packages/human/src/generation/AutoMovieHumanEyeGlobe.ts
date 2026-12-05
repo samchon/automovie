@@ -11,8 +11,8 @@ import { humanEyeGlobeSeat } from "../internal/head/eye-globe/humanEyeGlobeSeat"
  *
  * The body generator seats this globe behind each eye opening and builds
  * the lid margin on its surface (`AutoMovieHumanEyelid`); the appearance
- * layer revolves the same profile into the visible eyeball
- * (`AutoMovieHumanEyeball`). Both read the shape from here, so the lids and
+ * layer revolves the same profile into the visible eyeball. Both read the
+ * shape from here, so the lids and
  * the eye meet exactly.
  *
  * Dimensions are biometric means, the same for every person: adult globe

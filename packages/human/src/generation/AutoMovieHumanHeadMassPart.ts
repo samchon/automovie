@@ -19,7 +19,7 @@ import { humanHeadMassPartSideAt } from "../internal/head/head-mass-part/humanHe
 /**
  * The head mass and its neck (cranium, face and neck without the nose,
  * lips and ears) as a part drawn from its three views, the input of the
- * view-to-section operator (`AutoMovieViewLoft`).
+ * view-to-section operator (`AutoMovieEngineViewLoft`).
  *
  * - Side view: the actual upper front source and lower conic-template band
  *   share their endpoint value and parameter jets through one root-clock

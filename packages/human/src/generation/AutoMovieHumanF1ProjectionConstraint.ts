@@ -30,15 +30,30 @@ export namespace AutoMovieHumanF1ProjectionConstraint {
 
   /** The result of the `read` argument of `solve`. */
   export interface ISolveReadResult {
+    /** The bust tape at the candidate projection, mm. */
     bust: number;
+
+    /** The candidate's bare tape, mm; `bust` below it is refused. */
     bareBust: number;
   }
 
   /** The result of `solve`. */
   export interface ISolveResult {
+    /**
+     * `resolved` when `actual` meets the target within the tolerance;
+     * otherwise `unavailable` with `reason`. `infeasible` is never produced:
+     * nine finite probes cannot prove that no projection in the declared
+     * domain meets the target.
+     */
     status: "resolved" | "infeasible" | "unavailable";
+
+    /** The solved projection, mm, or null when no single bracket holds one. */
     projection: number | null;
+
+    /** The bust tape read at `projection`, mm, or null with it. */
     actual: number | null;
+
+    /** Why the projection is not resolved, or null when it is. */
     reason: string | null;
   }
 }

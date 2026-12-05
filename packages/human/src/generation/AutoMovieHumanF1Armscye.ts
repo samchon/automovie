@@ -18,8 +18,8 @@ import { humanF1ArmscyeSurface } from "../internal/native-body/f1-armscye/humanF
  * The armscye's loop, generated for the person from the two fields that meet there: where the arm's wall, carried inward of its first
  * knot, crosses the trunk's skin nearest the arm's root ring, and that ring itself where the two skins run together.
  *
- * Round the shoulder the trunk's skin and the arm's are two readings of one skin. Measured on f1
- * (`test/src/reference-conics/FamilyConicArmscyeJoin.ts`, `docs/techniques/armscye-join.md`): under the arm and at the two fold feet
+ * Round the shoulder the trunk's skin and the arm's are two readings of one skin. Measured on f1 by the reference conic family's
+ * armscye join (`docs/techniques/armscye-join.md`): under the arm and at the two fold feet
  * the arm's wall leaves the trunk's solid transversally, at 23 to 90 degrees, between stations 26 and 36 of the arm's path; over the
  * cap the two skins weave through each other within half a millimetre and cross at grazing angles all along. One closed contact
  * therefore stands a few millimetres either side of the arm's ring at `RING`, and it is found, not stored: every point of it is a
@@ -74,18 +74,31 @@ export namespace AutoMovieHumanF1Armscye {
 
   /** Search on either side of the given arm-path ring up to the stated distance. */
   export interface IRingRule {
+    /** Discriminates the ring search. */
     type: "ring";
+
+    /** The ring of the part's path the search centres on. */
     ring: number;
+
+    /** Millimetres along the part's path searched on each side of `ring`. */
     near: number;
   }
 
+  /** Take the last station at which the part's station line leaves the host. */
   export interface IOutermostRule {
+    /** Discriminates the outermost search. */
     type: "outermost";
+
+    /** Millimetres from the face's start the search covers. */
     within: number;
   }
 
+  /** Take the station where the part's station line passes the dividing surface. */
   export interface ISurfaceRule {
+    /** Discriminates the dividing-surface search. */
     type: "surface";
+
+    /** Signed side of a point, positive on the part's side of the surface. */
     side: (p: readonly number[]) => number;
   }
 
@@ -109,9 +122,9 @@ export namespace AutoMovieHumanF1Armscye {
   /**
    * The armscye's four landmarks on f1's skin, mm in the thorax's frame: the skin straight above the shoulder joint, the axillary
    * slit's front and back upper ends, and its apex (ISO 8559-1's shoulder point, armpit front and back fold points and armpit point;
-   * construction.md, Ports). They are f1's traced points moved onto the skin, read by `FamilyConicJoints.ts --armscye-landmarks` from
-   * `test/src/reference-conics/FamilyConicLoop.ts`, whose surface clips the trunk's and the arm's fits. Stored in the thorax's frame
-   * they ride the thorax; a law that places them for a person from her measures is not written yet.
+   * construction.md, Ports). They are f1's traced points moved onto the skin, read from the reference conic family's armscye loop,
+   * whose surface clips the trunk's and the arm's fits. Stored in the thorax's frame they ride the thorax; a law that places them for
+   * a person from their measures is not written yet.
    */
   export const LANDMARKS_MM = HUMAN_F1_ARMSCYE_LANDMARKS_MM;
 

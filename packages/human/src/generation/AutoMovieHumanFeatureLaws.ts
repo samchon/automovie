@@ -20,7 +20,7 @@ import { humanFeatureLawsTemplate } from "../internal/body-surface/feature-laws/
  *
  * Basis of the shares. Published sizes for these features are bone and tendon dimensions (a patella's width, a clavicle's length, a
  * tendon's thickness); how far a feature stands out of the skin round it was found published for none of them. So every share here is
- * a prior read on one person, f1, by `test/src/reference-conics/FamilyConicBodyFeatures.ts` (reading `features-2`): the feature's
+ * a prior read on one person, f1, by the reference conic family's body-feature study (reading `features-2`): the feature's
  * height is its residual over the surrounding skin continued across its window, its half extent is its half width at half height over
  * 0.4542 (the radius at which the template's bump is at half height), each divided by the length named in `scale` on f1 and rounded
  * to two figures. A line's height is its greatest station's. They are shares so that no law holds f1's millimetres; each is replaced

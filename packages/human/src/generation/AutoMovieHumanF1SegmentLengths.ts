@@ -14,8 +14,8 @@ import { humanF1SegmentLengthsStretch } from "../internal/calibration/f1-segment
 
 /**
  * f1's segment lengths as working fields (#3172) and the chain they make: each length moves the joint at its segment's far end, so the
- * joint centres, the relative frames and every datum stored past it follow (`AutoMovieHumanSegmentScaling`). The law is the limb law's
- * (`test/src/reference-conics/FamilyConicLimbLaw.ts`, `chainWith`, `extremityFrames`), proved on f1 in step 2 of #3151.
+ * joint centres, the relative frames and every datum stored past it follow (`AutoMovieHumanSegmentScaling`). The law is the reference
+ * conic family's limb law, proved on f1 in step 2 of #3151.
  *
  * Every length is a joint-centre distance of the bind skeleton in millimetres, a rigid quantity of the segment that no posture changes.
  * f1's values are read from her chain (`AutoMovieHumanF1Placing.CHAIN`, the reference rig's bind joints re-based), never stored here, so

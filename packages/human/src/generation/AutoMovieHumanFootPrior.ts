@@ -5,7 +5,7 @@ import { HUMAN_FOOT_PRIOR_PRIOR } from "../internal/foot/foot-prior/HUMAN_FOOT_P
  * Named constants of the foot construction that are not one piece's own, in
  * normalised foot coordinates shared by every person: the frame's, the toes'
  * and the malleoli's. A guide's knots and the heel's corner live in the files
- * of the pieces that own them (`AutoMovieHumanFoot...Guide`,
+ * of the pieces that own them (`AutoMovieHumanFootGuide`,
  * `AutoMovieHumanFootHeelCorner`).
  *
  * Coordinates: `a` along the foot axis from the rearmost point of the heel, in

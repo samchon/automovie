@@ -31,8 +31,8 @@ import { humanArmJetVscale } from "../internal/arm/arm-jet/humanArmJetVscale";
 import { humanArmJetVsub } from "../internal/arm/arm-jet/humanArmJetVsub";
 
 /**
- * Second-order forward-mode jets for the arm's posed path
- * (`AutoMovieHumanArmF1Pose`): a scalar jet is a value with its first and
+ * Second-order forward-mode jets for the arm's posed path: a scalar jet is a
+ * value with its first and
  * second derivatives in one parameter, `[f, f', f'']`, and every operation
  * applies the exact chain and product rules (Leibniz to second order), so a
  * law written once on jets yields its value and its analytic derivatives

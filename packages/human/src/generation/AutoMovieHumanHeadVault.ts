@@ -30,7 +30,7 @@ export namespace AutoMovieHumanHeadVault {
    * about one millimetre per millimetre of height down to the nose's base.
    *
    * Under the nasion the cranium owns no skin in front of the face's lateral
-   * boundary Z (`AutoMovieHumanHeadSection.brow`), so its front apex only
+   * boundary Z (`IAutoMovieHumanHeadSection.brow`), so its front apex only
    * shapes its own flank behind the temple sector. A front that fell from the
    * glabella's place to the zygion's within 33 mm of height (2.3 mm per mm)
    * swept its wide flank across each forward place within a few millimetres

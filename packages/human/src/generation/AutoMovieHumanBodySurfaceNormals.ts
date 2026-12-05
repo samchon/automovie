@@ -52,7 +52,7 @@ export namespace AutoMovieHumanBodySurfaceNormals {
    * Shading normals blended across the event rings.
    *
    * Parent and child are fitted on their own and meet at a shared ring with one
-   * tangent plane (`AutoMovieHumanEventJoin`) but not one curvature, so each
+   * tangent plane but not one curvature, so each
    * side's surface normals turn at their own rate and the ring shades as a line
    * under raking light: across the face at the 1543.2 mm ring under the nose
    * and at the 1595.5 mm ring beside the eyes, in clay as in colour, although

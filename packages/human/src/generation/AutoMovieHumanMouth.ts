@@ -66,7 +66,7 @@ export namespace AutoMovieHumanMouth {
 
   /**
    * Station spacing the skin takes near an opening, mm: the finest station
-   * pitch any head chain takes (`AutoMovieHumanHeadStationDensity`).
+   * pitch any head chain takes.
    */
   export const PITCH = HUMAN_MOUTH_PITCH;
 

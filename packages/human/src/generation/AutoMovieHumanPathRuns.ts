@@ -19,7 +19,7 @@ import { humanPathRunsSmooth } from "../internal/kinematics/path-runs/humanPathR
  * turned at each interior centre over the arclength `2 h` of its half length; its stations are arclength from the first centre, mm. A
  * run is the stretch between two consecutive centres. Its ends on the path are exact (`joints`): 0 at the first centre, the middle of
  * each interior centre's turn (the turn's start plus `h`, from the path's own preparation), and the path's whole arclength at the
- * last. The limb law (`test/src/reference-conics/FamilyConicLimbLaw.ts`, `joints`, `pathLength`) read the interior ends as the
+ * last. The reference conic family's limb law read the interior ends as the
  * path's nearest approach to each centre, which is the same point by the turn's symmetry, and the last as the polyline's length, which
  * is longer than the path by every turn's corner cut; `ends` and `length` keep those readings for comparison.
  *
@@ -38,7 +38,10 @@ export namespace AutoMovieHumanPathRuns {
 
   /** A run index and its normalized station, extended past the path ends. */
   export type IPlace = {
+    /** The run's index. */
     run: number;
+
+    /** The station within the run, 0 at its start and 1 at its end. */
     tau: number;
   };
 

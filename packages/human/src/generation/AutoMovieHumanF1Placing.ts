@@ -9,8 +9,8 @@ import { HUMAN_F1_PLACING_POINTS } from "../internal/native-body/f1-placing/HUMA
  * figure's frame at a pose, and `AutoMovieHumanF1Joints`, `AutoMovieHumanF1Landmarks` and every family's placing fields read it at the
  * reference pose.
  *
- * Generated data, never edited by hand: `test/src/reference-conics/FamilyConicRebase.ts` (from `test/`: `pnpm conic:build`, then
- * `node .shots/esbuild/FamilyConicRebase.cjs --tables`) wrote it from the world tables of step 1 (`2ad771f825`): the chain is
+ * Generated data, never edited by hand: the reference conic family's rebase tool wrote it from the world tables of step 1
+ * (`2ad771f825`): the chain is
  * `AutoMovieHumanSegmentFrame.chain` of the frames `AutoMovieHumanF1Frames.segments` builds by its written rules, a point is
  * `A^T (p - o)` and a direction `A^T d` in its segment's reference frame. Which segment each belongs to is declared, with its basis,
  * in that tool (`frameOf`, `LEGS`, `TRUNK`); a `note` says how a relief's window lies on its path when it crosses a joint.
