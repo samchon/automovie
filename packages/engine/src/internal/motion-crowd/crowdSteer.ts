@@ -1,6 +1,9 @@
 import type { IAutoMovieSteerCrowd, IAutoMovieCrowdAgent, IAutoMovieIntegrateMotionTrajectory, IAutoMovieSolveHalfPlaneProgram } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
+import { solveHalfPlaneProgram } from "../optimization/solveHalfPlaneProgram";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import { admitMotionTrajectoryInterval } from "../motion-trajectory/integration/admitMotionTrajectoryInterval";
+import { integrateFixedMotionTrajectory } from "../motion-trajectory/integration/integrateFixedMotionTrajectory";
+import type { IMotionTrajectoryFixed } from "../motion-trajectory/sampling/IMotionTrajectoryFixed";
 import { prepareSteerCrowdContact } from "../crowd-motion/prepareSteerCrowdContact";
 import { steerCrowdContacts } from "../crowd-motion/steerCrowdContacts";
 import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "../crowd-motion/steer-auto-movie-crowd-geometry/IAgent";
@@ -47,8 +50,7 @@ export function crowdSteer(
   const tau: number = props.law?.relaxation ?? AutoMovieEngineMotionCrowd.RELAXATION;
   const t0: number = props.law?.horizon ?? AutoMovieEngineMotionCrowd.HORIZON;
   const h: number =
-    props.step ??
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    props.step ?? MOTION_TRAJECTORY_INTEGRATION_STEP;
   const agents: ISteerAutoMovieCrowdGeometryAgent[] = props.agents.map(
     (
       a: IAutoMovieCrowdAgent,
@@ -387,7 +389,7 @@ export function crowdSteer(
       }
       // The obstacles' half-planes stay hard when the program is infeasible: walkers may crowd one another but not enter an obstacle.
       const moved: IAutoMovieSolveHalfPlaneProgram.IPoint =
-        AutoMovieEngineMath.solveHalfPlaneProgram(
+        solveHalfPlaneProgram(
           lines,
           top,
           { x: vx, y: vz },
@@ -407,29 +409,29 @@ export function crowdSteer(
     end: number,
     initial: readonly number[],
     law: IPrepareSteerCrowdContactSteerCrowdContactLaw | undefined,
-  ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
-      f: (
-        t: number,
-        x: readonly number[],
-      ): IAutoMovieIntegrateMotionTrajectory.IRate => rate(t, x, law),
-      x0: initial,
-      start,
-      end,
+  ): IMotionTrajectoryFixed {
+    const f = (
+      t: number,
+      x: readonly number[],
+    ): IAutoMovieIntegrateMotionTrajectory.IRate => rate(t, x, law);
+    return integrateFixedMotionTrajectory(
+      { f, x0: initial, start, end, h },
+      f,
       h,
-    });
+    );
   }
+  admitMotionTrajectoryInterval(props.start, props.end, h);
   let trajectory: ISteerCrowdTrajectory;
   if (contact !== undefined && contactStart > props.start) {
     // Each leg owns its boundary derivative, so a Runge–Kutta stage or a
     // Hermite read before onset never sees the new law.
-    const before: ISteerCrowdTrajectory = integrate(
+    const before: IMotionTrajectoryFixed = integrate(
       props.start,
       contactStart,
       x0,
       undefined,
     );
-    const after: ISteerCrowdTrajectory = integrate(
+    const after: IMotionTrajectoryFixed = integrate(
       contactStart,
       props.end,
       before.at(contactStart).x,
@@ -439,6 +441,12 @@ export function crowdSteer(
       times: [...before.times.slice(0, -1), ...after.times],
       at: (t: number): IAutoMovieIntegrateMotionTrajectory.IState =>
         (t < contactStart ? before : after).at(t),
+      slice: (offset: number, width: number): ((t: number) => number[]) => {
+        const early: (t: number) => number[] = before.slice(offset, width);
+        const late: (t: number) => number[] = after.slice(offset, width);
+        return (t: number): number[] =>
+          t < contactStart ? early(t) : late(t);
+      },
     };
   } else trajectory = integrate(props.start, props.end, x0, contact);
 
@@ -455,24 +463,13 @@ export function crowdSteer(
   const { arrival, contacts }: ISteerCrowdContactsResult =
     steerCrowdContacts(seated, obstacleDistances, trajectory);
 
-  // Agent readers at one film second share the interpolated crowd state.
-  let sampledAt: number | undefined;
-  let sampledState: readonly number[] | undefined;
-  function sampleState(t: number): readonly number[] {
-    if (sampledState === undefined || !Object.is(sampledAt, t)) {
-      sampledState = trajectory.at(t).x;
-      sampledAt = t;
-    }
-    return sampledState;
-  }
-
   return {
     trajectories: seated.map(
       (
         { slot }: ISteerCrowdContactsSeated,
         i: number,
       ): IAutoMovieCrowdAgent.ITrajectory => ({
-        at: prepareAt(sampleState, slot),
+        at: prepareAt(trajectory, slot),
         arrival: arrival[i]!,
       }),
     ),

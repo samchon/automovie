@@ -1,6 +1,6 @@
-import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
+import type { IMotionTrajectoryFixed } from "../motion-trajectory/sampling/IMotionTrajectoryFixed";
 
 export type ISteerCrowdTrajectory = Pick<
-  IAutoMovieIntegrateMotionTrajectory.ITrajectory,
-  "times" | "at"
+  IMotionTrajectoryFixed,
+  "times" | "at" | "slice"
 >;
