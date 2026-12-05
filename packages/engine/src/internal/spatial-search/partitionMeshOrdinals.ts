@@ -1,3 +1,5 @@
+import { swapMeshOrdinals } from "./swapMeshOrdinals";
+
 /*
  * Partition the inclusive ordinal range at its nth element in place.
  *
@@ -63,11 +65,4 @@ export function partitionMeshOrdinals(
     if (j <= nth) left = j + 1;
     if (nth <= j) right = j - 1;
   }
-}
-
-/** Swap two entries of the ordinal range during partitioning. */
-function swapMeshOrdinals(order: Int32Array, i: number, j: number): void {
-  const ordinal: number = order[i]!;
-  order[i] = order[j]!;
-  order[j] = ordinal;
 }
