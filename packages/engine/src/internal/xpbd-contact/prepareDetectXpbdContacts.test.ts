@@ -5,18 +5,18 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
+import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareDetectXpbdContacts } from "./prepareDetectXpbdContacts";
 
 describe("prepareDetectXpbdContacts", () => {
   it("records signed sphere witnesses in canonical collider order", () => {
-    const first: AutoMovieEngineXpbdCollider = sphere(0, ORIGIN, true);
-    const second: AutoMovieEngineXpbdCollider = sphere(
-      1,
+    const first: AutoMovieEngineXpbdCollider = place(ORIGIN, true, true);
+    const second: AutoMovieEngineXpbdCollider = place(
       vector(0.75, 0, 0),
       false,
+      true,
     );
     first.body.velocity = vector(0.125, 0, 0);
 
@@ -37,11 +37,11 @@ describe("prepareDetectXpbdContacts", () => {
   });
 
   it("discards an accepted bounds overlap when its spheres have a gap", () => {
-    const first: AutoMovieEngineXpbdCollider = sphere(0, ORIGIN, true);
-    const second: AutoMovieEngineXpbdCollider = sphere(
-      1,
+    const first: AutoMovieEngineXpbdCollider = place(ORIGIN, true, true);
+    const second: AutoMovieEngineXpbdCollider = place(
       vector(0.75, 0.75, 0),
       false,
+      true,
     );
     let offered: number = 0;
     const read: () => AutoMovieEngineXpbdWorld.IContact[] =
@@ -55,12 +55,31 @@ describe("prepareDetectXpbdContacts", () => {
     assert.equal(offered, 1);
   });
 
+  it("reads each collider's pose once for a touching round pair's measure and manifold", () => {
+    const solid = (position: IAutoMovieVector3, dynamic: boolean) => {
+      const collider: AutoMovieEngineXpbdCollider = place(position, dynamic, false);
+      let reads: number = 0;
+      const read = collider.bodyPose.bind(collider);
+      collider.bodyPose = () => (++reads, read());
+      return { collider, reads: () => reads };
+    };
+    // Spheres of 0.5 m with centres 0.75 m apart: a 0.25 m overlap.
+    const first = solid(ORIGIN, true);
+    const second = solid(vector(0.75, 0, 0), false);
+    const read: () => AutoMovieEngineXpbdWorld.IContact[] =
+      prepareDetectXpbdContacts(() => true, 0)([first.collider, second.collider]);
+    const contacts: AutoMovieEngineXpbdWorld.IContact[] = read();
+    assert.equal(contacts.length, 1);
+    assert.equal(contacts[0]!.detected, -0.25);
+    assert.deepEqual([first.reads(), second.reads()], [1, 1]);
+  });
+
   it("preserves filter refusal and recovers on the next exact touch", () => {
-    const first: AutoMovieEngineXpbdCollider = sphere(0, ORIGIN, true);
-    const second: AutoMovieEngineXpbdCollider = sphere(
-      1,
+    const first: AutoMovieEngineXpbdCollider = place(ORIGIN, true, true);
+    const second: AutoMovieEngineXpbdCollider = place(
       vector(1, 0, 0),
       false,
+      true,
     );
     const refusal: Error = new Error("Contact filter refused");
     let allow: boolean = false;
@@ -92,18 +111,34 @@ const SPHERE: IAutoMoviePhysicalShapeSphere = {
   transform: { position: ORIGIN, rotation: ROTATION },
 };
 
-function sphere(
-  handle: number,
+/** A sphere collider on its own body, built by the world runtime. */
+function place(
   position: IAutoMovieVector3,
   dynamic: boolean,
+  sensor: boolean,
 ): AutoMovieEngineXpbdCollider {
-  const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-    handle,
-    dynamic,
-    position,
-    ROTATION,
+  const runtime: XpbdWorldRuntime = new XpbdWorldRuntime(
+    {
+      gravity: ORIGIN,
+      bodies: [],
+      colliders: [],
+      joints: [],
+      timestep: 1 / 60,
+      allowedError: 0.001,
+      contactFrequency: 30,
+      adoptJoint: () => {
+        throw new Error("Isolated colliders have no joints");
+      },
+    },
+    ORIGIN,
   );
-  return new AutoMovieEngineXpbdCollider(handle, body, SPHERE, 0, 0, true);
+  return runtime.createCollider(
+    runtime.createBody(dynamic, { position, rotation: ROTATION }),
+    SPHERE,
+    0,
+    0,
+    sensor,
+  );
 }
 
 function vector(x: number, y: number, z: number): IAutoMovieVector3 {
