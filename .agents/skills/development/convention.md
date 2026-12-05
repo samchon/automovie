@@ -69,3 +69,7 @@ Write JSDoc under the [writing rules](../prompting/documentation.md).
 Open with one short line. After a blank line, detail only what the name, type and signature leave unsaid.
 
 Private declarations take the same form and need no Evidence.
+
+## Tooling
+
+Work on the whole repository only with the editor, git, search tools, TypeScript and the repository's scripts. Write no Python or other non-TypeScript script, even for a bulk edit.
