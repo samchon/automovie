@@ -4,7 +4,6 @@ import { AutoMovieEngineViewAxisJet } from "../../../geometry/AutoMovieEngineVie
 
 import { integrate } from "./integrate";
 import { smoothstep } from "./smoothstep";
-import { rotate } from "./rotate";
 
 /** Evaluate an admitted path from its first origin, tangent and chart axis. */
 export function create(
@@ -30,8 +29,8 @@ export function create(
         point = AutoMovieEngineSolidVector.add(point, integrate(tangent, turn, share));
         const x: number = share / (2 * turn.half);
         const angle: number = turn.angle * smoothstep(x);
-        u = rotate(u, turn.axis, angle);
-        tangent = rotate(tangent, turn.axis, angle);
+        u = AutoMovieEngineSolidVector.rotate(u, turn.axis, angle);
+        tangent = AutoMovieEngineSolidVector.rotate(tangent, turn.axis, angle);
         if (share < 2 * turn.half) {
           inside = true;
           active = turn;

@@ -2,7 +2,6 @@ import type { AutoMovieVector3Tuple, IAutoMovieViewJointedPath } from "@automovi
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
 import { smoothstep } from "./smoothstep";
-import { rotate } from "./rotate";
 
 /** Integrate one admitted turn's tangent over an arclength from its start. */
 export function integrate(
@@ -18,7 +17,7 @@ export function integrate(
       const turned: number = turn.angle * smoothstep(sigma / (2 * turn.half));
       sum = AutoMovieEngineSolidVector.add(
         sum,
-        AutoMovieEngineSolidVector.scale(rotate(tangent, turn.axis, turned), (w * width) / 2),
+        AutoMovieEngineSolidVector.scale(AutoMovieEngineSolidVector.rotate(tangent, turn.axis, turned), (w * width) / 2),
       );
     }
   return sum;
