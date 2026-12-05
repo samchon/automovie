@@ -1,5 +1,4 @@
-import { AutoMovieEngineMotionOscillator, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieEngineMotionOscillator, AutoMovieEngineVector3, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionOscillator, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";

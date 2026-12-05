@@ -11,10 +11,8 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../IHumanFrame";
-import {
-  prepareReadHumanBones,
-  prepareReadHumanFrame,
-} from "../../frame-composition/prepareReadHumanFrame";
+import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
+import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
 import type { ContactEvent } from "./ContactEvent";
 import type { DisplayedContact } from "./DisplayedContact";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";

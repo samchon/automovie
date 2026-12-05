@@ -1,5 +1,4 @@
-import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import { AutoMovieEngineVector3, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";

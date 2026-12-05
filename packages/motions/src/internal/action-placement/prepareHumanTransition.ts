@@ -17,7 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanRig } from "../body-kinematics/humanRig";
-import { prepareContinueHumanFrameWithCodec } from "../frame-composition/prepareContinueHumanFrame";
+import { prepareContinueHumanFrameWithCodec } from "../frame-composition/prepareContinueHumanFrameWithCodec";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 
 /*

@@ -10,12 +10,10 @@ import type {
 
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  indexGroupContactPairs,
-  prepareGroupContactPhases,
-  prepareGroupContactShapeRanges,
-  readGroupContactMargin,
-} from "./prepareHumanGroupContacts";
+import { indexGroupContactPairs } from "./indexGroupContactPairs";
+import { prepareGroupContactPhases } from "./prepareGroupContactPhases";
+import { prepareGroupContactShapeRanges } from "./prepareGroupContactShapeRanges";
+import { readGroupContactMargin } from "./readGroupContactMargin";
 import { prepareHumanGroupTranslation } from "./prepareHumanGroupTranslation";
 import { prepareHumanGroupTravel } from "./prepareHumanGroupTravel";
 
