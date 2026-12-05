@@ -12,24 +12,29 @@ import type {
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMovieMotionHumanPerformer,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSimulation,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { bindHumanSimulationGrips } from "../../perform/internal/bindHumanSimulationGrips";
+import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
-import { placeHumanSimulationColliders } from "../../perform/internal/placeHumanSimulationColliders";
-import { placeHumanSimulationImpulses } from "../../perform/internal/placeHumanSimulationImpulses";
-import { planHumanSimulationBody } from "../../perform/internal/planHumanSimulationBody";
+import { placeHumanSimulationColliders } from "./placeHumanSimulationColliders";
+import { placeHumanSimulationImpulses } from "./placeHumanSimulationImpulses";
+import { prepareSites as prepareHumanSimulationImpulseSites } from "./place-human-simulation-impulses/prepareSites";
+import { planHumanSimulationBody } from "./planHumanSimulationBody";
+import { prepareHumanSimulationGripGroups } from "./prepareHumanSimulationGripGroups";
 import { prepareReadHumanSimulatedPose } from "./prepareReadHumanSimulatedPose";
-import { reachHumanSimulation } from "../../perform/internal/reachHumanSimulation";
-import { sampleHumanSimulationTargets } from "../../perform/internal/sampleHumanSimulationTargets";
+import { reachHumanSimulation } from "./reachHumanSimulation";
+import { sampleHumanSimulationTargets } from "./sampleHumanSimulationTargets";
 import type { IHumanSimulatedPerformer } from "./IHumanSimulatedPerformer";
 import type { IHumanSimulationReading } from "./IHumanSimulationReading";
+import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
+import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
+import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
+import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
+import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 
 /**
    * Cached intervals per second: the 120 Hz the window issue fixes, five per 24
@@ -126,34 +131,29 @@ export async function bakeHumanSimulationWindow(
           fix: "place the physical bake before the cuff handoff or keep the receiver kinematic",
         });
     }
-  const clock: bindHumanSimulationGrips.IClock = {
+  const clock: IBindHumanSimulationGripsClock = {
     start: window.start,
     count,
     rate: RATE,
   };
 
-  // Each performer's displayed bones at each step, read once, with the
-  // profile they are solved with and the targets in it.
+  const {
+    sites,
+    demands,
+  }: ReturnType<typeof prepareHumanSimulationImpulseSites> =
+    prepareHumanSimulationImpulseSites(state.forces, performers, clock);
   const members: readonly IHumanSimulationMember[] = performers.map(
-    ({ subject, displayed }: IBoundPerformer): IHumanSimulationMember => {
-      const body: IAutoMovieMotionHumanBody = displayed.body;
-      const bonesAt: (t: number) => IAutoMovieResolvedBones =
-        displayed.prepareBones();
-      const bones: readonly IAutoMovieResolvedBones[] = Array.from(
-        { length: count + 1 },
-        (_: unknown, step: number): IAutoMovieResolvedBones =>
-          bonesAt(window.start + step / RATE),
-      );
-      return {
-        subject,
-        body,
-        bones,
-        ...sampleHumanSimulationTargets(body, bones),
-      };
-    },
+    (
+      { subject, displayed }: IBoundPerformer,
+      place: number,
+    ): IHumanSimulationMember => ({
+      subject,
+      body: displayed.body,
+      ...sampleHumanSimulationTargets(displayed, demands[place]!, clock),
+    }),
   );
   const impulses: IAutoMoviePhysicalSimulationInput.IInput["impulses"] =
-    placeHumanSimulationImpulses(state.forces, members, clock);
+    placeHumanSimulationImpulses(sites, members);
 
   // A performer is released from its first impulse when the performance
   // lays it down inside the window (fall), or from the window's
@@ -191,13 +191,15 @@ export async function bakeHumanSimulationWindow(
   const last: boolean = windowEnd >= performance.end - 1e-9;
   const end: number = last
     ? count + 1
-    : count + 1 - Math.ceil(planHumanSimulationBody.HANDOFF * RATE);
+    : count + 1 - Math.ceil(PLAN_HUMAN_SIMULATION_BODY_HANDOFF * RATE);
   // Kinematic mode shows the authored motion, whose grips already close,
   // so it asks the solver for no binding fit.
-  const grips: bindHumanSimulationGrips.IGrip[] =
+  const grips: IBindHumanSimulationGripsGrip[] =
     mode.kind === "kinematic"
       ? []
       : bindHumanSimulationGrips(performance, members, clock);
+  const groups: ReturnType<typeof prepareHumanSimulationGripGroups> =
+    prepareHumanSimulationGripGroups(grips, releases, members);
   const humans: IAutoMoviePhysicalSimulationInput.IBody[] = members.map(
     (
       member: IHumanSimulationMember,
@@ -211,12 +213,13 @@ export async function bakeHumanSimulationWindow(
         targets: member.targets,
         impulses,
         grips,
+        groups,
         releases,
         end,
       }),
   );
 
-  const reach: reachHumanSimulation.IBox = reachHumanSimulation(
+  const reach: IReachHumanSimulationBox = reachHumanSimulation(
     members,
     impulses,
     RATE,
@@ -227,7 +230,7 @@ export async function bakeHumanSimulationWindow(
       ({ body }: IHumanSimulationMember): number => body.measure.stature,
     ),
   );
-  const solids: placeHumanSimulationColliders.IResult =
+  const solids: IPlaceHumanSimulationCollidersResult =
     placeHumanSimulationColliders(
       state,
       subjects,

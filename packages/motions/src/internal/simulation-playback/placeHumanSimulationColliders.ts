@@ -20,10 +20,13 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanPerformanceProp,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
-import { prepareReadHumanGrips } from "../../internal/human-contact-windows/prepareReadHumanGrips";
+} from "../human-performance-reading/prepareHumanPerformanceProp";
+import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
+import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
+import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 
-/*
+/**
  * The scene's solids a simulated window can strike, as kinematic bodies of the
  * window's world: every prop with colliders and every obstacle whose bounds
  * over the window come within the bodies' reach, so a body that falls onto a
@@ -51,11 +54,11 @@ import { prepareReadHumanGrips } from "../../internal/human-contact-windows/prep
 export function placeHumanSimulationColliders(
   state: IAutoMovieMotionHumanPerformanceState,
   subjects: readonly string[],
-  clock: placeHumanSimulationColliders.IClock,
-  reach: placeHumanSimulationColliders.IBox,
+  clock: IPlaceHumanSimulationCollidersClock,
+  reach: IPlaceHumanSimulationCollidersBox,
   material: IAutoMoviePhysicalMaterial,
-): placeHumanSimulationColliders.IResult {
-  let box: placeHumanSimulationColliders.IBox = {
+): IPlaceHumanSimulationCollidersResult {
+  let box: IPlaceHumanSimulationCollidersBox = {
     minimum: { ...reach.minimum },
     maximum: { ...reach.maximum },
   };
@@ -134,62 +137,6 @@ export function placeHumanSimulationColliders(
 }
 
 /*
- * Companion types of placeHumanSimulationColliders.
- */
-export namespace placeHumanSimulationColliders {
-  /*
-   * A window's grid: its first film second, interval count and intervals per
-   * second.
-   */
-  export interface IClock {
-    /*
-     * First film second, step zero.
-     */
-    start: number;
-
-    /*
-     * Intervals in the window.
-     */
-    count: number;
-
-    /*
-     * Intervals per second.
-     */
-    rate: number;
-  }
-
-  /*
-   * A world-axis box, metres.
-   */
-  export interface IBox {
-    /*
-     * Least corner.
-     */
-    minimum: IAutoMovieVector3;
-
-    /*
-     * Greatest corner.
-     */
-    maximum: IAutoMovieVector3;
-  }
-
-  /*
-   * The solids within reach and the box that holds them and the reach.
-   */
-  export interface IResult {
-    /*
-     * Kinematic bodies, props then obstacles, in the performance's order.
-     */
-    bodies: IAutoMoviePhysicalSimulationInput.IBody[];
-
-    /*
-     * The reach widened to the solids' bounds.
-     */
-    box: IBox;
-  }
-}
-
-/*
  * Whether a simulated performer grips or wears the prop at some instant of the
  * window.
  */
@@ -197,10 +144,10 @@ function carried(
   state: IAutoMovieMotionHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   subjects: readonly string[],
-  clock: placeHumanSimulationColliders.IClock,
+  clock: IPlaceHumanSimulationCollidersClock,
 ): boolean {
   if (prop.worn !== undefined && subjects.includes(prop.worn.subject)) return true;
-  const { start }: placeHumanSimulationColliders.IClock = clock;
+  const { start }: IPlaceHumanSimulationCollidersClock = clock;
   const end: number = start + clock.count / clock.rate;
   return prepareReadHumanGrips(state, prop.subject)().some(
     (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
@@ -266,7 +213,7 @@ function bounds(
 function prepareWithin({
   minimum,
   maximum,
-}: placeHumanSimulationColliders.IBox): (
+}: IPlaceHumanSimulationCollidersBox): (
   bounds: IAutoMoviePhysicalShapeBounds.IResult,
 ) => boolean {
   return ({ min, max }: IAutoMoviePhysicalShapeBounds.IResult): boolean =>
@@ -282,9 +229,9 @@ function prepareWithin({
  * The box widened to a collider's bounds.
  */
 function grown(
-  { minimum, maximum }: placeHumanSimulationColliders.IBox,
+  { minimum, maximum }: IPlaceHumanSimulationCollidersBox,
   { min, max }: IAutoMoviePhysicalShapeBounds.IResult,
-): placeHumanSimulationColliders.IBox {
+): IPlaceHumanSimulationCollidersBox {
   return {
     minimum: {
       x: Math.min(minimum.x, min.x),
