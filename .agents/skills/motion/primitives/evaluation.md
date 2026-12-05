@@ -56,4 +56,4 @@ Read a prepared curve under [time](../laws/time.md#reading-a-curve).
 
 At each sample, place a limb that has a goal by closed-form IK on the goal's live frame. Take its swivel and twist from their curves, so a held contact stays exact while the body moves.
 
-Evaluate a sample's pose once and pass it to every consumer of that sample.
+Evaluate only the requested channels and their dependencies. Compute each value once per sample and pass it to its consumers.

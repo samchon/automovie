@@ -4,9 +4,9 @@
 
 ## Cases
 
-Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Keep scenarios that exercise an integration boundary under `src/features/<domain>/`. The scenario runner discovers `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
+Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../.agents/skills/development/testing/integration.md) across packages under `src/integration/<workflow>/`. `src/features/` holds legacy scenarios awaiting migration; add no case there. The scenario runner discovers `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
 
-Reuse the typed fixture builders, helpers and independent oracles in `src/features/internal/`. Compare floating-point values with `nclose`, `vclose` or `qclose`.
+Keep fixtures and adapters that several packages share in `src/support/`. Compare floating-point values with `nclose`, `vclose` or `qclose` from `src/support/numeric/`.
 
 The scenarios and maintained helpers selected in `evidence.config.ts` follow the [contracts](../.agents/skills/contracts/SKILL.md).
 

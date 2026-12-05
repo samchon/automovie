@@ -22,6 +22,8 @@ A primitive change moves the plan of every template that composes it. Run those 
 
 Give each reader a template test needs, such as displayed bones, hand surfaces and colliders, a public entry and its own test.
 
+For a reader with a channel demand, verify the requested values against independent expectations. Count reads outside those channels and their dependencies during sampling and require zero.
+
 ## Cost
 
 Measure every change to a primitive on each case it affects, with the same inputs and the same tree before and after. Report the CPU time of preparation, of sampling every frame, and of both against the take's duration, the [real-time budget](../laws/law-design.md#pose-by-time). Fix an unexplained increase at its cause before the change lands.
