@@ -5267,7 +5267,7 @@ export namespace AutoMovieEngineKinematics {
     clamp: IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    const owned: IClamp.IOwned | undefined = clamp.owned;
+    const owned: IOwnedJointClamp | undefined = clamp.owned;
     return owned?.producer === clamp && owned.constraint === constraint;
   }
 
@@ -9643,23 +9643,21 @@ type IClamp = {
   /*
    * Set only by this owner's factories; carries the source constraint.
    */
-  readonly owned?: IClamp.IOwned;
+  readonly owned?: IOwnedJointClamp;
 };
 
-/* Named shapes of `IClamp`. */
-namespace IClamp {
-  export interface IOwned {
-    readonly producer: IClamp;
-    readonly constraint: IAutoMovieJointConstraint | null | undefined;
-  }
+/** The authored constraint attached to the clamp that uses it. */
+interface IOwnedJointClamp {
+  readonly producer: IClamp;
+  readonly constraint: IAutoMovieJointConstraint | null | undefined;
 }
 
 /* Attach a fixed declaration to the exact callable it describes. */
 function declareOwnedClamp<Clamp extends IClamp>(
   clamp: Clamp,
-  constraint: IClamp.IOwned["constraint"],
+  constraint: IOwnedJointClamp["constraint"],
 ): Clamp {
-  const owned: IClamp.IOwned = Object.freeze({ producer: clamp, constraint });
+  const owned: IOwnedJointClamp = Object.freeze({ producer: clamp, constraint });
   return Object.defineProperty(clamp, "owned", { value: owned });
 }
 
