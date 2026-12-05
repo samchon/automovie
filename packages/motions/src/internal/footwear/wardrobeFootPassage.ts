@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEnginePhysics,
@@ -32,7 +33,7 @@ import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 
 /*
  * Keep the seat and other foot fixed while the working foot passes into or out
- * of footwear on the floor ahead of it, toes first.
+ * of footwear, toes first.
  *
  * The seated reach to one's own foot on the floor, without crossing the legs,
  * holds the hip at 89 to 90 plus or minus 10 to 11 degrees of flexion and the
@@ -42,7 +43,10 @@ import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
  * The hip keeps the seated entry's flexion, within that range, and the
  * presentation's abduction, and the knee takes the presentation's flexion,
  * which sets the foot forward of the knee where it wears the footwear: flat,
- * its heel on the footwear's heel seat and the footwear's sole on the floor.
+ * its heel on the footwear's heel seat. When the seated hand cannot reach the
+ * floor exchange, a raised exchange places the shoe with the foot above
+ * the floor. Seated leg raising precedes insertion in Miyadera and Furuta
+ * 2019, Table 2 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6451954/).
  * Above it the foot hovers toes down, turned about its toe tip: its toes
  * clear the footwear's walls by the air, and its heel clears the rear pull by
  * the air, so the footwear slides in under the foot from beside it with the
@@ -61,6 +65,7 @@ import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
  * it.
  * Parameter shell: The admitted shell sites, holding fingers' height above the
  * sole and working wrist at the footwear's world frame.
+ * Parameter start: The seated posture with any retained grip already placed.
  * Returns: The passage of each presentation
  * (`wardrobeFootPresentations`), the setup the presentations share
  * read once: the plan, its events `footRaised`, `footLowering` and
@@ -74,12 +79,12 @@ export function wardrobeFootPassage(
   hand: AutoMovieHumanSide,
   remove: boolean,
   { opening, wear, pull, fingerHeight, wrist, clearWrist }: IShell,
+  start: IAutoMovieMotionHumanPosture = context.entry.posture,
 ): (
   presentation: IWardrobeFootPresentation,
   yaw?: number,
 ) => IWardrobeFootPassage {
   const { entry, body }: typeof context = context;
-  const start: IAutoMovieMotionHumanPosture = entry.posture;
   const part: AutoMovieHumanoidBone =
     side === "left" ? "leftFoot" : "rightFoot";
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
@@ -311,10 +316,14 @@ export function wardrobeFootPassage(
   }
 
   // A knee flexion and hip side angle's footing.
-  function footing(flexion: number, abduction: number, yaw: number): IFooting {
-    // The foot flat where it wears the footwear: the knee at its flexion and
-    // the hip at its side angle set the ankle forward, and a bare foot rises
-    // by the heel seat onto the footwear's sole.
+  function footing(
+    flexion: number,
+    abduction: number,
+    yaw: number,
+    exchangeHeight: number,
+  ): IFooting {
+    // The knee at its flexion and the hip at its side angle set the ankle
+    // forward. A bare foot rises by the heel seat onto the footwear's sole.
     const flexed: IAutoMovieMotionHumanPosture = {
       ...start,
       limbs: unplaced,
@@ -328,7 +337,7 @@ export function wardrobeFootPassage(
     const reached: IAutoMovieVector3 = bent[partIndex]!.worldPosition;
     const shift: IAutoMovieVector3 = {
       x: reached.x - ankle.worldPosition.x,
-      y: remove ? 0 : seatHeight,
+      y: (remove ? 0 : seatHeight) + exchangeHeight,
       z: reached.z - ankle.worldPosition.z,
     };
     const heel: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -536,8 +545,47 @@ export function wardrobeFootPassage(
     let at: IFooting | undefined =
       yaw === 0 ? hips.get(presentation.abduction) : undefined;
     if (at === undefined) {
-      at = footing(presentation.knee, presentation.abduction, yaw);
+      at = footing(presentation.knee, presentation.abduction, yaw, 0);
       if (yaw === 0) hips.set(presentation.abduction, at);
+    }
+    let exchangeHeight: number = 0;
+    if (presentation.raised === true) {
+      const heights: Map<number, IFooting> = new Map([[0, at]]);
+      function readHeight(height: number): IFooting {
+        let candidate: IFooting | undefined = heights.get(height);
+        if (candidate === undefined) {
+          candidate = footing(presentation.knee, presentation.abduction, yaw, height);
+          heights.set(height, candidate);
+        }
+        return candidate;
+      }
+      const distance = (height: number): number => nearestWrist(readHeight(height));
+      // Find the shallowest lift that brings the shoe into the preferred
+      // arm range. The shank confines this branch to the space below the
+      // original knee. The posed leg and held hand still have to admit it.
+      const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
+        AutoMovieEngineMath.bracketedMinimum(
+          distance,
+          0,
+          body.measure.shank,
+          AutoMovieEngineFilmTolerance.REFINEMENT,
+        );
+      if (nearest.value < distance(0)) {
+        exchangeHeight =
+          presentation.lean !== "range" &&
+          nearest.value <= preferred &&
+          distance(0) > preferred
+            ? AutoMovieEngineMath.bracketedCrossing({
+                f: (height): number => distance(height) - preferred,
+                low: 0,
+                high: nearest.at,
+                past: (excess): boolean => excess <= 0,
+                tolerance: AutoMovieEngineFilmTolerance.REFINEMENT,
+                known: { low: distance(0) - preferred, high: nearest.value - preferred },
+              }).high
+            : nearest.at;
+        at = readHeight(exchangeHeight);
+      }
     }
     const {
       worn,
@@ -552,12 +600,7 @@ export function wardrobeFootPassage(
       common,
       separate,
     }: IFooting = at;
-    const geometricReach: number = Math.min(
-      common.nearest.value,
-      separate === undefined
-        ? Infinity
-        : Math.max(separate.seated.nearest.value, separate.beside.nearest.value),
-    );
+    const geometricReach: number = nearestWrist(at);
     const shallow: boolean =
       presentation.lean === "preferred" ||
       (presentation.lean === "auto" && geometricReach <= preferred);
@@ -593,6 +636,13 @@ export function wardrobeFootPassage(
     const slideRate: number = 1 / (slideEnd - slideStart);
     const raise = prepareBetween(plantFoot, remove ? worn : hovered);
     const replant = remove ? prepareBetween(hovered, plantFoot) : undefined;
+    const lowering: number = up + wait;
+    const lowerWorn = exchangeHeight === 0 || remove
+      ? undefined
+      : prepareBetween(worn, {
+          point: AutoMovieEngineVector3.addScaled(plantFoot.point, UP, seatHeight),
+          rotation: plantFoot.rotation,
+        });
     // Where the foot is at a second: entering, it rises to the hover, holds it
     // while the footwear slides in under it, lowers its toes and then its
     // heel; leaving, it moves to where it wore the footwear, raises its heel
@@ -606,7 +656,9 @@ export function wardrobeFootPassage(
           return hover(1 - share((t - pass) / (midway - pass)), 1);
         if (t < finish)
           return hover(0, 1 - share((t - midway) / (finish - midway)));
-        return worn;
+        return lowerWorn === undefined || t <= lowering
+          ? worn
+          : lowerWorn((t - lowering) / (total - lowering));
       }
       if (t < grip) return worn;
       if (t < midway) return hover(0, share((t - grip) / (midway - grip)));
@@ -667,7 +719,7 @@ export function wardrobeFootPassage(
         end: total,
         events: [
           { name: "footRaised", time: up },
-          { name: "footLowering", time: (up + wait) },
+          { name: "footLowering", time: lowering },
           { name: "footDown", time: total },
         ],
         contacts,
@@ -681,6 +733,7 @@ export function wardrobeFootPassage(
       transition: midway,
       entryFoot,
       reachReserve,
+      raised: exchangeHeight > 0,
       placed,
       beside,
       ...(rolledWrist === undefined ? {} : { rolledWrist }),
@@ -1051,6 +1104,16 @@ interface IWristDistances {
 interface IFootwearLean {
   nearest: AutoMovieEngineMath.IBracketedMinimumResult;
   fit: (reach: number, shallow: boolean) => number;
+}
+
+/** Read the least shared or separate supported reach of a footing. */
+function nearestWrist({ common, separate }: IFooting): number {
+  return Math.min(
+    common.nearest.value,
+    separate === undefined
+      ? Infinity
+      : Math.max(separate.seated.nearest.value, separate.beside.nearest.value),
+  );
 }
 
 /** Prepare one supported reach extremum shared by both reach tiers. */
