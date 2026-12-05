@@ -10,7 +10,7 @@ import { preparePhysicalShapeGjkAdmitted } from "./preparePhysicalShapeGjkAdmitt
  * distance of the widened Minkowski difference. FCL ae86ecde (`gjk-inl.h`)
  * accumulates the support projection and reduces the simplex; Bullet
  * d3afe761 (`btGjkPairDetector.cpp`) probes A(-v) and B(v). Each read admits
- * both borrowed solids; an inadmissible floor, radius or point set yields an
+ * both borrowed solids; an empty point set or a negative radius yields an
  * unresolved bound.
  */
 export function preparePhysicalShapeGjk(

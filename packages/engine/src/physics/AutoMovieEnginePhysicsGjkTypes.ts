@@ -13,7 +13,7 @@ export namespace AutoMovieEnginePhysicsGjkTypes {
     /** Ordered, nonempty core vertices in one query frame, metres. */
     points: readonly IAutoMovieVector3[];
 
-    /** Finite nonnegative widening radius, metres. */
+    /** Nonnegative widening radius, metres. */
     radius: number;
   }
 
@@ -34,14 +34,14 @@ export namespace AutoMovieEnginePhysicsGjkTypes {
     /**
      * Admit a solid once.
      *
-     * @returns The admitted solid, or `undefined` for an empty or nonfinite
-     *   core or a negative or nonfinite radius.
+     * @returns The admitted solid, or `undefined` for an empty core or a
+     *   negative radius.
      */
     admit(solid: ISolid): IAdmittedSolid | undefined;
 
     /**
      * Bound the signed distance of two admitted solids with an optional
-     * B-to-A seed direction. A refused admission or floor yields
+     * B-to-A seed direction. A refused admission yields
      * `{ lower: -Infinity, upper: Infinity }`.
      */
     query(

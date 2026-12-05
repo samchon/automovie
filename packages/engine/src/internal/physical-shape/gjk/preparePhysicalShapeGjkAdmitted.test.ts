@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { admitsGjkFloor } from "./admitsGjkFloor";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
@@ -19,7 +18,6 @@ type Bound = AutoMovieEnginePhysicsGjkTypes.IBound;
 /** The per-query reference: admit both solids, then certify on a fresh enclosure. */
 function certified(a: Solid, b: Solid, floor?: number, axis?: IAutoMovieVector3): Bound {
   if (
-    !admitsGjkFloor(floor) ||
     !admitsGjkRadius(a.radius) ||
     !admitsGjkRadius(b.radius) ||
     !admitsGjkPoints(a.points) ||
@@ -134,24 +132,38 @@ describe("preparePhysicalShapeGjkAdmitted", () => {
     assert.ok(buried.upper < 0 && buried.lower <= -0.75 && buried.axis === undefined);
   });
 
-  it("refuses an inadmissible solid or floor with an unresolved bound", () => {
+  it("refuses an empty core or a negative radius with an unresolved bound", () => {
     const unresolved: Bound = { lower: -Infinity, upper: Infinity };
     const { admit, query } = preparePhysicalShapeGjkAdmitted();
     for (const refused of [
       { points: [], radius: 0 },
-      { points: [{ x: NaN, y: 0, z: 0 }], radius: 0 },
-      { points: [{ x: 0, y: Infinity, z: 0 }], radius: 0 },
       { points: cube(0, 0, 0), radius: -Number.MIN_VALUE },
-      { points: cube(0, 0, 0), radius: Infinity },
     ]) {
       assert.equal(admit(refused), undefined);
       assert.deepEqual(query(admit(refused), admit(BOX)), unresolved);
       assert.deepEqual(query(admit(BOX), admit(refused)), unresolved);
       assert.deepEqual(query(admit(BOX), admit(refused)), certified(BOX, refused));
     }
-    for (const floor of [NaN, Infinity, -Infinity]) {
-      const closed = preparePhysicalShapeGjkAdmitted(floor);
-      assert.deepEqual(closed.query(closed.admit(BOX), closed.admit(CAPSULE)), unresolved);
+  });
+
+  it("stops at its first certified enclosure under an infinite floor instead of refusing it", () => {
+    // Every finite upper endpoint falls below an infinite floor, so the first
+    // finite upper ends the search; the bound still encloses the cold one.
+    const point: Solid = { points: [{ x: 0, y: 0, z: 0 }], radius: 0 };
+    const { admit, query } = preparePhysicalShapeGjkAdmitted(Infinity);
+    for (const [a, b] of [
+      [point, point],
+      [BOX, CAPSULE],
+    ] as const) {
+      const bound: Bound = query(admit(a), admit(b));
+      const cold: Bound = certified(a, b);
+      assert.ok(bound.upper < Infinity, `${bound.upper}`);
+      assert.ok(bound.lower <= cold.lower && bound.upper >= cold.upper);
     }
+    // Two coincident points: the first support pair already proves zero, the
+    // lower endpoint signed by the zero radius negated in round-down.
+    const coincident: Bound = query(admit(point), admit(point));
+    assert.ok(coincident.upper >= 0);
+    assert.equal(coincident.lower, -0);
   });
 });

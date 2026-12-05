@@ -2,7 +2,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { admitsGjkRadius } from "./admitsGjkRadius";
 import { appendGjkSimplex } from "./appendGjkSimplex";
 import { createGjkSimplex } from "./createGjkSimplex";
 import { gjkConvergenceGap } from "./gjkConvergenceGap";
@@ -14,7 +13,6 @@ import type { IGjkInterval } from "./IGjkInterval";
 import type { IGjkProofPair } from "./IGjkProofPair";
 import type { IGjkSimplex } from "./IGjkSimplex";
 import type { IGjkSupportProbe } from "./IGjkSupportProbe";
-import { isFiniteGjkVector } from "./isFiniteGjkVector";
 import { isGjkZeroInterval } from "./isGjkZeroInterval";
 import { midpointGjkInterval } from "./midpointGjkInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
@@ -172,7 +170,6 @@ export function certifyGjkDistance<Point>(
 function scaledDirection(
   axis: IAutoMovieVector3,
 ): IAutoMovieVector3 | undefined {
-  if (!isFiniteGjkVector(axis)) return undefined;
   const magnitude: number = Math.max(
     Math.abs(axis.x),
     Math.abs(axis.y),
@@ -191,7 +188,8 @@ function feasibleUpper(simplex: IGjkSimplex, arithmetic: GjkEnclosure): number {
   let point: IGjkEnclosedVector = [gjkZeroInterval, gjkZeroInterval, gjkZeroInterval];
   for (let i: number = 0; i < simplex.count; ++i) {
     const weight: number = simplex.proof!.weights[i]!;
-    if (!admitsGjkRadius(weight)) return Infinity;
+    // A rounded reduction weight that is negative or overflowed proves nothing.
+    if (weight < 0 || weight === Infinity) return Infinity;
     const coefficient: IGjkInterval = toGjkExactInterval(weight);
     sum = arithmetic.add(sum, coefficient);
     point = arithmetic.vectorSum(

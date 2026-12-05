@@ -1,5 +1,4 @@
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { admitsGjkFloor } from "./admitsGjkFloor";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
@@ -12,14 +11,13 @@ import { unresolvedGjkBound } from "./unresolvedGjkBound";
 /**
  * Prepare certified signed-distance queries over solids admitted once.
  *
- * `admit` scans a solid's radius and core once; `query` runs the cold
- * certified GJK on two admissions without scanning them again. A refused
- * floor or solid yields an unresolved bound.
+ * `admit` refuses an empty core or a negative radius once; `query` runs the
+ * cold certified GJK on two admissions. A refused solid yields an unresolved
+ * bound.
  */
 export function preparePhysicalShapeGjkAdmitted(
   floor?: number,
 ): AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries {
-  const resolvable: boolean = admitsGjkFloor(floor);
   const arithmetic: GjkEnclosure = new GjkEnclosure();
   return {
     admit: (solid) => {
@@ -29,7 +27,7 @@ export function preparePhysicalShapeGjkAdmitted(
         : undefined;
     },
     query: (a, b, axis) =>
-      resolvable && a !== undefined && b !== undefined
+      a !== undefined && b !== undefined
         ? certifyGjkDistance(
             a.points,
             b.points,

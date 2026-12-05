@@ -5,7 +5,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieEnginePhysicsGjkTypes";
-import { admitsGjkFloor } from "./admitsGjkFloor";
 import { admitsGjkPoints } from "./admitsGjkPoints";
 import { admitsGjkRadius } from "./admitsGjkRadius";
 import { certifyGjkDistance } from "./certifyGjkDistance";
@@ -13,7 +12,6 @@ import { GjkEnclosure } from "./GjkEnclosure";
 import type { IGjkEnclosedVector } from "./IGjkEnclosedVector";
 import type { IGjkInterval } from "./IGjkInterval";
 import type { IGjkSupportProbe } from "./IGjkSupportProbe";
-import { isFiniteGjkVector } from "./isFiniteGjkVector";
 import { isGjkProjectionBelow } from "./isGjkProjectionBelow";
 import { midpointGjkInterval } from "./midpointGjkInterval";
 import { negateGjkInterval } from "./negateGjkInterval";
@@ -28,7 +26,6 @@ export function preparePhysicalShapeGjkPair(
   b: IAutoMoviePhysicalShape,
   floor?: number,
 ): AutoMovieEnginePhysicsGjkTypes.PlacedPairBounds {
-  if (!admitsGjkFloor(floor)) return unresolvedGjkBound;
   const preparation: GjkEnclosure = new GjkEnclosure();
   const first: ILocalCore | undefined = prepareLocalCore(a, preparation);
   const second: ILocalCore | undefined = prepareLocalCore(b, preparation);
@@ -38,8 +35,6 @@ export function preparePhysicalShapeGjkPair(
     toGjkExactInterval(second.radius),
   );
   return (aPose, bPose, axis) => {
-    if (!isFiniteGjkVector(aPose.position) || !isFiniteGjkVector(bPose.position))
-      return unresolvedGjkBound();
     const arithmetic: GjkEnclosure = new GjkEnclosure();
     const rotateA: Rotation | undefined = prepareRotation(
       aPose.rotation,
@@ -84,7 +79,6 @@ function prepareLocalCore(
     shape.kind === "sphere" || shape.kind === "capsule" ? shape.radius : 0;
   if (
     !admitsGjkRadius(radius) ||
-    !isFiniteGjkVector(position) ||
     (shape.kind === "capsule" && !admitsGjkRadius(shape.halfLength)) ||
     (shape.kind === "box" &&
       (!admitsGjkRadius(shape.halfExtents.x) ||
@@ -113,7 +107,6 @@ function prepareRotation(
   q: IAutoMovieQuaternion,
   arithmetic: GjkEnclosure,
 ): Rotation | undefined {
-  if (!isFiniteGjkVector(q) || !Number.isFinite(q.w)) return undefined;
   const components: readonly number[] = [q.x, q.y, q.z, q.w];
   const nonzero: readonly number[] = components.filter((value) => value !== 0);
   if (nonzero.length === 0) return undefined;

@@ -764,9 +764,9 @@ export namespace AutoMovieEnginePhysics {
   /**
    * Prepare a signed-distance query for live ordered cores and radii.
    *
-   * The optional finite floor is inclusive. The reader can stop as soon as
+   * The optional floor is inclusive. The reader can stop as soon as
    * its lower endpoint reaches the floor or its upper endpoint falls below
-   * it. A missing, zero or nonfinite seed starts at the first vertex pair.
+   * it. A missing or zero seed starts at the first vertex pair.
    * Pass a previous axis explicitly when the pair order and frame agree.
    *
    * @param floor Clearance in metres, or omit it to use the GJK gap stop.
@@ -7606,7 +7606,7 @@ export namespace AutoMovieEnginePhysics {
      * Geometric events carry no solved impulse or completed solver samples. A
      * malformed receipt or cutoff throws before the caller receives any events.
      */
-      if (!(t >= 0)) throw new Error("Invalid causal contact event");
+      if (t < 0) throw new Error("Invalid causal contact event");
       switch (fault) {
         case "identity":
           throw new Error("Invalid contact event identity");

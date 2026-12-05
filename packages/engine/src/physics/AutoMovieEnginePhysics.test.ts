@@ -1105,15 +1105,13 @@ describe("preparePhysicalShapeGjkPair", () => {
     assert.equal(rounded.upper, -0.75);
   });
 
-  it("reports unresolved bounds for invalid solids, floors, and frames", () => {
+  it("reports unresolved bounds for invalid solids and frames", () => {
     const valid: Gjk.ISolid = { points: [point()], radius: 0 };
     const live = Physics.preparePhysicalShapeGjk();
     const read = Physics.preparePhysicalShapeGjkPair(sphere(0.25), sphere(0.5));
     for (const result of [
       live({ ...valid, points: [] }, valid),
       live({ ...valid, radius: -1 }, valid),
-      live({ ...valid, points: [point(NaN)] }, valid),
-      Physics.preparePhysicalShapeGjk(Infinity)(valid, valid),
       read({ ...IDENTITY, rotation: { x: 0, y: 0, z: 0, w: 0 } }, IDENTITY),
     ]) {
       assert.equal(result.lower, -Infinity);
