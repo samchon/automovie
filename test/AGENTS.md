@@ -4,7 +4,7 @@
 
 ## Cases
 
-Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../.agents/skills/development/testing/integration.md) across packages under `src/integration/<workflow>/`. `src/features/` holds legacy scenarios awaiting migration; add no case there. The scenario runner discovers `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
+Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../.agents/skills/development/testing/integration.md) under `src/integration/<workflow>/` as `<behavior>.test.ts`. `src/features/` holds legacy scenarios awaiting migration; add no case there. The scenario runner discovers their `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
 
 Keep fixtures and adapters that several packages share in `src/support/`. Compare floating-point values with `nclose`, `vclose` or `qclose` from `src/support/numeric/`.
 

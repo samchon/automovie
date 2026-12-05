@@ -20,7 +20,7 @@ Put each suite beside its source as `<Owner>.test.ts` or `<behavior>.test.ts`. U
 
 Comment when the derivation of an independent expectation, a unit of measure or a fixture choice needs explanation.
 
-Give each package a `test` script that runs its suites. Include `*.types.test.ts` in the no-emit test program and exclude them from runtime discovery. Exclude test files and fixtures from production emission, package exports and published files.
+Give each package a `test` script that runs its suites. Include `*.types.test.ts` in the no-emit test program and exclude them from runtime discovery. Exclude test files from production emission, package exports and published files.
 
 ## Fixtures
 
@@ -28,7 +28,7 @@ Build inputs in memory from typed declarations and deterministic builders. Defin
 
 Reduce a recorded failure to the smallest input that still reproduces it. For tests of file I/O, create the files from typed values within the test.
 
-Keep a fixture one package's suites share in that package's `test/fixtures`. Keep fixtures and adapters that several packages share under `test/src/support`.
+Keep a fixture or adapter that several suites share in `test/src/support/<package>/`. Keep test code inside a package only in its `*.test.ts` files.
 
 ## Assertions
 

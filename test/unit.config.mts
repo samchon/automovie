@@ -93,15 +93,25 @@ let files =
       )
     : [
         ...new Set(
-          positionals.map((file) => {
-            const local = path.resolve(packageRoot ?? root, file);
-            return inventory.has(local) ? local : path.resolve(root, file);
+          positionals.flatMap((selection) => {
+            const local = path.resolve(packageRoot ?? root, selection);
+            const target =
+              inventory.has(local) || fs.existsSync(local)
+                ? local
+                : path.resolve(root, selection);
+            if (inventory.has(target)) return [target];
+            // A folder selects every suite beneath it.
+            const nested = [...inventory].filter((file) =>
+              file.startsWith(target + path.sep),
+            );
+            if (nested.length === 0)
+              throw new Error(
+                `Unknown unit test file or folder: ${path.relative(root, target)}.`,
+              );
+            return nested;
           }),
         ),
       ];
-for (const file of files)
-  if (!inventory.has(file))
-    throw new Error(`Unknown unit test file: ${path.relative(root, file)}.`);
 
 if (values.shard !== undefined) {
   const shard = /^(\d+)\/(\d+)$/u.exec(values.shard);

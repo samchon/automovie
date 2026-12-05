@@ -10,6 +10,4 @@ Test everything else in the owning package's [unit suite](unit.md). Keep one int
 
 ## Placement
 
-Put a check that uses one package with its host in `packages/<name>/test/integration/`. Put a check across packages in `test/src/integration/<workflow>/`. Name each case file after the `test_<owner>_<behavior>` function it exports.
-
-Keep host-specific fixtures beside their checks. Run integration checks separately from unit suites.
+Put each check in `test/src/integration/<workflow>/` as `<behavior>.test.ts`. Write it with `node:test` and `node:assert/strict`, as a unit suite is written. Keep host-specific fixtures beside their checks.
