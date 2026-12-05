@@ -5,12 +5,10 @@ import {
   type IAutoMovieLightPointer,
   type IAutoMovieShotLightingInput,
 } from "@automovie/interface";
-import { parseAnimationLightPointer } from "../../animation-channels/lightPointer";
+import { animatedLightProperties } from "../../animation-channels/animatedLightProperties";
+import { parseAnimationLightPointer } from "../../animation-channels/light-pointers/parseAnimationLightPointer";
+import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
-import {
-  AutoMovieEngineLightChannelProperties,
-} from "../../../resolve/AutoMovieEngineLightChannelProperties";
-import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
 import { applyLightOverride } from "./applyLightOverride";
 
 /**
@@ -36,7 +34,7 @@ export function resolveShotLighting(
   >();
 
   for (const clip of input.clips)
-    for (const { channel, value } of AutoMovieEngineSequence.prepareSampleClip(
+    for (const { channel, value } of prepareSampleClip(
       clip,
     ).sample(input.seconds)) {
       const target: IAutoMovieLightPointer | null =
@@ -53,7 +51,7 @@ export function resolveShotLighting(
           `light clip "${clip.id}" addresses missing light "${target.light}"`,
         );
       const property: IAutoMovieLightChannelProperty =
-        AutoMovieEngineLightChannelProperties[target.property];
+        animatedLightProperties[target.property];
       if (!property.carries(light.type))
         throw new Error(
           `light clip "${clip.id}" addresses "${target.property}", which ${AutoMovieEngineText.withArticle(light.type)} light does not carry`,

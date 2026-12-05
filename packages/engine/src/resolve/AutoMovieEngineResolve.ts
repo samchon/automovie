@@ -25,37 +25,33 @@ import {
 } from "@automovie/interface";
 import { blendVector } from "../internal/animation-channels/blendVector";
 import { indexNodeChildren } from "../internal/scene-graph/indexNodeChildren";
-import {
-  formatAnimationLightPointer,
-  isAnimatedLightProperty,
-  parseAnimationLightPointer,
-} from "../internal/animation-channels/lightPointer";
-import {
-  applyIterativeIK as applyIterativeIKImplementation,
-  composeScene as composeSceneImplementation,
-  lowerSkeletonNodes as lowerSkeletonNodesImplementation,
-  resolveDrivers as resolveDriversImplementation,
-  resolveFrame as resolveFrameImplementation,
-  prepareResolveFrame as prepareResolveFrameImplementation,
-  resolveShotLighting as resolveShotLightingImplementation,
-  resolveWorldDrivers as resolveWorldDriversImplementation,
-  sceneToNodes as sceneToNodesImplementation,
-  applyChannelLimit as applyChannelLimitImplementation,
-  applyLightOverride as applyLightOverrideImplementation,
-  bindProfile as bindProfileImplementation,
-  channelIsRotation as channelIsRotationImplementation,
-  channelKey as channelKeyImplementation,
-  evaluateDrivenCurve as evaluateDrivenCurveImplementation,
-  prepareEvaluateDrivenCurve as prepareEvaluateDrivenCurveImplementation,
-  orderValueDrivers as orderValueDriversImplementation,
-  placementChildNode as placementChildNodeImplementation,
-  placementNodePrefix as placementNodePrefixImplementation,
-  profileSemanticKeys as profileSemanticKeysImplementation,
-  readLocal as readLocalImplementation,
-  readWorld as readWorldImplementation,
-  recompose as recomposeImplementation,
-  validateInfluence as validateInfluenceImplementation,
-} from "../internal/scene-graph/resolveScene";
+import { formatAnimationLightPointer } from "../internal/animation-channels/light-pointers/formatAnimationLightPointer";
+import { isAnimatedLightProperty } from "../internal/animation-channels/light-pointers/isAnimatedLightProperty";
+import { parseAnimationLightPointer } from "../internal/animation-channels/light-pointers/parseAnimationLightPointer";
+import { applyIterativeIK as applyIterativeIKImplementation } from "../internal/scene-graph/resolve/applyIterativeIK";
+import { composeScene as composeSceneImplementation } from "../internal/scene-graph/resolve/composeScene";
+import { lowerSkeletonNodes as lowerSkeletonNodesImplementation } from "../internal/scene-graph/resolve/lowerSkeletonNodes";
+import { resolveDrivers as resolveDriversImplementation } from "../internal/scene-graph/resolve/resolveDrivers";
+import { resolveFrame as resolveFrameImplementation } from "../internal/scene-graph/resolve/resolveFrame";
+import { prepareResolveFrame as prepareResolveFrameImplementation } from "../internal/scene-graph/resolve/prepareResolveFrame";
+import { resolveShotLighting as resolveShotLightingImplementation } from "../internal/scene-graph/resolve/resolveShotLighting";
+import { resolveWorldDrivers as resolveWorldDriversImplementation } from "../internal/scene-graph/resolve/resolveWorldDrivers";
+import { sceneToNodes as sceneToNodesImplementation } from "../internal/scene-graph/resolve/sceneToNodes";
+import { applyChannelLimit as applyChannelLimitImplementation } from "../internal/scene-graph/resolve/applyChannelLimit";
+import { applyLightOverride as applyLightOverrideImplementation } from "../internal/scene-graph/resolve/applyLightOverride";
+import { bindProfile as bindProfileImplementation } from "../internal/scene-graph/resolve/bindProfile";
+import { channelIsRotation as channelIsRotationImplementation } from "../internal/scene-graph/resolve/channelIsRotation";
+import { channelKey as channelKeyImplementation } from "../internal/scene-graph/resolve/channelKey";
+import { evaluateDrivenCurve as evaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/evaluateDrivenCurve";
+import { prepareEvaluateDrivenCurve as prepareEvaluateDrivenCurveImplementation } from "../internal/scene-graph/resolve/prepareEvaluateDrivenCurve";
+import { orderValueDrivers as orderValueDriversImplementation } from "../internal/scene-graph/resolve/orderValueDrivers";
+import { placementChildNode as placementChildNodeImplementation } from "../internal/scene-graph/resolve/placementChildNode";
+import { placementNodePrefix as placementNodePrefixImplementation } from "../internal/scene-graph/resolve/placementNodePrefix";
+import { profileSemanticKeys as profileSemanticKeysImplementation } from "../internal/scene-graph/resolve/profileSemanticKeys";
+import { readLocal as readLocalImplementation } from "../internal/scene-graph/resolve/readLocal";
+import { readWorld as readWorldImplementation } from "../internal/scene-graph/resolve/readWorld";
+import { recompose as recomposeImplementation } from "../internal/scene-graph/resolve/recompose";
+import { validateInfluence as validateInfluenceImplementation } from "../internal/scene-graph/resolve/validateInfluence";
 
 /** Public operations for Auto Movie Engine Resolve. */
 export namespace AutoMovieEngineResolve {
@@ -242,8 +238,8 @@ export namespace AutoMovieEngineResolve {
    * Linearly blend two vectors by the supplied influence.
    *
    * Each coordinate ordinarily adds the first value to the scaled endpoint
-   * difference. For progress from zero through one, a difference that overflows
-   * between finite endpoints uses their weighted sum instead.
+   * difference. A difference that overflows between finite endpoints uses
+   * their weighted sum instead.
    */
   export function blendVec(
     a: IAutoMovieVector3,

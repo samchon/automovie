@@ -30,7 +30,6 @@ export function prepareEvaluateDrivenCurve(
     return (source: number | undefined): number => {
       const x = source ?? from;
       if (x <= from) return initial;
-      if (Number.isNaN(x)) return final;
       return spans[next(x)]?.read(x) ?? final;
     };
   });

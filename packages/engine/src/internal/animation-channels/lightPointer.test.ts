@@ -2,11 +2,9 @@ import type { AutoMovieLightProperty } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieEngineLightChannelProperties, AutoMovieEngineResolve } from "../../index";
-import {
-  formatAnimationLightPointer,
-  isAnimatedLightProperty,
-  parseAnimationLightPointer,
-} from "./lightPointer";
+import { formatAnimationLightPointer } from "./light-pointers/formatAnimationLightPointer";
+import { isAnimatedLightProperty } from "./light-pointers/isAnimatedLightProperty";
+import { parseAnimationLightPointer } from "./light-pointers/parseAnimationLightPointer";
 
 describe("light pointer grammar", () => {
   test("admits precisely the six published properties", () => {

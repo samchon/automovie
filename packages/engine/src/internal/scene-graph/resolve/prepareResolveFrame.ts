@@ -7,11 +7,12 @@ import {
   type IAutoMovieResolveOutput,
   type IAutoMovieResolveViolation,
   type IAutoMovieSampledChannel,
+  type IAutoMovieValueDriver,
 } from "@automovie/interface";
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
 import { indexNodeChildren } from "../indexNodeChildren";
-import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
-import type { ValueDriver } from "./ValueDriver";
+import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
+import { prepareSampleClipSequence } from "../../keyframes/clip-playback/prepareSampleClipSequence";
 import { bindProfile } from "./bindProfile";
 import { channelKey } from "./channelKey";
 import { deferPreparation } from "./deferPreparation";
@@ -33,10 +34,8 @@ export function prepareResolveFrame(
     input.clip === null
       ? null
       : Array.isArray(input.clip)
-        ? AutoMovieEngineSequence.prepareSampleClipSequence(input.clip)
-        : AutoMovieEngineSequence.prepareSampleClip(
-            input.clip as IAutoMovieClip,
-          ),
+        ? prepareSampleClipSequence(input.clip)
+        : prepareSampleClip(input.clip as IAutoMovieClip),
   );
 
   // Profiles precede direct inputs. Prepare the policy independently so a
@@ -51,7 +50,7 @@ export function prepareResolveFrame(
     }
     for (const limit of input.limits) limits.push({ limit, profile: null });
     drivers.push(...(input.drivers ?? []));
-    const channel: ValueDriver[] = [];
+    const channel: IAutoMovieValueDriver[] = [];
     const world: IAutoMovieDriver[] = [];
     for (const driver of drivers)
       if (driver.type === "copy" || driver.type === "driven") channel.push(driver);

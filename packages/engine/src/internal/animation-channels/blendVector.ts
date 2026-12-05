@@ -1,37 +1,28 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { canBlendDifference } from "./linear-channels/canBlendDifference";
 
-/** Blend each coordinate without overflowing a convex interpolation of finite endpoints. */
+/**
+ * Blend each coordinate linearly by `t`.
+ *
+ * Finite endpoints whose difference overflows are weighted before adding, as
+ * channel interpolation does.
+ */
 export function blendVector(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
   t: number,
 ): IAutoMovieVector3 {
-  const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-  const result: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    a,
-    AutoMovieEngineVector3.scale(difference, t),
-  );
-  if (t < 0 || t > 1) return result;
   return {
-    x: recoverBlend(a.x, b.x, difference.x, result.x, t),
-    y: recoverBlend(a.y, b.y, difference.y, result.y, t),
-    z: recoverBlend(a.z, b.z, difference.z, result.z, t),
+    x: blend(a.x, b.x, t),
+    y: blend(a.y, b.y, t),
+    z: blend(a.z, b.z, t),
   };
 }
 
-// An overflowed difference of two finite values has opposite-sign endpoints.
-function recoverBlend(
-  from: number,
-  to: number,
-  difference: number,
-  result: number,
-  t: number,
-): number {
-  return Math.abs(difference) === Infinity &&
-    Math.abs(from) !== Infinity &&
-    Math.abs(to) !== Infinity
-    ? (1 - t) * from + t * to
-    : result;
+function blend(start: number, end: number, t: number): number {
+  const difference: number = end - start;
+  return canBlendDifference(start, end, difference)
+    ? start + difference * t
+    : (1 - t) * start + t * end;
 }

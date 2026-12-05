@@ -1,11 +1,9 @@
 import {
-  IAutoMovieCopyDriver,
-  IAutoMovieDrivenDriver,
   IAutoMovieDriver,
   IAutoMovieNode,
   type IAutoMovieSampledChannel,
+  type IAutoMovieValueDriver,
 } from "@automovie/interface";
-import type { ValueDriver } from "./ValueDriver";
 import { orderValueDrivers } from "./orderValueDrivers";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 import { prepareApplyDriven } from "./prepareApplyDriven";
@@ -23,34 +21,15 @@ export function resolveDrivers(
   sampled: Map<string, IAutoMovieSampledChannel>,
   nodesById: Map<string, IAutoMovieNode>,
 ): IAutoMovieDriver[] {
-  const value: ValueDriver[] = [];
+  const value: IAutoMovieValueDriver[] = [];
   const deferred: IAutoMovieDriver[] = [];
   for (const d of drivers)
     if (d.type === "copy" || d.type === "driven") value.push(d);
     else deferred.push(d);
 
   for (const d of orderValueDrivers(value))
-    if (d.type === "copy") applyCopy(d, sampled, nodesById);
-    else applyDriven(d, sampled);
+    if (d.type === "copy") prepareApplyCopy(d, nodesById)(sampled);
+    else prepareApplyDriven(d)(sampled);
 
   return deferred;
-}
-
-// copy
-
-function applyCopy(
-  d: IAutoMovieCopyDriver,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-  nodesById: Map<string, IAutoMovieNode>,
-): void {
-  prepareApplyCopy(d, nodesById)(sampled);
-}
-
-// driven
-
-function applyDriven(
-  d: IAutoMovieDrivenDriver,
-  sampled: Map<string, IAutoMovieSampledChannel>,
-): void {
-  prepareApplyDriven(d)(sampled);
 }
