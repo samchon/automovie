@@ -7,18 +7,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import {
   prepareResolveHumanTarget,
-} from "./prepareResolveHumanTarget";
+} from "../../compose/internal/prepareResolveHumanTarget";
 import { frameHumanSurface } from "./frameHumanSurface";
 import {
   prepareFirstHumanBinding,
-} from "./prepareFirstHumanBinding";
+} from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import {
   squareHumanFrameVector,
-} from "../../authoring/internal/squareHumanFrameVector";
+} from "./squareHumanFrameVector";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";

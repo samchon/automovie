@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import * as humanFrameScope from "./humanFrameScope";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
 
 /**

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTargetWorld } from "@automovie/interface";
 
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import type { HumanFrameAt } from "./HumanFrameAt";
 import type { IEntityReader } from "./IEntityReader";
 import { prepareStillFrameTarget } from "./prepareStillFrameTarget";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanPostureAt } from "./HumanPostureAt";
 
 /** A fixed or time-dependent target ready for the engine frame reader. */
 export interface IEntityReader {

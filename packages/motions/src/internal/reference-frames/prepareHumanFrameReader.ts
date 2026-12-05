@@ -27,27 +27,27 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TARGET_DEFAULTS } from "./HUMAN_TARGET_DEFAULTS";
+import { HUMAN_TARGET_DEFAULTS } from "../../compose/internal/HUMAN_TARGET_DEFAULTS";
 import {
   prepareHumanTargetFallback,
-} from "./prepareHumanTargetFallback";
+} from "../../compose/internal/prepareHumanTargetFallback";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanCollidersCast,
 } from "../collider-distance/prepareHumanCollidersCast";
-import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
+import { prepareOmitHumanLimbs } from "../../posture/internal/prepareOmitHumanLimbs";
 import {
   AutoMovieMotionHumanDefaults,
 } from "../../authoring/AutoMovieMotionHumanDefaults";
 import {
   HUMAN_BEHIND_HEAD_OUTSIDE,
-} from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+} from "../../authoring/internal/HUMAN_BEHIND_HEAD_OUTSIDE";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import type {
   IHumanBehindHeadRay,
-} from "../head-placement/IHumanBehindHeadRay";
+} from "../../authoring/internal/IHumanBehindHeadRay";
 import type { IHumanFrameSolves } from "./IHumanFrameSolves";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { frameHumanSurface } from "./frameHumanSurface";
@@ -57,24 +57,24 @@ import {
 } from "../../authoring/internal/prepareFingersHumanBehindHead";
 import {
   prepareFirstHumanBinding,
-} from "./prepareFirstHumanBinding";
+} from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { prepareHumanFrameScope } from "./prepareHumanFrameScope";
 import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import {
   prepareHumanPresentedFrame,
-} from "./prepareHumanPresentedFrame";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+} from "../../authoring/internal/prepareHumanPresentedFrame";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import {
   prepareRayHumanBehindHead,
 } from "../../authoring/internal/prepareRayHumanBehindHead";
 import {
   solveHumanCarryAbduction,
-} from "../body-kinematics/solveHumanCarryAbduction";
+} from "../../authoring/internal/solveHumanCarryAbduction";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import {
   squareHumanFrameVector,
-} from "../../authoring/internal/squareHumanFrameVector";
+} from "./squareHumanFrameVector";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";

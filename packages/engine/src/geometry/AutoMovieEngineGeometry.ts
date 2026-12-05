@@ -113,7 +113,7 @@ import { prepareClosestSegment, type IPreparedClosestSegment, closestPreparedSeg
 import { AutoMovieEngineModel } from "../model/AutoMovieEngineModel";
 import { AutoMovieEnginePhysicalHullFaces } from "../physics/AutoMovieEnginePhysicalHullFaces";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineConstruction } from "./AutoMovieEngineConstruction";
 import { AutoMovieEngineCurve } from "./AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "./AutoMovieEngineCurveMath64";
@@ -124,11 +124,11 @@ import { AutoMovieEnginePrimitiveRadialSegments } from "./AutoMovieEnginePrimiti
 import { AutoMovieEnginePrimitiveSphereRings } from "./AutoMovieEnginePrimitiveSphereRings";
 import { AutoMovieEngineSolidMeshConstraints } from "./AutoMovieEngineSolidMeshConstraints";
 import { AutoMovieEngineSweep } from "./AutoMovieEngineSweep";
-import { clipPlanarPolygonEdge } from "../internal/planar-region/clipPlanarPolygonEdge";
+import { clipPlanarPolygonEdge } from "./internal/clipPlanarPolygonEdge";
 import { measureMeshGap } from "./internal/measureMeshGap";
-import { placeModelPartMesh } from "../internal/model-rest-geometry/placeModelPartMesh";
+import { placeModelPartMesh } from "./internal/placeModelPartMesh";
 import { positive } from "./internal/positive";
-import { representableVector } from "../internal/geometry-admission/representableVector";
+import { representableVector } from "./internal/representableVector";
 import { weldMeshCorners } from "./internal/weldMeshCorners";
 
 /*
@@ -10794,7 +10794,7 @@ function tessellatePolygons(
 ): IAutoMovieTessellation {
   const positions: number[] = [];
   const indices: number[] = [];
-  const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+  const ground: (x: number, z: number) => number = prepareSurfaceGround(
     surface,
   );
   const vertexByPlan: Map<string, number> = new Map();

@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BEHIND_HEAD_OUTSIDE } from "../../internal/head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { IHumanBehindHeadRay } from "../../internal/head-placement/IHumanBehindHeadRay";
-import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { HUMAN_BEHIND_HEAD_OUTSIDE } from "./HUMAN_BEHIND_HEAD_OUTSIDE";
+import type { IHumanBehindHeadRay } from "./IHumanBehindHeadRay";
+import { squareHumanFrameVector } from "../../internal/reference-frames/squareHumanFrameVector";
 
 /*
  * The ray that finds a palm's place behind the head: from outside the head

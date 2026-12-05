@@ -31,16 +31,16 @@ import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHu
 import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../../internal/prepared-track-sampling/prepareLayPreparedLimb";
-import { preparePlacePreparedBone } from "../../internal/prepared-track-sampling/preparePlacePreparedBone";
-import { prepareWritePreparedJoint } from "../../internal/prepared-track-sampling/prepareWritePreparedJoint";
-import { HUMAN_HAND_OWN_BONES } from "../../internal/hand-kinematics/HUMAN_HAND_OWN_BONES";
+import { prepareLayPreparedLimb } from "../../perform/internal/prepareLayPreparedLimb";
+import { preparePlacePreparedBone } from "../../perform/internal/preparePlacePreparedBone";
+import { prepareWritePreparedJoint } from "../../perform/internal/prepareWritePreparedJoint";
+import { HUMAN_HAND_OWN_BONES } from "../../posture/internal/HUMAN_HAND_OWN_BONES";
 import { HumanHand } from "../../posture/internal/HumanHand";
-import { HumanHandShape } from "../../internal/hand-kinematics/presets/HumanHandShape";
-import type { IHumanGloveMaterialKey } from "../../internal/glove-fit/IHumanGloveMaterialKey";
-import type { IHumanGloveProbe } from "../../internal/glove-fit/IHumanGloveProbe";
+import { HumanHandShape } from "../../posture/internal/HumanHandShape";
+import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
+import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { frameHumanSurface } from "../../internal/reference-frames/frameHumanSurface";
-import { measureHumanThreadOpening } from "../../internal/apparel/overhead/measureHumanThreadOpening";
+import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
 import { prepareHumanGloveStalls } from "../../internal/glove-fit/prepareHumanGloveStalls";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;

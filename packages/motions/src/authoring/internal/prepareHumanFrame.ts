@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
 } from "@automovie/interface";
 
-import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanPostureAt } from "./HumanPostureAt";
-import type { IHumanFrameReader } from "../../internal/reference-frames/IHumanFrameReader";
+import type { HumanFrameDelay } from "../../internal/reference-frames/HumanFrameDelay";
+import type { HumanPostureAt } from "../../internal/reference-frames/HumanPostureAt";
+import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { prepareHumanFrameReader as prepareFrame } from "../../internal/reference-frames/prepareHumanFrameReader";
 
 /*

@@ -5,10 +5,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanPostureAt } from "./HumanPostureAt";
+import type { HumanFrameDelay } from "../../internal/reference-frames/HumanFrameDelay";
+import type { HumanPostureAt } from "../../internal/reference-frames/HumanPostureAt";
 import type { IPreparedHumanFrameReader } from "../../internal/reference-frames/IPreparedHumanFrameReader";
-import { prepareFirstHumanBinding } from "../../internal/reference-frames/prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFrameReader as prepareFrame } from "../../internal/reference-frames/prepareHumanFrameReader";
 
 /*

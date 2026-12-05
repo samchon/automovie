@@ -36,29 +36,29 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
-import type { Environments } from "../internal/prop-staging/Environments";
-import type { GeometryEntry } from "../internal/prop-staging/GeometryEntry";
-import type { IPlanPoint } from "../internal/prop-staging/IPlanPoint";
-import type { IRegistryRecord } from "../internal/prop-staging/IRegistryRecord";
-import type { Props } from "../internal/prop-staging/Props";
-import { createPropPassageBlocker } from "../internal/prop-staging/createPropPassageBlocker";
-import { elementFrame } from "../internal/prop-staging/elementFrame";
-import { facePlane } from "../internal/prop-staging/facePlane";
-import { gateArticulation } from "../internal/prop-staging/gateArticulation";
-import { gateImportedAppearance } from "../internal/prop-staging/gateImportedAppearance";
-import { indexBy } from "../internal/prop-staging/indexBy";
-import { locatedEnvironment } from "../internal/prop-staging/locatedEnvironment";
-import { preparePropSupportProbes } from "../internal/prop-staging/preparePropSupportProbes";
-import { reportDuplicates } from "../internal/prop-staging/reportDuplicates";
-import { transformOf } from "../internal/prop-staging/transformOf";
-import { validatePlacement } from "../internal/prop-staging/validatePlacement";
-import { validatePropPlacementGeometry } from "../internal/prop-staging/validatePropPlacementGeometry";
-import { validatePropSupportCycles } from "../internal/prop-staging/validatePropSupportCycles";
+import type { Environments } from "./internal/Environments";
+import type { GeometryEntry } from "./internal/GeometryEntry";
+import type { IPlanPoint } from "./internal/IPlanPoint";
+import type { IRegistryRecord } from "./internal/IRegistryRecord";
+import type { Props } from "./internal/Props";
+import { createPropPassageBlocker } from "./internal/createPropPassageBlocker";
+import { elementFrame } from "./internal/elementFrame";
+import { facePlane } from "./internal/facePlane";
+import { gateArticulation } from "./internal/gateArticulation";
+import { gateImportedAppearance } from "./internal/gateImportedAppearance";
+import { indexBy } from "./internal/indexBy";
+import { locatedEnvironment } from "./internal/locatedEnvironment";
+import { preparePropSupportProbes } from "./internal/preparePropSupportProbes";
+import { reportDuplicates } from "./internal/reportDuplicates";
+import { transformOf } from "./internal/transformOf";
+import { validatePlacement } from "./internal/validatePlacement";
+import { validatePropPlacementGeometry } from "./internal/validatePropPlacementGeometry";
+import { validatePropSupportCycles } from "./internal/validatePropSupportCycles";
 
 /** Forge props and measure their anchors, bounds, supports and placements. */
 export namespace AutoMovieEngineProp {
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(
+            y: prepareSurfaceGround(entry.surface)(
               anchor.x,
               anchor.z,
             ),
@@ -580,7 +580,7 @@ export namespace AutoMovieEngineProp {
   export function preparePropSupportGap(
     face: IAutoMoviePropSupportFace,
   ): (bounds: IAutoMoviePropBox) => number | null {
-    const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(
       face.height,
     );
     const probes = preparePropSupportProbes(face);

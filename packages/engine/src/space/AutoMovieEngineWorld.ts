@@ -18,9 +18,10 @@ import { AutoMovieEngineSupportTolerance } from "../architecture/AutoMovieEngine
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { clipAxisAlignedInterval } from "../internal/segment-geometry/clipAxisAlignedInterval";
-import { productionRuntimeModelId } from "../internal/production-model/productionRuntimeModelId";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { productionRuntimeModelId } from "../model/internal/productionRuntimeModelId";
+import { prepareWorldSurfaceHeight } from "../internal/world-surface-height/prepareWorldSurfaceHeight";
 import { prepareReadGroundHeight } from "../internal/world-surface-height/prepareReadGroundHeight";
+import { prepareReadGroundSample } from "../internal/world-surface-height/prepareReadGroundSample";
 import { prepareSurfaceContainsPoint } from "../internal/world-surface-height/prepareSurfaceContainsPoint";
 
 /*
@@ -477,7 +478,7 @@ export namespace AutoMovieEngineWorld {
   export function prepareGroundSample(
     surfaces: readonly IAutoMovieWorldSurface[],
   ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-    return prepareReadGroundHeight.prepareSample(surfaces);
+    return prepareReadGroundSample(surfaces);
   }
 
   /**
@@ -488,10 +489,7 @@ export namespace AutoMovieEngineWorld {
   export function prepareSurfaceHeight(
     surface: IAutoMovieWorldSurface,
   ): (point: IAutoMovieGroundQueryPoint) => number {
-    const height: (x: number, z: number) => number =
-      readSurfaceGround.prepareSurfaceGround(surface);
-    return (point: IAutoMovieGroundQueryPoint): number =>
-      height(point.x, point.z);
+    return prepareWorldSurfaceHeight(surface);
   }
 }
 

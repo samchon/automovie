@@ -8,9 +8,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import * as humanFrameScope from "./humanFrameScope";
-import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
+import { prepareFirstHumanBinding } from "../../authoring/internal/prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 
 /** Read the lowest authored link face, breaking ties in the original order. */
 export function prepareHumanReferenceUnderFace(

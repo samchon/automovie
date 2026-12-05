@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { squareHumanFrameVector } from "../../internal/reference-frames/squareHumanFrameVector";
 
 /*
  * The direction a palm's fingers lie behind the head: toward the midline

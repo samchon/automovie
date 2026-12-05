@@ -8,13 +8,13 @@ import { HUMAN_BODY_FIT_MM } from "./HUMAN_BODY_FIT_MM";
 import type { IHumanBodyFitRowsRead } from "./IHumanBodyFitRowsRead";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import type { IHumanBodyFitRowsStep } from "./IHumanBodyFitRowsStep";
-import type { IHumanFitBalanceReading } from "./balance/IHumanFitBalanceReading";
+import type { IHumanFitBalanceReading } from "../../posture/internal/IHumanFitBalanceReading";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
-import { prepareHumanFitBalanceAt } from "./balance/prepareHumanFitBalanceAt";
-import { prepareHumanFitBalanceSlopes } from "./balance/prepareHumanFitBalanceSlopes";
-import { prepareHumanFitBalanceVelocities } from "./balance/prepareHumanFitBalanceVelocities";
-import { prepareHumanFitGoalsRows } from "./goals/prepareHumanFitGoalsRows";
-import { prepareHumanFitTargetsRows } from "../../posture/internal/prepareHumanFitTargetsRows";
+import { prepareHumanFitBalanceAt } from "../../posture/internal/prepareHumanFitBalanceAt";
+import { prepareHumanFitBalanceSlopes } from "../../posture/internal/prepareHumanFitBalanceSlopes";
+import { prepareHumanFitBalanceVelocities } from "../../posture/internal/prepareHumanFitBalanceVelocities";
+import { prepareHumanFitGoalsRows } from "../../posture/internal/prepareHumanFitGoalsRows";
+import { prepareHumanFitTargetsRows } from "../fit-targets/prepareHumanFitTargetsRows";
 
 /**
  * Build the contact, target and balance rows for a fit step.

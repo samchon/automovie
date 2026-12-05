@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { prepareReadHumanCarrier } from "../../authoring/internal/prepareReadHumanCarrier";
+import { prepareReadHumanCarrier } from "./prepareReadHumanCarrier";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
 import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
 
