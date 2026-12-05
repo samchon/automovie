@@ -13,7 +13,6 @@ import type { IHumanLegKey } from "../prepared-tracks/IHumanLegKey";
 import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 import type { IHumanPathKey } from "../prepared-tracks/IHumanPathKey";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import {
   prepareReadPreparedVector,
 } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -24,7 +23,7 @@ import {
   preparePlacePreparedBone,
 } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
-import { AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { type AutoMovieEngineMotionKeyCurve, AutoMovieEngineRigidTransform } from "@automovie/engine";
 
 /** Prepare the named foot's planted and swinging phases. */
 export function prepareHumanGuardFoot(
