@@ -24,8 +24,13 @@ import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
-import { ANGLE, COSINE, LENGTH, SINE } from "./SpacecraftGlideData";
-import { type IGlideClock, type IGlideTrajectory, spacecraftGlideClock } from "./spacecraftGlideClock";
+import { ANGLE } from "./ANGLE";
+import { COSINE } from "./COSINE";
+import { LENGTH } from "./LENGTH";
+import { SINE } from "./SINE";
+import type { IGlideClock } from "./IGlideClock";
+import type { IGlideTrajectory } from "./IGlideTrajectory";
+import { spacecraftGlideClock } from "./spacecraftGlideClock";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*

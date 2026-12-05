@@ -1,9 +1,13 @@
-import type { IAutoMovieMotionHumanSpacecraftGlide } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IGlideClock } from "./IGlideClock";
+import type { IGlidePhases } from "./IGlidePhases";
+import type { IGlideSample } from "./IGlideSample";
+import type { IGlideTrajectory } from "./IGlideTrajectory";
 
-/*
- * Admit the three transfer phases and prepare the pure distance trajectory.
+/**
+ * Admit a cabin transfer's push, coast and brake and prepare its travel.
+ *
+ * @throws {AutoMovieMotionHumanRefusal} When a phase rounds to no duration.
  */
 export function spacecraftGlideClock(
   props: IGlidePhases,
@@ -51,75 +55,4 @@ export function spacecraftGlideClock(
       };
     },
   };
-}
-
-/*
- * Timing and sampled motion of an admitted cabin transfer.
- */
-/*
- * Author-provided durations of a ramp and of the coast between ramps.
- */
-export type IGlidePhases = Pick<
-  IAutoMovieMotionHumanSpacecraftGlide,
-  "ramp" | "coast"
->;
-
-/*
- * Phase boundaries before the rail centres are placed.
- */
-export interface IGlideClock {
-  /*
-   * Time the arrival handrail is caught, seconds.
-   */
-  catchAt: number;
-
-  /*
-   * Transfer end, seconds since its start.
-   */
-  end: number;
-
-  /*
-   * Prepare travel for the placed rails' separation in metres.
-   */
-  prepare(distance: number): IGlideTrajectory;
-}
-
-/*
- * Preparation shared by reach admission and time sampling.
- */
-export interface IGlideTrajectory {
-  /*
-   * Distance covered over each push or brake ramp, metres.
-   */
-  rampDistance: number;
-
-  /*
-   * Read the pure path at the specified action second.
-   */
-  sample(t: number): IGlideSample;
-}
-
-/*
- * One analytic position on the transfer's clock.
- */
-export interface IGlideSample {
-  /*
-   * Read time clamped to the transfer, seconds.
-   */
-  time: number;
-
-  /*
-   * The ratio through the coast alone, held at its ends.
-   */
-  ratio: number;
-
-  /*
-   * Root displacement from departure, metres.
-   */
-  travel: number;
-
-  /*
-   * Symmetric opening share with zero slope at both rail contacts.
-   */
-  open: number;
 }
