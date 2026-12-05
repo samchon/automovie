@@ -20,12 +20,13 @@ import { projectStaggerVectorToFloor } from "./projectStaggerVectorToFloor";
 
 /**
  * Prepare one push's pendulum on its entry's fixed geometry.
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Parameter push: The push's horizontal unit direction, world.
- * Parameter fixed: The entry's geometry (`staggerPendulumEntry.prepare`) for
- * this same body and entry, shared by every speed one search probes.
- * Returns: The pendulum, whose operations read and advance a state.
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @param push The push's horizontal unit direction, world.
+ * @param fixed The entry's geometry (`staggerPendulumEntry.prepare`) for
+ *   this same body and entry, shared by every speed one search probes.
+ * @returns The pendulum, whose operations read and advance a state.
  */
 export function prepareStaggerPendulum(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -267,13 +268,13 @@ export function prepareStaggerPendulum(
   };
 }
 
-/*
+/**
  * How near, metres, a weight shift's end comes to its fixed point
  * (`transfer`): a nanometre, far under any displayed length.
  */
 const FIXED: number = 1e-9;
 
-/*
+/**
  * The most passes of a weight shift's fixed point (`transfer`): at a
  * contraction under 0.3 a pass, 64 passes leave 3e-34 of the first error, so
  * the bound only guards a degenerate span.

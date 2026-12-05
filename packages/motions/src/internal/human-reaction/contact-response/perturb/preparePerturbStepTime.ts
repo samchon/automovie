@@ -2,12 +2,14 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { STAGGER_STEP_TIME } from "../../balance/stagger-bounds/STAGGER_STEP_TIME";
 
 /**
- * Prepare the recovery step's swing time for a push: `stagger`'s step time for
- * a step forward when the push lies within 45 degrees of the heading,
- * backward when within 45 degrees of behind, and to the side otherwise; a
- * push of no level size steps forward.
- * Parameter yaw: The body's heading, degrees.
- * Returns: The reader of the swing's seconds by the push's impulse, N s.
+ * Prepare the recovery step's swing time for a push.
+ *
+ * It is `stagger`'s forward step time for a push within 45 degrees of the
+ * heading, backward within 45 degrees of behind, and sideways otherwise. A
+ * push with no level size steps forward.
+ *
+ * @param yaw The body's heading, degrees.
+ * @returns The reader of the swing's seconds by the push's impulse, N s.
  */
 export function preparePerturbStepTime(
   yaw: number,

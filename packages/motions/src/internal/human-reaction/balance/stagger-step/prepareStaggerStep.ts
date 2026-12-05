@@ -20,16 +20,17 @@ import type { IStaggerStepResult } from "./IStaggerStepResult";
 
 /**
  * Prepare to take one step on the pendulum.
- * Parameter pendulum: The pendulum.
- * Parameter admit: Whether the legs hold a candidate step, read at the
- * pendulum's state before the step, at the given instants, whose feet cross
- * when the flag says so (`staggerAdmission`); every landing is the aimed one
- * when absent, the pendulum alone.
- * Returns: The reader of a step, by the state it starts from, the stepping
- * foot, the seconds both feet bear before the weight shifts, and whether
- * this is a sideways push's first step with the leg it unloads
- * (`staggerBounds.LATERAL`): whether it catches the body, whether the
- * landing crosses, and the state advanced through the step.
+ *
+ * @param pendulum The pendulum.
+ * @param admit Whether the legs hold a candidate step, read at the
+ *   pendulum's state before the step, at the given instants, whose feet cross
+ *   when the flag says so (`staggerAdmission`); every landing is the aimed
+ *   one when absent, the pendulum alone.
+ * @returns The reader of a step, by the state it starts from, the stepping
+ *   foot, the seconds both feet bear before the weight shifts, and whether
+ *   this is a sideways push's first step with the leg it unloads
+ *   (`staggerBounds.LATERAL`): whether it catches the body, whether the
+ *   landing crosses, and the state advanced through the step.
  */
 export function prepareStaggerStep(
   pendulum: StaggerPendulum,
@@ -287,7 +288,7 @@ export function prepareStaggerStep(
   };
 }
 
-/*
+/**
  * One foot's prepared sole points.
  */
 type IStaggerStepFootPoints = Record<

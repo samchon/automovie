@@ -47,7 +47,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * Events: `strokeStart` at the start, `stroke` at the peak, `relax` as the
  * return opens.
  */
-/*
+/**
  * A size or a time of the give, the same at every skill, scattered from one
  * give to the next. Every one is provisional: the research located no study
  * of a slapped head's rotation.
@@ -69,7 +69,7 @@ function provisional(
   };
 }
 
-/*
+/**
  * The head's turn off the facing at full intensity, degrees, inside the
  * neck's rotation of about 80 degrees each way.
  */
@@ -80,7 +80,7 @@ const TURN: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured head rotation under a stage slap",
 );
 
-/*
+/**
  * The head's roll with the turn at full intensity, degrees.
  */
 const TILT: IAutoMovieMotionHumanVariation.IRange = provisional(
@@ -90,7 +90,7 @@ const TILT: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured head roll under a stage slap",
 );
 
-/*
+/**
  * Seconds to the peak.
  */
 const RISE: IAutoMovieMotionHumanVariation.IRange = provisional(
@@ -100,7 +100,7 @@ const RISE: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured time to the peak of a contact give",
 );
 
-/*
+/**
  * Seconds held at the peak.
  */
 const HOLD: IAutoMovieMotionHumanVariation.IRange = provisional(
@@ -110,7 +110,7 @@ const HOLD: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured hold at the peak of a contact give",
 );
 
-/*
+/**
  * Seconds of the return.
  */
 const RETURN: IAutoMovieMotionHumanVariation.IRange = provisional(
@@ -120,7 +120,7 @@ const RETURN: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured recovery time after a contact give",
 );
 
-/*
+/**
  * The trunk's tilt at full intensity, degrees: a quarter of the 45 degree
  * forward pitch at which a reacher steps instead.
  */
@@ -131,7 +131,7 @@ const LEAN: IAutoMovieMotionHumanVariation.IRange = provisional(
   "a measured trunk excursion under a push the feet hold",
 );
 
-/*
+/**
  * The hips' travel at full intensity, a share of the stature.
  */
 const SHIFT: IAutoMovieMotionHumanVariation.IRange = provisional(
@@ -142,11 +142,14 @@ const SHIFT: IAutoMovieMotionHumanVariation.IRange = provisional(
 );
 
 /**
- * A give's act: the rise, the hold and the return, the head turned and
- * rolled or the trunk tilted and shifted away from the contact.
- * Parameter context: The authored contact, part, way and intensity.
- * Returns: The act.
- * When the intensity lies outside (0, 1].
+ * A give's act: the rise, the hold and the return.
+ *
+ * The head turns and rolls, or the trunk tilts and shifts, away from the
+ * contact.
+ *
+ * @param context The authored contact, part, way and intensity.
+ * @returns The act.
+ * @throws When the intensity lies outside (0, 1].
  */
 export function give(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
@@ -205,13 +208,13 @@ export function give(
   });
 }
 
-/*
+/**
  * Metres to the point the turned head looks at: far enough that the eyes'
  * convergence plays no part.
  */
 const FAR: number = 2;
 
-/*
+/**
  * The head's give: a look at a point `TURN` off the facing at eye height on
  * the side away from the contact (toward it for a pull), and a roll the same
  * way. A contact straight ahead, or none, turns the head to the left.
@@ -280,7 +283,7 @@ function head(
   ];
 }
 
-/*
+/**
  * The trunk's give: the body above the hips tilted about the hip joints and
  * the hips carried away from the contact (toward it for a pull), or back
  * from a contact ahead when none is named.
@@ -315,7 +318,7 @@ function trunk(
   ];
 }
 
-/*
+/**
  * The give's instants.
  */
 type GiveInstant = "start" | "strokeStart" | "stroke" | "relax" | "end";

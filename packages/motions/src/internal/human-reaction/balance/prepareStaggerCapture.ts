@@ -12,27 +12,24 @@ import { staggerCaptureDistance } from "./staggerCaptureDistance";
 import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
 
 /**
- * The N-step capture distance of a pushed body in closed form (Koolen et al.
- * 2012, Int J Robot Res 31:1094, eqs. 13, 25, 26): with `q = e^(-omega0 T_s)`
- * per step of time `T_s`, a body whose extrapolated centre of mass starts
- * within `d_N = r_max + l_max q (1 - q^N) / (1 - q)` of its stance ankle can be
+ * Prepare the N-step capture distances of a pushed body in closed form.
+ *
+ * Koolen et al. 2012 (Int J Robot Res 31:1094, eqs. 13, 25, 26): with
+ * `q = e^(-omega0 T_s)` per step time `T_s`, an extrapolated centre of mass
+ * within `d_N = r_max + l_max q (1 - q^N) / (1 - q)` of the stance ankle is
  * caught in N steps, `r_max` the base's reach from the ankle and `l_max` the
- * longest step; the first step, after its own time `T_1`, gives `r_max +
- * (l_max
+ * longest step. The first step, after its own time `T_1`, gives
+ * `r_max + (l_max - r_max + d_(N-1)) e^(-omega0 T_1)`.
  *
- * - R_max + d_(N-1)) e^(-omega0 T_1)`.
+ * Koolen's model steps instantly anywhere in a disc of radius `l_max`. These
+ * steps take measured times, land inside that disc and need the legs'
+ * admission. Every bound here is the most permissive (the largest sole reach,
+ * the longest step, the shortest swing), so the distance is only a necessary
+ * screen: the decision stays with `staggerStep` and `staggerAdmission`.
  *
- * Koolen's model steps instantly, onto an optimally oriented foot, anywhere in
- * a disc of radius `l_max`; this recovery's steps take their measured times,
- * land in a region inside that disc and must be admitted by the legs. Every
- * bound here is taken at its most permissive (the largest sole reach, the
- * longest measured step in any direction, the shortest measured swing), so a
- * push outside `d_N` is caught by no recovery of N steps here either: the
- * distance is a necessary screen, never the decision, which stays with the
- * steps (`staggerStep`) and the admission (`staggerAdmission`).
- * Parameter pendulum: The push's pendulum.
- * Returns: The capture distances by step count, and the readers of a state's
- * own offset and of the fewest steps whose distance covers it.
+ * @param pendulum The push's pendulum.
+ * @returns The capture distances by step count, and the readers of a state's
+ *   own offset and of the fewest steps whose distance covers it.
  */
 export function prepareStaggerCapture(
   pendulum: StaggerPendulum,
@@ -116,7 +113,7 @@ export function prepareStaggerCapture(
   };
 }
 
-/*
+/**
  * The record of `IStaggerCaptureResult`'s site.
  */
 type IStaggerCaptureResult = {

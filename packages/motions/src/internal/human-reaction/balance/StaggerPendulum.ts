@@ -11,52 +11,50 @@ import type {
 import type { OfEntryItem } from "./stagger-pendulum/OfEntryItem";
 
 /**
- * A pushed body's centre of mass over the floor as Hof's inverted pendulum
- * (Hof, Gazendam and Sinke 2005; Hof 2008), with the feet and the steps that
- * bear it: the state a recovery's steps advance (`staggerRecover`).
+ * A pushed body's centre of mass over the floor as Hof's inverted pendulum.
  *
- * The travel `s` and the velocity `v` are horizontal, from the entry's centre
- * of mass; the extrapolated centre of mass is `s + v / omega`. Each span holds
- * a centre of pressure, as near the extrapolated centre of mass as the bearing
- * feet reach, and is integrated in closed form; the spans are kept as phases
- * the trajectories read.
+ * Hof, Gazendam and Sinke 2005; Hof 2008. It carries the feet and steps that
+ * bear it, the state a recovery's steps advance (`staggerRecover`). Travel `s`
+ * and velocity `v` are horizontal from the entry's centre of mass, and the
+ * extrapolated centre of mass is `s + v / omega`. Each span holds a centre of
+ * pressure as near the extrapolated centre of mass as the bearing feet reach,
+ * is integrated in closed form, and is kept as a phase the trajectories read.
  *
- * The entry's fixed geometry (`staggerPendulumEntry.prepare`: the centre, root,
- * heading, feet and soles' extents) is read once per search and shared by every
- * speed and foot order it probes. The pendulum prepared on it holds what a push
- * fixes and reads and advances a state (`staggerRecover.IState`) that each
- * operation takes and returns whole, so no state stays in the pendulum.
+ * The entry's fixed geometry (`staggerPendulumEntry.prepare`) is read once per
+ * search and shared by every speed and foot order. Each operation takes and
+ * returns a whole state (`staggerRecover.IState`), so the pendulum holds none.
  */
 export interface StaggerPendulum extends IStaggerPendulumEntry {
-  /*
+  /**
    * The body.
    */
   readonly body: IAutoMovieMotionHumanActionContext["body"];
 
-  /*
+  /**
    * The posture the push meets.
    */
   readonly entry: IAutoMovieMotionHumanActionContext["entry"];
 
-  /*
+  /**
    * The push's horizontal unit direction, world.
    */
   readonly push: IAutoMovieVector3;
 
-  /*
+  /**
    * The state of the push at its start: the feet as the entry stands them, no
    * spans or steps, no travel, the centre of mass's speed after the blow along
    * the push, and no second gone.
-   * Parameter speed: The centre of mass's speed after the blow, m/s.
+   *
+   * @param speed The centre of mass's speed after the blow, m/s.
    */
   readonly start: (speed: number) => IStaggerRecoveryState;
 
-  /*
+  /**
    * The extrapolated centre of mass, from the entry's centre of mass.
    */
   readonly xi: (state: IStaggerRecoveryState) => IAutoMovieVector3;
 
-  /*
+  /**
    * The bearing feet's convex outline from the entry's centre of mass.
    */
   readonly bearing: (
@@ -64,12 +62,12 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
     sides: readonly AutoMovieHumanSide[],
   ) => IAutoMovieVector3[];
 
-  /*
+  /**
    * Whether xi lies inside both feet's base, Koolen's zero-step capture region.
    */
   readonly captured: (state: IStaggerRecoveryState) => boolean;
 
-  /*
+  /**
    * A span of the pendulum: the centre of pressure as near the extrapolated
    * centre of mass as the bearing feet reach (on it, which holds it, or at the
    * nearest point of their outline).
@@ -80,7 +78,7 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
     duration: number,
   ) => IStaggerRecoveryState;
 
-  /*
+  /**
    * The centre of pressure where the last span left it, from the entry's centre
    * of mass: a weight shift's end, or a held span's point; before any span, the
    * point of both feet's outline nearest the extrapolated centre of mass, where
@@ -88,7 +86,7 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
    */
   readonly pressure: (state: IStaggerRecoveryState) => IAutoMovieVector3;
 
-  /*
+  /**
    * The weight's transfer onto the stance foot before a step: a foot cannot
    * leave the floor bearing weight, nor bear it as it touches down, so the
    * centre of pressure travels from where it stands onto the stance foot's
@@ -118,7 +116,7 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
     duration: number,
   ) => IStaggerRecoveryState;
 
-  /*
+  /**
    * Where a landing foot must take the centre of pressure for the body to be
    * held there once it has taken the weight: the point the extrapolated centre
    * of mass reaches at the end of a weight shift onto it, the shift running
@@ -129,15 +127,16 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
    * 2015, IEEE Trans Robot 31:355). The extrapolated centre of mass at the
    * shift's end is affine in its target, `a + c q` with one scalar `c`
    * (`transfer`), so the point is `a / (1 - c)` in closed form.
-   * Parameter duration: The weight shift's span.
-   * Returns: The point, from the entry's centre of mass, on the floor.
+   *
+   * @param duration The weight shift's span.
+   * @returns The point, from the entry's centre of mass, on the floor.
    */
   readonly loaded: (
     state: IStaggerRecoveryState,
     duration: number,
   ) => IAutoMovieVector3;
 
-  /*
+  /**
    * The pendulum over a span with its centre of pressure held where the last
    * span left it (`pressure`): a swing's, on the stance foot where the weight
    * shift put it.
@@ -147,7 +146,7 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
     duration: number,
   ) => IStaggerRecoveryState;
 
-  /*
+  /**
    * The pendulum over a span with its centre of pressure held.
    */
   readonly advance: (
@@ -156,14 +155,14 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
     duration: number,
   ) => IStaggerRecoveryState;
 
-  /*
+  /**
    * The state's spans as world-metre, action-local-second trajectory readers.
    */
   readonly trajectories: (
     state: IStaggerRecoveryState,
   ) => IStaggerRecoveryTrajectories;
 
-  /*
+  /**
    * A step's measured bound in its direction from the performer's heading:
    * between the forward, sideways and backward values on an ellipse.
    */

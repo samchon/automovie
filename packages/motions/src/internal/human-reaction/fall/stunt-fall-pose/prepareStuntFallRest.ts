@@ -18,22 +18,20 @@ import { projectShape } from "./projectShape";
 import { shapeFrame } from "./shapeFrame";
 
 /**
- * Prepare to rest a posture, a blend of keys among them, on a surface point:
- * its hips over the point and its own lowest collider surface on it, read from
- * one resolve of the posture itself, so a blend of two resting keys does not
- * dip into the surface between them.
+ * Prepare to rest a posture, a blend of keys among them, on a surface point.
  *
- * On a sloped surface, named by its normal, the body rests on the plane
+ * The hips go over the point and the posture's own lowest collider surface on
+ * it, read from one resolve of the posture itself, so a blend of two resting
+ * keys does not dip into the surface. On a slope the body rests on the plane
  * through the point: its collider surface reaching furthest against the
- * normal touches the plane, so a body lying along a flight of stairs rests
- * its back on the nosings and not its heels a leg further down.
+ * normal touches it, so a body along a flight of stairs rests its back on the
+ * nosings. The body and collider-bone request bind once, and each sample reads
+ * its own articulation and exact minimum on the plane.
  *
- * Bind the body and collider-bone request for changing floor poses. Read each
- * sample's own articulation and its exact minimum on the given plane.
- * Parameter body: The canonical motion body.
- * Returns: The reader of the posture moved, by the posture (its root
- * anywhere), the surface point under the hips (world metres) and the
- * surface's upward unit normal (level, `+Y`, when absent).
+ * @param body The canonical motion body.
+ * @returns The reader of the posture moved, by the posture (its root
+ *   anywhere), the surface point under the hips (world metres) and the
+ *   surface's upward unit normal (level, `+Y`, when absent).
  */
 export function prepareStuntFallRest(
   body: IAutoMovieMotionHumanBody,
@@ -74,7 +72,7 @@ export function prepareStuntFallRest(
   };
 }
 
-/*
+/**
  * The least projection of a resolved body's collider surfaces on a unit normal,
  * metres: how far the body reaches against it.
  */

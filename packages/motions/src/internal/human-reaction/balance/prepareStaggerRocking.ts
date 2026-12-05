@@ -24,17 +24,20 @@ import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoo
 import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
 
 /**
- * Prepare to write the recovery's feet, knee poles and trunk on the pose that
- * follows the pendulum. During the reaction the feet turn off the exact entry
- * rocker without lifting its bearing point. An incoming ankle uses the same
- * contact offset at the end of swing as at the first stance instant, and the
- * touchdown's knee solution guides both sides of that join.
- * Parameter body: The body whose knee and rocker geometry the recovery reads.
- * Parameter entered: The displayed entry and its actual feet.
- * Parameter recovery: The admitted landing events and feet.
- * Parameter landing: One scoped reference per actual touchdown, by the step's
- * place among the recovery's steps, none while they are not yet read.
- * Returns: The current posture writer.
+ * Prepare the writer of the recovery's feet, knee poles and trunk.
+ *
+ * It writes on the pose that follows the pendulum. During the reaction the
+ * feet turn off the exact entry rocker without lifting its bearing point. An
+ * incoming ankle keeps the same contact offset at the end of swing as at the
+ * first stance instant, and the touchdown's knee solution guides both sides of
+ * that join.
+ *
+ * @param body The body whose knee and rocker geometry the recovery reads.
+ * @param entered The displayed entry and its actual feet.
+ * @param recovery The admitted landing events and feet.
+ * @param landing One scoped reference per actual touchdown, by the step's
+ *   place among the recovery's steps, none while they are not yet read.
+ * @returns The current posture writer.
  */
 export function prepareStaggerRocking(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -187,7 +190,7 @@ export function prepareStaggerRocking(
   };
 }
 
-/*
+/**
  * The settled recovery and the exact root and phase its legs use for this
  * query.
  */

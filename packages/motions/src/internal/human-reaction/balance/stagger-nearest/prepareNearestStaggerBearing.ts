@@ -1,17 +1,17 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * The point of a convex support outline on the floor nearest a point, where a
- * stagger's centre of pressure is held (`StaggerPendulum`, `staggerClose`): the
- * point itself when it lies inside, else its projection onto the nearest closed
- * edge; the first strictly nearer edge wins a tie.
- */
 /**
  * Prepare one fixed outline for many queries.
- * Parameter outline: The nonempty convex floor outline, copied, metres.
- * Returns: The projection of each queried point onto the copied outline: the
- * point itself inside, else the nearest edge point.
+ *
+ * Each query reads the point of a convex support outline on the floor nearest
+ * a point, where a stagger's centre of pressure is held (`StaggerPendulum`,
+ * `staggerClose`): the point itself when it lies inside, else its projection
+ * onto the nearest closed edge; the first strictly nearer edge wins a tie.
+ *
+ * @param outline The nonempty convex floor outline, copied, metres.
+ * @returns The projection of each queried point onto the copied outline: the
+ *   point itself inside, else the nearest edge point.
  */
 export function prepareNearestStaggerBearing(
   outline: readonly IAutoMovieVector3[],
@@ -49,7 +49,7 @@ export function prepareNearestStaggerBearing(
   };
 }
 
-/*
+/**
  * One fixed edge's prerequisites.
  */
 function prepareEdge(a: IAutoMovieVector3, b: IAutoMovieVector3): EdgeReader {

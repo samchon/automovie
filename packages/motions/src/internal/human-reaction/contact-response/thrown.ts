@@ -50,7 +50,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * `stroke`: the impact on a wall, the landing otherwise). Nothing cancels
  * it: a thrown performer lands and lies.
  */
-/*
+/**
  * Seconds the rig's shape takes before the feet leave, about a reaction time
  * of the rig.
  */
@@ -67,7 +67,7 @@ const WINDUP: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * How far the take-off shape goes as a share of its stage reading, scattered
  * from one throw to the next.
  */
@@ -83,7 +83,7 @@ const SIZE: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * Each rig's take-off shape: the trunk's pitch and the clinical angles,
  * degrees (provisional stage readings). A jerk-back folds the hips and leans
  * the trunk over the pulled pelvis; a blast extends the body away, the arms
@@ -118,7 +118,7 @@ const SHAPES: Readonly<Record<IAutoMovieMotionHumanThrown.Rig, IShape>> = {
   },
 };
 
-/*
+/**
  * Sitting on the floor against the wall the flight struck: the hips folded
  * square with the legs out along the floor, the trunk upright against the
  * face (provisional stage reading).
@@ -137,12 +137,14 @@ const SITTING: IShape = {
 };
 
 /**
- * A throw's act: the shape over the planted feet, the ballistic flight, and
- * the lie on the floor or the slide down a wall into a sit.
- * Parameter context: The authored rig, source, distance, height, hold and
- * wall.
- * Returns: The act.
- * When the distance or the height is not positive, or the hold is negative.
+ * A throw's act: the shape over the planted feet and the ballistic flight.
+ *
+ * It ends lying on the floor or sliding down a wall into a sit.
+ *
+ * @param context The authored rig, source, distance, height, hold and wall.
+ * @returns The act.
+ * @throws When the distance or the height is not positive, or the hold is
+ *   negative.
  */
 export function thrown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanThrown.IParams>,
@@ -312,7 +314,7 @@ export function thrown(
   });
 }
 
-/*
+/**
  * The level direction the body travels: away from the source for a blast,
  * toward it for a jerk-back.
  */
@@ -337,7 +339,7 @@ function direction(
   return rig === "blast" ? level : AutoMovieEngineVector3.scale(level, -1);
 }
 
-/*
+/**
  * The wall the flight meets, when one is named across the path short of the
  * travel: how far along the travel the back meets its face, and the wall's
  * subject when it is a prop.
@@ -375,7 +377,7 @@ function struck(
   };
 }
 
-/*
+/**
  * A posture of the entry's at a world place with another attitude's pitch
  * and roll and other joints, no limb goals.
  */
@@ -395,7 +397,7 @@ function preparePosed(
   });
 }
 
-/*
+/**
  * A shape's angles scaled by a share.
  */
 function scaled(
@@ -411,7 +413,7 @@ function scaled(
   return out;
 }
 
-/*
+/**
  * A world frame at a point, turned by a rotation.
  */
 function world(
@@ -421,7 +423,7 @@ function world(
   return { type: "world", transform: { position, rotation } };
 }
 
-/*
+/**
  * The back's support from the arrival on: the floor it lies on, or the wall
  * it struck.
  */
@@ -441,7 +443,7 @@ function lie(
   };
 }
 
-/*
+/**
  * A take-off or rest shape: the trunk's pitch and the clinical angles,
  * degrees.
  */
@@ -450,7 +452,7 @@ interface IShape {
   joints: IAutoMovieMotionHumanJoints.Angles;
 }
 
-/*
+/**
  * Where a named wall stops the flight.
  */
 interface IWall {
@@ -461,7 +463,7 @@ interface IWall {
   subject?: string;
 }
 
-/*
+/**
  * The throw's instants.
  */
 type ThrownInstant =

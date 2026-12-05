@@ -5,36 +5,40 @@ import type { IStaggerRecoveryStep } from "./IStaggerRecoveryStep";
  * the recovery's steps.
  */
 export interface IStaggerRecoveryFoot {
-  /*
+  /**
    * The foot's steps, in order.
    */
   steps: readonly IStaggerRecoveryStep[];
 
-  /*
+  /**
    * The latest step that has started by a second: `start <= t`.
-   * Parameter t: Seconds since the push.
-   * Returns: The step's place, or undefined when the foot has started none.
+   *
+   * @param t Seconds since the push.
+   * @returns The step's place, or undefined when the foot has started none.
    */
   started: (t: number) => number | undefined;
 
-  /*
+  /**
    * The latest step that has landed by a second: `land <= t`.
-   * Parameter t: Seconds since the push.
-   * Returns: The step's place, or undefined when the foot has landed none.
+   *
+   * @param t Seconds since the push.
+   * @returns The step's place, or undefined when the foot has landed none.
    */
   landed: (t: number) => number | undefined;
 
-  /*
+  /**
    * The step the foot swings through at a second: `start <= t && t < land`.
-   * Parameter t: Seconds since the push.
-   * Returns: The step's place, or undefined when the foot is not swinging.
+   *
+   * @param t Seconds since the push.
+   * @returns The step's place, or undefined when the foot is not swinging.
    */
   swinging: (t: number) => number | undefined;
 
-  /*
+  /**
    * The step that lands at a second.
-   * Parameter t: Seconds since the push.
-   * Returns: The step's place, or undefined when none lands at `t`.
+   *
+   * @param t Seconds since the push.
+   * @returns The step's place, or undefined when none lands at `t`.
    */
   touching: (t: number) => number | undefined;
 }

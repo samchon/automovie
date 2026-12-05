@@ -7,18 +7,20 @@ import type { IEnvironmentRecoveryCue } from "./IEnvironmentRecoveryCue";
 import { refuseEnvironmentRecoveryCue } from "./refuseEnvironmentRecoveryCue";
 
 /**
- * A slip: a bearing sole whose required friction exceeds the surface's
- * coefficient hands the body `SLIP_SHARE` of its horizontal load relative to
- * the support, scaled by the friction's shortfall `1 - μ / μ_required`, along
- * its slide (along the heading when it barely slides).
- * Parameter source: The support prop or `floor`.
- * Parameter relative: The load's acceleration relative to the support, m/s².
- * Parameter carried: The sole's velocity relative to the support, m/s.
- * Parameter coefficient: The surface's friction coefficient.
- * Parameter required: The friction the load requires.
- * Parameter yaw: The walker's heading, degrees.
- * Returns: The cue.
- * When the surface can still carry the sole.
+ * Read the slip cue of a sole whose required friction exceeds the surface's.
+ *
+ * The body takes `SLIP_SHARE` of its horizontal load relative to the support,
+ * scaled by the shortfall `1 - μ / μ_required`, along the slide, or along the
+ * heading when it barely slides.
+ *
+ * @param source The support prop or `floor`.
+ * @param relative The load's acceleration relative to the support, m/s².
+ * @param carried The sole's velocity relative to the support, m/s.
+ * @param coefficient The surface's friction coefficient.
+ * @param required The friction the load requires.
+ * @param yaw The walker's heading, degrees.
+ * @returns The cue.
+ * @throws When the surface can still carry the sole.
  */
 export function readEnvironmentSlipCue(
   source: string,

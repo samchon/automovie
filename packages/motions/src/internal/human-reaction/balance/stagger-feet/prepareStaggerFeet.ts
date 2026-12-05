@@ -37,22 +37,19 @@ import type { StaggerFeet } from "../StaggerFeet";
 
 /**
  * Prepare one plan's feet on its body, entry posture and recovery.
- * Parameter body: The body.
- * Parameter entry: The context's entry.
- * Parameter recovery: The admitted recovery.
- * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and
- * roll, metres.
- * Returns: The stage that takes the plan's level shift of the root, a world
- * metre reader by second since the push, level (none when absent), and
- * prepares every step's endpoints, swing and bow under it.
  *
- * A swing runs between its foot's stance at the step's start and at its
- * landing, and those two stances are the ones the pose shows at those seconds
- * only when they are settled under the same pelvis. The pose settles the
- * pelvis on the shifted root; the ends settled on the unshifted one leave a
- * foot touched down on a stance some millimetres from the swing's last pose:
- * measured, a body pushed forward showed its stepping leg's knee jump 12.8 mm
- * at the landing, 0.52 s.
+ * Both swing ends settle under the shifted pelvis the pose shows. Ends
+ * settled on the unshifted root made a forward-pushed body's stepping knee
+ * jump 12.8 mm at the 0.52 s landing.
+ *
+ * @param body The body.
+ * @param entry The context's entry.
+ * @param recovery The admitted recovery.
+ * @param bend The centre of mass's shift per sine of the trunk's pitch and
+ *   roll, metres.
+ * @returns The stage that takes the plan's level shift of the root, a world
+ *   metre reader by second since the push, level (none when absent), and
+ *   prepares every step's endpoints, swing and bow under it.
  */
 export function prepareStaggerFeet(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -256,20 +253,21 @@ export function prepareStaggerFeet(
   };
 }
 
-/*
+/**
  * Prepare a step's raised-start walking swing at action-local seconds under a
  * signed lateral bow in metres: the foot rises by CLEARANCE over the rising
  * share, then follows the prepared swing plus the 16_share^2_(1-share)^2
  * lateral bump, resting at both endpoints, so it is continuous at lift-off
  * and at touch-down.
- * Parameter rising: The share of a swing a foot rises in.
- * Parameter step: The recovery step.
- * Parameter from: The foot's settled end at the step's start.
- * Parameter at: The prepared walking swing by its share.
- * Parameter normal: The unit the bow displaces the ankle along: the step's
- * travel turned a quarter turn, or the entry's heading for a step in place.
- * Parameter bow: The signed lateral bow, metres.
- * Returns: The reader of the swinging foot at a second.
+ *
+ * @param rising The share of a swing a foot rises in.
+ * @param step The recovery step.
+ * @param from The foot's settled end at the step's start.
+ * @param at The prepared walking swing by its share.
+ * @param normal The unit the bow displaces the ankle along: the step's
+ *   travel turned a quarter turn, or the entry's heading for a step in place.
+ * @param bow The signed lateral bow, metres.
+ * @returns The reader of the swinging foot at a second.
  */
 function prepareSwungAt(
   minimumJerk: (u: number) => number,
@@ -321,7 +319,7 @@ function prepareSwungAt(
   };
 }
 
-/*
+/**
  * The record of `IStaggerFeetStep`'s site: one step's prepared swing reader,
  * normal and bow.
  */
@@ -331,7 +329,7 @@ type IStaggerFeetStep = {
   swung: (t: number) => IStaggerDorsalSwing;
 };
 
-/*
+/**
  * The alternatives of `StaggerFeetBendEntry`'s site.
  */
 type StaggerFeetBendEntry = "pitch" | "roll";

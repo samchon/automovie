@@ -10,16 +10,17 @@ import type { IWireFlightRoute } from "../wire-flight-route/IWireFlightRoute";
 import type { IWireFlightPath } from "./IWireFlightPath";
 
 /**
- * Admit a wire flight's route from the entry through its waypoints to its
- * end.
- * Parameter seconds: The flight's seconds.
- * Parameter entry: The entry posture: its root and heading.
- * Parameter via: The waypoints.
- * Parameter to: The end.
- * Parameter route: How the root travels between the points.
- * Parameter hold: Whether the flight hovers in place.
- * Returns: The route.
- * When the flight takes no time, a hover moves, or a travel has no length.
+ * Admit a wire flight's route from the entry through its waypoints to its end.
+ *
+ * @param seconds The flight's seconds.
+ * @param entry The entry posture: its root and heading.
+ * @param via The waypoints.
+ * @param to The end.
+ * @param route How the root travels between the points.
+ * @param hold Whether the flight hovers in place.
+ * @returns The route.
+ * @throws When the flight takes no time, a hover moves, or a travel has no
+ *   length.
  */
 export function prepareWireFlightPath(
   seconds: number,

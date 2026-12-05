@@ -13,12 +13,14 @@ import type { IKnockdownFloorMeasure } from "./IKnockdownFloorMeasure";
 import { foldPosture } from "./foldPosture";
 
 /**
- * Prepare one plan's reader of a fold's floor height and ankle/hip offsets,
- * for a body that stays unchanged through the plan.
- * Parameter body: The body.
- * Returns: A reader of an evaluated fold, with an optional exact FK source
- * and same-body ROM projector borrowed from the synchronous caller and
- * never retained; it returns the three measures, metres in the root frame.
+ * Prepare one plan's reader of a fold's floor height and ankle and hip offsets.
+ *
+ * The body stays unchanged through the plan.
+ *
+ * @param body The body.
+ * @returns A reader of an evaluated fold, with an optional exact FK source
+ *   and same-body ROM projector borrowed from the synchronous caller and
+ *   never retained; it returns the three measures, metres in the root frame.
  */
 export function prepareKnockdownFloorMeasure(
   body: IAutoMovieMotionHumanBody,

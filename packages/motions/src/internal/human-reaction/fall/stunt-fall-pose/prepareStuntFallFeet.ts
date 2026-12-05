@@ -16,8 +16,9 @@ import type { IStuntFallFoot } from "./IStuntFallFoot";
 /**
  * Prepare the feet of a placed posture, where it stands: each ankle and foot
  * rotation, world.
- * Parameter body: The canonical motion body.
- * Returns: The reader of both feet by the posture, placed.
+ *
+ * @param body The canonical motion body.
+ * @returns The reader of both feet by the posture, placed.
  */
 export function prepareStuntFallFeet(
   body: IAutoMovieMotionHumanBody,
@@ -34,7 +35,7 @@ export function prepareStuntFallFeet(
   };
 }
 
-/*
+/**
  * A resolved foot bone as the foot it stands on: its ankle and foot rotation.
  */
 function footAt(bone: IAutoMovieResolvedBone): IStuntFallFoot {

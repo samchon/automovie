@@ -8,12 +8,13 @@ import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_P
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
 
-/*
+/**
  * The seconds of a span.
- * Parameter input: The span, on any rung.
- * Returns: Seconds.
- * When a scale lies outside [0.5, 1.5], explicit seconds are negative, or
- * an explicit source is empty.
+ *
+ * @param input The span, on any rung.
+ * @returns Seconds.
+ * @throws When a scale lies outside [0.5, 1.5], explicit seconds are
+ *   negative, or an explicit source is empty.
  */
 export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): number {
   const span: IAutoMovieMotionHumanTimingSpanSource = admitSpan(input);
@@ -40,7 +41,7 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
   }
 }
 
-/*
+/**
  * The tagged source of a span. A pause name is the pause shorthand, and the
  * untagged spans predate the tag; the type gives each saved form the others'
  * fields as `never`, so its own field tells them apart.

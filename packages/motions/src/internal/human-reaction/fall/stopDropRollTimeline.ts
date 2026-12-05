@@ -4,13 +4,16 @@ import { STOP_DROP_ROLL_STOP } from "./stop-drop-roll-timeline/STOP_DROP_ROLL_ST
 import { STOP_DROP_ROLL_TIME } from "./stop-drop-roll-timeline/STOP_DROP_ROLL_TIME";
 
 /**
- * Stop, drop and roll's timetable: the body stands stopped `STOP`, drops over
- * the collapse's own length, then rolls onto a side and back `rolls` times
- * (four by default), `ROLL` each; cued `stop`, `drop`, `down` and `end`.
- * Parameter rolls: The rolls asked, rounded; four when absent.
- * Parameter down: The drop's seconds, the protective forward collapse's length.
- * Returns: The rolls, the seconds and the cues.
- * When the rolls round to no positive whole number.
+ * Stop, drop and roll's timetable.
+ *
+ * The body stands stopped `STOP`, drops over `down` seconds, then rolls onto
+ * a side and back `rolls` times, `ROLL` each. Cues are `stop`, `drop`, `down`
+ * and `end`.
+ *
+ * @param rolls The rolls asked, rounded; four when absent.
+ * @param down The drop's seconds, the protective forward collapse's length.
+ * @returns The rolls, the seconds and the cues.
+ * @throws When the rolls round to no positive whole number.
  */
 export function stopDropRollTimeline(
   rolls: number | undefined,

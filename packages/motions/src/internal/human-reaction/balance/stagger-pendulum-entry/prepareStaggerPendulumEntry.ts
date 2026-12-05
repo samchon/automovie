@@ -16,16 +16,18 @@ import { prepareStaggerBend } from "../stagger-knots/prepareStaggerBend";
 import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
 
 /**
- * The entry's geometry a pendulum starts from, which depends on the body and
- * the entry alone: the frequency, the whole-body centre of mass (one full
- * forward-kinematics read), the root, the heading's axes, the feet, the
- * soles' narrowest side-by-side width and length, and the trunk's shift of
- * the centre of mass per sine of its tilt (`staggerKnots.bending`, three more
- * centre-of-mass reads).
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Returns: The fixed geometry, shared by every pendulum of one search over
- * speeds and foot orders.
+ * Prepare the entry geometry a pendulum starts from.
+ *
+ * It depends on the body and entry alone: the frequency, the whole-body centre
+ * of mass (one forward-kinematics read), the root, the heading's axes, the
+ * feet, the soles' narrowest side-by-side width and length, and the trunk's
+ * shift of the centre of mass per sine of tilt (`staggerKnots.bending`, three
+ * more centre-of-mass reads).
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @returns The fixed geometry, shared by every pendulum of one search over
+ *   speeds and foot orders.
  */
 export function prepareStaggerPendulumEntry(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -70,7 +72,7 @@ export function prepareStaggerPendulumEntry(
   };
 }
 
-/*
+/**
  * Each entry sole's ankle-relative extent along an axis, the larger of the
  * two.
  */

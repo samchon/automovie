@@ -3,16 +3,18 @@ import type {
 } from "./stagger-capture-distance/IStaggerCaptureDistanceInput";
 
 /**
- * The N-step capture distance in closed form (Koolen et al. 2012, Int J Robot
- * Res 31:1094, eqs. 13, 25, 26): with `q = e^(-omega0 T_s)` per step of time
- * `T_s`, an extrapolated centre of mass within `d_N = r + l q (1 − q^N) / (1 −
- * q)` of the stance ankle can be caught in N later steps, `r` the base's reach
- * from the ankle and `l` the longest step; the first step, after its own time
- * `T_1`, gives `r + (l − r + d_(N−1)) e^(-omega0 T_1)`. No step is the base's
- * own reach.
- * Parameter props: The pendulum's frequency, the base's reach, the longest step,
- * the step time and the first step's time.
- * Returns: The capture distance by step count, metres.
+ * The N-step capture distance in closed form, metres by step count.
+ *
+ * Koolen et al. 2012 (Int J Robot Res 31:1094, eqs. 13, 25, 26): with
+ * `q = e^(-omega0 T_s)` per step time `T_s`, an extrapolated centre of mass
+ * within `d_N = r + l q (1 − q^N) / (1 − q)` of the stance ankle is caught in
+ * N later steps, `r` the base's reach from the ankle and `l` the longest
+ * step. The first step, after its own time `T_1`, gives
+ * `r + (l − r + d_(N−1)) e^(-omega0 T_1)`. No step is the base's own reach.
+ *
+ * @param props The pendulum's frequency, the base's reach, the longest step,
+ *   the step time and the first step's time.
+ * @returns The capture distance by step count, metres.
  */
 export function staggerCaptureDistance(
   props: IStaggerCaptureDistanceInput,

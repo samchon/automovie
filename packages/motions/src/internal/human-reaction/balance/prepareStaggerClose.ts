@@ -24,29 +24,25 @@ import type {
 /**
  * Prepare to close and settle a caught order.
  *
- * The closing foot is itself a capture step (Hof 2008: a foot placed at the
- * extrapolated centre of mass at its contact holds it): over its swing the
- * stepping foot alone bears the body, its centre of pressure held at the point
- * of its outline nearest the extrapolated centre of mass, so the extrapolated
- * centre of mass runs away from that point as `e^(omega t)`. The foot closes
- * where that trajectory puts it at the landing: at least the entry's stance width
- * from the stepping foot, wider where the extrapolated centre of mass will lie
- * further out on its side, and as far ahead or behind as puts the middle of the
- * two ankles where the body stood over them at the entry, under that point. The
- * swing's time is its direction's measured step time, read once for the closing
- * the caught point gives and once for the closing that prediction gives; the
- * pendulum then bears the stepping foot for the latter's time, and the close is
- * kept only where the extrapolated centre of mass then lies inside the two
- * feet's base and comes to rest inside the settling's span. The closing foot is
- * loaded as every landed foot is, over the measured weight shift, so the centre
- * of pressure runs on from the swing's into the settling's without a jump.
- * Parameter pendulum: The pendulum.
- * Parameter righting: How long the centre of pressure takes to carry the
- * extrapolated centre of mass to rest, seconds.
- * Returns: The reader of the close, by the state the catching steps left and the
- * foot that stepped last: the recovery, or null when the closing landing leaves
- * the extrapolated centre of mass outside the base or the settling does not
- * bring it to rest.
+ * The closing foot is a capture step (Hof 2008). Over its swing the stepping
+ * foot alone bears the body, its centre of pressure at the point of its
+ * outline nearest the extrapolated centre of mass, which runs away from that
+ * point as `e^(omega t)`. The foot closes where that trajectory puts it at
+ * landing: at least the entry's stance width from the stepping foot, wider
+ * where the extrapolated centre of mass lies further out on its side, and
+ * fore or aft so the ankles' midpoint lies where the body stood over them at
+ * entry. The swing takes its direction's measured step time, read for the
+ * closing the caught point gives and again for the predicted one. The closing
+ * foot loads over the measured weight shift, so the centre of pressure runs
+ * from swing into settling without a jump.
+ *
+ * @param pendulum The pendulum.
+ * @param righting How long the centre of pressure takes to carry the
+ *   extrapolated centre of mass to rest, seconds.
+ * @returns The reader of the close, by the state the catching steps left and
+ *   the foot that stepped last: the recovery, or null when the closing
+ *   landing leaves the extrapolated centre of mass outside the base or the
+ *   settling does not bring it to rest.
  */
 export function prepareStaggerClose(
   pendulum: StaggerPendulum,
@@ -350,7 +346,7 @@ export function prepareStaggerClose(
   };
 }
 
-/*
+/**
  * Interpolate the close's existing uniform integration grid, holding its last
  * point.
  */
@@ -371,13 +367,15 @@ function prepareStaggerCloseTrack(
   };
 }
 
-/*
- * Prepare the extrapolated centre of mass over a swing the stepping foot alone
- * bears: it runs from the held centre of pressure as `e^(omega t)`.
- * Parameter held: The centre of pressure the weight shift left.
- * Parameter xi0: The extrapolated centre of mass at the swing's start.
- * Parameter w: The pendulum's frequency, radians per second.
- * Returns: The reader of the point at the seconds into the swing.
+/**
+ * Prepare the extrapolated centre of mass over a swing one foot bears.
+ *
+ * It runs from the held centre of pressure as `e^(omega t)`.
+ *
+ * @param held The centre of pressure the weight shift left.
+ * @param xi0 The extrapolated centre of mass at the swing's start.
+ * @param w The pendulum's frequency, radians per second.
+ * @returns The reader of the point at the seconds into the swing.
  */
 function prepareStaggerPredicted(
   held: IAutoMovieVector3,

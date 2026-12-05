@@ -8,13 +8,15 @@ import type {
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
 
 /**
- * Prepare the readers of the pendulum's held-pressure spans at action-local
- * seconds.
- * Parameter phases: The pendulum's spans, in the order it integrated them, their
- * starts nondecreasing.
- * Parameter w: The pendulum frequency, radians per second.
- * Parameter centre: The entry centre, world metres.
- * Returns: Readers of travel, pressure and extrapolation.
+ * Prepare the pendulum's travel, pressure and extrapolation readers.
+ *
+ * The readers take action-local seconds.
+ *
+ * @param phases The pendulum's held-pressure spans, in the order it
+ *   integrated them, their starts nondecreasing.
+ * @param w The pendulum frequency, radians per second.
+ * @param centre The entry centre, world metres.
+ * @returns Readers of travel, pressure and extrapolation.
  */
 export function prepareStaggerPendulumTrajectories(
   phases: readonly IStaggerRecoveryPhase[],

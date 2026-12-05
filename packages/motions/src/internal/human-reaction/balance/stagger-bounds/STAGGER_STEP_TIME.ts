@@ -10,7 +10,7 @@ export const STAGGER_STEP_TIME: Readonly<Record<STEPTIMEEntryItem, number>> = {
   backward: 0.193,
 };
 
-/*
+/**
  * The alternatives of `STEPTIMEEntryItem`'s site.
  */
 type STEPTIMEEntryItem = "forward" | "side" | "backward";

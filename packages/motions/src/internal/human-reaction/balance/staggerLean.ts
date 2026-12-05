@@ -8,46 +8,38 @@ import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
 
 /**
- * A stagger's trunk and the root that carries it, as prepared curves of the
- * recovery's trajectories (`staggerRecover`).
+ * A stagger's trunk and the root that carries it.
  *
+ * Both are prepared curves of the recovery's trajectories (`staggerRecover`).
  * The trunk bends about the hips against the fall, the hip strategy (Horak and
- * Nashner 1986, J Neurophysiol 55:1369), which counter-rotates the upper body
- * against the centre of mass's motion (Hof 2007, J Biomech 40:451, the
- * counter-rotation mechanism). Its angle is the inclination of the extrapolated
- * centre of mass's lead over the centre of mass, `v / omega0` (Hof, Gazendam
- * and Sinke 2005), seen from the pendulum's length `l`: `atan(|v| / (omega0
- * l))`, which grows with the push and vanishes as the body comes to rest. The
- * relation is the model's (provisional: neither source gives a trunk angle as a
- * function of the lead); it carries no fitted coefficient. Koolen et al.'s
- * reaction-mass relation (`dtheta = delta m z / J`) does not apply here: it is
- * the 0-step lunge that pulls a capture point just outside a base the body will
- * not step from, with a gain near 11 rad per metre, while a stepping recovery's
- * lead is beyond the base by design and is absorbed by the steps; applied to
- * it, the trunk saturates at the hip's range and drags the feet (measured on
- * both stagger specs). A measured trunk excursion in stepping responses is
- * sought to source this law. Its direction is opposite the lead, along and
- * across the heading, the roll's sign the one whose measured mass shift
- * (`staggerKnots.bending`) points across. It is bounded by the hip's extension
- * (`walkReach.EXTENSION`), the tighter of the hip's two sagittal limits, and
- * eased in on a minimum-jerk share from the measured reaction over the weight
- * shift that follows it (`staggerBounds.REACTION`, `staggerBounds.TRANSFER`),
- * so it starts from the entry's upright trunk.
+ * Nashner 1986, J Neurophysiol 55:1369; Hof 2007, J Biomech 40:451). Its angle
+ * is the extrapolated centre of mass's lead `v / omega0` (Hof, Gazendam and
+ * Sinke 2005) seen from the pendulum length `l`: `atan(|v| / (omega0 l))`.
+ * The relation is provisional: neither source gives the trunk angle as a
+ * function of the lead, and it has no fitted coefficient. Koolen et al.'s
+ * reaction-mass relation does not apply: it pulls a capture point just
+ * outside a base the body will not step from, and on a stepping recovery it
+ * saturates the trunk at the hip's range and drags the feet.
  *
- * The root carries the centre of mass on its trajectory less the shift the trunk's
- * tilt makes of it, the measured shift per sine of pitch and roll
- * (`staggerKnots.bending`), so the displayed centre of mass keeps the
- * pendulum's trajectory whatever the trunk does.
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Parameter walk: The centre of mass's travel, the extrapolated centre of mass on
- * the floor and the entry's centre of mass, world metres, at seconds since
- * the action's start.
- * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and
- * roll, metres.
- * Returns: The trunk's tilt, degrees, the upright root before any lowering,
- * world metres, and the reaction's eased share from the entry (0 until the
- * measured reaction, 1 once the weight shift is done), at a second.
+ * The tilt points opposite the lead, along and across the heading, the roll's
+ * sign the one whose measured mass shift (`staggerKnots.bending`) points
+ * across. The hip's extension (`walkReach.EXTENSION`) bounds it, and a
+ * minimum-jerk share eases it in from the upright entry over the measured
+ * reaction and weight shift (`staggerBounds.REACTION`,
+ * `staggerBounds.TRANSFER`). The root carries the centre of mass less the
+ * tilt's shift of it, so the displayed centre of mass keeps the pendulum's
+ * trajectory.
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @param walk The centre of mass's travel, the extrapolated centre of mass on
+ *   the floor and the entry's centre of mass, world metres, at seconds since
+ *   the action's start.
+ * @param bend The centre of mass's shift per sine of the trunk's pitch and
+ *   roll, metres.
+ * @returns The trunk's tilt, degrees, the upright root before any lowering,
+ *   world metres, and the reaction's eased share from the entry (0 until the
+ *   measured reaction, 1 once the weight shift is done), at a second.
  */
 export function staggerLean(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -111,12 +103,12 @@ export function staggerLean(
   };
 }
 
-/*
+/**
  * The record of `IStaggerLeanTrunk`'s site.
  */
 type IStaggerLeanTrunk = { pitch: number; roll: number };
 
-/*
+/**
  * The record of `IStaggerLeanResult2`'s site.
  */
 type IStaggerLeanResult2 = {
@@ -125,12 +117,12 @@ type IStaggerLeanResult2 = {
   ease: number;
 };
 
-/*
+/**
  * The alternatives of `StaggerLeanBendEntry`'s site.
  */
 type StaggerLeanBendEntry = "pitch" | "roll";
 
-/*
+/**
  * The record of `IStaggerLeanWalk`'s site.
  */
 type IStaggerLeanWalk = {

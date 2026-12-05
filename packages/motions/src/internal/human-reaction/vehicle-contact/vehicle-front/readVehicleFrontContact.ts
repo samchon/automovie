@@ -9,15 +9,17 @@ import type { IVehicleFrontLegs } from "./IVehicleFrontLegs";
 import { VEHICLE_FRONT_CONTACT_STEP } from "./VEHICLE_FRONT_CONTACT_STEP";
 
 /**
- * The first film second the car's leading face reaches the legs, within its
- * width, on its trajectory.
- * Parameter reader: The car.
- * Parameter front: The car's front.
- * Parameter legs: Where the legs stand.
- * Parameter from: The first film second searched.
- * Parameter to: The last film second searched.
- * Returns: The contact's film second, or undefined when the trajectory never
- * meets the legs.
+ * The first film second the car's leading face reaches the legs.
+ *
+ * The face must reach them within its width along its trajectory.
+ *
+ * @param reader The car.
+ * @param front The car's front.
+ * @param legs Where the legs stand.
+ * @param from The first film second searched.
+ * @param to The last film second searched.
+ * @returns The contact's film second, or undefined when the trajectory never
+ *   meets the legs.
  */
 export function readVehicleFrontContact(
   reader: IAutoMovieMotionHumanPropReader,
@@ -46,12 +48,13 @@ export function readVehicleFrontContact(
   return undefined;
 }
 
-/*
+/**
  * Prepare whether the car's leading face meets the legs by a film second.
- * Parameter reader: The car.
- * Parameter front: The car's front.
- * Parameter legs: Where the legs stand.
- * Returns: The reader of whether the legs are met, by film seconds.
+ *
+ * @param reader The car.
+ * @param front The car's front.
+ * @param legs Where the legs stand.
+ * @returns The reader of whether the legs are met, by film seconds.
  */
 function prepareMet(
   reader: IAutoMovieMotionHumanPropReader,

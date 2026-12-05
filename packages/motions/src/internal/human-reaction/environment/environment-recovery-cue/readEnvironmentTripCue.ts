@@ -6,15 +6,17 @@ import type { IEnvironmentRecoveryCue } from "./IEnvironmentRecoveryCue";
 import { refuseEnvironmentRecoveryCue } from "./refuseEnvironmentRecoveryCue";
 
 /**
- * A trip: the swinging toe within `CONTACT` of the obstruction and moving
- * forward faster than `SWING` hands the body `TRIP_SHARE` of that speed along
- * the heading.
- * Parameter source: The obstruction.
- * Parameter nearest: The toe's distance to it, metres.
- * Parameter forward: The toe's forward speed along the heading, m/s.
- * Parameter yaw: The walker's heading, degrees.
- * Returns: The cue.
- * When the toe is clear of it or not swinging forward.
+ * Read the trip cue of a swinging toe meeting an obstruction.
+ *
+ * A toe within `CONTACT` of it, moving forward faster than `SWING`, hands the
+ * body `TRIP_SHARE` of that speed along the heading.
+ *
+ * @param source The obstruction.
+ * @param nearest The toe's distance to it, metres.
+ * @param forward The toe's forward speed along the heading, m/s.
+ * @param yaw The walker's heading, degrees.
+ * @returns The cue.
+ * @throws When the toe is clear of it or not swinging forward.
  */
 export function readEnvironmentTripCue(
   source: string,

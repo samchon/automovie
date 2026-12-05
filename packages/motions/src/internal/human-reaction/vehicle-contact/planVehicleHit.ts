@@ -39,8 +39,10 @@ import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontCon
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 
 /**
- * Plan a pedestrian struck by a moving car. The pedestrian stands until the
- * car's leading face reaches the legs on its own trajectory
+ * Plan a pedestrian struck by a moving car.
+ *
+ * The pedestrian stands until the car's leading face reaches the legs on its
+ * own trajectory
  * (`vehicleFront.contact`); the trajectory class follows Ravani, Brougham and
  * Mason (SAE 811024): a centre of mass no higher than the leading edge gives a
  * forward projection, the body launched at the car's speed `PROJECTION` above
@@ -54,11 +56,12 @@ import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-m
  * of it, a roof vault rising to clear the roof. It flies a projectile under
  * gravity to the road, turning onto its back with its head against its travel,
  * slides to rest under `SLIDE` (Searle's throw model) and lies.
- * Parameter context: The action's context, standing in the car's trajectory.
- * Returns: The plan.
- * When the car has no colliders or trajectory, its trajectory
- * never meets the legs within the horizon, or a wrapped body is never braked
- * off the bonnet.
+ *
+ * @param context The action's context, standing in the car's trajectory.
+ * @returns The plan.
+ * @throws When the car has no colliders or trajectory, its trajectory never
+ *   meets the legs within the horizon, or a wrapped body is never braked off
+ *   the bonnet.
  */
 export function planVehicleHit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanVehicleHit.IParams>,
@@ -461,39 +464,39 @@ export function planVehicleHit(
   };
 }
 
-/*
+/**
  * The impact speed from which a wrap turns into a roof vault, metres per second
  * (provisional: 50 km/h; Ravani et al. 1981 report roof vaults at the higher
  * impact speeds).
  */
 const ROOF: number = 50 / 3.6;
 
-/*
+/**
  * Friction holding a body on a bonnet, dimensionless (provisional: clothing on
  * painted steel); a car braking harder throws the body off.
  */
 const BONNET: number = 0.3;
 
-/*
+/**
  * Friction of a body sliding to rest on the road, dimensionless: the upper end
  * of the 0.5 to 0.66 range Searle's throw model takes (provisional).
  */
 const SLIDE: number = 0.66;
 
-/*
+/**
  * The share of the car's speed a vaulting body keeps as it leaves over the wing
  * or the roof (provisional).
  */
 const VAULT: number = 0.5;
 
-/*
+/**
  * The angle above the road a forward-projected body leaves at, degrees
  * (provisional: a shallow launch inside the small angles Searle's throw model
  * admits).
  */
 const PROJECTION: number = 10;
 
-/*
+/**
  * The alternatives of `PlanVehicleHitContactsPart`'s site.
  */
 type PlanVehicleHitContactsPart = "leftFoot" | "rightFoot";

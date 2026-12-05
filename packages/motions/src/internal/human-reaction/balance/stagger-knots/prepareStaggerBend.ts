@@ -15,21 +15,20 @@ import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingL
 import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
 import { STAGGER_REFERENCE_ANGLE } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
 
-/*
- * The body readings a stagger's legs and trunk share (`StaggerFeet`,
- * `staggerAdmission`, `stagger`): the trunk's shift of the centre of mass, the
- * knee's hint and the share of a swing a foot rises in.
- */
 /**
- * The centre of mass's shift per sine of the trunk's tilt about the hips, on
- * the entry's feet: the posture tilted `REFERENCE` degrees in pitch and in
- * roll (`humanTrunkPosePivot`) and its centre of mass read
- * (`humanBalanceCentre`).
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Parameter centreOf: The body's prepared mass-centre reader.
- * Returns: The horizontal shift per sine of the pitch and of the roll,
- * metres.
+ * The centre of mass's shift per sine of the trunk's tilt about the hips.
+ *
+ * It is one of the body readings a stagger's legs and trunk share
+ * (`StaggerFeet`, `staggerAdmission`, `stagger`), with the knee's hint and the
+ * share of a swing a foot rises in. On the entry's feet, the posture is tilted
+ * `REFERENCE` degrees in pitch and in roll (`humanTrunkPosePivot`) and its
+ * centre of mass read (`humanBalanceCentre`).
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @param centreOf The body's prepared mass-centre reader.
+ * @returns The horizontal shift per sine of the pitch and of the roll,
+ *   metres.
  */
 export function prepareStaggerBend(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -67,7 +66,7 @@ export function prepareStaggerBend(
   };
 }
 
-/*
+/**
  * The record of `IBendingShiftMore`'s site.
  */
 type IBendingShiftMore = {
@@ -75,7 +74,7 @@ type IBendingShiftMore = {
   roll: number;
 };
 
-/*
+/**
  * The alternatives of `BendingEntryResult`'s site.
  */
 type BendingEntryResult = "pitch" | "roll";

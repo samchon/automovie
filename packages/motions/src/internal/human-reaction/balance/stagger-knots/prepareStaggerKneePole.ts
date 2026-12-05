@@ -6,12 +6,15 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Prepare the point a leg's knee bends toward: ahead over its foot's heading
- * from where the knee rests under the root.
- * Parameter body: The body.
- * Parameter side: The leg.
- * Returns: The reader of the point, world metres, by the lowered root, world
- * metres, the pelvis's heading, degrees, and the foot's heading, degrees.
+ * Prepare the point a leg's knee bends toward.
+ *
+ * The point lies ahead over the foot's heading from where the knee rests
+ * under the root.
+ *
+ * @param body The body.
+ * @param side The leg.
+ * @returns The reader of the point, world metres, by the lowered root, world
+ *   metres, the pelvis's heading, degrees, and the foot's heading, degrees.
  */
 export function prepareStaggerKneePole(
   body: IAutoMovieMotionHumanActionContext["body"],

@@ -10,7 +10,7 @@ export const STAGGER_STEP_LENGTH: Readonly<Record<STEPLENGTHEntryItem, number>> 
   backward: 0.724 / 1.74,
 };
 
-/*
+/**
  * The alternatives of `STEPLENGTHEntryItem`'s site.
  */
 type STEPLENGTHEntryItem = "forward" | "side" | "backward";

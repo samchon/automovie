@@ -6,11 +6,12 @@ import { prepareHumanFloorRest } from "../../../body-kinematics/prepareHumanFloo
 
 /**
  * Bind one unchanged body's floor readers for repeated current postures.
- * Parameter body: The canonical body whose rig, rest and profile stay unchanged
- * for the owning plan or interval.
- * Returns: A reader of the actual posture and optional current-call FK/ROM
- * metadata; its root Y is ignored and the result is the original floor
- * height in metres.
+ *
+ * @param body The canonical body whose rig, rest and profile stay unchanged
+ *   for the owning plan or interval.
+ * @returns A reader of the actual posture and optional current-call FK/ROM
+ *   metadata; its root Y is ignored and the result is the original floor
+ *   height in metres.
  */
 export function prepareKnockdownFloorRest(
   body: IAutoMovieMotionHumanBody,

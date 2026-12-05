@@ -9,7 +9,7 @@ import type { IStaggerResolvedSeeds } from "../IStaggerResolvedSeeds";
  * A stagger plan's sample readers.
  */
 export interface IStaggerResolvedReader {
-  /*
+  /**
    * Each arm's added abduction that keeps it clear in the sample's posture,
    * degrees (`HumanArmSwing.carriage` at one instant), with the seeds of its
    * fits for the next sample to start from.
@@ -19,7 +19,7 @@ export interface IStaggerResolvedReader {
     before: IStaggerResolvedSeeds | undefined,
   ): IStaggerResolvedCarriage;
 
-  /*
+  /**
    * The whole-body centre of mass of a posture of the sample, world metres
    * (`humanBalanceCentre`).
    */

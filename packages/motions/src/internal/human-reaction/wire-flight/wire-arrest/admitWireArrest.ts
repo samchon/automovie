@@ -4,16 +4,19 @@ import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHuma
 import type { IWireArrestAdmission } from "./IWireArrestAdmission";
 
 /**
- * Admit an arrested fall: the body drops freely `drop` metres, then the wire
- * stops it by `stop` above the floor within the room left, no harder than its
- * deceleration bound (twice gravity by default).
- * Parameter params: The drop and the stop, metres.
- * Parameter top: The body's root height at the start, metres.
- * Parameter bound: The wire's deceleration bound, m/s².
- * Parameter lower: The lowering's seconds.
- * Returns: The speed, the room and the needed deceleration.
- * When a value is not positive, no room is left, or
- * the stop needs more than the bound.
+ * Admit an arrested fall.
+ *
+ * The body drops freely `drop` metres, then the wire stops it `stop` metres
+ * above the floor within the room left, no harder than `bound` (twice gravity
+ * by default).
+ *
+ * @param params The drop and the stop, metres.
+ * @param top The body's root height at the start, metres.
+ * @param bound The wire's deceleration bound, m/s².
+ * @param lower The lowering's seconds.
+ * @returns The speed, the room and the needed deceleration.
+ * @throws When a value is not positive, no room is left, or the stop needs
+ *   more than the bound.
  */
 export function admitWireArrest(
   params: Pick<IAutoMovieMotionHumanWireFlight.IArrest, "drop" | "stop">,

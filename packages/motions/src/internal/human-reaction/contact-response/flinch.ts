@@ -50,7 +50,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * return opens. A guard or a defence may cancel it from the peak on, a
  * stagger or a knockdown at any time.
  */
-/*
+/**
  * Seconds from the stimulus to the startle's peak, a reflex skill does not
  * change (Brown et al. 1991, Brain 114:1891), with a trial-to-trial scatter
  * (provisional; missing: the startle peak's coefficient of variation).
@@ -69,7 +69,7 @@ const RISE: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * Seconds of the return from the peak.
  */
 const RETURN: IAutoMovieMotionHumanVariation.IRange = {
@@ -85,7 +85,7 @@ const RETURN: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * The trunk's tilt away from the threat at full intensity, degrees: a quarter
  * of the 45 degree forward pitch at which a reacher steps instead.
  */
@@ -101,7 +101,7 @@ const LEAN: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * The hips' travel away from the threat at full intensity, a share of the
  * stature.
  */
@@ -117,7 +117,7 @@ const SHIFT: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * The neck's added flexion at full intensity, a share of its flexion range.
  */
 const DUCK: IAutoMovieMotionHumanVariation.IRange = {
@@ -133,12 +133,15 @@ const DUCK: IAutoMovieMotionHumanVariation.IRange = {
 };
 
 /**
- * A flinch's act: the reflex rise to the stroke and the return, the trunk
- * tilted and the hips carried away from the threat, the neck ducked, the
- * fists closed and both palms before the face, every part back by the end.
- * Parameter context: The authored threat, intensity and manner.
- * Returns: The act.
- * When the intensity lies outside (0, 1].
+ * A flinch's act: the reflex rise to the stroke and the return.
+ *
+ * The trunk tilts and the hips carry away from the threat, the neck ducks, and
+ * the fists close with both palms before the face. Every part is back by the
+ * end.
+ *
+ * @param context The authored threat, intensity and manner.
+ * @returns The act.
+ * @throws When the intensity lies outside (0, 1].
  */
 export function flinch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFlinch.IParams>,
@@ -273,7 +276,7 @@ export function flinch(
   });
 }
 
-/*
+/**
  * The flinch's instants.
  */
 type FlinchInstant = "start" | "strokeStart" | "stroke" | "relax" | "end";

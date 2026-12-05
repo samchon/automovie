@@ -49,12 +49,12 @@ import type { IStaggerResolvedReader } from "../stagger-resolved/IStaggerResolve
 import { staggerShift } from "../staggerShift";
 
 /**
- * Plan an admitted stagger: the steps, the catch and the settling of a
- * recovery `staggerRecovery` laid.
- * Parameter context: The action's context.
- * Parameter recovery: The recovery that catches the push.
- * Parameter fixed: The entry geometry the recovery was laid from.
- * Returns: The plan.
+ * Plan the steps, catch and settling of an admitted stagger recovery.
+ *
+ * @param context The action's context.
+ * @param recovery The recovery that catches the push.
+ * @param fixed The entry geometry the recovery was laid from.
+ * @returns The plan.
  */
 export function planRecoveredStagger(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,

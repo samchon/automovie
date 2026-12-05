@@ -10,11 +10,13 @@ import { staggerLimit } from "../staggerLimit";
 import type { IAdmittedStagger } from "./IAdmittedStagger";
 
 /**
- * The refusal of a push no `STEPS` recovery steps catch: a fall, with the
- * fastest push this body catches that way.
- * Parameter context: The stagger's context.
- * Parameter admitted: The admission that found no recovery.
- * Returns: The `parameter` refusal on `speed`.
+ * Refuse a push no `STEPS` recovery steps catch: a fall.
+ *
+ * The refusal names the fastest push this body catches that way.
+ *
+ * @param context The stagger's context.
+ * @param admitted The admission that found no recovery.
+ * @returns The `parameter` refusal on `speed`.
  */
 export function refuseStaggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,

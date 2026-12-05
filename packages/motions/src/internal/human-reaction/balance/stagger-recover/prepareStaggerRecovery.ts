@@ -23,29 +23,30 @@ import type { IStaggerRecoveryState } from "./IStaggerRecoveryState";
 import type { IStaggerRecoveryStep } from "./IStaggerRecoveryStep";
 
 /**
- * Prepare the recovery from a push: the steps the capture-point rule places,
- * the closing step and the centre of mass's trajectory over them.
+ * Prepare the recovery from a push.
  *
- * Admitted, each landing is the aimed one where the legs hold it, else the
- * other side of a crossing, else shortened toward the stance foot to the
- * farthest point they hold (`staggerStep`), so the admitted model lands no
- * nearer the extrapolated centre of mass than the pendulum alone. Its capture
- * is taken as implied by the pendulum's, the premise `staggerLimit` states:
- * the search first runs the pendulum alone, and a push it refuses is refused
- * without a single admission.
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Parameter push: The push's horizontal unit direction, world.
- * Parameter righting: How long the centre of pressure takes to carry the
- * extrapolated centre of mass to rest, seconds.
- * Parameter admitted: Whether the legs admit each step, the close and the rest;
- * the pendulum alone when false, the upper bound `staggerLimit` reads.
- * Parameter fixed: The entry's geometry (`staggerPendulumEntry.prepare`) of this
- * same body and entry, shared by a search over speeds; read here when
- * absent.
- * Returns: The reader of the recovery by the centre of mass's speed after the
- * blow, m/s: the recovery, or null when no order of `STEPS` steps catches,
- * closes and settles it with every step admitted.
+ * The capture-point rule places the steps, a closing step follows, and the
+ * centre of mass's trajectory runs over them. Admitted, each landing is the
+ * aimed one where the legs hold it, else the other side of a crossing, else
+ * shortened toward the stance foot to the farthest held point
+ * (`staggerStep`). The admitted model so lands no nearer the extrapolated
+ * centre of mass than the pendulum alone, and its capture is taken as implied
+ * by the pendulum's (`staggerLimit`): a push the pendulum alone refuses is
+ * refused without a single admission.
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @param push The push's horizontal unit direction, world.
+ * @param righting How long the centre of pressure takes to carry the
+ *   extrapolated centre of mass to rest, seconds.
+ * @param admitted Whether the legs admit each step, the close and the rest;
+ *   the pendulum alone when false, the upper bound `staggerLimit` reads.
+ * @param fixed The entry's geometry (`staggerPendulumEntry.prepare`) of this
+ *   same body and entry, shared by a search over speeds; read here when
+ *   absent.
+ * @returns The reader of the recovery by the centre of mass's speed after
+ *   the blow, m/s: the recovery, or null when no order of `STEPS` steps
+ *   catches, closes and settles it with every step admitted.
  */
 export function prepareStaggerRecovery(
   body: IAutoMovieMotionHumanActionContext["body"],

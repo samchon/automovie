@@ -27,18 +27,18 @@ import type { IStaggerRecoveryState } from "../stagger-recover/IStaggerRecoveryS
  * A step's outcome.
  */
 export interface IStaggerStepResult {
-  /*
+  /**
    * Whether the body is caught after it; null when the legs admit no landing
    * in its region.
    */
   done: boolean | null;
 
-  /*
+  /**
    * Whether the landing crosses the stance foot.
    */
   crossing: boolean;
 
-  /*
+  /**
    * The pendulum's state advanced through the step; the state it started
    * from when the legs admit no landing.
    */

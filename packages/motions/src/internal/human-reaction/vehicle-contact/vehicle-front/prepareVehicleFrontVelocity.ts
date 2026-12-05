@@ -4,9 +4,10 @@ import { VEHICLE_FRONT_VELOCITY_STEP } from "./VEHICLE_FRONT_VELOCITY_STEP";
 
 /**
  * Prepare the car's velocity by a film second.
- * Parameter reader: The car.
- * Returns: The reader of the velocity, world metres per second, by film
- * seconds.
+ *
+ * @param reader The car.
+ * @returns The reader of the velocity, world metres per second, by film
+ *   seconds.
  */
 export function prepareVehicleFrontVelocity(
   reader: IAutoMovieMotionHumanPropReader,

@@ -50,7 +50,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * landing, `down` when the body is down. Nothing cancels it: a collapsed
  * performer stays down.
  */
-/*
+/**
  * A time of the fall, the same at every skill, scattered from one fall to the
  * next.
  */
@@ -70,7 +70,7 @@ function timed(
   };
 }
 
-/*
+/**
  * Seconds from the legs' giving way to the first landing.
  */
 const LANDED: IAutoMovieMotionHumanVariation.IRange = timed(
@@ -79,7 +79,7 @@ const LANDED: IAutoMovieMotionHumanVariation.IRange = timed(
   "a measured collapse knee- or seat-contact time",
 );
 
-/*
+/**
  * Seconds from the first landing to a protective body's hands on the floor,
  * before its trunk: 0.6 of the time to lying.
  */
@@ -89,7 +89,7 @@ const HANDS: IAutoMovieMotionHumanVariation.IRange = timed(
   "a measured time from a collapse's knee contact to its hands' contact",
 );
 
-/*
+/**
  * Seconds from the hands' contact to the body's being down.
  */
 const SETTLE: IAutoMovieMotionHumanVariation.IRange = timed(
@@ -98,7 +98,7 @@ const SETTLE: IAutoMovieMotionHumanVariation.IRange = timed(
   "a measured time from a collapse's hands' contact to lying",
 );
 
-/*
+/**
  * How far this fall's sag, fold and brace go as a share of their stage
  * readings, scattered from one fall to the next.
  */
@@ -114,13 +114,13 @@ const SIZE: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * The sag at full weight: the knees' flexion and the trunk's forward
  * inclination, degrees (provisional stage readings).
  */
 const SAG: { knee: number; pitch: number } = { knee: 15, pitch: 4 };
 
-/*
+/**
  * The in-place fold at the knees' landing and at rest, degrees: the hips'
  * and knees' flexion and the trunk's forward pitch over them (provisional
  * stage readings).
@@ -131,7 +131,7 @@ const FOLD: Readonly<Record<"knees" | "down", { hip: number; knee: number; pitch
     down: { hip: 95, knee: 135, pitch: 25 },
   };
 
-/*
+/**
  * A protective arm at its fullest, degrees: a forward fall's shoulder
  * flexion toward the floor ahead, a sideways fall's abduction toward the
  * floor at the side, and the elbow's slight bend (provisional).
@@ -143,12 +143,13 @@ const BRACE: { ahead: number; aside: number; elbow: number } = {
 };
 
 /**
- * A collapse's act: the sag, the fall onto the floor along the direction's
- * route, the protective arms, then the body held down.
- * Parameter context: The authored direction, tone, side, target, sag and
- * hold.
- * Returns: The act.
- * When the sag or the hold is negative.
+ * A collapse's act: the sag, the fall along the direction's route, the hold.
+ *
+ * The arms protect the fall onto the floor, and the body is then held down.
+ *
+ * @param context The authored direction, tone, side, target, sag and hold.
+ * @returns The act.
+ * @throws When the sag or the hold is negative.
  */
 export function collapse(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCollapse.IParams>,
@@ -238,7 +239,7 @@ export function collapse(
   });
 }
 
-/*
+/**
  * The side a sideways fall goes to: away from the blow, to the left with no
  * blow or one from straight ahead.
  */
@@ -255,7 +256,7 @@ function away(
   return across > 0 ? "right" : "left";
 }
 
-/*
+/**
  * The floor postures a staged fall goes through: onto the seat and the back
  * backward, onto the knees and face down forward, onto the knees and the
  * falling side sideways.
@@ -283,7 +284,7 @@ function route(
   ];
 }
 
-/*
+/**
  * An in-place collapse's fold: the entry, the knees' landing and the rest
  * over them, keyed on the floor with the pelvis over where it stood.
  */
@@ -328,7 +329,7 @@ function folded(
   });
 }
 
-/*
+/**
  * A protective body's arms: raised toward the floor from the legs' giving
  * way, fullest as the hands reach it, back on the transition's arms as the
  * body is down.
@@ -359,7 +360,7 @@ function braced(
   });
 }
 
-/*
+/**
  * The collapse's instants.
  */
 type CollapseInstant =

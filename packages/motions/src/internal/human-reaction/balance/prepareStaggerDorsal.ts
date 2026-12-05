@@ -13,21 +13,19 @@ import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
 import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
 
 /**
- * Prepare the reader of each planted foot's ankle dorsal limit in a stagger by the share of the
- * body's weight it bears (`walkLeg.dorsal`), the share read from where the
- * recovery's centre of pressure stands.
+ * Prepare each planted foot's ankle dorsal limit by its share of the weight.
  *
- * A centre of pressure on a foot's outline is borne by that foot alone; one
- * between the two outlines is borne by both as by two supports of a beam, each
- * foot's share the centre of pressure's distance from the other foot's outline
- * over the sum of its distances from both (the lever rule of statics, the
- * supports taken at their outlines' nearest points). A foot planted alone bears
- * it all. The recovery's centre of pressure moves continuously
- * (`StaggerPendulum`) and reaches the stance foot's outline by a step's
- * lift-off, so each share, and the dorsal room it gives, runs continuously from
- * a foot's touch-down to its lift-off.
- * Parameter body: The body.
- * Returns: Each foot's planting preparation and the dorsal limit reader.
+ * The share follows the recovery's centre of pressure (`walkLeg.dorsal`). A
+ * centre of pressure on one foot's outline loads that foot alone. Between the
+ * outlines, each foot's share is the centre of pressure's distance from the
+ * other outline over the sum of its distances from both (the lever rule, with
+ * supports at the outlines' nearest points). A foot planted alone bears all.
+ * The centre of pressure moves continuously and reaches the stance outline by
+ * lift-off, so each share and its dorsal room run continuously from
+ * touch-down to lift-off.
+ *
+ * @param body The body.
+ * @returns Each foot's planting preparation and the dorsal limit reader.
  */
 export function prepareStaggerDorsal(
   body: IAutoMovieMotionHumanBody,

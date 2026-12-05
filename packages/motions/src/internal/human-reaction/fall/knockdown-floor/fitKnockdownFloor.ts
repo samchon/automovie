@@ -17,9 +17,10 @@ import { prepareKnockdownFloorFold } from "./prepareKnockdownFloorFold";
 
 /**
  * Fit the original knee, upper-arm and elbow floor contacts by bisection.
- * Parameter body: The body.
- * Parameter landed: The roll-back share when the seat lands.
- * Returns: The fitted angles, degrees.
+ *
+ * @param body The body.
+ * @param landed The roll-back share when the seat lands.
+ * @returns The fitted angles, degrees.
  */
 export function fitKnockdownFloor(body: IAutoMovieMotionHumanBody, landed: number): IKnockdownFloorFit {
   const projection: IAutoMovieMotionHumanPosture.Projection = body.projection;
@@ -95,35 +96,35 @@ export function fitKnockdownFloor(body: IAutoMovieMotionHumanBody, landed: numbe
   return fitted;
 }
 
-/*
+/**
  * The seat's pelvis and thigh shapes.
  */
 function SEAT(bone: string): boolean {
   return bone === "hips" || bone.endsWith("UpperLeg");
 }
 
-/*
+/**
  * Shapes below the knee.
  */
 function SHANK(bone: string): boolean {
   return /(LowerLeg|Foot|Toes)$/.test(bone);
 }
 
-/*
+/**
  * Upper-arm shapes.
  */
 function UPPER_ARM(bone: string): boolean {
   return bone.endsWith("UpperArm");
 }
 
-/*
+/**
  * Shapes below the elbow.
  */
 function FOREARM(bone: string): boolean {
   return /(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone);
 }
 
-/*
+/**
  * All shapes outside the arms.
  */
 function BODY(bone: string): boolean {

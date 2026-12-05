@@ -3,9 +3,10 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 
 /**
  * A car-frame point in the world.
- * Parameter frame: The car's world frame.
- * Parameter point: Car-frame metres.
- * Returns: World metres.
+ *
+ * @param frame The car's world frame.
+ * @param point Car-frame metres.
+ * @returns World metres.
  */
 export function readVehicleFrontWorldPoint(
   frame: IAutoMovieRigidTransform,

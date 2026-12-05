@@ -46,11 +46,12 @@ import { contact as humanSupportFrameContact } from "../../../carrier-support/hu
 
 /**
  * Plan a wire flight.
- * Parameter context: The action's context.
- * Returns: The plan.
- * On `duration` when not positive, on `to` when a travel has no length or a
- * hover moves, on `hold` from a planted entry and on a step outside its
- * flight or overlapping another.
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws On `duration` when not positive, on `to` when a travel has no
+ *   length or a hover moves, on `hold` from a planted entry and on a step
+ *   outside its flight or overlapping another.
  */
 export function planWireFlight(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWireFlight.IParams>,
@@ -356,47 +357,47 @@ export function planWireFlight(
   return applyWireFlightTouches(context, held, seconds, root, touches);
 }
 
-/*
+/**
  * One flight shape: the body's pitch and joint angles, degrees (provisional
  * stage readings).
  */
 interface IShape {
-  /*
+  /**
    * Whole-body pitch, degrees; positive face down.
    */
   pitch: number;
-  /*
+  /**
    * Clinical angle triples by bone, degrees.
    */
   joints: IAutoMovieMotionHumanJoints.Angles;
 }
 
-/*
+/**
  * One admitted step on air, on the action's clock.
  */
 interface IStep {
-  /*
+  /**
    * The stepping leg's side.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * Seconds the foot meets its virtual support.
    */
   begin: number;
 
-  /*
+  /**
    * Seconds the lift has eased back.
    */
   end: number;
 
-  /*
+  /**
    * The root's rise, metres.
    */
   rise: number;
 }
 
-/*
+/**
  * Place the steps on the clock. Each leg straightens over a quarter step
  * before its push, so that lead lies after `from`, every step ends by
  * `until` and no two overlap.
@@ -438,7 +439,7 @@ function admitSteps(
   return out;
 }
 
-/*
+/**
  * The root's lift above the route at a second: each step rises over its
  * first quarter and eases back over the rest, both on minimum-jerk shares,
  * so the route's velocity is continuous at each step's ends.
@@ -468,7 +469,7 @@ function prepareRise(
   };
 }
 
-/*
+/**
  * Prepare how far a stepping leg is straightened at a second: in over the
  * quarter step before its push, held to the root's peak and folded back over
  * the next quarter.
@@ -504,7 +505,7 @@ function prepareExtension(
   };
 }
 
-/*
+/**
  * The bones of each side's leg, upper then lower.
  */
 const LEGS: Readonly<
@@ -514,7 +515,7 @@ const LEGS: Readonly<
   right: ["rightUpperLeg", "rightLowerLeg"],
 };
 
-/*
+/**
  * One bone's quiet angle, the shape's goal for it and its stepping leg's
  * straightening by a second.
  */
@@ -532,7 +533,7 @@ function angularDelta(
   return [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
 }
 
-/*
+/**
  * Both feet flat on the level floor under a root, on the quiet stance's
  * rest placements and toe-out.
  */
@@ -561,7 +562,7 @@ function floorFeet(
   };
 }
 
-/*
+/**
  * The two feet's contact parts.
  */
 const FEET: readonly IAutoMovieMotionHumanContactWindow["part"][] = [
@@ -569,7 +570,7 @@ const FEET: readonly IAutoMovieMotionHumanContactWindow["part"][] = [
   "rightFoot",
 ];
 
-/*
+/**
  * The flight shapes (provisional stage readings).
  */
 const SHAPES: Readonly<

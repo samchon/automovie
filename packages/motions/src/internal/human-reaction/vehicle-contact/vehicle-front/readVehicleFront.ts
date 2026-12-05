@@ -12,12 +12,13 @@ import { refuseVehicleFrontContact } from "./refuseVehicleFrontContact";
 
 /**
  * Read a car's front.
- * Parameter reader: The resolved car.
- * Parameter vehicle: The car's subject id.
- * Parameter edge: The affordance at the top of its leading edge, when named.
- * Returns: The front.
- * When the car has no colliders, no trajectory, or no
- * affordance of that name.
+ *
+ * @param reader The resolved car.
+ * @param vehicle The car's subject id.
+ * @param edge The affordance at the top of its leading edge, when named.
+ * @returns The front.
+ * @throws When the car has no colliders, no trajectory, or no affordance of
+ *   that name.
  */
 export function readVehicleFront(
   reader: IAutoMovieMotionHumanPropReader,

@@ -14,11 +14,13 @@ import type { IStaggerResolvedSeeds } from "./IStaggerResolvedSeeds";
 import type { IStaggerResolvedReader } from "./stagger-resolved/IStaggerResolvedReader";
 
 /**
- * Prepare the poses a stagger's plan reads at its samples: the arms' carriage
- * reads the sample's posture, and each balance pass reads that posture again
- * with the arms let out, or with the root shifted, resolved plainly.
- * Parameter body: The body.
- * Returns: The sample readers.
+ * Prepare the poses a stagger's plan reads at its samples.
+ *
+ * The arms' carriage reads the sample's posture. Each balance pass reads it
+ * again with the arms let out or the root shifted, resolved plainly.
+ *
+ * @param body The body.
+ * @returns The sample readers.
  */
 export function prepareStaggerResolved(
   body: IAutoMovieMotionHumanBody,

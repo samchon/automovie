@@ -11,10 +11,11 @@ import { admitWireArrest } from "./admitWireArrest";
 
 /**
  * Plan an arrested fall.
- * Parameter context: The action's context.
- * Returns: The plan.
- * On `drop`, `stop` or `seconds` out of range, and on
- * `deceleration` when the stop needs more than the bound.
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws On `drop`, `stop` or `seconds` out of range, and on `deceleration`
+ *   when the stop needs more than the bound.
  */
 export function planWireArrest(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWireFlight.IArrest>,

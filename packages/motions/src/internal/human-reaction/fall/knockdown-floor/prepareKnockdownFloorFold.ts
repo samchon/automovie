@@ -4,9 +4,10 @@ import type { IKnockdownFloorFold } from "./IKnockdownFloorFold";
 
 /**
  * Prepare the existing fold at shares of sitting and rolling back.
- * Parameter fitted: This body's fitted angles, degrees.
- * Returns: The trunk pitch and joint angles, degrees, for the sitting
- * profile's `sit` and the rolling-back profile's `back` shares.
+ *
+ * @param fitted This body's fitted angles, degrees.
+ * @returns The trunk pitch and joint angles, degrees, for the sitting
+ *   profile's `sit` and the rolling-back profile's `back` shares.
  */
 export function prepareKnockdownFloorFold(
   fitted: IKnockdownFloorFit,

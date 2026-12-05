@@ -22,10 +22,11 @@ import type { StaggerFixedEntry } from "./stagger-recovery/StaggerFixedEntry";
 
 /**
  * Admit a stagger: read its push and lay the recovery that catches it.
- * Parameter context: The stagger's context.
- * Returns: The push, the entry geometry and the recovery, null when no `STEPS`
- * recovery steps catch the push.
- * When the speed is not positive or the manner is out of range.
+ *
+ * @param context The stagger's context.
+ * @returns The push, the entry geometry and the recovery, null when no
+ *   `STEPS` recovery steps catch the push.
+ * @throws When the speed is not positive or the manner is out of range.
  */
 export function staggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,

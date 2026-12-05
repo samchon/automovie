@@ -1,20 +1,20 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * The bow's need at a second and its choice of side.
- */
 /**
- * Prepare the least bow on each side that carries the swinging outline past
- * the standing one at a swing share: on the positive side the swinging
- * outline's lowest extent along `normal` at the standing one's highest, and
- * on the negative side the other way round, each over the bow's profile there
- * (`16 u^2 (1 - u)^2`). Where the outlines do not run alongside (their
- * extents along the swing do not overlap) no bow is needed on either side; at
- * a share with no bow, an outline not yet clear needs an infinite one.
- * Parameter fixed: The standing sole's outline.
- * Parameter normal: The horizontal unit the bow displaces along.
- * Returns: The reader of the positive and the negative side's bow, metres, by
- * the swinging sole's outline at no bow and the swing's share.
+ * Prepare the least bow on each side that clears the standing outline.
+ *
+ * It reads the bow's need at a second; `chooseStaggerSwingBow` chooses its
+ * side. At a swing share, the positive side carries the swinging outline's
+ * lowest extent along `normal` past the standing one's highest, and the
+ * negative side the reverse, each through the bow's profile
+ * `16 u^2 (1 - u)^2`. Outlines whose extents along the swing do not overlap
+ * need no bow. At a share with no bow, an outline not yet clear needs an
+ * infinite one.
+ *
+ * @param fixed The standing sole's outline.
+ * @param normal The horizontal unit the bow displaces along.
+ * @returns The reader of the positive and the negative side's bow, metres,
+ *   by the swinging sole's outline at no bow and the swing's share.
  */
 export function prepareStaggerSwingBowNeed(
   fixed: readonly IAutoMovieVector3[],
@@ -41,7 +41,7 @@ export function prepareStaggerSwingBowNeed(
   };
 }
 
-/*
+/**
  * The outline's extent along a horizontal axis.
  */
 function extent(

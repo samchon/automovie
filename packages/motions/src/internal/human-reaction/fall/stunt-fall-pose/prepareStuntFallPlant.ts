@@ -18,16 +18,18 @@ import type { IStuntFallFoot } from "./IStuntFallFoot";
 import { prepareAtOrigin } from "./prepareAtOrigin";
 
 /**
- * Prepare to stand a posture on planted feet: its root moved so its own feet,
- * on average, come over the planted ones and its lowest collider surface
- * rests on the ground, and each leg held to its planted ankle and foot
- * rotation, so a body rising or sinking on its feet does not slide them.
- * Bind a landing's planted feet and the bone demand for the moving knees.
- * Parameter body: The canonical motion body.
- * Parameter planted: Where the feet stand.
- * Parameter ground: The ground's height, world metres.
- * Returns: The reader of the posture moved, its legs planted, by the posture,
- * its root anywhere, its legs free.
+ * Prepare to stand a posture on planted feet.
+ *
+ * It binds the landing's planted feet and the moving knees' bone demand once.
+ * The root moves so the posture's feet, on average, come over the planted
+ * ones and its lowest collider surface rests on the ground. Each leg holds its
+ * planted ankle and foot rotation, so rising or sinking does not slide them.
+ *
+ * @param body The canonical motion body.
+ * @param planted Where the feet stand.
+ * @param ground The ground's height, world metres.
+ * @returns The reader of the posture moved, its legs planted, by the
+ *   posture, its root anywhere, its legs free.
  */
 export function prepareStuntFallPlant(
   body: IAutoMovieMotionHumanBody,
@@ -80,12 +82,13 @@ export function prepareStuntFallPlant(
   };
 }
 
-/*
- * One planted leg: the ankle and foot rotation held, the knee bent forward along
- * the foot as far as the shin is long.
- * Parameter foot: Where the foot stands.
- * Parameter shin: The posture's lower leg, world metres, before the root moves.
- * Parameter root: The root the posture stands at.
+/**
+ * One planted leg: the ankle and foot rotation held, the knee bent forward
+ * along the foot as far as the shin is long.
+ *
+ * @param foot Where the foot stands.
+ * @param shin The posture's lower leg, world metres, before the root moves.
+ * @param root The root the posture stands at.
  */
 function legAt(
   foot: IStuntFallFoot,

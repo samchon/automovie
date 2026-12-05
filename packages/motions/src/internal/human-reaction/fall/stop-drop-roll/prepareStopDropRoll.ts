@@ -38,9 +38,10 @@ import { STOP_DROP_ROLL_TURN } from "./STOP_DROP_ROLL_TURN";
 
 /**
  * Plan stop, drop and roll.
- * Parameter context: The action's context.
- * Returns: The plan.
- * On `rolls` when not a positive whole number.
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws On `rolls` when not a positive whole number.
  */
 export function prepareStopDropRoll(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanFirefight.IStopDropRoll>,
@@ -271,7 +272,7 @@ export function prepareStopDropRoll(
   };
 }
 
-/*
+/**
  * A hand over the face, in the head's frame: the wrist below the cheek and the
  * elbow tucked in front of the chest, below the chin, so a roll onto the side
  * lies on the arm's flank rather than its point; the hand's attitude left to

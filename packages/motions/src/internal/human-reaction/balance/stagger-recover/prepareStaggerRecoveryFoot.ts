@@ -4,11 +4,14 @@ import type { IStaggerRecoveryFoot } from "./IStaggerRecoveryFoot";
 import type { IStaggerRecoveryStep } from "./IStaggerRecoveryStep";
 
 /**
- * Prepare one foot's steps to be read by the second. A foot's steps follow
- * one another in time, so a second finds its step on the starts and landings.
- * Parameter steps: The recovery's steps, in order.
- * Parameter side: The stepping foot.
- * Returns: The foot's reader.
+ * Prepare one foot's steps to be read by the second.
+ *
+ * A foot's steps follow one another in time, so a second finds its step on
+ * the starts and landings.
+ *
+ * @param steps The recovery's steps, in order.
+ * @param side The stepping foot.
+ * @returns The foot's reader.
  */
 export function prepareStaggerRecoveryFoot(
   steps: readonly IStaggerRecoveryStep[],

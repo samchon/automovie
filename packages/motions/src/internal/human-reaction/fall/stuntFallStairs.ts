@@ -29,19 +29,21 @@ import { prepareStuntFallRest } from "./stunt-fall-pose/prepareStuntFallRest";
 import { prepareStuntFallLiveBlend } from "./stunt-fall-pose/prepareStuntFallLiveBlend";
 
 /**
- * Fall down a staircase from the tread the performer stands on: a tumble on the
- * back and the sides, or a controlled slide on the seat. The body rests on each
- * lower tread's nosing in turn, its lowest part on it, sliding along the flight
- * with Coulomb friction (`a = g (sin α - μ cos α)`, `α` the flight's slope),
- * never slower than `CRAWL`; each nosing is a contact of the back, the side or
- * the seat on the stair prop, after the body has gone down onto the tread it
- * stood on over `FALL`. The body comes to rest `RUNOUT` past the last nosing,
- * lying on its back (or sitting, for the slide).
- * Parameter context: The action's context, standing on a tread of the flight.
- * Parameter p: The stair fall.
- * Returns: The fall, ending lying or sitting at the flight's foot.
- * If the prop has no steps, or a tumble has fewer than
- * two treads below the performer.
+ * Fall down a staircase from the tread the performer stands on.
+ *
+ * The fall is a tumble on the back and sides, or a controlled slide on the
+ * seat. The body goes down onto its tread over `FALL`, then rests on each
+ * lower nosing in turn, its lowest part on it, sliding along the flight with
+ * Coulomb friction (`a = g (sin α - μ cos α)`, `α` the slope), never slower
+ * than `CRAWL`. Each nosing is a contact of the back, side or seat on the
+ * stair prop. The body rests `RUNOUT` past the last nosing, lying on its back,
+ * or sitting after the slide.
+ *
+ * @param context The action's context, standing on a tread of the flight.
+ * @param p The stair fall.
+ * @returns The fall, ending lying or sitting at the flight's foot.
+ * @throws If the prop has no steps, or a tumble has fewer than two treads
+ *   below the performer.
  */
 export function stuntFallStairs(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStuntFall.IParams>,
@@ -297,48 +299,49 @@ export function stuntFallStairs(
   };
 }
 
-/*
+/**
  * Kinetic friction of a body sliding on stair treads, dimensionless
  * (provisional).
  */
 const TUMBLE: number = 0.3;
 
-/*
+/**
  * Kinetic friction of a seat sliding down treads, dimensionless (provisional: a
  * controlled slide).
  */
 const SLIDE: number = 0.55;
 
-/*
+/**
  * The least speed between contacts, metres per second (provisional: the body
  * keeps going over each nosing).
  */
 const CRAWL: number = 0.4;
 
-/*
+/**
  * How far past the last nosing the body comes to rest, metres (provisional).
  */
 const RUNOUT: number = 0.5;
 
-/*
+/**
  * Seconds the body takes to go down from standing onto the flight (provisional:
  * a backward fall's half second and more).
  */
 const FALL: number = 0.6;
 
-/*
+/**
  * Seconds the body settles after its last contact (provisional).
  */
 const SETTLE: number = 0.6;
 
-/*
+/**
  * Prepare the surface point the body rests on, along the path between its
  * contact arrivals.
- * Parameter times: The arrival second at each path point, the first the fall's
- * end.
- * Parameter path: The surface points: the tread under the hips, each lower
- * nosing and the floor past the flight.
- * Returns: The reader of the surface point by a second.
+ *
+ * @param times The arrival second at each path point, the first the fall's
+ *   end.
+ * @param path The surface points: the tread under the hips, each lower
+ *   nosing and the floor past the flight.
+ * @returns The reader of the surface point by a second.
  */
 function prepareSurface(
   times: readonly number[],
@@ -367,52 +370,52 @@ function prepareSurface(
   };
 }
 
-/*
+/**
  * One stretch of the path and the seconds it takes.
  */
 interface IStretch {
-  /*
+  /**
    * The arrival second at its first point.
    */
   start: number;
 
-  /*
+  /**
    * The arrival second at its last point.
    */
   end: number;
 
-  /*
+  /**
    * Its seconds.
    */
   span: number;
 
-  /*
+  /**
    * The point along it, at the interpolation ratio.
    */
   read: (u: number) => IAutoMovieVector3;
 }
 
-/*
+/**
  * A stair tread in world metres.
  */
 interface ITread {
-  /*
+  /**
    * Its affordance id.
    */
   id: string;
 
-  /*
+  /**
    * Its top's centre.
    */
   centre: IAutoMovieVector3;
 
-  /*
+  /**
    * Its depth along the flight.
    */
   depth: number;
 }
 
-/*
+/**
  * The stair fall's refusal.
  */
 function refusal(value: string, reason: string): AutoMovieMotionHumanRefusal {

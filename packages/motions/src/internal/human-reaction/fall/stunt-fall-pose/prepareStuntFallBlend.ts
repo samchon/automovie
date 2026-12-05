@@ -3,15 +3,18 @@ import { prepareHumanShapeBlend } from "../../../pose-shape-blend/prepareHumanSh
 import { prepareStuntFallLiveBlend } from "./prepareStuntFallLiveBlend";
 
 /**
- * Prepare to blend one posture toward another: joints, root, yaw by the
- * shortest arc, pitch and roll; the limbs are the target's, an explicit
- * rotation is left to the blended attitude and the fingers switch halfway.
- * Parameter from: The posture at weight 0.
- * Parameter to: The posture at weight 1.
- * Parameter jointsAt: The joints blend by the weight, prepared by the caller
- * whose joint maps are fixed; the blend of the postures own joints when
- * absent, which is then prepared here and no sooner.
- * Returns: The reader of the blend by the weight.
+ * Prepare to blend one posture toward another by a weight.
+ *
+ * Joints, root, yaw by the shortest arc, pitch and roll blend. The limbs are
+ * the target's, an explicit rotation is left to the blended attitude, and the
+ * fingers switch halfway.
+ *
+ * @param from The posture at weight 0.
+ * @param to The posture at weight 1.
+ * @param jointsAt The joints blend by the weight, prepared by the caller
+ *   whose joint maps are fixed; the blend of the postures own joints when
+ *   absent, which is then prepared here and no sooner.
+ * @returns The reader of the blend by the weight.
  */
 export function prepareStuntFallBlend(
   from: IAutoMovieMotionHumanPosture,

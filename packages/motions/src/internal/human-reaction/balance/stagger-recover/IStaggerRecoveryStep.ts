@@ -10,27 +10,27 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot } from "@automovie/i
  * One recovery step.
  */
 export interface IStaggerRecoveryStep {
-  /*
+  /**
    * The stepping foot.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * Where it stood before the step.
    */
   from: IAutoMovieMotionHumanFoot.IPlacement;
 
-  /*
+  /**
    * Where it lands.
    */
   to: IAutoMovieMotionHumanFoot.IPlacement;
 
-  /*
+  /**
    * The swing's start, seconds since the action's start.
    */
   start: number;
 
-  /*
+  /**
    * The landing, seconds since the action's start.
    */
   land: number;

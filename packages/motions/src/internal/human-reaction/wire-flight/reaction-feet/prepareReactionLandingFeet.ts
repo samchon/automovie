@@ -27,21 +27,22 @@ import { REACTION_FOOT_FADE } from "./REACTION_FOOT_FADE";
 import { preparePlan } from "./preparePlan";
 
 /**
- * A plan whose feet arrive on the floor and stand there: from `start` to the
- * end both legs' goals hold the feet at their floor placements; over `FADE`
- * before it, each goal travels from where the plan's own legs put the foot,
- * so the legs leave the flight's shape without a jump. The arrival is the
- * reverse of `hold`'s release, and the root must already be at rest over
- * the placements from `start`.
- * Parameter plan: The authored root and joint track, with no leg goals.
- * Parameter body: The body, for the arriving feet's displayed frames.
- * Parameter feet: Each foot's ankle on the floor and its world rotation from
- * rest.
- * Parameter start: The second since the action's start the feet stand from.
- * Parameter knee: How high above the ankle the knee's hint lies, metres; it
- * leans ahead along `yaw` by four tenths of that.
- * Parameter yaw: The standing heading, degrees.
- * Returns: The plan with its feet landed.
+ * A plan whose feet arrive on the floor and stand there.
+ *
+ * From `start`, seconds since the action's start, both legs' goals hold the
+ * feet at their floor placements. Over `FADE` before it each goal travels
+ * from where the plan's own legs put the foot, the reverse of `hold`'s
+ * release. The root must already rest over the placements from `start`.
+ *
+ * @param plan The authored root and joint track, with no leg goals.
+ * @param body The body, for the arriving feet's displayed frames.
+ * @param feet Each foot's ankle on the floor and its world rotation from
+ *   rest.
+ * @param start The second since the action's start the feet stand from.
+ * @param knee How high above the ankle the knee's hint lies, metres; it
+ *   leans ahead along `yaw` by four tenths of that.
+ * @param yaw The standing heading, degrees.
+ * @returns The plan with its feet landed.
  */
 export function prepareReactionLandingFeet(
   plan: IAutoMovieMotionHumanActionPlan,

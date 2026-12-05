@@ -2,8 +2,9 @@ import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 /**
  * The feet's plant windows to a share of the action.
- * Parameter end: The share the feet stay planted to.
- * Returns: Both feet's plant windows.
+ *
+ * @param end The share the feet stay planted to.
+ * @returns Both feet's plant windows.
  */
 export function createReactionFootPlants(end: number): IAutoMovieMotionHumanContactWindow[] {
   return FEET.map(
@@ -19,7 +20,7 @@ export function createReactionFootPlants(end: number): IAutoMovieMotionHumanCont
   );
 }
 
-/*
+/**
  * The two feet's contact parts.
  */
 const FEET: readonly IAutoMovieMotionHumanContactWindow["part"][] = [

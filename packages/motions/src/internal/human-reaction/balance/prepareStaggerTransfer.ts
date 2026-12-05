@@ -2,22 +2,23 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Prepare Hof's pendulum over a weight shift in closed form: the centre of
- * pressure runs from `p` to `q` on a minimum-jerk trajectory over `duration` seconds (`p(t) = p
+ * Prepare Hof's pendulum over a weight shift in closed form.
  *
- * - (q - p) s(t / duration)`, `s`the quintic`10 u^3 - 15 u^4 + 6 u^5`, Flash and
- *   Hogan 1985), and the centre of mass follows `x'' = omega^2 (x - p(t))`. A
- *   quintic's sixth derivative is zero, so `x_p = p + p'' / omega^2
+ * The centre of pressure runs from `p` to `q` on a minimum-jerk trajectory,
+ * `p(t) = p + (q - p) s(t / duration)` with `s(u) = 10 u^3 - 15 u^4 + 6 u^5`
+ * (Flash and Hogan 1985), and the centre of mass follows
+ * `x'' = omega^2 (x - p(t))`. A quintic's sixth derivative is zero, so
+ * `x_p = p + p'' / omega^2 + p'''' / omega^4` solves it exactly, and
+ * `x = x_p + A cosh(omega t) + B sinh(omega t)` meets the span's initial
+ * travel and velocity.
  *
- * - P'''' / omega^4`solves the equation exactly, and`x = x_p + A cosh(omega t) +
- *   B sinh(omega t)` meets the span's initial travel and velocity.
- * Parameter from: The span's centre of pressure at its start, travel `s0` and
- * velocity `v0`, entry-relative world metres and metres per second.
- * Parameter to: The centre of pressure at the span's end.
- * Parameter duration: The span's seconds.
- * Parameter w: The pendulum's frequency, radians per second.
- * Returns: The reader of the travel, the velocity and the centre of pressure at
- * the seconds into the span, clamped to it.
+ * @param from The span's centre of pressure at its start, travel `s0` and
+ *   velocity `v0`, entry-relative world metres and metres per second.
+ * @param to The centre of pressure at the span's end.
+ * @param duration The span's seconds.
+ * @param w The pendulum's frequency, radians per second.
+ * @returns The reader of the travel, the velocity and the centre of pressure
+ *   at the seconds into the span, clamped to it.
  */
 export function prepareStaggerTransfer(
   from: IStaggerTransferFrom,
@@ -97,7 +98,7 @@ export function prepareStaggerTransfer(
   };
 }
 
-/*
+/**
  * The record of `IStaggerTransferParticular`'s site.
  */
 type IStaggerTransferParticular = {
@@ -106,7 +107,7 @@ type IStaggerTransferParticular = {
   p: IAutoMovieVector3;
 };
 
-/*
+/**
  * The record of `IStaggerTransferResult`'s site.
  */
 type IStaggerTransferResult = {
@@ -115,7 +116,7 @@ type IStaggerTransferResult = {
   p: IAutoMovieVector3;
 };
 
-/*
+/**
  * The record of `IStaggerTransferFrom`'s site.
  */
 type IStaggerTransferFrom = {

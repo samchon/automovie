@@ -2,9 +2,10 @@ import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHuma
 
 /**
  * The vehicle laws' refusal of a car.
- * Parameter vehicle: The car's subject id.
- * Parameter reason: Why.
- * Returns: The refusal.
+ *
+ * @param vehicle The car's subject id.
+ * @param reason Why.
+ * @returns The refusal.
  */
 export function refuseVehicleFrontContact(
   vehicle: string,
