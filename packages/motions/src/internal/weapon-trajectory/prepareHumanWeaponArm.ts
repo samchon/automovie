@@ -25,17 +25,19 @@ import { prepareHumanWeaponPosed } from "./prepareHumanWeaponPosed";
  * widest girth of its segment to the joint where the shown limb has narrowed.
  */
 
-/*
- * A striking arm at a film second, fitted on its action's free trajectory: the
- * shoulder, the elbow, the wrist, and the fist's axis end one forearm radius
- * behind the knuckles, so a capsule of that radius from the wrist ends on the
- * knuckles.
- * Parameter body: The performer's body.
- * Parameter trajectory: The action's free trajectory.
- * Parameter side: The arm's side.
- * Parameter prepared: The arm's endpoint reader, where its plan prepared one.
- * Returns: The four axis ends, world metres, and the seeds their fits were
- * chosen at, at a film second.
+/**
+ * A striking arm at a film second, fitted on its action's free trajectory.
+ *
+ * Its ends are the shoulder, the elbow, the wrist, and the fist's axis end
+ * one forearm radius behind the knuckles, so a capsule of that radius from
+ * the wrist ends on the knuckles.
+ *
+ * @param body The performer's body.
+ * @param trajectory The action's free trajectory.
+ * @param side The arm's side.
+ * @param prepared The arm's endpoint reader, where its plan prepared one.
+ * @returns The four axis ends, world metres, and the seeds their fits were
+ *   chosen at, at a film second.
  */
 export function prepareHumanWeaponArm(
   body: IAutoMovieMotionHumanBody,

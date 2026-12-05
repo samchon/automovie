@@ -19,15 +19,17 @@ import type { IHumanWeaponBonesRead } from "./IHumanWeaponBonesRead";
 import type { IHumanWeaponTableRead } from "./IHumanWeaponTableRead";
 import { prepareHumanWeaponBones } from "./prepareHumanWeaponBones";
 
-/*
- * A striking leg at a film second, fitted on its action's free trajectory: the
- * hip, the knee, the ankle and the ball of the foot.
- * Parameter body: The performer's body.
- * Parameter trajectory: The action's free trajectory.
- * Parameter side: The leg's side.
- * Parameter prepared: The leg's endpoint reader, where its plan prepared one.
- * Returns: The four axis ends, world metres, and the seeds their fits were
- * chosen at, at a film second.
+/**
+ * A striking leg at a film second, fitted on its action's free trajectory.
+ *
+ * Its ends are the hip, the knee, the ankle and the ball of the foot.
+ *
+ * @param body The performer's body.
+ * @param trajectory The action's free trajectory.
+ * @param side The leg's side.
+ * @param prepared The leg's endpoint reader, where its plan prepared one.
+ * @returns The four axis ends, world metres, and the seeds their fits were
+ *   chosen at, at a film second.
  */
 export function prepareHumanWeaponLeg(
   body: IAutoMovieMotionHumanBody,

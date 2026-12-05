@@ -12,12 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * An arm's axis ends on posed bones: the shoulder, the elbow, the wrist, and
- * the fist's axis end one forearm radius behind the knuckles.
- * Parameter body: The arm's body.
- * Parameter side: The arm's side.
- * Returns: The four axis ends on its posed bones, world metres.
+/**
+ * An arm's axis ends on posed bones.
+ *
+ * They are the shoulder, the elbow, the wrist, and the fist's axis end one
+ * forearm radius behind the knuckles.
+ *
+ * @param body The arm's body.
+ * @param side The arm's side.
+ * @returns The four axis ends on its posed bones, world metres.
  */
 export function prepareHumanWeaponPosed(
   body: IAutoMovieMotionHumanBody,

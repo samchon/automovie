@@ -22,7 +22,7 @@ import type {
  * fitted itself.
  */
 
-/*
+/**
  * A trajectory's capsule ends at a second, its limb fits continued where `near`
  * names them, with the seeds they were chosen at.
  */

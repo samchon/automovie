@@ -3,10 +3,11 @@ import type { IAutoMovieMotionWeaponPath } from "@automovie/interface";
 import type { IHumanWeaponAxis } from "./IHumanWeaponAxis";
 import { prepareHumanWeaponSample } from "./prepareHumanWeaponSample";
 
-/*
+/**
  * Read several weapons' axes at one exact film second.
- * Parameter weapons: The consumer's ordered demand.
- * Returns: One axis per weapon at a film second, in the weapons' order.
+ *
+ * @param weapons The consumer's ordered demand.
+ * @returns One axis per weapon at a film second, in the weapons' order.
  */
 export function prepareHumanWeaponSampleSample(
   weapons: readonly IAutoMovieMotionWeaponPath[],

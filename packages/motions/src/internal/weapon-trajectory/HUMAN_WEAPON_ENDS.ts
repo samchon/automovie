@@ -3,7 +3,7 @@ import type {
   AutoMovieHumanoidBone,
 } from "@automovie/interface";
 
-/*
+/**
  * Fixed demanded limb outputs; FK still admits all joints and computes every
  * required ancestor.
  */

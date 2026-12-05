@@ -2,12 +2,13 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanWeaponChain } from "./IHumanWeaponChain";
 
-/*
+/**
  * The axis of one capsule of a chain.
- * Parameter chain: The capsules.
- * Parameter id: The capsule's id.
- * Returns: Its two axis ends at a film second, world metres.
- * When the chain has no such capsule.
+ *
+ * @param chain The capsules.
+ * @param id The capsule's id.
+ * @returns Its two axis ends at a film second, world metres.
+ * @throws When the chain has no such capsule.
  */
 export function prepareHumanWeaponAxis(
   chain: Pick<IHumanWeaponChain, "ids" | "ends">,
