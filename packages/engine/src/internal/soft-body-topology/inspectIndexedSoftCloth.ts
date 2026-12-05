@@ -57,7 +57,7 @@ export function inspectIndexedSoftCloth(
     const y: number = rest[a * 3 + 1]! - rest[b * 3 + 1]!;
     const z: number = rest[a * 3 + 2]! - rest[b * 3 + 2]!;
     const length: number = Math.sqrt(x * x + y * y + z * z);
-    if (!(length > 0 && length < Infinity))
+    if (length <= 0 || length === Infinity)
       throw new RangeError(
         `soft body "${id}" has a degenerate rest edge ${first}–${other}`,
       );
@@ -97,7 +97,7 @@ export function inspectIndexedSoftCloth(
       az * bx - ax * bz,
       ax * by - ay * bx,
     );
-    if (!(area > 0 && area < Infinity))
+    if (area <= 0 || area === Infinity)
       throw new RangeError(
         `soft body "${id}" has a degenerate rest triangle at index ${offset}`,
       );

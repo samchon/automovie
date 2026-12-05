@@ -384,9 +384,9 @@ function prepareForecasts(
   diagnostics: readonly IAutoMoviePhysicalSimulationInput.IDiagnostic[],
 ): (t: number) => IForecast["saturation"] | undefined {
   const forecasts: IForecast[] = [];
-  const ordered = diagnostics
-    .filter((entry) => !Number.isNaN(entry.time))
-    .sort((left, right) => left.time - right.time);
+  const ordered = [...diagnostics].sort(
+    (left, right) => left.time - right.time,
+  );
   for (const entry of ordered) {
     let forecast: IForecast | undefined = forecasts.at(-1);
     if (forecast?.time !== entry.time) {

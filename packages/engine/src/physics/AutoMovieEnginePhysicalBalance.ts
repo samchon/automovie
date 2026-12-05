@@ -799,7 +799,7 @@ export namespace AutoMovieEnginePhysicalBalance {
   export function prepareHeld(
     scope: Pick<AutoMovieEnginePhysicalBalance.IAssessment, "inset">,
   ): (outline: IAutoMovieVector3[]) => IAutoMovieVector3[] {
-    if (!(scope.inset > 0))
+    if (scope.inset <= 0)
       return (outline: IAutoMovieVector3[]): IAutoMovieVector3[] => outline;
     return AutoMovieEnginePhysicalStanceSupport.prepareShrink(scope.inset);
   }

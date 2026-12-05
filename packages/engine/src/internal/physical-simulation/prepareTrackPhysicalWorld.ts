@@ -296,7 +296,7 @@ function prepareTrackPhysicalBody(
   });
   const impulseSteps = new Set<number>();
   for (const impulse of input.impulses)
-    if (impulse.body === body.id && !Number.isNaN(impulse.step))
+    if (impulse.body === body.id)
       impulseSteps.add(impulse.step);
   return (step: number): PhysicalBodyTrack => {
     const pushed = impulseSteps.has(step);
