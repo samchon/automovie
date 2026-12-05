@@ -6,7 +6,7 @@ import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
  * body's relaxed arms, which the support planner lays under every stated
  * posture.
  */
-export const HUMAN_SUPPORT_SLIDE_OFF_DATA_SEATED: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
+export const HUMAN_SUPPORT_SLIDE_OFF_SEATED: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
   pitch: 0,
   roll: 0,
   joints: {

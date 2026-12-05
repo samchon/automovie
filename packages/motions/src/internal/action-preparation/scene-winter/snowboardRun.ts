@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanScene } from "@automovie/interface";
 import type { AutoMovieMotionHumanChainCore } from "../../../chain/AutoMovieMotionHumanChainCore";
-import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/HumanSurface";
+import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/humanSurfaceSupportStep";
 
 import { supportStep } from "./supportStep";
 import { snowboardRide as sceneWinterSnowboardRide } from "./snowboardRide";

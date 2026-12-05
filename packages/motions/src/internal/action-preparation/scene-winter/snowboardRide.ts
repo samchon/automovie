@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanScene, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanSurfaceBoardRide } from "../../ground-contact/surface-motion/HumanSurface";
+import { humanSurfaceBoardRide } from "../../ground-contact/surface-motion/humanSurfaceBoardRide";
 
 import { admitBindings } from "./admitBindings";
 import { admitEdge } from "./admitEdge";

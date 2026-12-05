@@ -14,7 +14,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/prepareGlideSlope";
 import type { IGlideSlope } from "../../../../../packages/motions/src/internal/surface-glide/IGlideSlope";
-import { humanSurfaceSnowGlide } from "../../../../../packages/motions/src/internal/ground-contact/surface-motion/HumanSurface";
+import { humanSurfaceSnowGlide } from "../../../../../packages/motions/src/internal/ground-contact/surface-motion/humanSurfaceSnowGlide";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

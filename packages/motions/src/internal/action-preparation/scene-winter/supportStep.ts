@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSurface, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
-import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/HumanSurface";
+import { humanSurfaceSupportStep } from "../../ground-contact/surface-motion/humanSurfaceSupportStep";
 
 import { prepareWinterPlan } from "./prepareWinterPlan";
 

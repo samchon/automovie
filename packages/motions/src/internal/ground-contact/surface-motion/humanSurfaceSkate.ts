@@ -4,10 +4,8 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanIceSkate } from "../../surface-glide/prepareHumanIceSkate";
 import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
-import {
-  HUMAN_SURFACE_DATA_AT_END,
-  HUMAN_SURFACE_DATA_YIELDS,
-} from "./HumanSurfaceData";
+import { HUMAN_SURFACE_AT_END } from "./HUMAN_SURFACE_AT_END";
+import { HUMAN_SURFACE_YIELDS } from "./HUMAN_SURFACE_YIELDS";
 
 /*
  * Surface travel under the performer. The ice and snow laws own their paths. A
@@ -26,8 +24,8 @@ import {
 export const humanSurfaceSkate: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSurface.ISkateParams> =
   {
     name: "skate",
-    interrupts: HUMAN_SURFACE_DATA_AT_END,
-    yields: HUMAN_SURFACE_DATA_YIELDS,
+    interrupts: HUMAN_SURFACE_AT_END,
+    yields: HUMAN_SURFACE_YIELDS,
     plan: (context: Parameters<typeof prepareHumanIceSkate>[0]) =>
       prepareSwungArms(prepareHumanIceSkate(context), context.body),
   };

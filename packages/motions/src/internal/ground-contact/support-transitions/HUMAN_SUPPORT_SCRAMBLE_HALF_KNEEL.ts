@@ -4,5 +4,5 @@ import { getUpHalfKneelingPose } from "../../floor-support/recovery/getUpHalfKne
 /**
  * Lead with the left foot while the right knee carries the body onto the ledge.
  */
-export const HUMAN_SUPPORT_SCRAMBLE_DATA_HALF_KNEEL: IAutoMovieMotionHumanSupport.IStance["prefer"] =
+export const HUMAN_SUPPORT_SCRAMBLE_HALF_KNEEL: IAutoMovieMotionHumanSupport.IStance["prefer"] =
   getUpHalfKneelingPose("left");
