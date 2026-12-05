@@ -7,7 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { compilePracticalLightClip } from "../internal/shot-practicals/compilePracticalLightClip";
-import { preparePracticalPropMotion } from "../internal/shot-practicals/preparePracticalPropMotion";
+import { preparePracticalLightTimes } from "../internal/shot-practicals/preparePracticalLightTimes";
+import { samplePracticalPropWorlds } from "../internal/shot-practicals/samplePracticalPropWorlds";
+import { selectPracticalPropClips } from "../internal/shot-practicals/selectPracticalPropClips";
 
 /** Compile practical lights and sample practical surface materials. */
 export namespace AutoMovieEnginePractical {
@@ -33,8 +35,18 @@ export namespace AutoMovieEnginePractical {
   export function compilePracticalLightMotion(
     input: IAutoMovieCompilePracticalLightMotion,
   ): IAutoMovieClip {
-    return compilePracticalLightClip(input, () =>
-      preparePracticalPropMotion(input.prop, input.objectMotions),
+    const clips: IAutoMovieClip[] = selectPracticalPropClips(
+      input.prop,
+      input.objectMotions,
+    );
+    const times: number[] = preparePracticalLightTimes(
+      input,
+      clips.length !== 0,
+    );
+    return compilePracticalLightClip(
+      input,
+      times,
+      samplePracticalPropWorlds(input.prop, clips, times),
     );
   }
 

@@ -1,4 +1,5 @@
 import type {
+  AutoMovieViolationKind,
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
@@ -8,15 +9,43 @@ import type {
   IAutoMovieTrack,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import {
-  createModel,
-  IDENTITY_TRANSFORM,
-} from "../../../../../test/src/features/internal/fixtures";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
 import { compilePerformShotPracticalLights } from "./compilePerformShotPracticalLights";
+
+const IDENTITY_TRANSFORM: IAutoMovieTransform = {
+  translation: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+  scale: { x: 1, y: 1, z: 1 },
+};
+
+/** A collector that keeps each pushed error; this compiler only pushes. */
+function collector(): IAutoMovieViolationCollector {
+  const items: IAutoMovieConstraintViolation[] = [];
+  function unused(): never {
+    throw new Error("the practical light compiler only pushes findings");
+  }
+  return {
+    items,
+    push(
+      kind: AutoMovieViolationKind,
+      path: string,
+      expected: string,
+      value: unknown,
+    ): void {
+      items.push({ kind, severity: "error", path, expected, value });
+    },
+    warn: unused,
+    range: unused,
+    nonEmpty: unused,
+    direction: unused,
+    positive: unused,
+    unitQuaternion: unused,
+    toValidation: unused,
+  };
+}
 
 const near: IAutoMoviePracticalLightBinding = {
   id: "near-binding",
@@ -122,7 +151,14 @@ function fixture(): IFixture {
     };
   }
   const model: IAutoMovieModel = {
-    ...createModel(null),
+    id: "torch-model",
+    name: null,
+    origin: "generated",
+    parts: [],
+    skeleton: null,
+    body: null,
+    materials: [],
+    asset: null,
     affordances: [
       {
         id: "tip",
@@ -218,8 +254,7 @@ function fixture(): IFixture {
   return {
     bake(bindings: readonly IAutoMoviePracticalLightBinding[]): IBake {
       worldReads = 0;
-      const out: AutoMovieEngineViolationCollector =
-        new AutoMovieEngineViolationCollector();
+      const out: IAutoMovieViolationCollector = collector();
       const clips: IAutoMovieClip[] | undefined =
         compilePerformShotPracticalLights(
           { ...props, practicalLights: bindings },

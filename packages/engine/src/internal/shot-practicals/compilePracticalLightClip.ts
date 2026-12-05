@@ -7,68 +7,45 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
+import { placeTransformedPoint } from "../film-shared/placeTransformedPoint";
+import { multiply } from "../rotation/quaternion/multiply";
+import { normalize } from "../rotation/quaternion/normalize";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { EMITTER_FORWARD } from "./EMITTER_FORWARD";
 import { SPOT_FORWARD } from "./SPOT_FORWARD";
 import { practicalTrack } from "./practicalTrack";
-import type { IPracticalPropMotion } from "./IPracticalPropMotion";
 
-/** Bake one emitter against the prop's admitted world motion. */
+/**
+ * Bake one admitted emitter at its prepared seconds against the prop's world
+ * transform at each of them.
+ *
+ * @param input The admitted binding without its prop and object clips.
+ * @param times The ascending bake seconds `preparePracticalLightTimes` admits.
+ * @param worlds The prop's world transform at each of `times`, by index.
+ * @returns The light clip: linear position and spot rotation tracks on
+ *   `times`, and a step intensity track for a flicker or an `on` interval.
+ */
 export function compilePracticalLightClip(
   input: Omit<IAutoMovieCompilePracticalLightMotion, "prop" | "objectMotions">,
-  prepareMotion: () => IPracticalPropMotion,
+  times: readonly number[],
+  worlds: readonly IAutoMovieTransform[],
 ): IAutoMovieClip {
   const { id, duration, light, emitter, on }: typeof input = input;
-  if (light.type !== "point" && light.type !== "spot")
-    throw new Error("a practical light must be a point or spot");
-  if (duration <= 0)
-    throw new Error("practical light duration must be positive");
-  if (light.intensity < 0)
-    throw new Error("practical light intensity must be nonnegative");
-  if (
-    on !== undefined &&
-    (0 > on.start || on.start >= on.end || on.end > duration)
-  )
-    throw new Error(
-      "practical light interval must satisfy 0 <= start < end <= duration",
-    );
-
-  const motion: IPracticalPropMotion = prepareMotion();
-  if (motion.moving && !input.sampleTimes?.length)
-    throw new Error(
-      "practical light sample times are required for a moving prop",
-    );
-
-  const times: number[] = [
-    ...new Set([
-      0,
-      duration,
-      ...(input.sampleTimes ?? []),
-      ...(on === undefined ? [] : [on.start, on.end]),
-    ]),
-  ];
-  if (times.some((time: number): boolean => 0 > time || time > duration))
-    throw new Error("practical light sample times must lie in [0, duration]");
-  times.sort((a: number, b: number): number => a - b);
-
   // Preserve emitter roll while adapting spot forward. Positive scale can tilt the beam.
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+  const forward: IAutoMovieVector3 = rotateVector(
     emitter.frame.rotation,
     EMITTER_FORWARD,
   );
   const emitterRotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.multiply(
+    multiply(
       emitter.frame.rotation,
-      AutoMovieEngineMath.rotationBetween(SPOT_FORWARD, EMITTER_FORWARD),
+      shortestArcBetween(SPOT_FORWARD, EMITTER_FORWARD),
     );
-  const worldAt: (time: number) => IAutoMovieTransform = motion.prepareWorld();
   const positions: number[] = [];
   const rotations: number[] = [];
-  for (const time of times) {
-    const world: IAutoMovieTransform = worldAt(time);
-    const position: IAutoMovieVector3 = AutoMovieEngineBeat.placeTransformedPoint(
+  for (const world of worlds) {
+    const position: IAutoMovieVector3 = placeTransformedPoint(
       world,
       emitter.frame.translation,
     );
@@ -80,11 +57,11 @@ export function compilePracticalLightClip(
         z: forward.z * world.scale.z,
       };
       const rotation: IAutoMovieQuaternion =
-        AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
+        normalize(
+          multiply(
             world.rotation,
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineMath.rotationBetween(forward, scaled),
+            multiply(
+              shortestArcBetween(forward, scaled),
               emitterRotation,
             ),
           ),

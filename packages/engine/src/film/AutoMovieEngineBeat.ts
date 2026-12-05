@@ -14,12 +14,12 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
 import type { IAuthoredMotion } from "../internal/beat-snapshot/IAuthoredMotion";
 import type { IBeatSnapshotContext } from "../internal/beat-snapshot/IBeatSnapshotContext";
 import type { IPerformanceEntry } from "../internal/beat-snapshot/IPerformanceEntry";
 import { actorAt } from "../internal/beat-snapshot/actorAt";
+import { placeTransformedPoint as placeTransformedPointImplementation } from "../internal/film-shared/placeTransformedPoint";
 import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
 import { translatedNodes } from "../internal/beat-snapshot/translatedNodes";
 
@@ -188,13 +188,6 @@ export namespace AutoMovieEngineBeat {
     transform: IAutoMovieTransform,
     point: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      transform.translation,
-      AutoMovieEngineQuaternion.rotateVector(transform.rotation, {
-        x: point.x * transform.scale.x,
-        y: point.y * transform.scale.y,
-        z: point.z * transform.scale.z,
-      }),
-    );
+    return placeTransformedPointImplementation(transform, point);
   }
 }

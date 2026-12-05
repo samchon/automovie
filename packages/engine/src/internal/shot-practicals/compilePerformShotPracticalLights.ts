@@ -1,22 +1,26 @@
 import type {
-  IAutoMovieAffordance,
   IAutoMovieClip,
   IAutoMovieConstraintViolation,
-  IAutoMovieFlameCue,
   IAutoMovieLight,
   IAutoMovieModel,
   IAutoMoviePerformShotProps,
-  IAutoMoviePointLight,
+  IAutoMoviePracticalLightBinding,
   IAutoMovieSceneNode,
-  IAutoMovieSpotLight,
+  IAutoMovieTransform,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import { appendLightMotionsArtifact } from "../shot-artifacts/appendLightMotionsArtifact";
-import { AutoMovieEngineFlame } from "../../film/AutoMovieEngineFlame";
+import { admitPracticalLightBinding } from "./admitPracticalLightBinding";
 import { compilePracticalLightClip } from "./compilePracticalLightClip";
-import type { IPracticalPropMotion } from "./IPracticalPropMotion";
-import { preparePracticalPropMotion } from "./preparePracticalPropMotion";
+import type { IPracticalLightBake } from "./IPracticalLightBake";
+import type { IPracticalLightPlan } from "./IPracticalLightPlan";
+import type { IPracticalLightRefused } from "./IPracticalLightRefused";
+import type { IPracticalPropGroup } from "./IPracticalPropGroup";
+import { preparePracticalLightTimes } from "./preparePracticalLightTimes";
+import { samplePracticalPropWorlds } from "./samplePracticalPropWorlds";
+import { selectPracticalPropClips } from "./selectPracticalPropClips";
+import { selectPracticalPropWorlds } from "./selectPracticalPropWorlds";
 
 /**
  * Resolve practical bindings against the staged scene and models and bake them
@@ -58,101 +62,104 @@ export function compilePerformShotPracticalLights(
   );
   const clips: IAutoMovieClip[] = [...(lightMotions ?? [])];
   const sources: Map<number, string> = new Map();
-  const propMotions: Map<
-    IAutoMovieSceneNode,
-    IPracticalPropMotion
-  > = new Map();
 
-  function motionOf(
-    prop: IAutoMovieSceneNode,
-  ): IPracticalPropMotion {
-    const existing: IPracticalPropMotion | undefined =
-      propMotions.get(prop);
-    if (existing !== undefined) return existing;
-    const prepared: IPracticalPropMotion =
-      preparePracticalPropMotion(prop, objectMotions);
-    propMotions.set(prop, prepared);
-    return prepared;
+  // 1. Admit every binding against the staged scene, in source order.
+  const admissions: (IPracticalLightPlan | IPracticalLightRefused)[] =
+    props.practicalLights.map(
+      (
+        binding: IAutoMoviePracticalLightBinding,
+        index: number,
+      ): IPracticalLightPlan | IPracticalLightRefused =>
+        admitPracticalLightBinding(binding, index, {
+          lights,
+          nodes,
+          models,
+          flames: props.flames,
+          duration: props.performance.duration,
+        }),
+    );
+
+  // 2. Group the admitted bindings by prop and select each prop's clips once.
+  const groups: Map<IAutoMovieSceneNode, IPracticalPropGroup> = new Map();
+  for (const admission of admissions) {
+    if (!admission.success) continue;
+    const group: IPracticalPropGroup | undefined = groups.get(admission.prop);
+    if (group !== undefined) group.plans.push(admission);
+    else
+      groups.set(admission.prop, {
+        clips: selectPracticalPropClips(admission.prop, objectMotions),
+        plans: [admission],
+      });
   }
 
-  for (const [index, binding] of props.practicalLights.entries()) {
-    const path: string = `$input.practicalLights[${index}]`;
-    const start: number = out.items.length;
-    const candidate: IAutoMovieLight | undefined = lights.get(binding.light);
-    const light: IAutoMoviePointLight | IAutoMovieSpotLight | undefined =
-      candidate?.type === "point" || candidate?.type === "spot"
-        ? candidate
-        : undefined;
-    if (light === undefined)
-      out.push(
-        "type",
-        `${path}.light`,
-        "must name a staged point or spot light",
-        binding.light,
-      );
-
-    const prop: IAutoMovieSceneNode | undefined = nodes.get(binding.prop);
-    const model: IAutoMovieModel | undefined =
-      prop === undefined ? undefined : models.get(prop.model);
-    const emitter: IAutoMovieAffordance | undefined = model?.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === binding.emitter,
+  // 3. Admit each binding's seconds, then sample each prop once at every
+  // second of the union of its bindings' seconds.
+  const bakes: (IPracticalLightBake | IPracticalLightRefused)[] = [];
+  for (const [prop, group] of groups) {
+    const timed: [IPracticalLightPlan, number[]][] = [];
+    const seconds: number[] = [];
+    for (const plan of group.plans) {
+      try {
+        const own: number[] = preparePracticalLightTimes(
+          plan.input,
+          group.clips.length !== 0,
+        );
+        timed.push([plan, own]);
+        seconds.push(...own);
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        bakes[plan.index] = {
+          success: false,
+          refusals: [
+            { path: plan.path, expected: error.message, value: plan.binding },
+          ],
+        };
+      }
+    }
+    if (timed.length === 0) continue;
+    const union: number[] = [...new Set(seconds)].sort(
+      (a: number, b: number): number => a - b,
     );
-    if (prop === undefined)
-      out.push("type", `${path}.prop`, "must name a staged prop", binding.prop);
-    else if (model === undefined)
-      out.push(
-        "type",
-        `${path}.prop`,
-        "must name a prop with a registered model",
-        prop.model,
-      );
-    else if (emitter === undefined || emitter.rides !== undefined)
-      out.push(
-        "type",
-        `${path}.emitter`,
-        "must name a fixed affordance of the prop model",
-        binding.emitter,
-      );
-
-    if (
-      out.items.length !== start ||
-      light === undefined ||
-      prop === undefined ||
-      emitter === undefined
-    )
-      continue;
-
-    // A flame cue naming this binding makes the light flicker with it; the
-    // binding's `on` stays authoritative for when both burn.
-    const flame: IAutoMovieFlameCue | undefined = props.flames?.find(
-      (cue: IAutoMovieFlameCue): boolean => cue.light === binding.id,
-    );
+    let sampled: IAutoMovieTransform[];
     try {
-      const clip: IAutoMovieClip = compilePracticalLightClip(
-        {
-          id: binding.id,
-          duration: props.performance.duration,
-          light,
-          emitter,
-          sampleTimes: binding.sampleTimes,
-          on: binding.on,
-          ...(flame === undefined
-            ? {}
-            : {
-                flicker: AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
-                  { ...flame, on: binding.on },
-                  props.performance.duration,
-                ),
-              }),
-        },
-        () => motionOf(prop),
-      );
-      sources.set(clips.length, path);
-      clips.push(clip);
+      sampled = samplePracticalPropWorlds(prop, group.clips, union);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      out.push("type", path, error.message, binding);
+      for (const [plan] of timed)
+        bakes[plan.index] = {
+          success: false,
+          refusals: [
+            { path: plan.path, expected: error.message, value: plan.binding },
+          ],
+        };
+      continue;
     }
+    for (const [plan, own] of timed)
+      bakes[plan.index] = {
+        success: true,
+        times: own,
+        worlds: selectPracticalPropWorlds(union, sampled, own),
+      };
+  }
+
+  // 4. File findings and bake clips in source order.
+  for (const admission of admissions) {
+    if (!admission.success) {
+      for (const item of admission.refusals)
+        out.push("type", item.path, item.expected, item.value);
+      continue;
+    }
+    const bake: IPracticalLightBake | IPracticalLightRefused =
+      bakes[admission.index]!;
+    if (!bake.success) {
+      for (const item of bake.refusals)
+        out.push("type", item.path, item.expected, item.value);
+      continue;
+    }
+    sources.set(clips.length, admission.path);
+    clips.push(
+      compilePracticalLightClip(admission.input, bake.times, bake.worlds),
+    );
   }
 
   const findings: IAutoMovieConstraintViolation[] = [];
