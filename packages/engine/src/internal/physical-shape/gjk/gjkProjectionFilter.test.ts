@@ -11,6 +11,9 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieE
 import { preparePhysicalShapeGjk } from "./preparePhysicalShapeGjk";
 import { preparePhysicalShapeGjkPair } from "./preparePhysicalShapeGjkPair";
 import { preparePhysicalShapeGjkSolid } from "./preparePhysicalShapeGjkSolid";
+import { probeGjkExact } from "./probeGjkExact";
+import { projectGjkUpper } from "./projectGjkUpper";
+import { toGjkExactVector } from "./toGjkExactVector";
 
 describe("certified GJK projections", () => {
   /**
@@ -136,5 +139,49 @@ describe("certified GJK projections", () => {
           measured.axis?.x !== undefined &&
           measured.axis.x < 0, "the exact signed distance lies midway between adjacent values");
     }
+  });
+
+  it("skips the exact projection of every vertex strictly behind the support plane without moving its maximum", (): void => {
+    // Toward (-3, -4, 0): (7, 1), (3, 4) and the 32 (11, -2, z) duplicates tie at -25;
+    // the 32 (12, -2, z) vertices lie behind at -28.
+    const direction: IAutoMovieVector3 = { x: -3, y: -4, z: 0 };
+    let reads: number = 0;
+    const vertices: IAutoMovieVector3[] = [
+      [7, 1, 0],
+      [3, 4, 0],
+      ...Array.from({ length: 32 }, (_, i) => [
+        [11, -2, (i % 8) / 8],
+        [12, -2, (i % 8) / 8],
+      ]).flat(),
+    ].map(([x, y, z]) => ({
+      get x(): number {
+        ++reads;
+        return x!;
+      },
+      get y(): number {
+        ++reads;
+        return y!;
+      },
+      get z(): number {
+        ++reads;
+        return z!;
+      },
+    }));
+    const probe = probeGjkExact(vertices, direction);
+    // One read per coordinate scanned, again for each of the 34 tied vertices'
+    // exact projections, and once more for the returned first winner.
+    assert.equal(reads, 3 * 66 + 3 * 34 + 3);
+    assert.deepEqual(probe.point, toGjkExactVector({ x: 7, y: 1, z: 0 }));
+    // The unfiltered scan projects all 66 exactly to the same maximum.
+    reads = 0;
+    let maximum: number = -Infinity;
+    for (const vertex of vertices) {
+      const px: number = vertex.x * direction.x;
+      const py: number = vertex.y * direction.y;
+      const pz: number = vertex.z * direction.z;
+      maximum = Math.max(maximum, projectGjkUpper(vertex.x, vertex.y, vertex.z, direction, px, py, pz));
+    }
+    assert.equal(reads, 3 * 66 * 2);
+    assert.ok(Object.is(probe.maximum, maximum) && maximum >= -25);
   });
 });

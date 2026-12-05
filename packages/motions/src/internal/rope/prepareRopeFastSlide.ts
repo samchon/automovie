@@ -43,12 +43,12 @@ export function prepareRopeFastSlide(
 ): IAutoMovieMotionHumanPrepared {
   AutoMovieMotionHumanEntry.base(context, ["hanging"]);
   const { distance, rope, line: site } = props;
-  if (distance === undefined || !(distance > 0 && Number.isFinite(distance)))
+  if (distance === undefined || distance <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "distance",
       value: distance,
-      reason: "the slide needs a positive finite distance",
+      reason: "the slide needs a positive distance",
       fix: "give the travel in metres down the rope",
     });
   const defaultSpeed: IAutoMovieMotionHumanDefault.INumbered | undefined =
@@ -64,14 +64,6 @@ export function prepareRopeFastSlide(
   // The Flash–Hogan stop-to-stop quintic has peak share rate 15/8 at
   // midspan. The same stop keys drive the placed root below.
   const duration: number = (distance / speed) * (15 / 8);
-  if (!(duration > 0 && Number.isFinite(duration) && Number.isFinite(context.offset + duration)))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "speed",
-      value: speed,
-      reason: "the requested distance and speed need a finite film span",
-      fix: "give a finite positive speed for this distance",
-    });
 
   const { body, entry } = context;
   const root = entry.pose.root;
@@ -93,7 +85,7 @@ export function prepareRopeFastSlide(
     ({ id, kind }): boolean => id === site && kind === "bar",
   );
   if (reader.prop.fixed !== true || reader.prop.soft !== undefined || section?.frame.scale.x !== 1 ||
-    !Number.isFinite(bar.length) || bar.axis.y < UPRIGHT ||
+    bar.axis.y < UPRIGHT ||
     reader.restsThrough?.(context.offset + duration) !== true)
     throw ropeLineRefusal("line", site, "the slide needs a fixed upright bar at unit length scale throughout the move");
 
@@ -156,7 +148,7 @@ export function prepareRopeFastSlide(
     0,
     Math.min(...stations, (lowest - bar.floor - tolerance) / bar.axis.y),
   );
-  if (!Number.isFinite(lowest) || distance > maximum)
+  if (distance > maximum)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "distance",

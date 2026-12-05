@@ -1,5 +1,6 @@
 import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
+/** A foothold mount's prop reader, start, release and bearing seconds. */
 export interface IPart {
   /*
    * The reader of the prop's affordance, at a film second and the rotation

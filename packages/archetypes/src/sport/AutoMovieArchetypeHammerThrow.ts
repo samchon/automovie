@@ -1,7 +1,7 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { band } from "../internal/sport-implements/AutoMovieArchetypeHammerThrowData";
+import { bandHammerThrowData } from "../internal/sport-implements/bandHammerThrowData";
 
 import { createHammerThrowArchetype } from "../internal/sport-implements/createHammerThrowArchetype";
 
@@ -70,19 +70,19 @@ export namespace AutoMovieArchetypeHammerThrow {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: band(
+      length: bandHammerThrowData(
         "m",
         1.215,
         1.215,
         "the men's at most 1215 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: band(
+      diameter: bandHammerThrowData(
         "m",
         0.11,
         0.13,
         "the men's head 110 to 130 mm across",
       ),
-      mass: band(
+      mass: bandHammerThrowData(
         "kg",
         7.26,
         7.26,
@@ -90,19 +90,19 @@ export namespace AutoMovieArchetypeHammerThrow {
       ),
     },
     women: {
-      length: band(
+      length: bandHammerThrowData(
         "m",
         1.195,
         1.195,
         "the women's at most 1195 mm measured from the inside of the handle, the limit the model takes",
       ),
-      diameter: band(
+      diameter: bandHammerThrowData(
         "m",
         0.095,
         0.11,
         "the women's head 95 to 110 mm across",
       ),
-      mass: band(
+      mass: bandHammerThrowData(
         "kg",
         4,
         4,

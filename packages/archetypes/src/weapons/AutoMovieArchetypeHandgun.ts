@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { HandgunRecipe } from "../internal/stage-mechanisms/HandgunRecipe";
 
-import {
-  createHandgunArchetype,
-} from "../internal/stage-mechanisms/handgunOperations";
+import { createHandgunArchetype } from "../internal/stage-mechanisms/createHandgunArchetype";
 
 /** Public operations for Auto Movie Archetype Handgun. */
 export namespace AutoMovieArchetypeHandgun {

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { create as instrumentBuildCreate } from "./InstrumentBuild";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
-import { violin } from "../stringed-instruments/StringedConstruction";
+import { violinStringedConstruction } from "../stringed-instruments/violinStringedConstruction";
 
 import { AutoMovieArchetypeViolin } from "../../music/AutoMovieArchetypeViolin";
 
@@ -19,6 +19,6 @@ export function createViolinArchetype(
     "violin",
     params,
     seed,
-    violin,
+    violinStringedConstruction,
   );
 }

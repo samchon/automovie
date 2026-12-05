@@ -48,8 +48,6 @@ export function prepareHumanFlightTakeoff<Instant extends string>(
   const half: number = (end - start) / 2;
   const bottom: number = start + half;
   if (feet !== "both") {
-    if (!Number.isFinite(velocity.x) || !Number.isFinite(velocity.z))
-      throw takeoffRefusal("velocity", velocity, "the horizontal push velocity must be finite");
     const other: AutoMovieHumanSide = feet === "left" ? "right" : "left";
     const support = AutoMovieMotionHumanEntry.support(context, `${feet}Foot`);
     if (context.entry.feet[other].planted)

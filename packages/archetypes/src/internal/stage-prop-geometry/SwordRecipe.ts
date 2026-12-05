@@ -2,20 +2,18 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
 import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
-import * as createSwordShapes from "./createSwordShapes";
+import { CREATE_SWORD_SHAPES_KINDS } from "./CREATE_SWORD_SHAPES_KINDS";
+import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
+import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 
-/*
- * The recipe values AutoMovieArchetypeSword publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* The moved constant {@link createSwordShapes.KINDS}. */
-const KINDS: typeof createSwordShapes.KINDS = createSwordShapes.KINDS;
+const KINDS: typeof CREATE_SWORD_SHAPES_KINDS = CREATE_SWORD_SHAPES_KINDS;
 
 /* The moved constant {@link createSwordShapes.NAMES}. */
-const NAMES: typeof createSwordShapes.NAMES = createSwordShapes.NAMES;
+const NAMES: typeof CREATE_SWORD_SHAPES_NAMES = CREATE_SWORD_SHAPES_NAMES;
 
 /* The moved constant {@link createSwordShapes.SHAPES}. */
-const SHAPES: typeof createSwordShapes.SHAPES = createSwordShapes.SHAPES;
+const SHAPES: typeof CREATE_SWORD_SHAPES_SHAPES = CREATE_SWORD_SHAPES_SHAPES;
 
 /* How many boxes a blade is laid as. */
 const SEGMENTS: number = 6;
@@ -72,6 +70,10 @@ const MODELS: Readonly<{
 /* The band of each free dimension a model leaves, by kind. */
 const BANDS: typeof SWORD_BANDS = SWORD_BANDS;
 
+/**
+ * The recipe values `AutoMovieArchetypeSword` publishes. Its builders read
+ * them here, so no builder imports the owner that imports it.
+ */
 export const SwordRecipe = {
   KINDS,
   NAMES,

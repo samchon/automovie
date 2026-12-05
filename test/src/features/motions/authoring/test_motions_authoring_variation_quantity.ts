@@ -5,9 +5,10 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
+import { stream as humanSkillStream } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/stream";
 
 /** A striking amplitude with Bril et al. 2010's scatter, metres. */
 const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
@@ -71,12 +72,12 @@ export async function test_motions_authoring_variation_quantity(): Promise<void>
     subject: string = "a",
   ): IAutoMovieMotionHumanActionContext => {
     const base = motionActionContext(body, {}, { seed, subject });
-    const skill = HumanSkill.resolve({ type: "continuous", p }, seed);
+    const skill = humanSkillResolve({ type: "continuous", p }, seed);
     return {
       ...base,
       skill,
       random: (channel: string) =>
-        HumanSkill.stream(skill, subject, action, instance, channel),
+        humanSkillStream(skill, subject, action, instance, channel),
     };
   };
   const plain: IAutoMovieMotionHumanVariation.IRange = {

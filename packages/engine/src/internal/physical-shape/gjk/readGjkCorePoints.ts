@@ -1,8 +1,6 @@
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-/*
- * The points of a shape's core about its centre; none for a sphere.
- */
+/** Read a shape's core points about its centre; none for a sphere. */
 export function readGjkCorePoints(
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] | undefined {

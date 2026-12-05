@@ -15,8 +15,10 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import * as QuadrupedJoints from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
-import * as Pose from "../../../../../packages/archetypes/src/internal/quadruped-placement/QuadrupedRidePose";
+import { readQuadrupedJoints } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/readQuadrupedJoints";
+import type { IQuadrupedRidePoseGoal } from "../../../../../packages/archetypes/src/internal/quadruped-placement/IQuadrupedRidePoseGoal";
+import type { IQuadrupedRidePosePrepared } from "../../../../../packages/archetypes/src/internal/quadruped-placement/IQuadrupedRidePosePrepared";
+import { prepareQuadrupedRidePose } from "../../../../../packages/archetypes/src/internal/quadruped-placement/prepareQuadrupedRidePose";
 import { animalAttachmentObserver as observe } from "../../internal/animalAttachmentObserver";
 import { nclose } from "../../internal/nclose";
 
@@ -37,9 +39,9 @@ export function observeQuadrupedAttachment<
   handContacts: readonly string[] = [],
 ): void {
   const source: string = JSON.stringify(animal);
-  const rig: ReturnType<typeof QuadrupedJoints.read> =
-    QuadrupedJoints.read(animal);
-  const prepared: Pose.IPrepared<Id, Dimension> = Pose.prepare(
+  const rig: ReturnType<typeof readQuadrupedJoints> =
+    readQuadrupedJoints(animal);
+  const prepared: IQuadrupedRidePosePrepared<Id, Dimension> = prepareQuadrupedRidePose(
     animal,
     species,
     rig,
@@ -53,18 +55,18 @@ export function observeQuadrupedAttachment<
     })(29),
     scale: { x: 1, y: 1, z: 1 },
   };
-  function goal(limb: Body.Limb): Pose.IGoal {
+  function goal(limb: Body.Limb): IQuadrupedRidePoseGoal {
     const endpoint: IAutoMovieVector3 = rig.limbs[limb][4]!;
     return { x: endpoint.x, z: endpoint.z, lift: 0, fold: 0 };
   }
-  const grounded: Record<Body.Limb, Pose.IGoal> = {
+  const grounded: Record<Body.Limb, IQuadrupedRidePoseGoal> = {
     leftFore: goal("leftFore"),
     rightFore: goal("rightFore"),
     leftHind: goal("leftHind"),
     rightHind: goal("rightHind"),
   };
   const lift: number = height / 128;
-  const raised: Record<Body.Limb, Pose.IGoal> = {
+  const raised: Record<Body.Limb, IQuadrupedRidePoseGoal> = {
     ...grounded,
     leftFore: { ...grounded.leftFore, lift, load: 0 },
   };

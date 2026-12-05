@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
 
 import { createRemoteArchetype } from "../internal/handheld-electronics/createRemoteArchetype";
 
@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeRemote {
    * remote-control bands.
    */
   export interface IParams extends Omit<
-    HandheldDevice.IParams,
+    IHandheldDeviceParams,
     "kind" | "model"
   > {
     /** Keep this field absent. The remote takes its dimensions from the bands. */

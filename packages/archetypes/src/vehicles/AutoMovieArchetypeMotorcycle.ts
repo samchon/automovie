@@ -7,9 +7,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMotorcycleData } from "../internal/road-vehicle-geometry/AutoMovieArchetypeMotorcycleData";
 import { vehicleMotorcycleArchetype } from "../internal/vehicle-structures/vehicleMotorcycleArchetype";
 
-import {
-  createMotorcycleArchetype,
-} from "../internal/vehicle-structures/motorcycleOperations";
+import { createMotorcycleArchetype } from "../internal/vehicle-structures/createMotorcycleArchetype";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {

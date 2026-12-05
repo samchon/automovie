@@ -5,7 +5,7 @@ import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
 import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
 import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
-import { appliance } from "../internal/mounted-fixtures/FixtureDraw";
+import { fixtureDrawAppliance } from "../internal/mounted-fixtures/fixtureDrawAppliance";
 
 import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
 
@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof appliance = appliance;
+  export const UNITS: typeof fixtureDrawAppliance = fixtureDrawAppliance;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

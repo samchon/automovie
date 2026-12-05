@@ -10,17 +10,17 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
-/*
+/**
  * The carrier an overlay rides: the action that carries the body at the
  * overlay's start, its posture read at the carrier's own second for an overlay
  * second, held at its ends, with the goals its motion leaves open, and the
  * first prop it plants on, the support the overlay rides.
- * Parameter context: The overlay's context, the carrier's motion beneath it.
- * Parameter previous: The carrying action.
- * Returns: The overlay's carrier.
+ * @param context The overlay's context, the carrier's motion beneath it.
+ * @param previous The carrying action.
+ * @returns The overlay's carrier.
  */
 export function prepareHumanCarrier(
   context: IAutoMovieMotionHumanActionContext,

@@ -34,4 +34,28 @@ export interface ISlotException {
 
   /** The authored motion of this member at shot-local seconds. */
   sample: (t: number) => IAutoMovieFormationSlotState;
+
+  /** The last placement written to every tier for this arrangement. */
+  placement: ISlotExceptionPlacement | null;
+}
+
+/** The sampled slot state a written matrix encodes, and its culling reach. */
+interface ISlotExceptionPlacement {
+  /** Authored offset x the matrix encodes. */
+  x: number;
+
+  /** Authored offset y the matrix encodes. */
+  y: number;
+
+  /** Authored offset z the matrix encodes. */
+  z: number;
+
+  /** Authored facing offset the matrix encodes, in degrees. */
+  facingOffsetDeg: number;
+
+  /** Whether the matrix is written at unit or zero scale. */
+  present: boolean;
+
+  /** Distance from the chunk center, or zero when absent. */
+  radius: number;
 }

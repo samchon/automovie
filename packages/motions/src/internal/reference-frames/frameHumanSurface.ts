@@ -7,9 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * A frame at a point from its unit +Y and a unit +Z square to it, +X
- * completing a right-handed frame.
+/**
+ * A frame at a point from its unit +Y and a unit +Z square to it.
+ *
+ *   +X completes a right-handed frame.
+ *
+ * @param position The frame's origin.
+ * @param y The unit +Y.
+ * @param z The unit +Z, square to `y`.
+ * @returns The frame.
  */
 export function frameHumanSurface(
   position: IAutoMovieVector3,

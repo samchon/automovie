@@ -15,7 +15,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ILevel, IRoom, IRegion } from "./buildingPlans";
+import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
+import type { IBuildingPlansRoom } from "./IBuildingPlansRoom";
+import type { IBuildingPlansRegion } from "./IBuildingPlansRegion";
 import { buildingRegionModel } from "./buildingRegionModel";
 
 /**
@@ -25,14 +27,14 @@ export function emitBuildingRoom(
   environment: IAutoMovieBuiltEnvironment,
   anchors: Record<string, IAutoMovieTransform>,
   parent: string,
-  level: ILevel,
-  room: IRoom,
+  level: IBuildingPlansLevel,
+  room: IBuildingPlansRoom,
   thickness: number,
   color: string,
   root: IAutoMovieTransform,
 ): void {
   const name: string = `${level.id}/${room.id}`;
-  const region: IRegion = room.floor ?? room.region;
+  const region: IBuildingPlansRegion = room.floor ?? room.region;
   const origin: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     room.support.anchor.x,
     level.elevation,
@@ -71,7 +73,7 @@ export function emitBuildingRoom(
   });
   environment.walkable.push(floorId);
   const slabs: ReadonlyArray<
-    readonly [string, number, IRegion, string]
+    readonly [string, number, IBuildingPlansRegion, string]
   > = [
     ["floor", level.elevation - thickness / 2, region, FLOOR_COLOR],
     [

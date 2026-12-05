@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../../held-prop/prepareHumanHeldPoint";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
 import { planHumanAction } from "../../action-preparation/planHumanAction";
@@ -39,7 +39,7 @@ import {
   type IHumanStagePropBeatPose,
 } from "./humanStagePropBeat";
 
-/*
+/**
  * A held digital prop display law. `stroke` is the authored screen beat,
  * available to another performance chain as a synchronization anchor. The
  * existing body and arm planners own support and grip fitting.
@@ -62,10 +62,10 @@ export function HumanStageProp(
   });
 }
 
-/*
+/**
  * Plan the beat in the entry performer's frame and keep the registered grip.
- * Parameter context: Entry body, held digital prop and authored beat.
- * Returns: A fitted kinematic action with the `stroke` editing cue.
+ * @param context Entry body, held digital prop and authored beat.
+ * @returns A fitted kinematic action with the `stroke` editing cue.
  */
 function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStageProp>,
@@ -195,12 +195,12 @@ function plan(
   return visual;
 }
 
-/*
+/**
  * The support site from the leading grip in the hand's frame, expanded from its
  * offset in the tool's axis-edge basis.
- * Parameter tool: The held tool and its axes.
- * Parameter support: The support handle's offset.
- * Returns: The support site from the grip socket, metres, in the hand bone's
+ * @param tool The held tool and its axes.
+ * @param support The support handle's offset.
+ * @returns The support site from the grip socket, metres, in the hand bone's
  * axes.
  */
 function supportPoint(
@@ -219,7 +219,7 @@ function supportPoint(
   );
 }
 
-/*
+/**
  * Keep the registered hold and read articulated model sites at the authored
  * stroke accent.
  */
@@ -253,7 +253,7 @@ function heldAtStroke(
     : { ...held, affordances: posed.affordances };
 }
 
-/*
+/**
  * Resolve a named second grip in the same held frame the primary hand uses.
  */
 function supportGrip(

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
 
 import { createPhoneArchetype } from "../internal/handheld-electronics/createPhoneArchetype";
 
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypePhone {
    * bands.
    */
   export interface IParams extends Omit<
-    HandheldDevice.IParams,
+    IHandheldDeviceParams,
     "kind" | "model"
   > {
     /** Keep this field absent. The phone takes its dimensions from the bands. */

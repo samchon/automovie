@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { draw } from "./KeyboardHardware";
+import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 import { AutoMovieArchetypeDesktopKeyboard } from "../../props/AutoMovieArchetypeDesktopKeyboard";
 
@@ -12,7 +12,7 @@ export function createDesktopKeyboardArchetype(
   AutoMovieArchetypeDesktopKeyboard.Affordance,
   AutoMovieArchetypeDesktopKeyboard.Dimension
 > {
-  const { builder, d }: ReturnType<typeof draw<never>> =
-    draw<never>("keyboard", params, seed);
+  const { builder, d }: ReturnType<typeof drawKeyboardHardware<never>> =
+    drawKeyboardHardware<never>("keyboard", params, seed);
   return builder.build(d.mass);
 }

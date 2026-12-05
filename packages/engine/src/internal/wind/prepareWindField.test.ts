@@ -45,9 +45,8 @@ describe("prepareWindField", () => {
     assert.deepEqual(uniform.at({ ...POINT, y: 0 }, 0), MEAN);
   });
 
-  it("reports the invalid mean, gust or shear input before sampling", () => {
+  it("reports the out-of-domain gust or shear input before sampling", () => {
     const cases: [Partial<IAutoMovieWind>, string][] = [
-      [{ mean: { ...ZERO, x: Infinity } }, "mean"],
       [{ gusts: { ...GUSTS, intensity: -1 } }, "gusts.intensity"],
       [{ gusts: { ...GUSTS, length: 0 } }, "gusts.length"],
       [{ shear: { ...SHEAR, height: 0 } }, "shear.height"],

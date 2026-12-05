@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRowingMachineData } from "../internal/training-apparatus/AutoMovieArchetypeRowingMachineData";
 
-import {
-  createRowingMachineArchetype,
-} from "../internal/training-apparatus/rowingMachineOperations";
+import { createRowingMachineArchetype } from "../internal/training-apparatus/createRowingMachineArchetype";
 
 /** Constructs the rowing machine archetype from its recipe. */
 export namespace AutoMovieArchetypeRowingMachine {

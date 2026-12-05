@@ -1,4 +1,8 @@
-import { AutoMovieEngineSweep } from "@automovie/engine";
+import {
+  AutoMovieEngineGeometry as Geometry,
+  AutoMovieEngineNaturalSpline as NaturalSpline,
+  AutoMovieEngineSweep,
+} from "@automovie/engine";
 import type {
   IAutoMovieSubdivisionStencil,
   IAutoMovieSurfaceRegistry,
@@ -212,5 +216,142 @@ describe("AutoMovieEngineSweep.registerSurfaceVertices", () => {
     assert.throws(() => registry.finalize(), (error: unknown): boolean => error === failure);
     assert.throws(() => registry.finalize(), /already finalized/);
     assert.equal(calls, 1);
+  });
+});
+
+describe("AutoMovieEngineSweep.interpolateMonotone", () => {
+  test("interpolates the cubic Hermite of its slopes without overshoot and holds its ends", () => {
+    const curve = AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 1, 2, 3], values: [0, 1, 3, 3] });
+    // On [1, 2] the values 1 and 3 with slopes 1.5 and 0 give, at the midpoint,
+    // 1 / 2 + 1.5 / 8 + 3 / 2 = 2.1875.
+    assert.ok(Math.abs(curve(1.5) - 2.1875) <= 1e-12);
+    assert.deepEqual([curve(-2), curve(7)], [0, 3]);
+    const hill = AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 1, 2], values: [0, 1, 0] });
+    for (let k: number = 0; k < 200; ++k) {
+      const value: number = hill(k / 100);
+      assert.ok(value >= 0 && value <= 1, `hill at ${k / 100}: ${value}`);
+    }
+    const line = AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 2, 3], values: [0, 2, 3] });
+    for (const x of [0.5, 1, 1.5, 2.5]) assert.ok(Math.abs(line(x) - x) <= 1e-12);
+  });
+
+  test("repeats a periodic curve and keeps a single knot constant", () => {
+    const loop = AutoMovieEngineSweep.interpolateMonotone({ knots: [0, 1, 2], values: [0, 1, 2], period: 3 });
+    for (const x of [0.25, 1.5, 2.5]) {
+      assert.ok(Math.abs(loop(x + 3) - loop(x)) <= 1e-12);
+      assert.ok(Math.abs(loop(x - 6) - loop(x)) <= 1e-12);
+    }
+    assert.equal(AutoMovieEngineSweep.interpolateMonotone({ knots: [1], values: [4] })(9), 4);
+  });
+
+  test("refuses no knot, a missing value, a repeated knot and a knot at the period", () => {
+    for (const [props, message] of [
+      [{ knots: [], values: [] }, /needs at least one knot/],
+      [{ knots: [0, 1], values: [0] }, /needs one value per knot/],
+      [{ knots: [0, 0], values: [0, 1] }, /knot 1 does not increase/],
+      [{ knots: [0, 3], values: [0, 1], period: 3 }, /periodic knots must lie in \[0, period\)/],
+    ] as const)
+      assert.throws(() => AutoMovieEngineSweep.interpolateMonotone(props), message);
+  });
+});
+
+describe("AutoMovieEngineSweep.interpolateSpline", () => {
+  test("equals the natural cubic spline where no segment overshoots and holds its ends", () => {
+    const knots: number[] = [0, 1, 3, 4];
+    const values: number[] = [0, 2, 1, 3];
+    const curve = AutoMovieEngineSweep.interpolateSpline({ knots, values });
+    const natural = NaturalSpline.create(knots, values);
+    for (let k: number = 0; k < 400; ++k) {
+      const x: number = (4 * k) / 400 + 0.005;
+      assert.ok(Math.abs(curve(x) - NaturalSpline.evaluate(natural, x)) <= 1e-12, `at ${x}`);
+    }
+    assert.deepEqual([curve(-1), curve(9)], [0, 3]);
+  });
+
+  test("tightens a step that overshoots as a cubic back near its knots' range", () => {
+    const knots: number[] = [0, 1, 2, 3, 4];
+    const values: number[] = [0, 0, 1, 1, 1];
+    // Every interior sixteenth of a segment within 0.1 of its own knots' range.
+    const inside = (f: (x: number) => number): boolean =>
+      [0, 1, 2, 3].every((k: number): boolean =>
+        Array.from({ length: 15 }, (_, j: number) => k + (j + 1) / 16).every((x: number): boolean => {
+          const low: number = Math.min(values[k]!, values[k + 1]!) - 0.1 - 1e-12;
+          const high: number = Math.max(values[k]!, values[k + 1]!) + 0.1 + 1e-12;
+          return f(x) >= low && f(x) <= high;
+        }),
+      );
+    const cubic = NaturalSpline.create(knots, values);
+    assert.equal(inside((x: number): number => NaturalSpline.evaluate(cubic, x)), false);
+    const tense = AutoMovieEngineSweep.interpolateSpline({ knots, values });
+    knots.forEach((x: number, i: number): void => assert.ok(Math.abs(tense(x) - values[i]!) <= 1e-12));
+    assert.equal(inside(tense), true);
+  });
+
+  test("repeats a periodic spline, keeps one knot constant and draws two as a segment", () => {
+    const wave = AutoMovieEngineSweep.interpolateSpline({ knots: [0, 1, 2, 3], values: [0, 1, 0, -1], period: 4 });
+    [0, 1, 0, -1].forEach((value: number, x: number): void => assert.ok(Math.abs(wave(x) - value) <= 1e-12));
+    for (const x of [0.3, 1.7, 2.9]) {
+      assert.ok(Math.abs(wave(x + 4) - wave(x)) <= 1e-12);
+      assert.ok(Math.abs(wave(x - 8) - wave(x)) <= 1e-12);
+    }
+    const single = AutoMovieEngineSweep.interpolateSpline({ knots: [2], values: [5] });
+    assert.deepEqual([single(-3), single(9)], [5, 5]);
+    assert.ok(Math.abs(AutoMovieEngineSweep.interpolateSpline({ knots: [0, 2], values: [1, 3] })(0.5) - 1.5) <= 1e-12);
+  });
+
+  test("refuses no knot, a missing value, a repeated knot and a knot at the period", () => {
+    for (const [props, message] of [
+      [{ knots: [], values: [] }, /needs at least one knot/],
+      [{ knots: [0, 1], values: [0] }, /needs one value per knot/],
+      [{ knots: [0, 0], values: [0, 1] }, /knot 1 does not increase/],
+      [{ knots: [0, 4], values: [0, 1], period: 4 }, /periodic knots must lie in \[0, period\)/],
+    ] as const)
+      assert.throws(() => AutoMovieEngineSweep.interpolateSpline(props), message);
+  });
+});
+
+describe("AutoMovieEngineSweep.meshSweep", () => {
+  /* A 2 m square section in metres. */
+  const square = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+
+  function sweep(
+    section: readonly { x: number; y: number }[],
+    points: { x: number; y: number; z: number }[],
+    normal: { x: number; y: number; z: number },
+  ) {
+    return AutoMovieEngineSweep.meshSweep({
+      sweep: {
+        spine: { points, normal },
+        stations: [{ at: 0, section: { type: "polygon", points: [...section] } }],
+        correspondence: "parameter",
+      },
+      shading: "smooth",
+    });
+  }
+
+  test("encloses the section times the spine length and rebuilds a bent sweep identically", () => {
+    const vertical = sweep(square, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 2, z: 0 }], { x: 1, y: 0, z: 0 });
+    assert.ok(Math.abs(Geometry.inspectMeshTopology(vertical).volume - 8) <= 1e-12);
+    const small = square.map(({ x, y }) => ({ x: x * 0.1, y: y * 0.1 }));
+    const bend = [{ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }, { x: 2, y: 2, z: 0 }];
+    const bent = sweep(small, bend, { x: 0, y: 0, z: 1 });
+    assert.ok(bent.indices!.length > 0);
+    assert.deepEqual(sweep(small, bend, { x: 0, y: 0, z: 1 }), bent);
+  });
+
+  test("emits one metric UV pair per vertex whose v runs the spine length", () => {
+    const unit = square.map(({ x, y }) => ({ x: x / 2, y: y / 2 }));
+    const loft = sweep(unit, [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 3 }], { x: 1, y: 0, z: 0 });
+    assert.equal(loft.uvs!.length, (loft.positions.length / 3) * 2);
+    // v is metres along a 3 m spine, not a normalized 1.
+    const v: number[] = loft.uvs!.filter((_: number, i: number): boolean => i % 2 === 1);
+    assert.ok(Math.abs(Math.max(...v) - 3) <= 1e-9);
+  });
+
+  test("refuses a spine of one point and one of coincident points", () => {
+    const origin = { x: 0, y: 0, z: 0 };
+    const up = { x: 0, y: 0, z: 1 };
+    assert.throws(() => sweep(square, [origin], up), /sweep spine needs at least two points/);
+    assert.throws(() => sweep(square, [origin, { ...origin }], up), /sweep spine points 0 and 1 coincide/);
   });
 });

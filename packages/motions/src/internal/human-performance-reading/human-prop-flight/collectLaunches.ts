@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 import type { ILaunches } from "./ILaunches";
 import type { ILaunched } from "./ILaunched";
 
+/** Collect a prop's placed launches through a second, in time order, with the sweep's film end. */
 export function collectLaunches(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,

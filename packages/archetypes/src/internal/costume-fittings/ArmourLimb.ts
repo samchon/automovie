@@ -5,8 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import * as ArmourCell from "./ArmourCell";
-import type { IProfile, ICell } from "./ArmourProfile";
+import { boxArmourCell } from "./boxArmourCell";
+import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
+import { radialArmourCell } from "./radialArmourCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
 
 /**
  * Hollow forearm/shank guards and a cuff with a coarse mitten/thumb defense.
@@ -18,10 +21,10 @@ import type { IProfile, ICell } from "./ArmourProfile";
  * authored normal gauge instead of claiming uniform specimen thickness.
  */
 export function ArmourLimb(
-  profile: IProfile,
-): readonly ICell[] {
-  const cells: ICell[] = [];
-  const prepared: (ICell | undefined)[] = [];
+  profile: IArmourProfileProfile,
+): readonly IArmourProfileCell[] {
+  const cells: IArmourProfileCell[] = [];
+  const prepared: (IArmourProfileCell | undefined)[] = [];
   const rx: number = profile.outer.x / 2;
   const rz: number = profile.outer.z / 2;
   const half: number = profile.outer.y / 2;
@@ -50,7 +53,7 @@ export function ArmourLimb(
   }
   const minimum: number | undefined = profile.fitted
     ? undefined
-    : ArmourCell.minimumDistance(lattice, centre);
+    : minimumDistanceArmourCell(lattice, centre);
   for (let index: number = 0; index < count; index++) {
     const canonical: number = profile.fitted ? 0 : index % (count / 2);
     const rotation: IAutoMovieQuaternion =
@@ -60,7 +63,7 @@ export function ArmourLimb(
         (-360 * (index - canonical)) / count,
       );
     if (prepared[canonical] === undefined) {
-      const cell: ICell = ArmourCell.radial(
+      const cell: IArmourProfileCell = radialArmourCell(
         prefix,
         lattice[canonical]!,
         centre,
@@ -85,7 +88,7 @@ export function ArmourLimb(
     hand("thumb", rx / 2, rx, -half / 3, half / 3, -rz / 2, rz / 2);
     if (profile.model === "met23256")
       return cells.map(
-        (cell: ICell): ICell =>
+        (cell: IArmourProfileCell): IArmourProfileCell =>
           cell.id.startsWith("cuff")
             ? cell
             : {
@@ -121,27 +124,27 @@ export function ArmourLimb(
     z1: number,
   ): void {
     cells.push(
-      ArmourCell.box(
+      boxArmourCell(
         `${id}-front`,
         { x: x0, y: y0, z: z1 - t },
         { x: x1, y: y1, z: z1 },
       ),
-      ArmourCell.box(
+      boxArmourCell(
         `${id}-back`,
         { x: x0, y: y0, z: z0 },
         { x: x1, y: y1, z: z0 + t },
       ),
-      ArmourCell.box(
+      boxArmourCell(
         `${id}-left`,
         { x: x0, y: y0, z: z0 + t },
         { x: x0 + t, y: y1, z: z1 - t },
       ),
-      ArmourCell.box(
+      boxArmourCell(
         `${id}-right`,
         { x: x1 - t, y: y0, z: z0 + t },
         { x: x1, y: y1, z: z1 - t },
       ),
-      ArmourCell.box(
+      boxArmourCell(
         `${id}-tip`,
         { x: x0 + t, y: y1 - t, z: z0 + t },
         { x: x1 - t, y: y1, z: z1 - t },

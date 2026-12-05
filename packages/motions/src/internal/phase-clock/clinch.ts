@@ -6,7 +6,7 @@ import { regions as clinchRegions } from "./clinch/regions";
 import { preparePlace as clinchPreparePlace } from "./clinch/preparePlace";
 import { plan as clinchPlan } from "./clinch/plan";
 
-/*
+/**
  * Taking a clinch grip on a partner standing within reach and holding it: the
  * two-handed neck tie of Muay Thai (`plum`), or judo's collar and sleeve grip
  * (`collarSleeve`, kumikata).

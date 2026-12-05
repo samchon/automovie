@@ -14,7 +14,7 @@ import type {
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
-import type { IStop } from "./liftStopHeights";
+import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
 
 /**
  * Bake the staged cab and sliding door panels into one ordinary object clip.
@@ -26,7 +26,7 @@ import type { IStop } from "./liftStopHeights";
 export function liftObjectMotion(
   environment: IAutoMovieBuiltEnvironment,
   car: ReturnType<typeof AutoMovieArchetypeElevator.create>,
-  stops: readonly IStop[],
+  stops: readonly ILiftStopHeightsStop[],
   schedule: readonly AutoMovieArchetypeEnvironment.ILiftKey[],
   gap: number,
 ): IAutoMovieClip {

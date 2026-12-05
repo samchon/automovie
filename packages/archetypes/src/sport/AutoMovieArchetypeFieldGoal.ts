@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 import { FieldGoalRecipe } from "../internal/field-and-court/FieldGoalRecipe";
 
-import {
-  createFieldGoalArchetype,
-} from "../internal/field-and-court/fieldGoalOperations";
+import { createFieldGoalArchetype } from "../internal/field-and-court/createFieldGoalArchetype";
 
 /** Public operations for Auto Movie Archetype Field Goal. */
 export namespace AutoMovieArchetypeFieldGoal {

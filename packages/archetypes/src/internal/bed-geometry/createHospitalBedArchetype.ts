@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { hospital } from "./BedConstruction";
+import { hospitalBedConstruction } from "./hospitalBedConstruction";
 
 import { AutoMovieArchetypeHospitalBed } from "../../furniture/AutoMovieArchetypeHospitalBed";
 
@@ -12,5 +12,5 @@ export function createHospitalBedArchetype(
   AutoMovieArchetypeHospitalBed.Affordance,
   AutoMovieArchetypeHospitalBed.Dimension
 > {
-  return hospital(params, seed);
+  return hospitalBedConstruction(params, seed);
 }

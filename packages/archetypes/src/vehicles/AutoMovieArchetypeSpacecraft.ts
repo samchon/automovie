@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSpacecraftData } from "../internal/vehicle-structures/AutoMovieArchetypeSpacecraftData";
 
-import {
-  createSpacecraftArchetype,
-} from "../internal/vehicle-structures/spacecraftOperations";
+import { createSpacecraftArchetype } from "../internal/vehicle-structures/createSpacecraftArchetype";
 
 /** Constructs the spacecraft archetype from its recipe. */
 export namespace AutoMovieArchetypeSpacecraft {

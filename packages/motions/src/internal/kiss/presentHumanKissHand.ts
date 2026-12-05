@@ -20,11 +20,12 @@ import { handKissSide } from "./handKissSide";
 
 /**
  * Write the presenting hand's transport and hold on the shared clock.
- * Parameter context: The presenter's action context.
- * Parameter side: The hand being presented.
- * Parameter meeting: The shared kiss's place and film instants.
- * Parameter clock: The meeting's local phrase clock.
- * Returns: The plan whose wrist lays the back of the hand on the meeting.
+ *
+ * @param context The presenter's action context.
+ * @param side The hand being presented.
+ * @param meeting The shared kiss's place and film instants.
+ * @param clock The meeting's local phrase clock.
+ * @returns The plan whose wrist lays the back of the hand on the meeting.
  */
 export function presentHumanKissHand(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,

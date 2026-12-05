@@ -14,17 +14,17 @@ import {
 } from "./AutoMovieEnginePhysicalSupportSpanContacts";
 
 /**
- * A disturbance response followed piece by piece
- * (`preparePhysicalDisturbanceSpan`): the ICP controller's error and
- * centre-of-pressure constraint over a plan, the swing feet's cubics and the
- * prepared span's sampling.
+ * A disturbance response followed piece by piece.
+ *
+ * The ICP controller's error and pivot constraint over a plan, the swing
+ * feet's cubics and the prepared span's sampling.
  */
 export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   /**
-   * The response over an interval tracking a reference on a support, piece by
-   * piece: at each form's start the error is split again; while the
-   * unconstrained pivot lies outside the support the pivot is held there.
-   * Returns its pieces and the state at the interval's end.
+   * Follow a reference on a support over an interval, piece by piece.
+   *
+   * Each form's start splits the error again; an unconstrained pivot outside
+   * the support is held there. Returns the pieces and the end state.
    */
   export function follow(input: IFollowInput): IFollowResult {
     return prepareFollow(input).follow(input);
@@ -56,12 +56,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   }
 
   /**
-   * When the unconstrained pivot comes back inside the support while the pivot
-   * is held over a cubic reference: its path, the cubic's pivot xi_d - xi_d' /
-   * omega plus the gain on xi - xi_d with xi = cmp + d e^(omega u), mixes a
-   * polynomial and an exponential, so its first entry is bracketed on a grid of
-   * the interval and refined by bisection, once as the response is prepared.
-   * The interval's end, when it stays outside.
+   * Find when a held pivot re-enters the support over a cubic reference.
+   *
+   * The path `ξ_d - ξ_d' / ω + K (ξ - ξ_d)`, `ξ = cmp + d e^(ω u)`, mixes a
+   * polynomial and an exponential, so its first entry is bracketed on a grid
+   * and bisected once at preparation; the interval's end if it stays out.
    *
    * @param support The support polygon in the world-aligned frame.
    * @param omega The pendulum's rate, per second.
@@ -139,13 +138,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
   }
 
   /**
-   * When the unconstrained pivot comes back inside the support while the pivot
-   * is held, over a reference form with a constant pivot q from the same start:
-   * with xi = cmp + d s and xi_d = q + r s, s = e^(omega u), the pivot q + K
-   * (cmp
+   * Find when a held pivot re-enters the support over a constant-pivot form.
    *
-   * - Q + (d - r) s) moves along a line in s, inside a convex polygon over an
-   *   interval of s found edge by edge. Never, when it stays outside.
+   * With `s = e^(ω u)`, `ξ = cmp + d s` and `ξ_d = q + r s`, the pivot
+   * `q + K (cmp - q + (d - r) s)` moves along a line in `s`, so the polygon
+   * holds it over an interval found edge by edge; never if it stays out.
    *
    * @param support The support polygon in the world-aligned frame.
    * @param omega The pendulum's rate, per second.
@@ -409,8 +406,9 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     reference: AutoMovieEnginePhysicalDisturbanceForm.IReference;
 
     /**
-     * The support polygon in the world-aligned frame (`WORLD`); fewer than
-     * three points never hold the pivot.
+     * The support polygon in `WORLD`'s frame.
+     *
+     * Fewer than three points never hold the pivot.
      */
     support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[];
 
@@ -621,10 +619,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
 
   type IFollowState = Omit<IFollowInput, "reference" | "support" | "omega">;
 
-  /*
-   * The state a piece leaves at its end; one that never ends leaves the state
-   * it started from.
-   */
+  /** Read the state a piece leaves; an endless piece keeps `state`. */
   function stateAfter(
     piece: IPreparedPiece,
     state: AutoMovieEnginePhysicalDisturbanceForm.IState,
@@ -637,9 +632,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
         };
   }
 
-  /*
-   * Prepare the pivot's hold on a support.
-   */
+  /** Prepare the pivot's hold on a support. */
   function prepareHold(
     support: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     omega: number,
@@ -656,9 +649,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     };
   }
 
-  /*
-   * A support's readers while the pivot is held on it.
-   */
+  /** A support's readers while the pivot is held on it. */
   interface IHold {
     inside: (point: AutoMovieEnginePhysicalPlanarPolygon.IPoint) => boolean;
     project: (
@@ -668,9 +659,10 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     reentry: ReturnType<typeof prepareReentry>;
   }
 
-  /*
-   * A form of the reference and its readers; none crosses a support that never
-   * holds the pivot.
+  /**
+   * A form of the reference and its readers.
+   *
+   * `crossing` is undefined for a support that never holds the pivot.
    */
   interface IFollowForm {
     form: AutoMovieEnginePhysicalDisturbanceForm.IForm;
@@ -679,9 +671,7 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     crossing: ReturnType<IHold["crossing"]> | undefined;
   }
 
-  /*
-   * A support's edge: its start, its direction and the side its centroid is on.
-   */
+  /** A support's edge: start, direction and the side its centroid is on. */
   interface IReentryEdge {
     a: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
     x: number;
@@ -689,9 +679,11 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     sign: number;
   }
 
-  /*
-   * At every contact change, prepare the planted foot vertices and their load
-   * distribution program. The moving pivot alone changes their shares.
+  /**
+   * Prepare the planted foot vertices' load shares under a moving pivot.
+   *
+   * The vertices and their load program are prepared at each contact change;
+   * only the pivot changes the shares between changes.
    */
   function prepareSpanLoads(
     input: ISpanInput,
@@ -725,18 +717,24 @@ export namespace AutoMovieEnginePhysicalDisturbanceFollow {
     return (t, pivot) => readers[Math.max(0, after(t) - 1)]!(pivot);
   }
 
+  /** One part of the ICP error, along or across the plan's motion. */
   interface IFollowSplitItem {
+    /** The error's part. */
     b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+
+    /** The part's decay rate, omega times its gain, per second. */
     rate: number;
+
+    /** The part's ICP gain. */
     gain: number;
   }
 
+  /** One unit direction of the re-entry gain operator. */
   interface IReentryUnit {
+    /** The part's unit direction. */
     u: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
+
+    /** One plus the part's gain. */
     k: number;
   }
 }
-
-/*
- * The closed forms the response follows and samples.
- */

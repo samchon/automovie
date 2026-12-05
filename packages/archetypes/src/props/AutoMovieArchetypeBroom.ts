@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
 import { createBroomArchetype } from "../internal/hand-tool-geometry/createBroomArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeBroom {
    */
   export function create(
     params: Pick<
-      LongImplementDraw.IParams,
+      ILongImplementDrawParams,
       "id" | "length" | "shaftDiameter" | "mass"
     > | undefined = undefined,
     seed?: number,

@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automo
 
 import type { IKey as IPrepareStepOverKey } from "./IKey";
 
+/** Curve keys of a rotation the key postures give. */
 export function rotationKeys(
   keys: readonly IPrepareStepOverKey[],
   value: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieQuaternion,

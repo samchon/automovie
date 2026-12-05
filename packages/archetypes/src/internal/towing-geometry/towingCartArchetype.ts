@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import type { Support } from "./ArchetypeTowing";
+import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
 
 import { towingAxle } from "./towingAxle";
 
@@ -12,7 +12,7 @@ import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCa
  */
 export function towingCartArchetype(
   cart: AutoMovieArchetype<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>,
-): Support<AutoMovieArchetypeCart.Affordance> {
+): ArchetypeTowingSupport<AutoMovieArchetypeCart.Affordance> {
   if (cart.archetype !== "cart")
     throw new RangeError(
       "Cart towing geometry requires the actual cart producer",

@@ -5,11 +5,12 @@ import type {
 
 import { prepareHumanFrameRelative } from "./prepareHumanFrameRelative";
 
-/*
+/**
  * A world point in the frame's local coordinates.
- * Parameter frame: The frame.
- * Returns: The reader of `x` left, `y` up, `z` forward, metres, from the world
- * point.
+ *
+ * @param frame The frame.
+ * @returns The reader of `x` left, `y` up, `z` forward, metres, from the
+ *   world point.
  */
 export function prepareHumanFrameLocal(
   frame: IAutoMovieMotionHumanFrame,

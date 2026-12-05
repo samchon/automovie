@@ -26,6 +26,9 @@ describe("rigid frame placement", () => {
     frameNear(Frame.prepareParent(child)(world), parent);
     const inverse = Frame.inverse(world);
     near(Frame.preparePoint(inverse)(world.position), { x: 0, y: 0, z: 0 });
+    frameNear(Frame.prepareCompose(world)(inverse), {
+      position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    });
     const bone = Frame.bone({ worldPosition: world.position, worldRotation: world.rotation });
     assert.equal(bone.position, world.position);
     assert.equal(bone.rotation, world.rotation);

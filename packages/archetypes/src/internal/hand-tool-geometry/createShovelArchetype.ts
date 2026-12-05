@@ -4,14 +4,18 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as LongImplementDraw from "./LongImplementDraw";
+import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
+import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
+import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
+import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeShovel } from "../../props/AutoMovieArchetypeShovel";
 
 /** Shovel resting on its blade edge with a two-hand shaft and top D grip. */
 export function createShovelArchetype(
   params: Pick<
-    LongImplementDraw.IParams,
+    ILongImplementDrawParams,
     "id" | "length" | "shaftDiameter" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +27,8 @@ export function createShovelArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>
-  > = LongImplementDraw.prepare<AutoMovieArchetypeShovel.Affordance>(
+    typeof prepareLongImplementDraw<AutoMovieArchetypeShovel.Affordance>
+  > = prepareLongImplementDraw<AutoMovieArchetypeShovel.Affordance>(
     "shovel",
     params,
     seed,
@@ -33,10 +37,10 @@ export function createShovelArchetype(
   const length: number = d.length!;
   const top: number = length - 0.1;
 
-  LongImplementDraw.groundTool(
+  groundToolLongImplementDraw(
     builder,
     {
-      width: LongImplementDraw.BLADE_WIDTH,
+      width: LONG_IMPLEMENT_DRAW_BLADE_WIDTH,
       height: 0.29,
       depth: 0.004,
       color: "#6c7076",
@@ -50,12 +54,12 @@ export function createShovelArchetype(
     "grip",
     radius,
     AutoMovieEngineVector3.create(
-      -LongImplementDraw.D_GRIP / 2,
+      -LONG_IMPLEMENT_DRAW_D_GRIP / 2,
       length - radius,
       0,
     ),
     AutoMovieEngineVector3.create(
-      LongImplementDraw.D_GRIP / 2,
+      LONG_IMPLEMENT_DRAW_D_GRIP / 2,
       length - radius,
       0,
     ),
@@ -77,7 +81,7 @@ export function createShovelArchetype(
     extent: null,
     grip: "power",
     aperture: 2 * radius,
-    length: LongImplementDraw.D_GRIP,
+    length: LONG_IMPLEMENT_DRAW_D_GRIP,
   });
   return builder.build(d.mass!);
 }

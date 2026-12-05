@@ -19,8 +19,8 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";
 import type { ITrajectoryLimbSwivelsPrepare } from "./ITrajectoryLimbSwivelsPrepare";
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "./TRAJECTORY_SWIVEL_STRIDES_ACCEPT";

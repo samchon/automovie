@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
 } from "@automovie/interface";
 
-import type { IHumanPostureRoute } from "../../posture/internal/IHumanPostureRoute";
+import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { prepareFitHumanDigits } from "./prepareFitHumanDigits";
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareSelectHumanPostureGoals } from "./prepareSelectHumanPostureGoals";
 
 /*

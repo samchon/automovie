@@ -1,1 +1,0 @@
-export { humanRopeRope } from "./humanRopeRope";

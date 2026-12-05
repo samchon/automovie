@@ -8,46 +8,33 @@ import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePh
 import type { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 
 /**
- * The stance balance of a body under internal actuation: the support wrench
- * that holds an inverted pendulum about a commanded centre of pressure, and
- * where on the planted feet it is borne.
+ * Stance balance: the support wrench holding an inverted pendulum.
  *
- * - State: the extrapolated centre of mass xi = c + v / omega, omega = sqrt(g /
- *   z0), with z0 the authored pose's centre-of-mass height, moves as xi' =
- *   omega (xi - u) about the centre of pressure u (Hof, Gazendam and Sinke
- *   2005, Eqs. 2-3, 6).
- * - Command: u = xi + k (xi - xi_ref), which returns xi to xi_ref (Pratt et al.,
- *   M2V2, Eq. 1). xi_ref is the authored centre of mass over the planted
- *   polygon, clamped into it. The centre of pressure is kept on the support
- *   polygon shrunk by a margin, off the feet's edges (M2V2, footnote 2), and
- *   where no foot carries more than its leg holds
- *   (`AutoMovieEnginePhysicalLegCapacity`), and the support is shared between
- *   capture, the torso's moment and the command's convergence in that order
- *   (`allocate`).
- * - Wrench: the pendulum's horizontal force m omega^2 (c - u) through the
- *   allocated pivot u, the weight with a height servo held to a narrow band,
- *   and the moment the centre of pressure's offset from the pivot carries: the
- *   torso's servo moment with any swinging hip's reaction, or past the
- *   support's edge a hip strategy (Stephens 2011, Eqs. 5.23, 5.26; `hip`).
- * - Bearing: each planted foot bears on its outline latched at the planted pose
- *   and shrunk by the margin, so each foot's own centre of pressure stays
- *   inside its outline (Stephens 2011, Eqs. 5.6-5.7); an infeasible wrench
- *   gives up the horizontal force before the moment and the moment before the
- *   weight (Stephens 2011, Eq. 5.11).
+ * - State: `ξ = c + v / ω`, `ω = √(g / z0)`, moves as `ξ' = ω (ξ - u)`
+ *   about the centre of pressure `u` (Hof et al. 2005).
+ * - Command: `u = ξ + k (ξ - ξ_ref)` (Pratt et al., M2V2, Eq. 1), kept on
+ *   the margin-shrunk support and within each leg's capacity; the support is
+ *   shared by capture, torso moment and convergence in that order.
+ * - Wrench: the horizontal force `m ω² (c - u)`, the weight with a narrow
+ *   height servo, and the offset moment: the torso servo's, or past the
+ *   support edge a hip strategy (Stephens 2011, Eqs. 5.23, 5.26).
+ * - Bearing: each foot bears on its latched, shrunk outline; an infeasible
+ *   wrench gives up force, then moment, then weight (Stephens 2011, 5.11).
  */
 export namespace AutoMovieEnginePhysicalStanceBalance {
   /**
-   * The margin the commanded and the borne centres of pressure keep from the
-   * planted outlines' edges, metres: twice the realized centre of pressure's
-   * error from the command in quiet stance, about 0.01 m (Pratt et al., M2V2,
-   * footnote 2, give the shrinking but no number).
+   * The centres of pressure's margin from the planted edges, metres.
+   *
+   * Twice the quiet-stance error of the realized centre of pressure; M2V2,
+   * footnote 2, gives the shrinking but no number.
    */
   export const MARGIN: number = 0.02;
 
   /**
-   * The centre-of-pressure gain k, below one so the command reaches the
-   * shrunken edge only past the in-place bound: k <= 1 - 2 MARGIN / b for the
-   * smallest stance half-width b.
+   * The centre-of-pressure gain `k`.
+   *
+   * `k <= 1 - 2 MARGIN / b` for the smallest stance half-width `b`, so the
+   * command reaches the shrunken edge only past the in-place bound.
    */
   export const GAIN: number = 0.8;
 
@@ -55,74 +42,59 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   export const BAND: number = 0.2;
 
   /**
-   * The centre-of-pressure integral's gain per 120 Hz control frame: a slow
-   * pure integral on the error between commanded and realized centre of
-   * pressure (Stephens 2011, Eq. 5.31, which gives 0.1 to 0.25).
+   * The centre-of-pressure integral's gain per 120 Hz frame.
+   *
+   * A slow integral on the command's realization error (Stephens 2011, Eq.
+   * 5.31, gives 0.1 to 0.25).
    */
   export const INTEGRAL: number = 0.15;
 
   /**
-   * The project's foot lift bound, metres: how far a planted foot may rise
-   * before it no longer bears, and how far a seated sole's edge may lift before
-   * it is unseated, held for `DWELL`. The motion audit's lift verdict reads the
-   * same bound (the motion audit's lift limit in `@automovie/motions`). It is the contact
-   * skin, not the solver's momentary contact, which flickers on a loaded foot:
-   * an edge raised by less than the skin still bears within it, so neither a
-   * creep of 0.1 degree over a 27 cm sole, 0.47 mm, nor the solver's 0.1 mm
-   * contact tolerance unseats it. The largest quiet-stance lifts of the P0 runs
-   * (the canonical Human's 0.12 mm, the four-support primitive's 0.034 mm) lie
-   * far below it.
+   * The foot lift bound, metres, held for `DWELL`.
+   *
+   * A planted foot stops bearing, and a seated sole's edge unseats, past it;
+   * the motion audit's lift verdict reads the same bound. It is a contact
+   * skin, so a 0.47 mm creep or the solver's 0.1 mm tolerance never unseats
+   * a loaded foot; quiet-stance lifts stay far below it.
    */
   export const LIFT: number = 0.005;
 
-  /**
-   * The sole lift below which an unseated foot is seated again, metres, held
-   * for `DWELL`: half of `LIFT`, so seating has hysteresis.
-   */
+  /** The lift below which a foot reseats, half of `LIFT`, held for `DWELL`. */
   export const RESEAT: number = LIFT / 2;
 
   /** The dwell of a seating change, seconds. */
   export const DWELL: number = 1 / 60;
 
   /**
-   * How long a foot's bearing and flatness shares take to ramp fully in or out,
-   * seconds: a contact change bounds the foot's normal force and draws its
-   * centre-of-pressure rows in over this window instead of in one step, as
-   * whole-body controllers bound a reaction force through a contact transition
-   * (Kim, Jorgensen and Sentis 2018, WBDC). Six 120 Hz control frames (stated;
-   * no source gives a number).
+   * How long a foot's bearing and flatness shares ramp, seconds.
+   *
+   * A contact change bounds the foot's force over this window, as WBDC does
+   * (Kim et al. 2018). Six 120 Hz frames (stated; no source gives one).
    */
   export const FADE: number = 0.05;
 
   /**
-   * The time constant of a foot's measured load, seconds: one 120 Hz cache
-   * frame, over which the floor's per-substep normal impulse is low-passed so a
-   * single substep's contact flicker does not decide bearing.
+   * A foot's measured-load time constant, one 120 Hz frame, seconds.
+   *
+   * The low pass keeps one substep's contact flicker from deciding bearing.
    */
   export const LOAD_SECONDS: number = 1 / 120;
 
   /**
-   * The measured load at which a foot starts bearing and below which it stops,
-   * as shares of the body's weight: a hysteresis band on the normal force, as
-   * contact detection from foot force thresholds it (stated; no source gives
-   * numbers).
+   * The weight share of measured load at which a foot starts bearing.
+   *
+   * With `RELEASE`, a hysteresis band (stated; no source gives numbers).
    */
   export const TOUCH: number = 0.05;
 
-  /**
-   * The measured load below which a bearing foot stops bearing, as a share of
-   * the body's weight.
-   */
+  /** The weight share of measured load below which a foot stops bearing. */
   export const RELEASE: number = 0.025;
 
   /** The centre-of-pressure integral's persisted state. */
   export interface IIntegral {
     /** The bias added to the command, world metres. */
     bias: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
-    /**
-     * The centre of mass's horizontal acceleration, low-passed, metres per
-     * second squared.
-     */
+    /** The centre of mass's low-passed horizontal acceleration, m/s². */
     acceleration: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
     /** Its horizontal velocity at the previous call, metres per second. */
     velocity?: AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
@@ -134,13 +106,12 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * Prepare the centre-of-pressure integral's advance: u_bias += K_i (u_cmd - u_real)
-   * each control frame, the realized centre of pressure read from the pendulum,
-   * u_real = c - c''/omega^2, with c'' low-passed over one frame (Stephens
-   * 2011, Eq. 5.31). The bias stays within `MARGIN`, the margin the command
-   * keeps from the edges; it is frozen while the command is clamped, while a
-   * push lands, while a foot is not flat or a limb swings, and it is reset when
-   * a swing starts or lands.
+   * Prepare the centre-of-pressure integral's advance per control frame.
+   *
+   * `u_bias += K_i (u_cmd - u_real)`, with `u_real = c - c'' / ω²` and `c''`
+   * low-passed over one frame (Stephens 2011, Eq. 5.31). The bias stays
+   * within `MARGIN`, holds while `frozen` is set, and resets when a swing
+   * starts or lands.
    *
    * @param dt The control frame, seconds.
    * @returns From the integral's state and a step's balance, its next state.
@@ -196,18 +167,16 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * Whether the trunk will pass the hip strategy's range within a pendulum
-   * time: its tilt from the intended upright plus the whole body's rotation
-   * rate over omega, that rate read from the centroidal angular momentum,
+   * Whether the trunk passes the hip strategy's range within a pendulum time.
    *
-   * |k_h| / I_h, not from the trunk's own rate, which a landing's impact
+   * The tilt plus the body's rotation rate `|k_h| / I_h` over `ω`, read from
+   * the centroidal momentum rather than the trunk's own rate, which a
+   * landing's impact swings back and forth (Stephens 2011, Table 4.1, Eqs.
+   * 3.23-3.26; Lee and Goswami 2012).
    *
-   * Swings back and forth (Stephens 2011, Table 4.1, Eqs. 3.23-3.26; Lee and
-   * Goswami 2012).
-   *
-   * @param input The tilt, radians; the horizontal momentum, kg m^2 / s; the
-   *   composite inertia, kg m^2; the pendulum frequency, per second; the range,
-   *   radians.
+   * @param input The tilt, radians; the horizontal momentum, kg m² / s; the
+   *   composite inertia, kg m²; the pendulum frequency, per second; the
+   *   range, radians.
    * @returns Whether a step is asked for.
    */
   export function tipping(input: ITippingInput): boolean {
@@ -219,18 +188,18 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * The longest a landed foot whose share has not ramped in holds the next
-   * step's decision back, seconds: four fade windows (stated).
+   * The longest a ramping landed foot defers the next step, seconds.
+   *
+   * Four fade windows (stated).
    */
   export const UNLOAD: number = 4 * FADE;
 
   /**
-   * Whether a limb about to swing lifts: its bearing share has ramped out and
-   * the floor measurably carries it no more, its low-passed load under
-   * `RELEASE` of the weight. A foot the floor still carries stays in the stance
-   * however long it waits, its step a request planned again each frame (Feng et
-   * al. 2015, Figure 2: lift-off delayed, double support kept); a foot lifted
-   * while loaded throws the body up off the leg that pushed (Pratt et al.,
+   * Whether a limb about to swing lifts.
+   *
+   * Its share must have ramped out and its load fallen under `RELEASE`; a
+   * carried foot waits, its step replanned each frame (Feng et al. 2015,
+   * Figure 2), since lifting it loaded throws the body up (Pratt et al.,
    * M2V2, Section VII-A; Herzog et al. 2016, Section 5.3).
    *
    * @param input The limb's bearing share, and its measured load and the
@@ -242,18 +211,13 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * A lifted swing foot's early touchdown: its measured load above `TOUCH` of
-   * the weight on two successive substeps before the swing's minimum phase is a
-   * contact, an aborted lift or an early touchdown, so the foot joins the
-   * support again and the step is planned again, and the floor's force on it is
-   * the root task's once more; a single substep's scuff is not (Stephens 2011,
-   * Figure 4.6; Feng et al. 2015, Section III-A4). Only a foot that has cleared
-   * the floor since its lift-off can touch down: until then its load is the
-   * floor it never left, and accepting it lands a null step where it stood. And
-   * only one coming down: a toe that scrapes the floor while the foot still
-   * rises is a scuff, which neither lands nor restarts the swing (Stephens
-   * 2011, Figure 4.6), as Feng's Atlas, scraping a block halfway through,
-   * touched down much earlier than planned (Feng et al. 2015, Section III-A4).
+   * Detect a lifted swing foot's early touchdown.
+   *
+   * A load above `TOUCH` on two successive substeps before the minimum phase
+   * rejoins the support and replans the step; one substep's scuff does not
+   * (Stephens 2011, Figure 4.6; Feng et al. 2015, Section III-A4). Only a
+   * foot that has cleared the floor and is coming down can touch down;
+   * otherwise its load is the floor it never left or a rising toe's scrape.
    *
    * @param input The foot's measured load and the weight, newtons; whether it
    *   has cleared the floor since lift-off; whether it is coming down; when its
@@ -274,11 +238,11 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   }
 
   /**
-   * Whether the next step may be decided: not before a landed foot's share has
-   * ramped in, since until then the landing's transient, not the new support,
-   * moves the capture point (Pratt et al., M2V2, Section IX-C), and then only
-   * once the capture point has stayed outside for `DWELL`, the first step's own
-   * test (Koolen et al., Corollary 3).
+   * Whether the next step may be decided.
+   *
+   * Not before a landed foot has ramped in, since its transient moves the
+   * capture point (Pratt et al., M2V2, Section IX-C); then once the capture
+   * point stays outside for `DWELL` (Koolen et al., Corollary 3).
    *
    * @param input The landed foot's bearing share, if a foot landed and is
    *   ramping in; when the capture point left the support, local seconds; the
@@ -293,17 +257,14 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     );
   }
 
-  /**
-   * The trunk orientation error the root task's servo acts on at most, radians
-   * (stated).
-   */
+  /** The largest trunk error the root servo acts on, radians (stated). */
   export const TORSO_ERROR: number = 0.2;
 
   /**
-   * The intended trunk orientation brought within `limit` of the actual one:
-   * the turn from actual to intended, shortened to `limit` about the same axis,
-   * so a servo on it acts on a saturated error (Feng et al. 2013, Section
-   * III-B).
+   * Bring the intended trunk rotation within `limit` of the actual one.
+   *
+   * The turn keeps its axis, so the servo acts on a saturated error (Feng et
+   * al. 2013, Section III-B).
    *
    * @param actual The trunk's actual world rotation.
    * @param intended Its intended world rotation.
@@ -341,25 +302,21 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     /** The integral's state before the step. */
     state: Readonly<IIntegral>;
 
-    /**
-     * This step's balance: the commanded centre of pressure, the centre of
-     * mass, its velocity and the pendulum's rate.
-     */
+    /** This step's command, centre of mass, velocity and pendulum rate. */
     result: AutoMovieEnginePhysicalStanceDemand.IResult;
 
     /**
-     * Whether the bias holds this frame: the command is clamped, a push lands,
-     * a foot is not flat or a limb swings.
+     * Whether the bias holds this frame.
+     *
+     * Set while the command is clamped, a push lands, a foot is not flat or a
+     * limb swings.
      */
     frozen: boolean;
 
     /** Whether the bias resets to zero this frame: a swing starts or lands. */
     reset: boolean;
 
-    /**
-     * The realized centre of pressure from the measured contacts, world metres;
-     * absent reads it from the pendulum.
-     */
+    /** The measured realized centre of pressure; absent reads the pendulum. */
     real?: IAutoMovieVector3;
   }
 
@@ -368,10 +325,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     /** The trunk's tilt from its intended upright, radians. */
     tilt: number;
 
-    /**
-     * The centroidal angular momentum, kg m^2 / s; only its horizontal x and z
-     * are read.
-     */
+    /** The centroidal angular momentum, kg m² / s; only X and Z are read. */
     momentum: IAutoMovieVector3;
 
     /** The body's composite moment of inertia, kg m^2. */
@@ -423,8 +377,9 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   /** The result of `touchdown`. */
   export interface ITouchdownResult {
     /**
-     * When the foot's present load began, local seconds; absent while it does
-     * not press, has not cleared the floor or still rises.
+     * When the foot's present load began, local seconds.
+     *
+     * Absent while it does not press, has not cleared the floor or still rises.
      */
     since?: number;
 
@@ -437,10 +392,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     /** The landed foot's bearing share, if a foot landed and is ramping in. */
     landing?: number;
 
-    /**
-     * When the capture point left the support, local seconds, or undefined
-     * while it is inside.
-     */
+    /** When the capture point left the support, local seconds, if outside. */
     outside: number | undefined;
 
     /** The present time, local seconds. */

@@ -6,18 +6,18 @@ import type {
 
 import { prepareHumanTrunkPosePelvisPitch } from "../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import type { IWalkStepsPlanResult } from "../../internal/walk-step-schedule/IWalkStepsPlanResult";
-import type { IWalkTempoPlan } from "../../internal/walk-tempo/IWalkTempoPlan";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
+import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import { walkReachTurn } from "./walkReachTurn";
 
-/*
+/**
  * Prepare the displayed root's horizontal path for speed matching.
- * Parameter body: The fixed walking body.
- * Parameter gait: The gait's trunk inclination.
- * Parameter steps: The walking plan's fixed foot and root schedule.
- * Parameter tilt: The gait inclination with the tilt carried from entry.
- * Returns: The world X and Z coordinates at an action second.
+ * @param body The fixed walking body.
+ * @param gait The gait's trunk inclination.
+ * @param steps The walking plan's fixed foot and root schedule.
+ * @param tilt The gait inclination with the tilt carried from entry.
+ * @returns The world X and Z coordinates at an action second.
  */
 export function prepareWalkHorizontalRoot(
   body: IAutoMovieMotionHumanBody,

@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
+import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
 
-import {
-  createCyclingHelmetArchetype,
-} from "../internal/wearable-geometry/cyclingHelmetOperations";
+import { createCyclingHelmetArchetype } from "../internal/wearable-geometry/createCyclingHelmetArchetype";
 
 /** Constructs a cycling helmet with side holds and a crown seat. */
 export namespace AutoMovieArchetypeCyclingHelmet {
@@ -33,7 +31,7 @@ export namespace AutoMovieArchetypeCyclingHelmet {
 
   /** The optional scene ID and any fixed shell dimension or mass. */
   export type IParams = Pick<
-    WornPropDraw.IParams,
+    IWornPropDrawParams,
     "id" | "width" | "depth" | "height" | "mass"
   >;
 

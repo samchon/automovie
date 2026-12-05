@@ -1,11 +1,8 @@
 import { HUMAN_TOUCH_REACH_SHARE } from "../../../../packages/motions/src/internal/touch-contact/HUMAN_TOUCH_REACH_SHARE";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import {
-  HumanPerception,
-} from "../../../../packages/motions/src/law/internal/HumanPerception";
-
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../../../../packages/motions/src/internal/law/human-perception/REACTION";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -121,7 +118,7 @@ export const MOTION_HUMAN_LAW_STAGES_TOUCH: Readonly<
       S.chain().act("kiss", kiss).sync({
         of: "presented",
         event: "ready",
-        offset: HumanPerception.REACTION,
+        offset: HUMAN_PERCEPTION_REACTION,
       }),
     ]);
   },

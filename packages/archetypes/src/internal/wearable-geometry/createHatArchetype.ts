@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as WornPropDraw from "./WornPropDraw";
+import type { IWornPropDrawParams } from "./IWornPropDrawParams";
+import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
+import { prepareWornPropDraw } from "./prepareWornPropDraw";
 
 import { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 
 /** Build a hat standing on a circular brim with its crown toward `+Y`. */
 export function createHatArchetype(
   params: Pick<
-    WornPropDraw.IParams,
+    IWornPropDrawParams,
     "id" | "width" | "depth" | "height" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createHatArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof WornPropDraw.prepare<AutoMovieArchetypeHat.Affordance>
-  > = WornPropDraw.prepare<AutoMovieArchetypeHat.Affordance>(
+    typeof prepareWornPropDraw<AutoMovieArchetypeHat.Affordance>
+  > = prepareWornPropDraw<AutoMovieArchetypeHat.Affordance>(
     "hat",
     params,
     seed,
@@ -35,7 +37,7 @@ export function createHatArchetype(
     "brim",
     d.width / 2,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN, 0),
     {
       color: "#3a3d42",
     },
@@ -43,7 +45,7 @@ export function createHatArchetype(
   builder.rod(
     "crown",
     d.depth / 2,
-    AutoMovieEngineVector3.create(0, WornPropDraw.THIN, 0),
+    AutoMovieEngineVector3.create(0, WORN_PROP_DRAW_THIN, 0),
     AutoMovieEngineVector3.create(0, d.height, 0),
     {
       color: "#3a3d42",
@@ -56,7 +58,7 @@ export function createHatArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         -(d.width / 2 - 0.02),
-        WornPropDraw.THIN / 2,
+        WORN_PROP_DRAW_THIN / 2,
         0,
       ),
       AutoMovieEngineVector3.create(0, 1, 0),
@@ -64,7 +66,7 @@ export function createHatArchetype(
     ),
     extent: null,
     grip: "precision",
-    aperture: WornPropDraw.THIN,
+    aperture: WORN_PROP_DRAW_THIN,
   });
   // The head goes in from the brim's opening as far as the crown's
   // inside top, which rests on the head's crown.
@@ -72,7 +74,7 @@ export function createHatArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, d.height - WornPropDraw.THIN, 0),
+      AutoMovieEngineVector3.create(0, d.height - WORN_PROP_DRAW_THIN, 0),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),

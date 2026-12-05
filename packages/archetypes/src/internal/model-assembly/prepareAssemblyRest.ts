@@ -13,7 +13,7 @@ import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { mean } from "../physical-properties/ArchetypeMassArithmetic";
+import { meanArchetypeMassArithmetic } from "../physical-properties/meanArchetypeMassArithmetic";
 import { ownArchetypeRecordKeys } from "../seeded-parameters/ownArchetypeRecordKeys";
 import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 
@@ -193,9 +193,9 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
   let frictionValue: number | null =
     friction === null
       ? null
-      : mean(friction, weights);
+      : meanArchetypeMassArithmetic(friction, weights);
   let kineticValue: number | null =
-    kinetic === null ? null : mean(kinetic, weights);
+    kinetic === null ? null : meanArchetypeMassArithmetic(kinetic, weights);
   if (
     friction !== null &&
     kinetic !== null &&
@@ -203,8 +203,8 @@ export function prepareAssemblyRest<M extends Readonly<Record<string, AutoMovieA
     kineticValue !== null &&
     kineticValue > frictionValue
   ) {
-    frictionValue = mean(friction, weights, true);
-    kineticValue = mean(kinetic, weights, true);
+    frictionValue = meanArchetypeMassArithmetic(friction, weights, true);
+    kineticValue = meanArchetypeMassArithmetic(kinetic, weights, true);
   }
   return [
     {

@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
-import { prepareHumanMaterialGlove } from "../../authoring/internal/prepareHumanMaterialGlove";
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
+import { prepareHumanMaterialGlove } from "../prepared-tracks/prepareHumanMaterialGlove";
 import { prepareHumanMaterialSock } from "../footwear/prepareHumanMaterialSock";
 import { prepareHumanMaterialThread } from "../apparel/hands/prepareHumanMaterialThread";
 import { prepareHumanMaterialTrouser } from "../apparel/prepareHumanMaterialTrouser";

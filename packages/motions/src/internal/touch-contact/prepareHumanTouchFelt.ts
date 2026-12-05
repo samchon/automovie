@@ -5,8 +5,8 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
+import { HELD as HUMAN_PERCEPTION_HELD } from "../law/human-perception/HELD";
 
 /**
  * The context whose aim reads a person as they are, for the hold.
@@ -33,7 +33,7 @@ export function prepareHumanTouchFelt<
       const region = prepareStrikingRegion(other.body, target.region);
       const bones = other.prepareBones(requested);
       return (t: number): IFeltResult =>
-        region(bones(t - HumanPerception.HELD));
+        region(bones(t - HUMAN_PERCEPTION_HELD));
     },
   };
 }

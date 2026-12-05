@@ -1,13 +1,11 @@
 import type { IAutoMovieArticulatedRig, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { emit } from "../internal/quadruped-placement/ApplyQuadrupedCarrierPose";
+import { emitApplyQuadrupedCarrierPose } from "../internal/quadruped-placement/emitApplyQuadrupedCarrierPose";
 import { prepareOfQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 
-import {
-  poseQuadrupedSkeletonArchetype,
-  type Rotation,
-} from "../internal/quadruped-anatomy/quadrupedSkeletonOperations";
+import { poseQuadrupedSkeletonArchetype } from "../internal/quadruped-anatomy/poseQuadrupedSkeletonArchetype";
+import type { QuadrupedSkeletonRotation } from "../internal/quadruped-anatomy/QuadrupedSkeletonRotation";
 
 /** The animal's bars as an engine-readable named rigid skeleton. */
 export namespace AutoMovieArchetypeQuadrupedSkeleton {
@@ -108,7 +106,7 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
    */
   export function pose<Id extends string, Dimension extends string>(
     animal: AutoMovieArchetype<Id, Dimension>,
-    joints: readonly (Rotation | undefined)[],
+    joints: readonly (QuadrupedSkeletonRotation | undefined)[],
     parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
     contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
     root?: IAutoMovieTransform,
@@ -139,6 +137,6 @@ export namespace AutoMovieArchetypeQuadrupedSkeleton {
     parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
     contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
   ): AutoMovieArchetype<Id, Dimension> {
-    return emit(animal, rest, posed, parts, contacts);
+    return emitApplyQuadrupedCarrierPose(animal, rest, posed, parts, contacts);
   }
 }

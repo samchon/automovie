@@ -3,7 +3,14 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import "./CAR_MODELS";
-import * as CarBandsData from "./CarBandsData";
+import { CAR_BANDS_DATA_CAR } from "./CAR_BANDS_DATA_CAR";
+import { CAR_BANDS_DATA_COMMERCIAL_SEAT } from "./CAR_BANDS_DATA_COMMERCIAL_SEAT";
+import { CAR_BANDS_DATA_HATCH } from "./CAR_BANDS_DATA_HATCH";
+import { CAR_BANDS_DATA_PICKUP } from "./CAR_BANDS_DATA_PICKUP";
+import { CAR_BANDS_DATA_SHARED } from "./CAR_BANDS_DATA_SHARED";
+import { CAR_BANDS_DATA_TURNS } from "./CAR_BANDS_DATA_TURNS";
+import { CAR_BANDS_DATA_VAN } from "./CAR_BANDS_DATA_VAN";
+import { hatchbacksCarBandsData } from "./hatchbacksCarBandsData";
 
 /*
  * The band of each free dimension of a car, by class, with the source it was
@@ -24,79 +31,79 @@ export const CAR_BANDS: Readonly<
   >
 > = {
   hatchback: {
-    ...CarBandsData.SHARED,
-    ...CarBandsData.CAR,
+    ...CAR_BANDS_DATA_SHARED,
+    ...CAR_BANDS_DATA_CAR,
   },
   sedan: {
-    ...CarBandsData.SHARED,
-    ...CarBandsData.CAR,
-    lockTurns: CarBandsData.TURNS,
+    ...CAR_BANDS_DATA_SHARED,
+    ...CAR_BANDS_DATA_CAR,
+    lockTurns: CAR_BANDS_DATA_TURNS,
     wheelDiameter: AutoMovieArchetypeBand.metres(
-      ...CarBandsData.hatchbacks("wheelDiameter"),
-      `${CarBandsData.HATCH}: the span of the grades' tyres' outer diameters, computed from their sizes, borrowed for want of a sedan's read tyre`,
+      ...hatchbacksCarBandsData("wheelDiameter"),
+      `${CAR_BANDS_DATA_HATCH}: the span of the grades' tyres' outer diameters, computed from their sizes, borrowed for want of a sedan's read tyre`,
       true,
     ),
   },
   van: {
-    ...CarBandsData.SHARED,
-    seatHeight: CarBandsData.COMMERCIAL_SEAT,
-    lockTurns: CarBandsData.TURNS,
+    ...CAR_BANDS_DATA_SHARED,
+    seatHeight: CAR_BANDS_DATA_COMMERCIAL_SEAT,
+    lockTurns: CAR_BANDS_DATA_TURNS,
     steeringRatio: AutoMovieArchetypeBand.of(
       "",
       15.7,
       15.7,
-      `${CarBandsData.VAN}: ratio 15.7:1`,
+      `${CAR_BANDS_DATA_VAN}: ratio 15.7:1`,
     ),
     sideDoorWidth: AutoMovieArchetypeBand.metres(
       1.03,
       1.03,
-      `${CarBandsData.VAN}: side door aperture width`,
+      `${CAR_BANDS_DATA_VAN}: side door aperture width`,
     ),
     sideDoorHeight: AutoMovieArchetypeBand.metres(
       1.301,
       1.301,
-      `${CarBandsData.VAN}: side door aperture height`,
+      `${CAR_BANDS_DATA_VAN}: side door aperture height`,
     ),
     sideStep: AutoMovieArchetypeBand.metres(
       0.393,
       0.435,
-      `${CarBandsData.VAN}: side door step height`,
+      `${CAR_BANDS_DATA_VAN}: side door step height`,
     ),
     cargoFloor: AutoMovieArchetypeBand.metres(
       0.575,
       0.593,
-      `${CarBandsData.VAN}: rear door loading height`,
+      `${CAR_BANDS_DATA_VAN}: rear door loading height`,
     ),
   },
   pickup: {
-    ...CarBandsData.SHARED,
-    seatHeight: CarBandsData.COMMERCIAL_SEAT,
-    steeringRatio: CarBandsData.CAR.steeringRatio,
-    lockTurns: CarBandsData.TURNS,
+    ...CAR_BANDS_DATA_SHARED,
+    seatHeight: CAR_BANDS_DATA_COMMERCIAL_SEAT,
+    steeringRatio: CAR_BANDS_DATA_CAR.steeringRatio,
+    lockTurns: CAR_BANDS_DATA_TURNS,
     length: AutoMovieArchetypeBand.metres(
       210.6 * AutoMovieArchetypeUnits.INCH,
       210.6 * AutoMovieArchetypeUnits.INCH,
-      CarBandsData.PICKUP,
+      CAR_BANDS_DATA_PICKUP,
     ),
     width: AutoMovieArchetypeBand.metres(
       75.5 * AutoMovieArchetypeUnits.INCH,
       75.5 * AutoMovieArchetypeUnits.INCH,
-      `${CarBandsData.PICKUP}: width excluding mirrors`,
+      `${CAR_BANDS_DATA_PICKUP}: width excluding mirrors`,
     ),
     wheelbase: AutoMovieArchetypeBand.metres(
       128.7 * AutoMovieArchetypeUnits.INCH,
       128.7 * AutoMovieArchetypeUnits.INCH,
-      CarBandsData.PICKUP,
+      CAR_BANDS_DATA_PICKUP,
     ),
     bedLength: AutoMovieArchetypeBand.metres(
       59.6 * AutoMovieArchetypeUnits.INCH,
       59.6 * AutoMovieArchetypeUnits.INCH,
-      `${CarBandsData.PICKUP}: cargo bed length at floor`,
+      `${CAR_BANDS_DATA_PICKUP}: cargo bed length at floor`,
     ),
     bedWidth: AutoMovieArchetypeBand.metres(
       62.4 * AutoMovieArchetypeUnits.INCH,
       62.4 * AutoMovieArchetypeUnits.INCH,
-      `${CarBandsData.PICKUP}: maximum width inside the box`,
+      `${CAR_BANDS_DATA_PICKUP}: maximum width inside the box`,
     ),
     bedDepth: AutoMovieArchetypeBand.metres(
       20.8 * AutoMovieArchetypeUnits.INCH,

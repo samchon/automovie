@@ -17,13 +17,16 @@ describe("planar orientation and area", () => {
     assert.equal(Geometry.planarCross(a, b, point(4, 1)), 0);
   });
 
-  test("keeps translated and thin area finite and reverses its sign with winding", () => {
+  test("keeps translated and thin area finite, reverses its sign with winding and gives no area without three turning corners", () => {
     const low = 1e12;
     const square = [point(low, low), point(low + 1, low), point(low + 1, low + 1), point(low, low + 1)];
     assert.equal(Area.measure(square), 1);
     assert.equal(Area.measureDoubled([...square].reverse()), -2);
-    assert.ok(Area.measure([point(0, 0), point(1, 1), point(2, 2)]) === 0);
-    assert.equal(Area.measure([]), 0);
+    const line = [point(low, low), point(low + 1, low + 1), point(low + 2, low + 2)];
+    for (const ring of [[], line.slice(0, 1), line.slice(0, 2), line]) {
+      assert.equal(Area.measure(ring), 0);
+      assert.equal(Area.measureDoubled(ring), 0);
+    }
     const thin = [
       point(-1e308, -1e-308), point(1e308, -1e-308),
       point(1e308, 1e-308), point(-1e308, 1e-308),
@@ -38,6 +41,7 @@ describe("planar containment and clipping", () => {
     const l = [point(0, 0), point(2, 0), point(2, 1), point(1, 1), point(1, 2), point(0, 2)];
     for (const ring of [l, [...l].reverse()]) {
       assert.equal(Geometry.pointInPlanarRing(point(0.5, 1.5), ring), true);
+      assert.equal(Geometry.pointInPlanarRing(point(1.5, 0.5), ring), true);
       assert.equal(Geometry.pointInPlanarRing(point(1.5, 1.5), ring), false);
       assert.equal(Geometry.pointInPlanarRing(point(0.5, -0.5), ring), false);
     }
@@ -62,6 +66,7 @@ describe("planar containment and clipping", () => {
       [origin, end, middle, point(3, 0), true],
       [origin, end, point(1, 1e-6), point(1, 1), false],
       [origin, end, point(3, 0), point(4, 0), false],
+      [origin, end, point(0, 1), point(2, 1), false],
       [origin, end, middle, middle, true],
       [origin, end, point(3, 0), point(3, 0), false],
     ] as const) {

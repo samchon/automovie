@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { standing } from "./PracticalLightConstruction";
+import { standingPracticalLightConstruction } from "./standingPracticalLightConstruction";
 
 import { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
 
@@ -12,5 +12,5 @@ export function createStandingLampArchetype(
   AutoMovieArchetypeStandingLamp.Affordance,
   AutoMovieArchetypeStandingLamp.Dimension
 > {
-  return standing(params.kind, params, seed);
+  return standingPracticalLightConstruction(params.kind, params, seed);
 }

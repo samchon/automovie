@@ -7,7 +7,6 @@ import type {
   IAutoMoviePlaneFrame,
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
-import { measureRecoveryDistance } from "./measureRecoveryDistance";
 import { projectRecoveryPlanePoint } from "./projectRecoveryPlanePoint";
 
 /**
@@ -62,7 +61,7 @@ export function findRecoverySourceOrientation(
       const triangle: number | undefined = (
         edges.get(key(a.a, a.b)) ?? []
       ).find((t: number): boolean => other.includes(t));
-      if (triangle === undefined || measureRecoveryDistance(a.p, b.p) < 1e-12) continue;
+      if (triangle === undefined || AutoMovieEngineSolidVector.distance(a.p, b.p) < 1e-12) continue;
       const t: [number, number, number] = skin.triangles[triangle];
       const normal: AutoMovieVector3Tuple = AutoMovieEngineSolidVector.scale(
         AutoMovieEngineSolidVector.cross(

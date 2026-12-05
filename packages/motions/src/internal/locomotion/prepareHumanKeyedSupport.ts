@@ -24,14 +24,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { type IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 
@@ -48,12 +48,12 @@ export function prepareHumanKeyedSupport<Instant extends string>(
   props: IAutoMovieMotionHumanBase.ISupport<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
   const end: number = props.phases.end;
-  if (!(end > 0 && Number.isFinite(end)))
+  if (!(end > 0))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "contacts",
       value: end,
-      reason: "a supported action needs a positive finite duration",
+      reason: "a supported action needs a positive duration",
       fix: "give the support at least one moving or holding phase",
     });
   let prior: number = -Infinity;

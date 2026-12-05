@@ -2,10 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
 import { OxRecipe } from "../internal/quadruped-anatomy/OxRecipe";
-import {
-  type Affordance,
-  type IParams as IcreateCohortQuadrupedParams,
-} from "../internal/quadruped-placement/createCohortQuadruped";
+import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
 import { createOxArchetype } from "../internal/quadruped-anatomy/createOxArchetype";
 
@@ -29,7 +27,7 @@ export namespace AutoMovieArchetypeOx {
     params: AutoMovieArchetypeOx.IParams,
     seed?: number,
   ): AutoMovieArchetype<
-    Affordance,
+    CreateCohortQuadrupedAffordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createOxArchetype(params, seed);

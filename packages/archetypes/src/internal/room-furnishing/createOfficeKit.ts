@@ -12,7 +12,8 @@ import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import { furnishRoom, measure } from "./furnishRoom";
+import { furnishRoom } from "./furnishRoom";
+import { measureFurnishRoom } from "./measureFurnishRoom";
 
 /**
  * Furnish an office: repeated desks, each with an office chair facing it, on
@@ -60,9 +61,9 @@ export function createOfficeKit(
       {},
       draw("bookcase"),
     );
-    const deskBox: IAutoMoviePropBox = measure(desk);
-    const chairBox: IAutoMoviePropBox = measure(chair);
-    const filingBox: IAutoMoviePropBox = measure(filing);
+    const deskBox: IAutoMoviePropBox = measureFurnishRoom(desk);
+    const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);
+    const filingBox: IAutoMoviePropBox = measureFurnishRoom(filing);
     const approach: number = ROOM_CLEARANCES.clearFloor.width!;
 
     // A clear floor wider than the cabinet overhangs it equally on both sides,
@@ -88,7 +89,7 @@ export function createOfficeKit(
         },
         bookcase: {
           model: bookcase,
-          bounds: measure(bookcase),
+          bounds: measureFurnishRoom(bookcase),
           place: { kind: "wall", wall: "+x" },
         },
       },

@@ -1,6 +1,10 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
-import * as CamelCohorts from "./CamelCohorts";
+import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
+import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
+import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
+import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
+import type { CamelCohortsName } from "./CamelCohortsName";
+import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.
@@ -34,14 +38,14 @@ import * as CamelCohorts from "./CamelCohorts";
  */
 export function buildCamelBody(
   withersHeight?: number,
-  cohort: CamelCohorts.Name = CamelCohorts.DEFAULT,
+  cohort: CamelCohortsName = CAMEL_COHORTS_DEFAULT,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
-  const m: Readonly<CamelCohorts.IMeasures> | undefined =
-    CamelCohorts.MEASURES[cohort];
+  const m: Readonly<ICamelCohortsMeasures> | undefined =
+    CAMEL_COHORTS_MEASURES[cohort];
   if (m === undefined)
     throw new RangeError(`Unknown dromedary reference ${cohort}`);
   const scale: number =
-    m.withers / CamelCohorts.MEASURES[CamelCohorts.DEFAULT].withers;
+    m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
   return QuadrupedBodyProfile({
     measures: {
       withers: m.withers,
@@ -112,7 +116,7 @@ const CONSTRUCTION: Readonly<ICamelConstruction> = {
   barRadii: [0.045, 0.026, 0.018, 0.023],
 };
 
-interface ICamelConstruction extends IConstruction {
+interface ICamelConstruction extends IQuadrupedBodyProfileConstruction {
   /*
    * Unknown tail's authored length / withers height.
    */

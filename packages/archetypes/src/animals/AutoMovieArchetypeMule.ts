@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import * as MuleRecipe from "../internal/quadruped-anatomy/MuleRecipe";
+import { MULE_RECIPE_ARCHETYPE } from "../internal/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
+import { MULE_RECIPE_BANDS } from "../internal/quadruped-anatomy/MULE_RECIPE_BANDS";
+import { MULE_RECIPE_MEASURES } from "../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 
 import { createMuleArchetype } from "../internal/quadruped-anatomy/createMuleArchetype";
 import { profileMuleArchetype } from "../internal/quadruped-anatomy/profileMuleArchetype";
@@ -43,7 +45,7 @@ export namespace AutoMovieArchetypeMule {
   }
 
   /** The producer's name. */
-  export const ARCHETYPE: string = MuleRecipe.ARCHETYPE;
+  export const ARCHETYPE: string = MULE_RECIPE_ARCHETYPE;
 
   /** The mule's sex, which selects its read body figures. */
   export type Sex = "female" | "male";
@@ -61,7 +63,7 @@ export namespace AutoMovieArchetypeMule {
       Sex,
       Readonly<Partial<Record<AutoMovieArchetypeEquine.Dimension, number>>>
     >
-  > = MuleRecipe.MEASURES;
+  > = MULE_RECIPE_MEASURES;
 
   /**
    * The parameters: the sex, the tack, and any free dimension fixed to a value
@@ -79,7 +81,7 @@ export namespace AutoMovieArchetypeMule {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = MuleRecipe.BANDS;
+  > = MULE_RECIPE_BANDS;
 
   /**
    * A mule sex's profile: unchanged read body/mass and explicitly transferred

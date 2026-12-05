@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IPrepareSupportHeldFramesLimb } from "./IPrepareSupportHeldFramesLimb";
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 
-/*
+/**
  * A limb retained between two support keys.
  */
 export interface IPrepareSupportHeldFramesHeld {

@@ -7,7 +7,7 @@ import { prepareHumanPlan } from "../prepareHumanPlan";
 import { plan as instancePlan } from "./plan";
 import { interrupts as instanceInterrupts } from "./interrupts";
 
-/* Play the same rigid copy as an ordinary prepared chain member. */
+/** Play the same rigid copy as an ordinary prepared chain member. */
 export function prepare(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanInstance.IParams>,
 ): IAutoMovieMotionHumanPrepared {

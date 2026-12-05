@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Contact } from "../internal/handheld-accessories/TabletopStack";
+import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
 
-import {
-  createBanknoteArchetype,
-} from "../internal/handheld-accessories/banknoteOperations";
+import { createBanknoteArchetype } from "../internal/handheld-accessories/createBanknoteArchetype";
 
 /** Public operations for Auto Movie Archetype Banknote. */
 export namespace AutoMovieArchetypeBanknote {
@@ -38,7 +36,7 @@ export namespace AutoMovieArchetypeBanknote {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another note stacks on.
    */
-  export type Affordance = Contact;
+  export type Affordance = TabletopStackContact;
 
   /** The note's length, width, thickness and mass. */
   export type Dimension = "length" | "width" | "thickness" | "mass";

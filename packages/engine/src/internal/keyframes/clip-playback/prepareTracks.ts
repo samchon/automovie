@@ -118,10 +118,35 @@ function prepareTrack(
 ): (time: number) => number[] {
   const { values, interpolation, channel }: IAutoMovieTrack = track;
   const times: readonly number[] = clock?.times ?? track.times.slice();
+  const stride: number = values.length / times.length;
+
+  if (interpolation === "step") {
+    // Three.js DiscreteInterpolant reads the held key by its flat stride
+    // (7817146e973c, MIT, src/math/interpolants/DiscreteInterpolant.js).
+    const ownedValues: readonly number[] = values.slice();
+    const last: number = times.length - 1;
+    if (last === 0) return (): number[] => ownedValues.slice();
+    const spans: Float64Array = prepareStepSpans(times, clock);
+    const firstTime: number = times[0]!;
+    const lastTime: number = times[last]!;
+    return (t: number): number[] => {
+      let key: number;
+      if (t <= firstTime) key = 0;
+      else if (t >= lastTime) key = last;
+      else {
+        const lo: number = clock?.segmentAt(t) ?? 0;
+        // The preceding interval owns an exact interior key. Keep the
+        // normalized time comparison, including its binary64 rounding (#1054).
+        const local: number = (t - times[lo]!) / spans[lo]!;
+        key = local >= 1 ? lo + 1 : lo;
+      }
+      const offset: number = key * stride;
+      return ownedValues.slice(offset, offset + stride);
+    };
+  }
 
   const cubic: boolean = interpolation === "cubicspline";
   // Stored stride per keyframe; cubicspline stores in-tangent/value/out-tangent.
-  const stride: number = values.length / times.length;
   const width: number = cubic ? stride / 3 : stride;
   const rotation: boolean = AutoMovieEngineResolve.channelIsRotation(channel);
 
@@ -140,18 +165,11 @@ function prepareTrack(
     const left: number[] = keys[lo]!;
     const right: number[] = keys[hi]!;
 
-    // glTF STEP holds v_k for t_k <= t < t_{k+1}: an EXACT hit on the right key
-    // (the bisect tie resolves it into the segment ENDING there, localT = 1)
-    // belongs to the segment STARTING at that key (#1054). The fixed sampling
-    // clock lands exactly on frame-aligned keys, so without this every step
-    // change played one sample late, and asymmetrically to `ease("step", 1)`.
-    const interpolate: (u: number) => number[] = interpolation === "step"
-      ? (u) => (u >= 1 ? right : left).slice()
-      : cubic
-        ? prepareCubicHermite(values, rotation, lo, hi, span, width, stride)
-        : rotation
-          ? prepareSlerpChannelValues(left, right)
-          : prepareLerpChannelValues(left, right);
+    const interpolate: (u: number) => number[] = cubic
+      ? prepareCubicHermite(values, rotation, lo, hi, span, width, stride)
+      : rotation
+        ? prepareSlerpChannelValues(left, right)
+        : prepareLerpChannelValues(left, right);
     return (t: number): number[] => interpolate((t - start) / span);
   });
   const last: number = times.length - 1;
@@ -160,6 +178,19 @@ function prepareTrack(
     if (t >= times[last]!) return keys[last]!.slice();
     return segments[clock?.segmentAt(t) ?? 0]!(t);
   };
+}
+
+/** Bind interval spans once for the STEP tracks sharing these times. */
+function prepareStepSpans(
+  times: readonly number[],
+  clock: IPreparedTrackClock | undefined,
+): Float64Array {
+  if (clock?.stepSpans !== undefined) return clock.stepSpans;
+  const spans: Float64Array = new Float64Array(times.length - 1);
+  for (let lo: number = 0; lo < spans.length; ++lo)
+    spans[lo] = times[lo + 1]! - times[lo]!;
+  if (clock !== undefined) clock.stepSpans = spans;
+  return spans;
 }
 
 /*
@@ -238,4 +269,5 @@ function validateTrackShape(
 interface IPreparedTrackClock {
   times: readonly number[];
   segmentAt: (time: number) => number;
+  stepSpans?: Float64Array;
 }

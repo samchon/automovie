@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { LongImplementDrawModel } from "../internal/hand-tool-geometry/LongImplementDrawModel";
 
 import { createFishingRodArchetype } from "../internal/hand-tool-geometry/createFishingRodArchetype";
 
@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypeFishingRod {
     /** The shaft diameter in metres when fixed by the author. */
     shaftDiameter?: number;
     /** The Daiwa Ninja X spinning rod model; omitted for seeded selection. */
-    model?: LongImplementDraw.Model;
+    model?: LongImplementDrawModel;
   }
 
   /**

@@ -224,6 +224,8 @@ describe("AutoMovieEngineMotionSampling", () => {
     assert.equal(read(0), 0);
     assert.equal(read(2), 1);
     assert.ok(Math.abs(read(0.5) - 1 / 8) <= 1e-6);
+    // The mirrored ordinates read the complement at the same abscissa.
+    assert.ok(Math.abs(Sampling.prepareCubicBezierEasing([0, 1, 1, 1])(0.5) - 7 / 8) <= 1e-6);
     const flatTime = Sampling.prepareCubicBezierEasing([1, 0, 0, 1]);
     // Parameter 3/4 gives time 9/16 and output 27/32.
     assert.ok(Math.abs(flatTime(9 / 16) - 27 / 32) <= 1e-3);

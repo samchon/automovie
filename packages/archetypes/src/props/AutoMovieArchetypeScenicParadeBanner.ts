@@ -1,10 +1,8 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createScenicParadeBannerArchetype,
-  type Affordance,
-  type Dimension,
-} from "../internal/handheld-accessories/scenicParadeBannerOperations";
+import { createScenicParadeBannerArchetype } from "../internal/handheld-accessories/createScenicParadeBannerArchetype";
+import type { ScenicParadeBannerAffordance } from "../internal/handheld-accessories/ScenicParadeBannerAffordance";
+import type { ScenicParadeBannerDimension } from "../internal/handheld-accessories/ScenicParadeBannerDimension";
 
 /** Constructs the scenic parade banner archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicParadeBanner {
@@ -26,7 +24,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
   export function create(
     params: AutoMovieArchetypeScenicParadeBanner.IParams | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<Affordance, Dimension> {
+  ): AutoMovieArchetype<ScenicParadeBannerAffordance, ScenicParadeBannerDimension> {
     return createScenicParadeBannerArchetype(params, seed);
   }
 
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeScenicParadeBanner {
    * an exposed grip below the panel on each pole.
    */
   /** Optional fixed dimensions for a rectangular panel and two matching poles. */
-  export interface IParams extends Partial<Record<Dimension, number>> {
+  export interface IParams extends Partial<Record<ScenicParadeBannerDimension, number>> {
     /** Scene-unique id. The producer supplies a default when omitted. */
     id?: string;
   }

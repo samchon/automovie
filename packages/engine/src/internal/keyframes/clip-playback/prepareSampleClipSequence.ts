@@ -1,8 +1,8 @@
 import { IAutoMovieClip, type IAutoMovieSampledChannel } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import type { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequence";
 import type { IPreparedTrack } from "./IPreparedTrack";
 import type { IPreparedTracks } from "./IPreparedTracks";
+import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
 import { prepareTracks } from "./prepareTracks";
 import { sampleTrack } from "./sampleTrack";
 
@@ -52,32 +52,17 @@ export function prepareSampleClipSequence(
       });
     });
   });
-  const selections: ((
-    t: number,
-  ) => ISampleClipSequenceCandidate | undefined)[] = candidates.map(
-    (ordered: ISampleClipSequenceCandidate[]) => {
-      ordered.sort(
-        (
-          left: ISampleClipSequenceCandidate,
-          right: ISampleClipSequenceCandidate,
-        ): number =>
-          left.track.start - right.track.start || left.clip - right.clip,
-      );
-      const next: (t: number) => number =
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          ordered.length,
-          (index: number): number => ordered[index]!.track.start,
-        );
-      return (t: number): ISampleClipSequenceCandidate | undefined =>
-        ordered[next(t) - 1];
-    },
-  );
+  const { select, shared } = prepareClipSequenceSelections(candidates);
   return {
     keys,
     sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
       const normalized: number[] = [];
-      return selections.map((select) => {
-        const winner: ISampleClipSequenceCandidate | undefined = select(t);
+      const ordinals: number[] | undefined = shared ? [] : undefined;
+      return select.map((choose) => {
+        const winner: ISampleClipSequenceCandidate | undefined = choose(
+          t,
+          ordinals,
+        );
         if (winner === undefined) return undefined;
         const source: IPreparedTracks = prepared[winner.clip]!;
         let time: number | undefined = normalized[winner.clip];

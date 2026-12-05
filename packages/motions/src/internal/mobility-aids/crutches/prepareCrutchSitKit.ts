@@ -24,11 +24,12 @@ import type { ICrutchSitKitKit } from "./crutchSitKit";
 import { readCrutchContacts } from "./crutchSitPath";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
-/*
+/**
  * Read the kit.
- * Parameter context: The crutch sit's context.
- * Returns: The kit.
- * When a crutch declares no grip or no tip.
+ *
+ * @param context The crutch sit's context.
+ * @returns The kit.
+ * @throws When a crutch declares no grip or no tip.
  */
 export function prepareCrutchSitKit(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
@@ -124,7 +125,7 @@ export function prepareCrutchSitKit(
   };
 }
 
-/*
+/**
  * The injured leg's limb and its upper and lower joints.
  */
 interface IInjuredLeg {

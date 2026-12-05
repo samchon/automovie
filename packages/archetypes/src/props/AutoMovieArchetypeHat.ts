@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
+import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
 
 import { createHatArchetype } from "../internal/wearable-geometry/createHatArchetype";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeHat {
    */
   export function create(
     params: Pick<
-      WornPropDraw.IParams,
+      IWornPropDrawParams,
       "id" | "width" | "depth" | "height" | "mass"
     > | undefined = undefined,
     seed?: number,

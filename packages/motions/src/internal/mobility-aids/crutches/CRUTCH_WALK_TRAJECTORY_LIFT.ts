@@ -3,7 +3,7 @@
  * the law's plan and the track the scene's crutch props read, so both derive
  * every crutch frame from the same stations.
  */
-/*
+/**
  * The crutch's visible lift as it swings forward, metres (provisional, as the
  * aided walk's).
  */

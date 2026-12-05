@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
 import type { IKey as IPrepareStepOverKey } from "./IKey";
 
+/** Key postures at the times, stopped at both ends. */
 export function keyPostures(read: IAutoMovieMotionHumanActionPlan.Read, times: readonly number[]): IPrepareStepOverKey[] {
   return times.map(
     (time, index): IPrepareStepOverKey => ({

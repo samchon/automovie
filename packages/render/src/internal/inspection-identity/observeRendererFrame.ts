@@ -1,6 +1,6 @@
 import type { IAutoMovieObservedRenderResult } from "@automovie/interface";
-import { observeRendererFrameImplementation } from "./observeRendererFrameImplementation";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IAutoMovieRendererFrameCounters } from "../../scene/IAutoMovieRendererFrameCounters";
 
 /**
  * Draw one complete frame while measuring renderer-confirmed submissions.
@@ -19,5 +19,26 @@ import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspe
 export function observeRendererFrame<Output>(
   props: AutoMovieRenderInspection.IObserveRendererFrameProps<Output>,
 ): IAutoMovieObservedRenderResult<Output> {
-  return observeRendererFrameImplementation(props.renderer, props.draw);
+  const info: IAutoMovieRendererFrameCounters["info"] = props.renderer.info;
+  const previousAutoReset: boolean = info.autoReset;
+  info.autoReset = false;
+  try {
+    info.reset();
+    const output: Output = props.draw();
+    return {
+      output,
+      observed: {
+        meshes: null,
+        drawCalls: info.render.calls,
+        triangles: info.render.triangles,
+        materials: null,
+        textures: null,
+        lights: null,
+        shadowMaps: null,
+        instanceSlots: null,
+      },
+    };
+  } finally {
+    info.autoReset = previousAutoReset;
+  }
 }

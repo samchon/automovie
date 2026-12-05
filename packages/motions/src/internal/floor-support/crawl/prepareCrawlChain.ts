@@ -29,7 +29,7 @@ import {
 import {
   prepareHumanFootPoint,
 } from "../../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,

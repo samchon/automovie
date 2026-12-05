@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { HUMAN_GAIT_ESCORT } from "../../locomotion/HUMAN_GAIT_ESCORT";
-import { approach } from "../../../everyday/internal/approach";
+import { approach } from "./approach";
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Come to a person's left side at the personal distance, as an escort takes
  * station.
  */

@@ -2,10 +2,8 @@ import { GAITED_COHORT_HEIGHT } from "../internal/equine-animation-data/GAITED_C
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
-import {
-  shapeEquineGaitedProfileArchetype,
-  tableEquineGaitedProfileArchetype,
-} from "../internal/equine-animation-data/equineGaitedProfileOperations";
+import { shapeEquineGaitedProfileArchetype } from "../internal/equine-animation-data/shapeEquineGaitedProfileArchetype";
+import { tableEquineGaitedProfileArchetype } from "../internal/equine-animation-data/tableEquineGaitedProfileArchetype";
 
 /**
  * The ambling breeds' extra gaits, each a four-beat lateral-sequence stepping

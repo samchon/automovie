@@ -17,9 +17,9 @@ import type {
 } from "@automovie/interface";
 
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
-import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * Start a static support solve from its predecessor aligned onto the new keyed

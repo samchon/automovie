@@ -1,0 +1,19 @@
+import type { IAutoMovieFitChainToTargetProps, IAutoMovieVector3, IAutoMoviePose } from "@automovie/interface";
+import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
+import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
+
+import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
+
+/**
+ * Prepare fits of a reachable two-bone chain to model-frame targets under the
+ * rig's effective ROM, retaining authored non-chain joints: the pose of
+ * prepareSolveChainFit's answer, for a caller that continues no fit from it.
+ */
+export function kinematicsPrepareFitChainToTarget(
+  source: Omit<IAutoMovieFitChainToTargetProps, "target">,
+): (target: IAutoMovieVector3) => IAutoMoviePose {
+  const solve: AutoMovieEngineMotionKinematics.ISolveSeededChainFit = prepareSolveChainFit(
+    prepareChainFitWorkspace(source),
+  );
+  return (target: IAutoMovieVector3): IAutoMoviePose => solve(target).pose;
+}

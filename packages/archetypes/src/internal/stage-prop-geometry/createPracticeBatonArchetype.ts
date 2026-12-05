@@ -2,7 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { draw, contacts } from "./ClubBuild";
+import { drawClubBuild } from "./drawClubBuild";
+import { contactsClubBuild } from "./contactsClubBuild";
 
 import { AutoMovieArchetypePracticeBaton } from "../../weapons/AutoMovieArchetypePracticeBaton";
 
@@ -14,7 +15,7 @@ export function createPracticeBatonArchetype(
   AutoMovieArchetypePracticeBaton.Affordance,
   AutoMovieArchetypePracticeBaton.Dimension
 > {
-  const { builder, d }: ReturnType<typeof draw> = draw(
+  const { builder, d }: ReturnType<typeof drawClubBuild> = drawClubBuild(
     "baton",
     params,
     seed,
@@ -31,6 +32,6 @@ export function createPracticeBatonArchetype(
     AutoMovieEngineVector3.create(0, length, 0),
     { color: "#2c2f33" },
   );
-  contacts(builder, length, thick, thick, 0.08, 0.12, "power");
+  contactsClubBuild(builder, length, thick, thick, 0.08, 0.12, "power");
   return builder.build(d.mass!);
 }

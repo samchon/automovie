@@ -20,13 +20,11 @@ import type {
 /** The span's play and the leg fit's budget. */
 export namespace AutoMovieEnginePhysicalSpanPose {
   /**
-   * Prepare a body for its pose from its disturbance response at a time
-   * (`preparePhysicalDisturbanceSpan`): every segment off the legs at its
-   * authored pose carried by the response's centre of mass less the authored
-   * one, horizontally, and each leg reaching its foot's place on the response
-   * from the carried pelvis by the leg's analytical inverse kinematics
-   * (`AutoMovieEnginePhysicalSwingReference.pose`), the foot at its authored
-   * attitude.
+   * Prepare a body's pose from its disturbance response at a time.
+   *
+   * Segments off the legs keep their authored pose, shifted horizontally by
+   * the response's centre of mass; each leg reaches its foot's place by
+   * analytical inverse kinematics, the foot at its authored attitude.
    *
    * @param body The body whose disturbance response is sampled.
    * @returns A reader of every segment's goal from the sampled authored goals
@@ -146,17 +144,16 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   export const TOLERANCE: number = 1e-4;
 
   /**
-   * Prepare a body for its disturbance response at a time while it plays: after
-   * its first push and before it settles. The response is prepared once from
-   * the recorded inputs and held on the binding, the simulation's state; a
-   * restore, which keeps only the inputs, prepares it once again.
+   * Prepare a body's disturbance response sample while it plays.
+   *
+   * It plays from the first push until it settles. The response is prepared
+   * once from the recorded inputs and held on the binding; a restore, which
+   * keeps only the inputs, prepares it again.
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @returns A reader of the body's recovery state, if any, and the substep's
-   *   time, local seconds: the response's sample while it plays, from the first
-   *   substep its body may be handed to authored poses (`prepareAdmissible`),
-   *   else undefined.
+   * @returns A reader of the sample from the recovery state and local time;
+   *   undefined outside play or before `prepareAdmissible` holds.
    */
   export function preparePlay(
     bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "spans" | "segments">,
@@ -233,17 +230,17 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   }
 
   /**
-   * Prepare a body's joints for whether its actual poses may be handed to
-   * authored ones: every joint's two anchors within the handoff's linear error
-   * of each other, the envelope an ownership return starts inside
-   * (`prepareAssertPhysicalReturnPath`). A joint with a missing pose is not
-   * judged.
+   * Prepare a body's test of whether its actual poses may go to authored ones.
+   *
+   * Every joint's two anchors lie within the handoff's linear error, the
+   * envelope an ownership return starts inside; a joint missing a pose is
+   * not judged.
    *
    * @param joints The body's joints, each judged by its two anchors.
    * @param bones The bones, in the order their poses are read in.
    * @param limit The handoff's linear error, metres.
-   * @returns A reader of whether every judged joint is inside the envelope, from
-   *   the actual pose of each bone, world.
+   * @returns A reader of whether every judged joint is inside, from each
+   *   bone's actual world pose.
    */
   export function prepareAdmissible(
     joints: readonly IAutoMoviePhysicalJoint[],
@@ -291,17 +288,16 @@ export namespace AutoMovieEnginePhysicalSpanPose {
   }
 
   /**
-   * Prepare a body for its disturbance response handed back on the first substep
-   * after it settles: the recovery state adopts where the response left the body, its
-   * centre of mass's shift from the authored one as the root's offset and each
-   * foot's place less its authored endpoint as that foot's offset, the walking
-   * state's plan, swing and seating cleared so the balance controller starts
-   * from the body as it stands.
+   * Prepare a settled disturbance response's handback on the next substep.
+   *
+   * The recovery state adopts the response's end: the centre of mass's shift
+   * as the root offset, each foot's place as its offset, and the plan, swing
+   * and seating cleared so balance starts from the body as it stands.
    *
    * @param bound The binding holding the prepared responses.
    * @param body The body.
-   * @returns A reader of the body's recovery state, the simulation's, written in
-   *   place, the authored goals now and the substep's time, local seconds.
+   * @returns A reader that writes the recovery state in place, from it, the
+   *   authored goals and the local time.
    */
   export function prepareHand(
     bound: IAutoMovieEnginePhysicalBinding,
@@ -361,9 +357,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     };
   }
 
-  /*
-   * Prepare the body's actual poses to be judged by `prepareAdmissible`.
-   */
+  /** Prepare the body's actual poses to be judged by `prepareAdmissible`. */
   function prepareHandable(
     bound: Pick<IAutoMovieEnginePhysicalBinding, "ids" | "bones" | "segments">,
     body: IBody,
@@ -391,9 +385,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
       );
   }
 
-  /*
-   * A joint with its two anchors and the places of its two bones' poses.
-   */
+  /** A joint with its two anchors and the places of its two bones' poses. */
   interface IJointAnchors {
     parent: number;
     child: number;
@@ -401,9 +393,10 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     childAnchor: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 
-  /*
-   * A joint with the place, among the ordered joints, of the one that carries
-   * its parent; -1 where none does.
+  /**
+   * A joint with the ordered place of the joint carrying its parent.
+   *
+   * -1 where none does.
    */
   interface IOrderedJoint {
     joint: IAutoMoviePhysicalJoint;
@@ -411,9 +404,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     compose: ReturnType<typeof AutoMovieEnginePhysicalSwingReference.prepareCompute>;
   }
 
-  /*
-   * A profile's joints, each after the one that carries its parent.
-   */
+  /** Order a profile's joints, each after the one that carries its parent. */
   function orderJoints(
     joints: readonly IAutoMoviePhysicalJoint[],
   ): readonly IOrderedJoint[] {
@@ -443,9 +434,10 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     return ordered;
   }
 
-  /*
-   * A limb of the body's support pattern, with the joint its chain starts at and
-   * its endpoint at a pose of its bone.
+  /**
+   * A limb of the body's support pattern.
+   *
+   * Carries the joint its chain starts at and its endpoint at a bone pose.
    */
   interface IPlacedLimb {
     limb: NonNullable<
@@ -457,9 +449,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     endpoint: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3;
   }
 
-  /*
-   * The limbs of a body's support pattern, none without one.
-   */
+  /** Prepare the limbs of a body's support pattern; none without one. */
   function prepareLimbs(
     body: IAutoMoviePhysicalSimulationInput.IBody,
   ): readonly IPlacedLimb[] {
@@ -478,9 +468,7 @@ export namespace AutoMovieEnginePhysicalSpanPose {
     );
   }
 
-  /*
-   * The poses of goals by bone.
-   */
+  /** Read the goals' poses by bone. */
   function posesOf(
     goals: Readonly<Record<string, IAutoMovieSamplePhysicalTarget.IResult>>,
   ): Record<string, IAutoMovieRigidTransform> {

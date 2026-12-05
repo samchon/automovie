@@ -12,9 +12,9 @@ import type {
 import {
   walkCadenceStrikes,
 } from "../../../../../packages/motions/src/internal/walk-cadence/walkCadenceStrikes";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * The closed-form recurrence and two log-normal transformations stay below 16
@@ -48,7 +48,7 @@ export function test_motions_actions_walk_cadence_strikes(): void {
   const context: IWalkCadenceContext = {
     attributes: { discipline: 1 },
     offset: 10.1,
-    skill: HumanSkill.resolve({ type: "level", level: "elite" }, "pace"),
+    skill: humanSkillResolve({ type: "level", level: "elite" }, "pace"),
     random: (): IAutoMovieRandom => centered,
     cue: (): readonly IAutoMovieScheduleCue[] => [
       { name: "beat", time: 10 },

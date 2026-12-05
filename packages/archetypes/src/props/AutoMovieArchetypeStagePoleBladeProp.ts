@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
 import { StagePoleBladePropRecipe } from "../internal/stage-prop-geometry/StagePoleBladePropRecipe";
 
-import {
-  createStagePoleBladePropArchetype,
-} from "../internal/stage-prop-geometry/stagePoleBladePropOperations";
+import { createStagePoleBladePropArchetype } from "../internal/stage-prop-geometry/createStagePoleBladePropArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Pole Blade Prop. */
 export namespace AutoMovieArchetypeStagePoleBladeProp {

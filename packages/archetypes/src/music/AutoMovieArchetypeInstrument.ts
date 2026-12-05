@@ -4,10 +4,8 @@ import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
-import {
-  UNITS as INSTRUMENT_BUILD_UNITS,
-  BANDS as INSTRUMENT_BUILD_BANDS,
-} from "../internal/instrument-construction/InstrumentBuild";
+import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
+import { INSTRUMENT_BUILD_BANDS } from "../internal/instrument-construction/INSTRUMENT_BUILD_BANDS";
 
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
 import { createCymbalInstrumentArchetype } from "../internal/percussion-geometry/createCymbalInstrumentArchetype";

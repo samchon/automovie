@@ -1,10 +1,8 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
-import {
-  createJumpRopeHandleArchetype,
-  type Dimension,
-} from "../internal/training-apparatus/jumpRopeHandleOperations";
+import { createJumpRopeHandleArchetype } from "../internal/training-apparatus/createJumpRopeHandleArchetype";
+import type { JumpRopeHandleDimension } from "../internal/training-apparatus/JumpRopeHandleDimension";
 
 /** Constructs the jump rope handle archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpRopeHandle {
@@ -30,7 +28,7 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
       "handle" | "id" | "gripDiameter"
     > | undefined = undefined,
     seed?: number,
-  ): AutoMovieArchetype<"grip" | "cordSocket", Dimension> {
+  ): AutoMovieArchetype<"grip" | "cordSocket", JumpRopeHandleDimension> {
     return createJumpRopeHandleArchetype(params, seed);
   }
 }

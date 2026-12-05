@@ -28,11 +28,11 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitWallTop } from "./admitWallTop";
 
-/*
+/**
  * Using a wall's face as a brief foot support: a wall step plants one foot on
  * the face beside the other on the floor; a wall run plants it, pushes off it
  * to catch the wall's top edge with both hands, hangs, and walks both feet onto

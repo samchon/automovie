@@ -9,7 +9,7 @@ import type { ReaderPartner } from "./ReaderPartner";
 import type { IReaderContext } from "./IReaderContext";
 import type { IPartner as IPartnerType } from "./IPartner";
 import { cast as humanPerformanceMeetingCast } from "./cast";
-import { plays as humanPerformanceMeetingPlays } from "./plays";
+import type { HumanMeetingIndex } from "./HumanMeetingIndex";
 import { place as humanPerformanceMeetingPlace } from "./place";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepareSetsOut";
 import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepareSeated";
@@ -34,6 +34,7 @@ import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepare
  * Parameter entry: The state the action is entered from.
  * Parameter start: The film second of the action's time zero.
  * Parameter family: The action's family, whose skill each role reads.
+ * Parameter meetings: The performance's meeting records, indexed.
  * Returns: The reader.
  */
 export function reader(
@@ -43,6 +44,7 @@ export function reader(
   entry: IAutoMovieMotionHumanEntryState,
   start: number,
   family: AutoMovieMotionHumanActionKey,
+  meetings: HumanMeetingIndex,
 ): IAutoMovieMotionHumanActionContext["meeting"] {
   // Each role's skill for this family, so a kind's timing reads every
   // role's approach at its own performer's skill whichever role plans.
@@ -92,15 +94,7 @@ export function reader(
     function reused(): IAutoMovieMotionMeeting | undefined {
       const kept:
         | IAutoMovieMotionHumanPerformanceState.IMeetingRecord
-        | undefined = [...self.meetings].reverse().find(
-        (
-          record: IAutoMovieMotionHumanPerformanceState.IMeetingRecord,
-        ): boolean =>
-          record.act === kind.name &&
-          humanPerformanceMeetingPlays(record.cast, cast) &&
-          record.window?.start === window?.start &&
-          record.window?.end === window?.end,
-      );
+        | undefined = meetings.last(kind.name, cast, window);
       return kept !== undefined &&
         kept.subject !== subject &&
         kept.meeting.instants.relax > start
@@ -149,7 +143,7 @@ export function reader(
       context,
       window,
     );
-    self.meetings.push({ act: kind.name, cast, window, subject, meeting });
+    meetings.push({ act: kind.name, cast, window, subject, meeting });
     return meeting;
   };
 }

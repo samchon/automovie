@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
-import {
-  layerEquineSpanishWalkArchetype,
-} from "../internal/equine-body-placement/equineSpanishWalkOperations";
+import { layerEquineSpanishWalkArchetype } from "../internal/equine-body-placement/layerEquineSpanishWalkArchetype";
 
 /**
  * The Spanish walk, a layer over an equid's walk: each forelimb, while it

@@ -2,7 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { m, RULE } from "../internal/sport-implements/AutoMovieArchetypeJavelinData";
+import { mJavelinData } from "../internal/sport-implements/mJavelinData";
+import { JAVELIN_DATA_RULE } from "../internal/sport-implements/JAVELIN_DATA_RULE";
 
 import { createJavelinArchetype } from "../internal/sport-implements/createJavelinArchetype";
 
@@ -79,17 +80,17 @@ export namespace AutoMovieArchetypeJavelin {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: m(
+      length: mJavelinData(
         2.6,
         2.7,
         "the men's 2.60 to 2.70 m long",
       ),
-      diameter: m(
+      diameter: mJavelinData(
         0.025,
         0.03,
         "the men's shaft 25 to 30 mm across at its thickest",
       ),
-      balance: m(
+      balance: mJavelinData(
         0.9,
         1.06,
         "the men's centre of gravity 0.90 to 1.06 m from the point",
@@ -98,21 +99,21 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.8,
         0.8,
-        `${RULE}: the men's at least 800 g for admission, the minimum the model takes`,
+        `${JAVELIN_DATA_RULE}: the men's at least 800 g for admission, the minimum the model takes`,
       ),
     },
     women: {
-      length: m(
+      length: mJavelinData(
         2.2,
         2.3,
         "the women's 2.20 to 2.30 m long",
       ),
-      diameter: m(
+      diameter: mJavelinData(
         0.02,
         0.025,
         "the women's shaft 20 to 25 mm across at its thickest",
       ),
-      balance: m(
+      balance: mJavelinData(
         0.8,
         0.92,
         "the women's centre of gravity 0.80 to 0.92 m from the point",
@@ -121,7 +122,7 @@ export namespace AutoMovieArchetypeJavelin {
         "kg",
         0.6,
         0.6,
-        `${RULE}: the women's at least 600 g for admission, the minimum the model takes`,
+        `${JAVELIN_DATA_RULE}: the women's at least 600 g for admission, the minimum the model takes`,
       ),
     },
   };

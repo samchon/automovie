@@ -18,7 +18,7 @@ export function prepareSerpenoid(
   winding: number,
   bias: number,
 ): IWaveResult {
-  if (!(winding >= 0 && winding <= 180))
+  if (winding < 0 || winding > 180)
     return refuseKernel(
       "amplitude",
       "winding",
@@ -28,12 +28,13 @@ export function prepareSerpenoid(
     );
   const amplitude: number = (winding * Math.PI) / 180;
   const angularRate: number = -amplitude * clock.omega;
-  if (!Number.isFinite(angularRate))
+  // The angular rate can overflow.
+  if (Math.abs(angularRate) === Infinity)
     return refuseKernel(
       "amplitude",
       "winding",
       winding,
-      "Lower the winding or frequency to give a finite angular rate.",
+      "Lower the winding or frequency to give a representable angular rate.",
     );
   const links: ISerpenoidLink[] = [];
   for (let i: number = 1; i < distances.length; ++i) {
@@ -42,7 +43,8 @@ export function prepareSerpenoid(
     const midpoint: number = start + length / 2;
     const heading: number = midpoint * bias;
     const phase: number = clock.spatial(midpoint);
-    if (!Number.isFinite(heading))
+    // The heading can overflow along a long chain.
+    if (Math.abs(heading) === Infinity)
       return refuseKernel(
         "amplitude",
         "bias",

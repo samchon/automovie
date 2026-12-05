@@ -45,14 +45,13 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { humanArmPhraseVisit } from "../arm-motion-phrases/humanArmPhraseVisit";
 import { humanBaseUnder } from "./humanBaseUnder";
 import { humanTimingTransport } from "./humanTimingTransport";
-import { prepareHumanArmTargetOrigin } from "../../compose/internal/prepareHumanArmTargetOrigin";
-import { prepareHumanArmTargetTarget } from "../../compose/internal/prepareHumanArmTargetTarget";
+import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetTarget } from "../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareHumanRiseLegs } from "../floor-support/recovery/prepareHumanRiseLegs";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_FRAME_STEP } from "../arm-trajectory/kinematics/HUMAN_ARM_FRAME_STEP";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanAuditModelSegments } from "../collider-audit/humanAuditModelSegments";
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
@@ -64,6 +63,7 @@ import { embraceTrunkClear } from "./embraceTrunkClear";
 import { prepareKissBody } from "../kiss/prepareKissBody";
 import { prepareTouchPartnerRest } from "./prepareTouchPartnerRest";
 import { requireOtherPerformer } from "./requireOtherPerformer";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Embrace a partner from behind. The stance and the head are one problem,
@@ -229,7 +229,7 @@ function planEmbraceFromBehind(
     ...HumanHandShape("left", "flat"),
     ...HumanHandShape("right", "flat"),
   })({ skeleton: body.skeleton.id, root: null });
-  const leftPalm = HumanHand.prepareOffset(body, "left", "palm", "flat")();
+  const leftPalm = humanHandPrepareOffset(body, "left", "palm", "flat")();
   const tips: number =
     body.measure.hand -
     AutoMovieEngineVector3.length(leftPalm.point) +
@@ -249,7 +249,7 @@ function planEmbraceFromBehind(
       })(bones);
     const palm: IAutoMovieMotionHumanHand.IFrame = side === "left"
       ? leftPalm
-      : HumanHand.prepareOffset(body, side, "palm", "flat")();
+      : humanHandPrepareOffset(body, side, "palm", "flat")();
     const hand: IAutoMovieResolvedBone =
       flat[
         side === "left"

@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArc
 
 import { SANITARY_BANDS } from "../plumbing-fixtures/SANITARY_BANDS";
 
-import { installed, sanitary } from "./FixtureDraw";
+import { installedFixtureDraw } from "./installedFixtureDraw";
+import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
 
-import { bathtub } from "../plumbing-fixtures/SanitaryConstruction";
+import { bathtubSanitaryConstruction } from "../plumbing-fixtures/bathtubSanitaryConstruction";
 
 import { AutoMovieArchetypeBathtub } from "../../architecture/AutoMovieArchetypeBathtub";
 
@@ -18,17 +19,17 @@ export function createBathtubArchetype(
   AutoMovieArchetypeBathtub.Affordance,
   AutoMovieArchetypeBathtub.Dimension
 > {
-  return installed<
+  return installedFixtureDraw<
     AutoMovieArchetypeBathtub.Affordance,
     AutoMovieArchetypeSanitary.Dimension
   >(
     "sanitary",
     "bath",
-    sanitary,
+    fixtureDrawSanitary,
     SANITARY_BANDS.bathtub,
     SANITARY_BANDS,
     params,
     seed,
-    bathtub,
+    bathtubSanitaryConstruction,
   );
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import type { IStep as IRopeHoldsStep } from "./IStep";
 import { foot } from "./foot";
+import { sameHoldTarget } from "./sameHoldTarget";
 
 /*
  * The holds and the clock a rope crossing hangs on (`ropeSupport`,
@@ -27,14 +28,6 @@ export function oneFootAtATime(steps: readonly IRopeHoldsStep[]): IRopeHoldsStep
     (step: IRopeHoldsStep): IAutoMovieMotionHumanBase.IHold | undefined =>
       foot(step, "right"),
   );
-  const leftPlaces: (string | undefined)[] = lefts.map(
-    (hold: IAutoMovieMotionHumanBase.IHold | undefined): string | undefined =>
-      JSON.stringify(hold?.target),
-  );
-  const rightPlaces: (string | undefined)[] = rights.map(
-    (hold: IAutoMovieMotionHumanBase.IHold | undefined): string | undefined =>
-      JSON.stringify(hold?.target),
-  );
   const out: IRopeHoldsStep[] = [];
   steps.forEach((step: IRopeHoldsStep, i: number): void => {
     const before: IRopeHoldsStep | undefined = steps[i - 1];
@@ -43,8 +36,8 @@ export function oneFootAtATime(steps: readonly IRopeHoldsStep[]): IRopeHoldsStep
       before !== undefined &&
       right !== undefined &&
       lefts[i] !== undefined &&
-      leftPlaces[i - 1] !== leftPlaces[i] &&
-      rightPlaces[i - 1] !== rightPlaces[i]
+      !sameHoldTarget(lefts[i - 1]?.target, lefts[i]?.target) &&
+      !sameHoldTarget(right.target, rights[i]?.target)
     )
       out.push({
         ...step,

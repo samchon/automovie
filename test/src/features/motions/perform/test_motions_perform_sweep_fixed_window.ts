@@ -5,12 +5,12 @@ import type {
   IAutoMovieProjectile,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropSweep } from "../../../../../packages/motions/src/perform/internal/HumanPropSweep";
 import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
+import type { IResult as IHumanPropSweepResult } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep/IResult";
+import { prepareSweep as humanPropSweepPrepareSweep } from "../../../../../packages/motions/src/internal/human-performance-reading/human-prop-sweep/prepareSweep";
 
 /**
  * Verify that a fixed and distant body needs one displayed root read for an
@@ -116,7 +116,7 @@ function sweep(
       },
     ],
   };
-  const result: HumanPropSweep.IResult = HumanPropSweep.prepareSweep(
+  const result: IHumanPropSweepResult = humanPropSweepPrepareSweep(
     measured,
     measured.props[0]!.prop,
     "launcher",

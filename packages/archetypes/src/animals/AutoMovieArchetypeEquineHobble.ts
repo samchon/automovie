@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
-import {
-  rideEquineHobbleArchetype,
-} from "../internal/equine-equipment/equineHobbleOperations";
+import { rideEquineHobbleArchetype } from "../internal/equine-equipment/rideEquineHobbleArchetype";
 
 /**
  * A fore hobble (`AutoMovieArchetypeHobble`) worn by a moving equid: at each

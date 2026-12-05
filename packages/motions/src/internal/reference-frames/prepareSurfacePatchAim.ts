@@ -18,7 +18,7 @@ import {
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import {
   squareHumanFrameVector,
-} from "../../authoring/internal/squareHumanFrameVector";
+} from "./squareHumanFrameVector";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
+import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
 
 import { createSpectaclesArchetype } from "../internal/wearable-geometry/createSpectaclesArchetype";
 
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeSpectacles {
    */
   export function create(
     params: Pick<
-      WornPropDraw.IParams,
+      IWornPropDrawParams,
       "id" | "width" | "depth" | "height" | "mass"
     > | undefined = undefined,
     seed?: number,

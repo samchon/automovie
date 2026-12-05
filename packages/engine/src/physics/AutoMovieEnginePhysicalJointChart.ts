@@ -8,14 +8,12 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 
 /**
- * A joint's sequential chart: the relative rotation as an intrinsic Tait-Bryan
- * composition `q = R_i(a) R_j(b) R_k(c)` about three distinct joint-frame axes
- * in a declared order, each angle the coordinate of its axis. The decomposition
- * is Shoemake's (1994, "Euler Angle Conversion", Graphics Gems IV): with `M`
- * the rotation's matrix and `s` +1 for a cyclic order and -1 otherwise, `sin b
- * = s M[i][k]`, `a = atan2(-s M[j][k], M[k][k])` and `c = atan2(-s M[i][j],
- * M[i][i])`; at `cos b = 0` the first and last axes align and the whole turn is
- * given to the first.
+ * A joint's sequential chart `q = R_i(a) R_j(b) R_k(c)` over ordered axes.
+ *
+ * Shoemake's decomposition (1994, Graphics Gems IV), `s` being +1 for a
+ * cyclic order and -1 otherwise: `sin b = s M[i][k]`,
+ * `a = atan2(-s M[j][k], M[k][k])` and `c = atan2(-s M[i][j], M[i][i])`;
+ * at `cos b = 0` the whole turn goes to the first axis.
  */
 export namespace AutoMovieEnginePhysicalJointChart {
   /**
@@ -173,9 +171,10 @@ export namespace AutoMovieEnginePhysicalJointChart {
   }
 
   /**
-   * The unit vectors of the chart's axes at a rotation, in the joint frame:
-   * each axis turned by the rotations composed before it, the joint's motion
-   * subspace at that configuration.
+   * Prepare the chart axes' joint-frame directions at a rotation.
+   *
+   * Each axis is turned by the rotations composed before it: the joint's
+   * motion subspace there.
    *
    * @param order Three distinct joint-frame axes, in composition order.
    * @returns From the rotation's angles, as `prepareAngles` reads them, each
@@ -202,10 +201,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
     };
   }
 
-  /**
-   * What a chart reading needs of a joint: its free axes' ranges and its chart,
-   * when it declares one (`IAutoMoviePhysicalJoint`).
-   */
+  /** What a chart reading needs of a joint: free-axis ranges and any chart. */
   export interface IJoint {
     /** The free axes and their ranges, radians. */
     axes: readonly IRange[];
@@ -220,9 +216,10 @@ export namespace AutoMovieEnginePhysicalJointChart {
     "axis" | "minimum" | "maximum"
   >;
 
-  /*
-   * The angles of a rotation on the family its free trailing axes span, the
-   * `locked` leading ones zero (`prepareNearest`).
+  /**
+   * Prepare a rotation's angles on the family its free trailing axes span.
+   *
+   * The `locked` leading angles are zero (`prepareNearest`).
    */
   function prepareLed(
     order: readonly IAutoMoviePhysicalJointAxis["axis"][],
@@ -265,18 +262,14 @@ export namespace AutoMovieEnginePhysicalJointChart {
     };
   }
 
-  /*
-   * An angle wrapped into (-pi, pi].
-   */
+  /** Wrap an angle into (-pi, pi]. */
   function wrap(angle: number): number {
     const turn: number = 2 * Math.PI;
     const value: number = angle - turn * Math.round(angle / turn);
     return value <= -Math.PI ? value + turn : value;
   }
 
-  /*
-   * The rotation by an angle about a joint-frame axis.
-   */
+  /** Prepare the rotation by an angle about a joint-frame axis. */
   function prepareTurn(
     axis: IAutoMoviePhysicalJointAxis["axis"],
   ): (angle: number) => IAutoMovieQuaternion {
@@ -295,9 +288,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
     };
   }
 
-  /*
-   * The order's axis indices; a repeated or missing axis throws.
-   */
+  /** Read the order's axis indices; a repeated or missing axis throws. */
   function indices(
     order: readonly IAutoMoviePhysicalJointAxis["axis"][],
   ): number[] {
@@ -310,9 +301,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
     return result;
   }
 
-  /*
-   * A unit quaternion's rotation matrix, row-major, rotating column vectors.
-   */
+  /** Build a unit quaternion's row-major matrix, rotating column vectors. */
   function matrix(q: IAutoMovieQuaternion): number[][] {
     const { x, y, z, w }: IAutoMovieQuaternion = q;
     return [
@@ -322,32 +311,26 @@ export namespace AutoMovieEnginePhysicalJointChart {
     ];
   }
 
-  /*
-   * A joint-frame unit axis.
-   */
+  /** Read a joint-frame unit axis. */
   function unit(axis: IAutoMoviePhysicalJointAxis["axis"]): IAutoMovieVector3 {
     return axis === "x" ? UNIT_X : axis === "y" ? UNIT_Y : UNIT_Z;
   }
 
-  /*
-   * The joint-frame unit axes.
-   */
+  /** Joint-frame unit X axis. */
   const UNIT_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
+  /** Joint-frame unit Y axis. */
   const UNIT_Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+  /** Joint-frame unit Z axis. */
   const UNIT_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 
-  /*
-   * One angle's range in the chart, zero for a locked axis.
-   */
+  /** One angle's range in the chart, zero for a locked axis. */
   interface IBound {
     free: boolean;
     low: number;
     high: number;
   }
 
-  /*
-   * One axis of a chart, its unit vector and its turn.
-   */
+  /** One axis of a chart, its unit vector and its turn. */
   interface IAxis {
     unit: IAutoMovieVector3;
     turn: (angle: number) => IAutoMovieQuaternion;

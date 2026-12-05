@@ -10,10 +10,11 @@ import { prepareLockedGoal } from "./prepareLockedGoal";
  * second (`fromPath`), as the source's controller moves the heel's IK target
  * by the locked contact's offset (`controller.cpp`). A leg with no world goal
  * is left as it is.
- * Parameter path: The plan's contacts, timed and locked.
- * Parameter end: The plan's end, seconds.
- * Returns: The reader of the posture with its feet locked, at the plan's
- * posture at an action second and that second.
+ *
+ * @param path The plan's contacts, timed and locked.
+ * @param end The plan's end, seconds.
+ * @returns The reader of the posture with its feet locked, at the plan's
+ *   posture at an action second and that second.
  */
 export function prepareLocked(
   path: IHumanContactWindowContacts,

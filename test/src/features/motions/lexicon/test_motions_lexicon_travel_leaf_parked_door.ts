@@ -16,7 +16,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanTravelLeafOpenDoor } from "../../../../../packages/motions/src/internal/door-traversal/HumanTravelLeaf";
+import { humanTravelLeafOpenDoor } from "../../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 
 /**

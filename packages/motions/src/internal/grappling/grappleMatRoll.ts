@@ -11,11 +11,17 @@ import {
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
 
-/*
+/**
  * Continue a grounded shoulder exchange into a mat roll as soon as the
- * receiver's seat reaches the floor. The fitted seat and back keys supply the
- * endpoints. The feet finish bearing at the seat and the roll lets the body's
- * changing colliders rest on the mat through the handoff.
+ * receiver's seat reaches the floor.
+ *
+ *   The fitted seat and back keys supply the endpoints. The feet finish
+ *   bearing at the seat and the roll lets the body's changing colliders rest
+ *   on the mat through the handoff.
+ *
+ * @param body The receiver's body.
+ * @param plan The shoulder exchange's plan.
+ * @returns The plan continued into the mat roll.
  */
 export function grappleMatRoll(
   body: IAutoMovieMotionHumanBody,

@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Contact } from "../internal/handheld-accessories/TabletopStack";
+import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
 
-import {
-  createDieArchetype,
-} from "../internal/handheld-accessories/dieOperations";
+import { createDieArchetype } from "../internal/handheld-accessories/createDieArchetype";
 
 /** Constructs a plain plastic die cube with upper pinch and stacking sockets. */
 export namespace AutoMovieArchetypeDie {
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeDie {
    * - `top`: the upper face's centre, one side up, an unrotated socket another
    *   die stacks on.
    */
-  export type Affordance = Contact;
+  export type Affordance = TabletopStackContact;
 
   /** Cube side in metres and estimated whole mass in kilograms. */
   export type Dimension = "side" | "mass";

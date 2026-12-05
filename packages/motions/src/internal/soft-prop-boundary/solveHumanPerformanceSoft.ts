@@ -17,28 +17,26 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   readHumanSoftHeldAnchors,
-} from "../../internal/soft-prop-display/readHumanSoftHeldAnchors";
+} from "../soft-prop-display/readHumanSoftHeldAnchors";
 import type {
   IHumanSoftGripAnchor,
-} from "../../internal/soft-prop-boundary/IHumanSoftGripAnchor";
+} from "./IHumanSoftGripAnchor";
 import type {
   HumanSoftBoundaryBoneReader,
-} from "../../internal/soft-prop-boundary/HumanSoftBoundaryBoneReader";
+} from "./HumanSoftBoundaryBoneReader";
 import {
   prepareHumanSoftBoundaryBones,
-} from "../../internal/soft-prop-boundary/prepareHumanSoftBoundaryBones";
-import {
-  selectHumanSoftGripOwners,
-} from "../../internal/soft-prop-boundary/selectHumanSoftGripOwners";
+} from "./prepareHumanSoftBoundaryBones";
+import { prepareHumanSoftGripOwners } from "./prepareHumanSoftGripOwners";
 import {
   prepareHumanSoftGripSockets,
-} from "../../internal/soft-prop-boundary/prepareHumanSoftGripSockets";
+} from "./prepareHumanSoftGripSockets";
 import {
   prepareHumanSoftBoundarySeed,
-} from "../../internal/soft-prop-boundary/prepareHumanSoftBoundarySeed";
+} from "./prepareHumanSoftBoundarySeed";
 import {
   createHumanSoftBoundaryRest,
-} from "../../internal/soft-prop-boundary/createHumanSoftBoundaryRest";
+} from "./createHumanSoftBoundaryRest";
 import { HumanPerformanceSoftBudget } from "../human-performance-reading/HumanPerformanceSoftBudget";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
 import { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
@@ -251,7 +249,9 @@ function prepareSettlement(
 ): ISoftSettlement {
   const prepareBoundary: ReturnType<typeof prepareHumanPerformanceSoftBoundary> =
     prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans, handoff);
-  const grips: IHumanSoftGripAnchor[] = [];
+  const grips: ReturnType<typeof prepareHumanSoftGripOwners> =
+    prepareHumanSoftGripOwners(windows);
+  let bound: ReturnType<typeof prepareBoundary> | undefined;
   const gripped: Set<number> = new Set();
   const possible: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
     ...windows.map(
@@ -293,11 +293,11 @@ function prepareSettlement(
     if (target < steps.length - 1) restart();
     if (target < steps.length) return;
     const boundary: ReturnType<typeof prepareBoundary> =
-      prepareBoundary(domain.anchors);
+      (bound ??= prepareBoundary(domain.anchors));
     if (initial === undefined) {
       initial = boundary(
         0,
-        selectHumanSoftGripOwners(grips, 0),
+        grips.at(0),
       );
       steps.push(
         new Float64Array(createHumanSoftBoundaryRest(domain, initial)),
@@ -334,7 +334,7 @@ function prepareSettlement(
     };
     while (run.step < target) {
       const next: number = run.step + 1;
-      active = selectHumanSoftGripOwners(grips, next * dt);
+      active = grips.at(next * dt);
       run.advance(
         boundary(next, active),
         observer,
@@ -352,7 +352,7 @@ function prepareSettlement(
       const particle: number = grip.particle;
       const replacing: boolean = authored.has(particle) && !gripped.has(particle);
       gripped.add(particle);
-      grips.push(grip);
+      grips.add(grip);
       if (replacing) {
         // A replaced authored anchor changes the rest and every prior boundary.
         domain = {
@@ -362,6 +362,7 @@ function prepareSettlement(
           ),
         };
         held = readHumanSoftHeldAnchors(domain);
+        bound = undefined;
         begin = undefined;
         restart();
         return;
@@ -381,7 +382,7 @@ function prepareSettlement(
     finish: (step: number): ISimulated => {
       advance(step, false);
       const bearing: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
-        ...grips,
+        ...grips.entries,
         ...held,
       ]);
       const indices: number[] = bearing.map(

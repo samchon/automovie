@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { prepare } from "./SmokingPropDraw";
+import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
 
 import { AutoMovieArchetypeLighter } from "../../props/AutoMovieArchetypeLighter";
 
@@ -20,8 +20,8 @@ export function createLighterArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeLighter.Affordance>
-  > = prepare<AutoMovieArchetypeLighter.Affordance>(
+    typeof prepareSmokingPropDraw<AutoMovieArchetypeLighter.Affordance>
+  > = prepareSmokingPropDraw<AutoMovieArchetypeLighter.Affordance>(
     "lighter",
     params,
     seed,

@@ -21,12 +21,12 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanTrace";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
+import { prepareFrameRead } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrameRead";
 
 /**
  * A circle traced by `AutoMovieMotionHumanTrace.along` (a stir) stays on its
@@ -137,7 +137,7 @@ export async function test_motions_authoring_trace_circle(): Promise<void> {
   );
   const read = AutoMovieMotionHumanEvaluator.prepareRead(body, motion);
   const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
-  const hand = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const hand = prepareFrameRead(body, "right", "palm", "relaxed");
   const demand = body.poseResolution.prepareBones(hand.requiredBones());
   function palm(time: number): IAutoMovieVector3 {
     const pose = display(

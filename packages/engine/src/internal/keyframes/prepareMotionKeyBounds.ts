@@ -37,10 +37,11 @@ export function prepareMotionKeyBounds(
   }
   const speedBound: number = sqrtMotionKeyFraction(maximum, 1);
   if (
-    !Number.isFinite(speedBound) ||
+    // Rounding the exact bounds can overflow binary64.
+    speedBound === Infinity ||
     hulls.some(
       ({ range }: IMotionKeyHull): boolean =>
-        !Number.isFinite(range.low) || !Number.isFinite(range.high),
+        Math.abs(range.low) === Infinity || Math.abs(range.high) === Infinity,
     )
   )
     return undefined;

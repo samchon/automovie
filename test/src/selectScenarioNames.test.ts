@@ -14,6 +14,10 @@ void test("keeps discovery order, intersects exclusions, and emits one id per ba
     ["test_pose_slow.ts", "test_rest.ts", "test_pose_fast.ts"],
   );
   assert.deepEqual(
+    [...selectScenarioNames({ include: [], exclude: ["slow"] }, names)],
+    ["test_rest.ts", "test_pose_fast.ts"],
+  );
+  assert.deepEqual(
     [...selectScenarioNames({ include: ["pose"], exclude: ["slow"] }, names)],
     ["test_pose_fast.ts"],
   );
@@ -28,6 +32,15 @@ void test("applies the default candidates when only exclusions were requested", 
   assert.deepEqual(
     [...selectScenarioNames({ include: ["rest"], exclude: [] }, names, defaultCandidate)],
     ["test_rest.ts"],
+  );
+  // The default candidates narrow the pool before the shard splits it.
+  assert.deepEqual(
+    [...selectScenarioNames({ include: [], exclude: ["rest"], shard: { index: 0, count: 2 } }, names, defaultCandidate)],
+    ["test_pose_fast.ts"],
+  );
+  assert.deepEqual(
+    [...selectScenarioNames({ include: [], exclude: ["rest"], shard: { index: 1, count: 2 } }, names, defaultCandidate)],
+    [],
   );
 });
 

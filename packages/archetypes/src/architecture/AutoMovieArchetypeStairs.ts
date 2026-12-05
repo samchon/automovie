@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeStairsData } from "../internal/building-access/AutoMovieArchetypeStairsData";
 
-import {
-  createStairsArchetype,
-} from "../internal/building-access/stairsOperations";
+import { createStairsArchetype } from "../internal/building-access/createStairsArchetype";
 
 /**
  * Creates straight flights with numbered nosings and optional handrail

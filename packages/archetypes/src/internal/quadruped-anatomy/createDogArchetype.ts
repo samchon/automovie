@@ -14,7 +14,13 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 
 import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
 
-import * as DogRecipe from "./DogRecipe";
+import { DOG_RECIPE_COLLAR_DIMENSIONS } from "./DOG_RECIPE_COLLAR_DIMENSIONS";
+import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
+import { DOG_RECIPE_NECK_LENGTHS } from "./DOG_RECIPE_NECK_LENGTHS";
+import { DOG_RECIPE_TEMPO } from "./DOG_RECIPE_TEMPO";
+import { DOG_RECIPE_UNITS } from "./DOG_RECIPE_UNITS";
+import { collarDogRecipe } from "./collarDogRecipe";
+import { positiveDogRecipe } from "./positiveDogRecipe";
 
 import { buildDogBody } from "./buildDogBody";
 
@@ -36,30 +42,30 @@ export function createDogArchetype(
   AutoMovieArchetypeDog.Affordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
-  DogRecipe.positive("mass", params.mass, "kg");
+  positiveDogRecipe("mass", params.mass, "kg");
   if (params.collar !== undefined)
-    for (const key of DogRecipe.COLLAR_DIMENSIONS)
-      DogRecipe.positive(`collar.${key}`, params.collar[key], "m");
+    for (const key of DOG_RECIPE_COLLAR_DIMENSIONS)
+      positiveDogRecipe(`collar.${key}`, params.collar[key], "m");
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeQuadrupedBody.Dimension> =
-    new AutoMovieArchetypeDrawSession("dog", DogRecipe.UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession("dog", DOG_RECIPE_UNITS, seed, params);
   const model: AutoMovieArchetypeDrawSession.IModel<
     DogCohort,
     AutoMovieArchetypeQuadrupedBody.Dimension
-  > = draw.model("cohort", params.cohort, DogRecipe.MODELS);
+  > = draw.model("cohort", params.cohort, DOG_RECIPE_MODELS);
 
   // The nonempty model catalogue guarantees a named cohort.
   const cohort: DogCohort = model.name!;
   const measures: Readonly<IDogBodyMeasures> = DOG_BODY_MEASURES[cohort];
   if (params.collar !== undefined)
-    DogRecipe.positive(
+    positiveDogRecipe(
       "collar.width",
       params.collar.width,
       "m",
       params.cohort === undefined
-        ? Math.min(...Object.values(DogRecipe.NECK_LENGTHS))
-        : DogRecipe.NECK_LENGTHS[cohort],
+        ? Math.min(...Object.values(DOG_RECIPE_NECK_LENGTHS))
+        : DOG_RECIPE_NECK_LENGTHS[cohort],
     );
-  draw.dimensions({ tempo: DogRecipe.TEMPO });
+  draw.dimensions({ tempo: DOG_RECIPE_TEMPO });
   draw.derive("mass", params.mass);
   return QuadrupedAnimal({
     kind: "dog",
@@ -103,7 +109,7 @@ export function createDogArchetype(
         );
       }
       if (params.collar !== undefined)
-        DogRecipe.collar(builder, rig, params.collar);
+        collarDogRecipe(builder, rig, params.collar);
     },
   });
 }

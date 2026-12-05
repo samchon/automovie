@@ -19,11 +19,9 @@ import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
 import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
 import type { PostureBend } from "./PostureBend";
-import {
-  prepareLeggedArticulationClosure,
-  readLeggedArticulationSide,
-} from "./leggedArticulation";
-import { LEGGED_POSE_SOLVER } from "./leggedPose";
+import { prepareLeggedArticulationClosure } from "./leggedArticulation-operations/prepareLeggedArticulationClosure";
+import { readLeggedArticulationSide } from "./leggedArticulation-operations/readLeggedArticulationSide";
+import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
 /** Fit every supported limb key before preparing its playback. */

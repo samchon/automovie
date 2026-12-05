@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHingedArmSpan } from "../hinged-arm-fit/readHingedArmSpan";
-import { softenTwoBoneDistance } from "../kinematics/softenTwoBoneDistance";
+import { readHingedArmSpan } from "../../internal/hinged-arm-fit/readHingedArmSpan";
+import { softenTwoBoneDistance } from "../../internal/kinematics/softenTwoBoneDistance";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
@@ -28,8 +28,8 @@ export function prepareTwoBonePlacement(
   const lower: IAutoMovieVector3 = { ...job.end };
   const upperLength: number = AutoMovieEngineVector3.length(upper);
   const lowerLength: number = AutoMovieEngineVector3.length(lower);
-  if (!(upperLength > 0)) return lengthRefusal("mid", upperLength);
-  if (!(lowerLength > 0)) return lengthRefusal("end", lowerLength);
+  if (upperLength <= 0) return lengthRefusal("mid", upperLength);
+  if (lowerLength <= 0) return lengthRefusal("end", lowerLength);
 
   const baseRoot: IAutoMovieQuaternion = { ...job.base.root };
   const baseMid: IAutoMovieQuaternion = { ...job.base.mid };

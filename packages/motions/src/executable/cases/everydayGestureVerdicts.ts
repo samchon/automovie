@@ -21,7 +21,7 @@ import { MotionPlaceVerdicts } from "./MotionPlaceVerdicts";
 import { everydayGestureSwings } from "./internal/everydayGestureSwings";
 import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * The checks that a gesture performs its own goal, measured on the displayed
  * poses of its stroke (from `strokeStart` to `strokeEnd`), so a figure that
  * never made the gesture fails them:

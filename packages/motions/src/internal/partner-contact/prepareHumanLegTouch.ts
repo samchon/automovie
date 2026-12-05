@@ -27,10 +27,9 @@ import { humanBaseUnder } from "./humanBaseUnder";
 import { humanTimingTransport } from "./humanTimingTransport";
 import { prepareHumanPostureCorrection } from "../walking-terrain/posture-correction/prepareHumanPostureCorrection";
 import { prepareResolveHumanTarget } from "../reference-frames/prepareResolveHumanTarget";
-import { prepareSupportCorrection } from "../../compose/locomotion/prepareSupportCorrection";
-import { prepareGroundedBalance } from "../../everyday/internal/prepareGroundedBalance";
+import { prepareSupportCorrection } from "../body-kinematics/prepareSupportCorrection";
+import { prepareGroundedBalance } from "../balance-reading/prepareGroundedBalance";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -39,6 +38,8 @@ import { HUMAN_LEG_TOUCH_KNEE } from "./HUMAN_LEG_TOUCH_KNEE";
 import { HUMAN_LEG_TOUCH_SHIFT } from "./HUMAN_LEG_TOUCH_SHIFT";
 import { HUMAN_LEG_TOUCH_TOLERANCE } from "./HUMAN_LEG_TOUCH_TOLERANCE";
 import { HUMAN_LEG_TOUCH_HEEL } from "./HUMAN_LEG_TOUCH_HEEL";
+import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
+import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 
 /**
  * Plan a touch with the leg.
@@ -288,7 +289,7 @@ export function prepareHumanLegTouch(
     { name: "strokeEnd", time: relax },
     { name: "relax", time: relax },
   ];
-  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
+  const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     p,
     {},
     context.offset,
@@ -368,7 +369,7 @@ export function prepareHumanLegTouch(
   return {
     end: duration,
     events,
-    ...HumanPhysics.declared(context.params, window),
+    ...humanPhysicsDeclared(context.params, window),
     contacts,
     posture: (
       t: number,

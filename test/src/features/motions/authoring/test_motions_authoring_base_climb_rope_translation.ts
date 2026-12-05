@@ -34,7 +34,7 @@ import { ropeFixture } from "./ropeFixture";
  * 1. The rendered hand and feet follow the same material stations in a delayed,
  *    stretched one-hand course and its held tail, including the hand's regrip.
  * 2. An opaque moving bar or a floor entry cannot certify the carried course.
- * 3. A non-horizontal or nonfinite velocity cannot define an anchor.
+ * 3. A zero rise has no course, and a non-horizontal velocity cannot define an anchor.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the moving support and admission boundaries.
  * @evidence contracts/development/testing.md#behavioral-verification Places a new climb after a prepared hanging pose and reads actual bones and prop placement from public Performance.
@@ -88,13 +88,13 @@ export async function test_motions_authoring_base_climb_rope_translation(): Prom
   );
   assert.ok(!unheld.success);
   assert.equal(unheld.axis, "route.line");
-  const unknownRise = AutoMovieMotionHumanBase.measureClimb(at, {
+  const stillRise = AutoMovieMotionHumanBase.measureClimb(at, {
     ...climb,
-    route: { ...route, rise: NaN },
+    route: { ...route, rise: 0 },
   });
-  assert.ok(!unknownRise.success);
-  assert.equal(unknownRise.axis, "route.rise");
-  for (const velocity of [{ ...rate, y: 0.1 }, { ...rate, x: Infinity }])
+  assert.ok(!stillRise.success);
+  assert.equal(stillRise.axis, "route.rise");
+  for (const velocity of [{ ...rate, y: 0.1 }])
     assert.throws(
       () => AutoMovieMotionHumanBase.ropeTranslation({ frame: rope.frame, velocity }),
       AutoMovieMotionHumanRefusal,

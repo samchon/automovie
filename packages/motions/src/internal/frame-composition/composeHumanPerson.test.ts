@@ -6,6 +6,7 @@ import type {
 
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { assert, test } from "../../../../../test/src/support/unit";
+import type { IHumanPlacedPrefix } from "./IHumanPlacedPrefix";
 import { composeHumanPerson } from "./composeHumanPerson";
 
 test("binds the new successor without rebuilding an independent earlier segment", async () => {
@@ -40,13 +41,27 @@ test("rebinds an earlier segment that names another performer's frame", async ()
   assert.equal(first.composed.motion.end, 1);
 });
 
+test("recomposes every segment when placement keeps no record", async () => {
+  const { append } = await placedSegments(false);
+  const first: IAutoMovieMotionHumanSegment = append();
+  append();
+  const earlier: IAutoMovieMotionHumanSegment["composed"] = first.composed;
+
+  append();
+
+  assert.notEqual(first.composed, earlier);
+  assert.equal(first.composed.motion.end, 1);
+});
+
+/** Appends one placed action and composes its person. */
 interface IPlacedSegments {
   append(
     inputs?: readonly IAutoMovieMotionHumanPreparedInput[],
   ): IAutoMovieMotionHumanSegment;
 }
 
-async function placedSegments(): Promise<IPlacedSegments> {
+/** Append segments to a fresh standing person, keeping placement records when `recorded`. */
+async function placedSegments(recorded: boolean = true): Promise<IPlacedSegments> {
   const { state } = await standingPerformanceState();
   const owner: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = owner.segments[0]!;
@@ -57,6 +72,9 @@ async function placedSegments(): Promise<IPlacedSegments> {
     holds: [],
     layers: [],
   };
+  const prefixes:
+    | Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>
+    | undefined = recorded ? new Map() : undefined;
   return {
     append(inputs = []): IAutoMovieMotionHumanSegment {
       const index: number = person.segments.length;
@@ -70,7 +88,7 @@ async function placedSegments(): Promise<IPlacedSegments> {
         motion: { ...template.motion, inputs, tracks: [] },
       };
       person.segments.push(segment);
-      composeHumanPerson(person, true);
+      composeHumanPerson(person, true, prefixes);
       return segment;
     },
   };

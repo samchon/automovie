@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
+import type { IGroundImprintBounds } from "./IGroundImprintBounds";
 
 /** Prepare the interior column mask of a simple rectilinear lattice outline. */
 export function prepareGroundImprintGrid(
@@ -41,23 +42,23 @@ export function prepareGroundImprintGrid(
     AutoMovieEngineSpace.footprintRing(points);
   const pieces: IAutoMovieVector3[][] =
     AutoMovieEngineSpace.footprintConvexPieces({ outer: ring, holes: [] });
-  const grid: prepareGroundImprintGrid.IGroundImprintBounds[] = pieces.map(
+  const grid: IGroundImprintBounds[] = pieces.map(
     boundsOf,
   );
   // The slab edges use the admitted lattice X coordinates. Keep the pieces
   // starting at each edge in decomposition order.
-  const starts: Map<number, prepareGroundImprintGrid.IGroundImprintBounds[]> =
+  const starts: Map<number, IGroundImprintBounds[]> =
     new Map();
   for (const part of grid) {
-    const at: prepareGroundImprintGrid.IGroundImprintBounds[] | undefined =
+    const at: IGroundImprintBounds[] | undefined =
       starts.get(part.left);
     if (at === undefined) starts.set(part.left, [part]);
     else at.push(part);
   }
-  const nodes: prepareGroundImprintGrid.IGroundImprintBounds[] = [];
+  const nodes: IGroundImprintBounds[] = [];
   for (const part of grid) {
     addNodes(part.left + 1, part.right - 1, part.near + 1, part.far - 1);
-    const adjacent: readonly prepareGroundImprintGrid.IGroundImprintBounds[] | undefined =
+    const adjacent: readonly IGroundImprintBounds[] | undefined =
       starts.get(part.right);
     if (adjacent === undefined) continue;
     for (const next of adjacent) {
@@ -72,15 +73,15 @@ export function prepareGroundImprintGrid(
   }
   if (nodes.length === 0) return null;
 
-  const parts: prepareGroundImprintGrid.IGroundImprintBounds[] = grid.map(
-    (part: prepareGroundImprintGrid.IGroundImprintBounds): prepareGroundImprintGrid.IGroundImprintBounds => ({
+  const parts: IGroundImprintBounds[] = grid.map(
+    (part: IGroundImprintBounds): IGroundImprintBounds => ({
       left: (part.left + originX) * spacing,
       right: (part.right + originX) * spacing,
       near: (part.near + originZ) * spacing,
       far: (part.far + originZ) * spacing,
     }),
   );
-  const bounds: prepareGroundImprintGrid.IGroundImprintBounds = boundsOf(
+  const bounds: IGroundImprintBounds = boundsOf(
     outline,
   );
   const area: number = (Math.abs(ring.doubleArea) / 2) * spacing * spacing;
@@ -124,24 +125,14 @@ export function prepareGroundImprintGrid(
   }
 }
 
-export namespace prepareGroundImprintGrid {
-  /** Closed axis-aligned XZ bounds. */
-  export interface IGroundImprintBounds {
-    left: number;
-    right: number;
-    near: number;
-    far: number;
-  }
-}
-
 interface IGridFootprint {
-  bounds: prepareGroundImprintGrid.IGroundImprintBounds;
-  parts: readonly prepareGroundImprintGrid.IGroundImprintBounds[];
+  bounds: IGroundImprintBounds;
+  parts: readonly IGroundImprintBounds[];
   area: number;
   weight: (x: number, z: number) => number;
 }
 
-function boundsOf(points: readonly IAutoMovieVector3[]): prepareGroundImprintGrid.IGroundImprintBounds {
+function boundsOf(points: readonly IAutoMovieVector3[]): IGroundImprintBounds {
   let left: number = Infinity;
   let right: number = -Infinity;
   let near: number = Infinity;

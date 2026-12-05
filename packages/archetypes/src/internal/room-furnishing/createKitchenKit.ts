@@ -12,8 +12,9 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
-import { furnishRoom, measure } from "./furnishRoom";
-import type { IPiece } from "./resolveFurnishingPieces";
+import { furnishRoom } from "./furnishRoom";
+import { measureFurnishRoom } from "./measureFurnishRoom";
+import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 
 /**
  * Furnish a kitchen: one run along the `-z` wall of a refrigerator, a counter,
@@ -67,8 +68,8 @@ export function createKitchenKit(
     function work(
       model: IAutoMovieModel,
       after: string,
-    ): IPiece {
-      const bounds: IAutoMoviePropBox = measure(model);
+    ): IResolveFurnishingPiecesPiece {
+      const bounds: IAutoMoviePropBox = measureFurnishRoom(model);
       const clear: IAutoMovieFurnishingClearance = {
         name: "work aisle",
         depth: aisle,
@@ -86,7 +87,7 @@ export function createKitchenKit(
       pieces: {
         refrigerator: {
           model: refrigerator,
-          bounds: measure(refrigerator),
+          bounds: measureFurnishRoom(refrigerator),
           place: { kind: "wall", wall: "-z" },
         },
         "counter-1": work(counter, "refrigerator"),

@@ -10,7 +10,7 @@ import {
 } from "./index";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 
-/*
+/**
  * What the performer's next action on a prop demands of the grasp taken
  * before it. Choose the first later playing that names the prop, including a
  * playing with no demand, which ends the lookahead. The selected playing

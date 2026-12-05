@@ -31,9 +31,6 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
-import { AutoMovieMotionHumanAuditTangleModel } from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
@@ -47,6 +44,8 @@ import { humanBendStrainHandOf } from "../bend-strain/humanBendStrainHandOf";
 import { prepareHumanBendBound } from "./prepareHumanBendBound";
 import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
 import { prepareHumanBendStrainLeast } from "../bend-strain/prepareHumanBendStrainLeast";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
+import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
 
 /**
  * Rank candidate elbows on a prepared arm's swivel circle.
@@ -189,14 +188,14 @@ export function prepareHumanBendSweep(
   // Body creation solves the hanging arms before it builds the tangle model.
   // The rig can already supply placed colliders at that stage.
   const hasTangle: boolean = m.parts.length > 0;
-  const armBoth: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
+  const armBoth: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm> =
     hasTangle
-      ? AutoMovieMotionHumanAuditTangle.prepareArm(body, side, among)
+      ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, among)
       : (): number => 0;
   const armUpper: ReturnType<
-    typeof AutoMovieMotionHumanAuditTangle.prepareArm
+    typeof autoMovieMotionHumanAuditTanglePrepareArm
   > = hasTangle
-    ? AutoMovieMotionHumanAuditTangle.prepareArm(body, side, {
+    ? autoMovieMotionHumanAuditTanglePrepareArm(body, side, {
         ...among,
         segments: [upperBone],
       })
@@ -243,7 +242,7 @@ export function prepareHumanBendSweep(
         ? [
             {
               index: j,
-              centre: AutoMovieMotionHumanAuditTangleModel.prepareCentre(
+              centre: autoMovieMotionHumanAuditTangleModelPrepareCentre(
                 m.parts[j]!,
               )(part),
               radius: m.parts[j]!.radius,
@@ -257,7 +256,7 @@ export function prepareHumanBendSweep(
         ? [
             {
               index: i,
-              centre: AutoMovieMotionHumanAuditTangleModel.prepareCentre(
+              centre: autoMovieMotionHumanAuditTangleModelPrepareCentre(
                 m.parts[i]!,
               ),
               radius: m.parts[i]!.radius,

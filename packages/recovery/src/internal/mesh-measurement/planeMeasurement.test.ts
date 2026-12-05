@@ -1,6 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryPlaneFrame } from "./createRecoveryPlaneFrame";
-import { measureRecoveryDistance } from "./measureRecoveryDistance";
 import { projectRecoveryPlanePoint } from "./projectRecoveryPlanePoint";
 
 describe("cutting plane measurements", (): void => {
@@ -27,6 +26,5 @@ describe("cutting plane measurements", (): void => {
       ),
       [-4, 5],
     );
-    assert.equal(measureRecoveryDistance([5, 7, 11], [5, 4, 15]), 5);
   });
 });

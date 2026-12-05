@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as BallBuild from "./BallBuild";
+import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
+import { contactsBallBuild } from "./contactsBallBuild";
+import { drawBallBuild } from "./drawBallBuild";
 
 import { AutoMovieArchetypeOvalBall } from "../../sport/AutoMovieArchetypeOvalBall";
 
@@ -21,8 +23,8 @@ export function createOvalBallArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof BallBuild.draw<AutoMovieArchetypeOvalBall.Affordance>
-  > = BallBuild.draw(kind, params, seed, "composite", "soft");
+    typeof drawBallBuild<AutoMovieArchetypeOvalBall.Affordance>
+  > = drawBallBuild(kind, params, seed, "composite", "soft");
   const diameter: number = d.diameter!;
 
   const radius: number = diameter / 2;
@@ -32,8 +34,8 @@ export function createOvalBallArchetype(
     radius,
     AutoMovieEngineVector3.create(-half, radius, 0),
     AutoMovieEngineVector3.create(half, radius, 0),
-    { color: BallBuild.COLORS[kind], round: true },
+    { color: BALL_BUILD_COLORS[kind], round: true },
   );
-  BallBuild.contacts(builder, diameter, diameter);
+  contactsBallBuild(builder, diameter, diameter);
   return builder.build(d.mass!);
 }

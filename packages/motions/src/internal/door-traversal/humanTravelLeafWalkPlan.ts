@@ -19,7 +19,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
@@ -30,7 +29,7 @@ import { walkLongestStep } from "../locomotion/walkLongestStep";
 import { walkWalking } from "../locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { humanTravelLeafHoldsLost } from "./humanTravelLeafHolds";
+import { humanTravelLeafHoldsLost } from "./humanTravelLeafHoldsLost";
 import type { IHumanTravelLeafWalkProps } from "./IHumanTravelLeafWalkProps";
 import { HUMAN_TRAVEL_LEAF_WALK_TICK } from "./HUMAN_TRAVEL_LEAF_WALK_TICK";
 import { HUMAN_TRAVEL_LEAF_WALK_TURN } from "./HUMAN_TRAVEL_LEAF_WALK_TURN";
@@ -40,16 +39,17 @@ import { HUMAN_TRAVEL_LEAF_WALK_HURRY } from "./HUMAN_TRAVEL_LEAF_WALK_HURRY";
 import { HUMAN_TRAVEL_LEAF_WALK_STEP_POWER } from "./HUMAN_TRAVEL_LEAF_WALK_STEP_POWER";
 import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
 import { HUMAN_TRAVEL_LEAF_WALK_STRETCH } from "./HUMAN_TRAVEL_LEAF_WALK_STRETCH";
+import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 
-/*
+/**
  * The walk that keeps the take's stance in the leaf's frame, on the act's
  * clock; none when the leaf does not turn after the take, or when the arm
  * holds the handle from the standing base throughout its swing
  * (`humanTravelLeafHolds`).
- * Parameter context: The door law's context; its entry is where the walk
+ * @param context The door law's context; its entry is where the walk
  * starts.
- * Parameter props: The act's length, the take and the handle.
- * Returns: The base plan over the act, or null when the body may stand.
+ * @param props The act's length, the take and the handle.
+ * @returns The base plan over the act, or null when the body may stand.
  * Refuses with `reach` on `handle` when the leaf swings faster than the
  * walk's fastest cadence follows, naming the largest swing followed; and as
  * the walk refuses its way (an obstacle in it).
@@ -67,7 +67,7 @@ export function humanTravelLeafWalkPlan(
   );
   const yaw: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-  const floor: number = HumanSupportFrame.floor(context.body, context.entry);
+  const floor: number = humanSupportFrameFloor(context.body, context.entry);
   const entry: IAutoMovieMotionHumanActionContext["entry"] = context.entry;
   // The stance's datum is the pelvis's floor point as the entry displays
   // it, the point the walk arrives with on its `to`; the feet close round

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/handheld-accessories/GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
 
 import { createCombArchetype } from "../internal/handheld-accessories/createCombArchetype";
 
@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeComb {
    */
   export function create(
     params: Pick<
-      IParams,
+      IGroomingPropDrawParams,
       "id" | "length" | "width" | "mass" | "thickness"
     > | undefined = undefined,
     seed?: number,

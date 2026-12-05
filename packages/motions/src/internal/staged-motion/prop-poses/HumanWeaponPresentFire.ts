@@ -18,17 +18,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { motionClockPhrase } from "../partner-sequences/motionClockPhrase";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import {
@@ -45,6 +41,9 @@ import { HumanWeaponPresentOnChest } from "./HumanWeaponPresentOnChest";
 import { type IHumanWeaponFireRecoilRecoil } from "./humanWeaponFireRecoil";
 import { prepareHumanWeaponFireRecoil } from "./prepareHumanWeaponFireRecoil";
 import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPresentPlacedElbows";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
+import { prepareAt as humanSupportFramePrepareAt } from "../../carrier-support/human-support-frame/prepareAt";
 
 /*
  * Fire one shot from where the weapon is held: the trigger breaks at
@@ -68,7 +67,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
       );
       const bones: IAutoMovieResolvedBones = readBones(context.entry.pose);
       const entered: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
-        point: HumanHand.prepareFrame(context.body, s.tool.side, "grip")(bones)
+        point: humanHandPrepareFrame(context.body, s.tool.side, "grip")(bones)
           .point,
         rotation:
           bones[
@@ -93,7 +92,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
                 ).pose,
               )[AutoMovieEngineBoneIndex.chest]!,
             );
-      const rise: number = HumanSkill.quantity(
+      const rise: number = humanSkillQuantity(
         context.skill,
         "recovery",
         HUMAN_WEAPON_PRESENT_RISE[0],
@@ -199,7 +198,7 @@ export const HumanWeaponPresentFire: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
           ),
           velocity: AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.scale(direction, fired.speed),
-            HumanSupportFrame.prepareAt(context)(context.offset + time)
+            humanSupportFramePrepareAt(context)(context.offset + time)
               .velocity,
           ),
           attitude: { kind: "velocity" },

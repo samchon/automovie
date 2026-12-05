@@ -6,7 +6,7 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
 
 import { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/AutoMovieArchetypeEquineGaitedProfile";
 
-import { shape } from "./EquineIcelandicProfile";
+import { shapeEquineIcelandicProfile } from "./shapeEquineIcelandicProfile";
 
 import { HorseRecipe } from "../quadruped-anatomy/HorseRecipe";
 
@@ -45,7 +45,7 @@ export function createHorseArchetype(
         }).name;
   const profile: AutoMovieArchetypeEquine.IProfile =
     breed === "icelandic"
-      ? shape(HorseRecipe.PROFILE)
+      ? shapeEquineIcelandicProfile(HorseRecipe.PROFILE)
       : breed === undefined || breed === "warmblood"
         ? HorseRecipe.PROFILE
         : AutoMovieArchetypeEquineGaitedProfile.shape(

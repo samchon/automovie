@@ -26,8 +26,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportCarry } from "../../../../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../../../../carrier/internal/HumanSupportFrame";
 import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
 import { humanTimingSeconds } from "../../balance/humanTimingSeconds";
@@ -35,7 +33,6 @@ import { humanTrunkPoseSway } from "../../../trunk-pose/humanTrunkPoseSway";
 import { motionClock } from "../../../phase-clock/motionClock";
 import { planHumanAction } from "../../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
-import { HumanForceResponse } from "../../../../grappling/internal/HumanForceResponse";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../../../reference-frames/prepareHumanFrameLocal";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
@@ -52,6 +49,12 @@ import { PERTURB_ACTION_ACCEPTS } from "./PERTURB_ACTION_ACCEPTS";
 import { PERTURB_ACTION_INTERRUPTS } from "./PERTURB_ACTION_INTERRUPTS";
 import { PERTURB_ACTION_PHYSICAL } from "./PERTURB_ACTION_PHYSICAL";
 import { preparePerturbStepTime } from "./preparePerturbStepTime";
+import { entered as humanSupportFrameEntered } from "../../../carrier-support/human-support-frame/entered";
+import { prepareAt as humanSupportFramePrepareAt } from "../../../carrier-support/human-support-frame/prepareAt";
+import { entry as humanSupportCarryEntry } from "../../../carrier-support/human-support-carry/entry";
+import { prepare as humanForceResponsePrepare } from "../../../grappling/human-force-response/prepare";
+import { prepareOf as humanSupportCarryPrepareOf } from "../../../carrier-support/human-support-carry/prepareOf";
+import { posture as humanSupportCarryPosture } from "../../../carrier-support/human-support-carry/posture";
 
 /**
  * Plan a perturbation.
@@ -65,17 +68,17 @@ export function preparePerturb(
 ): IAutoMovieMotionHumanPrepared {
   const body: IAutoMovieMotionHumanBody = context.body;
   const material: IAutoMovieMotionHumanContactWindow.ISupport =
-    HumanSupportFrame.entered(context);
+    humanSupportFrameEntered(context);
   // A prop-borne entry is read relative to the bearing frame's motion at
   // the onset; ground and partner supports keep the world entry.
   const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
     material.kind === "prop"
-      ? HumanSupportFrame.prepareAt(context, material)(context.entry.time)
+      ? humanSupportFramePrepareAt(context, material)(context.entry.time)
       : undefined;
   const entry: IAutoMovieMotionHumanEntryState =
     frame === undefined
       ? context.entry
-      : HumanSupportCarry.entry(context, frame);
+      : humanSupportCarryEntry(context, frame);
   const model: IAutoMovieResolveCenterOfMass.IModel = body.massModel;
   const length: number =
     AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
@@ -205,7 +208,7 @@ export function preparePerturb(
     requested === "yield" ||
     requested === "thrown"
   )
-    return finished(HumanForceResponse.prepare(context, requested, outcome));
+    return finished(humanForceResponsePrepare(context, requested, outcome));
   const asked: PlanAsked = requested;
   const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
   if (asked !== "auto" && asked !== outcome.outcome)
@@ -265,14 +268,14 @@ export function preparePerturb(
       : reader.prepareSite?.(material.point);
     const world = (t: number): IAutoMovieRigidTransform =>
       site?.(t) ?? reader.frame(t);
-    const carryAt: ReturnType<typeof HumanSupportCarry.prepareOf> =
-      HumanSupportCarry.prepareOf(world(context.offset), world);
+    const carryAt: ReturnType<typeof humanSupportCarryPrepareOf> =
+      humanSupportCarryPrepareOf(world(context.offset), world);
     function placed(
       read: IAutoMovieMotionHumanActionPlan.Read,
     ): IAutoMovieMotionHumanActionPlan.Read {
       return (t, projection, evaluation) => {
         const carry = carryAt(context.offset + t);
-        return HumanSupportCarry.posture(
+        return humanSupportCarryPosture(
           carry,
           read(t, projection, evaluation),
         );

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IParams as IcreateScenicContainerParams } from "../internal/container-geometry/createScenicContainer";
+import type { ICreateScenicContainerParams as IcreateScenicContainerParams } from "../internal/container-geometry/ICreateScenicContainerParams";
 
 import { createCargoPodArchetype } from "../internal/container-geometry/createCargoPodArchetype";
 

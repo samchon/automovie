@@ -176,17 +176,15 @@ export class QuadrupedEquipmentPlan {
     const half: number = hook.opening / 2 + hook.radius;
     const bearing: IAutoMovieVector3 = { ...base, y: base.y + hook.radius };
 
-    // Budget the rise from the bearing before adding it to the ordinate.
-    // IEEE Std 754-2019 §7.4 defines overflow beyond the finite binary64 range.
-    const maximumDepth: number = Number.MAX_VALUE - Math.max(0, bearing.y);
-    if (hook.depth > maximumDepth)
+    const top: number = bearing.y + hook.depth;
+    // An infinite top marks overflow of the rise above the bearing.
+    if (top === Infinity)
       this.refuse(
         id === "hitch" ? "yoke.hook.depth" : "pack.hook.depth",
         hook.depth,
         "the hook depth exceeds the remaining vertical range above its bearing",
         "reduce the hook depth or lower its bearing surface",
       );
-    const top: number = bearing.y + hook.depth;
 
     this.rod(
       `${name}-base`,

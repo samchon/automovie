@@ -1,0 +1,270 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionManner, IAutoMovieMotionTarget, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanOperateDrive, IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionClock, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanLeanInto, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanArmPhrase } from "@automovie/interface";
+import { HUMAN_OPERATE_PACE } from "../../object-affordances/operation/HUMAN_OPERATE_PACE";
+import { HUMAN_OPERATE_REACH } from "../../object-affordances/operation/HUMAN_OPERATE_REACH";
+import { HUMAN_OPERATE_STOOP } from "../../object-affordances/operation/HUMAN_OPERATE_STOOP";
+import { HUMAN_OPERATE_UPRIGHT } from "../../object-affordances/operation/HUMAN_OPERATE_UPRIGHT";
+import { HUMAN_OPERATE_WIDTH } from "../../object-affordances/operation/HUMAN_OPERATE_WIDTH";
+import { HUMAN_REACH_LEAN_LIMIT } from "../../reach-range/HUMAN_REACH_LEAN_LIMIT";
+import { HUMAN_TIMING_PAUSES } from "../../authored-motion-timing/HUMAN_TIMING_PAUSES";
+import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
+import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
+import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
+import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
+import { motionManner } from "../../phase-clock/motionManner";
+import { motionMannerTime } from "../../phase-clock/motionMannerTime";
+import { prepareHumanArmTargetGoal } from "../prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetOrigin } from "../prepareHumanArmTargetOrigin";
+import { prepareHumanArmTargetPoint } from "../prepareHumanArmTargetPoint";
+import { prepareHumanLeanInto } from "../../balance-reading/prepareHumanLeanInto";
+import { prepareHumanTimingAimed } from "../../authored-motion-timing/prepareHumanTimingAimed";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { operateCorrection } from "../../object-affordances/operation/operateCorrection";
+import { operateHand } from "../../object-affordances/operation/operateHand";
+import { operateInsertRoute } from "../../object-affordances/operation/operateInsertRoute";
+
+import type { IRouted as IOperateInsertRouteRouted } from "../../object-affordances/operation/operate-insert-route/IRouted";
+import { preparePart as operateDrivePreparePart } from "../../object-affordances/operation/operate-drive/preparePart";
+import { amount as operateDriveAmount } from "../../object-affordances/operation/operate-drive/amount";
+import { hinge as operateDriveHinge } from "../../object-affordances/operation/operate-drive/hinge";
+import { radius as operateDriveRadius } from "../../object-affordances/operation/operate-drive/radius";
+import { travel as operateInsertTravel } from "../../striking-held/operate-insert/travel";
+import { tool as operateInsertTool } from "../../striking-held/operate-insert/tool";
+import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
+import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
+import { balance as operateBalance } from "./balance";
+import type { IPlanStroke } from "./IPlanStroke";
+import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
+import { drive as operateDriveDrive } from "../../object-affordances/operation/operate-drive/drive";
+
+/**
+ * Plan an operation.
+ * Parameter entered: The action's context.
+ * Returns: The plan.
+ */
+export function plan(
+  entered: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams>,
+): IAutoMovieMotionHumanActionPlan {
+  const routed: IOperateInsertRouteRouted = operateInsertRoute(entered, {
+    reach: HUMAN_OPERATE_REACH,
+    pace: HUMAN_OPERATE_PACE.slide,
+    width: HUMAN_OPERATE_WIDTH.insert,
+  });
+  if (routed.plan !== undefined) return routed.plan;
+  const context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanOperate.IParams> =
+    routed.context;
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const mechanism: IAutoMovieMotionHumanOperate.IMechanism =
+    context.params.kind;
+  const side: AutoMovieHumanSide = context.params.hand ?? "right";
+  const modifiers: IAutoMovieMotionManner.IModifiers = motionManner(
+    context,
+    context.params.manner,
+  );
+  const at: IAutoMovieMotionTarget =
+    mechanism.kind === "insert" ? mechanism.into : mechanism.at;
+  const place: IAutoMovieMotionHumanPerformanceAim.IResult = context.prepareAim(
+    at,
+  )(context.offset);
+
+  // On a prop that articulates, the hand follows the part the prop poses
+  // and the operation drives that articulation; a held prop inserted into
+  // a socket is moved by the hand that holds it.
+  const part: IAutoMovieMotionHumanOperateDrive.IPart | undefined =
+    mechanism.kind === "insert"
+      ? undefined
+      : operateDrivePreparePart(
+          context,
+          at,
+          operateDriveAmount(mechanism),
+          mechanism.kind,
+        );
+
+  const hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined =
+    mechanism.kind === "hinge"
+      ? operateDriveHinge(context, mechanism, part)
+      : undefined;
+
+  // The movement's length by the mechanism's pace.
+  const operating: number = ((): number => {
+    switch (mechanism.kind) {
+      case "button":
+        return HUMAN_OPERATE_PACE.press;
+      case "knob":
+        return Math.abs(mechanism.turn) / HUMAN_OPERATE_PACE.turn;
+      case "slider":
+        return Math.abs(mechanism.travel) / HUMAN_OPERATE_PACE.slide;
+      case "hinge":
+        return (
+          (((Math.abs(mechanism.swing) * Math.PI) / 180) *
+            operateDriveRadius(hinge!, place.point)) /
+          HUMAN_OPERATE_PACE.swing
+        );
+      case "insert":
+        return operateInsertTravel(mechanism) / HUMAN_OPERATE_PACE.slide;
+    }
+  })();
+
+  const inserted: IAutoMovieMotionHumanStrikingHeld.ITool | undefined =
+    mechanism.kind === "insert"
+      ? operateInsertTool(context, mechanism, side)
+      : undefined;
+  const surface: "indexTip" | "grip" =
+    mechanism.kind === "button" ? "indexTip" : "grip";
+  const origin: IAutoMovieMotionHumanArmTarget.IOrigin =
+    prepareHumanArmTargetOrigin(
+      body,
+      side,
+      surface,
+    )(
+      preparePoseBones(
+        body,
+        humanHandFrameBones(body, side, surface),
+      )(context.entry.pose),
+      { origin: context.entry.posture.root, yaw: context.entry.posture.yaw },
+    );
+  const distance: number = AutoMovieEngineVector3.length(
+    AutoMovieEngineVector3.subtract(
+      place.point,
+      prepareHumanArmTargetPoint(origin)(context.entry.posture),
+    ),
+  );
+  const reach: number = prepareHumanTimingAimed(
+    HUMAN_OPERATE_WIDTH[mechanism.kind],
+  )(distance);
+  const clock: IAutoMovieMotionClock = motionMannerTime(
+    motionClockPhrase({
+      prepare: reach,
+      delay: HUMAN_TIMING_PAUSES.brief,
+      attack: operating,
+      hold: HUMAN_TIMING_PAUSES.brief,
+      retract: reach,
+    }),
+    modifiers,
+  );
+  const end: number = clock.end;
+  const base: IAutoMovieMotionHumanActionPlan = humanBaseUnder(context, end);
+  const hand: ReturnType<typeof operateHand> = operateHand(context, {
+    clock,
+    place,
+    part,
+    hinge,
+    inserted,
+    upright: HUMAN_OPERATE_UPRIGHT,
+  });
+  const target: ReturnType<typeof operateHand>["target"] = hand.target;
+
+  // The lean into a part beyond the standing arm.
+  const standing: IAutoMovieMotionHumanPosture = base.posture(0);
+  const goal: ReturnType<typeof prepareHumanArmTargetGoal> =
+    prepareHumanArmTargetGoal(body, side);
+  const lean: IAutoMovieMotionHumanLeanInto.ILean = prepareHumanLeanInto({
+    body,
+    side,
+    share: HUMAN_OPERATE_REACH,
+    // A part below the hips is stooped to, further than a standing reach.
+    limit:
+      place.point.y < body.measure.hipHeight
+        ? HUMAN_OPERATE_STOOP
+        : HUMAN_REACH_LEAN_LIMIT,
+    wrist: hand.wrist,
+    ...(hand.linearWrist === undefined
+      ? {}
+      : { linearWrist: hand.linearWrist }),
+    // The arm on the part at the stroke's start, as the stroke grips it.
+    arm: (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal =>
+      goal(target(posture, 0)),
+    refuse: (beyond: number, limit: number): string =>
+      `${context.subject}: the ${mechanism.kind} stays ${(1000 * beyond).toFixed(0)} mm beyond the ${side} arm at a lean of ${limit} degrees; a part this far is walked up to first`,
+  })(standing);
+  // Refuse at plan time a part whose movement leaves the reach. Over a
+  // carrier the trunk is the carrier's (`overlay`: it claims only the
+  // parts it moves), so the part is worked by the arm alone, and one that
+  // would need a lean is refused there instead of leaned to.
+  const grounded: boolean = context.carrier === undefined;
+  for (let k: number = 0; !grounded && k <= 8; k++) {
+    const needed: number = lean.pitch(standing, k / 8);
+    if (needed > 1e-6)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "at",
+        value: needed,
+        feasible: { kind: "range", minimum: 0, maximum: 0, unit: "deg" },
+        reason: `${context.subject}: the ${mechanism.kind} needs a lean of ${needed.toFixed(1)} degrees to reach, and the action it is performed over keeps the trunk for itself`,
+        fix: "operate it as an action of its own, or bring the body nearer first",
+      });
+  }
+  const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
+    context.params,
+    { balance: operateBalance },
+    context.offset,
+    { end, events: clock.events() },
+    context.time,
+  );
+  const reachLean: IAutoMovieMotionHumanPrimitive | undefined = grounded
+    ? lean.primitive(clock)
+    : undefined;
+  const corrections: IAutoMovieMotionHumanPrimitive[] =
+    window === null
+      ? []
+      : [operateCorrection(body, window, base, clock, end, reachLean)];
+  const stroke: IAutoMovieMotionHumanArmPhrase.IStrokeProps & IPlanStroke = {
+    body,
+    clock,
+    side,
+    origin,
+    contact: {
+      kind: "grip",
+      support:
+        mechanism.kind === "insert"
+          ? { kind: "prop", subject: mechanism.prop }
+          : at.kind === "prop"
+            ? { kind: "prop", subject: at.subject, carries: false }
+            : { kind: "ground" },
+    },
+    // The part read at the write's own second: a moving part is
+    // intercepted where it is, from the ready pose on.
+    path: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+      ratio: number,
+    ): IAutoMovieMotionHumanArmTarget.ITarget => target(posture, ratio, t),
+  };
+  function compose(
+    arm: IAutoMovieMotionHumanPrimitive,
+  ): IAutoMovieMotionHumanActionPlan {
+    return composeMotionHumanAction({
+      base,
+      clock,
+      contact: "strokeEnd",
+      primitives: [
+        ...(window === null && reachLean !== undefined
+          ? [reachLean]
+          : corrections),
+        arm,
+      ],
+    });
+  }
+  const composed: IAutoMovieMotionHumanActionPlan = compose(
+    humanArmPhraseStroke(stroke),
+  );
+  const declared = {
+    ...humanPhysicsDeclared(context.params, window),
+    ...(part === undefined
+      ? {}
+      : { drives: [operateDriveDrive(part, clock)] }),
+  };
+  return {
+    ...composed,
+    ...declared,
+    ...(composed.prepare === undefined
+      ? {}
+      : {
+          prepare: (): IAutoMovieMotionHumanActionPlan => ({
+            ...composed.prepare!(),
+            ...declared,
+          }),
+        }),
+  };
+}

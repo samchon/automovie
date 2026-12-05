@@ -10,7 +10,7 @@ import type {
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import type { IOptions } from "./ArchetypeBuilderTypes";
+import type { IArchetypeBuilderTypesOptions } from "./IArchetypeBuilderTypesOptions";
 
 /*
  * One builder's parts and the shared material/mass records they use.
@@ -69,7 +69,7 @@ export class ArchetypeBuilderParts {
     geometry: IAutoMovieGeometry,
     at: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion | undefined,
-    options: IOptions | undefined,
+    options: IArchetypeBuilderTypesOptions | undefined,
   ): void {
     if (this.parts.some((part: IAutoMovieModelPart): boolean => part.id === id))
       throw new Error(`Archetype ${this.archetype} already has a part "${id}"`);

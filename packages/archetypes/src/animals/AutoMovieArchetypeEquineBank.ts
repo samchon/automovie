@@ -6,16 +6,14 @@ import type {
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
+import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
 import { tailEquineBankArchetype } from "../internal/equine-body-placement/tailEquineBankArchetype";
 import { prepareGoalEquineBankArchetype } from "../internal/quadruped-placement/prepareGoalEquineBankArchetype";
 import { prepareStepEquineBankArchetype } from "../internal/quadruped-placement/prepareStepEquineBankArchetype";
 
-import {
-  admitEquineBankArchetype,
-  prepareShareEquineBankArchetype,
-  preparePitchEquineBankArchetype,
-} from "../internal/equine-body-placement/equineBankOperations";
+import { admitEquineBankArchetype } from "../internal/equine-body-placement/admitEquineBankArchetype";
+import { prepareShareEquineBankArchetype } from "../internal/equine-body-placement/prepareShareEquineBankArchetype";
+import { preparePitchEquineBankArchetype } from "../internal/equine-body-placement/preparePitchEquineBankArchetype";
 
 /**
  * A horse's slide down a steep bank on a supported route: on a face too steep
@@ -206,9 +204,9 @@ export namespace AutoMovieArchetypeEquineBank {
     footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
   ): (
     t: number,
-    goal: IGoal,
+    goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
-  ) => IGoal {
+  ) => IQuadrupedRidePoseGoal {
     return prepareGoalEquineBankArchetype(windows, neutral, attachment, footing);
   }
 
@@ -223,7 +221,7 @@ export namespace AutoMovieArchetypeEquineBank {
    */
   export function prepareStep(
     windows: readonly IWindow[],
-  ): (t: number, goal: IGoal) => IGoal {
+  ): (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal {
     return prepareStepEquineBankArchetype(windows);
   }
 }

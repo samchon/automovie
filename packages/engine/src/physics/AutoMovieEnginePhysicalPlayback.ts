@@ -228,7 +228,7 @@ export class AutoMovieEnginePhysicalPlayback {
    * a fresh frame without advancing a solver.
    */
   public at(t: number): IAutoMoviePhysicalFrame {
-    if (!(t >= 0 && t <= this.end))
+    if (t < 0 || t > this.end)
       throw new Error("Physical playback seek outside completed film");
     const step: number = readPhysicalPlaybackStep(
       t,

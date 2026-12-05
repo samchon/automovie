@@ -10,23 +10,26 @@ import type { IPoleVaultBend } from "./IPoleVaultBend";
 /**
  * A vaulting pole's bend through a swing, as its hinged chain shows it.
  *
- * The pole between the planted tip and the top hand is the pinned elastica
- * whose chord is the swing's (`pinnedElastica`; Timoshenko and Gere 1961,
- * §2.7), the shape Linthorne 2000's force law is drawn from (Hubbard 1980's
- * elastica without an end moment); above the hand the pole runs straight on.
- * The elastica's parameter is solved once at each of the swing's integrated
- * instants and read between them linearly. The chain's links (the vaulting
- * pole's hinges, `createVaultingPole`) take the discrete elastic rod's reading
- * of a smooth curve (Bergou, Wardetzky, Robinson, Audoly and Grinspun 2008,
- * "Discrete Elastic Rods", SIGGRAPH, §4.1): each hinge turns by the curve's
- * integrated curvature over its dual domain, from the middle of the link below
- * it to the middle of the link above, so each link lies along the curve's
- * tangent at its middle.
- * Parameter swing: The swing.
- * Parameter affordances: The pole's affordances, its hinges among them, in the
- * pole's own frame with its plant end at the origin and its length along
- * `+Y`.
- * Returns: The bend's reader.
+ *   The pole between the planted tip and the top hand is the pinned elastica
+ *   whose chord is the swing's (`pinnedElastica`; Timoshenko and Gere 1961,
+ *   §2.7), the shape Linthorne 2000's force law is drawn from (Hubbard
+ *   1980's elastica without an end moment); above the hand the pole runs
+ *   straight on. The elastica's parameter is solved once at each of the
+ *   swing's integrated instants and read between them linearly.
+ *
+ *   The chain's links (the vaulting pole's hinges, `createVaultingPole`)
+ *   take the discrete elastic rod's reading of a smooth curve (Bergou,
+ *   Wardetzky, Robinson, Audoly and Grinspun 2008, "Discrete Elastic Rods",
+ *   SIGGRAPH, §4.1): each hinge turns by the curve's integrated curvature
+ *   over its dual domain, from the middle of the link below it to the middle
+ *   of the link above, so each link lies along the curve's tangent at its
+ *   middle.
+ *
+ * @param swing The swing.
+ * @param affordances The pole's affordances, its hinges among them, in the
+ *   pole's own frame with its plant end at the origin and its length along
+ *   `+Y`.
+ * @returns The bend's reader.
  */
 export function poleVaultBend(
   swing: AutoMovieEngineMotionPlantedSpring.ISwing,

@@ -10,7 +10,7 @@ import { WALK_YIELDS } from "../locomotion/WALK_YIELDS";
 import { planWalk } from "../gait-admission/planWalk";
 import { walkCuts } from "../locomotion/walkCuts";
 import { walkWalking } from "../locomotion/walkWalking";
-import { type IHumanTravelDoorWayWay } from "./humanTravelDoorWay";
+import { type IHumanTravelDoorWayWay } from "./IHumanTravelDoorWayWay";
 import { planReducedOpening } from "./planReducedOpening";
 import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";
 
@@ -33,7 +33,7 @@ import { prepareHumanTravelDoorWay } from "./prepareHumanTravelDoorWay";
  * `planReducedOpening`, which fits that posture through the solid's whole depth
  * and refuses with the width or headroom the posed body needs.
  */
-/*
+/**
  * Travel through a named opening.
  */
 export const humanTravelDoorPassThrough: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanTravelDoor.IParams> =

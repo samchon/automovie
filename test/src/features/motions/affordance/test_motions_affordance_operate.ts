@@ -5,10 +5,13 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { operateLongInsertTrajectory } from "../../../../../packages/motions/src/affordance/internal/operateLongInsertTrajectory";
-import { operateState } from "../../../../../packages/motions/src/affordance/internal/operateState";
+import { operateLongInsertTrajectory } from "../../../../../packages/motions/src/internal/object-affordances/operation/operateLongInsertTrajectory";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import type { IProps as IOperateLongInsertTrajectoryProps } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-long-insert-trajectory/IProps";
+import type { IResult as IOperateLongInsertTrajectoryResult } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-long-insert-trajectory/IResult";
+import type { ISegment as IOperateLongInsertTrajectorySegment } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-long-insert-trajectory/ISegment";
+import { prepare as operateStatePrepare } from "../../../../../packages/motions/src/internal/object-affordances/operation/operate-state/prepare";
 
 namespace part_operate_long_insert_trajectory {
   /** Rounding of a few sums, metres. */
@@ -37,7 +40,7 @@ namespace part_operate_long_insert_trajectory {
    *    within reach, are refused.
    */
   export function verify(): void {
-    const props: operateLongInsertTrajectory.IProps = {
+    const props: IOperateLongInsertTrajectoryProps = {
       mouth: { x: 0, y: 0, z: 0 },
       normal: { x: 0, y: 0, z: 1 },
       shoulders: { A: { x: 0, y: 0, z: 0.5 }, B: { x: 0, y: 0, z: 0.5 } },
@@ -51,16 +54,16 @@ namespace part_operate_long_insert_trajectory {
       withdraw: false,
     };
     function trajectory(
-      asked: Partial<operateLongInsertTrajectory.IProps>,
-    ): operateLongInsertTrajectory.IResult {
+      asked: Partial<IOperateLongInsertTrajectoryProps>,
+    ): IOperateLongInsertTrajectoryResult {
       return operateLongInsertTrajectory({ ...props, ...asked });
     }
-    function kinds(result: operateLongInsertTrajectory.IResult): string[] {
+    function kinds(result: IOperateLongInsertTrajectoryResult): string[] {
       return result.segments.map(
-        (s: operateLongInsertTrajectory.ISegment): string => s.kind,
+        (s: IOperateLongInsertTrajectorySegment): string => s.kind,
       );
     }
-    const shallow: operateLongInsertTrajectory.IResult = trajectory({});
+    const shallow: IOperateLongInsertTrajectoryResult = trajectory({});
     TestValidator.predicate(
       "one push",
       kinds(shallow).join() === "push" &&
@@ -69,7 +72,7 @@ namespace part_operate_long_insert_trajectory {
         nclose(shallow.segments[0]!.to.uA, 0.1, ROUNDING) &&
         nclose(shallow.segments[0]!.to.uB, 0.2, ROUNDING),
     );
-    const deep: operateLongInsertTrajectory.IResult = trajectory({
+    const deep: IOperateLongInsertTrajectoryResult = trajectory({
       depth: 0.6,
     });
     const [first, slideB, slideA, second] = deep.segments;
@@ -82,7 +85,7 @@ namespace part_operate_long_insert_trajectory {
         nclose(slideA!.to.slide, 0.95, ROUNDING) &&
         nclose(second!.to.uA, 0.65, ROUNDING),
     );
-    const drawn: operateLongInsertTrajectory.IResult = trajectory({
+    const drawn: IOperateLongInsertTrajectoryResult = trajectory({
       withdraw: true,
     });
     TestValidator.predicate(
@@ -91,7 +94,7 @@ namespace part_operate_long_insert_trajectory {
         nclose(drawn.segments[1]!.to.uA, 0.3, ROUNDING) &&
         nclose(drawn.segments[1]!.to.uB, 0.4, ROUNDING),
     );
-    function refused(asked: Partial<operateLongInsertTrajectory.IProps>): boolean {
+    function refused(asked: Partial<IOperateLongInsertTrajectoryProps>): boolean {
       try {
         trajectory(asked);
       } catch (error: unknown) {
@@ -146,7 +149,7 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a button",
       vclose(
-        operateState.prepare({ kind: "button", at }, place, undefined)(0.5)
+        operateStatePrepare({ kind: "button", at }, place, undefined)(0.5)
           .point,
         { x: 0, y: 1, z: 0.5 - 0.0025 },
         ROUNDING,
@@ -155,7 +158,7 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a knob",
       nclose(
-        operateState.prepare({ kind: "knob", at, turn: 90 }, place, undefined)(
+        operateStatePrepare({ kind: "knob", at, turn: 90 }, place, undefined)(
           0.5,
         ).roll,
         45,
@@ -165,7 +168,7 @@ namespace part_operate_state {
     TestValidator.predicate(
       "a slider",
       vclose(
-        operateState.prepare(
+        operateStatePrepare(
           { kind: "slider", at, travel: 0.3 },
           place,
           undefined,
@@ -174,7 +177,7 @@ namespace part_operate_state {
         ROUNDING,
       ),
     );
-    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateState.prepare(
+    const swung: IAutoMovieMotionHumanOperateState.IAtResult = operateStatePrepare(
       { kind: "hinge", at, swing: 90 },
       place,
       { point: { x: 0.4, y: 0, z: 0.5 } },
@@ -193,7 +196,7 @@ namespace part_operate_state {
         Math.abs(Math.abs(swung.normal.x) - r) <= ROUNDING,
     );
     function insert(withdraw: boolean, progress: number): number {
-      return operateState.prepare(
+      return operateStatePrepare(
         { kind: "insert", prop: "rod", into: at, depth: 0.2, withdraw },
         place,
         undefined,

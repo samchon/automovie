@@ -2,6 +2,7 @@ import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieMotion
 
 import type { ISwing as IPrepareStepFootworkSwing } from "./ISwing";
 
+/** One foot's step plan: its swings, required instants and travel axis. */
 export interface IStepFootwork {
   end: number;
   required: readonly number[];

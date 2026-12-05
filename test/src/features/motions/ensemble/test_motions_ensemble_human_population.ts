@@ -9,11 +9,15 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { HumanPopulation } from "../../../../../packages/motions/src/ensemble/internal/HumanPopulation";
+import { HumanPopulation } from "../../../../../packages/motions/src/internal/ensemble/HumanPopulation";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
+import { standing as humanPopulationStanding } from "../../../../../packages/motions/src/internal/ensemble/human-population/standing";
+import { cycle as humanPopulationCycle } from "../../../../../packages/motions/src/internal/ensemble/human-population/cycle";
+import type { ISegment as IHumanPopulationSegment } from "../../../../../packages/motions/src/internal/ensemble/human-population/ISegment";
+import type { IPerformance as IHumanPopulationPerformance } from "../../../../../packages/motions/src/internal/ensemble/human-population/IPerformance";
 
 /**
  * Check normalized standing and cycling templates sampled from a performed
@@ -102,7 +106,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   const stand: IPerformance = performance([
     segment({ offset: 1, end: 3 }, settled, 2),
   ]);
-  const held: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.standing(
+  const held: IAutoMovieMotionHumanPopulation.ICycle = humanPopulationStanding(
     stand,
     "t",
     1.2,
@@ -123,7 +127,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
   );
   TestValidator.equals(
     "settled at a short final stand's end",
-    HumanPopulation.standing(
+    humanPopulationStanding(
       performance([
         segment({ offset: 0, end: 0.25 }, [{ name: "settled", time: 0.25 }], 0.25),
       ]),
@@ -183,7 +187,7 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
       2,
     ),
   ]);
-  const cycle: IAutoMovieMotionHumanPopulation.ICycle = HumanPopulation.cycle(
+  const cycle: IAutoMovieMotionHumanPopulation.ICycle = humanPopulationCycle(
     walk,
     "t",
     0.1,
@@ -209,10 +213,10 @@ export async function test_motions_ensemble_human_population(): Promise<void> {
 }
 
 /** A take's placed action. */
-type ISegment = HumanPopulation.ISegment;
+type ISegment = IHumanPopulationSegment;
 
 /** A take's performance. */
-type IPerformance = HumanPopulation.IPerformance;
+type IPerformance = IHumanPopulationPerformance;
 
 /** Rounding of a quarter turn taken out, metres and quaternion units. */
 const ROUNDING: number = 1e-12;

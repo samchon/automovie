@@ -1,8 +1,13 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import type { IMoved } from "../quadruped-gait/QuadrupedStridePlan";
-import type * as EquineJump from "./EquineJump";
-import type { ISample, IObstacle } from "./EquineObstacle";
+import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import type { IEquineJumpCandidate } from "./IEquineJumpCandidate";
+import type { IEquineJumpFlight } from "./IEquineJumpFlight";
+import type { IEquineJumpRequest } from "./IEquineJumpRequest";
+import type { IEquineJumpSpot } from "./IEquineJumpSpot";
+import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { IEquineObstacleSample } from "./IEquineObstacleSample";
+import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 import { leastEquineFlight } from "./leastEquineFlight";
 
 /**
@@ -25,24 +30,24 @@ import { leastEquineFlight } from "./leastEquineFlight";
  * off before the first obstacle and clears it within the leg.
  */
 export function spotEquineTakeoff(
-  request: EquineJump.IRequest,
+  request: IEquineJumpRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
-    moved: readonly IMoved[],
-    flight: EquineJump.IFlight | undefined,
-  ) => EquineJump.ITrial,
-  candidate: EquineJump.ICandidate,
+    moved: readonly IQuadrupedStridePlanMoved[],
+    flight: IEquineJumpFlight | undefined,
+  ) => IEquineJumpTrial,
+  candidate: IEquineJumpCandidate,
   gait: AutoMovieArchetypeQuadrupedGait.Gait,
-): EquineJump.ISpot | undefined {
-  const unflown: EquineJump.ITrial = trial(candidate.moved, undefined);
+): IEquineJumpSpot | undefined {
+  const unflown: IEquineJumpTrial = trial(candidate.moved, undefined);
   function at(phase: number): number {
     return unflown.strides.secondsAt(phase);
   }
   // A takeoff at or past the first obstacle has nothing left to jump.
   if (plan.at(at(candidate.takeoff)).distance >= request.obstacles[0]!.from)
     return undefined;
-  const nominal: EquineJump.IFlight = flown(unflown, candidate, LONGEST);
-  const midair: ISample = trial(candidate.moved, nominal).sample(
+  const nominal: IEquineJumpFlight = flown(unflown, candidate, LONGEST);
+  const midair: IEquineObstacleSample = trial(candidate.moved, nominal).sample(
     nominal.hold.start + nominal.hold.duration / 2,
   );
 
@@ -63,12 +68,12 @@ export function spotEquineTakeoff(
     }
 
   // A gap's landing is read once, where the unheld ride lands its first fore.
-  const landed: ISample | undefined = request.obstacles.some(
-    (obstacle: IObstacle): boolean => obstacle.top === 0,
+  const landed: IEquineObstacleSample | undefined = request.obstacles.some(
+    (obstacle: IEquineObstacleObstacle): boolean => obstacle.top === 0,
   )
     ? unflown.sample(at(candidate.landing))
     : undefined;
-  let best: EquineJump.ISpot | undefined;
+  let best: IEquineJumpSpot | undefined;
   for (const shift of shifts) {
     const seconds: number | undefined = leastEquineFlight(
       request,
@@ -94,12 +99,12 @@ export function spotEquineTakeoff(
  * approach adjusted by a shift spread over a window before the push-off.
  */
 function flown(
-  unflown: EquineJump.ITrial,
-  candidate: EquineJump.ICandidate,
+  unflown: IEquineJumpTrial,
+  candidate: IEquineJumpCandidate,
   seconds: number,
   shift: number = 0,
   window: number = 0,
-): EquineJump.IFlight {
+): IEquineJumpFlight {
   function at(phase: number): number {
     return unflown.strides.secondsAt(phase);
   }

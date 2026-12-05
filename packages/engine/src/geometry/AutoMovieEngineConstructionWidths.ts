@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineConstructionViews } from "./AutoMovieEngineConstructionViews";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
 import { AutoMovieEngineSplineCurve } from "./AutoMovieEngineSplineCurve";
-import { AutoMovieSolidFoldContact } from "./construction/internal/AutoMovieSolidFoldContact";
+import { readSolidFoldContactChords } from "../internal/solid-construction/readSolidFoldContactChords";
 
 /**
  * A join's width records as the kernel's width laws in millimetres
@@ -237,7 +237,7 @@ export namespace AutoMovieEngineConstructionWidths {
 
           // The ball's contact on this side's wall as its circle of curvature across the curve; the wedge's tangent length where the
           // walls make no fold to solve. The two in quadrature with the reach: the fold's term runs out as the surfaces come tangent.
-          const contact: ILawContact | null = AutoMovieSolidFoldContact.chords(
+          const contact: ILawContact | null = readSolidFoldContactChords(
             curve.part,
             curve.host.faces[p.face]!,
             curve.diff,

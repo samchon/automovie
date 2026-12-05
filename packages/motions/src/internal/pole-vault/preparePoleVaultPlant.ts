@@ -22,16 +22,19 @@ import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-h
 import { requested as prepareGymnasticsFrameRequested } from "../gymnastics-support/prepare-gymnastics-frame/requested";
 
 /**
- * Fit the pole end to the floor with the vault's original wrist-height secant
- * corrections. Every actual trial keeps its full source solve, original
- * frozen-view re-admission and actual grip observation.
- * Parameter props: The unchanged body/model, held hand, pole-end offset in its grip
- * frame, initial wrist height, original correction count and synchronous raw
- * writer of each tried height. The writer must not retain either borrowed
- * workspace.
- * Returns: The final frozen posture, actual pole tip/grip points and world COM,
- * all in world metres except the posture's clinical degrees. No workspace or
- * canonical trial pose escapes.
+ * Fit the pole end to the floor with the vault's original wrist-height
+ * secant corrections.
+ *
+ *   Every actual trial keeps its full source solve, original frozen-view
+ *   re-admission and actual grip observation.
+ *
+ * @param props The unchanged body/model, held hand, pole-end offset in its
+ *   grip frame, initial wrist height, original correction count and
+ *   synchronous raw writer of each tried height. The writer must not retain
+ *   either borrowed workspace.
+ * @returns The final frozen posture, actual pole tip/grip points and world
+ *   COM, all in world metres except the posture's clinical degrees. No
+ *   workspace or canonical trial pose escapes.
  */
 export function preparePoleVaultPlant(
   props: IPreparePoleVaultPlantProps,
@@ -134,16 +137,16 @@ type IPreparePoleVaultPlantProps = {
  * fresh grip frames.
  */
 interface ITrial {
-  /*
+  /**
    * The original limb-goal-free clinical view.
    */
   posture: IAutoMovieMotionHumanPosture;
-  /*
+  /**
    * Actual canonical re-admission of that view, preserving the original plant
    * pipeline.
    */
   pose: IAutoMoviePose;
-  /*
+  /**
    * Only actual grip/hand frames; canonical ancestry is handled by the body
    * producer.
    */

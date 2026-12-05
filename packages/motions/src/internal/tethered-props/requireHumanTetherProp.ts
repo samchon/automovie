@@ -5,17 +5,14 @@ import type {
 
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
 
-/*
- * A declared prop, or a refusal.
- */
-function prop(
+/** Read a declared prop, or refuse. */
+export function requireHumanTetherProp(
   self: IAutoMovieMotionHumanPerformanceState,
   subject: string,
 ): IAutoMovieMotionHumanProp {
   return declared(findHumanProp(self, subject), subject);
 }
 
-export { prop as requireHumanTetherProp };

@@ -7,8 +7,8 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeBandSweep } from "../../../support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 
 /** The parts of a blade, from the guard out. */
 const BLADE: string[] = [1, 2, 3, 4, 5, 6].map(

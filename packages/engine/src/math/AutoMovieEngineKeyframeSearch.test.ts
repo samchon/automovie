@@ -25,6 +25,17 @@ describe("key and segment search", () => {
     ]);
     assert.equal(Search.prepareSegment(2, (index) => index * 5, "previous")(3), 0);
   });
+
+  test("agrees with a linear scan at every midpoint and interior key of a long clock", () => {
+    const keys = Array.from({ length: 200 }, (_, index) => index * 0.5);
+    const segment = Search.prepareSegment(keys.length, (index) => keys[index]!, "previous");
+    for (let index = 0; index + 1 < keys.length; ++index) {
+      // The linear scan's segment for a midpoint is its own index.
+      assert.equal(segment((keys[index]! + keys[index + 1]!) / 2), index);
+      // An interior key ends the segment before it under "previous".
+      if (index > 0) assert.equal(segment(keys[index]!), index - 1);
+    }
+  });
 });
 
 describe("interval ownership", () => {

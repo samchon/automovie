@@ -45,8 +45,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
   );
   const width: number = x[1] - x[0];
   const depth: number = z[1] - z[0];
-  if (!(width > 0 && width < Infinity && depth > 0 && depth < Infinity))
-    throw refuse("parameter", "water", water, "the water patch needs positive bounded X and Z spans");
+  if (width <= 0 || depth <= 0)
+    throw refuse("parameter", "water", water, "the water patch needs positive X and Z spans");
   if (Object.values(props.shape.limbs).some((goal) => goal !== undefined) ||
       Object.values(props.shape.digits ?? {}).some((goal) => goal !== undefined))
     throw refuse("parameter", "shape", "goal", "the entry shape needs direct joint angles");
@@ -109,8 +109,8 @@ export function prepareHumanFlightFeetFirstWaterEntry(
     velocity,
     gravity,
   );
-  if (!(path.time > release && path.time < Infinity))
-    throw refuse("reach", "water", path.time, "the entry does not have a representable descending crossing after release");
+  if (path.time <= release)
+    throw refuse("reach", "water", path.time, "the entry does not have a descending crossing after release");
   const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     path.hips,
     shapeHips,

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { walker } from "./MobilityAidConstruction";
+import { walkerMobilityAidConstruction } from "./walkerMobilityAidConstruction";
 
 import { AutoMovieArchetypeWalker } from "../../props/AutoMovieArchetypeWalker";
 
@@ -15,5 +15,5 @@ export function createWalkerArchetype(
   AutoMovieArchetypeWalker.Affordance,
   AutoMovieArchetypeWalker.Dimension
 > {
-  return walker(params, seed);
+  return walkerMobilityAidConstruction(params, seed);
 }

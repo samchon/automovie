@@ -3,12 +3,8 @@ import { AutoMovieArchetypeHat } from "../../props/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeSpectacles } from "../../props/AutoMovieArchetypeSpectacles";
 import { AutoMovieArchetypeWatch } from "../../props/AutoMovieArchetypeWatch";
 import type { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
-import { KINDS as WORN_PROP_DRAW_KINDS } from "./WornPropDraw";
+import { WORN_PROP_DRAW_KINDS } from "./WORN_PROP_DRAW_KINDS";
 
-/*
- * The recipe values AutoMovieArchetypeWearable publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* Accepted saved selectors in gallery order. */
 const KINDS: typeof WORN_PROP_DRAW_KINDS = WORN_PROP_DRAW_KINDS;
 
@@ -22,6 +18,10 @@ const PRODUCERS = {
   Record<AutoMovieArchetypeWearable.Kind, unknown>
 >;
 
+/**
+ * The recipe values `AutoMovieArchetypeWearable` publishes. Its builders read
+ * them here, so no builder imports the owner that imports it.
+ */
 export const WearableRecipe = {
   KINDS,
   PRODUCERS,

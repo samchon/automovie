@@ -4,9 +4,9 @@ import type {
   IAutoMovieMotionLegged,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedTableReading } from "../leggedTable";
+import type { ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 
-/*
+/**
  * The entity's pose along a footfall plan: the feet planted and swung by the
  * stride kernel (`AutoMovieEngineMotionStride.preparePlace`) over the plan's
  * stances, the body fitted to the ground over its feet
@@ -40,6 +40,8 @@ export interface ILeggedPoseProps<
   footfalls: IAutoMovieMotionLegged.IPlan<Gait, Effector>;
   trajectory: IAutoMovieMotionTrajectory.IPlan;
   entity: IAutoMovieEntity<Link>;
+  /** The entity's reader, prepared once by the caller. */
+  prepared: IAutoMovieEntity.IPrepared<Link, string>;
   neck: Link | undefined;
   ground: IAutoMovieMotionGround | undefined;
   withers: number;

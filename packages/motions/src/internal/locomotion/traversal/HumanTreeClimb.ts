@@ -1,1 +1,0 @@
-export { humanTreeClimbClimbTree } from "./humanTreeClimbClimbTree";

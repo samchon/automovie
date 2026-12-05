@@ -7,24 +7,16 @@ import type {
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
-/**
- * Chooses an admissible support fit using the existing residual and continuity
- * rules.
- */
+/** The choice of an admissible support fit by residual and continuity. */
 export namespace AutoMovieEnginePhysicalSupportFit {
   /**
-   * Prepare the choice of one bounded support fit, by its tolerance and the
-   * joints compared, among candidates fitted from different seeds.
+   * Prepare the choice among support fits from different seeds.
    *
-   * A warm seed keeps temporal continuity but can trap the bounded fit in a
-   * poor local solution that it then carries into every later replan; an
-   * authored seed restarts from the declared posture each time. Candidates are
-   * ranked by the fit's own contract: a fit whose largest residual meets the
-   * declared tolerance is admissible. Among admissible fits the one closest to
-   * the completed reference, summed squared joint rotation angle, wins, so an
-   * equally valid solution never jumps. Without an admissible fit the smallest
-   * residual wins. Ties keep the earlier candidate, so callers list the
-   * authored-seed fit first.
+   * A warm seed keeps continuity but can trap later replans; an authored seed
+   * restarts each time. A fit whose largest residual meets the tolerance is
+   * admissible; among those the one nearest the reference by summed squared
+   * joint angle wins, else the smallest residual. Ties keep the earlier
+   * candidate, so list the authored-seed fit first.
    */
   export function prepareChoose(
     prepared: Pick<
@@ -101,17 +93,13 @@ export namespace AutoMovieEnginePhysicalSupportFit {
   }
 }
 
-/*
- * The geodesic angle between one joint's relative rotations in two pose records.
- */
+/** The geodesic angle between one joint's rotations in two pose records. */
 type Angle = (
   first: Readonly<Record<string, IAutoMovieRigidTransform>>,
   second: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ) => number;
 
-/*
- * Prepare one joint's angle between two pose records.
- */
+/** Prepare one joint's angle between two pose records. */
 function prepareAngle(joint: IAutoMoviePhysicalJoint): Angle {
   const relative = AutoMovieEnginePhysics.preparePhysicalJointRelativeRotation(
     joint,

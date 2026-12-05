@@ -22,12 +22,12 @@ export function chainAlongCurve(
   const offsets: IPrepareChainAlongChainLinkOffsets[] = [];
   let length: number = 0;
   for (const [index, link] of links.entries()) {
-    if (!(link.length > 0 && Number.isFinite(link.length)))
+    if (link.length <= 0)
       return refuseKernel(
         "length",
         `links[${index}].length`,
         link.length,
-        "Give a positive finite arc length in metres.",
+        "Give a positive arc length in metres.",
       );
     const from: number = length;
     const to: number = from + link.length;
@@ -39,12 +39,12 @@ export function chainAlongCurve(
     length = to;
     if (index === links.length - 1) break;
     const gap: number = link.gap ?? 0;
-    if (!(gap >= 0 && Number.isFinite(gap)))
+    if (gap < 0)
       return refuseKernel(
         "length",
         `links[${index}].gap`,
         gap,
-        "Give a finite nonnegative gap.",
+        "Give a nonnegative gap.",
         { minimum: 0, unit: "m" },
       );
     length += gap;

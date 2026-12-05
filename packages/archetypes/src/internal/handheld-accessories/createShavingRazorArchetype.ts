@@ -1,6 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as GroomingPropDraw from "./GroomingPropDraw";
+import { GROOMING_PROP_DRAW_CARTRIDGE } from "./GROOMING_PROP_DRAW_CARTRIDGE";
+import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeShavingRazor } from "../../props/AutoMovieArchetypeShavingRazor";
 
@@ -16,8 +18,8 @@ export function createShavingRazorArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof GroomingPropDraw.prepare<AutoMovieArchetypeShavingRazor.Affordance>
-  > = GroomingPropDraw.prepare<AutoMovieArchetypeShavingRazor.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeShavingRazor.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeShavingRazor.Affordance>(
     "razor",
     params,
     seed,
@@ -25,13 +27,13 @@ export function createShavingRazorArchetype(
   const length: number = d.length!;
   const width: number = d.width!;
 
-  GroomingPropDraw.addHead(
+  addHeadGroomingPropDraw(
     builder,
     {
       length,
       width,
-      head: GroomingPropDraw.CARTRIDGE.depth,
-      across: GroomingPropDraw.CARTRIDGE.width,
+      head: GROOMING_PROP_DRAW_CARTRIDGE.depth,
+      across: GROOMING_PROP_DRAW_CARTRIDGE.width,
     },
     { handle: "#2c2f33", head: "#b9bcc0" },
   );

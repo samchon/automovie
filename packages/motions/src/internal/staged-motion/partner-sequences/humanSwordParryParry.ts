@@ -20,12 +20,11 @@ import type {
 } from "@automovie/interface";
 import { humanContactSeconds } from "../../human-contact-windows/humanContactSeconds";
 import { motionClockPhrase } from "./motionClockPhrase";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "../../contact-freedom/HUMAN_FREEDOM_CHOICE_EXACT";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { prepareStrikingHeldPoint } from "../../striking-held/prepareStrikingHeldPoint";
@@ -52,6 +51,7 @@ import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 import { HUMAN_SWORD_PARRY_LEAN } from "./HUMAN_SWORD_PARRY_LEAN";
 import { HUMAN_SWORD_PARRY_WEAK } from "./HUMAN_SWORD_PARRY_WEAK";
 import { HUMAN_SWORD_PARRY_SLIDE } from "./HUMAN_SWORD_PARRY_SLIDE";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Parry: the strong of the blade brought across an incoming blade where its
@@ -73,7 +73,7 @@ export const humanSwordParryParry: IAutoMovieMotionHumanActionLaw<IAutoMovieMoti
       // The parry receives as near its hilt as the arm allows: on the
       // forte's middle first, then the middle's and the foible's while the
       // wrist is out of reach.
-      const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+      const grip: IAutoMovieVector3 = humanHandPrepareOffset(
         context.body,
         s.tool.side,
         "grip",

@@ -14,13 +14,13 @@ import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAc
 import { humanArmPhraseStroke } from "../../arm-motion-phrases/humanArmPhraseStroke";
 import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { humanTrunkPoseMoving } from "../../trunk-pose/humanTrunkPoseMoving";
-import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPoseLean";
 import { prepareHumanTrunkPoseLeast } from "../../trunk-pose/prepareHumanTrunkPoseLeast";
-import { pickUpAdjust } from "../../../handling/internal/pickUpAdjust";
-import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
 import type { IOverheadLean } from "./IOverheadLean";
 import type { IOverheadLeanScope } from "./IOverheadLeanScope";
+import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
+import { preparePlants as pickUpAdjustPreparePlants } from "../../pickup/pick-up-adjust/preparePlants";
 
 /*
  * A neck-loop dresser's composed and leaned plan (`placeOverHead`): the base, a
@@ -64,14 +64,14 @@ export function placeOverHeadLean(
   // A stepped stance is the base: the foot steps in over the reach and
   // back over the return, on the pick-up's minimum-jerk share
   // (`pickUpAdjust.plants`), as a touch's step is.
-  const stride: pickUpPosture.IStance | null = stance.stride;
+  const stride: IPickUpPostureStance | null = stance.stride;
   const base: IAutoMovieMotionHumanActionPlan =
     stride === null
       ? humanBaseUnder(context, clock.end)
       : {
           end: clock.end,
           events: [],
-          contacts: pickUpAdjust.preparePlants(stride)(
+          contacts: pickUpAdjustPreparePlants(stride)(
             clock.time("ready"),
             clock.time("relax"),
             clock.end - clock.time("relax"),

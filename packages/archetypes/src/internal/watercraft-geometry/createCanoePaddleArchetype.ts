@@ -6,7 +6,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeCanoePaddleData } from "./AutoMovieArchetypeCanoePaddleData";
 
-import * as PaddleBlade from "./PaddleBlade";
+import { drawPaddleBlade } from "./drawPaddleBlade";
+import { gripPaddleBlade } from "./gripPaddleBlade";
+import { tipPaddleBlade } from "./tipPaddleBlade";
 
 import { AutoMovieArchetypeCanoePaddle } from "../../vehicles/AutoMovieArchetypeCanoePaddle";
 
@@ -60,7 +62,7 @@ export function createCanoePaddleArchetype(
       color: "#5d3c25",
     },
   );
-  PaddleBlade.draw(
+  drawPaddleBlade(
     builder,
     "blade",
     shoulder,
@@ -70,7 +72,7 @@ export function createCanoePaddleArchetype(
     0.003,
     wood,
   );
-  PaddleBlade.grip(
+  gripPaddleBlade(
     builder,
     "shaftGrip",
     AutoMovieArchetypeCanoePaddleData.v(shoulder + 0.24, 0, 0),
@@ -78,7 +80,7 @@ export function createCanoePaddleArchetype(
     diameter,
     0.14,
   );
-  PaddleBlade.grip(
+  gripPaddleBlade(
     builder,
     "topGrip",
     AutoMovieArchetypeCanoePaddleData.v(top, 0, 0),
@@ -87,6 +89,6 @@ export function createCanoePaddleArchetype(
     handleSpan,
     AutoMovieArchetypeCanoePaddleData.v(1, 0, 0),
   );
-  PaddleBlade.tip(builder, "bladeTip", -half, -1, d.bladeWidth);
+  tipPaddleBlade(builder, "bladeTip", -half, -1, d.bladeWidth);
   return builder.build(d.mass);
 }

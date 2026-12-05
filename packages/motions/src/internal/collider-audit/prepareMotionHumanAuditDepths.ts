@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 
-/*
+/**
  * Prepare one collider segment as the segment other segments' probes are read
  * in: its shapes, then its placement of one pose.
  *
@@ -25,9 +25,9 @@ import { HumanColliderBound } from "../../internal/collider-placement/bounds/Hum
  * probe's depth from above where it is positive; it is a distance difference,
  * so it moves no faster than the probe and the segment move apart, which is
  * what a conservative-advancement certificate needs.
- * Parameter shapes: The shapes of the segment the probes are read in, in its
+ * @param shapes The shapes of the segment the probes are read in, in its
  * frame.
- * Returns: The reader, at the segment's placement, of how deep each probe of
+ * @returns The reader, at the segment's placement, of how deep each probe of
  * another placed segment lies in it: the probes in that segment's frame, the
  * segment and the optional room array, giving metres per probe, zero outside.
  */
@@ -187,17 +187,17 @@ function prepareDistance(
   }
 }
 
-/*
+/**
  * A placed sphere with its certified lower squared distance for outside probes.
  */
 interface IProbeBall extends IAutoMovieMotionHumanColliders.IBall {
-  /*
+  /**
    * Infinity where the ordinary square root does not certify the radius.
    */
   outsideSquared: number;
 }
 
-/*
+/**
  * The identity frame a shape's distance is read in.
  */
 const IDENTITY: IAutoMovieRigidTransform = {

@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieAr
 
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 
-import { washingMachine } from "./ApplianceConstruction";
+import { washingMachineApplianceConstruction } from "./washingMachineApplianceConstruction";
 
-import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
 import { AutoMovieArchetypeWashingMachine } from "../../architecture/AutoMovieArchetypeWashingMachine";
 
@@ -21,17 +22,17 @@ export function createWashingMachineArchetype(
   AutoMovieArchetypeWashingMachine.Affordance,
   AutoMovieArchetypeWashingMachine.Dimension
 > {
-  return installed<
+  return installedFixtureDraw<
     AutoMovieArchetypeWashingMachine.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   >(
     "appliance",
     "washing machine",
-    appliance,
+    fixtureDrawAppliance,
     APPLIANCE_BANDS.washingMachine,
     APPLIANCE_BANDS,
     params,
     seed,
-    washingMachine,
+    washingMachineApplianceConstruction,
   );
 }

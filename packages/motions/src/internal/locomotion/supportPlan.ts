@@ -18,15 +18,15 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
-import type { HumanArmSwingAngles } from "../../internal/arm-trajectory/swing/HumanArmSwingAngles";
+import { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
+import type { HumanArmSwingAngles } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareSwingHumanArmTrajectory,
-} from "../../internal/arm-trajectory/swing/prepareSwingHumanArmTrajectory";
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+} from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPlanKey } from "../support-contacts/ISupportPlanKey";
 import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
@@ -41,23 +41,23 @@ import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "../support-contacts/prepareSupportInterval";
 import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
-import { supportBalance } from "../../compose/locomotion/supportBalance";
+import { supportBalance } from "./supportBalance";
 import { supportTrajectoryBearings } from "../support-contacts/supportTrajectoryBearings";
 import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
-import { supportWindows } from "../../internal/support-contacts/supportWindows";
+import { supportWindows } from "../support-contacts/supportWindows";
 
-/*
+/**
  * Build the plan from solved keys.
- * Parameter context: The action's context.
- * Parameter keys: The solved keys in time order, the first the entry's.
- * Parameter duration: The sequence's seconds.
- * Parameter entry: The posture the body enters with.
- * Parameter trajectory: The staged route's requirements, if any. A key's `legs`
+ * @param context The action's context.
+ * @param keys The solved keys in time order, the first the entry's.
+ * @param duration The sequence's seconds.
+ * @param entry The posture the body enters with.
+ * @param trajectory The staged route's requirements, if any. A key's `legs`
  * are the waypoint stretches of stepping feet over the interval before it; each
  * is carried by the root between that interval's keys, the foot turning from its
  * rotation at the key before to its rotation at the key after and the knee
  * keeping one trajectory of swivel between them (`prepareSupportLimbSeed`).
- * Returns: The plan, balanced on request.
+ * @returns The plan, balanced on request.
  */
 export function supportPlan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,

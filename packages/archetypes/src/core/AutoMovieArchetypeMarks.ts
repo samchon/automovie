@@ -4,9 +4,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import {
-  ofMarksArchetype,
-} from "../internal/model-assembly/marksOperations";
+import { ofMarksArchetype } from "../internal/model-assembly/ofMarksArchetype";
 
 /**
  * An archetype's affordances as inspection marks, so a still shows where each

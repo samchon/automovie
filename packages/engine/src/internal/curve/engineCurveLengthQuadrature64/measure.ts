@@ -1,5 +1,6 @@
 import type { IAutoMovieCurveLengthQuadrature64, IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
-import { gaussLegendre8 } from "../../../geometry/internal/gaussLegendre8";
+import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
+import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 
 export function measure(
   pieces: IAutoMovieMeasureCurveLength64.IPieces,
@@ -61,9 +62,9 @@ export function measure(
       for (let interval: number = 0; interval < count; ++interval) {
         const low: number = a + width * (interval / count);
         const high: number = a + width * ((interval + 1) / count);
-        for (let i: number = 0; i < gaussLegendre8.NODES.length; ++i) {
+        for (let i: number = 0; i < GAUSS_LEGENDRE_8_NODES.length; ++i) {
           const unit: number =
-            (interval + (gaussLegendre8.NODES[i]! + 1) / 2) / count;
+            (interval + (GAUSS_LEGENDRE_8_NODES[i]! + 1) / 2) / count;
           const parameter: number = a + width * unit;
           collapsedNode ||= parameter <= low || parameter >= high;
 
@@ -75,7 +76,7 @@ export function measure(
           }
           const value: number = speed(piece.derivative, parameter);
           const contribution: number =
-            (gaussLegendre8.WEIGHTS[i]! * value * width) / (2 * count);
+            (GAUSS_LEGENDRE_8_WEIGHTS[i]! * value * width) / (2 * count);
           underflowingContribution ||= value > 0 && contribution === 0;
           // Detects overflow of this code's own weighted product, not an
           // invalid input.

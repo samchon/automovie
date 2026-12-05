@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
+import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
 
 /*
  * A floor law's posture with its way down taken from the entry: the law's own
@@ -30,7 +30,7 @@ export function prepareFloorEntryDescent(
 ): IAutoMovieMotionHumanPrimitive["write"] {
   if (entered === null) return posture;
   const project: IAutoMovieMotionHumanPosture.Projection = body.projection;
-  const arrived: IAutoMovieMotionHumanPosture = GymnasticsFlight.prepareFrozen(
+  const arrived: IAutoMovieMotionHumanPosture = gymnasticsFlightPrepareFrozen(
     body,
   )(posture(base, end, undefined, project));
   const transition: (weight: number) => IAutoMovieMotionHumanPosture =

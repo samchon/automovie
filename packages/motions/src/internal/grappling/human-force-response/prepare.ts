@@ -30,14 +30,16 @@ import type { ResponseInstant } from "./ResponseInstant";
 
 /**
  * Plan the response.
- * Parameter context: The action's context, `perturb`'s.
- * Parameter chosen: The author's outcome.
- * Parameter outcome: The engine's balance outcome of the impulses at the
- * start, which `perturb` computed.
- * Returns: The plan.
- * A `parameter` refusal on `outcome` when an impulse at the start already
- * fells the body that is asked to resist, and the force owner's refusals; a
- * `participant` refusal on `fulcrum` for a throw with no thrower or fulcrum.
+ *
+ * @param context The action's context, `perturb`'s.
+ * @param chosen The author's outcome.
+ * @param outcome The engine's balance outcome of the impulses at the start,
+ *   which `perturb` computed.
+ * @returns The plan.
+ * @throws A `parameter` refusal on `outcome` when an impulse at the start
+ *   already fells the body that is asked to resist, and the force owner's
+ *   refusals; a `participant` refusal on `fulcrum` for a throw with no
+ *   thrower or fulcrum.
  */
 export function prepare(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanForceResponse.IParams>,

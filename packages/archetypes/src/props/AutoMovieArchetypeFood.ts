@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeFoodData } from "../internal/tableware-geometry/AutoMovieArchetypeFoodData";
 
-import {
-  createFoodArchetype,
-} from "../internal/handheld-accessories/foodOperations";
+import { createFoodArchetype } from "../internal/handheld-accessories/createFoodArchetype";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {

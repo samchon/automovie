@@ -14,8 +14,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { fitWardrobeGrip } from "../apparel/hands/fitWardrobeGrip";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
 import { wardrobeOpeningMidpoint } from "../apparel/hands/wardrobeOpeningMidpoint";
@@ -23,6 +21,7 @@ import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
 import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * Fit a real path down the named sleeve axis, leaving positive radial
@@ -100,8 +99,8 @@ export function wardrobeSleeve(
     -1,
   );
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle(openingOut);
-  const oriented: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const oriented: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   const rotations: IAutoMovieQuaternion[] = [
     0, 45, -45, 90, -90, 135, -135, 180,
   ].map(

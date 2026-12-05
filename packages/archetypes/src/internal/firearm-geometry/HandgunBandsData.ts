@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { BORROWED } from "../stage-mechanisms/AutoMovieArchetypeFirearm";
+import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
 
 /*
  * The Graz test of a flintlock pistol.
@@ -74,9 +74,10 @@ const SHARED: Readonly<
     "SIG SAUER's 9mm +P 124 gr Elite Ball M17 FMJ, 1,198 fps from its 4.0 in test barrel (https://www.sigsauer.com/9mm-p-124gr-elite-ball-m17-fmj-box-50.html); the GLOCKs' borrowed from it because GLOCK publishes no velocity (searched: GLOCK's product pages and Gen4 guide; records-firearms-rifles.md)",
     true,
   ),
-  lockTime: BORROWED,
+  lockTime: FIREARM_BORROWED,
 };
 
+/** The handgun band sources and the bands shared by both frames. */
 export const HandgunBandsData = {
   GRAZ_PISTOL,
   GP100,

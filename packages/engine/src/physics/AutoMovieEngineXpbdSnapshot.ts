@@ -13,19 +13,13 @@ import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdWorld } from "./AutoMovieEngineXpbdWorld";
 
 /**
- * The complete state of an extended position-based dynamics world
- * (`AutoMovieEngineXpbdWorld`) as plain data: its settings and next handle, and
- * every body's pose, previous pose, velocities, mass properties, wrench and set
- * kinematic pose, every collider's body, shape and material and every joint's
- * bodies, profile joint and motors, in creation order. Writing then reading
- * reproduces every float64 value and handle, so a restored world continues bit
- * for bit.
+ * An XPBD world's complete state as plain data.
+ *
+ * Writing then reading reproduces every float64 value and handle, so a
+ * restored world continues bit for bit.
  */
 export namespace AutoMovieEngineXpbdSnapshot {
-  /**
-   * A world's complete state, as `AutoMovieEngineXpbdWorld.takeSnapshot`
-   * records it.
-   */
+  /** A world's complete state, as `takeSnapshot` records it. */
   export interface IState {
     /** Contact collider references are handles in version 2. */
     format?: 2;
@@ -73,8 +67,10 @@ export namespace AutoMovieEngineXpbdSnapshot {
     dynamic: boolean;
 
     /**
-     * Centre, rotation, previous centre and rotation, velocities, mass
-     * properties and wrench.
+     * A body's packed state.
+     *
+     * Centre, rotation, their previous values, velocities, mass properties and
+     * wrench.
      */
     values: number[];
 
@@ -125,7 +121,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
   }
 
   /**
-   * A world's complete state.
+   * Write a world's complete state.
    *
    * @param world The world.
    * @returns Its state: settings, then every body, collider and joint in
@@ -136,8 +132,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
   }
 
   /**
-   * Fill an empty world with a state, giving every body, collider and joint its
-   * recorded handle in the recorded order.
+   * Fill an empty world with a state, keeping recorded handles and order.
    *
    * @param state The state.
    * @param world An empty world built with the state's gravity.
@@ -147,8 +142,9 @@ export namespace AutoMovieEngineXpbdSnapshot {
   }
 
   /**
-   * The JSON replacer that keeps a negative zero, which JSON writes as zero: it
-   * becomes the marker string, every other value passes through.
+   * Replace a negative zero, which JSON writes as zero, by a marker string.
+   *
+   * Every other value passes through.
    *
    * @param _key The property name.
    * @param value The value.
@@ -159,7 +155,7 @@ export namespace AutoMovieEngineXpbdSnapshot {
   }
 
   /**
-   * The JSON reviver that restores the negative zero `replace` marked.
+   * Restore the negative zero `replace` marked.
    *
    * @param _key The property name.
    * @param value The parsed value.

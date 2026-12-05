@@ -132,3 +132,39 @@ test("refuses a foreign profile, a missing semantic key and an inherited key", (
     /no boneMap entry for "toString"/,
   );
 });
+
+test("maps aim and parent references and binds own prototype-named keys", () => {
+  const profile: IAutoMovieProfile = {
+    id: "look",
+    name: "Look",
+    limits: [],
+    drivers: [
+      {
+        type: "aim",
+        owner: "constructor",
+        target: "__proto__",
+        aimAxis: { x: 0, y: 0, z: 1 },
+        upAxis: { x: 0, y: 1, z: 0 },
+        worldUp: { x: 0, y: 1, z: 0 },
+        influence: 1,
+      },
+      {
+        type: "parent",
+        owner: "__proto__",
+        parent: "constructor",
+        translation: true,
+        rotation: false,
+        scale: false,
+      },
+    ],
+  };
+  // A JSON-parsed bone map declares `__proto__` as an own key.
+  const boneMap: Record<string, string> = JSON.parse('{"constructor":"head","__proto__":"target"}');
+  const bound = bindProfile({ profile, binding: { profile: "look", boneMap }, nodePrefix: "a/" });
+  assert.deepEqual(
+    bound.drivers.map((driver) =>
+      driver.type === "aim" ? [driver.owner, driver.target] : driver.type === "parent" ? [driver.owner, driver.parent] : [],
+    ),
+    [["a/head", "a/target"], ["a/target", "a/head"]],
+  );
+});

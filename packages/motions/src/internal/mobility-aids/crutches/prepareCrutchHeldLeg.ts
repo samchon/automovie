@@ -42,17 +42,21 @@ import {
 import { prepareCrutchHeldLegSweptDepth } from "./prepareCrutchHeldLegSweptDepth";
 import { prepareExcess as autoMovieMotionHumanAuditTangleModelPrepareExcess } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
 
-/*
+/**
  * The injured leg a crutch gait holds off the floor once the hands bear
- * (Physiopedia, Crutches: the three-point gait; HealthLinkBC, Using crutches).
- * From its bearing pose the leg lifts and folds to the held hip and knee
- * flexion on one trajectory planned against the levels beneath it and the body
- * (`plan`, TrajOpt's collision constraint), its first knot the leg as it bears,
- * the ankle dorsiflexing by the shank's tilt up to a weightless ankle's limit
- * (`AutoMovieEngineAnkleDorsiflexion.unloaded`) so the toes do not pitch down.
- * Parameter props: The leg, its timing and the posture it lifts from.
- * Returns: The writer of a posture with the leg held, the base posture's other
- * parts kept.
+ * (Physiopedia, Crutches: the three-point gait; HealthLinkBC, Using
+ * crutches).
+ *
+ *   From its bearing pose the leg lifts and folds to the held hip and knee
+ *   flexion on one trajectory planned against the levels beneath it and the
+ *   body (`plan`, TrajOpt's collision constraint), its first knot the leg as
+ *   it bears, the ankle dorsiflexing by the shank's tilt up to a weightless
+ *   ankle's limit (`AutoMovieEngineAnkleDorsiflexion.unloaded`) so the toes
+ *   do not pitch down.
+ *
+ * @param props The leg, its timing and the posture it lifts from.
+ * @returns The writer of a posture with the leg held, the base posture's
+ *   other parts kept.
  */
 export function prepareCrutchHeldLeg(
   props: ICrutchHeldLegProps,

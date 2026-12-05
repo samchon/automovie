@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
+import type { HandToolDrawModel } from "../internal/hand-tool-geometry/HandToolDrawModel";
 
 import { createTableKnifeArchetype } from "../internal/hand-tool-geometry/createTableKnifeArchetype";
 
@@ -55,6 +55,6 @@ export namespace AutoMovieArchetypeTableKnife {
      * Selects `eichenlaub` or `robertWelch`. Omit it and the seed for
      * `eichenlaub`.
      */
-    model?: HandToolDraw.Model;
+    model?: HandToolDrawModel;
   }
 }

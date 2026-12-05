@@ -1,21 +1,21 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { HUMAN_SHAPE_BLEND_ZERO as ZERO } from "../../internal/pose-shape-blend/HUMAN_SHAPE_BLEND_ZERO";
+import { HUMAN_SHAPE_BLEND_ZERO as ZERO } from "./HUMAN_SHAPE_BLEND_ZERO";
 import type {
   IHumanShapeBlendOrigin as IOrigin,
-} from "../../internal/pose-shape-blend/IHumanShapeBlendOrigin";
-import { blendHumanShapeDeltas as blend } from "../../internal/pose-shape-blend/blendHumanShapeDeltas";
-import { humanShapeBlendBones as bonesOf } from "../../internal/pose-shape-blend/humanShapeBlendBones";
+} from "./IHumanShapeBlendOrigin";
+import { blendHumanShapeDeltas as blend } from "./blendHumanShapeDeltas";
+import { humanShapeBlendBones as bonesOf } from "./humanShapeBlendBones";
 
-/*
+/**
  * Prepare the linear blend of two clinical joint maps (two hand shapes, or two
  * postures' or exercise keys' joints): every bone either map names, a bone a
  * map leaves out read as zero, each axis at `from + (to - from) * weight`. It
  * is the one owner of a linear joint-space blend; a joint blended as a rotation
  * is `blendHumanJoint`'s.
- * Parameter from: The first shape, clinical degrees by bone; read now.
- * Parameter to: The second shape in the same axes; read now.
- * Returns: The blend at a unitless weight, fresh tuples, without clipping or a
+ * @param from The first shape, clinical degrees by bone; read now.
+ * @param to The second shape in the same axes; read now.
+ * @returns The blend at a unitless weight, fresh tuples, without clipping or a
  * time profile.
  */
 export function prepareHumanShapeBlend(
@@ -46,11 +46,11 @@ function difference(
   return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
 }
 
-/*
+/**
  * One bone's fixed blend operands, clinical degrees.
  */
 interface IKey extends IOrigin {
-  /*
+  /**
    * The second shape's angles less the first's.
    */
   difference: readonly [number, number, number];

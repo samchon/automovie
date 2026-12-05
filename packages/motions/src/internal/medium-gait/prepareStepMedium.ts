@@ -16,16 +16,14 @@ import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPoseP
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
-import { SNOW_PER_METRE as HUMAN_MEDIUM_WALK_DATA_SNOW_PER_METRE } from "./human-medium-walk-data/SNOW_PER_METRE";
-import { TERRAIN as HUMAN_MEDIUM_WALK_DATA_TERRAIN } from "./human-medium-walk-data/TERRAIN";
-import { WADE_DEPTH as HUMAN_MEDIUM_WALK_DATA_WADE_DEPTH } from "./human-medium-walk-data/WADE_DEPTH";
-import { WADE_SHARE as HUMAN_MEDIUM_WALK_DATA_WADE_SHARE } from "./human-medium-walk-data/WADE_SHARE";
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
+import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
+import { prepareHumanWadePace } from "./prepareHumanWadePace";
 
 /**
- * Bind the entry body and media for a level route. Water uses the calibrated
- * speed law in carrier/internal/HumanMediumWalk.ts and Engine's Jolt-derived
- * segment drag. The directional tilt uses the force angle of Trunk.lean.
+ * Bind the entry body and media for a level route. Soft ground and water set
+ * the pace by the medium walk's laws (`humanMediumTerrainPace`,
+ * `prepareHumanWadePace`) on Engine's Jolt-derived segment drag. The directional tilt uses the force angle of Trunk.lean.
  *
  * @see https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag-2/
  */
@@ -40,7 +38,7 @@ export function prepareStepMedium(
   const floor: number = (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 - measure.ankleHeight;
   const water: Extract<Medium, { type: "water" }>[] = [];
   const wind: Extract<Medium, { type: "wind" }>[] = [];
-  let terrain: number = 1;
+  let groundPace: number = 1;
   let depth: number = 0;
   for (const medium of media) {
     if (medium.type === "wind") wind.push(medium);
@@ -68,8 +66,7 @@ export function prepareStepMedium(
           fix: "omit friction, or use a contact command that admits a friction bound",
         });
       depth = Math.max(depth, medium.depth);
-      if (medium.type === "snow") terrain = Math.max(terrain, 1 + HUMAN_MEDIUM_WALK_DATA_SNOW_PER_METRE * medium.depth);
-      else if (medium.type !== "ice") terrain = Math.max(terrain, HUMAN_MEDIUM_WALK_DATA_TERRAIN[medium.type]);
+      groundPace = Math.min(groundPace, humanMediumTerrainPace(medium.type, medium.depth));
     }
   }
   const bones: IAutoMovieResolvedBones | undefined = water.length === 0
@@ -78,22 +75,13 @@ export function prepareStepMedium(
   const wet: readonly Forces[] = water.map(({ depth: level }) =>
     AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
   );
-  const calibration: number = bones === undefined ? 0 :
-    AutoMovieEngineVector3.length(AutoMovieMotionHumanWater.prepareForces(body, {
-      surface: floor + HUMAN_MEDIUM_WALK_DATA_WADE_DEPTH,
-    })(bones, { x: 0, y: 0, z: 1 }).drag);
-  const groundPace: number = 1 / Math.sqrt(terrain);
-  const pace: number = wet.reduce((current: number, forces: Forces): number => {
-    const drag: number = AutoMovieEngineVector3.length(
-      forces(bones!, FORWARD).drag,
-    );
-    return drag === 0
-      ? current
-      : Math.min(
-          current,
-          HUMAN_MEDIUM_WALK_DATA_WADE_SHARE * Math.sqrt(calibration / drag),
-        );
-  }, groundPace);
+  const wade: ((drag: number) => number) | undefined =
+    bones === undefined ? undefined : prepareHumanWadePace(body, bones, floor);
+  const pace: number = wet.reduce(
+    (current: number, forces: Forces): number =>
+      Math.min(current, wade!(AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag))),
+    groundPace,
+  );
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> = prepareHumanTrunkPosePivot(
     body,
   );

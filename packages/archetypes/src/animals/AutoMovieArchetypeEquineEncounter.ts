@@ -2,10 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineEncounterCue } from "./AutoMovieArchetypeEquineEncounterCue";
 
-import {
-  stageEquineEncounterArchetype,
-  type Pair,
-} from "../internal/quadruped-anatomy/equineEncounterOperations";
+import { stageEquineEncounterArchetype } from "../internal/quadruped-anatomy/stageEquineEncounterArchetype";
+import type { EquineEncounterPair } from "../internal/quadruped-anatomy/EquineEncounterPair";
 
 /**
  * Two horses' agonistic encounter on one scene clock: threats, bites, rearing
@@ -40,10 +38,10 @@ export namespace AutoMovieArchetypeEquineEncounter {
    *   refuse: an act while moving, overlapping acts, or an unreachable region.
    */
   export function stage<Id extends string, D extends string>(
-    animals: Pair<AutoMovieArchetype<Id, D>>,
-    horses: Pair<AutoMovieArchetypeEquineEncounterCue.IHorse<Id, D>>,
+    animals: EquineEncounterPair<AutoMovieArchetype<Id, D>>,
+    horses: EquineEncounterPair<AutoMovieArchetypeEquineEncounterCue.IHorse<Id, D>>,
     acts: readonly AutoMovieArchetypeEquineEncounterCue.Act[],
-  ): Pair<AutoMovieArchetypeRide.IRide<Id, D>> {
+  ): EquineEncounterPair<AutoMovieArchetypeRide.IRide<Id, D>> {
     return stageEquineEncounterArchetype<Id, D>(animals, horses, acts);
   }
 }

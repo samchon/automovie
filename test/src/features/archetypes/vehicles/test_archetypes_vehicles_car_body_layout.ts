@@ -1,6 +1,6 @@
 import { TestValidator } from "@nestia/e2e";
 
-import { layout } from "../../../../../packages/archetypes/src/internal/road-vehicle-geometry/CarBody/layout";
+import { layoutCarBody } from "../../../../../packages/archetypes/src/internal/road-vehicle-geometry/layoutCarBody";
 import { nclose } from "../../internal/nclose";
 
 /** Allows the few station additions and subtractions in this layout. */
@@ -22,7 +22,7 @@ export function test_archetypes_vehicles_car_body_layout(): void {
     height: 2.6,
     seatHeight: 0.4,
   };
-  const van = layout("van", 1, {
+  const van = layoutCarBody("van", 1, {
     ...common,
     sideStep: 0.42,
     loadLength: 3.1,
@@ -35,7 +35,7 @@ export function test_archetypes_vehicles_car_body_layout(): void {
       nclose(van.pillar, 0.09, LAYOUT_ROUNDING) &&
       nclose(van.reference.y, 0.82, LAYOUT_ROUNDING),
   );
-  const pickup = layout("pickup", -1, {
+  const pickup = layoutCarBody("pickup", -1, {
     ...common,
     bedLength: 1.8,
     bedFloor: 0.75,

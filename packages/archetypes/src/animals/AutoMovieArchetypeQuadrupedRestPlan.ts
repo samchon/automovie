@@ -5,7 +5,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import type { Rotation as quadrupedPosePlanRotation } from "../internal/quadruped-placement/QuadrupedPosePlan";
+import type { QuadrupedPosePlanRotation as quadrupedPosePlanRotation } from "../internal/quadruped-placement/QuadrupedPosePlanRotation";
 
 /**
  * Specifies authored timings, support goals and samples for a sternal-rest

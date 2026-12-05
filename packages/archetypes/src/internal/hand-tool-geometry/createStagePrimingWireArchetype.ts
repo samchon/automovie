@@ -6,13 +6,14 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
-import { type IParams, prepare } from "./HandToolDraw";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeStagePrimingWire } from "../../props/AutoMovieArchetypeStagePrimingWire";
 
 /** Inert priming-wire display prop with a ring pinch and a tip locator. */
 export function createStagePrimingWireArchetype(
-  params: Pick<IParams, "id" | "length" | "mass"> = {},
+  params: Pick<IHandToolDrawParams, "id" | "length" | "mass"> = {},
   seed?: number,
 ): AutoMovieArchetype<
   AutoMovieArchetypeStagePrimingWire.Affordance,
@@ -22,8 +23,8 @@ export function createStagePrimingWireArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeStagePrimingWire.Affordance>
-  > = prepare<AutoMovieArchetypeStagePrimingWire.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeStagePrimingWire.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeStagePrimingWire.Affordance>(
     "primingWire",
     params,
     seed,

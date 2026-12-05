@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { sliding } from "./StorageMechanisms";
+import { slidingStorageMechanisms } from "./slidingStorageMechanisms";
 
 import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
 
@@ -12,5 +12,5 @@ export function createDrawerUnitArchetype(
   AutoMovieArchetypeDrawerUnit.Affordance,
   AutoMovieArchetypeDrawerUnit.Dimension
 > {
-  return sliding(params.kind, params, seed);
+  return slidingStorageMechanisms(params.kind, params, seed);
 }

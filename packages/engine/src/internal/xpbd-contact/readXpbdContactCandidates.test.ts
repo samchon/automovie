@@ -75,6 +75,60 @@ describe("readXpbdContactCandidates", () => {
     assert.deepEqual(readXpbdContactCandidates(colliders), []);
     assert.deepEqual(touching, [1]);
   });
+
+  it("pairs a single responder with touching bounds on either side in creation order", () => {
+    const active = { dynamic: true };
+    const passive = { dynamic: false };
+    const origin = vector(0, 0, 0);
+    const one = vector(1, 1, 1);
+    const colliders: IXpbdContactCandidate[] = [
+      collider(passive, vector(1, 0, 0), vector(2, 1, 1)),
+      collider(passive, vector(0, 1.01, 0), vector(1, 2, 1)),
+      collider(active, origin, one),
+      collider(passive, vector(0, 0, -1), vector(1, 1, 0)),
+      collider(passive, vector(-1, -1, 0), vector(0, 0, 1)),
+      collider(passive, vector(0, 0, 1.01), vector(1, 1, 2)),
+    ];
+    const reads = Array<number>(colliders.length).fill(0);
+    const observed = colliders.map((item, index): IXpbdContactCandidate => ({
+      body: item.body,
+      bounds: (): IAutoMoviePhysicalShapeBounds.IResult => {
+        reads[index]! += 1;
+        return item.bounds();
+      },
+    }));
+    assert.deepEqual(decode(observed), [[0, 2], [2, 3], [2, 4]]);
+    assert.deepEqual(reads, [1, 1, 1, 1, 1, 1]);
+  });
+
+  it("checks one X interval per counterpart with a single responder", () => {
+    const count = 256;
+    const active = 180;
+    let xReads = 0;
+    const boundary = (value: number, edge: number): IAutoMovieVector3 => ({
+      get x(): number {
+        ++xReads;
+        return value;
+      },
+      y: edge,
+      z: edge,
+    });
+    const colliders = Array.from(
+      { length: count },
+      (_, index): IXpbdContactCandidate => {
+        const x = 4 * ((73 * index) % count);
+        const min = boundary(index === active ? 481 : x, 0);
+        const max = boundary(index === active ? 484 : x + 1, 1);
+        return collider({ dynamic: index === active }, min, max);
+      },
+    );
+    // Slots 120 and 121 are bounds [480, 481] and [484, 485]; all others miss.
+    assert.deepEqual(decode(colliders), [[177, active], [active, 184]]);
+    assert.ok(
+      xReads <= 4 * (count - 1),
+      `one closed X-interval check per counterpart, saw ${xReads} reads`,
+    );
+  });
 });
 
 function collider(

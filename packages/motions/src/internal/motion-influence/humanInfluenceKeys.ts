@@ -3,7 +3,7 @@ import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
 import type { IHumanTrackKeys } from "../prepared-tracks/IHumanTrackKeys";
 
-/*
+/**
  * A window's influence as a track's window and weight keys: stop keys at the
  * window's ends (0) and at the ramps' ends (the peak), so each ramp between
  * two stops is the minimum-jerk quintic the influence states (Flash and Hogan

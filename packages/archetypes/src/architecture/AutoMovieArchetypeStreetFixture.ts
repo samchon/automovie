@@ -7,7 +7,7 @@ import { AutoMovieArchetypeSignPost } from "./AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeTrafficCone } from "./AutoMovieArchetypeTrafficCone";
 import { STREET_FIXTURE_BANDS } from "../internal/street-fixtures/STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "../internal/street-fixtures/STREET_FIXTURE_MODELS";
-import { streetFixture } from "../internal/mounted-fixtures/FixtureDraw";
+import { fixtureDrawStreetFixture } from "../internal/mounted-fixtures/fixtureDrawStreetFixture";
 
 import { createStreetFixtureArchetype } from "../internal/seeded-parameters/createStreetFixtureArchetype";
 
@@ -106,8 +106,8 @@ export namespace AutoMovieArchetypeStreetFixture {
     | "headHeight"
     | "mass";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof streetFixture =
-    streetFixture;
+  export const UNITS: typeof fixtureDrawStreetFixture =
+    fixtureDrawStreetFixture;
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
    * without read models.

@@ -2,7 +2,9 @@ import { type AutoMovieArchetypeQuadrupedBody } from "@automovie/archetypes";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import * as QuadrupedRootRange from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedRootRange";
+import type { IQuadrupedRootRangeConstraint } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/IQuadrupedRootRangeConstraint";
+import type { IQuadrupedRootRangeRange } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/IQuadrupedRootRangeRange";
+import { intersectQuadrupedRootRange } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/intersectQuadrupedRootRange";
 import { nclose } from "../../internal/nclose";
 
 /**
@@ -74,10 +76,10 @@ export function test_archetype_animal_limb_root_range(): void {
   );
   impossible.rightHind.attachment.y = -5;
   refusal("incompatible four-limb intervals", (): unknown =>
-    QuadrupedRootRange.intersect(impossible, -10),
+    intersectQuadrupedRootRange(impossible, -10),
   );
   refusal("actual body floor above limb reach", (): unknown =>
-    QuadrupedRootRange.intersect(base, 3 + 2 ** -48),
+    intersectQuadrupedRootRange(base, 3 + 2 ** -48),
   );
   const outside: Constraints = make(
     { x: 0, y: 1, z: 0 },
@@ -88,11 +90,11 @@ export function test_archetype_animal_limb_root_range(): void {
   outside.rightHind.goal.z = 5 + 2 ** -49;
   refusal(
     "near-outside horizontal target",
-    (): unknown => QuadrupedRootRange.intersect(outside, -10),
+    (): unknown => intersectQuadrupedRootRange(outside, -10),
     "rightHind",
   );
 
-  const huge: QuadrupedRootRange.IRange = QuadrupedRootRange.intersect(
+  const huge: IQuadrupedRootRangeRange = intersectQuadrupedRootRange(
     make({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 6e307 }, 0, 1e308),
     0,
   );
@@ -117,7 +119,7 @@ export function test_archetype_animal_limb_root_range(): void {
     invalid.leftFore.reach = { minimum, maximum };
     refusal(
       "invalid actual radial band",
-      (): unknown => QuadrupedRootRange.intersect(invalid, 0),
+      (): unknown => intersectQuadrupedRootRange(invalid, 0),
       "leftFore",
     );
   }
@@ -131,7 +133,7 @@ export function test_archetype_animal_limb_root_range(): void {
   overflow.leftHind.goal.x = -1e308;
   refusal(
     "finite coordinates with overflowing separation",
-    (): unknown => QuadrupedRootRange.intersect(overflow, 0),
+    (): unknown => intersectQuadrupedRootRange(overflow, 0),
     "leftHind",
   );
   const offsetOverflow: Constraints = make(
@@ -144,10 +146,10 @@ export function test_archetype_animal_limb_root_range(): void {
   offsetOverflow.rightHind.goal.y = 1e308;
   refusal(
     "finite coordinates with overflowing vertical interval",
-    (): unknown => QuadrupedRootRange.intersect(offsetOverflow, 0),
+    (): unknown => intersectQuadrupedRootRange(offsetOverflow, 0),
     "rightHind",
   );
-  const result: QuadrupedRootRange.IRange = QuadrupedRootRange.intersect(
+  const result: IQuadrupedRootRangeRange = intersectQuadrupedRootRange(
     base,
     0,
   );
@@ -205,7 +207,7 @@ export function test_archetype_animal_limb_root_range(): void {
     minimum: number,
     maximum: number,
   ): void {
-    const actual: QuadrupedRootRange.IRange = QuadrupedRootRange.intersect(
+    const actual: IQuadrupedRootRangeRange = intersectQuadrupedRootRange(
       input,
       floor,
     );
@@ -261,5 +263,5 @@ export function test_archetype_animal_limb_root_range(): void {
  */
 type Constraints = Record<
   AutoMovieArchetypeQuadrupedBody.Limb,
-  QuadrupedRootRange.IConstraint
+  IQuadrupedRootRangeConstraint
 >;

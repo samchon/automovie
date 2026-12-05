@@ -7,9 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSupportStepPlants } from "../../../../../packages/motions/src/carrier/internal/HumanSupportStepPlants";
 import { vclose } from "../../internal/vclose";
+import type { ISurfacesContext as IHumanSupportStepPlantsSurfacesContext } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/ISurfacesContext";
+import { prepareSurfaces } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/prepareSurfaces";
+import { local as humanSupportStepPlantsLocal } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/local";
+import { holds as humanSupportStepPlantsHolds } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/holds";
+import type { ISurface as IHumanSupportStepPlantsSurface } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/ISurface";
+import { fit as humanSupportStepPlantsFit } from "../../../../../packages/motions/src/internal/carrier-support/human-support-step-plants/fit";
 
 /**
  * Check support-face readback and sole placement on moving material.
@@ -53,7 +57,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
   }
   function context(
     affordances: IAutoMovieAffordance[],
-  ): HumanSupportStepPlants.ISurfacesContext {
+  ): IHumanSupportStepPlantsSurfacesContext {
     return {
       offset: 3,
       prop: () => ({
@@ -65,7 +69,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
       }),
     };
   }
-  const [tread, ...rest] = HumanSupportStepPlants.prepareSurfaces(
+  const [tread, ...rest] = prepareSurfaces(
     context([
       affordance("tread", "surface", { width: 0.4, depth: 1 }),
       affordance("rail", "handle", {}),
@@ -94,7 +98,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
   TestValidator.predicate(
     "a local point",
     vclose(
-      HumanSupportStepPlants.local(tread!, { x: 1.5, y: 0.25, z: 0.3 }),
+      humanSupportStepPlantsLocal(tread!, { x: 1.5, y: 0.25, z: 0.3 }),
       { x: -0.3, y: 0.05, z: 0 },
       ROUNDING,
     ),
@@ -102,21 +106,21 @@ export function test_motions_carrier_human_support_step_plants(): void {
   TestValidator.equals(
     "held",
     [
-      HumanSupportStepPlants.holds(tread!, { x: 1.5, y: 0.25, z: 0.1 }),
-      HumanSupportStepPlants.holds(tread!, { x: 1.5, y: 0.35, z: 0.1 }),
-      HumanSupportStepPlants.holds(tread!, { x: 1.5, y: 0.25, z: 0.3 }),
+      humanSupportStepPlantsHolds(tread!, { x: 1.5, y: 0.25, z: 0.1 }),
+      humanSupportStepPlantsHolds(tread!, { x: 1.5, y: 0.35, z: 0.1 }),
+      humanSupportStepPlantsHolds(tread!, { x: 1.5, y: 0.25, z: 0.3 }),
     ],
     [true, false, false],
   );
-  const [open] = HumanSupportStepPlants.prepareSurfaces(
+  const [open] = prepareSurfaces(
     context([affordance("deck", "surface", {})]),
     "deck",
   )(0);
   TestValidator.predicate(
     "unbounded",
-    HumanSupportStepPlants.holds(open!, { x: 50, y: 0.2, z: -40 }),
+    humanSupportStepPlantsHolds(open!, { x: 50, y: 0.2, z: -40 }),
   );
-  const dynamic: HumanSupportStepPlants.ISurfacesContext = {
+  const dynamic: IHumanSupportStepPlantsSurfacesContext = {
     offset: 3,
     prop: () => ({
       prop: {
@@ -137,7 +141,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
       },
     }),
   };
-  const surfaces = HumanSupportStepPlants.prepareSurfaces(dynamic, "deck");
+  const surfaces = prepareSurfaces(dynamic, "deck");
   for (const at of [1.7, 0.3, 1.7]) {
     const [face] = surfaces(at);
     TestValidator.predicate(
@@ -148,7 +152,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
         face.depth === 0.5,
     );
   }
-  const deck: HumanSupportStepPlants.ISurface = {
+  const deck: IHumanSupportStepPlantsSurface = {
     ...tread!,
     width: 0.2,
     depth: 0.5,
@@ -166,7 +170,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
         ),
       ),
   );
-  const shift: IAutoMovieVector3 | null = HumanSupportStepPlants.fit(
+  const shift: IAutoMovieVector3 | null = humanSupportStepPlantsFit(
     deck,
     sole,
   );
@@ -174,7 +178,7 @@ export function test_motions_carrier_human_support_step_plants(): void {
     "the yawed footprint's outside toe moves inward in its material frame",
     shift !== null &&
       vclose(shift, { x: 0, y: 0, z: 0.02 }, ROUNDING) &&
-      HumanSupportStepPlants.fit({ ...deck, width: 0.09 }, sole) === null,
+      humanSupportStepPlantsFit({ ...deck, width: 0.09 }, sole) === null,
   );
 }
 

@@ -4,7 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as BallBuild from "./BallBuild";
+import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
+import { contactsBallBuild } from "./contactsBallBuild";
+import { drawBallBuild } from "./drawBallBuild";
 
 import { AutoMovieArchetypePuck } from "../../sport/AutoMovieArchetypePuck";
 
@@ -19,8 +21,8 @@ export function createPuckArchetype(
   const {
     builder,
     d,
-  }: ReturnType<typeof BallBuild.draw<AutoMovieArchetypePuck.Affordance>> =
-    BallBuild.draw("puck", params, seed, "rubber");
+  }: ReturnType<typeof drawBallBuild<AutoMovieArchetypePuck.Affordance>> =
+    drawBallBuild("puck", params, seed, "rubber");
   const diameter: number = d.diameter!;
 
   const high: number = d.length!;
@@ -30,9 +32,9 @@ export function createPuckArchetype(
     radius,
     AutoMovieEngineVector3.create(0, 0, 0),
     AutoMovieEngineVector3.create(0, high, 0),
-    { color: BallBuild.COLORS.puck },
+    { color: BALL_BUILD_COLORS.puck },
   );
-  BallBuild.contacts(builder, diameter, high);
+  contactsBallBuild(builder, diameter, high);
   builder.affordance({
     id: "rim",
     kind: "surface",

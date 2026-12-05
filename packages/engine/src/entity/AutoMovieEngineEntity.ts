@@ -40,6 +40,10 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalShapeRay } from "../physics/AutoMovieEnginePhysicalShapeRay";
 import { preparePhysicalShapeBounds } from "../internal/physical-bounds/preparePhysicalShapeBounds";
+import type { IArticulatedRigBinding } from "../internal/articulated-rig/IArticulatedRigBinding";
+import type { IPreparedArticulation } from "../internal/articulated-rig/IPreparedArticulation";
+import { prepareArticulatedRigBinding } from "../internal/articulated-rig/prepareArticulatedRigBinding";
+import { prepareArticulatedRigReader } from "../internal/articulated-rig/prepareArticulatedRigReader";
 import { preparePhysicalShapeDistanceRead } from "../internal/physical-shape/query/preparePhysicalShapeDistanceRead";
 import { AutoMovieEngineDefaultHumanoidRom } from "../rom/AutoMovieEngineDefaultHumanoidRom";
 import { AutoMovieEngineAffordanceArticulation } from "../validation/AutoMovieEngineAffordanceArticulation";
@@ -67,7 +71,6 @@ export namespace AutoMovieEngineEntity {
    * integer capacity; each effector's chain runs down parent links to its own
    * link.
    *
-   * @param entity The entity.
    * @returns The prepared entity, independent of later changes to `entity`.
    * @throws {RangeError} For the first admission rule broken, naming it.
    */
@@ -259,7 +262,6 @@ export namespace AutoMovieEngineEntity {
    *   load. Effectors are not inferred: a model that touches the world declares
    *   its own entity.
    *
-   * @param model The model.
    * @returns The entity, with the model's id.
    */
   export function fromModel(model: IAutoMovieModel): IAutoMovieEntity {
@@ -446,15 +448,8 @@ export namespace AutoMovieEngineEntity {
     const placed: IPlacedEntity<Link, string> = preparePlaced(plan.entity);
     const frames: IPlacedFrames<Link> = placed.demand();
     const links: readonly ILinkReading[] = placed.links.map(
-      (bone: Link): ILinkReading => {
-        const children: readonly number[] = plan.entity.rig.bones
-          .filter(
-            (other: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
-              other.parent === bone,
-          )
-          .map((other: IAutoMovieArticulatedRig.IBone<Link>): number =>
-            placed.links.indexOf(other.bone),
-          );
+      (bone: Link, at: number): ILinkReading => {
+        const children: readonly number[] = placed.children[at]!;
         const body: IAutoMovieLinkBody<Link> | undefined =
           children.length === 1
             ? plan.entity.bodies.find(
@@ -474,7 +469,7 @@ export namespace AutoMovieEngineEntity {
       entity: plan.entity.id,
       root: (t: number): IAutoMovieRigidTransform => plan.pose(t).root,
       link: (link: string): ((t: number) => IAutoMovieRigidTransform) => {
-        const at: number = placed.links.indexOf(link as Link);
+        const at: number = placed.places.get(link as Link) ?? -1;
         if (at < 0)
           throw new RangeError(`Entity ${plan.entity.id} has no link ${link}`);
         return (t: number): IAutoMovieRigidTransform =>
@@ -494,7 +489,7 @@ export namespace AutoMovieEngineEntity {
         share: number,
         face: IAutoMovieMotionFrameTargetSegment["face"],
       ): ((t: number) => IAutoMovieRigidTransform) => {
-        const at: number = placed.links.indexOf(link as Link);
+        const at: number = placed.places.get(link as Link) ?? -1;
         const reading: ILinkReading | undefined = links[at];
         const children: readonly number[] = reading?.children ?? [];
         if (reading === undefined || children.length !== 1)
@@ -571,6 +566,12 @@ export namespace AutoMovieEngineEntity {
 interface IPlacedEntity<Link extends string, Site extends string> {
   /* Its links, parents first; a place is an index of this list. */
   links: readonly Link[];
+
+  /* Each link's place, from the rig's one name index. */
+  places: ReadonlyMap<Link, number>;
+
+  /* Each place's child places, in sheet order. */
+  children: readonly (readonly number[])[];
   sites: readonly IPlacedPart<Site>[];
   effectors: readonly IPlacedPart<string>[];
 
@@ -594,40 +595,46 @@ type IPlacedFrames<Link extends string> = (
 function preparePlaced<Link extends string, Site extends string>(
   entity: IAutoMovieEntity<Link, Site>,
 ): IPlacedEntity<Link, Site> {
+  // One binding names the links for the rig and for every part below.
+  const binding: IArticulatedRigBinding<Link> = prepareArticulatedRigBinding(
+    entity.rig,
+  );
   const rig: IAutoMovieArticulatedRigReader<Link> =
-    AutoMovieEngineKinematics.prepareArticulatedRig(entity.rig);
+    prepareArticulatedRigReader(binding);
+  const places: ReadonlyMap<Link, number> = binding.places;
+  const sheet: readonly IAutoMovieArticulatedRig.IBone<Link>[] =
+    entity.rig.bones;
   const readers: readonly (
     | ((q: IAutoMovieQuaternion) => Rotation)
     | undefined
-  )[] = rig.bones.map(
-    (link: Link): ((q: IAutoMovieQuaternion) => Rotation) | undefined => {
-      const joint: IAutoMovieJoint = entity.rig.bones.find(
-        (bone: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
-          bone.bone === link,
-      )!.joint;
+  )[] = binding.sheet.map(
+    (index: number): ((q: IAutoMovieQuaternion) => Rotation) | undefined => {
+      const joint: IAutoMovieJoint = sheet[index]!.joint;
       return joint.type === "spherical"
         ? AutoMovieEngineKinematics.prepareDecomposeJointRotation(joint.axes)
         : undefined;
     },
   );
-  admitBodies(entity.bodies, rig.bones);
+  admitBodies(entity.bodies, places);
   const sites: IAutoMovieSite<Link, Site>[] = admitSites(
     entity.sites,
-    rig.bones,
+    places,
   );
   admitSlots(entity.slots, sites);
   const effectors: IAutoMovieEffector<Link>[] = admitEffectors(
     entity.effectors,
-    entity.rig.bones,
+    binding,
   );
   return {
-    links: rig.bones,
+    links: binding.bones,
+    places,
+    children: binding.children,
     prepareSphericalPath: (parent, chain) => {
       const read = rig.prepareSphericalPath?.(parent, chain);
       if (read === undefined) return undefined;
       const charts: ((rotation: IAutoMovieQuaternion) => Rotation)[] = [];
       for (const link of chain) {
-        const chart = readers[rig.bones.indexOf(link)];
+        const chart = readers[places.get(link) ?? -1];
         if (chart === undefined) return undefined;
         charts.push(chart);
       }
@@ -639,7 +646,7 @@ function preparePlaced<Link extends string, Site extends string>(
     sites: sites.map(
       (site: IAutoMovieSite<Link, Site>): IPlacedPart<Site> => ({
         id: site.id,
-        at: rig.bones.indexOf(site.link),
+        at: places.get(site.link) ?? -1,
         compose: prepareCompose({
           position: site.affordance.frame.translation,
           rotation: site.affordance.frame.rotation,
@@ -649,7 +656,7 @@ function preparePlaced<Link extends string, Site extends string>(
     effectors: effectors.map(
       (effector: IAutoMovieEffector<Link>): IPlacedPart<string> => ({
         id: effector.id,
-        at: rig.bones.indexOf(effector.link),
+        at: places.get(effector.link) ?? -1,
         compose: prepareCompose(effector.contact),
       }),
     ),
@@ -663,8 +670,8 @@ function preparePlaced<Link extends string, Site extends string>(
           Link,
           IAutoMovieQuaternion | undefined,
         ][]) {
-          const at: number = rig.bones.indexOf(link);
           if (rotation === undefined) continue;
+          const at: number = places.get(link) ?? -1;
           const read: ((q: IAutoMovieQuaternion) => Rotation) | undefined =
             readers[at];
           if (read === undefined)
@@ -678,7 +685,7 @@ function preparePlaced<Link extends string, Site extends string>(
           number | undefined,
         ][]) {
           if (value === undefined) continue;
-          const at: number = rig.bones.indexOf(link);
+          const at: number = places.get(link) ?? -1;
           if (at < 0)
             throw new RangeError(`No one-axis articulated bone ${link}`);
           travels[at] = value;
@@ -872,37 +879,37 @@ function prepareReadSegmentFace(
 
 function admitBodies<Link extends string>(
   bodies: readonly IAutoMovieLinkBody<Link>[],
-  links: readonly Link[],
+  links: ReadonlyMap<Link, number>,
 ): void {
-  const owners: Link[] = [];
-  const parts: string[] = [];
+  const owners: Set<Link> = new Set();
+  const parts: Set<string> = new Set();
   for (const body of bodies) {
-    if (!links.includes(body.link))
+    if (!links.has(body.link))
       throw new RangeError(`A body names no link ${body.link}`);
-    if (owners.includes(body.link))
+    if (owners.has(body.link))
       throw new RangeError(`Link ${body.link} has two bodies`);
-    owners.push(body.link);
+    owners.add(body.link);
     for (const part of body.parts) {
-      if (parts.includes(part)) throw new RangeError(`Part ${part} rides two links`);
-      parts.push(part);
+      if (parts.has(part)) throw new RangeError(`Part ${part} rides two links`);
+      parts.add(part);
     }
   }
 }
 
 function admitSites<Link extends string, Site extends string>(
   sites: readonly IAutoMovieSite<Link, Site>[],
-  links: readonly Link[],
+  links: ReadonlyMap<Link, number>,
 ): IAutoMovieSite<Link, Site>[] {
-  const ids: Site[] = [];
+  const ids: Set<Site> = new Set();
   for (const site of sites) {
-    if (!links.includes(site.link))
+    if (!links.has(site.link))
       throw new RangeError(`Site ${site.id} names no link ${site.link}`);
-    if (ids.includes(site.id)) throw new RangeError(`Site ${site.id} repeats`);
+    if (ids.has(site.id)) throw new RangeError(`Site ${site.id} repeats`);
     if (site.affordance.id !== site.id)
       throw new RangeError(
         `Site ${site.id} carries affordance ${site.affordance.id}`,
       );
-    ids.push(site.id);
+    ids.add(site.id);
   }
   // Copies keep the prepared entity independent of later edits.
   return sites.map(
@@ -946,25 +953,20 @@ function admitSlots<Site extends string>(
 
 function admitEffectors<Link extends string>(
   effectors: readonly IAutoMovieEffector<Link>[],
-  bones: readonly IAutoMovieArticulatedRig.IBone<Link>[],
+  binding: IArticulatedRigBinding<Link>,
 ): IAutoMovieEffector<Link>[] {
-  function boneOf(
-    link: Link,
-  ): IAutoMovieArticulatedRig.IBone<Link> | undefined {
-    return bones.find(
-      (bone: IAutoMovieArticulatedRig.IBone<Link>): boolean =>
-        bone.bone === link,
-    );
+  function boneOf(link: Link): IPreparedArticulation<Link> | undefined {
+    return binding.ordered[binding.places.get(link) ?? -1];
   }
-  const ids: string[] = [];
+  const ids: Set<string> = new Set();
   for (const effector of effectors) {
     if (boneOf(effector.link) === undefined)
       throw new RangeError(
         `Effector ${effector.id} names no link ${effector.link}`,
       );
-    if (ids.includes(effector.id))
+    if (ids.has(effector.id))
       throw new RangeError(`Effector ${effector.id} repeats`);
-    ids.push(effector.id);
+    ids.add(effector.id);
     const chain: readonly Link[] = effector.chain;
     if (chain.length === 0) continue;
     if (chain[chain.length - 1] !== effector.link)

@@ -15,7 +15,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/humanRopeRope";
 import { ropeFixture } from "./ropeFixture";
 
 /**

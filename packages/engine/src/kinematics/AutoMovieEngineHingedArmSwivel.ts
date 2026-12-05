@@ -209,7 +209,7 @@ export namespace AutoMovieEngineHingedArmSwivel {
       const dy: number = target.y - root.y;
       const dz: number = target.z - root.z;
       const distance: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (!(distance > da && distance > 0 && ds > 0)) return { ...target };
+      if (distance <= da || distance <= 0 || ds <= 0) return { ...target };
       const length: number = softenTwoBoneDistance(distance, da, ds);
       const scale: number = length / distance;
       return {

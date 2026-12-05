@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { servingTray } from "./TrayConstruction";
+import { servingTrayTrayConstruction } from "./servingTrayTrayConstruction";
 
 import { AutoMovieArchetypeServingTray } from "../../props/AutoMovieArchetypeServingTray";
 
@@ -15,5 +15,5 @@ export function createServingTrayArchetype(
   AutoMovieArchetypeServingTray.Affordance,
   AutoMovieArchetypeServingTray.Dimension
 > {
-  return servingTray(params, seed);
+  return servingTrayTrayConstruction(params, seed);
 }

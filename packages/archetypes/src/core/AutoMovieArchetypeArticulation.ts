@@ -7,11 +7,9 @@ import type {
 import { AutoMovieArchetypeFrame } from "./AutoMovieArchetypeFrame";
 import { travelsArticulationArchetype } from "../internal/articulated-placement/travelsArticulationArchetype";
 
-import {
-  motionArticulationArchetype,
-  preparePoseArticulationArchetype,
-  prepareArticulationArchetype,
-} from "../internal/articulated-placement/articulationOperations";
+import { motionArticulationArchetype } from "../internal/articulated-placement/motionArticulationArchetype";
+import { preparePoseArticulationArchetype } from "../internal/articulated-placement/preparePoseArticulationArchetype";
+import { prepareArticulationArchetype } from "../internal/articulated-placement/prepareArticulationArchetype";
 
 /**
  * Resolves articulation travels and poses the model parts they carry.

@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
-import { BACKSETS, type Figures } from "./DoorSizesData";
+import { DOOR_SIZES_DATA_BACKSETS } from "./DOOR_SIZES_DATA_BACKSETS";
+import type { DoorSizesDataFigures } from "./DoorSizesDataFigures";
 
 /*
  * The door sizes read, metres, each a standard's or a maker's closed list: the
@@ -35,9 +36,9 @@ export const DOOR_SIZES: Readonly<IDoorSizes> = {
     "1-3/4in": { thickness: (1 + 3 / 4) * AutoMovieArchetypeUnits.INCH },
   },
   backset: {
-    lever: BACKSETS,
-    knob: BACKSETS,
-    sliding: BACKSETS,
+    lever: DOOR_SIZES_DATA_BACKSETS,
+    knob: DOOR_SIZES_DATA_BACKSETS,
+    sliding: DOOR_SIZES_DATA_BACKSETS,
   },
   lever: {
     lever: {
@@ -82,18 +83,18 @@ export const DOOR_SIZES: Readonly<IDoorSizes> = {
 };
 
 interface IDoorSizes {
-  width: Readonly<Record<AutoMovieArchetypeDoor.Width, Figures>>;
+  width: Readonly<Record<AutoMovieArchetypeDoor.Width, DoorSizesDataFigures>>;
   height: Readonly<
-    Record<AutoMovieArchetypeDoor.Height, Figures>
+    Record<AutoMovieArchetypeDoor.Height, DoorSizesDataFigures>
   >;
   thickness: Readonly<
-    Record<AutoMovieArchetypeDoor.Thickness, Figures>
+    Record<AutoMovieArchetypeDoor.Thickness, DoorSizesDataFigures>
   >;
   backset: Readonly<
     Partial<
       Record<
         AutoMovieArchetypeDoor.Hardware | "sliding",
-        Readonly<Record<AutoMovieArchetypeDoor.Backset, Figures>>
+        Readonly<Record<AutoMovieArchetypeDoor.Backset, DoorSizesDataFigures>>
       >
     >
   >;
@@ -101,7 +102,7 @@ interface IDoorSizes {
     Partial<
       Record<
         AutoMovieArchetypeDoor.Hardware | "sliding",
-        Readonly<Record<AutoMovieArchetypeDoor.Lever, Figures>>
+        Readonly<Record<AutoMovieArchetypeDoor.Lever, DoorSizesDataFigures>>
       >
     >
   >;

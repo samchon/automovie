@@ -11,9 +11,16 @@ import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFrameReader as prepareFrame } from "./prepareHumanFrameReader";
 
-/*
+/**
  * A target read against the posture reader supplied to each evaluation.
- * The engine passes that reader through to the actor at each sampled second.
+ *
+ *   The engine passes that reader through to the actor at each sampled
+ *   second.
+ *
+ * @param context The occurrence's context.
+ * @param target The frame target.
+ * @param delay Seconds another performer is read before the second.
+ * @returns The live frame reader.
  */
 export function prepareLiveHumanFrame(
   context: IAutoMovieMotionHumanActionContext,

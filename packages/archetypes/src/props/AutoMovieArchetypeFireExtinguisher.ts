@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createFireExtinguisherArchetype,
-} from "../internal/handheld-accessories/fireExtinguisherOperations";
+import { createFireExtinguisherArchetype } from "../internal/handheld-accessories/createFireExtinguisherArchetype";
 
 /** Public operations for Auto Movie Archetype Fire Extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {

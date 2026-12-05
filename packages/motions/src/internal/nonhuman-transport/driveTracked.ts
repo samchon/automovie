@@ -69,7 +69,7 @@ export function driveTracked<Link extends string>(
   const driven: Set<Link> = new Set(
     wheels.map((wheel: IAutoMovieVehicle.IWheel<Link>): Link => wheel.spin),
   );
-  const beltShoes: IShoe<Link>[][] = [];
+  const bands: IBand<Link>[] = [];
   for (const [index, belt] of belts.entries()) {
     const side: keyof AutoMovieEngineMotionVehicle.IBelts =
       index === 0 ? "left" : "right";
@@ -91,6 +91,15 @@ export function driveTracked<Link extends string>(
     if (!conveyor.success)
       return refuse(field + ".path", belt.path.length, conveyor.reason);
     const band: IAutoMovieMotionConveyor.IPrepared = conveyor.value;
+    // The shoes sit evenly from the first vertex, so their stations ascend:
+    // one travel read and one search place them all.
+    const frames: (displacement: number) => readonly IAutoMovieTransform[] =
+      band.prepareStations(
+        belt.shoes.map(
+          (_: Link, i: number): number => (band.length * i) / belt.shoes.length,
+        ),
+      );
+    const origins: readonly IAutoMovieTransform[] = frames(0);
     const shoes: IShoe<Link>[] = [];
     for (const [i, shoe] of belt.shoes.entries()) {
       const result: IShoe<Link> | IAutoMovieMotionVehicleDriveFailure =
@@ -98,14 +107,14 @@ export function driveTracked<Link extends string>(
           shoe,
           field: field + ".shoes[" + i + "]",
           path: belt.path,
-          frame: band.frame((band.length * i) / belt.shoes.length),
+          origin: origins[i]!,
           links,
           driven,
         });
       if ("success" in result) return result;
       shoes.push(result);
     }
-    beltShoes.push(shoes);
+    bands.push({ frames, shoes });
   }
   if (Math.abs(left - right - track) > GEOMETRY_EPSILON)
     return refuse(
@@ -186,8 +195,14 @@ export function driveTracked<Link extends string>(
       const travels: Partial<Record<Link, number>> = {};
       const sample: IVehicleRollSample = grid.sample(t, state);
       const displacement: readonly [number, number] = rolls.rollAtSample(sample);
-      for (const [i, shoes] of beltShoes.entries())
-        for (const shoe of shoes) shoe.write(displacement[i]!, travels);
+      for (const [i, band] of bands.entries()) {
+        const frames: readonly IAutoMovieTransform[] = band.frames(
+          displacement[i]!,
+        );
+        band.shoes.forEach((shoe: IShoe<Link>, k: number): void =>
+          shoe.write(frames[k]!, travels),
+        );
+      }
       for (const spin of spins)
         travels[spin.link] = spin.travel(
           spin.degreesPerMetre * displacement[spin.side]!,
@@ -224,8 +239,14 @@ interface ILink<Link extends string> {
   rest: IAutoMovieTransform;
 }
 
+/* A belt's shoes and the reader of all their frames at a belt displacement. */
+interface IBand<Link extends string> {
+  frames: (displacement: number) => readonly IAutoMovieTransform[];
+  shoes: IShoe<Link>[];
+}
+
 interface IShoe<Link extends string> {
-  write(displacement: number, travels: Partial<Record<Link, number>>): void;
+  write(sample: IAutoMovieTransform, travels: Partial<Record<Link, number>>): void;
 }
 
 interface ISpin<Link extends string> {
@@ -244,7 +265,8 @@ interface IShoeInput<Link extends string> {
   shoe: Link;
   field: string;
   path: readonly IAutoMovieVector3[];
-  frame: (displacement: number) => IAutoMovieTransform;
+  /* The shoe's frame at its station with the belt at rest. */
+  origin: IAutoMovieTransform;
   links: ReadonlyMap<Link, ILink<Link>>;
   driven: Set<Link>;
 }
@@ -253,7 +275,7 @@ function prepareShoe<Link extends string>({
   shoe,
   field,
   path,
-  frame,
+  origin,
   links,
   driven,
 }: IShoeInput<Link>): IShoe<Link> | IAutoMovieMotionVehicleDriveFailure {
@@ -312,7 +334,6 @@ function prepareShoe<Link extends string>({
       0,
       "span the belt plane with the two slide axes and put the hinge normal to it",
     );
-  const origin: IAutoMovieTransform = frame(0);
   const neutral: IAutoMovieVector3 = shoeLink.rest.translation;
   const { x, y, z }: IAutoMovieVector3 = origin.translation;
   if (Math.hypot(neutral.x - x, neutral.y - y, neutral.z - z) > GEOMETRY_EPSILON)
@@ -351,8 +372,7 @@ function prepareShoe<Link extends string>({
     VEHICLE_FORWARD,
   );
   return {
-    write: (displacement: number, travels: Partial<Record<Link, number>>): void => {
-      const sample: IAutoMovieTransform = frame(displacement);
+    write: (sample: IAutoMovieTransform, travels: Partial<Record<Link, number>>): void => {
       travels[aLink] = slideA(sample.translation);
       travels[bLink] = slideB(sample.translation);
       const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

@@ -1,1 +1,0 @@
-export { humanTravelDoorPassThrough } from "./humanTravelDoorPassThrough";

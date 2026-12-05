@@ -30,7 +30,7 @@ import type {
 } from "@automovie/interface";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
@@ -94,13 +94,13 @@ function carriedPoint(
  * A limb the parts beneath hold in the world over a window.
  */
 interface IHeldLimb {
-  /* The limb. */
+  /** The limb. */
   limb: AutoMovieHumanLimb;
 
-  /* The window's first second. */
+  /** The window's first second. */
   start: number;
 
-  /* Its last second. */
+  /** Its last second. */
   end: number;
 }
 
@@ -162,7 +162,7 @@ function postureLimbs(
 interface IRootReader {
   at: (t: number) => IAutoMovieRigidTransform;
 
-  /* The seconds of the keys the root track of a second places the body by. */
+  /** The seconds of the keys the root track of a second places the body by. */
   times: (t: number) => readonly number[];
 }
 
@@ -172,7 +172,7 @@ interface IRootTrack {
     | IAutoMovieMotionHumanPreparedRoot
     | IAutoMovieMotionHumanPreparedPosture;
 
-  /* The root's world frame the track places. */
+  /** The root's world frame the track places. */
   read: (t: number) => IAutoMovieRigidTransform;
 }
 

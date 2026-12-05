@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/handheld-accessories/SmokingPropDraw";
+import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
 
 import { createCigaretteArchetype } from "../internal/handheld-accessories/createCigaretteArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeCigarette {
    */
   export function create(
     params: Pick<
-      IParams,
+      ISmokingPropDrawParams,
       "id" | "length" | "diameter" | "filter" | "mass"
     > | undefined = undefined,
     seed?: number,

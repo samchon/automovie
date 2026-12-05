@@ -93,7 +93,7 @@ export namespace AutoMovieEnginePhysicalWorldBalanceTracking {
     const before: AutoMovieEnginePhysics.IAuthoredCenter = centerOf(
       authoredAt(t - dt),
     );
-    if (!moment.rootDynamic || !(target.strength > 0)) return undefined;
+    if (!moment.rootDynamic || target.strength <= 0) return undefined;
     return advance({
       contacts: moment.contacts,
       command: {
@@ -235,7 +235,6 @@ function prepareDisturbance(
     });
   const ticks: number[] = pushes
     .map(({ tick }): number => tick)
-    .filter((tick: number): boolean => !Number.isNaN(tick))
     .sort((first, second): number => first - second);
   const atOrAfter: (tick: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(

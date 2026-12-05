@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
-import {
-  layerEquineBreathingArchetype,
-} from "../internal/quadruped-anatomy/equineBreathingOperations";
+import { layerEquineBreathingArchetype } from "../internal/quadruped-anatomy/layerEquineBreathingArchetype";
 
 /**
  * An equid's breathing, a layer over any of its rides: the barrel's displayed

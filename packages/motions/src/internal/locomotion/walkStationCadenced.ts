@@ -10,11 +10,11 @@ import type {
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import { WalkPath } from "../../internal/walk-footprints/WalkPath";
-import { prepareWalkStationPoint } from "../../compose/locomotion/prepareWalkStationPoint";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { WalkPath } from "../walk-footprints/WalkPath";
+import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+import { walkStationRests } from "./walkStationRests";
 
-/*
+/**
  * A cadenced walk's way on its station: the share of its way its pelvis has
  * gone at each second of the walk, where the slot then projects onto that way
  * (its nearest point, as path following reads a target), never going back. A
@@ -33,10 +33,10 @@ import { walkStationRests } from "../../compose/locomotion/walkStationRests";
  * Nothing when the gait draws its own tempo (`walkStation` keeps its station
  * by speed matching), when the walk keeps no station, or when the slot does
  * not move.
- * Parameter context: The walk's context, its station resolved.
- * Parameter gait: Whether the gait's cadence is called.
- * Parameter cruise: The walk's cruising speed, m/s.
- * Returns: The way to hand to the stepping plan, or nothing.
+ * @param context The walk's context, its station resolved.
+ * @param gait Whether the gait's cadence is called.
+ * @param cruise The walk's cruising speed, m/s.
+ * @returns The way to hand to the stepping plan, or nothing.
  */
 export function walkStationCadenced(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkStation.IStationed>,

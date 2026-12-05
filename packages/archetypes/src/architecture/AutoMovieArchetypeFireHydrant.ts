@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createFireHydrantArchetype,
-} from "../internal/street-fixtures/fireHydrantOperations";
+import { createFireHydrantArchetype } from "../internal/street-fixtures/createFireHydrantArchetype";
 
 /** Public operations for Auto Movie Archetype Fire Hydrant. */
 export namespace AutoMovieArchetypeFireHydrant {

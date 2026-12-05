@@ -6,14 +6,17 @@ import type {
 
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 
-/*
- * The sides of a mesh over its reference points: every tetrahedron whose
- * reference volume exceeds what the joggle alone could give it.
- * Parameter mesh: The mesh.
- * Parameter reference: The key pose's points, world metres.
- * Parameter extent: The points' extent, metres.
- * Parameter accuracy: The adaptation's geometric accuracy, metres.
- * Returns: The sides.
+/**
+ * The sides of a mesh over its reference points.
+ *
+ *   A side is every tetrahedron whose reference volume exceeds what the
+ *   joggle alone could give it.
+ *
+ * @param mesh The mesh.
+ * @param reference The key pose's points, world metres.
+ * @param extent The points' extent, metres.
+ * @param accuracy The adaptation's geometric accuracy, metres.
+ * @returns The sides.
  */
 export function humanInteractionMeshSideRecord(
   mesh: IAutoMovieTetrahedralizedMesh,

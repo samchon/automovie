@@ -32,16 +32,18 @@ import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
 import { prepareTurned as gymnasticsFlightPrepareTurned } from "../airborne-motion/gymnastics-flight/prepareTurned";
 
 /**
- * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
- * pole (`poleVaultSwing`), the vaulter a point mass at the top hand's grip,
- * swung from the take-off's velocity on a pole as stiff as its rating, the
- * vaulter's own weight when none is given (NFHS Rule 7-5-3); the pole's
- * elastica on its hinged chain (`poleVaultBend`), bowed away from the vaulter;
- * and the body turned with the chord about the planted tip, its grip on the
- * shown chain's chord, the hands on the pole where the chain puts the held
- * link.
- * Parameter prepared: The vault's prepared values.
- * Returns: The swing, the pole's bend and bow, and the swinging posture.
+ * A vault's swing on its bending pole (`poleVault.plan`).
+ *
+ *   The swing is Linthorne's flexible pole (`poleVaultSwing`), the vaulter a
+ *   point mass at the top hand's grip, swung from the take-off's velocity on
+ *   a pole as stiff as its rating, the vaulter's own weight when none is
+ *   given (NFHS Rule 7-5-3); the pole's elastica on its hinged chain
+ *   (`poleVaultBend`), bowed away from the vaulter; and the body turned with
+ *   the chord about the planted tip, its grip on the shown chain's chord, the
+ *   hands on the pole where the chain puts the held link.
+ *
+ * @param prepared The vault's prepared values.
+ * @returns The swing, the pole's bend and bow, and the swinging posture.
  */
 export function poleVaultSwinging(
   prepared: IPoleVaultSwingingProps,

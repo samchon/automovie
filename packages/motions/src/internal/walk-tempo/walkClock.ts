@@ -4,19 +4,19 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { type IWalkStationPlan } from "./IWalkStationPlan";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoPlan } from "./IWalkTempoPlan";
 import { prepareWalkStation } from "../locomotion/prepareWalkStation";
-import { prepareWalkStationPoint } from "../../compose/locomotion/prepareWalkStationPoint";
+import { prepareWalkStationPoint } from "../locomotion/prepareWalkStationPoint";
 import { retimeWalk } from "./retimeWalk";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { walkStationRests } from "../locomotion/walkStationRests";
 import { walkTempo } from "./walkTempo";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
+import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 
-/*
+/**
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
  * little unevenly in time, called externally, or entrained to a beat track
  * when the walker locks to one. A gait that draws its own tempo keeps a
@@ -31,12 +31,12 @@ import { walkTempo } from "./walkTempo";
  * its station kept by the length of its steps when it was planned
  * (`walkStation.cadenced`); any other keeps its station by matching the slot's
  * speed (`walkStation`).
- * Parameter context: The walk's context, its station resolved.
- * Parameter planned: The stepping plan on its own clock.
- * Parameter gait: The gait.
- * Parameter clock: The entrained clock already used to plan a timed station, when
+ * @param context The walk's context, its station resolved.
+ * @param planned The stepping plan on its own clock.
+ * @param gait The gait.
+ * @param clock The entrained clock already used to plan a timed station, when
  * present.
- * Returns: The plan on its film clock.
+ * @returns The plan on its film clock.
  */
 export function walkClock(
   context: IAutoMovieMotionHumanActionContext<
@@ -79,10 +79,10 @@ function prepareUnevenness(
 ): (index: number) => number {
   const spread: number =
     Math.SQRT2 *
-    HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
+    humanSkillQuantity(context.skill, "timing", 0.03, 0.01) *
     (gait.unevenness ?? 1);
   const draws: ReturnType<IAutoMovieMotionHumanActionContext["random"]> =
     context.random("stride");
   return (index: number): number =>
-    spread * HumanSkill.normal(draws, 2 * index);
+    spread * humanSkillNormal(draws, 2 * index);
 }

@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Contact } from "../internal/handheld-accessories/TabletopStack";
+import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
 
-import {
-  createGamingChipArchetype,
-} from "../internal/handheld-accessories/gamingChipOperations";
+import { createGamingChipArchetype } from "../internal/handheld-accessories/createGamingChipArchetype";
 
 /** Constructs a flat plastic gaming chip with centered stacking sockets. */
 export namespace AutoMovieArchetypeGamingChip {
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypeGamingChip {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another chip stacks on.
    */
-  export type Affordance = Contact;
+  export type Affordance = TabletopStackContact;
 
   /** Disc diameter and thickness in metres, and whole mass in kilograms. */
   export type Dimension = "diameter" | "thickness" | "mass";

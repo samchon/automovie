@@ -8,27 +8,30 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 
-/*
- * A cued or voluntary look-back answered by one explicit body choice. The
- * order follows whole-body turns, where the eyes and head lead the trunk and
- * the feet (Hollands, Ziavra and Bronstein 2004, Exp Brain Res 154:261), and
- * walking turns, where the gaze anticipates the new heading (Imai et al. 2001,
- * Exp Brain Res 136:1). Onset, turn and hold stay separate: the cue's reaction
- * time delays the gaze, the turning gait sets the feet, and `hold` gives the
- * look its duration.
+/**
+ * A cued or voluntary look-back answered by one explicit body choice.
  *
- * - `glance`: the travel keeps its route and footwork; a head-only look rides
- *   it as an overlay, so a held prop and the gait are untouched.
- * - `planted`: both feet stay where they stand; the trunk may join.
- * - `stepTurn`: the feet turn in place to `face` under a head-only look,
- *   then the gaze settles from the new heading.
+ *   The order follows whole-body turns, where the eyes and head lead the
+ *   trunk and the feet (Hollands, Ziavra and Bronstein 2004, Exp Brain Res
+ *   154:261), and walking turns, where the gaze anticipates the new heading
+ *   (Imai et al. 2001, Exp Brain Res 136:1). Onset, turn and hold stay
+ *   separate: the cue's reaction time delays the gaze, the turning gait sets
+ *   the feet, and `hold` gives the look its duration.
  *
- * A rear target the chosen choice cannot reach is refused by the look and walk
- * laws themselves; the author's fallback is the other explicit choice.
- * Parameter chain: The actor's chain.
- * Parameter look: The target, cue, hold and body choice.
- * Parameter trigger: The film cue that starts the first playing, if supplied.
- * Returns: The chain with the look-back appended; append the next action.
+ *   - `glance`: the travel keeps its route and footwork; a head-only look
+ *     rides it as an overlay, so a held prop and the gait are untouched.
+ *   - `planted`: both feet stay where they stand; the trunk may join.
+ *   - `stepTurn`: the feet turn in place to `face` under a head-only look,
+ *     then the gaze settles from the new heading.
+ *
+ *   A rear target the chosen choice cannot reach is refused by the look and
+ *   walk laws themselves; the author's fallback is the other explicit
+ *   choice.
+ *
+ * @param chain The actor's chain.
+ * @param look The target, cue, hold and body choice.
+ * @param trigger The film cue that starts the first playing, if supplied.
+ * @returns The chain with the look-back appended; append the next action.
  */
 export function sceneLookBack<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,

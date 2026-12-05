@@ -109,15 +109,16 @@ export function entityPlanToClip<Link extends string>(
 ): IAutoMovieClip {
   const { id, node, plan, window = plan, sampleRate = 24 } = props;
   const duration: number = window.end - window.start;
-  if (!(duration > 0 && duration < Infinity))
+  // The clip samples a bounded window.
+  if (duration <= 0 || duration === Infinity)
     throw new RangeError(
       "The entity clip needs a finite positive shot window.",
     );
   const start: number = Math.max(window.start, plan.start);
   const end: number = Math.min(window.end, plan.end);
-  if (!(start <= end))
+  if (start > end)
     throw new RangeError("The entity plan must overlap its shot window.");
-  if (sampleRate !== null && !(sampleRate > 0 && sampleRate < Infinity))
+  if (sampleRate !== null && (sampleRate <= 0 || sampleRate === Infinity))
     throw new RangeError(
       "The entity clip needs a finite positive sample rate.",
     );

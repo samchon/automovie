@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanRun,
 } from "@automovie/interface";
 
-import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
-import { runGait } from "../../internal/gait-admission/runGait";
+import { planHumanGait } from "./planHumanGait";
+import { runGait } from "./runGait";
 
-/*
+/**
  * Prepares a run to a world floor point, at `jog`, `run` or `sprint`.
  *
  * The default is `run`. Speed follows the selected Froude number and the

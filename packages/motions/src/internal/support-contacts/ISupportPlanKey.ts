@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportTrajectoryLeg } from "../locomotion/ISupportTrajectoryLeg";
-import type { SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import type { SupportContactPlace } from "./SupportContactPlace";
 
 /*
  * The support sequence's plan from its solved keys: the contact windows, the

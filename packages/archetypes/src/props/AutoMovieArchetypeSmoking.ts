@@ -1,5 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as SmokingPropDraw from "../internal/handheld-accessories/SmokingPropDraw";
+import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
+import { SMOKING_PROP_DRAW_BANDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
+import { SMOKING_PROP_DRAW_KINDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_KINDS";
+import { SMOKING_PROP_DRAW_MODELS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
+import { SMOKING_PROP_DRAW_UNITS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_UNITS";
+import type { SmokingPropDrawAffordance } from "../internal/handheld-accessories/SmokingPropDrawAffordance";
+import type { SmokingPropDrawDimension } from "../internal/handheld-accessories/SmokingPropDrawDimension";
+import type { SmokingPropDrawFigures } from "../internal/handheld-accessories/SmokingPropDrawFigures";
+import type { SmokingPropDrawKind } from "../internal/handheld-accessories/SmokingPropDrawKind";
+import type { SmokingPropDrawModel } from "../internal/handheld-accessories/SmokingPropDrawModel";
 import { SmokingRecipe } from "../internal/handheld-accessories/SmokingRecipe";
 
 import { createSmokingArchetype } from "../internal/handheld-accessories/createSmokingArchetype";
@@ -31,10 +40,10 @@ export namespace AutoMovieArchetypeSmoking {
    * The kinds: `cigarette` (`AutoMovieArchetypeCigarette`) and `lighter`, a
    * pocket lighter (`AutoMovieArchetypeLighter`).
    */
-  export type Kind = SmokingPropDraw.Kind;
+  export type Kind = SmokingPropDrawKind;
 
   /** The original kinds for the saved smoking prop recipe. */
-  export const KINDS: typeof SmokingPropDraw.KINDS = SmokingRecipe.KINDS;
+  export const KINDS: typeof SMOKING_PROP_DRAW_KINDS = SmokingRecipe.KINDS;
 
   /**
    * The affordance ids across both kinds; see
@@ -49,28 +58,28 @@ export namespace AutoMovieArchetypeSmoking {
    * - `wheel`: a lighter's spark wheel, a knob the thumb rolls a quarter turn.
    * - `valve`: a lighter's gas lever, a button the thumb presses 3 mm.
    */
-  export type Affordance = SmokingPropDraw.Affordance;
+  export type Affordance = SmokingPropDrawAffordance;
 
   /** The original dimension for the saved smoking prop recipe. */
-  export type Dimension = SmokingPropDraw.Dimension;
+  export type Dimension = SmokingPropDrawDimension;
 
   /** The original units for the saved smoking prop recipe. */
-  export const UNITS: typeof SmokingPropDraw.UNITS = SmokingPropDraw.UNITS;
+  export const UNITS: typeof SMOKING_PROP_DRAW_UNITS = SMOKING_PROP_DRAW_UNITS;
 
   /** The original iparams for the saved smoking prop recipe. */
-  export type IParams = SmokingPropDraw.IParams;
+  export type IParams = ISmokingPropDrawParams;
 
   /** The original figures for the saved smoking prop recipe. */
-  export type Figures = SmokingPropDraw.Figures;
+  export type Figures = SmokingPropDrawFigures;
 
   /** The original model for the saved smoking prop recipe. */
-  export type Model = SmokingPropDraw.Model;
+  export type Model = SmokingPropDrawModel;
 
   /** The original models for the saved smoking prop recipe. */
-  export const MODELS: typeof SmokingPropDraw.MODELS = SmokingPropDraw.MODELS;
+  export const MODELS: typeof SMOKING_PROP_DRAW_MODELS = SMOKING_PROP_DRAW_MODELS;
 
   /** The original bands for the saved smoking prop recipe. */
-  export const BANDS: typeof SmokingPropDraw.BANDS = SmokingPropDraw.BANDS;
+  export const BANDS: typeof SMOKING_PROP_DRAW_BANDS = SMOKING_PROP_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
   export const PRODUCERS = SmokingRecipe.PRODUCERS;

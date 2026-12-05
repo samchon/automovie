@@ -2,9 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import * as ArchetypeMassArithmetic from "./ArchetypeMassArithmetic";
+import { productArchetypeMassArithmetic } from "./productArchetypeMassArithmetic";
+import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 
-import * as ArchetypeMassRecord from "./ArchetypeMassRecord";
+import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
 
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 
@@ -17,7 +18,7 @@ export function aboutMassArchetype(
   through: IAutoMovieVector3,
   direction: IAutoMovieVector3,
 ): number {
-  ArchetypeMassRecord.admit(properties);
+  admitArchetypeMassRecord(properties);
   const scale: number = Math.max(
     Math.abs(direction.x),
     Math.abs(direction.y),
@@ -37,24 +38,24 @@ export function aboutMassArchetype(
     z: scaled.z / length,
   };
   const i: AutoMovieArchetypeMass.IInertia = properties.inertia;
-  const central: number = ArchetypeMassArithmetic.sum([
-    ArchetypeMassArithmetic.product(i.xx, n.x, n.x),
-    ArchetypeMassArithmetic.product(i.yy, n.y, n.y),
-    ArchetypeMassArithmetic.product(i.zz, n.z, n.z),
-    ArchetypeMassArithmetic.product(2, i.xy, n.x, n.y),
-    ArchetypeMassArithmetic.product(2, i.xz, n.x, n.z),
-    ArchetypeMassArithmetic.product(2, i.yz, n.y, n.z),
+  const central: number = sumArchetypeMassArithmetic([
+    productArchetypeMassArithmetic(i.xx, n.x, n.x),
+    productArchetypeMassArithmetic(i.yy, n.y, n.y),
+    productArchetypeMassArithmetic(i.zz, n.z, n.z),
+    productArchetypeMassArithmetic(2, i.xy, n.x, n.y),
+    productArchetypeMassArithmetic(2, i.xz, n.x, n.z),
+    productArchetypeMassArithmetic(2, i.yz, n.y, n.z),
   ]);
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     properties.centerOfMass,
     through,
   );
   const across: IAutoMovieVector3 = AutoMovieEngineVector3.cross(offset, n);
-  const result: number = ArchetypeMassArithmetic.sum([
+  const result: number = sumArchetypeMassArithmetic([
     central,
-    ArchetypeMassArithmetic.product(properties.mass, across.x, across.x),
-    ArchetypeMassArithmetic.product(properties.mass, across.y, across.y),
-    ArchetypeMassArithmetic.product(properties.mass, across.z, across.z),
+    productArchetypeMassArithmetic(properties.mass, across.x, across.x),
+    productArchetypeMassArithmetic(properties.mass, across.y, across.y),
+    productArchetypeMassArithmetic(properties.mass, across.z, across.z),
   ]);
   if (result < 0)
     throw new Error("A line moment must have nonnegative inertia");

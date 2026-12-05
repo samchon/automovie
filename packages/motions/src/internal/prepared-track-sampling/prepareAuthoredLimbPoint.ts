@@ -9,7 +9,7 @@ import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import type { ISegment as IComposeHumanSegmentSegment } from "../part-composition/compose-human-segment/ISegment";
 
-/*
+/**
  * A placed action's own world-space limb point before fitting, for a reader
  * comparing that request with the displayed limb. Later tracks take priority
  * while their intervals hold.

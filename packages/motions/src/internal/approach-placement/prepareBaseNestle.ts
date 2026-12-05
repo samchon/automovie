@@ -17,11 +17,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareExternalHumanFrame } from "../../internal/reference-frames/prepareExternalHumanFrame";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 
 /**
  * Translate the displayed entry across its support and attach at contact.

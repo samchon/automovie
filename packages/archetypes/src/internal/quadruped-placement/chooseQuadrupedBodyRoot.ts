@@ -1,4 +1,4 @@
-import type { IRange } from "../quadruped-anatomy/QuadrupedRootRange";
+import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRootRangeRange";
 
 /**
  * Select one whole-body height from its simultaneous physical constraints.
@@ -17,7 +17,7 @@ import type { IRange } from "../quadruped-anatomy/QuadrupedRootRange";
  * For malformed or unrepresentable planning input.
  */
 export function chooseQuadrupedBodyRoot(
-  range: IRange,
+  range: IQuadrupedRootRangeRange,
   preferred: number,
   coordinateScale: number,
 ): number {

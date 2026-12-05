@@ -8,12 +8,11 @@ import {
   AutoMovieMotionHumanVariation,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { motionSmoothness } from "../../internal/motionSmoothness";
 import { nclose } from "../../internal/nclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** The seeds the skill contrast is read over. */
 const SEEDS: readonly string[] = Array.from(
@@ -63,7 +62,7 @@ export async function test_motions_authoring_variation_mechanisms(): Promise<voi
     seed: string = "unit",
   ): IAutoMovieMotionHumanActionContext => ({
     ...motionActionContext(body, {}, { seed }),
-    skill: HumanSkill.resolve({ type: "level", level }, seed),
+    skill: humanSkillResolve({ type: "level", level }, seed),
   });
 
   // The movement's progress as an effector path along one axis.

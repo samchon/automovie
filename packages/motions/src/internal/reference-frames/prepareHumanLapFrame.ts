@@ -16,9 +16,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "./humanFrameTurn";
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import * as humanFrameScope from "./humanFrameScope";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 

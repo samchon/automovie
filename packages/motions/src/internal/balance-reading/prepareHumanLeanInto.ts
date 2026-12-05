@@ -16,11 +16,11 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
-import { HUMAN_REACH_LEAN_LIMIT } from "../../internal/reach-range/HUMAN_REACH_LEAN_LIMIT";
-import { prepareCheckHumanReach } from "../../internal/reach-placement/prepareCheckHumanReach";
-import { prepareHumanBalanceOffset } from "../../internal/balance-reading/prepareHumanBalanceOffset";
-import { prepareHumanBalanceShift } from "../../internal/balance-reading/prepareHumanBalanceShift";
-import { prepareHumanTrunkPoseTip } from "../../internal/trunk-pose/prepareHumanTrunkPoseTip";
+import { HUMAN_REACH_LEAN_LIMIT } from "../reach-range/HUMAN_REACH_LEAN_LIMIT";
+import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReach";
+import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
+import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
+import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing

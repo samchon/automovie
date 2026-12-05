@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanAttributeEffects } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanAttribute } from "../../../../../packages/motions/src/ensemble/internal/HumanAttribute";
 import { nclose } from "../../internal/nclose";
+import { draw as humanAttributeDraw } from "../../../../../packages/motions/src/internal/ensemble/human-attribute/draw";
+import { prepareEffect as humanAttributePrepareEffect } from "../../../../../packages/motions/src/internal/ensemble/human-attribute/prepareEffect";
 
 namespace part_human_attribute_draw {
   /** Rounding of one product and sum, unitless. */
@@ -27,7 +27,7 @@ namespace part_human_attribute_draw {
     TestValidator.predicate(
       "no spread",
       nclose(
-        HumanAttribute.draw("seed", "squad", 3, "morale", {
+        humanAttributeDraw("seed", "squad", 3, "morale", {
           mean: 0.7,
           spread: 0,
         }),
@@ -35,14 +35,14 @@ namespace part_human_attribute_draw {
         ROUNDING,
       ),
     );
-    const once: number = HumanAttribute.draw("seed", "squad", 3, "fatigue", {
+    const once: number = humanAttributeDraw("seed", "squad", 3, "fatigue", {
       mean: 0.5,
       spread: 0.1,
       shape: "uniform",
     });
     TestValidator.equals(
       "the same key draws the same",
-      HumanAttribute.draw("seed", "squad", 3, "fatigue", {
+      humanAttributeDraw("seed", "squad", 3, "fatigue", {
         mean: 0.5,
         spread: 0.1,
         shape: "uniform",
@@ -54,7 +54,7 @@ namespace part_human_attribute_draw {
       Math.abs(once - 0.5) <= Math.sqrt(3) * 0.1 + ROUNDING,
     );
     for (let index: number = 0; index < 8; index++) {
-      const value: number = HumanAttribute.draw("seed", "squad", index, "x", {
+      const value: number = humanAttributeDraw("seed", "squad", index, "x", {
         mean: 0.95,
         spread: 0.5,
       });
@@ -64,13 +64,13 @@ namespace part_human_attribute_draw {
       );
     }
     TestValidator.error("a mean outside [0, 1]", () =>
-      HumanAttribute.draw("seed", "squad", 0, "morale", {
+      humanAttributeDraw("seed", "squad", 0, "morale", {
         mean: 1.5,
         spread: 0,
       }),
     );
     TestValidator.error("a negative spread", () =>
-      HumanAttribute.draw("seed", "squad", 0, "morale", {
+      humanAttributeDraw("seed", "squad", 0, "morale", {
         mean: 0.5,
         spread: -0.1,
       }),
@@ -98,7 +98,7 @@ namespace part_human_attribute_effect {
       high: 1.2,
     };
     const read: (value: number | undefined, neutral: number) => number =
-      HumanAttribute.prepareEffect(effect);
+      humanAttributePrepareEffect(effect);
     TestValidator.predicate(
       "linear between its ends",
       nclose(read(0, 0.5), 0.8, ROUNDING) &&

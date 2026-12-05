@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanCrossing,
 } from "@automovie/interface";
-import { planNamedCrossing } from "../../../terrain/internal/planNamedCrossing";
+import { planNamedCrossing } from "../../terrain/planNamedCrossing";
 
 /*
  * Crossing named stage geometry: a step over, a hand-supported vault or a jump
@@ -11,7 +11,7 @@ import { planNamedCrossing } from "../../../terrain/internal/planNamedCrossing";
  * surfaces (`planNamedCrossing`). Register `HumanTraversal.crossObstacle` to
  * use it.
  */
-/*
+/**
  * Cross a named obstacle or the gap between two fixed surfaces. It cancels no
  * other action and leaves no channel to overlays.
  */

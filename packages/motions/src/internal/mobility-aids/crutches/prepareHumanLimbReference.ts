@@ -9,13 +9,16 @@ import type {
 
 import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
 
-/*
+/**
  * A limb's reference solution read off a pose: the clinical angles of its
- * upper and lower bones. A law solves the limb once at the instant its action
- * is about (the grasp, the clasp, the placement) and hands the result to
- * every goal of the stroke as `HumanPosture.IGoal.reference`.
- * Parameter limb: The limb.
- * Returns: The reader of the reference from the pose the limb was solved in.
+ * upper and lower bones.
+ *
+ *   A law solves the limb once at the instant its action is about (the
+ *   grasp, the clasp, the placement) and hands the result to every goal of
+ *   the stroke as `HumanPosture.IGoal.reference`.
+ *
+ * @param limb The limb.
+ * @returns The reader of the reference from the pose the limb was solved in.
  */
 export function prepareHumanLimbReference(
   limb: AutoMovieHumanLimb,
@@ -29,7 +32,7 @@ export function prepareHumanLimbReference(
   });
 }
 
-/*
+/**
  * A bone's clinical angles in a pose, clinical zero where it has no record.
  */
 function prepareRead(

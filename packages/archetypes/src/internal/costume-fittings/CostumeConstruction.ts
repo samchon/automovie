@@ -7,7 +7,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-import * as ArmourProfile from "./ArmourProfile";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
+import { createArmourProfile } from "./createArmourProfile";
 import { ArmourRecipe } from "./ArmourRecipe";
 
 /**
@@ -28,7 +30,7 @@ export function CostumeConstruction(
   kind: AutoMovieArchetypeArmour.Kind,
   params: Omit<AutoMovieArchetypeArmour.IParams, "kind">,
   seed: number | undefined,
-  cellsOf: (profile: ArmourProfile.IProfile) => readonly ArmourProfile.ICell[],
+  cellsOf: (profile: IArmourProfileProfile) => readonly IArmourProfileCell[],
 ): AutoMovieArchetype<
   AutoMovieArchetypeArmour.Affordance,
   AutoMovieArchetypeArmour.Dimension
@@ -68,13 +70,13 @@ export function CostumeConstruction(
   };
   const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
   if (m !== undefined) admitMeasure(kind, m);
-  const profile: ArmourProfile.IProfile = ArmourProfile.create(
+  const profile: IArmourProfileProfile = createArmourProfile(
     kind,
     model.name!,
     d,
     m,
   );
-  let cells: readonly ArmourProfile.ICell[];
+  let cells: readonly IArmourProfileCell[];
   try {
     cells = cellsOf(profile);
   } catch (error) {

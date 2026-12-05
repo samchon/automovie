@@ -52,7 +52,7 @@ import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 import { AutoMovieEngineBuiltEnvironment } from "./AutoMovieEngineBuiltEnvironment";
@@ -1269,7 +1269,7 @@ function precedes(
  * the face.
  */
 function prepareUndersideGap(face: IAutoMoviePropSupportFace): ReadSupportGap {
-  const height: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+  const height: (x: number, z: number) => number = prepareSurfaceGround(
     face.height,
   );
   const probes = preparePropSupportProbes(face);

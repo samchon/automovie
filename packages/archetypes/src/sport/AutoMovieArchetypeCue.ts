@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCueData } from "../internal/sport-implements/AutoMovieArchetypeCueData";
 
-import {
-  createCueArchetype,
-} from "../internal/sport-implements/cueOperations";
+import { createCueArchetype } from "../internal/sport-implements/createCueArchetype";
 
 /** Canonical producer and authoring contract for Cue. */
 export namespace AutoMovieArchetypeCue {

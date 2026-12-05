@@ -1,8 +1,8 @@
 import type { IAutoMovieProfile } from "@automovie/interface";
 
-import { HUMANOID_GAITS } from "../../internal/gait-admission/HUMANOID_GAITS";
+import { HUMANOID_GAITS } from "../gait-admission/HUMANOID_GAITS";
 
-/*
+/**
  * The canonical humanoid profile fixture: the same locomotion vocabulary as
  * HUMANOID_GAITS, packaged as reusable profile data so a host can bind
  * it onto any humanoid skeleton without hand-authored TypeScript clips.

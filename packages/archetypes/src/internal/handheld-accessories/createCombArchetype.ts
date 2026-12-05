@@ -4,14 +4,15 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { type IParams, prepare } from "./GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeComb } from "../../props/AutoMovieArchetypeComb";
 
 /** Build a pocket comb with its length along model `+Z`. */
 export function createCombArchetype(
   params: Pick<
-    IParams,
+    IGroomingPropDrawParams,
     "id" | "length" | "width" | "mass" | "thickness"
   > = {},
   seed?: number,
@@ -23,8 +24,8 @@ export function createCombArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeComb.Affordance>
-  > = prepare<AutoMovieArchetypeComb.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeComb.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeComb.Affordance>(
     "comb",
     params,
     seed,

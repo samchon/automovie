@@ -14,8 +14,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
-import { HUMAN_BONES_SHOULDERS } from "../../internal/body-kinematics/HUMAN_BONES_SHOULDERS";
+import { readHumanBone } from "./readHumanBone";
+import { HUMAN_BONES_SHOULDERS } from "./HUMAN_BONES_SHOULDERS";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type {
   IHumanDigitColliderPlacement,
@@ -27,11 +27,11 @@ import {
   prepareHumanDigitColliders,
 } from "../hand-kinematics/prepareHumanDigitColliders";
 import { prepareHumanDigitHanging } from "../hand-kinematics/prepareHumanDigitHanging";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareTestHumanDigitPenetration } from "../hand-kinematics/prepareTestHumanDigitPenetration";
 import { STAND_ELBOW } from "../jump/STAND_ELBOW";
-import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
+import { prepareStandStance } from "../foot-support/prepareStandStance";
 
 /*
  * Solve the relaxed hanging arms. The elbow stays at the standing law's

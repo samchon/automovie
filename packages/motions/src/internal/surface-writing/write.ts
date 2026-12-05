@@ -30,20 +30,19 @@ import type { IWritingSteadyAim } from "./IWritingSteadyAim";
 import type { IWritingSteadyTool } from "./IWritingSteadyTool";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanArmReachAttitude } from "../arm-joint-range/prepareHumanArmReachAttitude";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHeldDigits } from "../held-prop/prepareHeldDigits";
 import { prepareHeldStrokeDrives } from "../held-stroke/prepareHeldStrokeDrives";
 import { prepareHeldStrokeMount } from "../held-stroke/prepareHeldStrokeMount";
@@ -54,8 +53,9 @@ import { isWritingSurfaceStationary } from "./isWritingSurfaceStationary";
 import { prepareWritingSplay } from "./prepareWritingSplay";
 import { prepareWritingSteadyAim } from "./prepareWritingSteadyAim";
 import { prepareWritingSteadyTool } from "./prepareWritingSteadyTool";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * Move the working point of a held tool along an authored planar stroke.
  *
  * Register the law and perform `registered("write", params)` after taking the
@@ -83,23 +83,23 @@ export const write: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanWrite> =
     plan: planWrite,
   };
 
-/*
+/**
  * A world vertex of the path and its distance along that path from the first
  * vertex, metres.
  */
 interface IVertex {
-  /*
+  /**
    * Point of the path in the world.
    */
   point: IAutoMovieVector3;
 
-  /*
+  /**
    * Length of the path to this point.
    */
   length: number;
 }
 
-/*
+/**
  * Plan once against the surface and the existing grip, then sample the arm
  * trajectory.
  */
@@ -221,7 +221,7 @@ function planWrite(
   const tip: IAutoMovieMotionHumanHeld.IPointResult =
     prepareHumanHeldPoint(held)(p.tip);
   const contact: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.prepareOffset(context.body, side, "grip")().point,
+    humanHandPrepareOffset(context.body, side, "grip")().point,
     tip.point,
   );
   const site: IAutoMovieAffordance = held.affordances.find(
@@ -447,7 +447,7 @@ function planWrite(
   };
 }
 
-/*
+/**
  * Prepare the fixed edge geometry of the arc-length track. A read selects
  * the current edge and eases between its two vertices.
  */

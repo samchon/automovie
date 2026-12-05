@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeKendoArmourData } from "../internal/wearable-geometry/AutoMovieArchetypeKendoArmourData";
 
-import {
-  createKendoArmourArchetype,
-} from "../internal/sport-implements/kendoArmourOperations";
+import { createKendoArmourArchetype } from "../internal/sport-implements/createKendoArmourArchetype";
 
 /** Constructs the kendo armour archetype from its recipe. */
 export namespace AutoMovieArchetypeKendoArmour {

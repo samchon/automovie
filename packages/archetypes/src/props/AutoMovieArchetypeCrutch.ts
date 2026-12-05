@@ -4,9 +4,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeCrutchData } from "../internal/mobility-aid-geometry/AutoMovieArchetypeCrutchData";
 
-import {
-  createCrutchArchetype,
-} from "../internal/handheld-accessories/crutchOperations";
+import { createCrutchArchetype } from "../internal/handheld-accessories/createCrutchArchetype";
 
 /** Constructs the crutch archetype from its recipe. */
 export namespace AutoMovieArchetypeCrutch {

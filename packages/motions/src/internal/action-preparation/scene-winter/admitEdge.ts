@@ -4,6 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 
 import { BITE } from "./BITE";
 
+/** Refuse an edge that does not bite the snow at a film second. */
 export function admitEdge(
   board: IAutoMovieMotionHumanPropReader,
   edge: IAutoMovieMotionHumanScene.ISnowboardRide["edge"],

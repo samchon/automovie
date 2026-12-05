@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareRefitHumanPosture } from "../../../posture/internal/prepareRefitHumanPosture";
+import { prepareRefitHumanPosture } from "../../body-kinematics/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 
 /*

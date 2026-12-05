@@ -11,15 +11,16 @@ import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import { prepareHumanTargetFallback } from "./prepareHumanTargetFallback";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 
-/*
+/**
  * A target resolved to a place.
- * Parameter context: The action's body and aim.
- * Parameter target: The target; absent for an action without one.
- * Parameter place: The action's default place.
- * Returns: The place at film seconds, on the performer's posture then: a
- * default place is ahead of it and a self region is read on it.
- * When a self region is on a limb, which a posture does not
- * place before its limbs are solved.
+ *
+ * @param context The action's body and aim.
+ * @param target The target; absent for an action without one.
+ * @param place The action's default place.
+ * @returns The place at film seconds, on the performer's posture then: a
+ *   default place is ahead of it and a self region is read on it.
+ * @throws When a self region is on a limb, which a posture does not place
+ *   before its limbs are solved.
  */
 export function prepareResolveHumanTarget(
   context: Pick<IAutoMovieMotionHumanActionContext, "prepareAim" | "body">,

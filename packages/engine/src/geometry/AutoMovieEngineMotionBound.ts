@@ -8,8 +8,8 @@ import type {
 
 import { type IMotionKeyFraction, toMotionKeyFraction, addMotionKeyFractions, multiplyMotionKeyFractions, roundMotionKeyFraction } from "../internal/exact-polynomials/motionKeyFraction";
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { prepareMotionTravel } from "./internal/prepareMotionTravel";
-import { prepareRoundImpact } from "./internal/prepareRoundImpact";
+import { prepareMotionTravel } from "../internal/motion-bounds/prepareMotionTravel";
+import { prepareRoundImpact } from "../internal/motion-bounds/prepareRoundImpact";
 
 /**
  * Travel bounds for motion curves and continuous sphere and capsule contact.

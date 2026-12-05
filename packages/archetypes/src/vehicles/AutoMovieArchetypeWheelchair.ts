@@ -2,12 +2,16 @@ import type { IAutoMovieVehicleDifferential } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import * as WheelchairRecipe from "../internal/wheeled-carriages/WheelchairRecipe";
+import { WHEELCHAIR_RECIPE_KINDS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_KINDS";
+import { WHEELCHAIR_RECIPE_MODELS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_MODELS";
+import { WHEELCHAIR_RECIPE_PLATE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_PLATE";
+import { WHEELCHAIR_RECIPE_RIM } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_RIM";
+import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_SEAT_PLANE";
+import { WHEELCHAIR_RECIPE_UNITS } from "../internal/wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
+import { rangesWheelchairRecipe } from "../internal/wheeled-carriages/rangesWheelchairRecipe";
 import { vehicleWheelchairArchetype } from "../internal/vehicle-structures/vehicleWheelchairArchetype";
 
-import {
-  createWheelchairArchetype,
-} from "../internal/wheeled-carriages/wheelchairOperations";
+import { createWheelchairArchetype } from "../internal/wheeled-carriages/createWheelchairArchetype";
 
 /** Public operations for Auto Movie Archetype Wheelchair. */
 export namespace AutoMovieArchetypeWheelchair {
@@ -57,19 +61,19 @@ export namespace AutoMovieArchetypeWheelchair {
   export type Kind = "selfPropelled" | "transport";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = WheelchairRecipe.KINDS;
+  export const KINDS: readonly Kind[] = WHEELCHAIR_RECIPE_KINDS;
 
   /**
    * A footplate's fore-and-aft depth as drawn, metres: a construction estimate
    * no act reads, the plate's `pedal` affordance stating no depth.
    */
-  export const PLATE: number = WheelchairRecipe.PLATE;
+  export const PLATE: number = WHEELCHAIR_RECIPE_PLATE;
 
   /**
    * The seat plane's tilt from level, degrees: 6 on every model of the maker's
    * sheet (Karma Medical 2025 manual wheelchair specification, p. 66).
    */
-  export const SEAT_PLANE: number = WheelchairRecipe.SEAT_PLANE;
+  export const SEAT_PLANE: number = WHEELCHAIR_RECIPE_SEAT_PLANE;
 
   /**
    * A handrim's diameter, metres: the 540 mm bead-seat size of a 24-inch
@@ -77,7 +81,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * guide, https://newmobility.com/gear-guide-handrims), seen in search results
    * only; provisional.
    */
-  export const RIM: number = WheelchairRecipe.RIM;
+  export const RIM: number = WHEELCHAIR_RECIPE_RIM;
 
   /**
    * The affordance ids:
@@ -136,7 +140,7 @@ export namespace AutoMovieArchetypeWheelchair {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WheelchairRecipe.UNITS;
+  > = WHEELCHAIR_RECIPE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -221,7 +225,7 @@ export namespace AutoMovieArchetypeWheelchair {
       Kind,
       Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
     >
-  > = WheelchairRecipe.MODELS;
+  > = WHEELCHAIR_RECIPE_MODELS;
 
   /**
    * The ranges one model's row states inside it: the footrest's reach, and the
@@ -235,7 +239,7 @@ export namespace AutoMovieArchetypeWheelchair {
     kind: Kind,
     model: Model,
   ): Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>> {
-    return WheelchairRecipe.ranges(kind, model);
+    return rangesWheelchairRecipe(kind, model);
   }
 
   /**

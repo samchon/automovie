@@ -3,11 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { donkey } from "../internal/equine-animation-data/EquineEarProfiles";
-import {
-  lengths as equineSegmentsLengths,
-  BREEDS,
-} from "../internal/equine-body-placement/EquineSegments";
+import { donkeyEquineEarProfiles } from "../internal/equine-animation-data/donkeyEquineEarProfiles";
+import { lengthsEquineSegments as equineSegmentsLengths } from "../internal/equine-body-placement/lengthsEquineSegments";
+import { EQUINE_SEGMENTS_BREEDS } from "../internal/equine-body-placement/EQUINE_SEGMENTS_BREEDS";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import { AutoMovieArchetypeDonkeyData } from "../internal/quadruped-anatomy/AutoMovieArchetypeDonkeyData";
 
@@ -97,10 +95,10 @@ export namespace AutoMovieArchetypeDonkey {
     table: AutoMovieArchetypeHorse.PROFILE.table,
     body: {
       ...AutoMovieArchetypeHorse.BODY,
-      lengths: equineSegmentsLengths(BREEDS.mammothJackstock),
+      lengths: equineSegmentsLengths(EQUINE_SEGMENTS_BREEDS.mammothJackstock),
       head: {
         ...AutoMovieArchetypeHorse.BODY.head,
-        ears: donkey(),
+        ears: donkeyEquineEarProfiles(),
       },
     },
   };

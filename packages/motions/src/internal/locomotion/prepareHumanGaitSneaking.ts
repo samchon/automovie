@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
 
 import { walkWalking } from "./walkWalking";
-import { HUMAN_GAIT_SNEAK } from "./HumanGait";
+import { HUMAN_GAIT_SNEAK } from "./HUMAN_GAIT_SNEAK";
 
-/*
+/**
  * The sneak's slow short steps with the arms held close (`HumanGait.SNEAK`),
  * with what the variant adds: its pelvis drop or its raised heels.
  */

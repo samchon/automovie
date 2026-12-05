@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
 import { createStageTrailHandspikeArchetype } from "../internal/hand-tool-geometry/createStageTrailHandspikeArchetype";
 
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
    *   lies outside its admitted recipe.
    */
   export function create(
-    params: Pick<IParams, "id" | "length" | "mass"> | undefined = undefined,
+    params: Pick<ILongImplementDrawParams, "id" | "length" | "mass"> | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStageTrailHandspike.Affordance,

@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Model } from "../internal/handheld-accessories/SmokingPropDraw";
+import type { SmokingPropDrawModel } from "../internal/handheld-accessories/SmokingPropDrawModel";
 
 import { createLighterArchetype } from "../internal/handheld-accessories/createLighterArchetype";
 
@@ -54,6 +54,6 @@ export namespace AutoMovieArchetypeLighter {
     /** The model's id, unique in a scene; `smoking` when absent. */
     id?: string;
     /** BIC lighter model; drawn from the seed when omitted. */
-    model?: Model;
+    model?: SmokingPropDrawModel;
   }
 }

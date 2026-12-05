@@ -1,7 +1,8 @@
 import "../../core";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
-import { madeTo, madeFor } from "./HolsterBladesData";
+import { madeToHolsterBladesData } from "./madeToHolsterBladesData";
+import { madeForHolsterBladesData } from "./madeForHolsterBladesData";
 
 /*
  * The blades of `createHolster` by kind, the default first, each made with
@@ -10,29 +11,29 @@ import { madeTo, madeFor } from "./HolsterBladesData";
  */
 export const HOLSTER_BLADES: Readonly<IHolsterBlades> = {
   scabbard: {
-    crecy: madeTo(
+    crecy: madeToHolsterBladesData(
       "Crecy",
       AutoMovieArchetypeSword.MODELS.longsword!.crecy!,
     ),
-    regent: madeTo(
+    regent: madeToHolsterBladesData(
       "Regent",
       AutoMovieArchetypeSword.MODELS.longsword!.regent!,
     ),
-    knight: madeTo(
+    knight: madeToHolsterBladesData(
       "Knight",
       AutoMovieArchetypeSword.MODELS.armingSword!.knight!,
     ),
-    poitiers: madeTo(
+    poitiers: madeToHolsterBladesData(
       "Poitiers",
       AutoMovieArchetypeSword.MODELS.armingSword!.poitiers!,
     ),
-    sabre: madeFor("sabre"),
-    katana: madeFor("katana"),
-    rapier: madeFor("rapier"),
+    sabre: madeForHolsterBladesData("sabre"),
+    katana: madeForHolsterBladesData("katana"),
+    rapier: madeForHolsterBladesData("rapier"),
   },
   sheath: {
-    dagger: madeFor("dagger"),
-    knife: madeFor("knife"),
+    dagger: madeForHolsterBladesData("dagger"),
+    knife: madeForHolsterBladesData("knife"),
   },
 };
 

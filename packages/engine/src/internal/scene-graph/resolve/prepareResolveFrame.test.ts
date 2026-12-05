@@ -1,0 +1,223 @@
+import type {
+  IAutoMovieAimDriver,
+  IAutoMovieChannel,
+  IAutoMovieClip,
+  IAutoMovieDriver,
+  IAutoMovieNode,
+  IAutoMovieProfileApplication,
+  IAutoMovieResolveInput,
+  IAutoMovieTrack,
+} from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { AutoMovieEngineResolve } from "../../../index";
+import { prepareResolveFrame } from "./prepareResolveFrame";
+
+// A quarter turn about +Y, which carries +X to -Z.
+const S: number = Math.SQRT1_2;
+
+describe("prepareResolveFrame", () => {
+  test("runs profile then direct drivers, value drivers before composition and world drivers after", () => {
+    const short: IDriverList[number] = {
+      type: "ik", solver: "twoBone", chain: ["actor/eye", "actor/target"], goal: "minus", pole: null, iterations: null, influence: 1,
+    };
+    const scene = (profiles: IAutoMovieProfileApplication[], drivers: IDriverList) =>
+      prepareResolveFrame({
+        nodes: ["actor/hinge", "actor/handle", "actor/eye"].map((id) => node(id, null, 0)).concat([node("actor/target", null, -5), node("minus", null, 5)]),
+        clip: clip([track({ kind: "node", node: "actor/hinge", path: "rotation" }, [0, S, 0, S])]),
+        limits: [],
+        profiles,
+        drivers,
+      })(0.5);
+    const lever: IAutoMovieProfileApplication = {
+      profile: {
+        id: "lever",
+        name: "Lever",
+        limits: [],
+        drivers: [
+          { type: "copy", owner: "handle", source: "hinge", translation: false, rotation: true, scale: false, influence: 1 },
+          aim("eye", "target"),
+        ],
+      },
+      binding: { profile: "lever", boneMap: { handle: "handle", hinge: "hinge", eye: "eye", target: "target" } },
+      nodePrefix: "actor/",
+    };
+    const unbound = scene([], [short]);
+    assertClose(basisX(unbound.world, "actor/hinge"), [0, 0, -1]);
+    assertClose(basisX(unbound.world, "actor/handle"), [1, 0, 0]);
+    assert.deepEqual(unbound.deferredDrivers, [short]);
+
+    const bound = scene([lever], []);
+    assertClose(basisX(bound.world, "actor/handle"), [0, 0, -1]);
+    // The aim at a target behind the eye turns it half around.
+    assertClose(basisX(bound.world, "actor/eye"), [-1, 0, 0]);
+  });
+
+  test("applies profile limits before direct ones, tagging each violation by its origin", () => {
+    const channel: IAutoMovieChannel = { kind: "node", node: "slider", path: "translation" };
+    const read = (x: number, direct: number | null) =>
+      prepareResolveFrame({
+        nodes: [node("slider", null, 0)],
+        clip: clip([track(channel, [x, 0, 0])]),
+        limits: direct === null ? [] : [{ channel, min: null, max: [direct] }],
+        profiles: [
+          {
+            profile: {
+              id: "slider-profile",
+              name: "Slider",
+              drivers: [],
+              limits: [
+                { channel: { kind: "node", node: "s", path: "translation" }, min: [0], max: [50] },
+                // A limit on an unsampled channel has nothing to clamp.
+                { channel: { kind: "node", node: "s", path: "rotation" }, min: [0, 0, 0, 1], max: [0, 0, 0, 1] },
+              ],
+            },
+            binding: { profile: "slider-profile", boneMap: { s: "slider" } },
+          },
+        ],
+      })(0);
+    const both = read(100, 30);
+    assert.equal(both.world.get("slider")![12], 30);
+    assert.deepEqual(both.violations, [
+      { channel: "node:slider:translation", component: 0, bound: "max", limit: 50, actual: 100, profile: "slider-profile" },
+      { channel: "node:slider:translation", component: 0, bound: "max", limit: 30, actual: 50 },
+    ]);
+    const inside = read(25, null);
+    assert.equal(inside.world.get("slider")![12], 25);
+    assert.deepEqual(inside.violations, []);
+  });
+
+  test("keeps rest values for unsampled TRS paths and reports weights only for weighted nodes", () => {
+    const resolve = prepareResolveFrame({
+      nodes: [node("spin", null, 4), node("grow", null, 6), node("face", null, 0), node("still", null, 8), node("knob", null, 0)],
+      clip: clip([
+        track({ kind: "node", node: "spin", path: "rotation" }, [0, S, 0, S]),
+        track({ kind: "node", node: "grow", path: "scale" }, [2, 2, 2]),
+        track({ kind: "node", node: "face", path: "weights" }, [0.25, 0.75]),
+        track({ kind: "pointer", pointer: "/dial", valueType: "scalar" }, [0.5]),
+      ]),
+      limits: [],
+      drivers: [
+        {
+          type: "driven",
+          source: { kind: "pointer", pointer: "/dial", valueType: "scalar" },
+          output: { kind: "node", node: "knob", path: "weights" },
+          inRange: { from: 0, to: 1 },
+          outRange: { from: 0, to: 2 },
+        },
+      ],
+    });
+    const frame = resolve(0);
+    assert.deepEqual(frame.world.get("spin")!.slice(12, 15), [4, 0, 0]);
+    assertClose(basisX(frame.world, "spin"), [0, 0, -1]);
+    assert.deepEqual(frame.world.get("grow")!.slice(0, 1).concat(frame.world.get("grow")!.slice(12, 15)), [2, 6, 0, 0]);
+    assert.deepEqual(frame.world.get("still"), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 0, 0, 1]);
+    assert.deepEqual([...frame.weights], [["face", [0.25, 0.75]], ["knob", [1]]]);
+
+    const rest = prepareResolveFrame({ nodes: [node("still", null, 8)], clip: null, limits: [] })(3);
+    assert.deepEqual(rest, {
+      world: new Map([["still", [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 8, 0, 0, 1]]]),
+      weights: new Map(),
+      violations: [],
+      deferredDrivers: [],
+    });
+  });
+
+  test("samples a clip sequence by its latest started track at shot time", () => {
+    const mover: IAutoMovieChannel = { kind: "node", node: "m", path: "translation" };
+    const resolve = prepareResolveFrame({
+      nodes: [node("m", null, 0)],
+      clip: [
+        { ...clip([{ channel: mover, times: [0, 10], values: [0, 0, 0, 10, 0, 0], interpolation: "linear" }]), duration: 10 },
+        { ...clip([{ channel: mover, times: [2, 4], values: [100, 0, 0, 100, 0, 0], interpolation: "linear" }]), id: "late", duration: 4 },
+      ],
+      limits: [],
+    });
+    assert.deepEqual([1, 3, 5, 1].map((t) => resolve(t).world.get("m")![12]), [1, 100, 100, 1]);
+  });
+
+  test("refuses a sampled node channel outside the scene when read", () => {
+    const resolve = prepareResolveFrame({
+      nodes: [node("m", null, 0)],
+      clip: clip([track({ kind: "node", node: "ghost", path: "translation" }, [1, 0, 0])]),
+      limits: [],
+    });
+    assert.throws(() => resolve(0), /sampled channel "node:ghost:translation" references missing node "ghost"/);
+  });
+
+  test("binds profiles and drivers once, before any frame", () => {
+    let reads = 0;
+    const drivers: IDriverList = [aim("eye", "plus")];
+    const input: Omit<IAutoMovieResolveInput, "seconds"> = {
+      nodes: [node("eye", null, 0), node("plus", null, 5)],
+      clip: null,
+      limits: [],
+      get profiles(): IAutoMovieProfileApplication[] {
+        ++reads;
+        return [];
+      },
+      get drivers(): IDriverList {
+        ++reads;
+        return drivers;
+      },
+    };
+    const resolve = prepareResolveFrame(input);
+    const prepared = reads;
+    for (const t of [0, 2, 1, 0]) assertClose(basisX(resolve(t).world, "eye"), [1, 0, 0]);
+    assert.equal(reads, prepared);
+    assert.deepEqual(
+      AutoMovieEngineResolve.resolveFrame({ ...input, seconds: 0 }).world.get("eye"),
+      resolve(0).world.get("eye"),
+    );
+  });
+});
+
+type IDriverList = IAutoMovieDriver[];
+
+function aim(owner: string, target: string): IAutoMovieAimDriver {
+  return {
+    type: "aim",
+    owner,
+    target,
+    aimAxis: { x: 1, y: 0, z: 0 },
+    upAxis: { x: 0, y: 1, z: 0 },
+    worldUp: { x: 0, y: 1, z: 0 },
+    influence: 1,
+  };
+}
+
+function node(id: string, parent: string | null, x: number): IAutoMovieNode {
+  return {
+    id,
+    parent,
+    name: null,
+    kind: "group",
+    transform: {
+      translation: { x, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    mesh: null,
+    camera: null,
+    light: null,
+    skin: null,
+  };
+}
+
+/** A held two-key track of one value. */
+function track(channel: IAutoMovieChannel, value: number[]): IAutoMovieTrack {
+  return { channel, times: [0, 1], values: [...value, ...value], interpolation: "linear" };
+}
+
+function clip(tracks: IAutoMovieTrack[]): IAutoMovieClip {
+  return { id: "clip", name: null, duration: 1, loop: "none", tracks };
+}
+
+function basisX(world: Map<string, number[]>, id: string): number[] {
+  return world.get(id)!.slice(0, 3);
+}
+
+function assertClose(actual: number[], expected: number[]): void {
+  assert.equal(actual.length, expected.length);
+  expected.forEach((value, i) => assert.ok(Math.abs(actual[i]! - value) < 1e-12, `${i}: ${actual[i]} vs ${value}`));
+}

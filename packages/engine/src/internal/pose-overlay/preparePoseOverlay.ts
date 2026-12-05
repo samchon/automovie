@@ -119,8 +119,8 @@ export function preparePoseOverlay(
         changed?.push(binding);
         const { joint, demanded }: IEditBinding = binding;
         const { flexion, abduction, twist }: IAutoMovieJointPose = record;
+        // A pruned edit is read but never converted.
         if (demanded) admitted[index] = joint.admit(flexion, abduction, twist);
-        else joint.check(flexion, abduction, twist);
         ++index;
       }
       if (index === 0) return project(baseFrames);

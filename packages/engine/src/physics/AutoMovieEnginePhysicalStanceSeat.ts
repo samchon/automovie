@@ -2,40 +2,30 @@ import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
 
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
 
-/** The seat and the load filter of {@link AutoMovieEnginePhysicalStanceSeat}. */
+/** A stance foot's seat and load filter. */
 export namespace AutoMovieEnginePhysicalStanceSeat {
   /**
-   * Prepare a body's seating, which advances one stance foot's seat by one
-   * substep.
+   * Prepare one stance foot's seat advance by a substep.
    *
-   * - Seated: its sole's far edge rises by the outline's span times the sine of
-   *   its turn from the plant; it leaves seated above
-   *   `AutoMovieEnginePhysicalStanceBalance.LIFT` and returns below `RESEAT`,
-   *   each held for `DWELL` (Coros, Beaudoin and van de Panne 2010, Section
-   *   3.3).
-   * - Load: the floor's measured normal force, low-passed over `LOAD_SECONDS`; it
+   * - Seated: the sole's far edge rises by span times the sine of its turn;
+   *   it unseats above `LIFT` and reseats below `RESEAT`, each for `DWELL`
+   *   (Coros et al. 2010, 3.3).
+   * - Load: the measured normal force, low-passed over `LOAD_SECONDS`; it
    *   decides lift-off and touchdown only.
-   * - Bearing: whether the foot can carry the centre of pressure is geometry, a
-   *   sole point within the contact skin of the floor, never its measured load,
-   *   which is itself the result of where the command put the centre of
-   *   pressure: a foot the command left unloaded could otherwise never be
-   *   commanded again. A grounded foot's share ramps toward one over `FADE`, so
-   *   a foot that touches down joins the support continuously (Kim, Jorgensen
-   *   and Sentis 2018); a lifted one bears nothing at once.
-   * - Flatness: its share ramps toward whether it is grounded and seated.
-   * - Entry: a foot out of contact, no floor constraint on it and its load under
-   *   `RELEASE` of the weight, has left the holds, and its share is zero; once
-   *   it touches again the share ramps toward one over `FADE`, the upper bound
-   *   of its normal force ramping in with it, mirrored at lift-off, and the
-   *   foot is added with zero error at the pose it touched in (Herzog et al. 2016, Section 5.3).
+   * - Bearing: geometry, a sole point within the contact skin, never the
+   *   load the command itself caused, or an unloaded foot could never be
+   *   commanded again. A grounded share ramps in over `FADE` (Kim et al.
+   *   2018); a lifted one bears nothing at once.
+   * - Flatness: the share ramps toward grounded and seated.
+   * - Entry: a foot with no floor constraint and load under `RELEASE` has
+   *   left the holds, share zero; on touching again it ramps in over `FADE`
+   *   with its force bound, joining at its touch pose with zero error
+   *   (Herzog et al. 2016, 5.3).
    *
    * @param prepared The body's weight, newtons, and the substep, seconds.
-   * @returns From the seat, the sole's present height spread, metres, the
-   *   floor's measured normal force on the foot this substep, newtons, whether
-   *   the foot is grounded, whether a floor constraint touches it this substep
-   *   and the present local time, the seat after the substep and whether the
-   *   foot touched again this substep after it had left the holds, so its
-   *   anchor is latched where it stands.
+   * @returns From the seat, height spread, measured force, grounding, floor
+   *   constraint and local time, the next seat and whether the foot touched
+   *   again after leaving the holds, latching its anchor.
    */
   export function prepareAdvance(
     prepared: IPrepareInput,
@@ -132,13 +122,13 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
   >[string];
 
   /**
-   * Prepare the low pass of a load over
-   * `AutoMovieEnginePhysicalStanceBalance.LOAD_SECONDS`, so a single substep's
-   * contact flicker does not decide it.
+   * Prepare a load's low pass over `LOAD_SECONDS`.
+   *
+   * One substep's contact flicker then decides nothing.
    *
    * @param dt The substep, seconds.
-   * @returns From the filtered load so far and this substep's load, newtons, the
-   *   filtered load, newtons.
+   * @returns From the filtered load so far and this substep's load, newtons,
+   *   the filtered load.
    */
   export function prepareLowPass(
     dt: number,
@@ -152,10 +142,7 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
   }
 }
 
-/*
- * Prepare a share's ramp, which moves it toward its target by at most one
- * substep's step.
- */
+/** Prepare a share's ramp toward its target by at most one substep's step. */
 function prepareToward(
   step: number,
 ): (share: number, target: number) => number {

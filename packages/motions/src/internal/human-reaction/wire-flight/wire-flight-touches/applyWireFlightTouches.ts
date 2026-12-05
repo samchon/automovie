@@ -30,15 +30,16 @@ import { WIRE_FLIGHT_SHOULDER_HEIGHT } from "./WIRE_FLIGHT_SHOULDER_HEIGHT";
 import { WIRE_FLIGHT_TOUCH_SECONDS } from "./WIRE_FLIGHT_TOUCH_SECONDS";
 
 /**
- * The flight's plan with its touches.
- * Parameter context: The action's context.
- * Parameter held: The flight's plan.
- * Parameter duration: The flight's time, seconds.
- * Parameter root: The root's point at a second of the flight.
- * Parameter touches: The touches.
- * Returns: The plan with the touches.
- * On a touch's `at` outside the flight, and on its
- * `target` beyond the limb's reach from the path.
+ * Apply a wire flight's touches to its plan.
+ *
+ * @param context The action's context.
+ * @param held The flight's plan.
+ * @param duration The flight's time, seconds.
+ * @param root The root's point at a second of the flight.
+ * @param touches The touches.
+ * @returns The plan with the touches.
+ * @throws On a touch's `at` outside the flight, and on its `target` beyond
+ *   the limb's reach from the path.
  */
 export function applyWireFlightTouches(
   context: Pick<IAutoMovieMotionHumanActionContext, TouchContext>,
@@ -234,7 +235,7 @@ function toward(a: IAutoMovieVector3, b: IAutoMovieVector3, share: number): IAut
   );
 }
 
-/*
+/**
  * A reader of a ramp's end: the flight's own joint and bend at a second,
  * resolved during preparation and stored in the root's frame.
  */
@@ -273,7 +274,7 @@ function prepareKey(
   };
 }
 
-/*
+/**
  * A reader of a limb's goal at a ratio of the way from one end of a ramp to
  * the other, on the posture's root.
  */
@@ -315,28 +316,28 @@ function prepareRamped(
   };
 }
 
-/*
+/**
  * The limb a hand or foot touches with.
  */
 interface ITouching {
-  /* The channel the touch writes. */
+  /** The channel the touch writes. */
   readonly channel: AutoMovieMotionHumanChannel;
-  /*
+  /**
    * Whether a foot touches.
    */
   readonly leg: boolean;
-  /*
+  /**
    * Its ankle or wrist and its knee or elbow.
    */
   readonly end: AutoMovieHumanoidBone;
   readonly middle: AutoMovieHumanoidBone;
-  /*
+  /**
    * A posture's goal for it.
    */
   readonly read: (
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieHumanLimbGoal | undefined;
-  /*
+  /**
    * The posture with that goal replaced.
    */
   readonly write: (
@@ -397,53 +398,53 @@ function touching(
   };
 }
 
-/*
+/**
  * A ramp's end: the flight's own limb joint and its knee or elbow, in the
  * root's frame, metres.
  */
 interface IRampKey {
-  /*
+  /**
    * The wrist or ankle.
    */
   point: IAutoMovieVector3;
-  /*
+  /**
    * The elbow or knee.
    */
   bend: IAutoMovieVector3;
 }
 
-/*
+/**
  * One touch placed on the flight.
  */
 interface IPlaced {
-  /*
+  /**
    * The authored touch.
    */
   readonly touch: IAutoMovieMotionHumanWireFlight.ITouch;
-  /*
+  /**
    * Its second in the flight.
    */
   readonly time: number;
-  /*
+  /**
    * The limb that touches.
    */
   readonly part: ITouching;
-  /*
+  /**
    * The wrist's or the ankle's goal there, world metres.
    */
   readonly point: IAutoMovieVector3;
-  /*
+  /**
    * The elbow's or the knee's side there, world metres.
    */
   readonly bend: IAutoMovieVector3;
-  /*
+  /**
    * The limb's goal on its ramp in, from its start, and on its ramp out.
    */
   readonly coming: IRamped;
   readonly going: IRamped;
 }
 
-/*
+/**
  * A limb's goal on a ramp.
  */
 interface IRamped {
@@ -453,12 +454,12 @@ interface IRamped {
   ): IAutoMovieHumanLimbGoal;
 }
 
-/*
+/**
  * An admitted contact awaiting its fixed ramp endpoint reads.
  */
 type IAdmitted = Omit<IPlaced, "coming" | "going">;
 
-/*
+/**
  * The flight stage and its typed target reader.
  */
 type TouchContext = "body" | "prepareAim" | "offset";

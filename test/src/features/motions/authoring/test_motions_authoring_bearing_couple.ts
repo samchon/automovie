@@ -51,7 +51,7 @@ import { humanFrameTurn } from "../../../../../packages/motions/src/internal/ref
 import { humanPostureHeading } from "../../../../../packages/motions/src/internal/body-kinematics/humanPostureHeading";
 import {
   prepareHumanHandGoal,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandGoal";
+} from "../../../../../packages/motions/src/internal/hand-kinematics/prepareHumanHandGoal";
 import { prepareHumanLimbGoalWorld } from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbGoalWorld";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { motionCoupleContext } from "../../internal/motionCoupleContext";

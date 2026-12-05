@@ -3,7 +3,10 @@ import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketball
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import * as GoalBuild from "../internal/field-and-court/GoalBuild";
+import { GOAL_BUILD_BANDS } from "../internal/field-and-court/GOAL_BUILD_BANDS";
+import { GOAL_BUILD_NAMES } from "../internal/field-and-court/GOAL_BUILD_NAMES";
+import { GOAL_BUILD_NETS } from "../internal/field-and-court/GOAL_BUILD_NETS";
+import { GOAL_BUILD_UNITS } from "../internal/field-and-court/GOAL_BUILD_UNITS";
 
 import { createGoalArchetype } from "../internal/seeded-parameters/createGoalArchetype";
 
@@ -61,7 +64,7 @@ export namespace AutoMovieArchetypeGoal {
   ];
 
   /** The readable name of each kind. */
-  export const NAMES: typeof GoalBuild.NAMES = GoalBuild.NAMES;
+  export const NAMES: typeof GOAL_BUILD_NAMES = GOAL_BUILD_NAMES;
 
   /**
    * The affordance ids:
@@ -119,7 +122,7 @@ export namespace AutoMovieArchetypeGoal {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof GoalBuild.UNITS = GoalBuild.UNITS;
+  export const UNITS: typeof GOAL_BUILD_UNITS = GOAL_BUILD_UNITS;
 
   /**
    * The read net names each kind selects from in `NETS`, `never` for a kind
@@ -167,7 +170,7 @@ export namespace AutoMovieArchetypeGoal {
         Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>>
       >
     >;
-  }> = GoalBuild.NETS;
+  }> = GOAL_BUILD_NETS;
 
   /**
    * The parameters: the kind, a volleyball net's class, and any free dimension
@@ -195,7 +198,7 @@ export namespace AutoMovieArchetypeGoal {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof GoalBuild.BANDS = GoalBuild.BANDS;
+  export const BANDS: typeof GOAL_BUILD_BANDS = GOAL_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

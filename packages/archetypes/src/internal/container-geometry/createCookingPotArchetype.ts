@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { cookingPot } from "./VesselConstruction";
+import { cookingPotVesselConstruction } from "./cookingPotVesselConstruction";
 
 import { AutoMovieArchetypeCookingPot } from "../../props/AutoMovieArchetypeCookingPot";
 
@@ -12,5 +12,5 @@ export function createCookingPotArchetype(
   AutoMovieArchetypeCookingPot.Affordance,
   AutoMovieArchetypeCookingPot.Dimension
 > {
-  return cookingPot(params.kind, params, seed);
+  return cookingPotVesselConstruction(params.kind, params, seed);
 }

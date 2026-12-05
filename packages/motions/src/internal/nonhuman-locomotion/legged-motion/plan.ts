@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionLegged, IAutoMovieMotionLeggedFailure } from "@automovie/interface";
-import { readLeggedTable } from "../leggedTable";
+import { readLeggedTable } from "../leggedTable-operations/readLeggedTable";
 import { planFootfalls } from "./planFootfalls";
 
 /** Plan the footfalls of a legged entity along a trajectory. */

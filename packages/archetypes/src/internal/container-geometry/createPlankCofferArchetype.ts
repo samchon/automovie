@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { closedCoffer } from "./ScenicContainerConstruction";
+import { closedCofferScenicContainerConstruction } from "./closedCofferScenicContainerConstruction";
 
 import { AutoMovieArchetypePlankCoffer } from "../../props/AutoMovieArchetypePlankCoffer";
 
@@ -12,5 +12,5 @@ export function createPlankCofferArchetype(
   AutoMovieArchetypePlankCoffer.Affordance,
   AutoMovieArchetypePlankCoffer.Dimension
 > {
-  return closedCoffer(params, seed);
+  return closedCofferScenicContainerConstruction(params, seed);
 }

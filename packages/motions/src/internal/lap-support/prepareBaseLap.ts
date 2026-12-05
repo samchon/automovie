@@ -5,10 +5,10 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
+import { planHumanAction } from "../action-preparation/planHumanAction";
+import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { sitOnLap } from "../../internal/lap-support/sitOnLap";
+import { sitOnLap } from "./sitOnLap";
 
 /** Bind the existing bilateral lap fit to its authored contact clock. */
 export function prepareBaseLap<Instant extends string>(

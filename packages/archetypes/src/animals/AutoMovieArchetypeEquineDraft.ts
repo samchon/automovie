@@ -7,13 +7,15 @@ import type {
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
-import * as ArchetypeTowing from "../internal/towing-geometry/ArchetypeTowing";
+import type { ArchetypeTowingGround } from "../internal/towing-geometry/ArchetypeTowingGround";
+import type { IArchetypeTowingPlane } from "../internal/towing-geometry/IArchetypeTowingPlane";
+import { requireSingleAxleArchetypeTowing } from "../internal/towing-geometry/requireSingleAxleArchetypeTowing";
 import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { type AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineDraftPlan } from "./AutoMovieArchetypeEquineDraftPlan";
 import { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import { prepareSlack } from "../internal/equine-equipment/EquineHarness";
+import { prepareSlackEquineHarness } from "../internal/equine-equipment/prepareSlackEquineHarness";
 
 /** Operations for putting a harnessed horse to a fitted cart. */
 export namespace AutoMovieArchetypeEquineDraft {
@@ -245,7 +247,7 @@ function equineDraft(
   };
   const traces: AutoMovieArchetypeRide.ILine[] =
     AutoMovieArchetypeCart.lines(cart);
-  const sag = prepareSlack(params.sag, SAG_POINTS);
+  const sag = prepareSlackEquineHarness(params.sag, SAG_POINTS);
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
@@ -254,13 +256,13 @@ function equineDraft(
           params.footing,
           false,
         );
-  const ground: ArchetypeTowing.Ground =
+  const ground: ArchetypeTowingGround =
     footing === undefined
-      ? (): ArchetypeTowing.IPlane => ({
+      ? (): IArchetypeTowingPlane => ({
           point: { x: 0, y: 0, z: 0 },
           normal: { x: 0, y: 1, z: 0 },
         })
-      : (x: number, z: number): ArchetypeTowing.IPlane => {
+      : (x: number, z: number): IArchetypeTowingPlane => {
           const landing: AutoMovieArchetypeQuadrupedFooting.ILanding =
             footing.landing(
               { x, y: 0, z },
@@ -275,7 +277,7 @@ function equineDraft(
     "coupling",
     {
       type: "terrain",
-      support: ArchetypeTowing.requireSingleAxle(
+      support: requireSingleAxleArchetypeTowing(
         cart,
         "coupling",
         AutoMovieArchetypeCart.towing(cart),

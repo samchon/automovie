@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import * as MuleRecipe from "./MuleRecipe";
+import { profileMuleRecipe } from "./profileMuleRecipe";
 
 import type { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 
@@ -14,5 +14,5 @@ export function profileMuleArchetype(
   >,
   sex: AutoMovieArchetypeMule.Sex = "female",
 ): AutoMovieArchetypeEquine.IProfile {
-  return MuleRecipe.profile(figures, sex);
+  return profileMuleRecipe(figures, sex);
 }

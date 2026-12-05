@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
+import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
 
 import { createScrewdriverArchetype } from "../internal/hand-tool-geometry/createScrewdriverArchetype";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeScrewdriver {
    */
   export function create(
     params: Pick<
-      HandToolDraw.IParams,
+      IHandToolDrawParams,
       "id" | "length" | "gripDiameter" | "mass" | "blade"
     > | undefined = undefined,
     seed?: number,

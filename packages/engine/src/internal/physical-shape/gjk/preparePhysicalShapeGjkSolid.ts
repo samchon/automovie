@@ -11,12 +11,11 @@ import type { AutoMovieEnginePhysicsGjkTypes } from "../../../physics/AutoMovieE
 import { readRotatedVector } from "../../rotation/readRotatedVector";
 import { readGjkCorePoints } from "./readGjkCorePoints";
 
-/*
- * A placed shape as a solid: a sphere's centre, a capsule's axis ends, a
- * box's corners or a hull's vertices in the world, widened by the sphere's or
- * the capsule's radius.
- * Parameter shape: The shape.
- * Returns: The solid at its parent pose, world metres.
+/**
+ * Prepare a shape as a support solid at its parent pose, in world metres.
+ *
+ * The core is a sphere's centre, a capsule's axis ends, a box's corners or a
+ * hull's vertices, widened by the sphere's or capsule's radius.
  */
 export function preparePhysicalShapeGjkSolid(
   shape: IAutoMoviePhysicalShape,
@@ -54,9 +53,7 @@ export function preparePhysicalShapeGjkSolid(
   };
 }
 
-/*
- * A rotated offset added to its centre.
- */
+/** Add a rotated offset to its centre. */
 function placedRecord(
   x: number,
   y: number,

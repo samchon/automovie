@@ -1,14 +1,17 @@
 import type { IAutoMovieMotionHumanInteractionMesh } from "@automovie/interface";
 
-/*
- * The mesh's aligned shape (`HumanInteractionMesh.adapt`'s start): contact
- * offsets and target-length bones propagated along their reference directions
- * from the first point, the reference centroid preserved.
- * Parameter bones: The mesh's bones and their target lengths.
- * Parameter contacts: The mesh's contacts and their offsets.
- * Parameter reference: The reference points, x then y then z by point.
- * Returns: The aligned points, or undefined when the bones and contacts do not
- * connect every point or a bone has no length.
+/**
+ * The mesh's aligned shape (`HumanInteractionMesh.adapt`'s start).
+ *
+ *   Contact offsets and target-length bones are propagated along their
+ *   reference directions from the first point, the reference centroid
+ *   preserved.
+ *
+ * @param bones The mesh's bones and their target lengths.
+ * @param contacts The mesh's contacts and their offsets.
+ * @param reference The reference points, x then y then z by point.
+ * @returns The aligned points, or undefined when the bones and contacts do
+ *   not connect every point or a bone has no length.
  */
 export function humanInteractionMeshShape(
   bones: readonly IAutoMovieMotionHumanInteractionMesh.IBone[],
@@ -85,7 +88,7 @@ export function humanInteractionMeshShape(
   return result;
 }
 
-/*
+/**
  * A contact or bone between two mesh points, by its offset from the first.
  */
 interface ILink {
@@ -94,7 +97,7 @@ interface ILink {
   by: readonly number[];
 }
 
-/*
+/**
  * A fixed Cartesian edge to a mesh point.
  */
 interface IOffsetEdge {
@@ -102,7 +105,7 @@ interface IOffsetEdge {
   by: readonly number[];
 }
 
-/*
+/**
  * Cartesian coordinates within each mesh point.
  */
 const AXES: readonly number[] = [0, 1, 2];

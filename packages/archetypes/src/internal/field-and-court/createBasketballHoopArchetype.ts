@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { draw } from "./GoalBuild";
+import { drawGoalBuild } from "./drawGoalBuild";
 
 import { buildBasketballHoop } from "./buildBasketballHoop";
 
@@ -18,8 +18,8 @@ export function createBasketballHoopArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof draw<AutoMovieArchetypeBasketballHoop.Affordance>
-  > = draw("basketballHoop", params, seed);
+    typeof drawGoalBuild<AutoMovieArchetypeBasketballHoop.Affordance>
+  > = drawGoalBuild("basketballHoop", params, seed);
   buildBasketballHoop(builder, d);
   return builder.build(d.mass!);
 }

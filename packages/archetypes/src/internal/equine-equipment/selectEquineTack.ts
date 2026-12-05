@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import type { Selection } from "./EquineTack";
+import type { EquineTackSelection } from "./EquineTackSelection";
 
 /**
  * Attach the drawn croup clearance only when the selected tack uses it. A pack
@@ -9,7 +9,7 @@ export function selectEquineTack(
   tack: AutoMovieArchetypeEquine.Tack,
   clearance: number | undefined,
   archetype: string,
-): Selection {
+): EquineTackSelection {
   if (tack !== "pack") return { kind: tack };
   if (clearance === undefined)
     throw new Error(`${archetype}: no band or figure gives croupClearance`);

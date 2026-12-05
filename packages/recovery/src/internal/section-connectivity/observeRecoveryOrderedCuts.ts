@@ -17,6 +17,7 @@ import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlan
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
 import { bindRecoverySavedSectionCuts } from "./bindRecoverySavedSectionCuts";
+import { isRecoverySavedFrame } from "./isRecoverySavedFrame";
 
 /**
  * Reobserve named saved section planes in the original registered millimetre
@@ -89,7 +90,7 @@ export function observeRecoveryOrderedCuts(
       saved.sourceIdentity !== input.sourceIdentity ||
       saved.sourceSelectionIdentity !== input.sourceSelectionIdentity ||
       saved.exactCoordinateAliases !== input.exactCoordinateAliases ||
-      JSON.stringify(saved.frame) !== JSON.stringify(physicalFrame)
+      !isRecoverySavedFrame(saved.frame, frame)
     )
       throw new Error(
         "Saved ordered cut has a duplicate plane or foreign source/frame binding",

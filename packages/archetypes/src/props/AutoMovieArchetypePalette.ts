@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PaletteRecipe } from "../internal/handheld-accessories/PaletteRecipe";
 
-import {
-  createPaletteArchetype,
-} from "../internal/handheld-accessories/paletteOperations";
+import { createPaletteArchetype } from "../internal/handheld-accessories/createPaletteArchetype";
 
 /** Public operations for Auto Movie Archetype Palette. */
 export namespace AutoMovieArchetypePalette {

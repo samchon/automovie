@@ -1,6 +1,10 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeCareItem } from "../../props/AutoMovieArchetypeCareItem";
-import * as CareItemBandsData from "./CareItemBandsData";
+import { CARE_ITEM_BANDS_DATA_BRUSH } from "./CARE_ITEM_BANDS_DATA_BRUSH";
+import { CARE_ITEM_BANDS_DATA_COMB } from "./CARE_ITEM_BANDS_DATA_COMB";
+import { CARE_ITEM_BANDS_DATA_LIPSTICK } from "./CARE_ITEM_BANDS_DATA_LIPSTICK";
+import { CARE_ITEM_BANDS_DATA_TISSUE } from "./CARE_ITEM_BANDS_DATA_TISSUE";
+import { kgCareItemBandsData } from "./kgCareItemBandsData";
 
 /*
  * The band of each free dimension of `createCareItem`, by kind, with the
@@ -12,13 +16,13 @@ export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
     length: AutoMovieArchetypeBand.metres(
       0.198,
       0.21,
-      CareItemBandsData.TISSUE,
+      CARE_ITEM_BANDS_DATA_TISSUE,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.203,
       0.213,
-      CareItemBandsData.TISSUE,
+      CARE_ITEM_BANDS_DATA_TISSUE,
       true,
     ),
     thickness: AutoMovieArchetypeBand.metres(
@@ -27,19 +31,19 @@ export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
       "a soft two-ply sheet, not read at a source",
       true,
     ),
-    mass: CareItemBandsData.kg(0.001, 0.002),
+    mass: kgCareItemBandsData(0.001, 0.002),
   },
   comb: {
     length: AutoMovieArchetypeBand.metres(
       0.112,
       0.154,
-      CareItemBandsData.COMB,
+      CARE_ITEM_BANDS_DATA_COMB,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.025,
       0.027,
-      CareItemBandsData.COMB,
+      CARE_ITEM_BANDS_DATA_COMB,
       true,
     ),
     thickness: AutoMovieArchetypeBand.metres(
@@ -48,25 +52,25 @@ export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
       "comb spine thickness, not read at a source",
       true,
     ),
-    mass: CareItemBandsData.kg(0.01, 0.02),
+    mass: kgCareItemBandsData(0.01, 0.02),
   },
   toothbrush: {
     length: AutoMovieArchetypeBand.metres(
       0.18,
       0.197,
-      CareItemBandsData.BRUSH,
+      CARE_ITEM_BANDS_DATA_BRUSH,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.011,
       0.011,
-      CareItemBandsData.BRUSH,
+      CARE_ITEM_BANDS_DATA_BRUSH,
       true,
     ),
-    mass: CareItemBandsData.kg(0.015, 0.025),
+    mass: kgCareItemBandsData(0.015, 0.025),
   },
   tube: {
-    mass: CareItemBandsData.kg(0.02, 0.3),
+    mass: kgCareItemBandsData(0.02, 0.3),
   },
   razor: {
     width: AutoMovieArchetypeBand.metres(
@@ -80,13 +84,13 @@ export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
     length: AutoMovieArchetypeBand.metres(
       0.074,
       0.074,
-      CareItemBandsData.LIPSTICK,
+      CARE_ITEM_BANDS_DATA_LIPSTICK,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.021,
       0.021,
-      CareItemBandsData.LIPSTICK,
+      CARE_ITEM_BANDS_DATA_LIPSTICK,
     ),
-    mass: CareItemBandsData.kg(0.01, 0.03),
+    mass: kgCareItemBandsData(0.01, 0.03),
   },
 };

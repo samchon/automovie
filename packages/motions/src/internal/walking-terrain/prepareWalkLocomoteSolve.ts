@@ -16,22 +16,22 @@ import type { IWalkPostureReached } from "../locomotion/IWalkPostureReached";
 import type { IWalkPostureSettled } from "../locomotion/IWalkPostureSettled";
 import { type IWalkReachGround } from "./IWalkReachGround";
 import type { IWalkReachStance } from "../locomotion/IWalkReachStance";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
-import type { IWalkStepFootScheduled } from "../../internal/walk-step-schedule/IWalkStepFootScheduled";
-import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "../../internal/walking-terrain/WALK_LOCOMOTE_LOWERING_TOLERANCE";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
+import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { prepareWalkReachSwingPrepareFlexion } from "../locomotion/prepareWalkReachSwingPrepareFlexion";
-import { walkLocomoteGroundScheduled } from "../../internal/walking-terrain/walkLocomoteGroundScheduled";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
 import { walkReachPrepareSwing } from "../locomotion/walkReachPrepareSwing";
 
-/*
+/**
  * Prepare the legs' solve: both legs' range readers, the footfalls taken in
  * place at the arrival, and each running swing's departure excess, how far
  * its leg's reach moves the stance it leaves, settled at its toe-off.
- * Parameter context: What the legs read of the walk's plan.
- * Parameter swings: Every swing of the plan.
- * Parameter places: Each footfall's position among the ordered swings.
- * Returns: The solve of the legs at a second.
+ * @param context What the legs read of the walk's plan.
+ * @param swings Every swing of the plan.
+ * @param places Each footfall's position among the ordered swings.
+ * @returns The solve of the legs at a second.
  */
 export function prepareWalkLocomoteSolve(
   context: IWalkLocomoteSolveContext,

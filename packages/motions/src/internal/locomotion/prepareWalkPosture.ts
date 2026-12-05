@@ -16,33 +16,33 @@ import type {
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanTrunkPoseIncline } from "../../internal/trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { IWalkPostureSettled } from "./IWalkPostureSettled";
 import { type IWalkReachGround } from "../walking-terrain/IWalkReachGround";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
 import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
 import type { prepareWalkLocomoteSolve } from "../walking-terrain/prepareWalkLocomoteSolve";
 import { prepareWalkSwingSeams } from "../body-kinematics/prepareWalkSwingSeams";
 import { standAbduction } from "./standAbduction";
 
-/*
+/**
  * Prepare one stepping take's standing alignment and assemble its posture
  * before arm carriage, writing only requested leg goals.
- * Parameter body: The take's fixed body.
- * Parameter gait: Its trunk lean and arm geometry.
- * Parameter arms: The authored and manner-scaled arm swing multiplier.
- * Parameter elbows: The authored added shoulder abduction, degrees.
- * Parameter steps: The take's fixed step clock and phase readers.
- * Parameter tilt: The gait inclination with the tilt carried from entry.
- * Parameter solve: The take's same-second pelvis/foot solve, sharing the phase and
+ * @param body The take's fixed body.
+ * @param gait Its trunk lean and arm geometry.
+ * @param arms The authored and manner-scaled arm swing multiplier.
+ * @param elbows The authored added shoulder abduction, degrees.
+ * @param steps The take's fixed step clock and phase readers.
+ * @param tilt The gait inclination with the tilt carried from entry.
+ * @param solve The take's same-second pelvis/foot solve, sharing the phase and
  * amount this reader already evaluated at that exact second.
- * Parameter swings: The scheduled transitions between stance and flight.
- * Returns: A clamped action-second reader; omitted leg/channel demand writes
+ * @param swings The scheduled transitions between stance and flight.
+ * @returns A clamped action-second reader; omitted leg/channel demand writes
  * the complete posture.
  */
 export function prepareWalkPosture(

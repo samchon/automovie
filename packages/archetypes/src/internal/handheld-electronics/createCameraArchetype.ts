@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandheldDevice from "./HandheldDevice";
+import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import { drawHandheldDevice } from "./drawHandheldDevice";
 
 import { AutoMovieArchetypeCamera } from "../../props/AutoMovieArchetypeCamera";
 
@@ -20,8 +21,8 @@ export function createCameraArchetype(
     builder,
     size,
   }: ReturnType<
-    typeof HandheldDevice.draw<AutoMovieArchetypeCamera.Affordance>
-  > = HandheldDevice.draw<AutoMovieArchetypeCamera.Affordance>(
+    typeof drawHandheldDevice<AutoMovieArchetypeCamera.Affordance>
+  > = drawHandheldDevice<AutoMovieArchetypeCamera.Affordance>(
     "camera",
     "compact camera",
     params,
@@ -31,7 +32,7 @@ export function createCameraArchetype(
     width,
     height,
     thickness: depth,
-  }: Record<HandheldDevice.Dimension, number> = size;
+  }: Record<HandheldDeviceDimension, number> = size;
   // The body, a grip bar on the photographer's right (-X) and the lens barrel in front.
   const grip: number = depth / 2;
   builder.box(

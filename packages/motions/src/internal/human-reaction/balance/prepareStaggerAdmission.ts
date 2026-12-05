@@ -23,7 +23,7 @@ import type {
 } from "../../locomotion/IWalkLegCapsulesPrepared";
 import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
-import { prepareWalkLegCapsules } from "../../../compose/locomotion/prepareWalkLegCapsules";
+import { prepareWalkLegCapsules } from "../../locomotion/prepareWalkLegCapsules";
 import {
   prepareWalkLegClearanceExcess,
 } from "../../locomotion/prepareWalkLegClearanceExcess";
@@ -67,17 +67,18 @@ import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerReco
  * The admission decides every instant it reads: each test is a closed-form
  * reading of the legs under one pelvis, so no instant is left undecided and no
  * stance trajectory is solved.
- * Parameter body: The body.
- * Parameter entry: The posture the push meets.
- * Parameter bend: The centre of mass's shift per sine of the trunk's pitch and roll
- * (`staggerKnots.bending`).
- * Parameter crossing: Whether the feet cross at the instants to read, so the two
- * planted legs' clearance is read.
- * Returns: The stage that takes the recovery's steps, the centre of mass's
- * trajectory from the entry's, the extrapolated centre of mass and the entry's
- * centre, at seconds since the action's start, and returns the reader of
- * whether every planted leg holds at the seconds to read, since the action's
- * start.
+ *
+ * @param body The body.
+ * @param entry The posture the push meets.
+ * @param bend The centre of mass's shift per sine of the trunk's pitch and
+ *   roll (`staggerKnots.bending`).
+ * @param crossing Whether the feet cross at the instants to read, so the two
+ *   planted legs' clearance is read.
+ * @returns The stage that takes the recovery's steps, the centre of mass's
+ *   trajectory from the entry's, the extrapolated centre of mass and the
+ *   entry's centre, at seconds since the action's start, and returns the
+ *   reader of whether every planted leg holds at the seconds to read, since
+ *   the action's start.
  */
 export function prepareStaggerAdmission(
   body: IAutoMovieMotionHumanActionContext["body"],
@@ -306,14 +307,15 @@ export function prepareStaggerAdmission(
   };
 }
 
-/*
+/**
  * Prepare whether two planted legs' capsules keep apart.
- * Parameter poles: Each leg's knee hint (`staggerKnots.prepareKneePole`).
- * Parameter thigh: The thigh's length, metres.
- * Parameter shank: The shank's length, metres.
- * Parameter capsules: The bounding capsule of each leg segment, by bone.
- * Returns: The reader of whether the capsules of the legs that the ground
- * carries keep apart.
+ *
+ * @param poles Each leg's knee hint (`staggerKnots.prepareKneePole`).
+ * @param thigh The thigh's length, metres.
+ * @param shank The shank's length, metres.
+ * @param capsules The bounding capsule of each leg segment, by bone.
+ * @returns The reader of whether the capsules of the legs that the ground
+ *   carries keep apart.
  */
 function prepareApart(
   poles: Record<
@@ -411,7 +413,7 @@ function prepareApart(
   };
 }
 
-/*
+/**
  * The distance between the closest points of two segments (Ericson 2005,
  * section 5.1.9).
  */
@@ -448,7 +450,7 @@ function segment(
   );
 }
 
-/*
+/**
  * The record of `IPartsItemEntry`'s site.
  */
 type IPartsItemEntry = {
@@ -457,12 +459,12 @@ type IPartsItemEntry = {
   radius: number;
 };
 
-/*
+/**
  * The alternatives of `StaggerAdmissionBendEntry`'s site.
  */
 type StaggerAdmissionBendEntry = "pitch" | "roll";
 
-/*
+/**
  * The record of `IStaggerAdmissionWalk`'s site.
  */
 type IStaggerAdmissionWalk = {

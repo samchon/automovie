@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieAr
 
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 
-import { cooker } from "./ApplianceConstruction";
+import { cookerApplianceConstruction } from "./cookerApplianceConstruction";
 
-import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
 import { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
 
@@ -18,17 +19,17 @@ export function createRangeArchetype(
   AutoMovieArchetypeRange.Affordance,
   AutoMovieArchetypeRange.Dimension
 > {
-  return installed<
+  return installedFixtureDraw<
     AutoMovieArchetypeRange.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   >(
     "appliance",
     "cooker",
-    appliance,
+    fixtureDrawAppliance,
     APPLIANCE_BANDS.cooker,
     APPLIANCE_BANDS,
     params,
     seed,
-    cooker,
+    cookerApplianceConstruction,
   );
 }

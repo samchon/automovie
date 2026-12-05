@@ -7,16 +7,18 @@ import type {
   IAutoMovieMotionTrajectory,
   IAutoMovieSpeedProfile,
 } from "@automovie/interface";
-import { type ILeggedStancesResult, planLeggedStances } from "../leggedStances";
-import { type ILeggedStride, planLeggedStrides } from "../leggedStrides";
-import {
-  type ILeggedTableReading,
-  readLeggedTablePairs,
-  wrapLeggedTablePhase,
-} from "../leggedTable";
+import { type ILeggedStancesResult } from "../leggedStances-operations/ILeggedStancesResult";
+import { planLeggedStances } from "../leggedStances-operations/planLeggedStances";
+import { type ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
+import { planLeggedStrides } from "../leggedStrides-operations/planLeggedStrides";
+import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
+import { readLeggedTablePairs } from "../leggedTable-operations/readLeggedTablePairs";
+import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";
 import { prepareLeggedLead } from "../prepareLeggedLead";
 
-/* Footfall planning shared by the cue-only and posed plans. */
+/**
+ * Footfall planning shared by the cue-only and posed plans.
+ */
 export function planFootfalls<Gait extends string, Effector extends string>(
   props: IAutoMovieMotionLegged.IProps<Gait, Effector, string>,
   reading: ILeggedTableReading<Gait, Effector>,

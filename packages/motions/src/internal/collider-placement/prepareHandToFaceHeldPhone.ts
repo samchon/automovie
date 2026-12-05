@@ -24,14 +24,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 
+/**
+ * Prepare the displayed check of a phone held to the ear against the skull and
+ * the holding arm.
+ *
+ * Returns none for a prop other than one rigid box with a screen on a face.
+ */
 export function prepareHandToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
@@ -238,7 +244,7 @@ export function prepareHandToFaceHeldPhone(
   };
 }
 
-/*
+/**
  * One collider segment the displayed check reads: the index of its bone, whether
  * it is the skull's or an arm's, and each arm shape's distance to each skull
  * shape.
@@ -249,7 +255,7 @@ interface ICase {
   gaps: IGap[][];
 }
 
-/*
+/**
  * The bones of an arm and its hand, by the holding side: the upper arm, the
  * forearm, the hand and the fifteen bones of the digits.
  */
@@ -298,7 +304,7 @@ const ARM: Readonly<
   },
 };
 
-/*
+/**
  * A shape's signed distance to another's, from the two parent poses.
  */
 type IGap = ReturnType<

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { gurney } from "./BedConstruction";
+import { gurneyBedConstruction } from "./gurneyBedConstruction";
 
 import { AutoMovieArchetypeGurney } from "../../furniture/AutoMovieArchetypeGurney";
 
@@ -12,5 +12,5 @@ export function createGurneyArchetype(
   AutoMovieArchetypeGurney.Affordance,
   AutoMovieArchetypeGurney.Dimension
 > {
-  return gurney(params, seed);
+  return gurneyBedConstruction(params, seed);
 }

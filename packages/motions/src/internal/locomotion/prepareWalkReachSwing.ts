@@ -27,17 +27,17 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import type { IPrepareWalkReachSwingReached } from "./IPrepareWalkReachSwingReached";
 import type { IWalkSwingPelvis } from "./IWalkSwingPelvis";
 import { PREPARE_WALK_REACH_SWING_EASE } from "./PREPARE_WALK_REACH_SWING_EASE";
-import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
 
-/*
+/**
  * Prepare one body's swing reach bounds and heel socket for changing feet.
- * Parameter body: The fixed body and leg lengths.
- * Parameter side: The swinging foot.
- * Parameter bounds: The walking reach owner's fixed joint/phase bounds.
- * Returns: The swing constraint reader over a settled pelvis and foot: given a
+ * @param body The fixed body and leg lengths.
+ * @param side The swinging foot.
+ * @param bounds The walking reach owner's fixed joint/phase bounds.
+ * @returns The swing constraint reader over a settled pelvis and foot: given a
  * lift solved in preparation, it places the foot there and only raises it by
  * what still sinks under the clearance, with no search. Given a thigh flexion
  * bound (a backward step's, `prepareWalkReachSwing.prepareFlexion` at its

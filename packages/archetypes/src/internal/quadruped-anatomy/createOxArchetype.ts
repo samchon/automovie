@@ -20,11 +20,9 @@ import { buildOxBody } from "./buildOxBody";
 
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 
-import {
-  createCohortQuadruped,
-  type Affordance,
-  type Addition,
-} from "../quadruped-placement/createCohortQuadruped";
+import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { CreateCohortQuadrupedAddition } from "../quadruped-placement/CreateCohortQuadrupedAddition";
 
 import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
 
@@ -37,7 +35,7 @@ export function createOxArchetype(
   params: AutoMovieArchetypeOx.IParams,
   seed?: number,
 ): AutoMovieArchetype<
-  Affordance,
+  CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped<"kathani-working-bullock">({
@@ -52,7 +50,7 @@ export function createOxArchetype(
     seed,
     prepare: (
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
-    ): Addition => {
+    ): CreateCohortQuadrupedAddition => {
       const equipment:
         | ReturnType<typeof AutoMovieArchetypeQuadrupedEquipment.prepare>
         | undefined =
@@ -65,7 +63,7 @@ export function createOxArchetype(
             );
       return (
         builder: AutoMovieArchetypeBuilder<
-          Affordance,
+          CreateCohortQuadrupedAffordance,
           AutoMovieArchetypeQuadrupedBody.Dimension
         >,
       ): void => {

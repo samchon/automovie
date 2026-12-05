@@ -56,9 +56,10 @@ export function flattenRigidParts(
         > = mesh.geometry.clone();
         geometries.push(flattened);
         flattened.applyMatrix4(mesh.matrixWorld);
+        // The clone owns the new attribute array until the merge copies it.
         flattened.setAttribute(
           "automoviePart",
-          new THREE.Float32BufferAttribute(
+          new THREE.BufferAttribute(
             new Float32Array(flattened.getAttribute("position")!.count).fill(
               index,
             ),
@@ -102,7 +103,7 @@ export function flattenRigidParts(
               );
         geometry.setAttribute(
           "color",
-          new THREE.Float32BufferAttribute(values, colorSize),
+          new THREE.BufferAttribute(values, colorSize),
         );
       }
     // relief weights likewise: a bare vertex's is one, its material not reading it
@@ -120,7 +121,7 @@ export function flattenRigidParts(
         if (!geometry.hasAttribute("reliefWeight"))
           geometry.setAttribute(
             "reliefWeight",
-            new THREE.Float32BufferAttribute(
+            new THREE.BufferAttribute(
               new Float32Array(geometry.getAttribute("position").count).fill(1),
               1,
             ),

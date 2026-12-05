@@ -1,19 +1,20 @@
 import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
 
-/*
+/**
  * Place the straight carrying arm and pole at a plant.
  *
- * The arm meets the pole at the grip's neutral angle when the pole can
- * reach the floor with at least the requested lean from upright. The grip
- * height is s + r sin(e) at arm elevation e, and the angle between arm
- * and pole increases with e over the allowed elevations.
- * Parameter shoulder: The carrying shoulder's height above the floor, metres.
- * Parameter reach: The carrying arm's shoulder-to-wrist length, metres.
- * Parameter length: The carrying grip's distance from the pole's end, metres.
- * Parameter neutral: The grip's neutral angle, degrees in [0, 180].
- * Parameter lean: The pole's least lean from upright, degrees.
- * Returns: The plant; undefined when the pole is too short to reach the floor
- * from the lowest grip.
+ *   The arm meets the pole at the grip's neutral angle when the pole can
+ *   reach the floor with at least the requested lean from upright. The grip
+ *   height is s + r sin(e) at arm elevation e, and the angle between arm and
+ *   pole increases with e over the allowed elevations.
+ *
+ * @param shoulder The carrying shoulder's height above the floor, metres.
+ * @param reach The carrying arm's shoulder-to-wrist length, metres.
+ * @param length The carrying grip's distance from the pole's end, metres.
+ * @param neutral The grip's neutral angle, degrees in [0, 180].
+ * @param lean The pole's least lean from upright, degrees.
+ * @returns The plant; undefined when the pole is too short to reach the
+ *   floor from the lowest grip.
  */
 export function walkPoleFramePlant(
   shoulder: number,
@@ -52,9 +53,9 @@ export function walkPoleFramePlant(
   };
 }
 
-/*
- * The angle between a straight carrying arm and the pole, radians, at the arm's
- * elevation, radians.
+/**
+ * The angle between a straight carrying arm and the pole, radians, at the
+ * arm's elevation, radians.
  */
 function prepareAngle(
   shoulder: number,

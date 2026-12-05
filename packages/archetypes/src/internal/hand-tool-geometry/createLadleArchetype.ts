@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandToolDraw from "./HandToolDraw";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeLadle } from "../../props/AutoMovieArchetypeLadle";
 
 /** Build a ladle with its handle from Y zero and its bowl toward `+Y`. */
 export function createLadleArchetype(
   params: Pick<
-    HandToolDraw.IParams,
+    IHandToolDrawParams,
     "id" | "length" | "gripDiameter" | "mass" | "bowl"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createLadleArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>
-  > = HandToolDraw.prepare<AutoMovieArchetypeLadle.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeLadle.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeLadle.Affordance>(
     "ladle",
     params,
     seed,
@@ -33,7 +35,7 @@ export function createLadleArchetype(
   const radius: number = d.gripDiameter! / 2;
 
   const handle: number = length - d.bowl!;
-  HandToolDraw.handle(builder, handle, radius, {
+  handleHandToolDraw(builder, handle, radius, {
     steel: true,
     precision: true,
   });

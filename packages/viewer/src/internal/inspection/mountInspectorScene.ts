@@ -22,7 +22,7 @@ import { reportInspectorLabels } from "./reportInspectorLabels";
 import { resolveInspectorCamera } from "./resolveInspectorCamera";
 import { writeInspectorInspection } from "./writeInspectorInspection";
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
-import { readInspectorAddress } from "./address";
+import { readInspectorAddress } from "./readInspectorAddress";
 
 interface IMountInspectorScenePaintTraced {
   request: IAutoMovieCapturePlanRequest;

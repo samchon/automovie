@@ -42,7 +42,7 @@ import { prepareHumanBodyFitRows } from "./prepareHumanBodyFitRows";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { prepareHumanFitExteriorRow } from "./exterior/prepareHumanFitExteriorRow";
 import { prepareHumanFitPairRow } from "./pairs/prepareHumanFitPairRow";
-import { prepareHumanFitTargetsResidual } from "../../posture/internal/prepareHumanFitTargetsResidual";
+import { prepareHumanFitTargetsResidual } from "../fit-targets/prepareHumanFitTargetsResidual";
 import { prepareHumanFitVariablesBounds } from "./variables/prepareHumanFitVariablesBounds";
 import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
 import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadraticInteriorBox";

@@ -173,8 +173,16 @@ export namespace AutoMovieMotionHumanGuard {
     return readHumanGuardStance(context);
   }
 
-  /** Convert a turn authored for the right side to the stance's active side.
-   * Complete revolutions stay unwrapped so a pivot can display the full turn.
+  /**
+   * Convert a turn authored for the right side to the stance's active side.
+   *
+   *   Complete revolutions stay unwrapped so a pivot can display the full
+   *   turn.
+   *
+   * @param degrees The turn authored for the right side.
+   * @param side The stance's active side.
+   * @param turns Complete revolutions kept on the turn, if any.
+   * @returns The turn for the active side, degrees.
    */
   export function yaw(degrees: number, side: AutoMovieHumanSide, turns: number | undefined = undefined): number {
     return readHumanGuardYaw(degrees, side, turns);

@@ -1,12 +1,8 @@
 import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 import { AutoMovieArchetypeLighter } from "../../props/AutoMovieArchetypeLighter";
 import type { AutoMovieArchetypeSmoking } from "../../props/AutoMovieArchetypeSmoking";
-import { KINDS as SMOKING_PROP_DRAW_KINDS } from "./SmokingPropDraw";
+import { SMOKING_PROP_DRAW_KINDS } from "./SMOKING_PROP_DRAW_KINDS";
 
-/*
- * The recipe values AutoMovieArchetypeSmoking publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* The original kinds for the saved smoking prop recipe. */
 const KINDS: typeof SMOKING_PROP_DRAW_KINDS = SMOKING_PROP_DRAW_KINDS;
 
@@ -18,6 +14,10 @@ const PRODUCERS = {
   Record<AutoMovieArchetypeSmoking.Kind, unknown>
 >;
 
+/**
+ * The recipe values `AutoMovieArchetypeSmoking` publishes. Its builders read
+ * them here, so no builder imports the owner that imports it.
+ */
 export const SmokingRecipe = {
   KINDS,
   PRODUCERS,

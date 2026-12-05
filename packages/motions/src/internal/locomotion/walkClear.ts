@@ -9,9 +9,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObstacleBlocking,
-} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
+} from "../object-obstacles/prepareHumanObstacleBlocking";
 
-/*
+/**
  * Refuses a walked way that goes through something solid: a wall with no
  * opening on the way, an opening narrower than the walker's shoulders or one
  * lower than the walker stands.
@@ -22,7 +22,7 @@ import {
  * first that is blocked is refused with the obstacle, where the way meets it,
  * why, and what would pass: the obstacle's openings for a solid, or the measure
  * the opening would need.
- * Parameter context: The walk's context: the walker, where it stands, the places it
+ * @param context The walk's context: the walker, where it stands, the places it
  * passes and its end.
  * A `reach` refusal on `path` when a stretch is blocked.
  */

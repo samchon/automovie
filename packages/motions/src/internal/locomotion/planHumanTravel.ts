@@ -11,13 +11,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { preparePlanHumanRoute } from "./preparePlanHumanRoute";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
-import { prepareStand } from "../../compose/locomotion/prepareStand";
+import { prepareStand } from "./prepareStand";
 
-/*
+/**
  * A travel's plan: the entry held, the route's walks and a quiet stand from the
  * arrival.
  */

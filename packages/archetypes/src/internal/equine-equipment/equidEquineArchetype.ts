@@ -10,9 +10,11 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
 
-import { BANDS } from "./EquinePack";
+import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
 
-import { EquineTack, type Selection, type Dimensions } from "./EquineTack";
+import { EquineTack } from "./EquineTack";
+import type { EquineTackSelection } from "./EquineTackSelection";
+import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 import { selectEquineTack } from "./selectEquineTack";
 
@@ -36,7 +38,7 @@ export function equidEquineArchetype(
   // A pack saddle draws its own dimension beside the equid's.
   const bands: Readonly<Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>> =
     tack === "pack"
-      ? { ...profile.bands, ...BANDS }
+      ? { ...profile.bands, ...EQUINE_PACK_BANDS }
       : profile.bands;
   const drawn: Partial<Record<AutoMovieArchetypeEquine.Free, number>> = {
     ...draw.dimensions(bands),
@@ -50,7 +52,7 @@ export function equidEquineArchetype(
       );
     return value;
   }
-  const selected: Selection = selectEquineTack(
+  const selected: EquineTackSelection = selectEquineTack(
     tack,
     drawn.croupClearance,
     profile.archetype,
@@ -66,7 +68,7 @@ export function equidEquineArchetype(
     "girth",
     profile.girth(free.withersHeight),
   );
-  const d: Dimensions = {
+  const d: EquineTackDimensions = {
     ...free,
     girth,
     mass: draw.derive(

@@ -5,7 +5,7 @@ import type {
 
 import type { IAutoMovieEngineMotionChainCrack } from "../../motion/IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /** Bind a finite section of the Goriely and McMillen travelling loop. */
 export function prepareChainCrack(
@@ -23,28 +23,29 @@ export function prepareChainCrack(
     time: start,
     speed: initialSpeed,
   }: IAutoMovieEngineMotionChainCrack.IRelease = release;
-  if (!(length > 0 && Number.isFinite(length)))
+  if (length <= 0)
     return refuseKernel(
       "length",
       "length",
       length,
-      "Give a finite positive arc length.",
+      "Give a positive arc length.",
     );
-  if (!(loopScale > 0 && Number.isFinite(length + 4 * loopScale)))
+  // The loop bound can overflow.
+  if (loopScale <= 0 || length + 4 * loopScale === Infinity)
     return refuseKernel(
       "loop",
       "loopScale",
       loopScale,
       "Give a positive loop scale with finite position bounds.",
     );
-  if (!(rootRadius > 0 && Number.isFinite(rootRadius)))
+  if (rootRadius <= 0)
     return refuseKernel(
       "taper",
       "taper.rootRadius",
       rootRadius,
-      "Give a finite positive root radius.",
+      "Give a positive root radius.",
     );
-  if (!(tipRadius > 0 && tipRadius <= rootRadius))
+  if (tipRadius <= 0 || tipRadius > rootRadius)
     return refuseKernel(
       "taper",
       "taper.tipRadius",
@@ -52,7 +53,8 @@ export function prepareChainCrack(
       "Give a positive tip radius no larger than the root radius.",
     );
   const radiusRatio: number = tipRadius / rootRadius;
-  if (!(radiusRatio > 0))
+  // The ratio can underflow.
+  if (radiusRatio === 0)
     return refuseKernel(
       "taper",
       "taper.tipRadius",
@@ -60,7 +62,8 @@ export function prepareChainCrack(
       "Give a representable positive ratio of tip to root radius.",
     );
   const terminalSpeed: number = initialSpeed / radiusRatio;
-  if (!(initialSpeed > 0 && Number.isFinite(4 * terminalSpeed)))
+  // The material velocity bound can overflow.
+  if (initialSpeed <= 0 || 4 * terminalSpeed === Infinity)
     return refuseKernel(
       "release",
       "release.speed",
@@ -74,7 +77,8 @@ export function prepareChainCrack(
   const meanRadiusRatio: number = (1 + radiusRatio) / 2;
   const duration: number = (length * meanRadiusRatio) / initialSpeed;
   const end: number = start + duration;
-  if (!(end > start && Number.isFinite(end)))
+  // The arrival can overflow or round onto the release.
+  if (end <= start || end === Infinity)
     return refuseKernel(
       "release",
       "release.time",

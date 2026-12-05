@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHighJumpData } from "../internal/track-apparatus/AutoMovieArchetypeHighJumpData";
 
-import {
-  createHighJumpArchetype,
-} from "../internal/track-apparatus/highJumpOperations";
+import { createHighJumpArchetype } from "../internal/track-apparatus/createHighJumpArchetype";
 
 /** Constructs the high jump archetype from its recipe. */
 export namespace AutoMovieArchetypeHighJump {

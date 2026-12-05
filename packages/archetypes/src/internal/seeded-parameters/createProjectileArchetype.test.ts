@@ -1,0 +1,105 @@
+import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
+import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
+import { createProjectileArchetype } from "./createProjectileArchetype";
+
+type Projectile = ReturnType<typeof createProjectileArchetype>;
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+
+function make(kind: AutoMovieArchetypeProjectile.Kind, seed: number): Projectile {
+  return createProjectileArchetype({ kind }, seed);
+}
+
+function length(kind: AutoMovieArchetypeProjectile.Kind, axis: "x" | "y"): (seed: number) => number {
+  return (seed: number): number => archetypeExtent(make(kind, seed), axis).size;
+}
+
+function mass(kind: AutoMovieArchetypeProjectile.Kind): (seed: number) => number {
+  return (seed: number): number => make(kind, seed).body.mass;
+}
+
+function aperture(kind: AutoMovieArchetypeProjectile.Kind, id: "body" | "shaft"): (seed: number) => number {
+  return (seed: number): number => make(kind, seed).affordance(id).aperture!;
+}
+
+/**
+ * The lightest bolt: a 13.6 mm ash shaft 0.36 m long less its 77 mm steel
+ * point, at 680 and 7850 kg/m³, the point a cone.
+ */
+const LIGHTEST_BOLT: number =
+  Math.PI * 0.0068 * 0.0068 * (0.36 - 0.077) * 680 + ((0.0136 * 0.0136 * 0.077) / 3) * 7850;
+
+describe("createProjectileArchetype", (): void => {
+  test("draws every projectile inside its cited size and weight", (): void => {
+    assert.deepEqual(
+      archetypeBandSweep(
+        (
+          [
+            ["ball diameter", 0.66 * INCH, 0.72 * INCH, length("ball", "x")],
+            ["ball pinch", 0.66 * INCH, 0.72 * INCH, aperture("ball", "body")],
+            ["ball mass", AutoMovieArchetypeUnits.POUND / 14, AutoMovieArchetypeUnits.POUND / 14, mass("ball")],
+            ["arrow length", 0.715, 0.854, length("arrow", "y")],
+            ["arrow shaft", 0.011, 0.013, aperture("arrow", "shaft")],
+            ["arrow mass", 0.05, 0.0625, mass("arrow")],
+            ["bolt length", 0.36, 0.437, length("bolt", "y")],
+            ["bolt shaft", 0.0136, 0.0136, aperture("bolt", "shaft")],
+            ["bolt mass", LIGHTEST_BOLT, 0.074, mass("bolt")],
+            ["grenade body", 2.5 * INCH, 2.5 * INCH, length("grenade", "x")],
+            ["grenade length", 3.53 * INCH, 3.53 * INCH, length("grenade", "y")],
+            ["grenade mass", 14 * AutoMovieArchetypeUnits.OUNCE, 14 * AutoMovieArchetypeUnits.OUNCE, mass("grenade")],
+            ["shot diameter", 3.58 * INCH, 4.52 * INCH, length("roundShot", "x")],
+          ] as const
+        ).map(([name, minimum, maximum, measure]) => ({
+          name,
+          minimum,
+          maximum,
+          source: "the cited records",
+          measure,
+        })),
+      ),
+      [],
+    );
+  });
+
+  test("rests balls on the floor and puts nock and tip at a shaft's ends", (): void => {
+    for (const seed of [0, 1, 2]) {
+      for (const kind of ["ball", "roundShot"] as const)
+        assert.ok(Math.abs(archetypeExtent(make(kind, seed), "y").low) <= 1e-12, `${kind}@${seed}`);
+      for (const kind of ["arrow", "bolt"] as const) {
+        const shaft: Projectile = make(kind, seed);
+        assert.ok(Math.abs(shaft.affordance("nock").frame.translation.y) <= 1e-12, `${kind}@${seed}`);
+        assert.ok(
+          Math.abs(shaft.affordance("tip").frame.translation.y - archetypeExtent(shaft, "y").high) <= 1e-12,
+          `${kind}@${seed}`,
+        );
+      }
+    }
+  });
+
+  test("casts each round shot model at its bore and weight", (): void => {
+    for (const [model, diameter, pounds] of [
+      ["sixPounder", 3.58, 6.1],
+      ["twelvePounder", 4.52, 12.3],
+    ] as const) {
+      const shot: Projectile = createProjectileArchetype({ kind: "roundShot", model }, 1);
+      assert.ok(Math.abs(archetypeExtent(shot, "x").size - diameter * INCH) <= 1e-12, model);
+      assert.ok(Math.abs(shot.body.mass - pounds * AutoMovieArchetypeUnits.POUND) <= 1e-12, model);
+    }
+  });
+
+  test("declares each recorded material and its resting pair on concrete", (): void => {
+    // Wood rests at 0.61 to 0.88 with no kinetic source; steel at 0.52 and 0.46;
+    // lead has no measured pair, and no record states a fuze's material.
+    const wood = [(0.61 + 0.88) / 2, undefined] as const;
+    const steel = [0.52, 0.46] as const;
+    assertArchetypeSurfaces(createProjectileArchetype({ kind: "arrow" }, 1), { shaft: "wood" }, wood);
+    assertArchetypeSurfaces(createProjectileArchetype({ kind: "bolt" }, 1), { shaft: "wood", head: "steel" }, wood);
+    assertArchetypeSurfaces(createProjectileArchetype({ kind: "ball" }, 1), { ball: null }, [undefined, undefined]);
+    assertArchetypeSurfaces(createProjectileArchetype({ kind: "roundShot" }, 1), { roundShot: "steel" }, steel);
+    assertArchetypeSurfaces(createProjectileArchetype({ kind: "grenade" }, 1), { grenade: "steel", fuze: null }, steel);
+  });
+});

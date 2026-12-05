@@ -12,32 +12,32 @@ import type {
 
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { type IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
+import { type IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import { WALK_LIFT } from "../locomotion/WALK_LIFT";
 import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
 import { WALK_TICK } from "../locomotion/WALK_TICK";
-import { prepareWalkFootSwing } from "../../internal/walk-foot-contacts/prepareWalkFootSwing";
+import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
 
-/*
+/**
  * Prepare every swing of a plan from the stance reader that owns its endpoints:
  * for each swing the departure, its two predecessors a `WALK_TICK` apart, the
  * arrival and the other foot's stance at mid-swing are read once as the plan is
  * made, and the returned lookup hands back the swing's prepared reader, which
  * evaluates it at any ratio.
- * Parameter body: The plan's fixed body.
- * Parameter gait: The gait's lift, straight leg and landing rule.
- * Parameter at: The stance endpoint reader, in action seconds.
- * Parameter swings: Every swing of the plan, from its step schedule.
- * Parameter closing: Whether a foot's swing landing at a second lands in its
+ * @param body The plan's fixed body.
+ * @param gait The gait's lift, straight leg and landing rule.
+ * @param at The stance endpoint reader, in action seconds.
+ * @param swings Every swing of the plan, from its step schedule.
+ * @param closing Whether a foot's swing landing at a second lands in its
  * closing stance, which it sets down into at rest whatever the gait; none
  * when absent.
- * Parameter stepped: Whether a foot's swing landing at a second is a flight
+ * @param stepped Whether a foot's swing landing at a second is a flight
  * gait's step in place (`walkStepsFootprints`' `walked`), which lifts the
  * foot as a walk does (`walk.LIFT`) and sets it down at rest; none when
  * absent.
- * Returns: The lookup of a scheduled swing's prepared ratio reader.
+ * @returns The lookup of a scheduled swing's prepared ratio reader.
  */
 export function walkSwing(
   body: IAutoMovieMotionHumanBody,

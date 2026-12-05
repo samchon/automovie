@@ -3,12 +3,11 @@ import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetyp
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
-import * as AutoMovieArchetypeGolfClubData from "./AutoMovieArchetypeGolfClubData";
+import { GOLF_CLUB_DATA_GRIP } from "./GOLF_CLUB_DATA_GRIP";
+import { GOLF_CLUB_DATA_RANDA } from "./GOLF_CLUB_DATA_RANDA";
+import { GOLF_CLUB_DATA_UNREAD } from "./GOLF_CLUB_DATA_UNREAD";
+import { kgGolfClubData } from "./kgGolfClubData";
 
-/*
- * The recipe values AutoMovieArchetypeGolfClub publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeGolfClub.Kind[] = [
   "driver",
@@ -66,20 +65,20 @@ const BANDS: Readonly<
     headWidth: AutoMovieArchetypeBand.metres(
       0.11,
       5 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(i): a wood's head at most 5 in from heel to toe; the narrower end ${AutoMovieArchetypeGolfClubData.UNREAD}`,
+      `${GOLF_CLUB_DATA_RANDA}, 2.4b(i): a wood's head at most 5 in from heel to toe; the narrower end ${GOLF_CLUB_DATA_UNREAD}`,
       true,
     ),
     headDepth: AutoMovieArchetypeBand.metres(
       0.1,
       0.12,
-      `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(i): less than the heel to toe; the band ${AutoMovieArchetypeGolfClubData.UNREAD}`,
+      `${GOLF_CLUB_DATA_RANDA}, 2.4b(i): less than the heel to toe; the band ${GOLF_CLUB_DATA_UNREAD}`,
       true,
     ),
-    gripDiameter: AutoMovieArchetypeGolfClubData.GRIP,
-    mass: AutoMovieArchetypeGolfClubData.kg(
+    gripDiameter: GOLF_CLUB_DATA_GRIP,
+    mass: kgGolfClubData(
       0.29,
       0.33,
-      `PING G440 head of 203 g (https://ping.com/clubs/drivers/g440-k) with a 50 g class shaft; the grip's mass ${AutoMovieArchetypeGolfClubData.UNREAD}`,
+      `PING G440 head of 203 g (https://ping.com/clubs/drivers/g440-k) with a 50 g class shaft; the grip's mass ${GOLF_CLUB_DATA_UNREAD}`,
       true,
     ),
   },
@@ -92,20 +91,20 @@ const BANDS: Readonly<
     headWidth: AutoMovieArchetypeBand.metres(
       0.075,
       0.085,
-      AutoMovieArchetypeGolfClubData.UNREAD,
+      GOLF_CLUB_DATA_UNREAD,
       true,
     ),
     headDepth: AutoMovieArchetypeBand.metres(
       0.02,
       0.03,
-      AutoMovieArchetypeGolfClubData.UNREAD,
+      GOLF_CLUB_DATA_UNREAD,
       true,
     ),
-    gripDiameter: AutoMovieArchetypeGolfClubData.GRIP,
-    mass: AutoMovieArchetypeGolfClubData.kg(
+    gripDiameter: GOLF_CLUB_DATA_GRIP,
+    mass: kgGolfClubData(
       0.4,
       0.45,
-      AutoMovieArchetypeGolfClubData.UNREAD,
+      GOLF_CLUB_DATA_UNREAD,
       true,
     ),
   },
@@ -118,17 +117,17 @@ const BANDS: Readonly<
     headWidth: AutoMovieArchetypeBand.metres(
       0.1,
       0.12,
-      `${AutoMovieArchetypeGolfClubData.RANDA}, 2.4b(iii): a putter's head at most 7 in from heel to toe; the band ${AutoMovieArchetypeGolfClubData.UNREAD}`,
+      `${GOLF_CLUB_DATA_RANDA}, 2.4b(iii): a putter's head at most 7 in from heel to toe; the band ${GOLF_CLUB_DATA_UNREAD}`,
       true,
     ),
     headDepth: AutoMovieArchetypeBand.metres(
       0.025,
       0.08,
-      AutoMovieArchetypeGolfClubData.UNREAD,
+      GOLF_CLUB_DATA_UNREAD,
       true,
     ),
-    gripDiameter: AutoMovieArchetypeGolfClubData.GRIP,
-    mass: AutoMovieArchetypeGolfClubData.kg(
+    gripDiameter: GOLF_CLUB_DATA_GRIP,
+    mass: kgGolfClubData(
       0.5,
       0.52,
       "PING Anser heads of 350 to 365 g (https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter) with a shaft and a grip whose mass no source read gives",
@@ -137,6 +136,10 @@ const BANDS: Readonly<
   },
 };
 
+/**
+ * The recipe values `AutoMovieArchetypeGolfClub` publishes. Its builders read
+ * them here, so no builder imports the owner that imports it.
+ */
 export const GolfClubRecipe = {
   KINDS,
   HEAD_HEIGHT,

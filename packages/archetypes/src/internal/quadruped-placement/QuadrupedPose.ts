@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { ordinary } from "./PrepareQuadrupedPose";
-import type { IPrepared } from "./QuadrupedPosePlan";
+import { ordinaryPrepareQuadrupedPose } from "./ordinaryPrepareQuadrupedPose";
+import type { IQuadrupedPosePlanPrepared } from "./IQuadrupedPosePlanPrepared";
 
 /**
  * Prepare one animal for shared solved-world-chain pose emission.
@@ -18,6 +18,6 @@ export function QuadrupedPose<Id extends string, Dimension extends string>(
   animal: AutoMovieArchetype<Id, Dimension>,
   parts: readonly (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[],
   contacts: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
-): IPrepared<Id, Dimension> {
-  return ordinary(animal, parts, contacts);
+): IQuadrupedPosePlanPrepared<Id, Dimension> {
+  return ordinaryPrepareQuadrupedPose(animal, parts, contacts);
 }

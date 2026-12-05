@@ -23,7 +23,7 @@ import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanMountRiderHold } from "../rider-placement/mount-transfers/HumanMountRider";
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
 
 /**
  * Carry a planted two-foot stance on the board's film-clock trajectory.
@@ -212,7 +212,7 @@ export function prepareSurfaceBoardRide(
     }
     return held;
   }
-  const carried: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.on(
+  const carried: IAutoMovieMotionHumanActionPlan = humanSupportCarryOn(
     context,
     {
       end: end,

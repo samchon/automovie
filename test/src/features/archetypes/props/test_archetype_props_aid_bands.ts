@@ -6,8 +6,8 @@ import {
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeBandSweep } from "../../../support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 
 /**
  * Umbrellas and walking aids stay inside their cited dimensions for every seed,

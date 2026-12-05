@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 
+/** Dead-reckon a position by its velocity and blend toward `to` by `fade`. */
 export function deadPosition(
   from: IAutoMovieVector3,
   velocity: IAutoMovieVector3,

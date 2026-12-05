@@ -1,15 +1,16 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { type IParams, prepare } from "./LongImplementDraw";
+import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
-import { atlatl } from "../handheld-accessories/Throwers";
+import { atlatlThrowers } from "../handheld-accessories/atlatlThrowers";
 
 import { AutoMovieArchetypeStageAtlatl } from "../../props/AutoMovieArchetypeStageAtlatl";
 
 /** Inert atlatl prop with its original display grip and end locator. */
 export function createStageAtlatlArchetype(
   params: Pick<
-    IParams,
+    ILongImplementDrawParams,
     "id" | "length" | "width" | "spurSetback" | "gripSetback" | "mass"
   > = {},
   seed?: number,
@@ -21,12 +22,12 @@ export function createStageAtlatlArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeStageAtlatl.Affordance>
-  > = prepare<AutoMovieArchetypeStageAtlatl.Affordance>(
+    typeof prepareLongImplementDraw<AutoMovieArchetypeStageAtlatl.Affordance>
+  > = prepareLongImplementDraw<AutoMovieArchetypeStageAtlatl.Affordance>(
     "atlatl",
     params,
     seed,
   );
-  atlatl(builder, d);
+  atlatlThrowers(builder, d);
   return builder.build(d.mass!);
 }

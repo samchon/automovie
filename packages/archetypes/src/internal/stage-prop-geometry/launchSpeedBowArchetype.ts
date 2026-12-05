@@ -78,23 +78,25 @@ export function launchSpeedBowArchetype(
   // A subnormal intermediate can lose precision even if a later factor
   // recovers its range. The least normal binary64 value is 2 to the -1022.
   const normal: number = 2 ** -1022;
+  // An infinite square marks overflow of the energy quotient.
   const result: number =
-    force >= normal &&
-    full >= normal &&
-    fraction >= normal &&
-    stored >= normal &&
-    squared >= normal &&
-    Math.abs(squared) !== Infinity
-      ? Math.sqrt(squared)
-      : Math.exp(
+    force < normal ||
+    full < normal ||
+    fraction < normal ||
+    stored < normal ||
+    squared < normal ||
+    squared === Infinity
+      ? Math.exp(
           (Math.log(2 * q) +
             Math.log(draw) +
             Math.log(stroke) -
             Math.log(mass + virtual)) /
             2 +
             (Math.log(travel) - Math.log(stroke)) / (2 * q),
-        );
-  if (result < 0 || Math.abs(result) === Infinity)
+        )
+      : Math.sqrt(squared);
+  // An infinite speed marks overflow of the closed form.
+  if (result < 0 || result === Infinity)
     refuse(
       "speed",
       result,

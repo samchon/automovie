@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageCarrierConstruction, facingWearer } from "./StageCarrierConstruction";
+import { StageCarrierConstruction } from "./StageCarrierConstruction";
+import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageQuiver } from "../../weapons/AutoMovieArchetypeStageQuiver";
 
@@ -60,7 +61,7 @@ export function createStageQuiverArchetype(
       builder.affordance({
         id: "belt",
         kind: "hook",
-        frame: facingWearer(
+        frame: facingWearerStageCarrierConstruction(
           AutoMovieEngineVector3.create(-r, length, 0),
         ),
         extent: null,
@@ -68,7 +69,7 @@ export function createStageQuiverArchetype(
       builder.affordance({
         id: "strap",
         kind: "hook",
-        frame: facingWearer(
+        frame: facingWearerStageCarrierConstruction(
           AutoMovieEngineVector3.create(-r, length / 2, 0),
         ),
         extent: null,

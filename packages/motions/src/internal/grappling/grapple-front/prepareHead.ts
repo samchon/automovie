@@ -11,8 +11,9 @@ import type { IHeadBody as IGrappleFrontHeadBody } from "./IHeadBody";
 
 /**
  * Prepare the head's front ahead of the hips.
- * Parameter body: The body.
- * Returns: The reader of the front, metres, by the trunk's pitch, degrees.
+ *
+ * @param body The body.
+ * @returns The reader of the front, metres, by the trunk's pitch, degrees.
  */
 export function prepareHead(body: IGrappleFrontHeadBody): (pitch: number) => number {
   const m: typeof body.measure = body.measure;

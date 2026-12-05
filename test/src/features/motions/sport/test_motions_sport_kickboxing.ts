@@ -10,13 +10,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { KickboxingRing } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRing";
-import { KickboxingRules } from "../../../../../packages/motions/src/sport/kickboxing/KickboxingRules";
-import { KnockdownCount } from "../../../../../packages/motions/src/sport/kickboxing/KnockdownCount";
 import { nclose } from "../../internal/nclose";
 import { throwsError } from "../../internal/throwsError";
 import { vclose } from "../../internal/vclose";
+import { of as kickboxingRingOf } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-ring/of";
+import { prepareCorner as kickboxingRingPrepareCorner } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-ring/prepareCorner";
+import { prepareClamp as kickboxingRingPrepareClamp } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-ring/prepareClamp";
+import { prepareInside as kickboxingRingPrepareInside } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-ring/prepareInside";
+import { foul as kickboxingRulesFoul } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-rules/foul";
+import { rules as kickboxingRulesRules } from "../../../../../packages/motions/src/internal/kickboxing/kickboxing-rules/rules";
+import { corner as knockdownCountCorner } from "../../../../../packages/motions/src/internal/kickboxing/knockdown-count/corner";
+import { number as knockdownCountNumber } from "../../../../../packages/motions/src/internal/kickboxing/knockdown-count/number";
+import { TEN as KNOCKDOWN_COUNT_TEN } from "../../../../../packages/motions/src/internal/kickboxing/knockdown-count/TEN";
 
 /**
  * The kickboxing ring and its rules (GLORY Official Rules V2.2).
@@ -46,7 +51,7 @@ import { vclose } from "../../internal/vclose";
  */
 export function test_motions_sport_kickboxing(): void {
   // 1. The placed ring.
-  const read: IAutoMovieMotionHumanKickboxingRing.IRing = KickboxingRing.of(
+  const read: IAutoMovieMotionHumanKickboxingRing.IRing = kickboxingRingOf(
     ring(3),
   );
   TestValidator.predicate(
@@ -54,11 +59,11 @@ export function test_motions_sport_kickboxing(): void {
     vclose(read.centre, { x: 10, y: 1, z: 0 }, 1e-12) &&
       nclose(read.size, 6, 1e-12) &&
       nclose(read.yaw, 90, 1e-9) &&
-      throwsError(() => KickboxingRing.of(ring(3.4))),
+      throwsError(() => kickboxingRingOf(ring(3.4))),
   );
 
   // 2. A corner.
-  const corner = KickboxingRing.prepareCorner(
+  const corner = kickboxingRingPrepareCorner(
     { centre: { x: 1, y: 0.5, z: 2 }, size: 6, yaw: 90 },
     0.5,
   );
@@ -73,8 +78,8 @@ export function test_motions_sport_kickboxing(): void {
     size: 6,
     yaw: 0,
   };
-  const clamp = KickboxingRing.prepareClamp(square, 0.5);
-  const inside = KickboxingRing.prepareInside({ ...square, yaw: 45 });
+  const clamp = kickboxingRingPrepareClamp(square, 0.5);
+  const inside = kickboxingRingPrepareInside({ ...square, yaw: 45 });
   TestValidator.predicate(
     "clamped and inside",
     vclose(
@@ -95,13 +100,13 @@ export function test_motions_sport_kickboxing(): void {
   TestValidator.equals(
     "legal and foul targets",
     [
-      KickboxingRules.foul("punch", at("jawLeft")),
-      KickboxingRules.foul("punch", at("nape")),
-      KickboxingRules.foul("kick", {
+      kickboxingRulesFoul("punch", at("jawLeft")),
+      kickboxingRulesFoul("punch", at("nape")),
+      kickboxingRulesFoul("kick", {
         ...at("thighOuterLeft"),
         technique: "push",
       }),
-      KickboxingRules.foul("kick", {
+      kickboxingRulesFoul("kick", {
         ...at("thighOuterLeft"),
         technique: "round",
       }),
@@ -116,7 +121,7 @@ export function test_motions_sport_kickboxing(): void {
 
   // 5. The schedule rules.
   function rule(id: string): IAutoMovieCheckLegality.IRule {
-    return KickboxingRules.rules.find(
+    return kickboxingRulesRules.find(
       (r: IAutoMovieCheckLegality.IRule): boolean => r.id === id,
     )!;
   }
@@ -170,14 +175,14 @@ export function test_motions_sport_kickboxing(): void {
   TestValidator.predicate(
     "the farther neutral corner and the ten",
     vclose(
-      KnockdownCount.corner(
+      knockdownCountCorner(
         { centre: { x: 0, y: 0, z: 0 }, size: 6, yaw: 0 },
         { x: 2, y: 0, z: -2 },
         0.5,
       ),
       { x: -2.5, y: 0, z: 2.5 },
       1e-12,
-    ) && KnockdownCount.number(3, KnockdownCount.TEN) === 13,
+    ) && knockdownCountNumber(3, KNOCKDOWN_COUNT_TEN) === 13,
   );
 }
 

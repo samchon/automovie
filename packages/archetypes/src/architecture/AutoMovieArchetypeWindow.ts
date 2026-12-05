@@ -7,9 +7,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../internal/building-access/ADA_RANGES";
 import { AutoMovieArchetypeWindowData } from "../internal/building-openings/AutoMovieArchetypeWindowData";
 
-import {
-  createWindowArchetype,
-} from "../internal/building-openings/windowOperations";
+import { createWindowArchetype } from "../internal/building-openings/createWindowArchetype";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {

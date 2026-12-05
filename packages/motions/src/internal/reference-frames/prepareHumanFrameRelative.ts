@@ -1,8 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Apply the original inverse expression with a supplied origin and yaw
  * coefficients.
+ *
+ * @param origin The frame's world origin.
+ * @param cosine The yaw's cosine.
+ * @param sine The yaw's sine.
+ * @returns The reader of a world point's local coordinates.
  */
 export function prepareHumanFrameRelative(
   origin: IAutoMovieVector3,

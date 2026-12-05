@@ -22,11 +22,11 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { resolveGuitarStringContact } from "./resolveGuitarStringContact";
 
-/*
+/**
  * Keep the left index and middle fingertips on two stopped strings while the
  * right index sweeps them on one continuous path over the soundboard. A
  * downstroke goes from the lower pitch to the higher pitch, as taught by
@@ -231,7 +231,7 @@ export function guitarChord(
   });
 }
 
-/*
+/**
  * Admits strictly rising times with two distinct crossings, a down or up
  * sweep, two free hands and a guitar staged fixed on its own support.
  */

@@ -1,13 +1,15 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as GroomingPropDraw from "./GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
+import { addHeadGroomingPropDraw } from "./addHeadGroomingPropDraw";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeToothbrush } from "../../props/AutoMovieArchetypeToothbrush";
 
 /** Build a toothbrush with its butt at Z zero and bristles toward `+Z`. */
 export function createToothbrushArchetype(
   params: Pick<
-    GroomingPropDraw.IParams,
+    IGroomingPropDrawParams,
     "id" | "length" | "width" | "mass"
   > = {},
   seed?: number,
@@ -19,8 +21,8 @@ export function createToothbrushArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>
-  > = GroomingPropDraw.prepare<AutoMovieArchetypeToothbrush.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeToothbrush.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeToothbrush.Affordance>(
     "toothbrush",
     params,
     seed,
@@ -28,7 +30,7 @@ export function createToothbrushArchetype(
   const length: number = d.length!;
   const width: number = d.width!;
 
-  GroomingPropDraw.addHead(
+  addHeadGroomingPropDraw(
     builder,
     { length, width, head: 0.028, across: width },
     { handle: "#3f8fc4", head: "#eef2f5" },

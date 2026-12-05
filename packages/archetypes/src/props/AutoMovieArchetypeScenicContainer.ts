@@ -5,13 +5,11 @@ import type { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import type { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import type { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import type { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import {
-  createScenicContainer,
-  PRODUCERS as CREATE_SCENIC_CONTAINER_PRODUCERS,
-  KINDS as CREATE_SCENIC_CONTAINER_KINDS,
-  UNITS as CREATE_SCENIC_CONTAINER_UNITS,
-  BANDS as CREATE_SCENIC_CONTAINER_BANDS,
-} from "../internal/container-geometry/createScenicContainer";
+import { createScenicContainer } from "../internal/container-geometry/createScenicContainer";
+import { CREATE_SCENIC_CONTAINER_PRODUCERS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_PRODUCERS";
+import { CREATE_SCENIC_CONTAINER_KINDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_KINDS";
+import { CREATE_SCENIC_CONTAINER_UNITS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_UNITS";
+import { CREATE_SCENIC_CONTAINER_BANDS } from "../internal/container-geometry/CREATE_SCENIC_CONTAINER_BANDS";
 
 /**
  * Replays the saved scenic container shapes and their supported placement

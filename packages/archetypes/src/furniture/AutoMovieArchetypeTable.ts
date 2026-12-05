@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { TableRecipe } from "../internal/table-geometry/TableRecipe";
 
-import {
-  createTableArchetype,
-} from "../internal/table-geometry/tableOperations";
+import { createTableArchetype } from "../internal/table-geometry/createTableArchetype";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {

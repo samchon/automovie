@@ -6,7 +6,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { draw, contacts } from "./StickBuild";
+import { drawStickBuild } from "./drawStickBuild";
+import { contactsStickBuild } from "./contactsStickBuild";
 
 import { AutoMovieArchetypeLacrosseCrosse } from "../../sport/AutoMovieArchetypeLacrosseCrosse";
 
@@ -22,8 +23,8 @@ export function createLacrosseCrosseArchetype(
   builder,
   d,
 }: ReturnType<
-  typeof draw<AutoMovieArchetypeLacrosseCrosse.Affordance>
-> = draw("lacrosse", params, seed);
+  typeof drawStickBuild<AutoMovieArchetypeLacrosseCrosse.Affordance>
+> = drawStickBuild("lacrosse", params, seed);
   const length: number = d.length!;
   const head: number = d.head!;
   const width: number = d.width!;
@@ -91,6 +92,6 @@ export function createLacrosseCrosseArchetype(
     0,
   );
   const faceWidth: number = width;
-  contacts(builder, length, head, face, faceWidth, "round", depth);
+  contactsStickBuild(builder, length, head, face, faceWidth, "round", depth);
   return builder.build(d.mass!);
 }

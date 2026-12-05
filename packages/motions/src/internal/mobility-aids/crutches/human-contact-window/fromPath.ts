@@ -52,11 +52,12 @@ import { locks as humanContactWindowLocks } from "./locks";
  * is what `locked` lays on the plan's leg goals, read linearly between
  * samples. Where the plan gives a floor, the shown contact is also held at
  * least at it, as the source clamps its IK target above its ground.
- * Parameter props: The declared windows, the plan's length and its toe path.
- * Returns: The windows, the feet's timed by their path, and the locks'
- * offsets.
- * When the plan is shorter than the four samples the source's
- * end extrapolation reads.
+ *
+ * @param props The declared windows, the plan's length and its toe path.
+ * @returns The windows, the feet's timed by their path, and the locks'
+ *   offsets.
+ * @throws When the plan is shorter than the four samples the source's end
+ *   extrapolation reads.
  */
 export function fromPath(props: IHumanContactWindowPath): IHumanContactWindowContacts {
   const count: number = Math.floor(props.end * HUMAN_CONTACT_WINDOW_RATE) + 1;

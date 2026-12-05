@@ -21,7 +21,10 @@ export function describeRecoveryDomains(
   const owners: Map<string, string> = named.owners;
   const diagnostics: string[] = named.diagnostics;
   const ranges: Map<string, Member["emitted"]> = new Map();
-  const intervals: Map<string, number[]> = new Map();
+  // Declared interval ordinals by their lower, then upper station.
+  const intervals: Map<number, Map<number, number[]>> = new Map();
+  const declaredAt = (beforeMm: number, afterMm: number): number[] | undefined =>
+    intervals.get(beforeMm)?.get(afterMm);
   const savedSections: Map<number, (typeof input.loft.sections)[number]> =
     new Map(
       input.loft.sections.map(
@@ -32,14 +35,16 @@ export function describeRecoveryDomains(
     );
   const unattributed: IAutoMovieRecoveryDomainLedger["unattributed"] = [];
   for (const [ordinal, interval] of (input.loft.intervals ?? []).entries()) {
-    const key: string = JSON.stringify([interval.beforeMm, interval.afterMm]);
-    const owners: number[] = intervals.get(key) ?? [];
+    const uppers: Map<number, number[]> = intervals.get(interval.beforeMm) ?? new Map();
+    intervals.set(interval.beforeMm, uppers);
+    const owners: number[] = uppers.get(interval.afterMm) ?? [];
     owners.push(ordinal);
-    intervals.set(key, owners);
+    uppers.set(interval.afterMm, owners);
   }
   for (const range of result.primitiveRanges) {
-    const declared: number[] | undefined = intervals.get(
-      JSON.stringify([range.beforeMm, range.afterMm]),
+    const declared: number[] | undefined = declaredAt(
+      range.beforeMm,
+      range.afterMm,
     );
     const interval: number | undefined =
       declared?.length === 1 ? declared[0] : undefined;
@@ -153,8 +158,9 @@ export function describeRecoveryDomains(
       input.loft.sections[interval]!;
     const after: (typeof input.loft.sections)[number] =
       input.loft.sections[interval + 1]!;
-    const declared: number[] | undefined = intervals.get(
-      JSON.stringify([before.coordinateMm, after.coordinateMm]),
+    const declared: number[] | undefined = declaredAt(
+      before.coordinateMm,
+      after.coordinateMm,
     );
     for (const side of [0, 1] as const) {
       const section: typeof before = side === 0 ? before : after;

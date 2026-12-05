@@ -7,19 +7,19 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { walkLevelSupport } from "../walking-terrain/walkLevelSupport";
-import { walkLocomote } from "../../compose/locomotion/walkLocomote";
+import { walkLocomote } from "../walking-terrain/walkLocomote";
+import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
+import { board as humanSupportFrameBoard } from "../carrier-support/human-support-frame/board";
+import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
 
-/*
+/**
  * A whole walk or run in a gait, at the level its entry stands on and carried
  * by the support it is on.
- * Parameter context: The occurrence, its entry and the route parameters.
- * Parameter props: The gait and optional support.
- * Parameter lead: The requested first swing foot.
- * Returns: The plan, with its foot events and contact windows.
+ * @param context The occurrence, its entry and the route parameters.
+ * @param props The gait and optional support.
+ * @param lead The requested first swing foot.
+ * @returns The plan, with its foot events and contact windows.
  */
 export function planHumanGait(
   context: IAutoMovieMotionHumanActionContext<
@@ -34,11 +34,11 @@ export function planHumanGait(
       walkLocomote(given, props.gait, lead),
     );
   const planned: IAutoMovieMotionHumanActionPlan = walkLevelSupport(
-    { ...context, entry: HumanSupportCarry.entry(context, support) },
+    { ...context, entry: humanSupportCarryEntry(context, support) },
     support,
     (given) => walkLocomote(given, props.gait, lead),
   );
-  HumanSupportFrame.board(
+  humanSupportFrameBoard(
     context,
     support,
     Math.sqrt(
@@ -47,5 +47,5 @@ export function planHumanGait(
         context.body.measure.hipHeight,
     ),
   );
-  return HumanSupportCarry.on(context, planned, support);
+  return humanSupportCarryOn(context, planned, support);
 }

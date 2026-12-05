@@ -1,11 +1,9 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import {
-  prepareQuadrupedFootingArchetype,
-  type Interval,
-  type Verify,
-  type ISource,
-} from "../internal/quadruped-footing/quadrupedFootingOperations";
+import { prepareQuadrupedFootingArchetype } from "../internal/quadruped-footing/prepareQuadrupedFootingArchetype";
+import type { QuadrupedFootingInterval } from "../internal/quadruped-footing/QuadrupedFootingInterval";
+import type { QuadrupedFootingVerify } from "../internal/quadruped-footing/QuadrupedFootingVerify";
+import type { IQuadrupedFootingSource } from "../internal/quadruped-footing/IQuadrupedFootingSource";
 
 /** Authored world footing evaluated against emitted rigid parts. */
 export namespace AutoMovieArchetypeQuadrupedFooting {
@@ -16,9 +14,9 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     /** A point on the plane in world metres. */
     origin: IAutoMovieVector3;
     /** Lower-closed, upper-open world X interval, metres. */
-    x: Interval;
+    x: QuadrupedFootingInterval;
     /** Lower-closed, upper-open world Z interval, metres. */
-    z: Interval;
+    z: QuadrupedFootingInterval;
     /** Metres gained along each corresponding horizontal world axis. */
     slope: IPlaneSlope;
     /** A yielding surface's sinkage under a loaded hoof; firm when absent. */
@@ -120,7 +118,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
      * Reject a currently emitted body whose solid geometry enters the named
      * terrain.
      */
-    verify: Verify;
+    verify: QuadrupedFootingVerify;
   }
 
   /**
@@ -132,7 +130,7 @@ export namespace AutoMovieArchetypeQuadrupedFooting {
     archetype: string,
     scene: IScene | undefined,
     sliding: boolean,
-    source?: ISource,
+    source?: IQuadrupedFootingSource,
   ): IPlan | undefined {
     return prepareQuadrupedFootingArchetype(archetype, scene, sliding, source);
   }

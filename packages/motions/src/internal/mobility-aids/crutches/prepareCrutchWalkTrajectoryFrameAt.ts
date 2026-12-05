@@ -6,14 +6,15 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { ICrutchWalkTrajectoryAdvance } from "./ICrutchWalkTrajectoryAdvance";
 import { prepareAdvancing } from "./prepareAdvancing";
 
-/*
+/**
  * A crutch's frame at an action second: planted, or on one minimum-jerk
  * advance between plants (Flash and Hogan 1985), lifted `LIFT` at its
  * middle.
- * Parameter moves: The crutch's advances.
- * Parameter start: Its staged frame.
- * Returns: The reader of the frame, world metres, from the seconds since the
- * walk's start.
+ *
+ * @param moves The crutch's advances.
+ * @param start Its staged frame.
+ * @returns The reader of the frame, world metres, from the seconds since the
+ *   walk's start.
  */
 export function prepareCrutchWalkTrajectoryFrameAt(
   moves: readonly ICrutchWalkTrajectoryAdvance[],

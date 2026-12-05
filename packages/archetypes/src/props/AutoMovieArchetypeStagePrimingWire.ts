@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/hand-tool-geometry/HandToolDraw";
+import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
 
 import { createStagePrimingWireArchetype } from "../internal/hand-tool-geometry/createStagePrimingWireArchetype";
 
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeStagePrimingWire {
    *   lies outside its admitted recipe.
    */
   export function create(
-    params: Pick<IParams, "id" | "length" | "mass"> | undefined = undefined,
+    params: Pick<IHandToolDrawParams, "id" | "length" | "mass"> | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePrimingWire.Affordance,

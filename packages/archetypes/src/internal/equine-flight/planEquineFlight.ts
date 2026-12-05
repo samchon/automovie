@@ -1,7 +1,12 @@
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { IMoved } from "../quadruped-gait/QuadrupedStridePlan";
-import * as EquineJump from "./EquineJump";
-import { shortfall } from "./EquineObstacle";
+import type { IQuadrupedStridePlanMoved } from "../quadruped-gait/IQuadrupedStridePlanMoved";
+import { EQUINE_JUMP_ROUNDS } from "./EQUINE_JUMP_ROUNDS";
+import { EQUINE_JUMP_SETTLE } from "./EQUINE_JUMP_SETTLE";
+import type { IEquineJumpFlight } from "./IEquineJumpFlight";
+import type { IEquineJumpRequest } from "./IEquineJumpRequest";
+import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import { planEquineJump } from "./planEquineJump";
+import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
 
 /**
  * Plan a jump's flight and confirm it on the flown body: the closed-form plan
@@ -20,22 +25,22 @@ import { shortfall } from "./EquineObstacle";
  */
 export function planEquineFlight(
   archetype: string,
-  request: EquineJump.IRequest,
+  request: IEquineJumpRequest,
   plan: AutoMovieArchetypeTrajectory.IPlan,
   trial: (
-    moved: readonly IMoved[],
-    flight: EquineJump.IFlight | undefined,
-  ) => EquineJump.ITrial,
-): EquineJump.IFlight {
-  let flight: EquineJump.IFlight = EquineJump.plan(
+    moved: readonly IQuadrupedStridePlanMoved[],
+    flight: IEquineJumpFlight | undefined,
+  ) => IEquineJumpTrial,
+): IEquineJumpFlight {
+  let flight: IEquineJumpFlight = planEquineJump(
     archetype,
     request,
     plan,
     trial,
   );
   for (let round: number = 0; ; round++) {
-    const flown: EquineJump.ITrial = trial(flight.moved, flight);
-    const extra: number = shortfall(
+    const flown: IEquineJumpTrial = trial(flight.moved, flight);
+    const extra: number = shortfallEquineObstacle(
       plan,
       request.start,
       request.obstacles,
@@ -44,8 +49,8 @@ export function planEquineFlight(
       flown.strides.secondsAt(flight.landing),
       flown.sample,
     );
-    if (extra <= 0 && extra > -EquineJump.SETTLE) return flight;
-    if (round === EquineJump.ROUNDS) {
+    if (extra <= 0 && extra > -EQUINE_JUMP_SETTLE) return flight;
+    if (round === EQUINE_JUMP_ROUNDS) {
       if (extra <= 0) return flight;
       throw new RangeError(
         `The jump's flight still misses its clearance by ${extra} s after ${round} rounds`,

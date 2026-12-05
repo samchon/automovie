@@ -7,7 +7,7 @@ import type {
 import { prepareFloorEntryDescent } from "../prepareFloorEntryDescent";
 import { CRAWL_DOWN } from "./CRAWL_DOWN";
 import type { ICrawlDescentInput } from "./ICrawlDescentInput";
-import { HumanPhysics } from "../../../law/internal/HumanPhysics";
+import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 
 /*
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -68,7 +68,7 @@ function prepareDescent(
   window: IAutoMovieMotionHumanBalance.Window,
   crawl: IPreparedCrawl["crawling"],
 ): IAutoMovieMotionHumanPrimitive["write"] {
-  const weight = HumanPhysics.prepareWeightAt(
+  const weight = prepareWeightAt(
     window?.by === "hips" ? window : null,
   );
   return (posture, t): IAutoMovieMotionHumanPosture =>

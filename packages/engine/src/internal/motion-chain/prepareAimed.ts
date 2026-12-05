@@ -12,8 +12,8 @@ export function prepareAimed(
   offset: IAutoMovieRigidTransform | undefined,
 ): IAimed {
   const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
-  if (!(AutoMovieEngineVector3.length(unit) > 0))
-    throw new RangeError("Give the aim a finite nonzero axis.");
+  if (AutoMovieEngineVector3.length(unit) === 0)
+    throw new RangeError("Give the aim a nonzero axis.");
   const direction: IAutoMovieVector3 =
     offset === undefined
       ? unit

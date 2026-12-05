@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createChessBoardArchetype,
-} from "../internal/handheld-accessories/chessBoardOperations";
+import { createChessBoardArchetype } from "../internal/handheld-accessories/createChessBoardArchetype";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */
 export namespace AutoMovieArchetypeChessBoard {

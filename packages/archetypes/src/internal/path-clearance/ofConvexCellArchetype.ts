@@ -24,9 +24,9 @@ export function ofConvexCellArchetype(input: readonly IAutoMovieVector3[]): Auto
     AutoMovieEnginePhysics.hullFacesMass(hull);
   if (
     mass.volume <= 0 ||
-    ![mass.inertia.x, mass.inertia.y, mass.inertia.z].every(
-      (value: number): boolean => value > 0,
-    )
+    mass.inertia.x <= 0 ||
+    mass.inertia.y <= 0 ||
+    mass.inertia.z <= 0
   )
     throw new Error(
       "A convex cell needs representable positive local mass data",

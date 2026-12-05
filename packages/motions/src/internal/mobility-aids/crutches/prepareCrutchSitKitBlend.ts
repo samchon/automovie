@@ -9,11 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * Prepare a limb goal on a minimum-jerk share between two.
- * Parameter a: The goal left.
- * Returns: The reader, from the goal reached, of the reader of the goal from
- * the ratio, clamped to 0 to 1.
+ *
+ * @param a The goal left.
+ * @returns The reader, from the goal reached, of the reader of the goal from
+ *   the ratio, clamped to 0 to 1.
  */
 export function prepareCrutchSitKitBlend(
   a: IAutoMovieHumanLimbGoal,

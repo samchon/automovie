@@ -15,21 +15,22 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import type { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
-import { mirrorHumanArmTrajectory } from "../../posture/internal/mirrorHumanArmTrajectory";
+import { mirrorHumanArmTrajectory } from "../arm-trajectory/mirrorHumanArmTrajectory";
 import { prepareDecodeHumanArm } from "../arm-placement/prepareDecodeHumanArm";
 import { prepareEncodeHumanArm } from "../arm-placement/prepareEncodeHumanArm";
 import {
   prepareHumanArmTrajectoryContactCircle,
-} from "../../posture/internal/prepareHumanArmTrajectoryContactCircle";
+} from "../arm-trajectory/prepareHumanArmTrajectoryContactCircle";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "../arm-placement/preparePlaceHumanArm";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
+import { turn as humanArmMirrorTurn } from "../arm-trajectory/human-arm-mirror/turn";
 
-/** Choose an actual cylinder hold on the fixed body's native elbow circle. */
+/** Choose a material hold on the fixed body's native elbow circle. */
 export function prepareWardrobeFootHeldArm(
   body: IAutoMovieMotionHumanBody,
   hand: AutoMovieHumanSide,
@@ -37,6 +38,7 @@ export function prepareWardrobeFootHeldArm(
   pose: IAutoMoviePose,
   goal: IAutoMovieHumanLimbGoal,
   previous?: IAutoMovieMotionHumanArmClearance.IArm,
+  accept?: (pose: IAutoMoviePose) => boolean,
 ) => IWardrobeFootHeldArm | undefined {
   const left: boolean = hand === "left";
   const angles = prepareHumanArmAnglesAngles(hand);
@@ -47,7 +49,7 @@ export function prepareWardrobeFootHeldArm(
     `${hand}LowerArm`,
     `${hand}Hand`,
   ];
-  return (pose, goal, previous) => {
+  return (pose, goal, previous, accept) => {
     if (
       goal.contact === undefined ||
       goal.rotation === undefined ||
@@ -66,7 +68,7 @@ export function prepareWardrobeFootHeldArm(
       freedom: goal.freedom,
       disc: 0,
     };
-    const problem: HumanArmTrajectory.IProblem = {
+    const problem: IHumanArmTrajectoryProblem = {
       body,
       times: [0, 1, 2],
       bases: [base, base, base],
@@ -82,7 +84,28 @@ export function prepareWardrobeFootHeldArm(
     const reference = previous === undefined
       ? initial
       : prepareEncodeHumanArm(setup)(previous);
-    const circle = prepareHumanArmTrajectoryContactCircle(c, 0, 1);
+    const decode = prepareDecodeHumanArm(setup);
+    const retained = pose.joints.filter(({ bone }) => !arm.includes(bone));
+    function write(angles: IAutoMovieMotionHumanArmClearance.IArm): IAutoMoviePose {
+      return {
+        ...pose,
+        joints: [
+          ...retained,
+          ...[angles.upper, angles.lower, angles.hand].map(
+            ([flexion, abduction, twist], index) => ({
+              bone: arm[index]!, flexion, abduction, twist,
+            }),
+          ),
+        ],
+      };
+    }
+    const circle = prepareHumanArmTrajectoryContactCircle(
+      c,
+      0,
+      1,
+      undefined,
+      accept === undefined ? undefined : (q) => accept(write(decode(q))),
+    );
     const nearby = circle(reference);
     const rivals = nearby.length === 0 && reference !== initial
       ? circle(initial)
@@ -100,19 +123,9 @@ export function prepareWardrobeFootHeldArm(
       }
     }
     if (chosen === undefined) return undefined;
-    const held = prepareDecodeHumanArm(setup)(chosen);
+    const held = decode(chosen);
     const placed = preparePlaceHumanArm(setup, false)(c.frames[0]![1]!)(chosen);
-    const solved: IAutoMoviePose = {
-      ...pose,
-      joints: [
-        ...pose.joints.filter(({ bone }) => !arm.includes(bone)),
-        ...[held.upper, held.lower, held.hand].map(
-          ([flexion, abduction, twist], index) => ({
-            bone: arm[index]!, flexion, abduction, twist,
-          }),
-        ),
-      ],
-    };
+    const solved: IAutoMoviePose = write(held);
     const seed = readSeed(solved);
     if (seed === null) return undefined;
     return {
@@ -120,10 +133,10 @@ export function prepareWardrobeFootHeldArm(
       angles: held,
       seed,
       wrist: {
-        point: left ? HumanArmMirror.flip(placed.wrist) : placed.wrist,
-        rotation: left ? HumanArmMirror.turn(placed.hand) : placed.hand,
+        point: left ? humanArmMirrorFlip(placed.wrist) : placed.wrist,
+        rotation: left ? humanArmMirrorTurn(placed.hand) : placed.hand,
       },
-      elbow: left ? HumanArmMirror.flip(placed.elbow) : placed.elbow,
+      elbow: left ? humanArmMirrorFlip(placed.elbow) : placed.elbow,
     };
   };
 }

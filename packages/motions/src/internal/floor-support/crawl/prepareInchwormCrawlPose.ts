@@ -11,7 +11,7 @@ import type {
 import type { ICrawlChain } from "./ICrawlChain";
 import { prepareCrawlLaidPalms } from "./prepareCrawlLaidPalms";
 import { humanFrameForward } from "./humanFrameForward";
-import { prepareHumanFrame } from "../../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareHumanFootPivot } from "../../foot-support/prepareHumanFootPivot";
 import {
   prepareHumanFootOffset,

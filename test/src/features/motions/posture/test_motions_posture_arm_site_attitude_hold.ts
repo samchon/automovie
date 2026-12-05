@@ -12,7 +12,6 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HUMAN_ARM_TRAJECTORY_ROTATION } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_TRAJECTORY_ROTATION";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import {
   preparePinnedHumanArmContact,
@@ -21,6 +20,9 @@ import { preparePlaceHumanArm } from "../../../../../packages/motions/src/intern
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IEvaluation";
 
 /**
  * A site's rotation is held exactly only where its goal declares a freedom
@@ -80,14 +82,14 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
     rotation: IAutoMovieQuaternion,
     freedom: IAutoMovieMotionContactFreedom | undefined,
   ): IReading {
-    const site: HumanArmTrajectoryModel.ISite = {
+    const site: IHumanArmTrajectoryModelSite = {
       point: fixture.point(0),
       contact: fixture.point(0),
       disc: 1 / 64,
       rotation,
       ...(freedom === undefined ? {} : { freedom }),
     };
-    const context: HumanArmTrajectoryModel.IContext = {
+    const context: IHumanArmTrajectoryModelContext = {
       ...fixture.context(
         [setup],
         [[frame, frame, frame]],
@@ -164,7 +166,7 @@ export async function test_motions_posture_arm_site_attitude_hold(): Promise<voi
 /** One evaluation of the arm and its swivel circle's hold at the site. */
 interface IReading {
   /** The arm's evaluation over the three waypoints. */
-  evaluation: HumanArmTrajectoryModel.IEvaluation;
+  evaluation: IHumanArmTrajectoryModelEvaluation;
 
   /** Whether the swivel circle holds the site's frame at its waypoint. */
   pinned: boolean;

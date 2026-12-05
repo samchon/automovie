@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeTransitionRackData } from "../internal/track-apparatus/AutoMovieArchetypeTransitionRackData";
 
-import {
-  createTransitionRackArchetype,
-} from "../internal/sport-implements/transitionRackOperations";
+import { createTransitionRackArchetype } from "../internal/sport-implements/createTransitionRackArchetype";
 
 /** Constructs the transition rack archetype from its recipe. */
 export namespace AutoMovieArchetypeTransitionRack {

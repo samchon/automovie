@@ -15,9 +15,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanFrameTurn } from "./humanFrameTurn";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { crossingSurface } from "../../terrain/internal/crossingSurface";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
+import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
+import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(
@@ -79,10 +80,10 @@ export function readHumanFrameBeyond(
   const destination: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, landing);
   if (destination === undefined) return missing("landing", landing);
-  const from: crossingSurface.IExtent | IAutoMovieMotionHumanMeasureFailure =
+  const from: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
     readDeck(context, frame, departure, "obstacle");
   if ("success" in from) return from;
-  const to: crossingSurface.IExtent | IAutoMovieMotionHumanMeasureFailure =
+  const to: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
     readDeck(context, frame, destination, "landing");
   if ("success" in to) return to;
   if (from.far >= to.near - GAP || to.near <= 0)
@@ -133,7 +134,7 @@ function readDeck(
   frame: IHumanFramePrepared,
   reader: IAutoMovieMotionHumanPropReader,
   axis: "obstacle" | "landing",
-): crossingSurface.IExtent | IAutoMovieMotionHumanMeasureFailure {
+): ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure {
   const subject: string = reader.prop.subject;
   const sites: IAutoMovieAffordance[] = (reader.prop.affordances ?? []).filter(
     (site: IAutoMovieAffordance): boolean =>
@@ -150,7 +151,7 @@ function readDeck(
       fix: "name a deck with one fixed level top surface",
     };
   try {
-    return crossingSurface.prepareRead({ ...context, prop: () => reader }, frame)(
+    return crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)(
       {
         prop: subject,
         point: sites[0]!.id,

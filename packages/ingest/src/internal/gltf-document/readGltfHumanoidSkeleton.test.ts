@@ -45,6 +45,40 @@ test("keeps the first slot claimant and folds only helpers below the mapped root
   assert.deepEqual(skeleton.bones[1]!.rest.rotation, { x: 0, y: 0, z: 1, w: 0 });
 });
 
+test("adds a translated helper's offset and turns the child's rest by a quarter-turn helper", (): void => {
+  function skeleton(helper: (document: Document) => Node, spineAt: [number, number, number]): IAutoMovieSkeleton {
+    const document: Document = new Document();
+    const hips: Node = document.createNode("Hips").setTranslation([0, 1, 0]);
+    const between: Node = helper(document);
+    const spine: Node = document.createNode("Spine").setTranslation(spineAt);
+    hips.addChild(between);
+    between.addChild(spine);
+    document.createSkin().addJoint(hips).addJoint(between).addJoint(spine);
+    document.createScene().addChild(hips);
+    const result: IAutoMovieSkeleton | null = readGltfHumanoidSkeleton(document, "rig");
+    assert.ok(result);
+    return result;
+  }
+  const shifted: IAutoMovieSkeleton = skeleton(
+    (document) => document.createNode("Helper").setTranslation([0, 0.1, 0]),
+    [0, 0.05, 0],
+  );
+  assert.ok(Math.abs(shifted.bones[1]!.rest.translation.y - 0.15) <= 1e-12);
+  // A quarter turn about +Z carries the helper's +Y offset to -X.
+  const sq: number = Math.SQRT1_2;
+  const rolled: IAutoMovieSkeleton = skeleton(
+    (document) => document.createNode("Roll").setRotation([0, 0, sq, sq]),
+    [0, 0.2, 0],
+  );
+  const { translation, rotation } = rolled.bones[1]!.rest;
+  for (const [actual, expected] of [
+    [translation.x, -0.2], [translation.y, 0], [translation.z, 0],
+    [rotation.x, 0], [rotation.y, 0], [rotation.z, sq], [rotation.w, sq],
+  ] as const)
+    assert.ok(Math.abs(actual - expected) <= 1e-12, `${actual} vs ${expected}`);
+  assert.deepEqual(rolled.bones.map(({ bone, parent }) => [bone, parent]), [["hips", null], ["spine", "hips"]]);
+});
+
 test("unions complementary skins regardless of a nonconflicting accessory's position", (): void => {
   function inputs(accessoryFirst: boolean): Document {
     const document: Document = new Document();

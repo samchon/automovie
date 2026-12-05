@@ -6,7 +6,7 @@ import type {
 import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 
-/*
+/**
  * Blend one unchanged endpoint pair while body, canonical rig and tuple
  * values stay unchanged. The pair's numerical branch (a hinge's line, a ball
  * joint's arc or its range-bounded swing and twist) is prepared once a pair;

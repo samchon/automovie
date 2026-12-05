@@ -22,15 +22,15 @@ import type {
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PINCH_CONTACT } from "../hand-kinematics/HUMAN_PINCH_CONTACT";
-import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "../body-kinematics/preparePoseHumanJoints";
-import { prepareSolveHumanPinchSeed } from "../../posture/internal/prepareSolveHumanPinchSeed";
+import { prepareSolveHumanPinchSeed } from "../body-kinematics/prepareSolveHumanPinchSeed";
 
-/*
+/**
  * The precision pinch: the thumb and index pads opposed along one axis, an
  * item's width apart (pad-to-pad opposition, Napier 1956, J. Bone Joint Surg.
  * 38-B:902; Cutkosky 1989, IEEE Trans. Robot. Autom. 5:269, where the two pads
@@ -45,11 +45,11 @@ import { prepareSolveHumanPinchSeed } from "../../posture/internal/prepareSolveH
  * hand's lowest collider point along that face's normal).
  *
  * A pinch of two faces a width apart, or of a box by its x faces.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Returns: The reader of the digit angles, the pads' midpoint and axis, and a
+ * @param body The body.
+ * @param side The hand.
+ * @returns The reader of the digit angles, the pads' midpoint and axis, and a
  * box's frame, all relative to the wrist, from what is pinched.
- * Throws: `affordance` (axis `item`) where the pads cannot oppose at the
+ * @throws `affordance` (axis `item`) where the pads cannot oppose at the
  * width; `parameter` (axis `support`) for a support face not square to the
  * pinched faces; `affordance` (axis `support`) where the hand cannot clear
  * the support with the pads still on the faces.
@@ -197,7 +197,7 @@ export function prepareSolveHumanPinch(
   };
 }
 
-/* How far the hand's lowest collider point stands from the pads' middle along a
+/** How far the hand's lowest collider point stands from the pads' middle along a
  * direction. */
 function prepareLowest(
   placed: readonly IHumanColliderPlacementPlaced<ShapeSpan[]>[],

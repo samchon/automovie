@@ -21,33 +21,33 @@ import type {
  * (v_k · t_k − (a · v_k)(a · t_k)), B = Σ (a × v_k) · t_k.
  */
 
-/*
+/**
  * A hand holding the prop.
  */
 export interface IWalkPoleFrameHand {
-  /*
+  /**
    * The hand.
    */
   side: AutoMovieHumanSide;
 
-  /*
+  /**
    * The prop's frame in the hand's grip frame: inverse(hand) times prop, the
    * grip socket its origin.
    */
   held: IAutoMovieRigidTransform;
 
-  /*
+  /**
    * The grip from the wrist, metres, in the hand bone's axes.
    */
   socket: IAutoMovieVector3;
 
-  /*
+  /**
    * The unit way from the wrist toward the elbow with the wrist at its
    * neutral, in the hand bone's axes.
    */
   proximal: IAutoMovieVector3;
 
-  /*
+  /**
    * The hand's grip in the prop's frame, metres.
    */
   grip: IAutoMovieVector3;

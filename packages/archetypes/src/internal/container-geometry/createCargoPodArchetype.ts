@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { mountedPod } from "./ScenicContainerConstruction";
+import { mountedPodScenicContainerConstruction } from "./mountedPodScenicContainerConstruction";
 
 import { AutoMovieArchetypeCargoPod } from "../../props/AutoMovieArchetypeCargoPod";
 
@@ -12,5 +12,5 @@ export function createCargoPodArchetype(
   AutoMovieArchetypeCargoPod.Affordance,
   AutoMovieArchetypeCargoPod.Dimension
 > {
-  return mountedPod(params, seed);
+  return mountedPodScenicContainerConstruction(params, seed);
 }

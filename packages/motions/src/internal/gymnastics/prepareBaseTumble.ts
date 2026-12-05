@@ -30,10 +30,10 @@ export function prepareBaseTumble<Instant extends string>(
   const { phases, axis, turns } = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  if (turns === 0 || !Number.isFinite(turns))
+  if (turns === 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "turns", value: turns,
-      reason: "the spin needs a nonzero finite turn count",
+      reason: "the spin needs a nonzero turn count",
       fix: "give a signed count of turns",
     });
   if (!(0 <= start && start < end && end <= phases.end))

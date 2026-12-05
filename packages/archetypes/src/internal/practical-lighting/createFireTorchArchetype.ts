@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { wick } from "./PracticalLightConstruction";
+import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
 
 import { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
 
@@ -12,5 +12,5 @@ export function createFireTorchArchetype(
   AutoMovieArchetypeFireTorch.Affordance,
   AutoMovieArchetypeFireTorch.Dimension
 > {
-  return wick("fireTorch", params, seed);
+  return wickPracticalLightConstruction("fireTorch", params, seed);
 }

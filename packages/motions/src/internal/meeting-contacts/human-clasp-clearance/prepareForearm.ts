@@ -12,10 +12,11 @@ import { prepareHumanCollidersReading } from "../../collider-distance/prepareHum
 
 /**
  * A candidate's forearm collider, placed for the pair search.
- * Parameter body: The forearm's owner.
- * Parameter side: The forearm.
- * Returns: From that person's displayed bones, world frame, the placed
- * collider's distance reader.
+ *
+ * @param body The forearm's owner.
+ * @param side The forearm.
+ * @returns From that person's displayed bones, world frame, the placed
+ *   collider's distance reader.
  */
 export function prepareForearm(
   body: IAutoMovieMotionHumanBody,

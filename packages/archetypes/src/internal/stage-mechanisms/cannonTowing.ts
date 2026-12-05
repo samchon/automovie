@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { Support } from "../towing-geometry/ArchetypeTowing";
+import type { ArchetypeTowingSupport } from "../towing-geometry/ArchetypeTowingSupport";
 import { towingAxle } from "../towing-geometry/towingAxle";
 import type { AutoMovieArchetypeCannon } from "../../weapons/AutoMovieArchetypeCannon";
 
@@ -18,7 +18,7 @@ export function cannonTowing(
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
   >,
-): Support<AutoMovieArchetypeCannon.Affordance> {
+): ArchetypeTowingSupport<AutoMovieArchetypeCannon.Affordance> {
   if (gun.archetype !== "cannon" || gun.name !== "fieldGun")
     throw new RangeError(
       "Only the actual two-wheel field gun declares this towing support",

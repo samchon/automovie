@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { HUMAN_GAIT_CONFRONT } from "../../locomotion/HUMAN_GAIT_CONFRONT";
-import { approach } from "../../../everyday/internal/approach";
+import { approach } from "./approach";
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 
-/*
+/**
  * Step up face to face, as a confrontation begins.
  */
 export const humanPursuitConfront: IAutoMovieMotionHumanActionLaw<

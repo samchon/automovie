@@ -11,11 +11,9 @@ import type {
 } from "@automovie/interface";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  type ILeggedArticulationKey,
-  type LeggedArticulationGuide,
-  prepareLeggedArticulation,
-} from "./leggedArticulation";
+import { type ILeggedArticulationKey } from "./leggedArticulation-operations/ILeggedArticulationKey";
+import { type LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";
+import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
 
 /**
  * Fit a limb's joint track against its displayed sole's path.

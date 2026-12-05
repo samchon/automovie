@@ -264,8 +264,6 @@ export function prepareRopeRappel(
       !(drop > tolerance && drop <= reach))
       throw ropeLineRefusal("line", site, "enter one rope step above a level floor directly beneath the lock");
     const seconds: number = Math.max(beat.value, drop / speed);
-    if (!Number.isFinite(seconds))
-      throw ropeLineRefusal("speed", speed, "the lowering needs a finite duration");
     return {
       seconds,
       hold: { effector: { type: "foot", side: foot }, target },

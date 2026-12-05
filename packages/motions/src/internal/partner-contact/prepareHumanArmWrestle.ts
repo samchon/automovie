@@ -28,7 +28,6 @@ import { prepareHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/prepa
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
 import { prepareHumanTrunkPoseTurned } from "../trunk-pose/prepareHumanTrunkPoseTurned";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { HumanForceTrunk } from "../../grappling/internal/HumanForceTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactSite } from "../material-contact/geometry/IHumanMaterialContactSite";
@@ -41,6 +40,9 @@ import { ARM_WRESTLE_GAP } from "./ARM_WRESTLE_GAP";
 import { ARM_WRESTLE_PIN } from "./ARM_WRESTLE_PIN";
 import { ARM_WRESTLE_HELD } from "./ARM_WRESTLE_HELD";
 import { ARM_WRESTLE_SWAY } from "./ARM_WRESTLE_SWAY";
+import { prepareShare as humanForceTrunkPrepareShare } from "../grappling/human-force-trunk/prepareShare";
+import { prepareRange as humanForceTrunkPrepareRange } from "../grappling/human-force-trunk/prepareRange";
+import { ROTATION as HUMAN_FORCE_TRUNK_ROTATION } from "../grappling/human-force-trunk/ROTATION";
 
 /**
  * Plan one role of an arm wrestle.
@@ -348,8 +350,8 @@ export function prepareHumanArmWrestle(
   // arm side.
   const resisted: number = p.wins
     ? 0
-    : HumanForceTrunk.prepareShare(HumanForceTrunk.prepareRange(body)(side))(
-        HumanForceTrunk.ROTATION * body.massModel.mass,
+    : humanForceTrunkPrepareShare(humanForceTrunkPrepareRange(body)(side))(
+        HUMAN_FORCE_TRUNK_ROTATION * body.massModel.mass,
       );
   // The elbow stays on the pad throughout (World Armwrestling Federation
   // rules: an elbow lifted off the pad is a foul), so the trunk bends no

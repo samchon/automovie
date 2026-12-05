@@ -4,23 +4,19 @@ import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { TABLE } from "../quadruped-gait/CamelGait";
+import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
 import { buildCamelBody } from "./buildCamelBody";
 import { CatBody } from "./CatBody";
-import { TABLE as CAT_GAIT_TABLE } from "../quadruped-gait/CatGait";
-import { TABLE as DEER_GAIT_TABLE } from "../quadruped-gait/DeerGait";
+import { CAT_GAIT_TABLE } from "../quadruped-gait/CAT_GAIT_TABLE";
+import { DEER_GAIT_TABLE } from "../quadruped-gait/DEER_GAIT_TABLE";
 import { buildDeerBody } from "./buildDeerBody";
-import { TABLE as DOG_GAIT_TABLE } from "../quadruped-gait/DogGait";
+import { DOG_GAIT_TABLE } from "../quadruped-gait/DOG_GAIT_TABLE";
 import { buildDogBody } from "./buildDogBody";
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
-import { ids } from "../equine-equipment/AnnularFitting";
-import { TABLE as OX_GAIT_TABLE } from "../quadruped-gait/OxGait";
+import { idsAnnularFitting } from "../equine-equipment/idsAnnularFitting";
+import { OX_GAIT_TABLE } from "../quadruped-gait/OX_GAIT_TABLE";
 import { buildOxBody } from "./buildOxBody";
 
-/*
- * The recipe values AutoMovieArchetypeQuadruped publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* Every kind, for a caller that reads one at run time. */
 const KINDS: readonly AutoMovieArchetypeQuadruped.Kind[] = [
   "horse",
@@ -101,7 +97,7 @@ const SPECIES: Readonly<
       "head",
       "leftEar",
       "rightEar",
-      ...ids("collar"),
+      ...idsAnnularFitting("collar"),
       "lead",
     ],
     noddingContacts: ["lead"],
@@ -125,7 +121,7 @@ const SPECIES: Readonly<
       "rightEar",
       "leftHorn",
       "rightHorn",
-      ...ids("collar"),
+      ...idsAnnularFitting("collar"),
       "lead",
       "yoke-beam",
       "yoke-bearing",
@@ -141,9 +137,9 @@ const SPECIES: Readonly<
   camel: {
     archetype: "camel",
     stance: buildCamelBody().stance,
-    table: TABLE,
+    table: CAMEL_GAIT_TABLE,
     foot: "paw",
-    nodding: ["neck", "head", ...ids("collar"), "lead"],
+    nodding: ["neck", "head", ...idsAnnularFitting("collar"), "lead"],
     noddingContacts: ["lead"],
   },
   deer: {
@@ -160,13 +156,17 @@ const SPECIES: Readonly<
       "leftAntlerTine2",
       "rightAntlerTine1",
       "rightAntlerTine2",
-      ...ids("collar"),
+      ...idsAnnularFitting("collar"),
       "lead",
     ],
     noddingContacts: ["lead"],
   },
 };
 
+/**
+ * The recipe values `AutoMovieArchetypeQuadruped` publishes. Its builders
+ * read them here, so no builder imports the owner that imports it.
+ */
 export const QuadrupedRecipe = {
   KINDS,
   BRIDLED,

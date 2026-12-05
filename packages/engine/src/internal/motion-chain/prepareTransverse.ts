@@ -23,14 +23,16 @@ export function prepareTransverse(
     const metres: number = amplitude(distance);
     const rate: number = clock.omega * metres;
     if (
-      !(metres >= 0 && Number.isFinite(metres) && Number.isFinite(rate)) ||
+      // The lateral rate can overflow.
+      metres < 0 ||
+      Math.abs(rate) === Infinity ||
       (distance === 0 && metres !== 0)
     )
       return refuseKernel(
         "amplitude",
         "amplitude",
         metres,
-        `Give a finite nonnegative amplitude and rate at ${distance} metres${distance === 0 ? ", with amplitude zero at the head" : ""}.`,
+        `Give a nonnegative amplitude with a representable rate at ${distance} metres${distance === 0 ? ", with amplitude zero at the head" : ""}.`,
       );
     points.push({
       amplitude: metres,

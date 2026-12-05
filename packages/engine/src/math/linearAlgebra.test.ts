@@ -70,6 +70,11 @@ describe("determinant and cofactor", () => {
     const scaled = MathEngine.cofactorJacobian(diagonal(2, 3, 4));
     assert.equal(scaled.determinant, 24);
     vectorNear(scaled.matrix, diagonal(12, 8, 6));
+    // A rotation is orthogonal with determinant 1, so it is its own cofactor.
+    const quarter = [0, -1, 0, 1, 0, 0, 0, 0, 1];
+    const turned = MathEngine.cofactorJacobian(quarter);
+    assert.equal(turned.determinant, 1);
+    vectorNear(turned.matrix, quarter);
     const shear = [1, 2, 0, 0, 1, 0, 0, 0, 1];
     const cofactor = MathEngine.cofactorJacobian(shear);
     assert.equal(cofactor.determinant, 1);

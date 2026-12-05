@@ -7,12 +7,6 @@ export function placePinnedPhaseDurations(
   durations: readonly number[],
   pins: ReadonlyMap<number, number>,
 ): readonly number[] | undefined {
-  if (
-    !durations.every(Number.isFinite) ||
-    ![...pins.values()].every(Number.isFinite)
-  )
-    return undefined;
-
   const stretched: boolean =
     layout.modifiers.tempo !== 1 || layout.modifiers.hold !== 1;
   const factor: (opening: string) => number = stretched
@@ -26,7 +20,7 @@ export function placePinnedPhaseDurations(
   let largestFactor: number = 1;
   for (const span of layout.spans) {
     const weight: number = factor(span.opening);
-    if (weight <= 0 || !Number.isFinite(weight)) return undefined;
+    if (weight <= 0) return undefined;
     largestFactor = Math.max(largestFactor, weight);
     const original: number = "index" in span ? durations[span.index]! : span.duration;
     const rawInitialEnd: number = rawInitial + original;
@@ -47,7 +41,7 @@ export function placePinnedPhaseDurations(
   // If the original first clock would fail or a provisional span could
   // overflow, let the original admission order decide the result.
   const initialEnd: number = stretched ? shownInitial : rawInitial;
-  return initialEnd > 0 && Number.isFinite(2 * rawInitial * largestFactor)
+  return initialEnd > 0 && 2 * rawInitial * largestFactor !== Infinity
     ? placed
     : undefined;
 }

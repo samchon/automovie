@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ScenicShipRecipe } from "../internal/watercraft-geometry/ScenicShipRecipe";
 
-import {
-  createScenicShipArchetype,
-} from "../internal/watercraft-geometry/scenicShipOperations";
+import { createScenicShipArchetype } from "../internal/watercraft-geometry/createScenicShipArchetype";
 
 /** Public operations for Auto Movie Archetype Scenic Ship. */
 export namespace AutoMovieArchetypeScenicShip {

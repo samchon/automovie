@@ -4,10 +4,8 @@ import * as path from "node:path";
 /**
  * List scaffold files as root-relative paths with the host separator.
  *
- * Visit each directory in UTF-16 code-unit order. Skip local tooling
- * directories, compiler outputs, and non-regular entries such as symlinks.
- *
- * @param root Absolute scaffold directory.
+ * Visits each directory in UTF-16 code-unit order. Skips local tooling
+ * directories, compiler outputs and non-regular entries such as symlinks.
  */
 export function listFiles(root: string): string[] {
   const out: string[] = [];
@@ -34,17 +32,13 @@ export function listFiles(root: string): string[] {
   return out;
 }
 
-/*
- * Directory names that hold local project work rather than scaffold inputs.
- */
+/** Directory names holding local project work, not scaffold inputs. */
 const UNSHIPPED_DIRECTORIES: ReadonlySet<string> = new Set([
   ".cache",
   ".git",
   "node_modules",
 ]);
 
-/*
- * Compiler output files that are never authored scaffold inputs.
- */
+/** Compiler output file names. */
 const UNSHIPPED_FILES: RegExp =
   /(?:\.(?:c|m)?js(?:\.map)?|\.d\.(?:c|m)?ts|\.tsbuildinfo)$/u;

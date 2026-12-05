@@ -11,7 +11,8 @@ import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBo
 import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { furnishRoom, measure } from "./furnishRoom";
+import { furnishRoom } from "./furnishRoom";
+import { measureFurnishRoom } from "./measureFurnishRoom";
 
 /**
  * Furnish a living room: a sofa centred on the `-z` wall, a coffee table facing
@@ -64,10 +65,10 @@ export function createLivingRoomKit(
       {},
       draw("bookcase"),
     );
-    const sofaBox: IAutoMoviePropBox = measure(sofa);
-    const coffeeBox: IAutoMoviePropBox = measure(coffee);
-    const armchairBox: IAutoMoviePropBox = measure(armchair);
-    const bookcaseBox: IAutoMoviePropBox = measure(bookcase);
+    const sofaBox: IAutoMoviePropBox = measureFurnishRoom(sofa);
+    const coffeeBox: IAutoMoviePropBox = measureFurnishRoom(coffee);
+    const armchairBox: IAutoMoviePropBox = measureFurnishRoom(armchair);
+    const bookcaseBox: IAutoMoviePropBox = measureFurnishRoom(bookcase);
     const { width, depth }: IAutoMovieFurnishingRoomSize = params.room;
 
     // The armchairs' front faces stand past the table's far face, and their

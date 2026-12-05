@@ -271,7 +271,8 @@ function prepareSpan(
       if (Math.abs(left) <= 1e-12) break;
       t += left * read.period(t);
     }
-    if (!Number.isFinite(t))
+    // A stopped cycle's period is infinite, so Newton steps past every second.
+    if (t === Infinity)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis,

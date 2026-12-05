@@ -1,14 +1,16 @@
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
 import { humanInteractionMeshStepDot } from "./humanInteractionMeshStepDot";
 
-/*
- * Solve the linear Newton equation with diagonal preconditioning, keeping only
- * the row-local nonzero entries of the projected Hessian.
- * Parameter size: The Cartesian dimension.
- * Parameter rows: The current iterate's local scalar terms.
- * Parameter background: The diagonal scale of the undamped deformation, before
- * contact stiffness.
- * Returns: The Newton step, in metres.
+/**
+ * Solve the linear Newton equation with diagonal preconditioning.
+ *
+ *   Only the row-local nonzero entries of the projected Hessian are kept.
+ *
+ * @param size The Cartesian dimension.
+ * @param rows The current iterate's local scalar terms.
+ * @param background The diagonal scale of the undamped deformation, before
+ *   contact stiffness.
+ * @returns The Newton step, in metres.
  */
 export function HumanInteractionMeshStep(
   size: number,

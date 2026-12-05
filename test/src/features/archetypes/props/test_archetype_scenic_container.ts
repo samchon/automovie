@@ -11,7 +11,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 import { nclose } from "../../internal/predicates";
 
 /**

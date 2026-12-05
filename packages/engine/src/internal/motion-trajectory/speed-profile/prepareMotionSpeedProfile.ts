@@ -236,7 +236,7 @@ function reachingPhases(all: readonly number[]): IReaching {
   const phases: number[] = [];
   for (const [index, end] of all.entries()) {
     const previous: number | undefined = ends[ends.length - 1];
-    if (Number.isNaN(end) || (previous !== undefined && end <= previous))
+    if (previous !== undefined && end <= previous)
       continue;
     ends.push(end);
     phases.push(index);

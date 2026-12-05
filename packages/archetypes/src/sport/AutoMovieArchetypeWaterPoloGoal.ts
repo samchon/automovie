@@ -5,9 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeWaterPoloGoalData } from "../internal/field-and-court/AutoMovieArchetypeWaterPoloGoalData";
 
-import {
-  createWaterPoloGoalArchetype,
-} from "../internal/field-and-court/waterPoloGoalOperations";
+import { createWaterPoloGoalArchetype } from "../internal/field-and-court/createWaterPoloGoalArchetype";
 
 /** Constructs the water polo goal archetype from its recipe. */
 export namespace AutoMovieArchetypeWaterPoloGoal {

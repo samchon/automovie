@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { type IObstacle, begin } from "./ObstacleDraw";
+import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
+import { beginObstacleDraw } from "./beginObstacleDraw";
 
 import { RopeStanchionsRecipe } from "../street-fixtures/RopeStanchionsRecipe";
 
@@ -24,8 +25,8 @@ export function createRopeStanchionsArchetype(
   const {
     builder,
     d,
-  }: IObstacle<AutoMovieArchetypeRopeStanchions.Affordance> =
-    begin(
+  }: IObstacleDrawObstacle<AutoMovieArchetypeRopeStanchions.Affordance> =
+    beginObstacleDraw(
       "ropeAndPosts",
       "rope and posts",
       "composite",

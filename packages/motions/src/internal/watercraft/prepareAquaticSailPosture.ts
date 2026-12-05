@@ -20,14 +20,18 @@ import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom"
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { AquaticCrew } from "../../sport/internal/AquaticCrew";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
-import { AquaticProp } from "../../sport/internal/AquaticProp";
 import { SAIL_HANDOVER_EASE_SECONDS } from "./SAIL_HANDOVER_EASE_SECONDS";
 import { SAIL_HELM_ENTRY_SHARE } from "./SAIL_HELM_ENTRY_SHARE";
 import { SAIL_CROUCH_HEIGHT_SHARE } from "./SAIL_CROUCH_HEIGHT_SHARE";
 import type { IAquaticSailControl } from "./IAquaticSailControl";
 import type { IAquaticSailPostureProps } from "./IAquaticSailPostureProps";
+import { prepareGrip as aquaticPropPrepareGrip } from "../aquatic-support/aquatic-prop/prepareGrip";
+import { prepareContacts } from "../aquatic-support/aquatic-prop/prepareContacts";
+import type { IWanted as IAquaticPropWanted } from "../aquatic-support/aquatic-prop/IWanted";
+import { prepareKey as aquaticPosturePrepareKey } from "../aquatic-support/aquatic-posture/prepareKey";
+import { prepareApply as aquaticCrewPrepareApply } from "../aquatic-support/aquatic-crew/prepareApply";
+import { prepareSpan as aquaticCrewPrepareSpan } from "../aquatic-support/aquatic-crew/prepareSpan";
+import type { IContact as IAquaticPropContact } from "../aquatic-support/aquatic-prop/IContact";
 
 /**
  * The tack's posture by time: the crew crouched below the boom or standing back
@@ -78,38 +82,38 @@ export function prepareAquaticSailPosture(
   // of the shoulder that holds it.
   const grips = controls.map((control, index: number) => ({
     ...control,
-    grip: AquaticProp.prepareGrip(body, control.side),
+    grip: aquaticPropPrepareGrip(body, control.side),
     index,
     shoulder:
       control.side === "left"
         ? AutoMovieEngineBoneIndex.leftUpperArm
         : AutoMovieEngineBoneIndex.rightUpperArm,
   }));
-  const controlsAt: ReturnType<typeof AquaticProp.prepareContacts> =
-    AquaticProp.prepareContacts(
+  const controlsAt: ReturnType<typeof prepareContacts> =
+    prepareContacts(
       carrier,
       controls.map(
-        (control: IAquaticSailControl): AquaticProp.IWanted => ({
+        (control: IAquaticSailControl): IAquaticPropWanted => ({
           id: control.handle,
           kind: "handle",
         }),
       ),
     );
-  const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
-    AquaticPosture.prepareKey(upright);
+  const keyed: ReturnType<typeof aquaticPosturePrepareKey> =
+    aquaticPosturePrepareKey(upright);
   const exercise = prepareExerciseKeyFrom(body);
   const turnFoot = prepareUnloadedFoot(body);
   const lowerPosture = prepareLowerHumanPosture(body)();
-  const apply: ReturnType<typeof AquaticCrew.prepareApply> =
-    AquaticCrew.prepareApply(context, hull);
-  const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(0, SAIL_HELM_ENTRY_SHARE);
-  const leading: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(leadStart, leadEnd);
-  const trailing: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(trailStart, trailEnd);
-  const standing: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(trailEnd, 0.98);
+  const apply: ReturnType<typeof aquaticCrewPrepareApply> =
+    aquaticCrewPrepareApply(context, hull);
+  const gathering: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(0, SAIL_HELM_ENTRY_SHARE);
+  const leading: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(leadStart, leadEnd);
+  const trailing: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(trailStart, trailEnd);
+  const standing: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(trailEnd, 0.98);
   const balls: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>> = {
     left: prepareHumanFootOffset(body, "left", "ball")(),
     right: prepareHumanFootOffset(body, "right", "ball")(),
@@ -320,13 +324,13 @@ export function prepareAquaticSailPosture(
         }
         // Each hand's goal is the handle where the drives put it; the arm's
         // trajectory to it and along it is planned once (`trajectoryArmGoal`).
-        const live: AquaticProp.IContact[] = controlsAt(
+        const live: IAquaticPropContact[] = controlsAt(
           context.offset + t,
           travels,
         );
         const shoulders: IAutoMovieResolvedBones = shouldersAt(posture);
         for (const control of asked) {
-          const placed: AquaticProp.IContact = live[control.index]!;
+          const placed: IAquaticPropContact = live[control.index]!;
           const goal: IAutoMovieHumanLimbGoal = control.grip.hold(
             posture,
             placed.world,

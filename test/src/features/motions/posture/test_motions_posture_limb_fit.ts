@@ -13,9 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanLimbPlaced } from "../../../../../packages/motions/src/internal/limb-chain-placement/IHumanLimbPlaced";
 import { humanLimbChain } from "../../../../../packages/motions/src/internal/limb-chain-placement/humanLimbChain";
-import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanLimbGoal";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb";
-import { prepareHumanLimbAt } from "../../../../../packages/motions/src/posture/internal/prepareHumanLimbAt";
+import { prepareHumanLimbAt } from "../../../../../packages/motions/src/internal/limb-chain-placement/prepareHumanLimbAt";
 import { prepareReadHumanLimbSeed } from "../../../../../packages/motions/src/internal/body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";

@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { box } from "./ArmourCell";
-import * as ArmourProfile from "./ArmourProfile";
+import { boxArmourCell } from "./boxArmourCell";
+import { ARMOUR_PROFILE_TORSO } from "./ARMOUR_PROFILE_TORSO";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 
 /**
  * Open torso walls and, for mail, a coarse shirt's hollow sleeves.
@@ -11,22 +13,22 @@ import * as ArmourProfile from "./ArmourProfile";
  * The record's spread, height and depth remain independent extrema.
  */
 export function ArmourTorso(
-  profile: ArmourProfile.IProfile,
-): readonly ArmourProfile.ICell[] {
-  const cells: ArmourProfile.ICell[] = [];
+  profile: IArmourProfileProfile,
+): readonly IArmourProfileCell[] {
+  const cells: IArmourProfileCell[] = [];
   const t: number = profile.wall;
   const width: number =
     profile.kind === "mail" && !profile.fitted
-      ? profile.record.x * ArmourProfile.TORSO.breadthShare
+      ? profile.record.x * ARMOUR_PROFILE_TORSO.breadthShare
       : profile.outer.x;
   const height: number = profile.outer.y;
   const depth: number = profile.outer.z;
   const x: number = width / 2;
   const y: number = height / 2;
   const z: number = depth / 2;
-  const neck: number = (width * ArmourProfile.TORSO.neckBreadthShare) / 2;
-  const shoulder: number = y - height * ArmourProfile.TORSO.neckHeightShare;
-  const armpit: number = y - height * ArmourProfile.TORSO.sleeveHeightShare;
+  const neck: number = (width * ARMOUR_PROFILE_TORSO.neckBreadthShare) / 2;
+  const shoulder: number = y - height * ARMOUR_PROFILE_TORSO.neckHeightShare;
+  const armpit: number = y - height * ARMOUR_PROFILE_TORSO.sleeveHeightShare;
   for (const side of [-1, 1] as const) {
     const lowZ: number = side === -1 ? -z : z - t;
     const highZ: number = side === -1 ? -z + t : z;
@@ -94,6 +96,6 @@ export function ArmourTorso(
   ): void {
     const low: IAutoMovieVector3 = { x: x0, y: y0, z: z0 };
     const high: IAutoMovieVector3 = { x: x1, y: y1, z: z1 };
-    cells.push(box(id, low, high));
+    cells.push(boxArmourCell(id, low, high));
   }
 }

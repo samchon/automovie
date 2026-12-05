@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
 
-import { OPENED_SAMPLE as PREPARE_LAY_PREPARED_POSTURE_OPENED_SAMPLE } from "./OPENED_SAMPLE";
-
+/** A posture track whose laid sample is kept on the posture it writes. */
 export interface IOpenTrack extends IAutoMovieMotionHumanPreparedPosture {
-  [PREPARE_LAY_PREPARED_POSTURE_OPENED_SAMPLE]?: true;
+  /** Write the laid sample onto each posture as `laid`, for the fit that opened it. */
+  keepLaid?: true;
 }

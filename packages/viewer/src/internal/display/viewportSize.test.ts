@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { assert, test } from "../../../../../test/src/support/unit";
 
-import { createViewportResize } from "./viewportSize";
+import { createViewportResize } from "./createViewportResize";
 
 /** Open a native perspective camera over a CPU-only buffer-size port. */
 function viewport() {

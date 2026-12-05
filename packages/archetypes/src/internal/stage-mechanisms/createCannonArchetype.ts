@@ -4,7 +4,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
-import * as CannonPieces from "./CannonPieces";
+import { mortarCannonPieces } from "./mortarCannonPieces";
+import { navalCannonPieces } from "./navalCannonPieces";
+import { swivelCannonPieces } from "./swivelCannonPieces";
 
 import { buildFieldGun } from "./buildFieldGun";
 
@@ -53,8 +55,8 @@ export function createCannonArchetype(
     draw,
   });
   if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
-  else if (kind === "navalGun") CannonPieces.naval(builder, d);
-  else if (kind === "mortar") CannonPieces.mortar(builder, d);
-  else CannonPieces.swivel(builder, d);
+  else if (kind === "navalGun") navalCannonPieces(builder, d);
+  else if (kind === "mortar") mortarCannonPieces(builder, d);
+  else swivelCannonPieces(builder, d);
   return builder.build(d.mass!);
 }

@@ -4,14 +4,17 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandToolDraw from "./HandToolDraw";
+import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeSpoon } from "../../props/AutoMovieArchetypeSpoon";
 
 /** Build a steel spoon from a cylindrical handle and a flat bowl proxy. */
 export function createSpoonArchetype(
   params: Pick<
-    HandToolDraw.IParams,
+    IHandToolDrawParams,
     "id" | "length" | "gripDiameter" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +26,8 @@ export function createSpoonArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof HandToolDraw.prepare<AutoMovieArchetypeSpoon.Affordance>
-  > = HandToolDraw.prepare<AutoMovieArchetypeSpoon.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeSpoon.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeSpoon.Affordance>(
     "spoon",
     params,
     seed,
@@ -32,17 +35,17 @@ export function createSpoonArchetype(
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
 
-  const handle: number = length - 2 * HandToolDraw.BOWL;
-  HandToolDraw.handle(builder, handle, radius, {
+  const handle: number = length - 2 * HAND_TOOL_DRAW_BOWL;
+  handleHandToolDraw(builder, handle, radius, {
     steel: true,
     precision: true,
   });
 
   // The bowl is a disc on the handle's end whose far rim is the spoon's drawn length.
-  const centre: number = length - HandToolDraw.BOWL;
+  const centre: number = length - HAND_TOOL_DRAW_BOWL;
   builder.rod(
     "bowl",
-    HandToolDraw.BOWL,
+    HAND_TOOL_DRAW_BOWL,
     AutoMovieEngineVector3.create(0, centre, -0.001),
     AutoMovieEngineVector3.create(0, centre, 0.001),
     { color: "#b9bcc0", surface: "steel" },

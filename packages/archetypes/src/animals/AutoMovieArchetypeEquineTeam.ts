@@ -3,9 +3,7 @@ import { AutoMovieArchetypeCart } from "../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "./AutoMovieArchetypeEquineTeamPlan";
 
-import {
-  createEquineTeamArchetype,
-} from "../internal/equine-equipment/equineTeamOperations";
+import { createEquineTeamArchetype } from "../internal/equine-equipment/createEquineTeamArchetype";
 
 /** Operations for harnessing a team of equines to one pole vehicle. */
 export namespace AutoMovieArchetypeEquineTeam {

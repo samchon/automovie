@@ -43,12 +43,16 @@ export function bindRecoveryChartBoundaryNetwork(
         }
       }
   for (const [key, adjacent] of neighbors) {
-    const labels: Set<string> = new Set(
-      [...adjacent].map((other: string): string =>
-        JSON.stringify([...graph.get(pair(key, other))!.charts].sort(compare)),
-      ),
+    // A regular boundary point joins two edges that border the same charts.
+    const [first, second] = [...adjacent].map(
+      (other: string): Set<string> => graph.get(pair(key, other))!.charts,
     );
-    if (adjacent.size !== 2 || labels.size !== 1) canonicalBreaks.add(key);
+    if (
+      adjacent.size !== 2 ||
+      first!.size !== second!.size ||
+      [...first!].some((chart: string): boolean => !second!.has(chart))
+    )
+      canonicalBreaks.add(key);
   }
   const examined: Set<string> = new Set(),
     anchors: Set<string> = new Set();

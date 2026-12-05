@@ -8,15 +8,6 @@ export interface IPreparedRigJoint {
   readonly row: number;
 
   /**
-   * The check of its clinical coordinates against its affine frames.
-   */
-  readonly check: (
-    flexion: number | null,
-    abduction: number | null,
-    twist: number | null,
-  ) => void;
-
-  /**
    * The articulation of its clinical coordinates.
    */
   readonly admit: (

@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { PuttingGreenRecipe } from "../internal/field-and-court/PuttingGreenRecipe";
 
-import {
-  createPuttingGreenArchetype,
-} from "../internal/field-and-court/puttingGreenOperations";
+import { createPuttingGreenArchetype } from "../internal/field-and-court/createPuttingGreenArchetype";
 
 /** Public operations for Auto Movie Archetype Putting Green. */
 export namespace AutoMovieArchetypePuttingGreen {

@@ -11,7 +11,7 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { prepareMirrorClipTime } from "../../internal/keyframes/normalizeClipTime";
+import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";

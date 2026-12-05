@@ -23,22 +23,22 @@ import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { HumanSideLabel } from "../hand-kinematics/HumanSideLabel";
 import type {
   IHumanColliderPlacementPlaced,
-} from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+} from "./IHumanColliderPlacementPlaced";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
-/*
+/**
  * A digit's tip or pad frame from the wrist under a hand shape with its
  * fingers curled by a further flexion, in the hand's rest frame, by forward
  * kinematics of that hand alone: the frame a touch lays on its region when
  * its kind curls the fingers (`AutoMovieMotionHumanTouchForm`), as the hand
  * is displayed. A scratch's 30 degrees draw the index tip 76 mm back from
  * where it lies flat and turn its pad 90 degrees.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Parameter form: The hand shape.
- * Parameter surface: The digit surface; the index fingertip when omitted.
- * Returns: The reader of the frame, its point measured from the wrist joint, at
+ * @param body The body.
+ * @param side The hand.
+ * @param form The hand shape.
+ * @param surface The digit surface; the index fingertip when omitted.
+ * @returns The reader of the frame, its point measured from the wrist joint, at
  * the extra flexion of the fingers over the shape, degrees; the thumb keeps its
  * own.
  */
@@ -121,7 +121,7 @@ export function prepareHumanHandTip(
   };
 }
 
-/*
+/**
  * A shape's joint, clinical degrees, and whether a curl flexes it.
  */
 interface IShaped {
@@ -132,14 +132,14 @@ interface IShaped {
   curls: boolean;
 }
 
-/*
+/**
  * A digit pad's point: the support of the digit's collider along the pad's
  * outward normal (`physicalShapeSurfaceAnchor`), the shape that reaches
  * farthest along it where the bone carries more than one; the surface table's
  * point where the bone carries no collider.
- * Parameter body: The body.
- * Parameter bone: The digit bone the pad rides.
- * Returns: The reader of the pad's point, world metres, at the posed hand's
+ * @param body The body.
+ * @param bone The digit bone the pad rides.
+ * @returns The reader of the pad's point, world metres, at the posed hand's
  * bones and the pad's surface frame on the posed bone, world metres.
  */
 function preparePadOf(

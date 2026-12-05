@@ -10,16 +10,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
-import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
-import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { planHumanAction } from "../action-preparation/planHumanAction";
+import { WALK_FROUDE } from "./WALK_FROUDE";
+import { planHumanGait } from "./planHumanGait";
 import { prepareStoodHumanTravel as prepareStood } from "../body-kinematics/prepareStoodHumanTravel";
-import { runGait } from "../../internal/gait-admission/runGait";
+import { runGait } from "./runGait";
 import { runningHumanTravel as running } from "../locomotion/runningHumanTravel";
 import { walkWalking } from "../locomotion/walkWalking";
 
-/*
+/**
  * A route's walk or run as the gait law plans it from the entry, or from the
  * stance a measured route states, its target read at `t` since the action's
  * start.

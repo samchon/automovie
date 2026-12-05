@@ -2,9 +2,18 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
-import * as AutoMovieArchetypeFirearm from "../stage-mechanisms/AutoMovieArchetypeFirearm";
+import { FIREARM_AR15 } from "../stage-mechanisms/FIREARM_AR15";
+import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
+import { FIREARM_FLINTLOCK_TIME } from "../stage-mechanisms/FIREARM_FLINTLOCK_TIME";
+import { FIREARM_M1903 } from "../stage-mechanisms/FIREARM_M1903";
 import { LONG_GUN_MODELS } from "./LONG_GUN_MODELS";
-import * as LongGunBandsData from "./LongGunBandsData";
+import { LONG_GUN_BANDS_DATA_BEAD } from "./LONG_GUN_BANDS_DATA_BEAD";
+import { LONG_GUN_BANDS_DATA_CARBINE } from "./LONG_GUN_BANDS_DATA_CARBINE";
+import { LONG_GUN_BANDS_DATA_GRAZ } from "./LONG_GUN_BANDS_DATA_GRAZ";
+import { LONG_GUN_BANDS_DATA_LEVER } from "./LONG_GUN_BANDS_DATA_LEVER";
+import { LONG_GUN_BANDS_DATA_PULLS } from "./LONG_GUN_BANDS_DATA_PULLS";
+import { LONG_GUN_BANDS_DATA_SHOTGUN } from "./LONG_GUN_BANDS_DATA_SHOTGUN";
+import { LONG_GUN_BANDS_DATA_UNPUBLISHED } from "./LONG_GUN_BANDS_DATA_UNPUBLISHED";
 
 /*
  * The band of each free dimension of `createLongGun` a model leaves, by kind,
@@ -25,23 +34,23 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       30.5 * AutoMovieArchetypeUnits.INCH,
       30.5 * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.CARBINE}: 30.5 in with the stock retracted, all three`,
+      `${LONG_GUN_BANDS_DATA_CARBINE}: 30.5 in with the stock retracted, all three`,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       14.5 * AutoMovieArchetypeUnits.INCH,
       14.5 * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.CARBINE}: 14.5 in`,
+      `${LONG_GUN_BANDS_DATA_CARBINE}: 14.5 in`,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
       10.75 * AutoMovieArchetypeUnits.INCH,
       0.29,
-      `a collapsed adjustable stock's 10.75 in pull, seen only in retailer listings; ${LongGunBandsData.UNPUBLISHED} for this carbine`,
+      `a collapsed adjustable stock's 10.75 in pull, seen only in retailer listings; ${LONG_GUN_BANDS_DATA_UNPUBLISHED} for this carbine`,
       true,
     ),
     travel: AutoMovieArchetypeBand.metres(
       (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
       (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.CARBINE}: 33.75 in extended less 30.5 in retracted`,
+      `${LONG_GUN_BANDS_DATA_CARBINE}: 33.75 in extended less 30.5 in retracted`,
     ),
     sightHeight: AutoMovieArchetypeBand.metres(
       2.6 * AutoMovieArchetypeUnits.INCH,
@@ -57,8 +66,8 @@ export const LONG_GUN_BANDS: Readonly<
     ),
     lockTime: AutoMovieArchetypeBand.of(
       "s",
-      AutoMovieArchetypeFirearm.AR15,
-      AutoMovieArchetypeFirearm.AR15,
+      FIREARM_AR15,
+      FIREARM_AR15,
       "an AR-15's standard hammer's 10 ms, Geissele's Hi-Speed National Match trigger instruction sheet, p. 2, the maker's figure, its method not stated",
       true,
     ),
@@ -67,17 +76,17 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       39.5 * AutoMovieArchetypeUnits.INCH,
       39.5 * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.SHOTGUN}: 39.5 in`,
+      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 39.5 in`,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       18.5 * AutoMovieArchetypeUnits.INCH,
       18.5 * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.SHOTGUN}: 18.5 in`,
+      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 18.5 in`,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
       13.87 * AutoMovieArchetypeUnits.INCH,
       13.87 * AutoMovieArchetypeUnits.INCH,
-      `${LongGunBandsData.SHOTGUN}: 13.87 in`,
+      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 13.87 in`,
     ),
     muzzleVelocity: AutoMovieArchetypeBand.of(
       "m/s",
@@ -86,30 +95,30 @@ export const LONG_GUN_BANDS: Readonly<
       "Federal Premium Buckshot P154, 2 3/4 in 00 buck, 1325 fps, its test barrel not stated (https://le.vistaoutdoor.com/ammunition/federal/buckshot/details.aspx?id=472)",
       true,
     ),
-    lockTime: AutoMovieArchetypeFirearm.BORROWED,
+    lockTime: FIREARM_BORROWED,
     travel: AutoMovieArchetypeBand.metres(
       0.08,
       0.1,
-      `pump stroke, ${LongGunBandsData.UNPUBLISHED}`,
+      `pump stroke, ${LONG_GUN_BANDS_DATA_UNPUBLISHED}`,
       true,
     ),
-    sightHeight: LongGunBandsData.BEAD,
+    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3.18,
       3.18,
-      `${LongGunBandsData.SHOTGUN}: 7, the unit not stated on the page and taken as pounds`,
+      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 7, the unit not stated on the page and taken as pounds`,
       true,
     ),
   },
   musket: {
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      LongGunBandsData.PULLS.lever,
-      LongGunBandsData.PULLS.shotgun,
+      LONG_GUN_BANDS_DATA_PULLS.lever,
+      LONG_GUN_BANDS_DATA_PULLS.shotgun,
       "borrowed from the Marlin 336's and the Mossberg 590A1's read pulls because no record gives the Short Land's length of pull (searched: Museums Victoria, the London Museum, Colonial Williamsburg, Griffiths 1856; records-firearms-flintlock.md)",
       true,
     ),
-    sightHeight: LongGunBandsData.BEAD,
+    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10 * AutoMovieArchetypeUnits.POUND,
@@ -121,10 +130,10 @@ export const LONG_GUN_BANDS: Readonly<
       "m/s",
       451,
       494,
-      `borrowed from ${LongGunBandsData.GRAZ}, because no measured velocity of a British service musket at its service charge was found (searched: Robins 1805, Griffiths 1856, Graz 1995; records-firearms-flintlock.md)`,
+      `borrowed from ${LONG_GUN_BANDS_DATA_GRAZ}, because no measured velocity of a British service musket at its service charge was found (searched: Robins 1805, Griffiths 1856, Graz 1995; records-firearms-flintlock.md)`,
       true,
     ),
-    lockTime: AutoMovieArchetypeFirearm.FLINTLOCK_TIME,
+    lockTime: FIREARM_FLINTLOCK_TIME,
     ball: AutoMovieArchetypeBand.metres(
       0.689 * AutoMovieArchetypeUnits.INCH,
       0.689 * AutoMovieArchetypeUnits.INCH,
@@ -145,11 +154,11 @@ export const LONG_GUN_BANDS: Readonly<
       "borrowed from Ruger's American Gen II 46902's 12 to 13.75 in pull (https://ruger.com/products/americanRifleGenII/specSheets/46902.html), because neither service rifle's manual gives its pull (searched: TM 9-1270, FM 23-10, German Infantry Weapons 1943; records-firearms-rifles.md)",
       true,
     ),
-    sightHeight: LongGunBandsData.BEAD,
+    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
     lockTime: AutoMovieArchetypeBand.of(
       "s",
-      AutoMovieArchetypeFirearm.M1903,
-      AutoMovieArchetypeFirearm.M1903,
+      FIREARM_M1903,
+      FIREARM_M1903,
       "borrowed from the M1903's service firing pin's 5.7 ms (Garand, US Patent 1,780,521, https://patents.google.com/patent/US1780521A/en) because no measured Mauser 98 lock time was found (searched: records-firearms-locktime.md)",
       true,
     ),
@@ -158,24 +167,24 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       38.625 * AutoMovieArchetypeUnits.INCH,
       38.625 * AutoMovieArchetypeUnits.INCH,
-      LongGunBandsData.LEVER,
+      LONG_GUN_BANDS_DATA_LEVER,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       20.25 * AutoMovieArchetypeUnits.INCH,
       20.25 * AutoMovieArchetypeUnits.INCH,
-      LongGunBandsData.LEVER,
+      LONG_GUN_BANDS_DATA_LEVER,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      LongGunBandsData.PULLS.lever,
-      LongGunBandsData.PULLS.lever,
-      LongGunBandsData.LEVER,
+      LONG_GUN_BANDS_DATA_PULLS.lever,
+      LONG_GUN_BANDS_DATA_PULLS.lever,
+      LONG_GUN_BANDS_DATA_LEVER,
     ),
-    sightHeight: LongGunBandsData.BEAD,
+    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       7.5 * AutoMovieArchetypeUnits.POUND,
       7.5 * AutoMovieArchetypeUnits.POUND,
-      LongGunBandsData.LEVER,
+      LONG_GUN_BANDS_DATA_LEVER,
     ),
     muzzleVelocity: AutoMovieArchetypeBand.of(
       "m/s",
@@ -184,6 +193,6 @@ export const LONG_GUN_BANDS: Readonly<
       "Winchester .30-30 Win 150 gr Power-Point, 2390 fps, its test barrel not stated (https://winchester.com/Products/Ammunition/Rifle/Power-Point)",
       true,
     ),
-    lockTime: AutoMovieArchetypeFirearm.BORROWED,
+    lockTime: FIREARM_BORROWED,
   },
 };

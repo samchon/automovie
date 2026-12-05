@@ -1,12 +1,13 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Refuse a crutch or route setting with its reason.
- * Parameter axis: The refused setting.
- * Parameter value: Its value.
- * Parameter reason: Why it is refused.
- * Returns: Never; it throws.
- * Always, an affordance refusal with the staging fix.
+ *
+ * @param axis The refused setting.
+ * @param value Its value.
+ * @param reason Why it is refused.
+ * @returns Never; it throws.
+ * @throws Always, an affordance refusal with the staging fix.
  */
 export function crutchWalkTrajectoryRefuse(axis: string, value: unknown, reason: string): never {
   throw new AutoMovieMotionHumanRefusal({

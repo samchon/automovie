@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";
 
-import {
-  createTennisNetArchetype,
-} from "../internal/field-and-court/tennisNetOperations";
+import { createTennisNetArchetype } from "../internal/field-and-court/createTennisNetArchetype";
 
 /** Public operations for Auto Movie Archetype Tennis Net. */
 export namespace AutoMovieArchetypeTennisNet {

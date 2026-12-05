@@ -21,8 +21,8 @@ export function sequenceMotion(
   for (const part of parts) {
     if (part.skeleton !== skeleton)
       throw new Error("sequence part skeletons must match");
-    if (!(part.duration > 0 && part.duration < Infinity))
-      throw new Error("sequence part duration must be finite and positive");
+    if (part.duration <= 0)
+      throw new Error("sequence part duration must be positive");
     if (part.keyframes.length === 0)
       throw new Error("sequence parts must have keyframes");
   }
@@ -32,7 +32,8 @@ export function sequenceMotion(
   for (let p: number = 0; p < parts.length; ++p) {
     const part: IAutoMovieMotion = parts[p]!;
     const end: number = offset + part.duration;
-    if (!(end > offset && end < Infinity))
+    // The running clock can overflow or stop advancing.
+    if (end <= offset || end === Infinity)
       throw new RangeError(
         "The sequence clock cannot represent the part's duration.",
       );

@@ -16,7 +16,7 @@ import {
 import {
   readHumanMeetingLinkPart,
 } from "../internal/linked-meeting/readHumanMeetingLinkPart";
-import { prepareHumanMeetingLinkPair } from "./internal/prepareHumanMeetingLinkPair";
+import { prepareHumanMeetingLinkPair } from "../internal/prepared-tracks/prepareHumanMeetingLinkPair";
 import {
   readHumanMeetingWaitSecond,
 } from "../internal/meeting-timing/readHumanMeetingWaitSecond";

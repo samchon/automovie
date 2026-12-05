@@ -5,9 +5,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_DRILL_CADENCES } from "./HUMAN_DRILL_CADENCES";
-import { HUMAN_GAIT_MARCH } from "./HumanGait";
+import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 
-/*
+/**
  * A march's cadence and step in metres: its regulation's time and pace, or TC
  * 3-21.5's quick time.
  */

@@ -1,6 +1,9 @@
 import { AutoMovieEngineQuaternion as Quaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
+import { makeRng } from "../../../../test/src/features/internal/makeRng";
+import { randomUnitQuaternion } from "../../../../test/src/features/internal/randomUnitQuaternion";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
 import { assert, describe, test } from "../../../../test/src/support/unit";
 
 const identity = q(0, 0, 0, 1);
@@ -38,9 +41,31 @@ describe("quaternion algebra", () => {
     for (const scale of [Number.MIN_VALUE, 2 ** -600, 2 ** 600]) {
       quaternionNear(Quaternion.normalize(q(scale, scale, scale, scale)), q(0.5, 0.5, 0.5, 0.5));
       quaternionNear(Quaternion.inverse(q(scale, 0, 0, 0)), q(-1, 0, 0, 0));
+      quaternionNear(Quaternion.normalize(q(scale, 0, 0, 0)), q(1, 0, 0, 0));
     }
     assert.deepEqual(Quaternion.normalize(q(0, 0, 0, 0)), identity);
     assert.deepEqual(Quaternion.inverse(q(0, 0, 0, 0)), identity);
+  });
+
+  test("keeps products and arcs unit, endpoints exact and products associative over seeded rotations", () => {
+    // A fixed seed replays the same 256 triples of unit rotations.
+    const rng = makeRng(0x51ed7a17);
+    for (let index = 0; index < 256; ++index) {
+      const a = randomUnitQuaternion(rng);
+      const b = randomUnitQuaternion(rng);
+      const c = randomUnitQuaternion(rng);
+      const along = Quaternion.prepareSlerp(a, b);
+      unit(Quaternion.multiply(a, b));
+      unit(along(rng()));
+      assert.ok(qclose(along(0), a, tolerance), `start ${index}`);
+      assert.ok(qclose(along(1), b, tolerance), `end ${index}`);
+      const normal = Quaternion.normalize(a);
+      quaternionNear(Quaternion.normalize(normal), normal);
+      quaternionNear(
+        Quaternion.multiply(Quaternion.multiply(a, b), c),
+        Quaternion.multiply(a, Quaternion.multiply(b, c)),
+      );
+    }
   });
 
   test("reports a symmetric rotation angle and normalizes the inputs when required", () => {
@@ -74,13 +99,17 @@ describe("prepared rotations", () => {
     for (const share of [1.5, 0, 1, -0.5, 0.25, 0.5])
       quaternionNear(read(share), axisTurn("z", 120 * share));
     assert.notEqual(read(0.5), read(0.5));
+    // The same end with a positive sign reads the same rotations.
+    const positive = Quaternion.prepareSlerp(identity, axisTurn("z", 120));
+    for (const share of [0.75, 0, 1, 0.25, -0.5, 1.5])
+      quaternionNear(positive(share), axisTurn("z", 120 * share));
     quaternionNear(Quaternion.prepareSlerp(identity, axisTurn("y", 200))(0.5), axisTurn("y", -80));
   });
 
   test("normalizes a near-parallel chord rather than stretching the rotation", () => {
     const halfAngle = Math.PI / 360;
     const read = Quaternion.prepareSlerp(identity, axisTurn("z", 1));
-    for (const share of [0.25, 1.5]) {
+    for (const share of [0.25, 0.75, 1.5, 0, 1]) {
       const z = share * Math.sin(halfAngle);
       const w = 1 - share + share * Math.cos(halfAngle);
       const length = Math.hypot(z, w);
@@ -152,6 +181,10 @@ function vectorNear(actual: IAutoMovieVector3, expected: IAutoMovieVector3): voi
   near(actual.x, expected.x);
   near(actual.y, expected.y);
   near(actual.z, expected.z);
+}
+
+function unit(actual: IAutoMovieQuaternion): void {
+  near(Math.hypot(actual.x, actual.y, actual.z, actual.w), 1);
 }
 
 function near(actual: number, expected: number): void {

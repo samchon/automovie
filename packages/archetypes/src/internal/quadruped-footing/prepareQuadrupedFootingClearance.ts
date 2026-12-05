@@ -12,7 +12,8 @@ import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetw
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { type PartFloor, preparePose } from "./QuadrupedRestFloor";
+import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
+import { preparePoseQuadrupedRestFloor } from "./preparePoseQuadrupedRestFloor";
 
 /**
  * The least vertical lift that keeps every solid of a displayed model out of
@@ -63,7 +64,7 @@ export function prepareQuadrupedFootingClearance(
       };
     },
   );
-  const floors: readonly PartFloor[] = preparePose(
+  const floors: readonly QuadrupedRestFloorPartFloor[] = preparePoseQuadrupedRestFloor(
     source,
   );
   return (model: Model, placement: IAutoMovieTransform): number => {
@@ -75,7 +76,7 @@ export function prepareQuadrupedFootingClearance(
         );
       if (part.geometry.type === "primitive" && part.geometry.shape.type === "plane")
         continue;
-      const floor: PartFloor = floors[index]!;
+      const floor: QuadrupedRestFloorPartFloor = floors[index]!;
       const world: IAutoMovieTransform =
         AutoMovieArchetypeFrame.compose(placement, part.transform);
       const [minX, maxX, minZ, maxZ]: number[] = SIDES.map(

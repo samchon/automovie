@@ -15,16 +15,16 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "./readHumanBone";
 import type {
   PlaceHumanDigitColliders,
 } from "../hand-kinematics/PlaceHumanDigitColliders";
 import {
   prepareHumanDigitColliders,
 } from "../hand-kinematics/prepareHumanDigitColliders";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import { prepareReadHumanDigitDepth } from "../hand-kinematics/prepareReadHumanDigitDepth";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * The relaxed hanging arms of a body over the stance it actually stands in: the

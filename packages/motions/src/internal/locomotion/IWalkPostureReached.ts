@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 
-/*
+/**
  * A foot as reached.
  */
 export interface IWalkPostureReached extends IWalkFootEnd {

@@ -4,7 +4,7 @@ import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTi
 
 import { matches } from "./matches";
 
-/* The target's entry in local seconds, at its earliest matching phase event. */
+/** The target's entry in local seconds, at its earliest matching phase event. */
 export function entry(
   motion: Pick<IAutoMovieMotionHumanPrepared, "events" | "end">,
   cut: IAutoMovieMotionHumanInterruptRow,

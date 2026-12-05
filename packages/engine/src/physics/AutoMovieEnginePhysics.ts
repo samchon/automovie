@@ -149,6 +149,7 @@ import type { IPhysicalShapeFrame } from "../internal/physical-shape/frame/IPhys
 import { physicalShapeGjkCast as castPhysicalShapeGjk } from "../internal/physical-shape/gjk/physicalShapeGjkCast";
 import { physicalShapeGjkWitness as readPhysicalShapeGjkWitness } from "../internal/physical-shape/gjk/physicalShapeGjkWitness";
 import { preparePhysicalShapeGjk as bindPhysicalShapeGjk } from "../internal/physical-shape/gjk/preparePhysicalShapeGjk";
+import { preparePhysicalShapeGjkAdmitted as bindPhysicalShapeGjkAdmitted } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { preparePhysicalShapeGjkPair as bindPhysicalShapeGjkPair } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkPair";
 import { preparePhysicalShapeGjkSolid as bindPhysicalShapeGjkSolid } from "../internal/physical-shape/gjk/preparePhysicalShapeGjkSolid";
 import { preparePhysicalShapeNormal as bindPhysicalShapeNormal } from "../internal/physical-shape/normal/preparePhysicalShapeNormal";
@@ -779,6 +780,24 @@ export namespace AutoMovieEnginePhysics {
     axis?: IAutoMovieVector3,
   ) => AutoMovieEnginePhysicsGjkTypes.IBound {
     return bindPhysicalShapeGjk(floor);
+  }
+
+  /**
+   * Prepare signed-distance queries over solids admitted once.
+   *
+   * `admit` checks a solid's core and radius once, so a fixed obstacle or a
+   * posed core queried against many others is not scanned again per query.
+   * `query` runs the same cold certified GJK as `preparePhysicalShapeGjk` and
+   * returns the same bounds. JoltPhysics 7f019b7,
+   * `Jolt/Geometry/GJKClosestPoint.h`, `GetClosestPoints`.
+   *
+   * @param floor Clearance in metres, or omit it to use the GJK gap stop.
+   * @returns Admission and query readers sharing one exact arithmetic.
+   */
+  export function preparePhysicalShapeGjkAdmitted(
+    floor?: number,
+  ): AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries {
+    return bindPhysicalShapeGjkAdmitted(floor);
   }
 
   /**

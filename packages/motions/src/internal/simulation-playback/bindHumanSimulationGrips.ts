@@ -23,7 +23,7 @@ import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simula
 import { places as placeHumanSimulationImpulsesPlaces } from "./place-human-simulation-impulses/places";
 import { prepareCarrier as placeHumanSimulationImpulsesPrepareCarrier } from "./place-human-simulation-impulses/prepareCarrier";
 
-/*
+/**
  * The grips one simulated performer holds on another inside a window, each as
  * the solver's collider relationship: a hand's contact window of kind `grip`
  * whose support is a person the window also simulates.

@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as StreetFixtureDraw from "./StreetFixtureDraw";
+import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
+import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
+import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
 
 import { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 
@@ -17,8 +19,8 @@ export function createLampPostArchetype(
   const {
     builder,
     d,
-  }: StreetFixtureDraw.IFixture<AutoMovieArchetypeLampPost.Affordance> =
-    StreetFixtureDraw.begin(
+  }: IStreetFixtureDrawFixture<AutoMovieArchetypeLampPost.Affordance> =
+    beginStreetFixtureDraw(
       "lampPost",
       "lamp post",
       "composite",
@@ -51,6 +53,6 @@ export function createLampPostArchetype(
     AutoMovieEngineVector3.create(0, height + d.headHeight!, 0),
     { color: "#f4f1e0" },
   );
-  StreetFixtureDraw.shaft(builder, foot, height, diameter);
+  shaftStreetFixtureDraw(builder, foot, height, diameter);
   return builder.build(d.mass!);
 }

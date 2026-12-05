@@ -2,12 +2,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { CatBody, REFERENCE } from "./CatBody";
+import { CatBody } from "./CatBody";
+import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 
-import {
-  createCohortQuadruped,
-  type Affordance,
-} from "../quadruped-placement/createCohortQuadruped";
+import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 
 import { AutoMovieArchetypeCat } from "../../animals/AutoMovieArchetypeCat";
 
@@ -16,7 +15,7 @@ export function createCatArchetype(
   params: AutoMovieArchetypeCat.IParams = {},
   seed?: number,
 ): AutoMovieArchetype<
-  Affordance,
+  CreateCohortQuadrupedAffordance,
   AutoMovieArchetypeQuadrupedBody.Dimension
 > {
   return createCohortQuadruped({
@@ -25,7 +24,7 @@ export function createCatArchetype(
     names: ["adult"],
     choices: ["adult"],
     reference: "adult",
-    references: { adult: REFERENCE },
+    references: { adult: CAT_BODY_REFERENCE },
     body: CatBody,
     params: { id: params.id, mass: params.mass, tempo: params.tempo },
     seed,

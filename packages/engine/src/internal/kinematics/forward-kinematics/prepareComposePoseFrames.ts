@@ -31,6 +31,23 @@ export function prepareComposePoseFrames(
   const parents: Int32Array = tables.parents;
   const rests: Float64Array = tables.rests;
   const offsets: Float64Array = tables.offsets;
+  // With parent components at most one, each rotated component stays within
+  // 13 times the offset's largest one, so only a row whose scaled offset
+  // overflows can overflow; recovery declines larger parent components.
+  const far: Uint8Array = new Uint8Array(tables.count);
+  for (let index: number = 0; index < tables.count; ++index) {
+    const v: number = 3 * index;
+    // The scaled offset can overflow.
+    far[index] = Number(
+      16 *
+        Math.max(
+          Math.abs(offsets[v]!),
+          Math.abs(offsets[v + 1]!),
+          Math.abs(offsets[v + 2]!),
+        ) ===
+        Infinity,
+    );
+  }
   return (
     articulations: Float64Array,
     rootRotation: IAutoMovieQuaternion,
@@ -109,15 +126,15 @@ export function prepareComposePoseFrames(
       let rx: number = vx + pw * tx + (py * tz - pz * ty);
       let ry: number = vy + pw * ty + (pz * tx - px * tz);
       let rz: number = vz + pw * tz + (px * ty - py * tx);
-      if (!(Math.max(Math.abs(rx), Math.abs(ry), Math.abs(rz)) < Infinity)) {
+      if (far[index] === 1) {
         const recovered: IAutoMovieVector3 | null = recoverVectorRotation(
           { x: px, y: py, z: pz, w: pw },
           { x: vx, y: vy, z: vz },
         );
         if (recovered !== null) {
-          if (!(Math.abs(rx) < Infinity)) rx = recovered.x;
-          if (!(Math.abs(ry) < Infinity)) ry = recovered.y;
-          if (!(Math.abs(rz) < Infinity)) rz = recovered.z;
+          rx = recovered.x;
+          ry = recovered.y;
+          rz = recovered.z;
         }
       }
       place[v] = ox + rx;

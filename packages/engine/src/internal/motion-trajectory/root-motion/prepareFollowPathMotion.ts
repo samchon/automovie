@@ -261,7 +261,7 @@ function prepareYaws(
   const corners: readonly (ICorner | undefined)[] = segments.map(
     (seg: ISegment, k: number): ICorner | undefined => {
       const half: number = halfWindows[k]!;
-      if (k === 0 || !(half > 0)) return undefined;
+      if (k === 0 || half <= 0) return undefined;
       const before: ISegment = segments[k - 1]!;
       return {
         half,

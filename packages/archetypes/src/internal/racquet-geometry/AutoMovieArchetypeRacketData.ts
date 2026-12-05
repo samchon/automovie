@@ -1,9 +1,0 @@
-export { kg } from "./AutoMovieArchetypeRacketData/kg";
-export { ITF } from "./AutoMovieArchetypeRacketData/ITF";
-export { BABOLAT } from "./AutoMovieArchetypeRacketData/BABOLAT";
-export { BWF } from "./AutoMovieArchetypeRacketData/BWF";
-export { BUTTERFLY } from "./AutoMovieArchetypeRacketData/BUTTERFLY";
-export { WSF } from "./AutoMovieArchetypeRacketData/WSF";
-export { FIP } from "./AutoMovieArchetypeRacketData/FIP";
-export { HEAD } from "./AutoMovieArchetypeRacketData/HEAD";
-export { UNREAD } from "./AutoMovieArchetypeRacketData/UNREAD";

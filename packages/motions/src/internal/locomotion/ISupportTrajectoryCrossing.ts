@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { type ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 
-/*
+/**
  * One stepping limb's move with the waypoints its trajectory gives.
  */
 export interface ISupportTrajectoryCrossing {

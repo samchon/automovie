@@ -7,14 +7,17 @@ import { crutchWalkTrajectoryRefuse } from "./crutchWalkTrajectoryRefuse";
 import type { ICrutchWalkTrajectoryStationClock } from "./ICrutchWalkTrajectoryStationClock";
 import { CRUTCH_WALK_TRAJECTORY_ADVANCE } from "./CRUTCH_WALK_TRAJECTORY_ADVANCE";
 
-/*
- * The common clock of a crutch walk's stations: an opening stance of a
- * quarter of the first station, then per station the crutches' advance over
- * `ADVANCE` of its time and the body's swing over the rest.
- * Parameter params: The walk.
- * Returns: The clock.
- * When there is no station, or a station is not finite
- * or has no positive time.
+/**
+ * The common clock of a crutch walk's stations.
+ *
+ *   The clock opens with a stance of a quarter of the first station, then
+ *   per station the crutches' advance over `ADVANCE` of its time and the
+ *   body's swing over the rest.
+ *
+ * @param params The walk.
+ * @returns The clock.
+ * @throws When there is no station, or a station is not finite or has no
+ *   positive time.
  */
 export function prepareCrutchWalkClock(params: IAutoMovieMotionHumanCrutchWalk): ICrutchWalkTrajectoryClock {
   if (params.stations.length === 0)

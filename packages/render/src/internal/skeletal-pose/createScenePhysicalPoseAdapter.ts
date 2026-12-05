@@ -38,7 +38,6 @@ export function createScenePhysicalPoseAdapter(
     for (const [bone, pose] of Object.entries(poses))
       if (
         !bones.has(bone) ||
-        !pose ||
         Math.abs(
           Math.hypot(
             pose.rotation.x,

@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeDoubleScullData } from "../internal/watercraft-geometry/AutoMovieArchetypeDoubleScullData";
 
-import {
-  createDoubleScullArchetype,
-} from "../internal/watercraft-geometry/doubleScullOperations";
+import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {

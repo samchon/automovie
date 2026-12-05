@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as StationeryDraw from "../internal/handheld-accessories/StationeryDraw";
+import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
 
 import { createClipboardArchetype } from "../internal/handheld-accessories/createClipboardArchetype";
 
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeClipboard {
     /** Scene object ID, defaulting to `stationery`. */
     id?: string;
     /** Selects `56055` or `604037`. Omit it and the seed for `56055`. */
-    model?: StationeryDraw.Model;
+    model?: StationeryDrawModel;
   }
 
   /** Upward writing `face` and a precision `grip` at the `+Z` edge. */

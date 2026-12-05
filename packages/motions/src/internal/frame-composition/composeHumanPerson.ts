@@ -1,21 +1,21 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import { carryHumanHolds } from "../../perform/internal/carryHumanHolds";
-import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
+import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
+import type { IHumanPlacedPrefix } from "./IHumanPlacedPrefix";
 
-const placedPrefixes: WeakMap<
-  IAutoMovieMotionHumanSegment.IPerson,
-  IPlacedPrefix
-> = new WeakMap();
-
-/*
- * Compose a person's placed actions again after a placement, a layer or a stop
- * changed them, each in film order, so a hold is carried as the action that
- * took it leaves it.
+/**
+ * Compose a person's placed actions again, in film order, after a change.
+ *
+ * Carries each hold as the action that took it leaves it. During placement,
+ * `prefixes` keeps the last append per person; an independent append then
+ * recomposes only the previous tail and the new action.
  */
 export function composeHumanPerson(
   person: IAutoMovieMotionHumanSegment.IPerson,
   appended: boolean = false,
+  prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
 ): void {
   const { segments } = person;
   const length: number = segments.length;
@@ -26,11 +26,11 @@ export function composeHumanPerson(
     person.holds.length === 0 &&
     person.overlays.length === 0 &&
     person.layers.length === 0;
-  const previous: IPlacedPrefix | undefined = canTrack
-    ? placedPrefixes.get(person)
+  const previous: IHumanPlacedPrefix | undefined = canTrack
+    ? prefixes?.get(person)
     : undefined;
-  placedPrefixes.delete(person);
-  const prefix: IPlacedPrefix | undefined =
+  prefixes?.delete(person);
+  const prefix: IHumanPlacedPrefix | undefined =
     previous !== undefined &&
     previous.segments === segments &&
     previous.length === length - 1 &&
@@ -49,17 +49,18 @@ export function composeHumanPerson(
   for (let i: number = changed; i < segments.length; ++i) {
     const segment: IAutoMovieMotionHumanSegment = segments[i]!;
     segment.composed = composeHumanSegment(person, segment);
-    carryHumanHolds.overlays(person, segment);
+    carryHumanHoldsOverlays(person, segment);
     person.holds = carryHumanHolds(person, segment);
   }
   if (
+    prefixes !== undefined &&
     canTrack &&
     tail !== undefined &&
     person.segments === segments &&
     segments.length === length &&
     segments.at(-1) === tail
   )
-    placedPrefixes.set(person, { segments, length, tail, closed });
+    prefixes.set(person, { segments, length, tail, closed });
 }
 
 /** Admit only display sources that bind no changing placement dependencies. */
@@ -78,11 +79,4 @@ function independentDisplay(segment: IAutoMovieMotionHumanSegment): boolean {
           track.stop === undefined),
     )
   );
-}
-
-interface IPlacedPrefix {
-  readonly segments: readonly IAutoMovieMotionHumanSegment[];
-  readonly length: number;
-  readonly tail: IAutoMovieMotionHumanSegment;
-  readonly closed: boolean;
 }

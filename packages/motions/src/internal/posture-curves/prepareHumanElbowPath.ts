@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IPrepareHumanAdaptiveKnotsKnots } from "../../internal/posture-curves/IPrepareHumanAdaptiveKnotsKnots";
-import { prepareHumanAdaptiveKnots } from "../../internal/posture-curves/prepareHumanAdaptiveKnots";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "./IPrepareHumanAdaptiveKnotsKnots";
+import { prepareHumanAdaptiveKnots } from "./prepareHumanAdaptiveKnots";
 
 /*
  * Interpolate observed elbow hints while the hand keeps its exact goal.

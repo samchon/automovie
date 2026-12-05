@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
 import { StageShaftTokenRecipe } from "../internal/stage-prop-geometry/StageShaftTokenRecipe";
 
-import {
-  createStageShaftTokenArchetype,
-} from "../internal/stage-prop-geometry/stageShaftTokenOperations";
+import { createStageShaftTokenArchetype } from "../internal/stage-prop-geometry/createStageShaftTokenArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Shaft Token. */
 export namespace AutoMovieArchetypeStageShaftToken {

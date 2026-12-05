@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { fullFace } from "./HandheldDevice";
+import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
 
 import { AutoMovieArchetypeTablet } from "../../props/AutoMovieArchetypeTablet";
 
@@ -12,5 +12,5 @@ export function createTabletArchetype(
   AutoMovieArchetypeTablet.Affordance,
   AutoMovieArchetypeTablet.Dimension
 > {
-  return fullFace("tablet", "tablet", params, seed, "screen");
+  return fullFaceHandheldDevice("tablet", "tablet", params, seed, "screen");
 }

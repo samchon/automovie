@@ -1,5 +1,6 @@
 import type { IInertialDecay } from "./IInertialDecay";
 
+/** Fit the quintic inertialization decay of an offset and velocity. */
 export function prepareInertialDecay(
   offset: number,
   velocity: number,

@@ -17,16 +17,16 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
 
 /**
- * The stance's hip strategy (`AutoMovieEnginePhysicalStanceBalance`): the
- * trunk's inertia, the hips' room and reach, and the strategy past the
- * support's edge.
+ * The stance's hip strategy past the support's edge.
+ *
+ * The trunk's inertia, the hips' room and reach, and the step test.
  */
 export namespace AutoMovieEnginePhysicalStanceHip {
   /**
-   * Prepare a body, which reads from its native segments and its centre of mass
-   * its composite moment of inertia about horizontal axes through that centre,
-   * kg m^2: the mean over the two horizontal axes of sum I_i + m_i d_i^2, each
-   * segment's principal moments turned into the world (parallel-axis theorem).
+   * Prepare a body's horizontal composite inertia reader, kg m².
+   *
+   * The mean over both horizontal axes through the centre of mass of
+   * `Σ I_i + m_i d_i²`, principal moments turned into the world.
    */
   export function prepareInertia(
     profile: Pick<IAutoMoviePhysicalProfile, "segments">,
@@ -80,38 +80,31 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * The trunk excursion a hip strategy may spend, radians: half the 0.5 rad hip
-   * strategy range (Stephens 2011, Table 4.1), since the recovery tests count
-   * 0.5 rad as tipped (stated).
+   * The trunk excursion a hip strategy may spend, radians.
+   *
+   * Half of Stephens's 0.5 rad range (2011, Table 4.1), since the recovery
+   * tests count 0.5 rad as tipped (stated).
    */
   export const HIP_RANGE: number = 0.25;
 
   /**
-   * Prepare a body's hip strategy, which a stance has toward a horizontal
-   * direction: the trunk,
-   * every segment off the support limbs, turned about the stance hips' axis
-   * across the direction, a = y x n, by their joints' torque (Horak and Nashner
-   * 1986; Stephens 2011, Section 4.2). A hip off that axis by e rises or sinks
-   * by e theta as the trunk turns, so the trunk turns about the hips as a hinge
-   * only while e `HIP_RANGE` stays within `LIFT`. A stance whose hips lie apart
-   * along the direction, two feet side by side against a lateral push or a
-   * four-legged body either way, has none and holds by its centre of pressure
-   * alone: in the frontal plane the hips load and unload the legs rather than
-   * turn the trunk (Winter 1995). Derived.
+   * Prepare a body's hip strategy toward a horizontal direction.
    *
-   * The torque is the stance hips' bound about the axis, each joint axis
-   * counted by its alignment with it, sum min(tau+, tau-) |e_i . a|, so the
-   * strategy's spin-up and its braking both fit; the inertia is the trunk's
-   * about the axis through the hips' mean (parallel-axis theorem). The angle
-   * left is `HIP_RANGE` less the trunk's lean toward the direction from its
-   * intended attitude, and the rate is its turning rate that way.
+   * The trunk turns about the stance hips' axis `a = y × n` by their torque
+   * (Horak and Nashner 1986; Stephens 2011, 4.2), as a hinge only while each
+   * hip's offset `e` keeps `e HIP_RANGE` within `LIFT`. Hips apart along the
+   * direction, such as feet side by side against a lateral push or four legs,
+   * have none (Winter 1995). Derived.
+   *
+   * The torque is `Σ min(τ+, τ-) |e_i · a|`, so spin-up and braking both fit;
+   * the inertia is the trunk's about the hips' mean. The angle left is
+   * `HIP_RANGE` less the trunk's lean that way, the rate its turning rate.
    *
    * @param prepared The profile, every support limb and the limbs a stance is
    *   named from.
-   * @returns From the segments, the stance limbs' places and the trunk's
-   *   intended world rotation, the reader of the outward direction: the torque,
-   *   N m; the inertia, kg m^2; the angle left, radians; the rate, radians per
-   *   second; or undefined without a hip strategy.
+   * @returns From the segments, stance places and intended trunk rotation,
+   *   the reader of torque, inertia, angle left and rate toward a direction,
+   *   or undefined without a hip strategy.
    */
   export function prepareHip(
     prepared: IPrepareHipInput,
@@ -238,20 +231,17 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * Prepare a body's hips, which read the moment a stance's can still deliver
-   * about a horizontal axis, N m: each stance limb's first joint, its axes counted by their alignment with
-   * the axis, each with its cap on the side its foot's force already turns it
-   * less the torque that force takes, sum (tau_dir - |tau_support|) |e_i . a|,
-   * tau_support = J^T f (`AutoMovieEnginePhysicalLegCapacity`), since the
-   * joint's limit holds on its whole torque (Herzog et al. 2016, Section 2.1).
-   * The ground's moment about the body reaches the trunk through these joints,
-   * so the pivot lies at most this over the vertical force from the centre of
-   * pressure.
+   * Prepare the moment the stance hips can still deliver about an axis, N m.
+   *
+   * `Σ (τ_dir - |τ_support|) |e_i · a|` with `τ_support = Jᵀ f`, since a
+   * joint's limit holds on its whole torque (Herzog et al. 2016, 2.1). The
+   * ground's moment reaches the trunk through these joints, so it bounds the
+   * pivot's offset from the centre of pressure times the vertical force.
    *
    * @param prepared The profile and the limbs a stance is named from.
-   * @returns From the segments and each stance limb's place with the point and
-   *   normal force its foot carries, world metres and newtons, the reader of
-   *   the axis, world, unit length: the moment, N m; zero without a stance hip.
+   * @returns From the segments and each stance foot's place, point and normal
+   *   force, the reader of the moment about a unit world axis; zero without a
+   *   stance hip.
    */
   export function prepareHipRoom(
     prepared: IPrepareHipRoomInput,
@@ -299,16 +289,14 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * How far past the support's edge a hip strategy captures the capture point,
-   * metres: a bang-bang torque tau for T1 and -tau for T1 spends the angle
-   * theta with the trunk at rest at both ends, T1 = sqrt(theta I / tau), and
-   * moves the pivot tau / (m g) past the centre of pressure and back, so from
-   * xi' = omega (xi - p - tau / (m g)) an excess e0 returns to the edge iff e0
-   * <= (tau / (m g)) (1 - e^(-omega T1))^2 (the flywheel model, Pratt et al.
-   * 2006; derived).
+   * How far past the support a hip strategy still captures, metres.
    *
-   * @param input The torque, N m; the trunk's inertia, kg m^2; the angle left,
-   *   radians; the body's mass, kg; gravity, m/s^2; and the pendulum's
+   * A bang-bang `±τ` for `T1 = √(θ I / τ)` each spends `θ` from rest to rest
+   * and moves the pivot `τ / (m g)` out and back, so an excess `e0` returns
+   * iff `e0 <= (τ / (m g)) (1 - e^(-ω T1))²` (Pratt et al. 2006; derived).
+   *
+   * @param input The torque, N m; the trunk's inertia, kg m²; the angle left,
+   *   radians; the body's mass, kg; gravity, m/s²; and the pendulum's
    *   frequency, per second.
    * @returns The reach, metres; zero without torque, inertia or angle.
    */
@@ -324,22 +312,17 @@ export namespace AutoMovieEnginePhysicalStanceHip {
   }
 
   /**
-   * Prepare a margin, which reads whether the capture point has gone past what
-   * the stance holds without a step: past the support by more than the margin and the hip strategy's reach
-   * toward it, and not shrinking (Koolen et al., Corollary 3). Whether it
-   * shrinks is measured, its distance past the support against the previous
-   * step's: a capture point that stalls outside, its pivot held off the
-   * support's edge while the spin decays, is not coming back however the
-   * spin-free part lies. Without a previous distance it is predicted, the
-   * capture point without the body's spin at or past the support's nearest
-   * point along the excess, since xi_eff' = omega (xi - p) with p at that point
-   * (derived).
+   * Prepare the test of whether the stance needs a step.
+   *
+   * The capture point is past the support by more than the margin and the
+   * hip reach, and not shrinking (Koolen et al., Corollary 3). Shrinking is
+   * measured against the previous step's distance, since a stalled point is
+   * not returning; without one it is predicted from the spin-free point at
+   * or past the support's nearest point (derived).
    *
    * @param margin How far past the support the capture point may lie, metres.
-   * @returns From the support, the capture point with spin and the spin's shift,
-   *   world metres, the hip strategy's reach along an outward direction, metres,
-   *   and the capture point's distance past the support at the previous
-   *   controller step, metres, if it was measured, whether a step is due.
+   * @returns From the support, the capture point and spin shift, the hip
+   *   reach and any previous distance, metres, whether a step is due.
    */
   export function prepareExceeds(
     margin: number,
@@ -404,7 +387,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     /** The stance hips' torque bound about the strategy's axis, N m. */
     torque: number;
 
-    /** The trunk's moment of inertia about that axis through the hips, kg m^2. */
+    /** The trunk's inertia about that axis through the hips, kg m². */
     inertia: number;
 
     /** The trunk excursion left toward the direction, radians. */
@@ -464,7 +447,7 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     /** The support's outline, world metres; only x and z are read. */
     support: readonly IAutoMovieVector3[];
 
-    /** The hip strategy's reach along an outward horizontal direction, metres. */
+    /** The hip strategy's reach along an outward direction, metres. */
     reach: (direction: IAutoMovieVector3) => number;
 
     /** The capture point including the body's spin, world metres. */
@@ -473,22 +456,20 @@ export namespace AutoMovieEnginePhysicalStanceHip {
     /** The shift the body's spin adds to the capture point, world metres. */
     spin: IAutoMovieVector3;
 
-    /**
-     * The capture point's distance past the support at the previous controller
-     * step, metres, if it was measured.
-     */
+    /** The previous step's distance past the support, metres, if measured. */
     previous?: number;
   }
 }
 
-/*
- * Prepare a stance limb's hip, which reads from the native segments its first
- * joint's centre, world metres, and its axes with their caps: the moment they
- * hold about a horizontal axis a, N m, is sum min(tau+, tau-) |e_i . a|, or,
- * for a foot carrying a force, each axis's cap on the side it already turns
- * less the torque that force takes, tau_i = -f e_i . ((p - o) x n) (tau = J^T
- * f, as `AutoMovieEnginePhysicalLegCapacity` reads it), the room left.
- * Undefined without the joint or its parent.
+/**
+ * Prepare a stance limb's hip centre and capped axes from native segments.
+ *
+ * The moment held about a horizontal axis a, in N m, is
+ * sum min(tau+, tau-) |e_i . a|. With a foot force, each axis keeps its cap on
+ * the side it already turns, less that force's torque
+ * tau_i = -f e_i . ((p - o) x n) (tau = J^T f, as
+ * `AutoMovieEnginePhysicalLegCapacity` reads it). Undefined without the joint
+ * or its parent.
  */
 function prepareStanceHip(
   profile: Pick<IAutoMoviePhysicalProfile, "joints" | "segments">,
@@ -547,9 +528,7 @@ function prepareStanceHip(
   };
 }
 
-/*
- * A prepared stance limb's hip.
- */
+/** A prepared stance limb's hip. */
 type StanceHip = (
   segments: readonly Pick<
     AutoMovieEngineXpbdBody,
@@ -557,17 +536,16 @@ type StanceHip = (
   >[],
 ) => IStanceHip | undefined;
 
-/*
- * A stance limb's hip at one moment: its centre, world metres, and its axes.
- */
+/** A stance limb's hip at one moment: its world centre in metres and axes. */
 interface IStanceHip {
   pivot: IAutoMovieVector3;
   axes: readonly IStanceHipAxis[];
 }
 
-/*
- * One axis of a hip, in its frame or the world, and its caps, N m: the forward
- * one, the reverse one and the less of them.
+/**
+ * One hip axis, in its frame or the world, with its caps in N m.
+ *
+ * The forward cap, the reverse cap and the lesser of them.
  */
 interface IStanceHipAxis {
   axis: IAutoMovieVector3;
@@ -576,26 +554,24 @@ interface IStanceHipAxis {
   held: number;
 }
 
-/*
- * One axis of a hip, world, and the room its foot's force leaves it, N m.
- */
+/** One world hip axis and the room its foot's force leaves it, in N m. */
 interface IStanceHipRoom {
   axis: IAutoMovieVector3;
   room: number;
 }
 
-/*
- * One trunk segment, its place in the profile and whether no joint carries it.
- */
+/** One trunk segment, its profile place and whether no joint carries it. */
 interface ITrunkPart {
   index: number;
   segment: IAutoMoviePhysicalSegment;
   root: boolean;
 }
 
-/*
- * One trunk segment at one moment: the world's turn into its principal axes and
- * its centre of mass from the hips' mean, world metres.
+/**
+ * One trunk segment at one moment.
+ *
+ * The world's turn into its principal axes, and its centre of mass from the
+ * hips' mean in world metres.
  */
 interface ITrunkMoment {
   segment: IAutoMoviePhysicalSegment;
@@ -603,10 +579,7 @@ interface ITrunkMoment {
   arm: IAutoMovieVector3;
 }
 
-/*
- * The trunk's lean from its intended attitude, a rotation vector, and its
- * angular velocity.
- */
+/** The trunk's lean from its intended attitude and its angular velocity. */
 interface ITrunkTurning {
   lean: IAutoMovieVector3;
   rate: IAutoMovieVector3;

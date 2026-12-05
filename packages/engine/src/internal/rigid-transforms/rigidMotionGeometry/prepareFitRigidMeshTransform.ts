@@ -82,7 +82,7 @@ export function prepareFitRigidMeshTransform(
     vertices.length === 0 ||
     vertices.some(
       (vertex: number, at: number): boolean =>
-        Number.isNaN(vertex) || repeats(vertices, vertex, at),
+        repeats(vertices, vertex, at),
     ) ||
     vertices.some((v: number): boolean => v < 0 || v * 3 >= reference.length)
   )

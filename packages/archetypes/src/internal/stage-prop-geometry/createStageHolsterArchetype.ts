@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { StageCarrierConstruction, facingWearer } from "./StageCarrierConstruction";
+import { StageCarrierConstruction } from "./StageCarrierConstruction";
+import { facingWearerStageCarrierConstruction } from "./facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageHolster } from "../../weapons/AutoMovieArchetypeStageHolster";
 
@@ -42,7 +43,7 @@ export function createStageHolsterArchetype(
     builder.affordance({
       id: "belt",
       kind: "hook",
-      frame: facingWearer(
+      frame: facingWearerStageCarrierConstruction(
         AutoMovieEngineVector3.create(0, 0, 0),
       ),
       extent: null,

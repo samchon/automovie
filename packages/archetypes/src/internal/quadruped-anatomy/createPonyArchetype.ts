@@ -4,7 +4,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import * as PonyRecipe from "./PonyRecipe";
+import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
+import { PONY_RECIPE_MEASURES } from "./PONY_RECIPE_MEASURES";
+import { profilePonyRecipe } from "./profilePonyRecipe";
 
 import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
 
@@ -23,7 +25,7 @@ export function createPonyArchetype(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      PonyRecipe.ARCHETYPE,
+      PONY_RECIPE_ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
@@ -34,10 +36,10 @@ export function createPonyArchetype(
   > = draw.model<AutoMovieArchetypePony.Breed>(
     "breed",
     params.breed,
-    PonyRecipe.MEASURES,
+    PONY_RECIPE_MEASURES,
   );
   return AutoMovieArchetypeEquine.equid(
-    PonyRecipe.profile(breed.name!, breed.figures),
+    profilePonyRecipe(breed.name!, breed.figures),
     params,
     draw,
   );

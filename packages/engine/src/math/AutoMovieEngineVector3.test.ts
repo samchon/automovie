@@ -61,6 +61,14 @@ describe("vector arithmetic", () => {
       });
     }
     assert.equal(Vector.length({ x: Number.MAX_VALUE, y: Number.MAX_VALUE, z: 0 }), Infinity);
+    for (const size of [1e155, 1e-200, Number.MIN_VALUE, 2 ** -511, 2 ** 511]) {
+      const axis = { x: 0, y: 0, z: size };
+      near(Vector.normalize(axis), { x: 0, y: 0, z: 1 });
+      assert.ok(Math.abs(Vector.length(axis) / size - 1) <= 1e-12, `length ${size}`);
+    }
+    // A power-of-two distance along one axis is exact at either exponent extreme.
+    for (const exponent of [-600, -500, 500, 600])
+      assert.equal(Vector.distance({ x: 2 ** exponent, y: 0, z: 0 }, origin), 2 ** exponent);
   });
 });
 
@@ -101,6 +109,8 @@ describe("vector views", () => {
     sample.x = 123;
     assert.deepEqual(read(-0.5), { x: -1, y: 4, z: 1 });
     assert.deepEqual(read(0.25), { x: 2, y: 1, z: 4 });
+    // A new preparation reads the edited endpoints (99, 2, 3) and (5, 88, 7).
+    assert.deepEqual(Vector.prepareLerp(from, to)(0.25), { x: 75.5, y: 23.5, z: 4 });
   });
 });
 

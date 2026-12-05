@@ -9,20 +9,24 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import {
-  type ILeggedTableReading,
-  type ILeggedTableSlot,
-  readLeggedTableRange,
-  readLeggedTableStrides,
-  prepareLeggedTableDuties,
-  readLeggedTableLead,
-  prepareLeggedTableRow,
-  prepareLeggedTableCall,
-} from "../leggedTable";
+import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
+import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
+import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
+import { readLeggedTableStrides } from "../leggedTable-operations/readLeggedTableStrides";
+import { prepareLeggedTableDuties } from "../leggedTable-operations/prepareLeggedTableDuties";
+import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
+import { prepareLeggedTableRow } from "../leggedTable-operations/prepareLeggedTableRow";
+import { prepareLeggedTableCall } from "../leggedTable-operations/prepareLeggedTableCall";
 import type { ILeggedStride } from "./ILeggedStride";
 import type { ILeggedStridesProps } from "./ILeggedStridesProps";
 import { LEGGED_STRIDE_LIMIT } from "./LEGGED_STRIDE_LIMIT";
 
+/**
+ * Divides the trajectory into gait strides by speed, cue and lead.
+ *
+ * Refuses a cue that keeps its gait where the trajectory backs, and a
+ * trajectory longer than `LEGGED_STRIDE_LIMIT` strides.
+ */
 export function planLeggedStrides<Gait extends string, Effector extends string>(
   props: ILeggedStridesProps<Gait, Effector>,
 ): ILeggedStride<Gait>[] | IAutoMovieMotionLeggedFailure {
@@ -174,7 +178,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
       const before: number = previous.cycle.period(t);
       const after: number = cycle.period(t);
       const periods: IPeriods =
-        Number.isFinite(before) && Number.isFinite(after)
+        before !== Infinity && after !== Infinity
           ? { from: before, to: after }
           : { from: 1, to: 1 };
       const chosen: IShift = shift(

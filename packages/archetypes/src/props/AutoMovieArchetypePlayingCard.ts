@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Contact } from "../internal/handheld-accessories/TabletopStack";
+import type { TabletopStackContact } from "../internal/handheld-accessories/TabletopStackContact";
 
-import {
-  createPlayingCardArchetype,
-} from "../internal/handheld-accessories/playingCardOperations";
+import { createPlayingCardArchetype } from "../internal/handheld-accessories/createPlayingCardArchetype";
 
 /** Constructs a flat red playing-card proxy with centered stacking sockets. */
 export namespace AutoMovieArchetypePlayingCard {
@@ -36,7 +34,7 @@ export namespace AutoMovieArchetypePlayingCard {
    * - `top`: the upper face's centre, one thickness up, an unrotated socket
    *   another card stacks on.
    */
-  export type Affordance = Contact;
+  export type Affordance = TabletopStackContact;
 
   /**
    * Width along X, length along Z and thickness along Y in metres. Mass is in

@@ -5,16 +5,12 @@ import {
 import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
 
 /**
- * The support pieces of a push response for a body of any number of planted
- * limbs: the support polygon, the support left while a limb swings, the
- * one-step capture region on a polygon, and the weight's split over the planted
- * contacts. None of them branches on a limb count or an anatomy; the stepping
- * limbs, their order and timing come from the body's authored footfall pattern
- * (`IAutoMovieFootfallPattern`), not from here.
+ * A push response's support pieces for any number of planted limbs.
  *
- * Points are world floor points (x, z), metres; polygons are in
- * `AutoMovieEnginePhysicalPlanarPolygon`'s frame of the world-aligned
- * {@link WORLD}.
+ * The support polygon, the support left while a limb swings, the capture
+ * region and the weight's split, with no branch on limb count or anatomy;
+ * the footfall pattern decides the steps. Points are world floor `(x, z)`,
+ * metres; polygons are in the frame of {@link WORLD}.
  */
 export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   /** The world-aligned frame every polygon here is in. */
@@ -25,7 +21,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
 
   /** A planted limb's contact on the floor. */
   export interface IContact {
-    /** The limb's support endpoint bone (an `IAutoMovieFootfallPattern` limb). */
+    /** The limb's support endpoint bone, a footfall-pattern limb. */
     bone: string;
 
     /** Its floor witnesses, world x and z; one point for a point contact. */
@@ -85,24 +81,18 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   }
 
   /**
-   * IHMC's one-step capture region on the support left while a limb swings, one
-   * rule for every body: the raw region of the remaining polygon
-   * (`AutoMovieEnginePhysicalOneStepCaptureRegion.raw`,
-   * `OneStepCaptureRegionCalculator.calculateCaptureRegion` l.165-218, which
-   * takes any convex support polygon) cut by every reach disc in place of the
-   * biped's side fan (l.220-231), as the quadruped's step adjustment bounds an
-   * adjusted step about its nominal one (IHMC 201903
-   * `QuadrupedStepAdjustmentController.computeStepAdjustment` l.143-150). Each
-   * disc is the polygon of its circle's `MAX_CAPTURE_REGION_POLYGON_POINTS - 1`
-   * points, as the reference samples its reachable fan (l.102-123). With the
-   * capture point inside the support the region is the discs' intersection
-   * alone.
+   * IHMC's one-step capture region on the support left while a limb swings.
    *
-   * @param input The remaining support polygon and the capture point, in the
-   *   frame of {@link WORLD}, the pendulum's rate, per second, and the discs
-   *   the swinging limb can reach.
-   * @returns The reader of the region, in the frame of {@link WORLD}, with a
-   *   swing time left, seconds; empty when there is none.
+   * The raw region of the remaining polygon (l.165-218) cut by every reach
+   * disc instead of the biped's fan, as the quadruped's step adjustment
+   * bounds a step (IHMC 201903, l.143-150). Each disc samples
+   * `MAX_CAPTURE_REGION_POLYGON_POINTS - 1` points; a capture point inside
+   * the support leaves the discs' intersection alone.
+   *
+   * @param input The remaining polygon and capture point in {@link WORLD},
+   *   the pendulum's rate, per second, and the reachable discs.
+   * @returns The reader of the region by swing time left, seconds; empty
+   *   when there is none.
    */
   export function prepareCaptureRegion(
     input: ICaptureRegionInput,
@@ -114,7 +104,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
     )(input.capture, undefined);
   }
 
-  /** Bind a stance and its reach limits before reading its changing capture point. */
+  /** Bind a stance and its reach before reading its capture point. */
   export function prepareCaptureRegionAt<State>(
     polygon: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
     omega: number,
@@ -167,19 +157,16 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   }
 
   /**
-   * The weight m g at the pivot split over the planted contacts, as IHMC
-   * distributes contact force over nonnegative basis magnitudes rho >= 0 under
-   * a minimum rho weight (`WrenchMatrixCalculator`): the shares w of least
-   * norm, min |w|^2, with sum w_i = 1, sum w_i p_i = pivot over the contacts'
-   * centroids and w_i >= 0, solved by `solveXpbdDualActiveSet`. A pivot outside
-   * the contacts' hull is projected onto it first; contacts on a line keep the
-   * line's coordinate only, so two share by the pivot's place between them; one
-   * takes everything.
+   * Split the weight at the pivot over the planted contacts.
+   *
+   * The least-norm shares, `Σ w_i = 1`, `Σ w_i p_i = pivot`, `w_i >= 0`, as
+   * IHMC's `WrenchMatrixCalculator` weighs `ρ`. An outside pivot is first
+   * projected onto the hull; collinear contacts keep the line's coordinate,
+   * and one contact takes everything.
    *
    * @param contacts The planted contacts.
    * @returns The reader of each contact's share, in input order, from the
-   *   pivot, world x and z; it throws when the solver fails on the feasible
-   *   program, with the inputs.
+   *   pivot, world X and Z; it throws with the inputs if the solver fails.
    */
   export function prepareLoads(
     contacts: readonly IContact[],
@@ -239,9 +226,7 @@ export namespace AutoMovieEnginePhysicalSupportSpanContacts {
   }
 }
 
-/*
- * A contact's witnesses' centroid.
- */
+/** Read a contact's witness centroid. */
 function mean(
   contact: AutoMovieEnginePhysicalSupportSpanContacts.IContact,
 ): IMeanResult {
@@ -252,16 +237,15 @@ function mean(
   };
 }
 
-/*
- * The least-norm nonnegative weights w with sum w = 1 and sum w d = pivot -
- * mean over the centred points d: the equalities as pairs of opposite rows
- * and w_i >= 0, for `solveXpbdDualActiveSet`. The pivot is projected into the
- * points' hull first. A pivot on the hull's boundary, within 1e-9 of the
- * points' spread, is carried by the boundary's face alone, since a convex
- * combination on a supporting line weights only the points on it: at a
- * vertex the points there share evenly, the least norm among them, and on an
- * edge the points on its line split as on a line. On a line the coordinate
- * along it alone, clamped to the points' span; at one point, one.
+/**
+ * Prepare least-norm nonnegative weights placing the points' mean at a pivot.
+ *
+ * Solves sum w = 1 and sum w d = pivot - mean over centred points d, each
+ * equality as opposite rows, with `solveXpbdDualActiveSet`. The pivot is
+ * projected into the hull first. On the boundary, within 1e-9 of the spread,
+ * only the face's points carry it: at a vertex they share evenly, on an edge
+ * they split as on a line. Collinear points take the clamped coordinate along
+ * the line; a single point takes all.
  */
 function prepareSplit(
   points: readonly ISplitPoint[],
@@ -430,15 +414,14 @@ function prepareSplit(
   };
 }
 
-/*
- * The readers of the world-aligned frame.
- */
+/** Read a world point in the world-aligned frame. */
 const toLocal: (
   point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
 ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
   AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(
     AutoMovieEnginePhysicalSupportSpanContacts.WORLD,
   );
+/** Read a world-aligned frame point back in the world. */
 const toWorld: (
   point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
 ) => AutoMovieEnginePhysicalPlanarPolygon.IWorldResult =

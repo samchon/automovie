@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
 import { vclose } from "../../internal/vclose";
+import { legs as humanPropOutcomeLegs } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-outcome/legs";
+import { prepareDecide as humanPropOutcomePrepareDecide } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-outcome/prepareDecide";
 
 /**
  * A bouncing prop continues through valid contacts, settles under the inward
@@ -28,7 +28,7 @@ export function test_motions_perform_prop_outcome(): void {
   scenario_test_motions_perform_prop_outcome_material();
 }
 
-type Input = Parameters<typeof HumanPropOutcome.legs>[0];
+type Input = Parameters<typeof humanPropOutcomeLegs>[0];
 
 /**
  * A bouncing sphere distinguishes arrival from departure, accumulates relative
@@ -93,7 +93,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
     [-2, 3],
   ] as const) {
     let queries = 0;
-    const legs = HumanPropOutcome.legs({
+    const legs = humanPropOutcomeLegs({
       ...base,
       projectile: { ...base.projectile, gravity: { ...zero, y: g } },
       meet: (p, t, leave, departing) => {
@@ -133,7 +133,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
     [-5, 0.1, -1, false],
     [0, 0.1, 1, false],
   ] as const) {
-    const legs = HumanPropOutcome.legs({
+    const legs = humanPropOutcomeLegs({
       ...base,
       meeting: meeting(0, { ...zero, y: normal }),
       projectile: {
@@ -157,7 +157,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
   }
   function reads(input: Input, axis: string): boolean {
     try {
-      HumanPropOutcome.legs(input);
+      humanPropOutcomeLegs(input);
       return false;
     } catch (error) {
       return (
@@ -165,7 +165,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
       );
     }
   }
-  const wall = HumanPropOutcome.legs({
+  const wall = humanPropOutcomeLegs({
     ...base,
     meeting: meeting(0, { ...zero, x: 1 }),
     projectile: {
@@ -184,7 +184,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
       }),
   );
   let sweeps = 0;
-  const across = HumanPropOutcome.legs({
+  const across = humanPropOutcomeLegs({
     ...base,
     meeting: meeting(0.25),
     meet: () => (++sweeps === 1 ? meeting(0.5, { ...zero, y: -1 }) : null),
@@ -223,7 +223,7 @@ function scenario_test_motions_perform_prop_outcome_continuation(): void {
   }
   TestValidator.equals(
     "terminal contact has no visible outgoing interval",
-    HumanPropOutcome.legs({ ...base, meeting: meeting(base.horizon) }),
+    humanPropOutcomeLegs({ ...base, meeting: meeting(base.horizon) }),
     [],
   );
 }
@@ -270,7 +270,7 @@ function scenario_test_motions_perform_prop_outcome_material(): void {
     };
   }
   function decision(body?: IAutoMovieBody, shaped = true) {
-    return HumanPropOutcome.prepareDecide(prop(body, shaped))({
+    return humanPropOutcomePrepareDecide(prop(body, shaped))({
       kind: "ground",
     });
   }

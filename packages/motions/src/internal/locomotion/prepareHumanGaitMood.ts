@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { walkWalking } from "./walkWalking";
 
-/*
+/**
  * A mood's gait: the normal walk in the manner preset of the mood, a tempo
  * factor slowing the speed by itself (the Froude number by its square), with
  * the mood's lean.

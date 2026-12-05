@@ -6,6 +6,7 @@ import type {
 import { HUMAN_RANGE_LEVELS } from "./HUMAN_RANGE_LEVELS";
 import { HUMAN_RANGE_LEVEL_NAMES } from "./HUMAN_RANGE_LEVEL_NAMES";
 
+/** The share of its range a level or scale names. */
 export function humanRangeShareOf(amount: IAutoMovieMotionHumanRangeLevelSource): number {
   if (amount.type === "level") return HUMAN_RANGE_LEVELS[amount.level];
   if (amount.scale < 0.5 || amount.scale > 1.5) {

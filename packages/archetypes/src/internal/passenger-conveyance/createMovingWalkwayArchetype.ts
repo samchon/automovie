@@ -1,0 +1,125 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+
+import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
+
+/**
+ * A horizontal moving walkway (autowalk): a level pallet band between two
+ * combs, flush with the landings at `y = 0`.
+ */
+export function createMovingWalkwayArchetype(
+  params: AutoMovieArchetypeMovingWalkway.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeMovingWalkway.Affordance,
+  AutoMovieArchetypeMovingWalkway.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.Dimension> =
+    new AutoMovieArchetypeDrawSession(
+      "movingWalkway",
+      AutoMovieArchetypeMovingWalkway.UNITS,
+      seed,
+      params,
+    );
+  const {
+    length,
+    width,
+    handrail,
+    mass,
+  }: Record<AutoMovieArchetypeMovingWalkway.Dimension, number> =
+    draw.dimensions(AutoMovieArchetypeMovingWalkway.BANDS);
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeMovingWalkway.Affordance,
+    AutoMovieArchetypeMovingWalkway.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    id: params.id,
+    name: "moving walkway",
+    material: "steel",
+    draw,
+  });
+  const rail: number =
+    width / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET;
+  builder.box(
+    "entryLanding",
+    AutoMovieEngineVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
+    AutoMovieEngineVector3.create(0, -MOVING_WALKWAY_PLATE / 2, -LANDING / 2),
+    { color: "#8a8f96" },
+  );
+  builder.box(
+    "exitLanding",
+    AutoMovieEngineVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
+    AutoMovieEngineVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length + LANDING / 2),
+    { color: "#8a8f96" },
+  );
+  builder.box(
+    "band",
+    AutoMovieEngineVector3.create(width, MOVING_WALKWAY_PLATE, length),
+    AutoMovieEngineVector3.create(0, -MOVING_WALKWAY_PLATE / 2, length / 2),
+    { color: "#4b5058" },
+  );
+  for (const side of [-1, 1] as const)
+    builder.rod(
+      side < 0 ? "rightRail" : "leftRail",
+      0.04,
+      AutoMovieEngineVector3.create(side * rail, handrail, 0),
+      AutoMovieEngineVector3.create(side * rail, handrail, length),
+      { color: "#111111" },
+    );
+
+  builder.affordance({
+    id: "entryLanding",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, -LANDING / 2),
+    ),
+    extent: null,
+    width,
+    depth: LANDING,
+  });
+  builder.affordance({
+    id: "exitLanding",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, length + LANDING / 2),
+    ),
+    extent: null,
+    width,
+    depth: LANDING,
+  });
+  builder.affordance({
+    id: "band",
+    kind: "surface",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0, 0, length / 2),
+    ),
+    extent: null,
+    width,
+    depth: length,
+  });
+  for (const side of [-1, 1] as const)
+    builder.affordance({
+      id: side < 0 ? "rightHandrail" : "leftHandrail",
+      kind: "handle",
+      symmetry: "round",
+      grip: "power",
+      frame: AutoMovieArchetypeFrame.facing(
+        AutoMovieEngineVector3.create(side * rail, handrail, length / 2),
+        AutoMovieEngineVector3.create(0, 1, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+      ),
+      extent: null,
+      length,
+      aperture: 0.08,
+    });
+  return builder.build(mass);
+}
+
+/*
+ * Depth of each fixed landing plate drawn beyond a comb, metres (provisional
+ * construction estimate).
+ */
+const LANDING: number = 1;

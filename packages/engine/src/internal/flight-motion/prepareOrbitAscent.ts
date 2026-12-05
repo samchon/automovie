@@ -16,7 +16,7 @@ import { AutoMovieEngineGravity } from "../../physics/AutoMovieEngineGravity";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /** Prepare the staged clock, initial vertical burns, coasts and steered burns. */
 export function prepareOrbitAscent(
@@ -77,7 +77,8 @@ export function prepareOrbitAscent(
     spent[index] = stack + dry;
     stack = spent[index]! + propellant;
     const weight: number = stack * gravity;
-    if (!Number.isFinite(weight) || !Number.isFinite(thrust / spent[index]!))
+    // The stack weight and the thrust per mass can overflow.
+    if (weight === Infinity || thrust / spent[index]! === Infinity)
       return precision(`stages[${index}].thrust`, thrust);
     if (thrust < weight)
       return refuseKernel("thrust", `stages[${index}].thrust`, thrust,
@@ -101,7 +102,8 @@ export function prepareOrbitAscent(
     const end: number = next + propellant / (thrust / exhaust);
     const wait: number = index < stages.length - 1 ? coast : 0;
     const separation: number = end + wait;
-    if (!(end > next) || !Number.isFinite(separation) || (wait > 0 && separation <= end))
+    // The burnout and separation can overflow or round onto their start.
+    if (end <= next || separation === Infinity || (wait > 0 && separation <= end))
       return precision(`stages[${index}].impulse`, impulse);
     burns.push({
       start: next,
@@ -415,7 +417,8 @@ function verticalMinimum(
   terminal: IFlight,
   duration: number,
 ): number {
-  if (!Number.isFinite(terminal.up)) return NaN;
+  // An overflowed vertical speed has no bound; admission reads it as overflow.
+  if (Math.abs(terminal.up) === Infinity) return Infinity;
   if (initial.up >= 0 || terminal.up <= 0)
     return Math.min(initial.height, terminal.height);
   const scale: number = Math.max(-initial.up, terminal.up);
@@ -426,7 +429,8 @@ function verticalMinimum(
       duration,
       AutoMovieEngineFilmTolerance.REFINEMENT / scale,
     );
-  return root.success ? read(root.value).height : NaN;
+  // An unresolved turning point has no bound; admission reads it as overflow.
+  return root.success ? read(root.value).height : Infinity;
 }
 
 /** Check each displayed Hermite height at its endpoints and stationary points. */
@@ -444,7 +448,8 @@ function integratedMinimum(
     const incoming: number = (end - start) * last[1]!;
     const a: number = 2 * (initial - terminal) + outgoing + incoming;
     const b: number = 3 * (terminal - initial) - 2 * outgoing - incoming;
-    if (![initial, terminal, outgoing, incoming, a, b].every(Number.isFinite)) return NaN;
+    // Overflowed cubic coefficients have no bound; admission reads it as overflow.
+    if ([initial, terminal, outgoing, incoming, a, b].some((value: number): boolean => Math.abs(value) === Infinity)) return Infinity;
     const departing: boolean = leavesPad && index === 0;
     if (!departing) minimum = Math.min(minimum, initial);
     minimum = Math.min(minimum, terminal);
@@ -466,8 +471,10 @@ function admitHeight(
   pitch: number,
   pad: IAutoMovieVector3,
 ): IAscentRefusal | null {
-  if (![sample.distance, sample.ahead, sample.up, lowest, pad.y + sample.height,
-    Math.abs(pad.x) + sample.distance, Math.abs(pad.z) + sample.distance].every(Number.isFinite))
+  if ([sample.distance, sample.ahead, sample.up, lowest, pad.y + sample.height,
+    Math.abs(pad.x) + sample.distance, Math.abs(pad.z) + sample.distance].some(
+      (value: number): boolean => Math.abs(value) === Infinity,
+    ))
     return precision("burnout", time);
   return lowest <= 0 || sample.height <= 0
     ? refuseKernel(

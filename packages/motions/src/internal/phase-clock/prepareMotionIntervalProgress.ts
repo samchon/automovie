@@ -2,7 +2,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import { prepareMotionIntervalLinear } from "./prepareMotionIntervalLinear";
 
-/*
+/**
  * Minimum-jerk progress over a window given by its two seconds.
  * Parameter start: The window's opening second.
  * Parameter end: The window's closing second.

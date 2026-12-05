@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePoolEdgeData } from "../internal/field-and-court/AutoMovieArchetypePoolEdgeData";
 
-import {
-  createPoolEdgeArchetype,
-} from "../internal/field-and-court/poolEdgeOperations";
+import { createPoolEdgeArchetype } from "../internal/field-and-court/createPoolEdgeArchetype";
 
 /** Constructs the pool edge archetype from its recipe. */
 export namespace AutoMovieArchetypePoolEdge {

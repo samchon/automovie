@@ -4,14 +4,14 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmSeed } from "../../../../../packages/motions/src/posture/internal/HumanArmSeed";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IHolds as IHumanArmSeedHolds } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/human-arm-seed/IHolds";
+import { prepareSeed as humanArmSeedPrepareSeed } from "../../../../../packages/motions/src/internal/arm-trajectory/clearance/human-arm-seed/prepareSeed";
 
 /**
  * The seed sets both fixed ends and turns RRT's timed state at each free
@@ -43,7 +43,7 @@ export async function test_motions_posture_arm_seed_path(): Promise<void> {
     pose,
     others: [],
   };
-  const c: HumanArmTrajectoryModel.IContext = prepareHumanArmTrajectoryContext(
+  const c: IHumanArmTrajectoryModelContext = prepareHumanArmTrajectoryContext(
     body,
     ["right"],
   )({
@@ -53,8 +53,8 @@ export async function test_motions_posture_arm_seed_path(): Promise<void> {
     arms: [{ side: "right", rest, sites: [] }],
   });
   const held: number[] = [...c.rest[0]!];
-  const pinned: HumanArmSeed.IHolds = [undefined, undefined, [held]];
-  const [entry, free, hold, exit]: number[][] = HumanArmSeed.prepareSeed(
+  const pinned: IHumanArmSeedHolds = [undefined, undefined, [held]];
+  const [entry, free, hold, exit]: number[][] = humanArmSeedPrepareSeed(
     c,
     c,
   )(pinned)[0]!;

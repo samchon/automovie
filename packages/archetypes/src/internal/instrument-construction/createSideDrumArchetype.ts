@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { create as instrumentBuildCreate } from "./InstrumentBuild";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
-import { sideDrum } from "../percussion-geometry/MarchingConstruction";
+import { sideDrumMarchingConstruction } from "../percussion-geometry/sideDrumMarchingConstruction";
 
 import { AutoMovieArchetypeSideDrum } from "../../music/AutoMovieArchetypeSideDrum";
 
@@ -19,6 +19,6 @@ export function createSideDrumArchetype(
     "side drum",
     params,
     seed,
-    sideDrum,
+    sideDrumMarchingConstruction,
   );
 }

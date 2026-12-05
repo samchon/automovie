@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanTravelDoorWayWay } from "../door-traversal/humanTravelDoorWay";
+import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
 import {
   prepareHumanTravelDoorWay,
 } from "../door-traversal/prepareHumanTravelDoorWay";

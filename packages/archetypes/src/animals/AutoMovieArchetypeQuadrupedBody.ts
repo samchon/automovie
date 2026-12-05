@@ -1,15 +1,19 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFriction";
-import * as QuadrupedBarrel from "../internal/quadruped-anatomy/QuadrupedBarrel";
-import type * as QuadrupedProportions from "../internal/quadruped-anatomy/QuadrupedProportions";
-import * as QuadrupedScapula from "../internal/quadruped-anatomy/QuadrupedScapula";
+import type { IQuadrupedBarrelSection } from "../internal/quadruped-anatomy/IQuadrupedBarrelSection";
+import type { IQuadrupedProportionsBodyMass } from "../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
+import type { IQuadrupedProportionsColors } from "../internal/quadruped-anatomy/IQuadrupedProportionsColors";
+import type { IQuadrupedProportionsHead } from "../internal/quadruped-anatomy/IQuadrupedProportionsHead";
+import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsNeck } from "../internal/quadruped-anatomy/IQuadrupedProportionsNeck";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
+import type { IQuadrupedProportionsTail } from "../internal/quadruped-anatomy/IQuadrupedProportionsTail";
+import type { QuadrupedScapulaBone } from "../internal/quadruped-anatomy/QuadrupedScapulaBone";
 
-import {
-  rigQuadrupedBodyArchetype,
-  barrelQuadrupedBodyArchetype,
-  layQuadrupedBodyArchetype,
-} from "../internal/quadruped-anatomy/quadrupedBodyOperations";
+import { rigQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/rigQuadrupedBodyArchetype";
+import { barrelQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/barrelQuadrupedBodyArchetype";
+import { layQuadrupedBodyArchetype } from "../internal/quadruped-anatomy/layQuadrupedBodyArchetype";
 
 /**
  * A four-legged animal's body as one bar per bone, built from its species'
@@ -55,7 +59,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     | "neck"
     | "head"
     | "tail"
-    | QuadrupedScapula.Bone
+    | QuadrupedScapulaBone
     | `${"leftFore" | "rightFore"}${"Humerus" | "Radius" | "Cannon" | "Pastern"}`
     | `${"leftHind" | "rightHind"}${"Femur" | "Tibia" | "Cannon" | "Pastern"}`;
 
@@ -124,14 +128,14 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * Bone lengths as fractions of withers height, from the top of each limb
      * down, and the torso's axial control span.
      */
-    lengths: Readonly<QuadrupedProportions.ILengths>;
+    lengths: Readonly<IQuadrupedProportionsLengths>;
 
     /**
      * Initial neutral directions, degrees from down toward the front. Shared
      * grounding and parent-solid construction may articulate the first two
      * links, preserving all lengths, footprint and distal directions.
      */
-    stance: Readonly<QuadrupedProportions.IStance>;
+    stance: Readonly<IQuadrupedProportionsStance>;
 
     /** The back's height as a fraction of the height at the withers. */
     back: number;
@@ -148,7 +152,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * authored total mass by solid volume, an explicit coarse uniform-density
      * approximation.
      */
-    mass?: Readonly<QuadrupedProportions.IBodyMass>;
+    mass?: Readonly<IQuadrupedProportionsBodyMass>;
 
     /**
      * The withers' ball's radius as a fraction of the height at the withers;
@@ -160,7 +164,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * The neck's root below the back and the neck bar's radius, fractions of
      * the height at the withers.
      */
-    neck: Readonly<QuadrupedProportions.INeck>;
+    neck: Readonly<IQuadrupedProportionsNeck>;
 
     /**
      * The head, fractions of the height at the withers: the poll above the back
@@ -168,7 +172,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * the head bar's radius, and the mouth's corners above and behind the
      * nose.
      */
-    head: Readonly<QuadrupedProportions.IHead>;
+    head: Readonly<IQuadrupedProportionsHead>;
 
     /**
      * The tail: its bar's radius and its tip below and behind its root,
@@ -176,7 +180,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * hindquarters' rounded end's centre, a fraction of the barrel's
      * half-depth.
      */
-    tail: Readonly<QuadrupedProportions.ITail>;
+    tail: Readonly<IQuadrupedProportionsTail>;
 
     /**
      * Each limb bone's radius, from the top down, as a fraction of the height
@@ -194,7 +198,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
     track: ITrack;
 
     /** The coat's colour, and the tail's. */
-    colors: Readonly<QuadrupedProportions.IColors>;
+    colors: Readonly<IQuadrupedProportionsColors>;
 
     /**
      * Known foot contact material; absent means unknown friction, never an
@@ -287,7 +291,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
      * perimeter is the heart girth and its semi-axes keep the body's section
      * ratio.
      */
-    barrel: QuadrupedBarrel.ISection;
+    barrel: IQuadrupedBarrelSection;
 
     /**
      * The centre of the hindquarters' rounded rear end, a half-ellipsoid whose
@@ -338,7 +342,7 @@ export namespace AutoMovieArchetypeQuadrupedBody {
    */
   export interface IBarrelPart {
     /** The elliptic section, metres. */
-    section: QuadrupedBarrel.ISection;
+    section: IQuadrupedBarrelSection;
 
     /** The axis between the rounded ends' centres, metres. */
     length: number;

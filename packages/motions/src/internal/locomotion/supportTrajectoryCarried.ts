@@ -9,19 +9,19 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import type { ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
 import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { prepareSupportFootTrajectory } from "./prepareSupportFootTrajectory";
-import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
+import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
-/*
+/**
  * The free-foot writer of one stretch, carried by the root between the
  * interval's two keys.
- * Parameter body: The canonical motion body.
- * Parameter leg: The stretch.
- * Parameter rootFrom: The root at the interval's first key, world metres.
- * Parameter rootTo: The root at its second key, world metres.
- * Parameter turns: The foot's world rotations at the interval's two keys; it
+ * @param body The canonical motion body.
+ * @param leg The stretch.
+ * @param rootFrom The root at the interval's first key, world metres.
+ * @param rootTo The root at its second key, world metres.
+ * @param turns The foot's world rotations at the interval's two keys; it
  * turns from the first to the second over the stretch, flat at `leg.yaw`
  * when absent.
- * Returns: The writer.
+ * @returns The writer.
  */
 export function supportTrajectoryCarried(
   body: IAutoMovieMotionHumanBody,

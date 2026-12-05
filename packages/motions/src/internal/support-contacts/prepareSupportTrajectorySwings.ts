@@ -3,10 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportTrajectoryCrossing } from "../locomotion/ISupportTrajectoryCrossing";
 import type { ISupportTrajectoryLeg } from "../locomotion/ISupportTrajectoryLeg";
-import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import { type SupportContactPlace } from "./SupportContactPlace";
 import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
 

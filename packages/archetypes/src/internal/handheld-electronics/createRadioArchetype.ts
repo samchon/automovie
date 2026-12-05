@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { fullFace } from "./HandheldDevice";
+import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
 
 import { AutoMovieArchetypeRadio } from "../../props/AutoMovieArchetypeRadio";
 
@@ -12,7 +12,7 @@ export function createRadioArchetype(
   AutoMovieArchetypeRadio.Affordance,
   AutoMovieArchetypeRadio.Dimension
 > {
-  return fullFace(
+  return fullFaceHandheldDevice(
     "walkieTalkie",
     "walkie-talkie",
     params,

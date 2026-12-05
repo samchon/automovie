@@ -135,8 +135,11 @@ export namespace AutoMovieEngineSwingTwistBasis {
   }
 }
 
-/*
- * The shared swing weights and original per-component direction grouping.
+/**
+ * Prepare a basis's direction at a swing and azimuth.
+ *
+ * The swing weights are shared, and each component keeps its original
+ * grouping.
  */
 function prepareDirectionOnRay(
   basis: IAutoMovieSwingTwistBasis.IBasis,
@@ -158,10 +161,7 @@ function prepareDirectionOnRay(
   };
 }
 
-/*
- * The direction at a swing, radians, on the circle of an azimuth's cosine and
- * sine.
- */
+/** Read the direction at a swing in radians and an azimuth cosine and sine. */
 type IOnRay = (
   swingRadians: number,
   azimuthCosine: number,

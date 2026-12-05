@@ -14,7 +14,6 @@ import { HUMAN_SIGNATURE_SLIDE } from "../internal/human-signature/HUMAN_SIGNATU
 import { HUMAN_SIGNATURE_HELD } from "../internal/human-signature/HUMAN_SIGNATURE_HELD";
 import { prepareHumanSignatureBones } from "../internal/human-signature/prepareHumanSignatureBones";
 import { prepareHumanSignatureJoint } from "../internal/human-signature/prepareHumanSignatureJoint";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareHumanSignatureTrunk } from "../internal/human-signature/prepareHumanSignatureTrunk";
 import { measureHumanSignatureFlexion } from "../internal/human-signature/measureHumanSignatureFlexion";
 import { prepareHumanSignatureKnee } from "../internal/human-signature/prepareHumanSignatureKnee";
@@ -32,6 +31,7 @@ import {
   prepareHumanSignatureSeparation,
 } from "../internal/human-signature/prepareHumanSignatureSeparation";
 import { measureHumanSignatureMean } from "../internal/human-signature/measureHumanSignatureMean";
+import { signatureForward } from "../internal/signature/signatureForward";
 
 /**
  * The kinematic readings of an act's signature: what human-movement studies
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanSignature {
 
   /** A heading's forward on the floor. */
   export function forward(yaw: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.fromHeading(yaw);
+    return signatureForward(yaw);
   }
 
   /**

@@ -8,17 +8,20 @@ import { prepareHumanHeadShare } from "../partner-contact/prepareHumanHeadShare"
 import { prepareKissBody } from "./prepareKissBody";
 
 /**
- * Build each kiss-search candidate: the kiss's body at its full share
- * (`prepareKissBody`, the model the displayed kiss writes), with the neck's flexion
- * and the head's turn added.
- * Parameter body: The unchanged canonical body for this synchronous search.
- * Parameter entry: The entry posture the kiss is written over.
- * Parameter stance: The standing placements every candidate rises from.
- * Parameter twist: The fixed head twist, degrees.
- * Parameter seated: Whether a seat bears the body, so it neither rises nor is
- * lowered onto the feet.
- * Returns: A fresh complete candidate posture for a pitch, roll, flexion and
- * raise.
+ * Build each kiss-search candidate.
+ *
+ *   A candidate is the kiss's body at its full share (`prepareKissBody`, the
+ *   model the displayed kiss writes), with the neck's flexion and the head's
+ *   turn added.
+ *
+ * @param body The unchanged canonical body for this synchronous search.
+ * @param entry The entry posture the kiss is written over.
+ * @param stance The standing placements every candidate rises from.
+ * @param twist The fixed head twist, degrees.
+ * @param seated Whether a seat bears the body, so it neither rises nor is
+ *   lowered onto the feet.
+ * @returns A fresh complete candidate posture for a pitch, roll, flexion and
+ *   raise.
  */
 export function prepareKissPose(
   body: IAutoMovieMotionHumanBody,
@@ -57,7 +60,7 @@ export function prepareKissPose(
   };
 }
 
-/*
+/**
  * The alternatives of `KissPoseS`'s site.
  */
 type KissPoseS =

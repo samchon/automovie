@@ -14,8 +14,8 @@ describe("scalar arithmetic", () => {
       assert.ok(MathEngine.positiveModulo(value, 360) === expected);
     assert.equal(MathEngine.addPositiveModulo(350, 20, 360), 10);
     assert.equal(MathEngine.addPositiveModulo(-10, 360, 360), 350);
-    assert.deepEqual([190, -190, -180].map(MathEngine.shortestDegrees), [
-      -170, 170, 180,
+    assert.deepEqual([190, -190, 540, 180, -180].map(MathEngine.shortestDegrees), [
+      -170, 170, 180, 180, 180,
     ]);
     assert.deepEqual(
       [0, 1, 2].map((index) => MathEngine.periodicWidth([0, 1, 3], 3, 4, index)),
@@ -28,9 +28,14 @@ describe("scalar arithmetic", () => {
     assert.equal(bounded(45), 45);
     assert.equal(bounded(300), -60);
     const broad = MathEngine.prepareNearestAngleAlias({ min: -400, max: 400 });
+    // Several aliases are admitted; the one nearest the angle wins.
+    assert.equal(broad(10), 10);
     assert.equal(broad(500), 140);
     const positive = MathEngine.prepareNearestAngleAlias({ min: 10, max: 20 });
     assert.equal(positive(200), -160);
+    // -165 and 195 lie 175 below and above [10, 20]; the tie goes below.
+    assert.equal(positive(195), -165);
+    assert.equal(positive(-190), 170);
     const unbounded = MathEngine.prepareNearestAngleAlias(null);
     assert.equal(unbounded(359), -1);
     assert.equal(unbounded(-0), -0);
@@ -184,7 +189,15 @@ describe("bracketed searches", () => {
       seen.push(x);
       return x - 3;
     }, 3, 5, 1e-9), 3);
-    assert.deepEqual(seen, [3, 5]);
+    assert.equal(MathEngine.bracketedRoot((x) => {
+      seen.push(x);
+      return x - 3;
+    }, 1, 3, 1e-9), 3);
+    // Each end-root bracket reads only its two ends.
+    assert.deepEqual(seen, [3, 5, 1, 3]);
+    near(MathEngine.bracketedRoot((x) => Math.cos(x) - x, 0, 1, tolerance), 0.7390851332151607);
+    // A steep and flat function keeps the interpolation step inside the bracket.
+    near(MathEngine.bracketedRoot((x) => Math.exp(8 * x) - 2, -1, 1, tolerance), Math.LN2 / 8, 1e-11);
     near(MathEngine.bracketedRoot(square, 2, 0, tolerance), Math.SQRT2, 1e-11);
     let reads = 0;
     const root = MathEngine.bracketedRoot((x) => {

@@ -5,7 +5,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
-import { prepare, emit } from "./AnnularFitting";
+import { prepareAnnularFitting } from "./prepareAnnularFitting";
+import { emitAnnularFitting } from "./emitAnnularFitting";
 
 /**
  * A fore hobble: a cuff round each foreleg's cannon and a strap between them.
@@ -49,12 +50,12 @@ export function createHobble(
     );
   const half: number = params.strap / 2;
   const wall: readonly AutoMovieArchetypeConvexCell.ICell[] =
-    prepare(cannon, ring, CUFF.width);
+    prepareAnnularFitting(cannon, ring, CUFF.width);
   for (const [id, x] of [
     ["leftCuff", half],
     ["rightCuff", -half],
   ] as const)
-    emit(
+    emitAnnularFitting(
       builder,
       id,
       wall,

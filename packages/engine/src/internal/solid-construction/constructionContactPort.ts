@@ -36,11 +36,13 @@ export function constructionContactPort(
   // scales. The chart and its trims still use the original station and phase.
   const speeds: number[] = points.map((p: Point): number => {
     const jet: IAutoMovieSolidSurface.IJet = host.jet(p.y, p.theta);
-    return Math.hypot(...jet.v) / Math.hypot(...jet.u);
+    const along: number = Math.hypot(...jet.u);
+    return along === 0 ? Infinity : Math.hypot(...jet.v) / along;
   });
   speeds.sort((a: number, b: number): number => a - b);
   const metric: number = speeds[Math.floor(speeds.length / 2)]!;
-  if (!(metric > 0) || !Number.isFinite(metric)) return null;
+  // A vanishing station rate leaves the median metric unbounded.
+  if (metric === 0 || metric === Infinity) return null;
   const chart: Vec2[] = points.map((p: Point): Vec2 => [p.y, metric * p.theta]);
   const pole: Vec2 | null = chartPole(chart);
   if (pole === null) return null;
@@ -51,7 +53,7 @@ export function constructionContactPort(
     const clock: number = (TURN * j) / outline.length;
     return radialDistance(outline, [Math.cos(clock), Math.sin(clock)]);
   });
-  if (radius.some((value: number): boolean => !(value > 0))) return null;
+  if (radius.some((value: number): boolean => value <= 0)) return null;
   const shape: number[] = radius.map(
     (value: number): number => value + clearance,
   );
@@ -164,7 +166,7 @@ function childRail(
       if (angle < distance) [distance, nearest] = [angle, p.s - first];
       if (angle <= 1.1 * step) furthest = Math.max(furthest, p.s - first);
     }
-    return Number.isFinite(furthest) ? furthest : nearest;
+    return furthest === -Infinity ? nearest : furthest;
   });
   const extent: number[] = reach.map(
     (value: number, k: number): number =>
@@ -211,7 +213,7 @@ function childRail(
       }),
     ),
   });
-  if (fit.status !== 1 || !(fit.maximumViolation <= 1e-6)) return null;
+  if (fit.status !== 1 || fit.maximumViolation > 1e-6) return null;
   const rail: number[] = values.map((weights: number[]): number =>
     weights.reduce(
       (sum, weight, i): number => sum + weight * fit.primal[i]!,

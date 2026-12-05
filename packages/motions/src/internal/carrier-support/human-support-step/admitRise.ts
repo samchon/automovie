@@ -17,7 +17,7 @@ export function admitRise(rise: number, onto: string | undefined): void {
         maximum: HUMAN_SUPPORT_STEP_PLANTS_BEARING,
         unit: "m",
       },
-      reason: `the arrival lies ${rise.toFixed(3)} m ${rise > 0 ? "above" : "below"} the floor the step leaves: a step ${rise > 0 ? "up" : "down"}, not a level step`,
+      reason: `the arrival lies ${Math.abs(rise).toFixed(3)} m ${rise > 0 ? "above" : "below"} the floor the step leaves: a step ${rise > 0 ? "up" : "down"}, not a level step`,
       fix: `walk to the support's edge, then climb onto it with climbStairs: count 1, riser ${Math.abs(rise).toFixed(3)}, direction ${rise > 0 ? "up" : "down"}${onto === undefined ? "" : `, on ${onto}`}`,
     });
 }

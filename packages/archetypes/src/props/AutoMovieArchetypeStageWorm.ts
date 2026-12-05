@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
 import { createStageWormArchetype } from "../internal/hand-tool-geometry/createStageWormArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeStageWorm {
    */
   export function create(
     params: Pick<
-      IParams,
+      ILongImplementDrawParams,
       "id" | "length" | "shaftDiameter" | "mass"
     > | undefined = undefined,
     seed?: number,

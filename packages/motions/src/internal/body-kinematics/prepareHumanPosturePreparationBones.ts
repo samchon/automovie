@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanPosturePreparationPrepared";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 
 /*
  * Observe a preparation's solve through FK without exposing its pose.

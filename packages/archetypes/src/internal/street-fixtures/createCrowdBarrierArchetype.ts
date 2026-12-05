@@ -6,7 +6,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { CrowdBarrierRecipe } from "./CrowdBarrierRecipe";
 
-import { type IObstacle, begin } from "../mounted-fixtures/ObstacleDraw";
+import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
+import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
 
 import { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 
@@ -21,8 +22,8 @@ export function createCrowdBarrierArchetype(
   const {
     builder,
     d,
-  }: IObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
-    begin(
+  }: IObstacleDrawObstacle<AutoMovieArchetypeCrowdBarrier.Affordance> =
+    beginObstacleDraw(
       "crowdBarrier",
       "crowd barrier",
       "steel",

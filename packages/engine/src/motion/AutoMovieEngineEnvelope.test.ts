@@ -17,6 +17,16 @@ describe("AutoMovieEngineEnvelope", () => {
       assert.deepEqual([-1, 0.25, 2].map(read), [0, quarter, 1]);
   });
 
+  test("equals the clamped cubic and quintic at the unit ends, their neighbours and both infinities", () => {
+    const smooth = Envelope.prepareSmooth();
+    const smoother = Envelope.prepareSmoother();
+    for (const x of [-Infinity, -1, -Number.EPSILON, -0, 0, Number.EPSILON, 0.25, 0.5, 1 - Number.EPSILON, 1, 1 + Number.EPSILON, Infinity]) {
+      const t: number = Math.min(1, Math.max(0, x));
+      assert.equal(smooth(x), t * t * (3 - 2 * t), `cubic at ${x}`);
+      assert.equal(smoother(x), t * t * t * (t * (6 * t - 15) + 10), `quintic at ${x}`);
+    }
+  });
+
   test("clamps nonfinite extrapolation and approaches the two endpoints smoothly", () => {
     for (const read of [Envelope.prepareSmooth(), Envelope.prepareSmoother()]) {
       assert.equal(read(-Infinity), 0);

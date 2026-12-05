@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { lantern } from "./PracticalLightConstruction";
+import { lanternPracticalLightConstruction } from "./lanternPracticalLightConstruction";
 
 import { AutoMovieArchetypeLantern } from "../../props/AutoMovieArchetypeLantern";
 
@@ -12,5 +12,5 @@ export function createLanternArchetype(
   AutoMovieArchetypeLantern.Affordance,
   AutoMovieArchetypeLantern.Dimension
 > {
-  return lantern(params, seed);
+  return lanternPracticalLightConstruction(params, seed);
 }

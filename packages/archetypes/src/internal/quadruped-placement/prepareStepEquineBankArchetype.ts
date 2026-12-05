@@ -1,4 +1,4 @@
-import type { IGoal } from "./QuadrupedRidePose";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
@@ -8,9 +8,9 @@ import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEq
  */
 export function prepareStepEquineBankArchetype(
   windows: readonly AutoMovieArchetypeEquineBank.IWindow[],
-): (t: number, goal: IGoal) => IGoal {
+): (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal {
   const share: (t: number) => number = AutoMovieArchetypeEquineBank.prepareShare(windows);
-  return (t: number, goal: IGoal): IGoal => {
+  return (t: number, goal: IQuadrupedRidePoseGoal): IQuadrupedRidePoseGoal => {
     const amount: number = share(t);
     return amount === 0
       ? goal

@@ -6,9 +6,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeNecklaceData } from "../internal/wearable-geometry/AutoMovieArchetypeNecklaceData";
 import { depthNecklaceArchetype } from "../internal/handheld-accessories/depthNecklaceArchetype";
 
-import {
-  createNecklaceArchetype,
-} from "../internal/handheld-accessories/necklaceOperations";
+import { createNecklaceArchetype } from "../internal/handheld-accessories/createNecklaceArchetype";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired

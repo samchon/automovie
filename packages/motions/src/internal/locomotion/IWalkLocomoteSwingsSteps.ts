@@ -1,13 +1,13 @@
 import type { IAutoMovieMotionHumanWalkSteps } from "@automovie/interface";
 
-import type { IWalkStepsPlanResult } from "../../internal/walk-step-schedule/IWalkStepsPlanResult";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 
 /*
  * The swings of a walk's step schedule, enumerated once as the walk is planned
  * so every swing's constants are prepared before any second is read.
  */
 
-/*
+/**
  * What the swings read of a step schedule: its stances and each foot's
  * swing.
  */

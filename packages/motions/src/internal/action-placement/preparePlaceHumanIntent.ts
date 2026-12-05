@@ -16,51 +16,65 @@ import type {
   IAutoMovieMotionWeaponContact,
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
-
-import { StationarySeatAdmission } from "../../compose/locomotion/StationarySeatAdmission";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
 import {
   indexPlacedHumanAction,
   readHumanPerformanceWhere,
 } from "./index";
-import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
-import { HumanPerformanceStyle } from "../../perform/internal/HumanPerformanceStyle";
-import { HumanSegmentCut } from "../../perform/internal/HumanSegmentCut";
 import { admitHumanEvents } from "../performance-cues/admitHumanEvents";
-import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { placeHumanDrivenProps } from "../object-articulation/placeHumanDrivenProps";
 import { prepareFindEnteredHumanSegment } from "./prepareFindEnteredHumanSegment";
-import { prepareHumanContext } from "../../perform/internal/prepareHumanContext";
+import { prepareHumanContext } from "../human-performance-aim/prepareHumanContext";
 import { prepareHumanPlacedTiming } from "../performance-schedule/prepareHumanPlacedTiming";
 import { prepareHumanTransition } from "./prepareHumanTransition";
-import { preparePaceHumanMotion } from "../../perform/internal/preparePaceHumanMotion";
-import { prepareReadHumanEntry } from "../../perform/internal/prepareReadHumanEntry";
+import { preparePaceHumanMotion } from "./preparePaceHumanMotion";
+import { prepareReadHumanEntry } from "../human-performance-reading/prepareReadHumanEntry";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
+import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
+import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import { params as humanPerformanceStyleParams } from "../human-performance-reading/human-performance-style/params";
+import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
+import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
+import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
+import { provisional as humanSegmentCutProvisional } from "./human-segment-cut/provisional";
+import { row as humanSegmentCutRow } from "./human-segment-cut/row";
+import { entry as humanSegmentCutEntry } from "./human-segment-cut/entry";
+import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
+import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
+import { place as humanPerformanceOverlaysPlace } from "../human-performance-reading/human-performance-overlays/place";
+import { hold as humanPerformanceContactsHold } from "../human-contact-windows/human-performance-contacts/hold";
+import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
+import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
+import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
 
-/*
+/**
  * The schedule's timing of one intent: its template prepared from the state its
  * performer is in, its cut checked against the two motions and its motion added
  * to its performer as data. A trial prepares and returns the timing alone, for
  * an alignment that asks where an event falls.
  * Returns: The timing of the intent at a start, film seconds, which a placement
- * adds to its performer.
+ * adds to its performer. The schedule resolution may pass the placed prefixes
+ * it keeps for its performers. A rejected entry guess truncates the meetings
+ * it recorded through the state's meeting index.
  */
 export function preparePlaceHumanIntent(
   self: IAutoMovieMotionHumanPerformanceState,
   intent: IAutoMovieIntent,
   entries: readonly IAutoMovieScheduleEntry[],
   trial: boolean,
+  meetings: HumanMeetingIndex,
+  prefixes?: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
 ): (start: number) => IAutoMovieIntentTiming {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     readHumanPerformancePerson(self, intent.subject);
   const name: AutoMovieMotionHumanActionKey = intent.capability;
   const playing: IAutoMovieMotionHumanPlaying = readHumanPlaying(intent);
-  const params: object = HumanPerformanceStyle.params(
+  const params: object = humanPerformanceStyleParams(
     name,
     playing.params,
     person.performer.style,
@@ -89,10 +103,10 @@ export function preparePlaceHumanIntent(
     admit(start);
     function prepared(
       blend: number | undefined,
-      results?: preparePaceHumanMotion.IResults,
+      results?: IPreparePaceHumanMotionResults,
     ): IPreparedPlacement {
       const entered: IAutoMovieMotionHumanEntryState = entry(start, blend);
-      const { context, rebase, settle }: prepareHumanContext.IResult = prepareHumanContext(
+      const { context, rebase, settle }: IPrepareHumanContextResult = prepareHumanContext(
         self,
         {
           intent,
@@ -104,6 +118,7 @@ export function preparePlaceHumanIntent(
           entries,
           previous,
           over,
+          meetings,
         },
       );
       return { ...pace(context, results), rebase, settle };
@@ -114,7 +129,7 @@ export function preparePlaceHumanIntent(
     }: Pick<
       IAutoMovieMotionHumanPrepared,
       "accepts" | "family"
-    >): HumanSegmentCut.IEntered {
+    >): IHumanSegmentCutEntered {
       return {
         subject: intent.subject,
         previous,
@@ -128,11 +143,11 @@ export function preparePlaceHumanIntent(
 
     // The entry is read to the blend of the cut as the action left names it,
     // and again where the entered motion's own table names another one.
-    const meetings: number = self.meetings.length;
+    const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
     const asked: number | undefined = over
       ? undefined
-      : (HumanSegmentCut.provisional(entering({}))?.blend ?? BLEND);
+      : (humanSegmentCutProvisional(entering({}))?.blend ?? BLEND);
     const guess: IPreparedPlacement = prepared(asked);
     if (over && guess.motion.overlay !== true)
       throw new AutoMovieMotionHumanRefusal({
@@ -145,21 +160,21 @@ export function preparePlaceHumanIntent(
     const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
       ? undefined
       : trial
-        ? HumanSegmentCut.provisional(entering(guess.motion))
-        : HumanSegmentCut.row(entering(guess.motion));
+        ? humanSegmentCutProvisional(entering(guess.motion))
+        : humanSegmentCutRow(entering(guess.motion));
     const blend: number | undefined = over ? undefined : (cut?.blend ?? BLEND);
     function again(): IPreparedPlacement {
-      self.meetings.length = meetings;
+      meetings.truncate(recorded);
       self.timings.length = timings;
       return prepared(blend, guess.results);
     }
     const first: IPreparedPlacement =
       blend === asked ? guess : again();
     const firstEntry: number =
-      cut === undefined ? 0 : HumanSegmentCut.entry(first.motion, cut);
+      cut === undefined ? 0 : humanSegmentCutEntry(first.motion, cut);
     // A cut that enters within the action puts its time zero before the cut, and
     // the action is prepared again there.
-    const { context, motion, results }: preparePaceHumanMotion.IPaced =
+    const { context, motion, results }: IPreparePaceHumanMotionPaced =
       firstEntry > 0
         ? pace(first.rebase(first.context, start - firstEntry), first.results)
         : first;
@@ -167,7 +182,7 @@ export function preparePlaceHumanIntent(
     const entrySecond: number =
       motion === first.motion || cut === undefined
         ? firstEntry
-        : HumanSegmentCut.entry(motion, cut);
+        : humanSegmentCutEntry(motion, cut);
     const timing: IAutoMovieIntentTiming =
       prepareHumanPlacedTiming(motion)(entrySecond);
     if (trial) return timing;
@@ -179,7 +194,7 @@ export function preparePlaceHumanIntent(
     if (truncated && previous !== undefined) {
       previous.end = start;
       self.clipped[previous.entry] = start;
-      HumanPerformanceContacts.cutHolds(person, previous.entry, start);
+      humanPerformanceContactsCutHolds(person, previous.entry, start);
     }
     const located: ReturnType<typeof locate> = locate();
     const origin: number = start - entrySecond;
@@ -216,7 +231,7 @@ export function preparePlaceHumanIntent(
       ? previous
       : undefined;
     if (carrier !== undefined)
-      HumanPerformanceOverlays.place(self, person, carrier, segment);
+      humanPerformanceOverlaysPlace(self, person, carrier, segment);
     else {
       if (previous !== undefined)
         segment.transition = prepareHumanTransition(
@@ -225,7 +240,7 @@ export function preparePlaceHumanIntent(
           segment,
           cut,
         );
-      HumanPerformanceContacts.hold(person, segment, false);
+      humanPerformanceContactsHold(person, segment, false);
       person.segments.push(segment);
     }
     const anchor:
@@ -245,6 +260,7 @@ export function preparePlaceHumanIntent(
     composeHumanPerson(
       person,
       !over && !truncated && previous === person.segments.at(-2),
+      prefixes,
     );
     return timing;
   };
@@ -256,9 +272,9 @@ export function preparePlaceHumanIntent(
 const BLEND: number = 0.25;
 
 /* A paced placement and its settled context stage. */
-interface IPreparedPlacement extends preparePaceHumanMotion.IPaced {
-  rebase: prepareHumanContext.IResult["rebase"];
-  settle: prepareHumanContext.IResult["settle"];
+interface IPreparedPlacement extends IPreparePaceHumanMotionPaced {
+  rebase: IPrepareHumanContextResult["rebase"];
+  settle: IPrepareHumanContextResult["settle"];
 }
 
 /*
@@ -399,18 +415,18 @@ type Read = IAutoMovieMotionHumanPreparedPosture["read"];
  * film, its timing as it was placed.
  */
 function prepareAgain(
-  settle: prepareHumanContext.IResult["settle"],
+  settle: IPrepareHumanContextResult["settle"],
   { template }: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
   { end, events, decisive, launches }: IAutoMovieMotionHumanPrepared,
   located: ReturnType<ReturnType<typeof prepareLocate>>,
-  { arms, seats }: preparePaceHumanMotion.IResults,
+  { arms, seats }: IPreparePaceHumanMotionResults,
 ): NonNullable<IAutoMovieMotionHumanSegment["prepare"]> {
   return (
     stops: readonly IAutoMovieMotionWeaponContact[],
   ): IAutoMovieMotionHumanPrepared => {
-    const handover: preparePaceHumanMotion.IHandover =
-      preparePaceHumanMotion.handover({ arms, seats });
+    const handover: IPreparePaceHumanMotionHandover =
+      preparePaceHumanMotionHandover({ arms, seats });
     const motion: IAutoMovieMotionHumanPrepared = located({
       ...template({
         ...settle(context),
@@ -424,7 +440,7 @@ function prepareAgain(
       ...(decisive === undefined ? {} : { decisive }),
     });
     seats = undefined;
-    StationarySeatAdmission.release(handover);
+    stationarySeatAdmissionRelease(handover);
     return motion;
   };
 }

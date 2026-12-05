@@ -7,11 +7,11 @@ import type {
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
 
-import { HUMAN_BODY_FIT_TOLERANCE } from "../../internal/body-fit/HUMAN_BODY_FIT_TOLERANCE";
+import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
-import type { IHumanBodyFitMeritEvaluation } from "../../internal/body-fit/IHumanBodyFitMeritEvaluation";
-import type { IHumanBodyFitMeritMerit } from "../../internal/body-fit/IHumanBodyFitMeritMerit";
-import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
+import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
+import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
+import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
 import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
 
 /*

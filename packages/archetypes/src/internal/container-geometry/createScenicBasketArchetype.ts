@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { baskets } from "./ScenicContainerConstruction";
+import { basketsScenicContainerConstruction } from "./basketsScenicContainerConstruction";
 
 import { AutoMovieArchetypeScenicBasket } from "../../props/AutoMovieArchetypeScenicBasket";
 
@@ -12,5 +12,5 @@ export function createScenicBasketArchetype(
   AutoMovieArchetypeScenicBasket.Affordance,
   AutoMovieArchetypeScenicBasket.Dimension
 > {
-  return baskets(params.kind, params, seed);
+  return basketsScenicContainerConstruction(params.kind, params, seed);
 }

@@ -68,7 +68,8 @@ import type { ISoftBodyTetherState } from "../internal/soft-body-tethers/ISoftBo
 import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSoftBodyTethers";
 import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
 import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
-import { prepareIndexedSoftCloth, shortestIndexedSoftClothRest } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { shortestIndexedSoftClothRest } from "../internal/soft-body-topology/shortestIndexedSoftClothRest";
 import { prepareProjectSoftBodyTethers } from "../internal/soft-body-tethers/prepareProjectSoftBodyTethers";
 import { prepareSoftBodyAerodynamics } from "../internal/soft-body-aerodynamics/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyDihedralAngle } from "../internal/soft-body-bending/prepareSoftBodyDihedralAngle";
@@ -2628,10 +2629,10 @@ export namespace AutoMovieEngineSoftBody {
       let tethered: ISoftBodyTethered | null = external.size === 0
         ? fixedTethers
         : null;
-      let previous: ISoftBodyCheckpoint | undefined;
-      let savedBuffers:
-        | Omit<ISoftBodyCheckpoint, "external" | "contacts" | "tethered">
-        | undefined;
+      // One checkpoint is reused while saves continue; `saved` says whether it
+      // holds the step before the latest advance.
+      let checkpoint: ISoftBodyCheckpoint | undefined;
+      let saved: boolean = false;
 
       function advance(
       boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -2640,32 +2641,30 @@ export namespace AutoMovieEngineSoftBody {
     ): void {
       // A fixed-step checkpoint holds the integration state, as in MuJoCo's
       // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
-        if (keepPrevious) {
-          if (savedBuffers === undefined)
-            savedBuffers = {
-              position: position.slice(),
-              velocity: velocity.slice(),
-              carried: carried.slice(),
-              inverseMass: inverseMass.slice(),
-              free: free.slice(),
-            };
-          else {
-            savedBuffers.position.set(position);
-            savedBuffers.velocity.set(velocity);
-            savedBuffers.carried.set(carried);
-            savedBuffers.inverseMass.set(inverseMass);
-            savedBuffers.free.set(free);
-          }
-          previous = {
-            ...savedBuffers,
+        if (!keepPrevious) checkpoint = undefined;
+        else if (checkpoint === undefined)
+          checkpoint = {
+            position: position.slice(),
+            velocity: velocity.slice(),
+            carried: carried.slice(),
+            inverseMass: inverseMass.slice(),
+            free: free.slice(),
             external: Array.from(external),
             contacts,
             tethered,
           };
-        } else {
-          previous = undefined;
-          savedBuffers = undefined;
+        else {
+          checkpoint.position.set(position);
+          checkpoint.velocity.set(velocity);
+          checkpoint.carried.set(carried);
+          checkpoint.inverseMass.set(inverseMass);
+          checkpoint.free.set(free);
+          checkpoint.external.length = 0;
+          for (const particle of external) checkpoint.external.push(particle);
+          checkpoint.contacts = contacts;
+          checkpoint.tethered = tethered;
         }
+        saved = keepPrevious;
         const index: number = ticks;
       // The step's moving anchors by particle, the first where one repeats.
         const anchors = boundary === null ? null : boundaryAnchors!;
@@ -2962,8 +2961,9 @@ export namespace AutoMovieEngineSoftBody {
       advance,
       read,
       rewind: (): void => {
-        if (previous === undefined)
+        if (!saved)
           throw new Error(`soft body "${domain.id}" has no previous step saved`);
+        const previous: ISoftBodyCheckpoint = checkpoint!;
         position.set(previous.position);
         velocity.set(previous.velocity);
         carried.set(previous.carried);
@@ -2973,7 +2973,7 @@ export namespace AutoMovieEngineSoftBody {
         for (const particle of previous.external) external.add(particle);
         contacts = previous.contacts;
         tethered = previous.tethered;
-        previous = undefined;
+        saved = false;
         --ticks;
       },
     };
@@ -3160,7 +3160,7 @@ interface ISoftBodyCheckpoint {
   carried: Float64Array<ArrayBuffer>;
   inverseMass: Float64Array<ArrayBuffer>;
   free: Uint8Array<ArrayBuffer>;
-  external: readonly number[];
+  external: number[];
   contacts: number;
   tethered: ISoftBodyTethered | null;
 }

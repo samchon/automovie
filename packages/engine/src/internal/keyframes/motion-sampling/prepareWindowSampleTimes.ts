@@ -16,9 +16,9 @@ export function prepareWindowSampleTimes(
   // keeps the frame count representable.
   const span: number = end - start;
   const frames: number = Math.ceil(
-    span < Infinity
-      ? span * sampleRate
-      : (end * 0.5 - start * 0.5) * sampleRate * 2,
+    span === Infinity
+      ? (end * 0.5 - start * 0.5) * sampleRate * 2
+      : span * sampleRate,
   );
   // The 32-bit array length needs room for the start as well as every frame.
   if (frames >= 2 ** 32 - 1)
@@ -28,10 +28,11 @@ export function prepareWindowSampleTimes(
   let prior: number = start;
   for (let index: number = 1; index < frames; ++index) {
     const offset: number = index / sampleRate;
+    // A subnormal rate can overflow the offset.
     const t: number =
-      offset < Infinity
-        ? start + offset
-        : (start * 0.5 + (index * 0.5) / sampleRate) * 2;
+      offset === Infinity
+        ? (start * 0.5 + (index * 0.5) / sampleRate) * 2
+        : start + offset;
     if (t >= end) break;
     if (t > prior) {
       times.push(t);

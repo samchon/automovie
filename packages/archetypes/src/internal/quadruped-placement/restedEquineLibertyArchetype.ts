@@ -8,7 +8,7 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
 
-import { of } from "./QuadrupedCarriage";
+import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 
 /**
  * A shared rest's parameters at a placement: the authored rest with the horse's
@@ -19,8 +19,8 @@ export function restedEquineLibertyArchetype<Id extends string, D extends string
   placement: IAutoMovieTransform,
   rest: AutoMovieArchetypeEquineLibertyCue.Rest,
 ): AutoMovieArchetypeQuadrupedRestPlan.IParams {
-  const carriers: ReturnType<typeof of> =
-    of(animal, AutoMovieArchetypeQuadruped.species(animal));
+  const carriers: ReturnType<typeof ofQuadrupedCarriage> =
+    ofQuadrupedCarriage(animal, AutoMovieArchetypeQuadruped.species(animal));
   return {
     ...rest,
     floorY: -placement.translation.y,

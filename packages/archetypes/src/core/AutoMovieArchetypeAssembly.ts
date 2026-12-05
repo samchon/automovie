@@ -3,7 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { AutoMovieArchetype } from "./AutoMovieArchetype";
-import type { Reader } from "../internal/path-clearance/ArchetypeShapes";
+import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
 import type { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
 import { prepareAssemblyRest } from "../internal/model-assembly/prepareAssemblyRest";
 import { admitAssemblyCoupling } from "../internal/model-assembly/admitAssemblyCoupling";
@@ -58,7 +58,7 @@ export class AutoMovieArchetypeAssembly<
     members: M,
     props: AutoMovieArchetype.IProps<AutoMovieArchetypeAssembly.Ids<M>, never>,
     state: Partial<Record<AutoMovieArchetypeAssembly.Ids<M>, number>>,
-    readShapes?: Reader,
+    readShapes?: ArchetypeShapesReader,
     pose?: ReturnType<typeof preparePoseArchetype<AutoMovieArchetypeAssembly.Ids<M>>>,
   ) {
     super(props, state, readShapes, pose);

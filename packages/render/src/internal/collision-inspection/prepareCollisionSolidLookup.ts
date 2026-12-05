@@ -219,7 +219,8 @@ function closedDistance(
   if (
     degree !== undefined &&
     nearest > surface.error &&
-    Number.isFinite(nearest)
+    // Infinity: no triangle was measured, so there is no winding to read.
+    nearest !== Infinity
   )
     inside = Math.abs(degree) > 0.5;
   else {

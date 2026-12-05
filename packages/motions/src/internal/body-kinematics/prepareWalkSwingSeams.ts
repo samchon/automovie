@@ -16,11 +16,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import type { IWalkSwingSeamsAdjusted } from "../locomotion/IWalkSwingSeamsAdjusted";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_TICK } from "../locomotion/WALK_TICK";

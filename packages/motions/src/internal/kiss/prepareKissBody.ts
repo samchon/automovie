@@ -13,20 +13,23 @@ import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transiti
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 
 /**
- * The body of a kiss at a share of its solved angles: risen on the toes by the
- * heel raise, leaned from the hips by the pitch and the roll, and, standing,
- * lowered onto the planted legs. The one model both the kiss's solve and its
- * displayed body read, so the mouth the solve places is the mouth the figure
- * shows. The feet stay planted, so no balance is solved: the lean and the rise
- * are the kiss's key poses within their ranges.
- * Parameter body: The body.
- * Parameter stance: Both feet as they stand.
- * Parameter seated: Whether a seat bears the body: it neither rises nor is lowered
- * onto the feet.
- * Returns: For the posture the kiss is written over, the lean's pitch and roll
- * and the heel raise, degrees, with optional supported descent in metres, and
- * the ratio of each angle, 0 to 1, the posture; its neck and head are the
- * given posture's.
+ * The body of a kiss at a share of its solved angles.
+ *
+ *   The body is risen on the toes by the heel raise, leaned from the hips by
+ *   the pitch and the roll, and, standing, lowered onto the planted legs. It
+ *   is the one model both the kiss's solve and its displayed body read, so
+ *   the mouth the solve places is the mouth the figure shows. The feet stay
+ *   planted, so no balance is solved: the lean and the rise are the kiss's
+ *   key poses within their ranges.
+ *
+ * @param body The body.
+ * @param stance Both feet as they stand.
+ * @param seated Whether a seat bears the body: it neither rises nor is
+ *   lowered onto the feet.
+ * @returns For the posture the kiss is written over, the lean's pitch and
+ *   roll and the heel raise, degrees, with optional supported descent in
+ *   metres, and the ratio of each angle, 0 to 1, the posture; its neck and
+ *   head are the given posture's.
  */
 export function prepareKissBody(
   body: IAutoMovieMotionHumanBody,
@@ -92,7 +95,7 @@ export function prepareKissBody(
   };
 }
 
-/*
+/**
  * The alternatives of `KissBodySolved`'s site.
  */
 type KissBodySolved =

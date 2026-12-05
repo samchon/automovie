@@ -41,7 +41,7 @@ export function prepareCarriedCrutch(
   };
 }
 
-/*
+/**
  * How high a carried crutch's tip lifts as it is moved, metres (provisional, as
  * the crutch walk's).
  */

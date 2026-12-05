@@ -132,12 +132,14 @@ export class XpbdWorldRuntime {
 
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
+    substeps: number = 1,
   ): (predicted?: () => void) => void {
     return prepareXpbdWorldStep({
       timestep: this.owner.timestep,
       gravity: this.owner.gravity,
       allowedError: this.owner.allowedError,
       contactFrequency: this.owner.contactFrequency,
+      substeps,
       bodies: this.owner.bodies,
       colliders: this.owner.colliders,
       filter: (a, b): boolean => {

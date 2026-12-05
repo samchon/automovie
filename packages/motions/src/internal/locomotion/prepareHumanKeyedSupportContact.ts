@@ -11,7 +11,7 @@ import type {
 
 import {
   prepareExternalHumanFrame,
-} from "../../internal/reference-frames/prepareExternalHumanFrame";
+} from "../reference-frames/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 
@@ -32,10 +32,10 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
   const axis: string = `contacts[${index}]`;
   if (!(start >= 0 && end > start && end <= phases.end))
     throw parameter(`${axis}.end`, end, "the support window must open before it closes inside the action", "give increasing instants inside the action");
-  if (!(lift >= 0 && Number.isFinite(lift)))
+  if (!(lift >= 0))
     throw parameter(`${axis}.lift`, lift, "a swing lift must be nonnegative", "give a nonnegative clearance in metres");
-  if (contact.friction !== undefined && !(contact.friction >= 0 && Number.isFinite(contact.friction)))
-    throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be finite and nonnegative", "give a nonnegative coefficient");
+  if (contact.friction !== undefined && !(contact.friction >= 0))
+    throw parameter(`${axis}.friction`, contact.friction, "the friction coefficient must be nonnegative", "give a nonnegative coefficient");
   const effector: IAutoMovieMotionHumanBase.ISupportEffector = contact.effector;
   const shaped: ISurface = surface(context, effector, axis);
   const wholeFoot: boolean = effector.type === "foot" &&

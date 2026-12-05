@@ -1,9 +1,7 @@
 import type { AutoMovieQuadrupedLink, IAutoMovieEntity } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  ofQuadrupedEntityArchetype,
-} from "../internal/quadruped-placement/quadrupedEntityOperations";
+import { ofQuadrupedEntityArchetype } from "../internal/quadruped-placement/ofQuadrupedEntityArchetype";
 
 /**
  * A quadruped as an entity: its rig, the four feet it touches the ground with

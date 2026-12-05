@@ -90,6 +90,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here: the commands read them.
    *
+   * @param context The template's context.
    * @param props The phases, the base and the parts.
    * @throws {AutoMovieMotionHumanRefusal} `parameter`: axis
    *   `parts[i].modifiers[j].name` for a modifier named as an earlier one (give
@@ -129,6 +130,7 @@ export namespace AutoMovieMotionHumanAuthoring {
    *
    * Skill and seed change nothing here. No refusal.
    *
+   * @param context The context the parts are bound over.
    * @param beneath The parts beneath, bottom first.
    * @returns The context to pass to the next command.
    */

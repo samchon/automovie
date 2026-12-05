@@ -4,14 +4,15 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { type IParams, prepare } from "./GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeTissue } from "../../props/AutoMovieArchetypeTissue";
 
 /** Build a flat tissue centred in the XZ plane with its bottom at Y zero. */
 export function createTissueArchetype(
   params: Pick<
-    IParams,
+    IGroomingPropDrawParams,
     "id" | "length" | "width" | "mass" | "thickness"
   > = {},
   seed?: number,
@@ -23,8 +24,8 @@ export function createTissueArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeTissue.Affordance>
-  > = prepare<AutoMovieArchetypeTissue.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeTissue.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeTissue.Affordance>(
     "tissue",
     params,
     seed,

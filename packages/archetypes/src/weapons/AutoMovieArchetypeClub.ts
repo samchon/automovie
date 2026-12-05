@@ -1,7 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBaseballBat } from "../sport/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import * as ClubBuild from "../internal/stage-prop-geometry/ClubBuild";
+import { CLUB_BUILD_BANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_BANDS";
+import { CLUB_BUILD_BARREL } from "../internal/stage-prop-geometry/CLUB_BUILD_BARREL";
+import { CLUB_BUILD_HANDS } from "../internal/stage-prop-geometry/CLUB_BUILD_HANDS";
+import { CLUB_BUILD_KNOB } from "../internal/stage-prop-geometry/CLUB_BUILD_KNOB";
+import { CLUB_BUILD_KNOB_LENGTH } from "../internal/stage-prop-geometry/CLUB_BUILD_KNOB_LENGTH";
+import { CLUB_BUILD_MODELS } from "../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
+import { CLUB_BUILD_SWEET } from "../internal/stage-prop-geometry/CLUB_BUILD_SWEET";
+import { CLUB_BUILD_UNITS } from "../internal/stage-prop-geometry/CLUB_BUILD_UNITS";
 
 import { createClubArchetype } from "../internal/seeded-parameters/createClubArchetype";
 
@@ -40,33 +47,33 @@ export namespace AutoMovieArchetypeClub {
    * A bat's barrel length, metres: about 10 in (Nathan, Smith and Russell 2026,
    * Introduction).
    */
-  export const BARREL: typeof ClubBuild.BARREL = ClubBuild.BARREL;
+  export const BARREL: typeof CLUB_BUILD_BARREL = CLUB_BUILD_BARREL;
 
   /**
    * The striking place from the tip, metres: a bat's sweet spot, 5 to 6 in from
    * the barrel's tip (Nathan, Smith and Russell 2026, Introduction).
    */
-  export const SWEET: typeof ClubBuild.SWEET = ClubBuild.SWEET;
+  export const SWEET: typeof CLUB_BUILD_SWEET = CLUB_BUILD_SWEET;
 
   /**
    * A bat's knob diameter, metres: about 2.0 in, read off the profile plotted
    * in Nathan, Smith and Russell 2026, Figure 2, not a stated number.
    */
-  export const KNOB: typeof ClubBuild.KNOB = ClubBuild.KNOB;
+  export const KNOB: typeof CLUB_BUILD_KNOB = CLUB_BUILD_KNOB;
 
   /**
    * A bat's knob length along the bat, metres. An estimate, not read at a
    * source.
    */
-  export const KNOB_LENGTH: typeof ClubBuild.KNOB_LENGTH =
-    ClubBuild.KNOB_LENGTH;
+  export const KNOB_LENGTH: typeof CLUB_BUILD_KNOB_LENGTH =
+    CLUB_BUILD_KNOB_LENGTH;
 
   /**
    * The run of a bat's handle two hands take, one above the other, metres. An
    * estimate, not read at a source; a handle shorter than this above the knob
    * is held over all of it.
    */
-  export const HANDS: typeof ClubBuild.HANDS = ClubBuild.HANDS;
+  export const HANDS: typeof CLUB_BUILD_HANDS = CLUB_BUILD_HANDS;
 
   /**
    * The affordance ids:
@@ -92,7 +99,7 @@ export namespace AutoMovieArchetypeClub {
   export type Dimension = "length" | "diameter" | "handleDiameter" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof ClubBuild.UNITS = ClubBuild.UNITS;
+  export const UNITS: typeof CLUB_BUILD_UNITS = CLUB_BUILD_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -125,7 +132,7 @@ export namespace AutoMovieArchetypeClub {
         Readonly<Partial<Record<AutoMovieArchetypeClub.Dimension, number>>>
       >
     >;
-  }> = ClubBuild.MODELS;
+  }> = CLUB_BUILD_MODELS;
 
   /**
    * The parameters: the kind, the model, and any free dimension fixed to a
@@ -150,7 +157,7 @@ export namespace AutoMovieArchetypeClub {
   }
 
   /** The band of each free dimension a kind's model leaves, by kind. */
-  export const BANDS: typeof ClubBuild.BANDS = ClubBuild.BANDS;
+  export const BANDS: typeof CLUB_BUILD_BANDS = CLUB_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

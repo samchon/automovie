@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandToolDraw from "./HandToolDraw";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeScrewdriver } from "../../props/AutoMovieArchetypeScrewdriver";
 
 /** Build a screwdriver with its handle from Y zero and shank along `+Y`. */
 export function createScrewdriverArchetype(
   params: Pick<
-    HandToolDraw.IParams,
+    IHandToolDrawParams,
     "id" | "length" | "gripDiameter" | "mass" | "blade"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createScrewdriverArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>
-  > = HandToolDraw.prepare<AutoMovieArchetypeScrewdriver.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeScrewdriver.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeScrewdriver.Affordance>(
     "screwdriver",
     params,
     seed,
@@ -33,7 +35,7 @@ export function createScrewdriverArchetype(
   const radius: number = d.gripDiameter! / 2;
 
   const handle: number = length - d.blade!;
-  HandToolDraw.handle(builder, handle, radius, { round: true });
+  handleHandToolDraw(builder, handle, radius, { round: true });
 
   builder.rod(
     "shank",

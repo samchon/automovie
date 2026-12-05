@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPerformanceMeeting } from "../../../../../packages/motions/src/perform/internal/HumanPerformanceMeeting";
 import { actingPerformanceState } from "../../internal/fixtures/actingPerformanceState";
+import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "../../../../../packages/motions/src/internal/human-performance-reading/human-performance-meeting/prepareSeated";
 
 /**
  * `HumanPerformanceMeeting.prepareSeated` reads whether a seat bears a performer at a
@@ -57,7 +56,7 @@ export async function test_motions_perform_meeting_seated(): Promise<void> {
       },
     ],
   );
-  const at = HumanPerformanceMeeting.prepareSeated(self.people[0]!.segments);
+  const at = humanPerformanceMeetingPrepareSeated(self.people[0]!.segments);
   TestValidator.equals(
     "seated by the active action's windows",
     [1, 0.5, 1.5, 0.2, 2, 3, 4.199, 4.2, 4.5, 9].map(at),
@@ -65,6 +64,6 @@ export async function test_motions_perform_meeting_seated(): Promise<void> {
   );
   TestValidator.predicate(
     "nobody seated without actions",
-    !HumanPerformanceMeeting.prepareSeated([])(1),
+    !humanPerformanceMeetingPrepareSeated([])(1),
   );
 }

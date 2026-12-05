@@ -1,11 +1,17 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
-import * as createDoorMeasures from "../internal/building-openings/createDoorMeasures";
+import { CREATE_DOOR_MEASURES_BREAKING } from "../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
+import { CREATE_DOOR_MEASURES_HARDWARE } from "../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
+import { CREATE_DOOR_MEASURES_KINDS } from "../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
+import { CREATE_DOOR_MEASURES_PLATE } from "../internal/building-openings/CREATE_DOOR_MEASURES_PLATE";
+import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
+import { CREATE_DOOR_MEASURES_PULL } from "../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
+import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
+import type { CreateDoorMeasuresHardware } from "../internal/building-openings/CreateDoorMeasuresHardware";
+import type { CreateDoorMeasuresKind } from "../internal/building-openings/CreateDoorMeasuresKind";
 
-import {
-  createDoorArchetype,
-} from "../internal/building-openings/doorOperations";
+import { createDoorArchetype } from "../internal/building-openings/createDoorArchetype";
 
 /** Creates framed doors with articulated leaves and named hand contacts. */
 export namespace AutoMovieArchetypeDoor {
@@ -49,23 +55,23 @@ export namespace AutoMovieArchetypeDoor {
   }
 
   /** Prototype impact threshold in joules for releasing a hinged leaf. */
-  export const BREAKING: typeof createDoorMeasures.BREAKING = createDoorMeasures.BREAKING;
+  export const BREAKING: typeof CREATE_DOOR_MEASURES_BREAKING = CREATE_DOOR_MEASURES_BREAKING;
   /** Chooses rotation about a hinge or translation along the frame. */
-  export type Kind = createDoorMeasures.Kind;
+  export type Kind = CreateDoorMeasuresKind;
   /** Lists the leaf motions accepted by the factory. */
-  export const KINDS: typeof createDoorMeasures.KINDS = createDoorMeasures.KINDS;
+  export const KINDS: typeof CREATE_DOOR_MEASURES_KINDS = CREATE_DOOR_MEASURES_KINDS;
   /** Chooses a lever, knob, or push plate and pull bar for a hinged leaf. */
-  export type Hardware = createDoorMeasures.Hardware;
+  export type Hardware = CreateDoorMeasuresHardware;
   /** Lists the hardware choices accepted for a hinged leaf. */
-  export const HARDWARE: typeof createDoorMeasures.HARDWARE = createDoorMeasures.HARDWARE;
+  export const HARDWARE: typeof CREATE_DOOR_MEASURES_HARDWARE = CREATE_DOOR_MEASURES_HARDWARE;
   /** Default pull bar centre above the threshold, in metres. */
-  export const PULL_HEIGHT: typeof createDoorMeasures.PULL_HEIGHT = createDoorMeasures.PULL_HEIGHT;
+  export const PULL_HEIGHT: typeof CREATE_DOOR_MEASURES_PULL_HEIGHT = CREATE_DOOR_MEASURES_PULL_HEIGHT;
   /** Push plate centre above the threshold, in metres. */
-  export const PLATE_HEIGHT: typeof createDoorMeasures.PLATE_HEIGHT = createDoorMeasures.PLATE_HEIGHT;
+  export const PLATE_HEIGHT: typeof CREATE_DOOR_MEASURES_PLATE_HEIGHT = CREATE_DOOR_MEASURES_PLATE_HEIGHT;
   /** Model push plate width and height, in metres. */
-  export const PLATE: typeof createDoorMeasures.PLATE = createDoorMeasures.PLATE;
+  export const PLATE: typeof CREATE_DOOR_MEASURES_PLATE = CREATE_DOOR_MEASURES_PLATE;
   /** Estimated pull bar length and clearance from the leaf, in metres. */
-  export const PULL: typeof createDoorMeasures.PULL = createDoorMeasures.PULL;
+  export const PULL: typeof CREATE_DOOR_MEASURES_PULL = CREATE_DOOR_MEASURES_PULL;
 
   /**
    * The affordance ids:

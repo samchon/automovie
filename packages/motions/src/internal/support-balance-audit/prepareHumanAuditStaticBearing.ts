@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanContactWindow } from "../../law/internal/HumanContactWindow";
 import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
 import { prepareHumanSupportPatch } from "./prepareHumanSupportPatch";
 import { prepareHumanAuditWindowHold } from "../floor-contact-audit/prepareHumanAuditWindowHold";
 import type { IHumanAuditStaticBearing } from "./IHumanAuditStaticBearing";
+import { BEARING as HUMAN_CONTACT_WINDOW_BEARING } from "../mobility-aids/crutches/human-contact-window/BEARING";
 
 /** Prepare bearing contact frames with declared load. */
 export function prepareHumanAuditStaticBearing(
@@ -18,7 +18,7 @@ export function prepareHumanAuditStaticBearing(
   const borne: readonly IAutoMovieMotionHumanAuditMotion.IWindow[] =
     windows.filter(
       (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        HumanContactWindow.BEARING.includes(w.contact.kind) ||
+        HUMAN_CONTACT_WINDOW_BEARING.includes(w.contact.kind) ||
         w.contact.load !== undefined,
     );
   const holds: readonly ((t: number) => boolean)[] = borne.map(

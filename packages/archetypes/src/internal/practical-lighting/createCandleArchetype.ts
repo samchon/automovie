@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { wick } from "./PracticalLightConstruction";
+import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
 
 import { AutoMovieArchetypeCandle } from "../../props/AutoMovieArchetypeCandle";
 
@@ -12,5 +12,5 @@ export function createCandleArchetype(
   AutoMovieArchetypeCandle.Affordance,
   AutoMovieArchetypeCandle.Dimension
 > {
-  return wick("candle", params, seed);
+  return wickPracticalLightConstruction("candle", params, seed);
 }

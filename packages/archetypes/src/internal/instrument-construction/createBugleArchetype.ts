@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { create as instrumentBuildCreate } from "./InstrumentBuild";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
-import { bugle } from "../percussion-geometry/MarchingConstruction";
+import { bugleMarchingConstruction } from "../percussion-geometry/bugleMarchingConstruction";
 
 import { AutoMovieArchetypeBugle } from "../../music/AutoMovieArchetypeBugle";
 
@@ -19,6 +19,6 @@ export function createBugleArchetype(
     "bugle",
     params,
     seed,
-    bugle,
+    bugleMarchingConstruction,
   );
 }

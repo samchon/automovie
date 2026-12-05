@@ -4,14 +4,17 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandToolDraw from "./HandToolDraw";
+import { HAND_TOOL_DRAW_TINES } from "./HAND_TOOL_DRAW_TINES";
+import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeFork } from "../../props/AutoMovieArchetypeFork";
 
 /** Build a steel fork with its butt at Y zero and tines toward `+Y`. */
 export function createForkArchetype(
   params: Pick<
-    HandToolDraw.IParams,
+    IHandToolDrawParams,
     "id" | "length" | "gripDiameter" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +26,8 @@ export function createForkArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>
-  > = HandToolDraw.prepare<AutoMovieArchetypeFork.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeFork.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeFork.Affordance>(
     "fork",
     params,
     seed,
@@ -32,21 +35,21 @@ export function createForkArchetype(
   const length: number = d.length!;
   const radius: number = d.gripDiameter! / 2;
 
-  const handle: number = length - HandToolDraw.TINES.length;
-  HandToolDraw.handle(builder, handle, radius, {
+  const handle: number = length - HAND_TOOL_DRAW_TINES.length;
+  handleHandToolDraw(builder, handle, radius, {
     steel: true,
     precision: true,
   });
   builder.box(
     "tines",
     AutoMovieEngineVector3.create(
-      HandToolDraw.TINES.width,
-      HandToolDraw.TINES.length,
+      HAND_TOOL_DRAW_TINES.width,
+      HAND_TOOL_DRAW_TINES.length,
       0.002,
     ),
     AutoMovieEngineVector3.create(
       0,
-      handle + HandToolDraw.TINES.length / 2,
+      handle + HAND_TOOL_DRAW_TINES.length / 2,
       0,
     ),
     { color: "#b9bcc0", surface: "steel" },

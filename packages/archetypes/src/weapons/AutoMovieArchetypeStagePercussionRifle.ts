@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as StagePeriodGunConstruction from "../internal/stage-prop-geometry/StagePeriodGunConstruction";
+import type { StagePeriodGunConstructionContact } from "../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
+import type { StagePeriodGunConstructionDimension } from "../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 
-import {
-  createStagePercussionRifleArchetype,
-} from "../internal/stage-prop-geometry/stagePercussionRifleOperations";
+import { createStagePercussionRifleArchetype } from "../internal/stage-prop-geometry/createStagePercussionRifleArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Percussion Rifle. */
 export namespace AutoMovieArchetypeStagePercussionRifle {
@@ -51,10 +50,10 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
    * - `nipple`, `hammer`: the nipple a percussion cap sits on and the hammer's
    *   spur (see `Lock`).
    */
-  export type Affordance = StagePeriodGunConstruction.Contact | Lock;
+  export type Affordance = StagePeriodGunConstructionContact | Lock;
 
   /** The read overall and barrel lengths and the mass. */
-  export type Dimension = StagePeriodGunConstruction.Dimension;
+  export type Dimension = StagePeriodGunConstructionDimension;
 
   /** The scene id. */
   export interface IParams {

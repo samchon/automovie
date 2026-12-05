@@ -1,9 +1,11 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { horse } from "../equine-animation-data/EquineEarProfiles";
+import { horseEquineEarProfiles } from "../equine-animation-data/horseEquineEarProfiles";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
-import type * as QuadrupedProportions from "./QuadrupedProportions";
+import type { IQuadrupedProportionsLengths } from "./IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsMassShares } from "./IQuadrupedProportionsMassShares";
+import type { IQuadrupedProportionsStance } from "./IQuadrupedProportionsStance";
 
 const JENSEN: Readonly<AutoMovieArchetypeEquine.IMeans> = {
   withers: 1.72,
@@ -11,20 +13,20 @@ const JENSEN: Readonly<AutoMovieArchetypeEquine.IMeans> = {
   mass: 640,
 };
 
-const LENGTHS: Readonly<QuadrupedProportions.ILengths> = {
+const LENGTHS: Readonly<IQuadrupedProportionsLengths> = {
   fore: [0.189, 0.236, 0.173, 0.114],
   hind: [0.221, 0.237, 0.227, 0.113],
   trunk: 0.813,
 };
 
-const STANCE: Readonly<QuadrupedProportions.IStance> = {
+const STANCE: Readonly<IQuadrupedProportionsStance> = {
   fore: [-46.5, 0, 0, 32.6],
   hind: [25, -35, 0, 32.6],
 };
 
 const BACK: number = 0.95;
 
-const MASS: Readonly<QuadrupedProportions.IMassShares> = {
+const MASS: Readonly<IQuadrupedProportionsMassShares> = {
   trunk: 59.5,
   neck: 7,
   head: 4.4,
@@ -49,7 +51,7 @@ const BODY: AutoMovieArchetypeQuadrupedBody.IBody = {
     radius: 0.06,
     mouth: 0.03,
     // Krebs et al. 2021's measured ear length with a transferred breadth (`EquineEarProfiles.horse`), an authored coarse jaw inside the head (half its radius, hinged 0.15 of the head's length below the poll) an authored coarse upper lip (0.4 of its radius from 0.75 of its length to the nose) and authored coarse nostrils (0.3 of its radius, set 0.4 back on the nose cap).
-    ears: horse(),
+    ears: horseEquineEarProfiles(),
     jaw: { radius: 0.5, hinge: 0.15 },
     lip: { radius: 0.4, root: 0.75 },
     nostrils: { radius: 0.3, back: 0.4 },
@@ -88,6 +90,10 @@ const PROFILE: AutoMovieArchetypeEquine.IProfile = {
   table: AutoMovieArchetypeEquineGait.TABLE,
 };
 
+/**
+ * The horse's reference means, segment lengths, stance, mass shares, body and
+ * profile, read by the horse and equid producers.
+ */
 export const HorseRecipe = {
   JENSEN,
   LENGTHS,

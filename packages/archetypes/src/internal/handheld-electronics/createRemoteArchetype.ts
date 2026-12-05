@@ -1,6 +1,10 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as HandheldDevice from "./HandheldDevice";
+import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
+import { drawHandheldDevice } from "./drawHandheldDevice";
+import { frontHandheldDevice } from "./frontHandheldDevice";
+import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
 
 import { AutoMovieArchetypeRemote } from "../../props/AutoMovieArchetypeRemote";
 
@@ -16,8 +20,8 @@ export function createRemoteArchetype(
     builder,
     size,
   }: ReturnType<
-    typeof HandheldDevice.draw<AutoMovieArchetypeRemote.Affordance>
-  > = HandheldDevice.draw<AutoMovieArchetypeRemote.Affordance>(
+    typeof drawHandheldDevice<AutoMovieArchetypeRemote.Affordance>
+  > = drawHandheldDevice<AutoMovieArchetypeRemote.Affordance>(
     "remote",
     "remote control",
     params,
@@ -27,15 +31,15 @@ export function createRemoteArchetype(
     width,
     height,
     thickness: depth,
-  }: Record<HandheldDevice.Dimension, number> = size;
-  HandheldDevice.caseBody(builder, width, height, depth);
-  for (const affordance of HandheldDevice.smallGrips(width, height, depth))
+  }: Record<HandheldDeviceDimension, number> = size;
+  caseBodyHandheldDevice(builder, width, height, depth);
+  for (const affordance of smallGripsHandheldDevice(width, height, depth))
     builder.affordance(affordance);
 
   builder.affordance({
     id: "button",
     kind: "button",
-    frame: HandheldDevice.front(height * 0.75, depth),
+    frame: frontHandheldDevice(height * 0.75, depth),
     extent: null,
   });
   return builder.build(size.mass);

@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
-import * as EquineHarness from "../internal/equine-equipment/EquineHarness";
+import { EQUINE_HARNESS_ESTIMATES } from "../internal/equine-equipment/EQUINE_HARNESS_ESTIMATES";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
@@ -8,7 +8,7 @@ import type { AutoMovieArchetypeFriction } from "../core/AutoMovieArchetypeFrict
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
+import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -386,7 +386,7 @@ export namespace AutoMovieArchetypeCart {
    * A trace's radius, metres: the harness's own strap, a construction estimate
    * that no act reads.
    */
-  export const TRACE: number = EquineHarness.ESTIMATES.strap;
+  export const TRACE: number = EQUINE_HARNESS_ESTIMATES.strap;
   /**
    * A rickshaw seat's height above the ground, metres, an estimate no source
    * gives.
@@ -984,7 +984,7 @@ export namespace AutoMovieArchetypeCart {
    */
   export function towing(
     cart: AutoMovieArchetype<Affordance, Dimension>,
-  ): Support<Affordance> {
+  ): ArchetypeTowingSupport<Affordance> {
     return towingCartArchetype(cart);
   }
 

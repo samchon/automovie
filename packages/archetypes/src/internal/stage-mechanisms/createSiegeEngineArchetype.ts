@@ -4,7 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
-import * as SiegeArm from "./SiegeArm";
+import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
+import { laySiegeArm } from "./laySiegeArm";
 
 import { SiegeEngineRecipe } from "./SiegeEngineRecipe";
 
@@ -33,7 +34,7 @@ export function createSiegeEngineArchetype(
   const kind: AutoMovieArchetypeSiegeEngine.Kind = params.kind;
   draw.dimensions(SiegeEngineRecipe.BANDS[kind], SiegeEngineRecipe.BANDS);
   // The arm's rise past level: released from its cocked travel it swings through its rest, the long end straight up, and as far again, energy being kept.
-  draw.derive("reach", 2 * SiegeArm.REST + draw.values.cocked!);
+  draw.derive("reach", 2 * SIEGE_ARM_REST + draw.values.cocked!);
   const d: Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>> =
     {
       ...draw.values,
@@ -48,6 +49,6 @@ export function createSiegeEngineArchetype(
     name: kind,
     draw,
   });
-  SiegeArm.lay(builder, d, kind === "trebuchet");
+  laySiegeArm(builder, d, kind === "trebuchet");
   return builder.build(d.mass!);
 }

@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeShieldData } from "../internal/stage-prop-geometry/AutoMovieArchetypeShieldData";
 
-import {
-  createShieldArchetype,
-} from "../internal/stage-prop-geometry/shieldOperations";
+import { createShieldArchetype } from "../internal/stage-prop-geometry/createShieldArchetype";
 
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {

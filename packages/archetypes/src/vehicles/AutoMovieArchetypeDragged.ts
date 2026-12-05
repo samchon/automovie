@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { DraggedRecipe } from "../internal/wheeled-carriages/DraggedRecipe";
 
-import {
-  createDraggedArchetype,
-} from "../internal/wheeled-carriages/draggedOperations";
+import { createDraggedArchetype } from "../internal/wheeled-carriages/createDraggedArchetype";
 
 /** Public operations for Auto Movie Archetype Dragged. */
 export namespace AutoMovieArchetypeDragged {

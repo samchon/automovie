@@ -9,7 +9,7 @@ export function admitBudget(solver: IAutoMovieMotionChain.ISolver): void {
     throw new RangeError(
       `A chain solve's budget must be a whole number of passes from 1, not ${solver.iterations}`,
     );
-  if (!(solver.tolerance >= 0 && Number.isFinite(solver.tolerance)))
+  if (solver.tolerance < 0)
     throw new RangeError(
       `A chain solve's tolerance must be from 0, not ${solver.tolerance}`,
     );

@@ -4,14 +4,15 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { type IParams, prepare } from "./SmokingPropDraw";
+import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
+import { prepareSmokingPropDraw } from "./prepareSmokingPropDraw";
 
 import { AutoMovieArchetypeCigarette } from "../../props/AutoMovieArchetypeCigarette";
 
 /** Inert cigarette proxy with a pinch, filter contact and lit-end locator. */
 export function createCigaretteArchetype(
   params: Pick<
-    IParams,
+    ISmokingPropDrawParams,
     "id" | "length" | "diameter" | "filter" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +24,8 @@ export function createCigaretteArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeCigarette.Affordance>
-  > = prepare<AutoMovieArchetypeCigarette.Affordance>(
+    typeof prepareSmokingPropDraw<AutoMovieArchetypeCigarette.Affordance>
+  > = prepareSmokingPropDraw<AutoMovieArchetypeCigarette.Affordance>(
     "cigarette",
     params,
     seed,

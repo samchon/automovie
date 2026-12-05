@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePolearmData } from "../internal/stage-prop-geometry/AutoMovieArchetypePolearmData";
 
-import {
-  createPolearmArchetype,
-} from "../internal/stage-prop-geometry/polearmOperations";
+import { createPolearmArchetype } from "../internal/stage-prop-geometry/createPolearmArchetype";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {

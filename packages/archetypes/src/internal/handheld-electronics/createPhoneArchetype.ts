@@ -4,7 +4,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandheldDevice from "./HandheldDevice";
+import type { HandheldDeviceDimension } from "./HandheldDeviceDimension";
+import { caseBodyHandheldDevice } from "./caseBodyHandheldDevice";
+import { drawHandheldDevice } from "./drawHandheldDevice";
+import { frontHandheldDevice } from "./frontHandheldDevice";
+import { smallGripsHandheldDevice } from "./smallGripsHandheldDevice";
 
 import { AutoMovieArchetypePhone } from "../../props/AutoMovieArchetypePhone";
 
@@ -20,8 +24,8 @@ export function createPhoneArchetype(
     builder,
     size,
   }: ReturnType<
-    typeof HandheldDevice.draw<AutoMovieArchetypePhone.Affordance>
-  > = HandheldDevice.draw<AutoMovieArchetypePhone.Affordance>(
+    typeof drawHandheldDevice<AutoMovieArchetypePhone.Affordance>
+  > = drawHandheldDevice<AutoMovieArchetypePhone.Affordance>(
     "phone",
     "smartphone",
     params,
@@ -31,16 +35,16 @@ export function createPhoneArchetype(
     width,
     height,
     thickness: depth,
-  }: Record<HandheldDevice.Dimension, number> = size;
-  HandheldDevice.caseBody(builder, width, height, depth);
-  for (const affordance of HandheldDevice.smallGrips(width, height, depth))
+  }: Record<HandheldDeviceDimension, number> = size;
+  caseBodyHandheldDevice(builder, width, height, depth);
+  for (const affordance of smallGripsHandheldDevice(width, height, depth))
     builder.affordance(affordance);
 
   builder.affordance({
     id: "screen",
     kind: "surface",
     direction: "normal",
-    frame: HandheldDevice.front(height / 2, depth),
+    frame: frontHandheldDevice(height / 2, depth),
     extent: null,
     width: width * 0.94,
     depth: height * 0.94,

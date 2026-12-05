@@ -29,8 +29,9 @@ import { LATERAL as HUMAN_FORCE_TRUNK_LATERAL } from "./LATERAL";
 /**
  * Prepare the share of the side-bending range at which the trunk holds a
  * torque.
- * Parameter range: The side-bending range, degrees.
- * Returns: The reader of the share, in [0, 1], by the torque, newton metres.
+ *
+ * @param range The side-bending range, degrees.
+ * @returns The reader of the share, in [0, 1], by the torque, newton metres.
  */
 export function prepareShare(range: number): (torque: number) => number {
   const quarter: number = range / HUMAN_FORCE_TRUNK_LATERAL.length;

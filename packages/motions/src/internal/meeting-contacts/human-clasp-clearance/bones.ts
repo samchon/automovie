@@ -3,10 +3,11 @@ import { HUMAN_GRIP_CLOSING } from "../../grasp/HUMAN_GRIP_CLOSING";
 import { prepareHumanGripBones } from "../../pickup/prepareHumanGripBones";
 
 /**
- * The bones the clasp's digit, forearm and closure geometry reads: one side's
- * lower arm, hand and power-grip digit bones.
- * Parameter side: The hand.
- * Returns: A fresh name set.
+ * The bones the clasp's digit, forearm and closure geometry reads: one
+ * side's lower arm, hand and power-grip digit bones.
+ *
+ * @param side The hand.
+ * @returns A fresh name set.
  */
 export function bones(
   side: AutoMovieHumanSide,

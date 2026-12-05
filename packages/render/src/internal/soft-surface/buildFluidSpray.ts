@@ -74,20 +74,17 @@ export function buildFluidSpray(
       ++index;
     }
     count = particleCount;
-    if (!packed || !updatePackedSphere(positions))
-      geometry.computeBoundingSphere();
+    if (packed) updatePackedSphere(positions);
+    else geometry.computeBoundingSphere();
     points.userData.step = sample.step;
     points.visible = count > 0;
   }
 
   /** Complete Three.js's culling sphere from the box formed during upload. */
-  function updatePackedSphere(positions: THREE.TypedArray): boolean {
+  function updatePackedSphere(positions: THREE.TypedArray): void {
     geometry.boundingSphere ??= new THREE.Sphere();
     const sphere: THREE.Sphere = geometry.boundingSphere;
     const center: THREE.Vector3 = bounds.getCenter(sphere.center);
-    // Finite Float32 extrema cannot overflow this sum. Use Three's native
-    // diagnostic and result when an uploaded coordinate is out of range.
-    if (!Number.isFinite(center.x + center.y + center.z)) return false;
     // Three.js BufferGeometry.computeBoundingSphere (MIT, three.js authors)
     // uses the distance to the farthest point from the box centre.
     let maxRadiusSquared: number = 0;
@@ -97,7 +94,6 @@ export function buildFluidSpray(
         center.distanceToSquared(vertex.fromArray(positions, offset)),
       );
     sphere.radius = Math.sqrt(maxRadiusSquared);
-    return true;
   }
 
   upload(props.sample);

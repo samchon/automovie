@@ -3,9 +3,7 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 
-import {
-  rideEquineLungeArchetype,
-} from "../internal/equine-body-placement/equineLungeOperations";
+import { rideEquineLungeArchetype } from "../internal/equine-body-placement/rideEquineLungeArchetype";
 
 /**
  * An equid lunged on a circle round its handler: each rein a ride round the

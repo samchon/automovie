@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as StationeryDraw from "../internal/handheld-accessories/StationeryDraw";
+import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
 
 import { createBookArchetype } from "../internal/handheld-accessories/createBookArchetype";
 
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeBook {
    */
   export function create(
     params: Pick<
-      StationeryDraw.IParams,
+      IStationeryDrawParams,
       "id" | "width" | "length" | "thickness" | "mass"
     > | undefined = undefined,
     seed?: number,

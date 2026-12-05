@@ -12,16 +12,19 @@ import { CRUTCH_SIT_KIT_SPACING } from "./CRUTCH_SIT_KIT_SPACING";
 import { CRUTCH_SIT_KIT_AHEAD } from "./CRUTCH_SIT_KIT_AHEAD";
 import { crutchSitKitLateral } from "./crutchSitKitLateral";
 
-/*
+/**
  * A crutch's upright frame where both crutches are gathered into the injured
- * side's hand, before a body standing on a posture: on the floor `AHEAD`
- * before the chest's front, the injured side's crutch half the hip's half
- * width toward the injured side, the sound side's crutch `SPACING` inside it,
- * so the sound hand reaches in front of the body and never across it.
- * Parameter kit: The kit.
- * Parameter posture: The standing posture, its root and heading.
- * Parameter side: The crutch's side.
- * Returns: The crutch's world frame, upright.
+ * side's hand, before a body standing on a posture.
+ *
+ *   The crutches stand on the floor `AHEAD` before the chest's front, the
+ *   injured side's crutch half the hip's half width toward the injured side,
+ *   the sound side's crutch `SPACING` inside it, so the sound hand reaches in
+ *   front of the body and never across it.
+ *
+ * @param kit The kit.
+ * @param posture The standing posture, its root and heading.
+ * @param side The crutch's side.
+ * @returns The crutch's world frame, upright.
  */
 export function crutchSitKitGathered(
   kit: ICrutchSitKitKit,

@@ -3,12 +3,13 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrutchContacts } from "./ICrutchContacts";
 
-/*
+/**
  * Read a crutch's grip and tip.
- * Parameter subject: The crutch's subject, for the refusal.
- * Parameter affordances: Its contacts.
- * Returns: The crutch.
- * When it declares no grip or no tip.
+ *
+ * @param subject The crutch's subject, for the refusal.
+ * @param affordances Its contacts.
+ * @returns The crutch.
+ * @throws When it declares no grip or no tip.
  */
 export function readCrutchContacts(
   subject: string,

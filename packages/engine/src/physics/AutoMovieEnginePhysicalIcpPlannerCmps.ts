@@ -17,14 +17,10 @@ import {
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
- * The reference pivots of IHMC's 201903 ICP planner with two pivots per support
- * (`ReferenceCentroidalMomentumPivotLocationsCalculator`): the support foot's
- * entry and exit pivots and the final pivot between two feet.
+ * IHMC 201903's reference pivots, two per support: entry, exit and final.
  *
- * A foot is its sole frame on the floor and its support polygon's vertices in
- * that frame (x forward, y to the left, metres), as the reference's
- * `supportFootPolygonsInSoleZUpFrame` and a footstep's predicted contact points
- * or default foot polygon (l.522-544). Pivots are world floor points.
+ * A foot is its sole frame and its support vertices in that frame, X forward
+ * and Y left, metres (l.522-544). Pivots are world floor points.
  *
  * @see https://github.com/ihmcrobotics/ihmc-open-robotics-software/blob/201903_Stable/ihmc-common-walking-control-modules/src/main/java/us/ihmc/commonWalkingControlModules/capturePoint/ReferenceCentroidalMomentumPivotLocationsCalculator.java
  */
@@ -43,10 +39,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
 
   /** The pivot parameters. */
   export interface IParameters {
-    /**
-     * The entry pivot's offset from the foot's centroid, forward and inside,
-     * metres.
-     */
+    /** The entry pivot's forward and inside offset from the centroid, m. */
     entryOffset: AutoMovieEnginePhysicalPlanarPolygon.IPoint;
 
     /** The exit pivot's offset, forward and inside, metres. */
@@ -65,8 +58,9 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     safeDistance: number;
 
     /**
-     * Where between the first foot's centroid and the second's the final pivot
-     * sits, 0.5 for the feet's joint centroid.
+     * Where the final pivot sits from the first foot's centroid to the next.
+     *
+     * 0.5 is the feet's joint centroid.
      */
     chicken: number;
   }
@@ -81,12 +75,11 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 
   /**
-   * The support foot's entry pivot when no previous foot is known: its centroid
-   * offset forward by the step-length share toward the sole origin plus the
-   * entry offset, clamped to the entry bounds, then the inside offset,
-   * projected onto the foot shrunk by the safe distance
-   * (`computeEntryCMPForSupportFoot` l.546-554, `computeEntryCMP` l.578-610
-   * with no previous centroid or exit pivot, as l.413-414 calls it).
+   * The support foot's entry pivot with no previous foot (l.546-610).
+   *
+   * The centroid moves forward by the step-length share plus the entry offset,
+   * clamped to the entry bounds, then inside, onto the foot shrunk by the safe
+   * distance.
    *
    * @param foot The support foot.
    * @param parameters The parameters.
@@ -97,19 +90,15 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 
   /**
-   * The support foot's exit pivot toward the upcoming foot, the last one of the
-   * plan: the foot's only vertex when it has no area, else its centroid offset
-   * forward by the step-length share toward the upcoming foot's centroid plus
-   * the exit offset, clamped to the exit bounds, then the inside offset,
-   * projected onto the foot shrunk by the safe distance
-   * (`computeExitCMPForSupportFoot` l.612-627, `computeExitCMP` l.658-718). The
-   * toe placements (l.671-709) need a step after the upcoming one, which a last
-   * step never has.
+   * Prepare the support foot's exit pivot toward the last foot (l.612-718).
+   *
+   * An arealess foot's only vertex; else the centroid moved toward the next
+   * by the step-length share plus the exit offset, clamped, then inside, onto
+   * the shrunk foot. Toe placements need a later step, so never apply.
    *
    * @param foot The support foot.
    * @param parameters The parameters.
-   * @returns The reader of the exit pivot toward the upcoming foot's centroid on
-   *   the floor.
+   * @returns The reader of the exit pivot toward the upcoming foot's centroid.
    */
   export function prepareExit(
     foot: IFoot,
@@ -134,8 +123,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 
   /**
-   * A foot's support centroid on the floor (`computeFootstepCentroid`
-   * l.505-511).
+   * A foot's support centroid on the floor (l.505-511).
    *
    * @param foot The foot.
    * @returns Its centroid.
@@ -149,10 +137,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 
   /**
-   * The final pivot between two feet (`computeFinalCMPBetweenSupportFeet`
-   * l.766-797): with the chicken fraction clamped to [0, 1], up to 0.5 it moves
-   * from the first foot's centroid to the centroid of both feet's joint hull,
-   * beyond 0.5 on to the second foot's centroid.
+   * Prepare the final pivot between two feet (l.766-797).
+   *
+   * The chicken fraction, clamped to `[0, 1]`, moves it from the first foot's
+   * centroid to the joint hull's by 0.5, then on to the second's.
    *
    * @param first The first foot.
    * @param parameters The parameters.
@@ -245,9 +233,10 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   }
 }
 
-/*
- * A user offset with its inside part signed for the side
- * (`setSymmetricEntryCMPConstantOffsets` l.262-280: `negateIfLeftSide`).
+/**
+ * Sign a user offset's inside part for the side.
+ *
+ * As `setSymmetricEntryCMPConstantOffsets` l.262-280 (`negateIfLeftSide`).
  */
 function inside(
   side: "left" | "right",
@@ -256,11 +245,13 @@ function inside(
   return { x: offset.x, y: side === "left" ? -offset.y : offset.y };
 }
 
-/*
- * The pivot from the foot's centroid, the step-length share toward the
- * considered point and the offset, clamped forward, then projected onto the
- * foot shrunk by the safe distance, in the sole frame
- * (`constrainCMPAccordingToSupportPolygonAndUserOffsets` l.743-760).
+/**
+ * Prepare a pivot constrained to the foot, in the sole frame.
+ *
+ * The foot's centroid plus the step-length share toward the considered point
+ * and the offset, clamped forward, is projected onto the foot shrunk by the
+ * safe distance (`constrainCMPAccordingToSupportPolygonAndUserOffsets`
+ * l.743-760).
  */
 function prepareConstrain(
   hull: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],

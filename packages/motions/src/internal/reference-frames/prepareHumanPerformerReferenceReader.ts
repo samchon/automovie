@@ -15,8 +15,8 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import { readPosedBoneRigidFrame } from "./readPosedBoneRigidFrame";
 import { readHumanBodySurfaceFrame } from "./readHumanBodySurfaceFrame";
 import { prepareHumanBoneSurfaceFrame } from "./prepareHumanBoneSurfaceFrame";

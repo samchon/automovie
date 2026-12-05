@@ -20,18 +20,18 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
 import { motionHumanGripChoice } from "../../internal/grasp/motionHumanGripChoice";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanTravelLeafHoldsProps } from "./IHumanTravelLeafHoldsProps";
 import { HUMAN_TRAVEL_LEAF_HOLDS_HOLD } from "./HUMAN_TRAVEL_LEAF_HOLDS_HOLD";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * A second at which standing loses the handle, the earliest knot or refined
  * middle that does, or none.
- * Parameter context: The door law's context.
- * Parameter props: The hand, the handle, the swing and the standing base.
- * Returns: Seconds from the act's start, or undefined when standing holds.
+ * @param context The door law's context.
+ * @param props The hand, the handle, the swing and the standing base.
+ * @returns Seconds from the act's start, or undefined when standing holds.
  */
 export function humanTravelLeafHoldsLost(
   context: IAutoMovieMotionHumanActionContext,
@@ -73,7 +73,7 @@ export function humanTravelLeafHoldsLost(
     chosen.wrist.point,
     AutoMovieEngineQuaternion.rotateVector(
       chosen.wrist.rotation,
-      HumanHand.prepareOffset(context.body, props.side, "grip")().point,
+      humanHandPrepareOffset(context.body, props.side, "grip")().point,
     ),
   );
   const reach: IAutoMovieMotionHumanReach.IMeasured =

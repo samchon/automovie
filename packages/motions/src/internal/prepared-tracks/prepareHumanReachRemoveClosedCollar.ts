@@ -19,11 +19,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
-import { prepareFitHumanLimbKey } from "../../internal/prepared-tracks/prepareFitHumanLimbKey";
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
-import { radiansHumanCurve } from "../../internal/prepared-tracks/radiansHumanCurve";
-import { createWardrobeRefusal } from "../../internal/apparel/hands/createWardrobeRefusal";
+import { placeHumanKeys } from "./placeHumanKeys";
+import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { radiansHumanCurve } from "./radiansHumanCurve";
+import { createWardrobeRefusal } from "../apparel/hands/createWardrobeRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -32,7 +32,7 @@ import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../apparel/overhead/IHumanClosedCollarRemovalCourse";
 import type { IHumanThreadMeasure } from "../apparel/overhead/IHumanThreadMeasure";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareHumanClosedCollarRemovalCourse as course,

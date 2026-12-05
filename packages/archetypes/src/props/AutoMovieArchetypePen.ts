@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/handheld-accessories/StationeryDraw";
+import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
 
 import { createPenArchetype } from "../internal/handheld-accessories/createPenArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypePen {
    */
   export function create(
     params: Pick<
-      IParams,
+      IStationeryDrawParams,
       "id" | "length" | "thickness" | "mass"
     > | undefined = undefined,
     seed?: number,

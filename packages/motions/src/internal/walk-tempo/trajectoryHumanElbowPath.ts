@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { ITrajectoryHumanElbowPathProps } from "./ITrajectoryHumanElbowPathProps";
-import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
-/*
+/**
  * An arm's change of elbow path over a stretch of a continued trajectory, planned
  * by the trajectory planner (`humanArmPlannedPlanned`).
  *
@@ -23,9 +23,9 @@ import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
  * and on the goal's site at every waypoint, the planner free to move the elbow
  * between them and its own constraints (clearance, speed) admitting the path or
  * refusing it. The rest of the plan is the plan's own.
- * Parameter props: The body, the arm, the stretch's seconds and the plan's
+ * @param props The body, the arm, the stretch's seconds and the plan's
  * instants among them, the plan's posture and the arm the stretch starts with.
- * Returns: The arm planned over the stretch.
+ * @returns The arm planned over the stretch.
  * When no trajectory meets the planner's constraints
  * (`HumanArmTrajectory.solve`).
  */

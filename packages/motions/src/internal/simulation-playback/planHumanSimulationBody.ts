@@ -11,7 +11,7 @@ import { ITERATIONS as IPlanHumanSimulationBodyTERATIONS } from "./plan-human-si
 import { CONTACT_TOLERANCE as PLAN_HUMAN_SIMULATION_BODY_CONTACT_TOLERANCE } from "./plan-human-simulation-body/CONTACT_TOLERANCE";
 import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
 
-/*
+/**
  * One performer of a simulated window as a body of the engine's input: its
  * sampled poses as targets, and at each step which of its segments the solver
  * owns and how strongly they track.

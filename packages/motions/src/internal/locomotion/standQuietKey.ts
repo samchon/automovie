@@ -6,9 +6,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareStandStance } from "../foot-support/prepareStandStance";
 
+/**
+ * The relaxed standing pose as a lie-down key: zero pitch and roll, joint angles from the solved stance.
+ */
 export function standQuietKey(
   body: IAutoMovieMotionHumanBody,
 ): IAutoMovieMotionHumanLieDown.IPose {

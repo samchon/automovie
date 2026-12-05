@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as GroomingPropDraw from "./GroomingPropDraw";
+import { GROOMING_PROP_DRAW_BULLET } from "./GROOMING_PROP_DRAW_BULLET";
+import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeLipstick } from "../../props/AutoMovieArchetypeLipstick";
 
 /** Build a horizontal lipstick case with its exposed bullet facing `+Z`. */
 export function createLipstickArchetype(
   params: Pick<
-    GroomingPropDraw.IParams,
+    IGroomingPropDrawParams,
     "id" | "length" | "width" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createLipstickArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>
-  > = GroomingPropDraw.prepare<AutoMovieArchetypeLipstick.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeLipstick.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeLipstick.Affordance>(
     "lipstick",
     params,
     seed,
@@ -40,7 +42,7 @@ export function createLipstickArchetype(
     AutoMovieEngineVector3.create(
       0,
       width / 2,
-      length - GroomingPropDraw.BULLET,
+      length - GROOMING_PROP_DRAW_BULLET,
     ),
     { color: "#1d1f22" },
   );
@@ -50,7 +52,7 @@ export function createLipstickArchetype(
     AutoMovieEngineVector3.create(
       0,
       width / 2,
-      length - GroomingPropDraw.BULLET,
+      length - GROOMING_PROP_DRAW_BULLET,
     ),
     AutoMovieEngineVector3.create(0, width / 2, length),
     { color: "#b22234" },
@@ -63,7 +65,7 @@ export function createLipstickArchetype(
       AutoMovieEngineVector3.create(
         0,
         width / 2,
-        (length - GroomingPropDraw.BULLET) / 2,
+        (length - GROOMING_PROP_DRAW_BULLET) / 2,
       ),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
@@ -71,7 +73,7 @@ export function createLipstickArchetype(
     extent: null,
     grip: "precision",
     aperture: width,
-    length: length - GroomingPropDraw.BULLET,
+    length: length - GROOMING_PROP_DRAW_BULLET,
   });
   builder.affordance({
     id: "face",

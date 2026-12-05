@@ -4,13 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
+import { prepareStandStance } from "../foot-support/prepareStandStance";
 
-/*
+/**
  * The standing posture of a body at a floor point and heading, the state
  * every performer starts from.
- * Parameter body: The body.
- * Returns: The posture at the floor point under the body, world metres, and the
+ * @param body The body.
+ * @returns The posture at the floor point under the body, world metres, and the
  * heading, degrees.
  */
 export function prepareStandPosture(

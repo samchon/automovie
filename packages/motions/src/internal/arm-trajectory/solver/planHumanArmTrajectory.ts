@@ -60,6 +60,8 @@ import {
   readHumanArmTrajectoryStretchRefusal,
 } from "../timing/readHumanArmTrajectoryStretchRefusal";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
+import type { IHumanArmLaidTrajectoryRead } from "./IHumanArmLaidTrajectoryRead";
+import { prepareKeyedHumanArmTransports } from "./prepareKeyedHumanArmTransports";
 import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
@@ -314,6 +316,38 @@ export function planHumanArmTrajectory(
         trajectories: trajectory.trajectories,
         state: { times: [...fine.times], x: trajectory.read.x, penalty: 0 },
       };
+  }
+
+  // The transports the trajectory still fails are keyed again in closed form
+  // between its tracked holds (`prepareKeyedHumanArmTransports`) before
+  // anything is optimised; the optimiser keeps a transport where a key's
+  // admissible swivels are empty.
+  if (
+    trajectory !== undefined &&
+    laidTrajectory !== undefined &&
+    warm === undefined &&
+    trajectory.read.evaluation !== undefined
+  ) {
+    const keyed: IHumanArmLaidTrajectoryRead | undefined =
+      prepareKeyedHumanArmTransports(fine, prescribed)(
+        laidTrajectory.read.x,
+        trajectory.read,
+        trajectory.read.evaluation,
+      );
+    if (keyed !== undefined) {
+      const x: number[][][] = keyed.x;
+      const rates: IHumanArmTrajectoryKnotRates = bounded(x);
+      return {
+        trajectories: problem.arms.map(
+          (
+            _: IHumanArmTrajectoryArm,
+            a: number,
+          ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
+            prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
+        ),
+        state: { times: [...fine.times], x, penalty: 0 },
+      };
+    }
   }
 
   // An earlier plan's solution of this action, read on its own knots as it

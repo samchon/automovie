@@ -4,7 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as HandToolDraw from "./HandToolDraw";
+import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
+import { handleHandToolDraw } from "./handleHandToolDraw";
+import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeTableKnife } from "../../props/AutoMovieArchetypeTableKnife";
 
@@ -20,8 +22,8 @@ export function createTableKnifeArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>
-  > = HandToolDraw.prepare<AutoMovieArchetypeTableKnife.Affordance>(
+    typeof prepareHandToolDraw<AutoMovieArchetypeTableKnife.Affordance>
+  > = prepareHandToolDraw<AutoMovieArchetypeTableKnife.Affordance>(
     "knife",
     params,
     seed,
@@ -30,14 +32,14 @@ export function createTableKnifeArchetype(
   const radius: number = d.gripDiameter! / 2;
 
   const handle: number = length - d.blade!;
-  HandToolDraw.handle(builder, handle, radius, { precision: true });
+  handleHandToolDraw(builder, handle, radius, { precision: true });
 
   // The blade beyond the handle, its spine toward -Z and its edge toward +Z.
   const width: number = d.bladeWidth!;
   builder.box(
     "blade",
     AutoMovieEngineVector3.create(
-      width * HandToolDraw.KNIFE_THICKNESS,
+      width * HAND_TOOL_DRAW_KNIFE_THICKNESS,
       d.blade!,
       width,
     ),

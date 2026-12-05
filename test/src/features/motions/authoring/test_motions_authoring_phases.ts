@@ -4,10 +4,10 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_TIMING_PAUSES } from "../../../../../packages/motions/src/internal/authored-motion-timing/HUMAN_TIMING_PAUSES";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * The phase builder lays a reach to a contact and back on one clock at the
@@ -45,7 +45,7 @@ export async function test_motions_authoring_phases(): Promise<void> {
   for (const level of ["novice", "elite"] as const) {
     const context = {
       ...motionActionContext(body, {}),
-      skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+      skill: humanSkillResolve({ type: "level", level }, "unit"),
     };
     // The performer's own aimed time for the reach and the handle.
     const aimed: number = AutoMovieMotionHumanVariation.accuracy(context, {

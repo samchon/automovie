@@ -48,7 +48,7 @@ import { humanFrameForward } from "./humanFrameForward";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { admitBasePhaseSupport } from "../../../authoring/internal/admitBasePhaseSupport";
+import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
 import { prepareBasePhasePlan } from "../../action-preparation/prepareBasePhasePlan";
 
 /** Prepare the crawl kernel's descent without preparing a gait cycle. */

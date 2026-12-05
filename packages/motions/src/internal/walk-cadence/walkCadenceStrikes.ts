@@ -4,23 +4,23 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ATTRIBUTE_EFFECTS } from "../ensemble/HUMAN_ATTRIBUTE_EFFECTS";
-import { HumanAttribute } from "../../ensemble/internal/HumanAttribute";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import type { IWalkCadenceContext } from "./IWalkCadenceContext";
 import { WALK_TEMPO_HOLD } from "../walk-tempo/WALK_TEMPO_HOLD";
 import { walkCadenceBeats } from "./walkCadenceBeats";
 import { walkCadencePeriod } from "./walkCadencePeriod";
+import { prepareEffect as humanAttributePrepareEffect } from "../ensemble/human-attribute/prepareEffect";
+import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 
-/*
+/**
  * The film seconds a walker's heel strikes land at, entrained to a beat
  * track, or null when the walker does not lock.
- * Parameter context: The walk's context: its skill, attributes, cue tracks and
+ * @param context The walk's context: its skill, attributes, cue tracks and
  * draws.
- * Parameter cadence: The beat track and the foot.
- * Parameter strikes: The plan's heel strikes, seconds of the plan, in order, with
+ * @param cadence The beat track and the foot.
+ * @param strikes The plan's heel strikes, seconds of the plan, in order, with
  * the foot of each.
- * Returns: The strikes' film seconds, one per planned strike, or null.
+ * @returns The strikes' film seconds, one per planned strike, or null.
  * When the beat's period lies more than
  * `walkTempo.HOLD` from the walk's own step, outside the gait the steps
  * were planned at; and when a phase-corrected step would last no time or
@@ -32,7 +32,7 @@ export function walkCadenceStrikes(
   strikes: IAutoMovieMotionHumanWalkCadence.IStrikesStrikes,
 ): number[] | null {
   if (strikes.length < 2) return null;
-  const lock: number = HumanAttribute.prepareEffect(
+  const lock: number = humanAttributePrepareEffect(
     HUMAN_ATTRIBUTE_EFFECTS.discipline.lock,
   )(context.attributes?.discipline, 1);
   if (context.random("cadence:lock").float(0) >= lock) return null;
@@ -78,11 +78,11 @@ export function walkCadenceStrikes(
       )) - anchor;
 
   // The asynchronies by linear phase correction, from where the first strike lands.
-  const alpha: number = HumanAttribute.prepareEffect(
+  const alpha: number = humanAttributePrepareEffect(
     HUMAN_ATTRIBUTE_EFFECTS.discipline.correction,
   )(context.attributes?.discipline, 1);
-  const jitter: ReturnType<typeof HumanSkill.prepareJitter> =
-    HumanSkill.prepareJitter(context.skill);
+  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
+    humanSkillPrepareJitter(context.skill);
 
   // A first strike that answers a beat before the track's first is measured
   // against where that beat would fall at the track's period.

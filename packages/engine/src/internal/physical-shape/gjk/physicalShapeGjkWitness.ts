@@ -7,10 +7,11 @@ import { createGjkSimplex } from "./createGjkSimplex";
 import type { IGjkSimplex } from "./IGjkSimplex";
 import { reduceGjkSimplex } from "./reduceGjkSimplex";
 
-/*
- * Closest distance and a witness on the second support-mapped solid. Uses the
- * same simplex reduction as the point/radius query. Original second-solid
- * vertices are retained alongside the simplex for its witness.
+/**
+ * Closest distance and a witness point on the second support-mapped solid.
+ *
+ * Uses the point and radius query's simplex reduction, keeping second-solid
+ * vertices for the witness.
  */
 export function physicalShapeGjkWitness(
   a: AutoMovieEnginePhysicsGjkTypes.Support,
@@ -67,9 +68,7 @@ export function physicalShapeGjkWitness(
   return { distance, point: witnessPoint(simplex, { x: ax, y: ay, z: az }) };
 }
 
-/*
- * Map a point of the reduced difference simplex back to the second solid.
- */
+/** Map a point of the reduced difference simplex back to the second solid. */
 function witnessPoint(
   simplex: IGjkSimplex,
   at: IAutoMovieVector3,
@@ -149,18 +148,14 @@ function witnessPoint(
   );
 }
 
-/*
- * Copy one simplex into another.
- */
+/** Copy one simplex into another. */
 function copySimplex(from: IGjkSimplex, to: IGjkSimplex): void {
   to.points.set(from.points);
   for (let i: number = 0; i < from.count; ++i) to.sources[i] = from.sources[i];
   to.count = from.count;
 }
 
-/*
- * A support point of the solids' difference with the second solid's.
- */
+/** A support point of the solids' difference with the second solid's. */
 interface IDifference {
   x: number;
   y: number;
@@ -168,6 +163,7 @@ interface IDifference {
   second: IAutoMovieVector3;
 }
 
+/** Closest distance and the witness point on the second solid. */
 interface IPhysicalShapeGjkWitnessResult {
   distance: number;
   point: IAutoMovieVector3;

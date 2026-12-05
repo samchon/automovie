@@ -6,8 +6,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * A posture whose hands are their own goals: each hand where the posture shows

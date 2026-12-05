@@ -17,7 +17,7 @@ import { prepareHumanAdaptiveKnots } from "../posture-curves/prepareHumanAdaptiv
 import { refineHumanLimbSocketContact } from "../limb-chain-placement/refineHumanLimbSocketContact";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 
-/* Re-aim a native leg at its actual sole pivot, then bake the ankle curve. */
+/** Re-aim a native leg at its actual sole pivot, then bake the ankle curve. */
 export function prepareHumanLegPlantTrack(
   body: IAutoMovieMotionHumanBody,
   track: IAutoMovieMotionHumanPreparedLimb,

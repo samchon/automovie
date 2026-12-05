@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { minimumDistance, radial } from "./ArmourCell";
-import type { IProfile, ICell } from "./ArmourProfile";
+import { minimumDistanceArmourCell } from "./minimumDistanceArmourCell";
+import { radialArmourCell } from "./radialArmourCell";
+import type { IArmourProfileProfile } from "./IArmourProfileProfile";
+import type { IArmourProfileCell } from "./IArmourProfileCell";
 
 /**
  * A real faceted bowl, its declared face/neck openings and a brim.
@@ -24,12 +26,12 @@ import type { IProfile, ICell } from "./ArmourProfile";
  * specimen.
  */
 export function ArmourHelmet(
-  profile: IProfile,
-): readonly ICell[] {
-  const cells: ICell[] = [];
+  profile: IArmourProfileProfile,
+): readonly IArmourProfileCell[] {
+  const cells: IArmourProfileCell[] = [];
   // The prepared bowl cells at row * columns + canonical, the brim cells at canonical.
-  const bowls: (ICell | undefined)[] = [];
-  const brims: (ICell | undefined)[] = [];
+  const bowls: (IArmourProfileCell | undefined)[] = [];
+  const brims: (IArmourProfileCell | undefined)[] = [];
   const brimmed: boolean = profile.kind === "brimmedHelmet";
   const cavity: number | undefined = profile.fitted
     ? profile.inner.x / 2
@@ -73,7 +75,7 @@ export function ArmourHelmet(
     }
   const minimum: number | undefined = profile.fitted
     ? undefined
-    : minimumDistance(lattice, centre);
+    : minimumDistanceArmourCell(lattice, centre);
   for (let row: number = 0; row < rows; row++) {
     const latitude: number = lower + row * step;
     for (let index: number = 0; index < count; index++) {
@@ -127,7 +129,7 @@ export function ArmourHelmet(
           ((index - canonical) * step * 180) / Math.PI,
         );
       const key: string = `brim-${canonical}`;
-      const base: ICell = bowls[canonical]!;
+      const base: IArmourProfileCell = bowls[canonical]!;
       const innerA: IAutoMovieVector3 = base.points[4]!;
       const innerB: IAutoMovieVector3 = base.points[5]!;
       const high: number = innerA.y;
@@ -198,7 +200,7 @@ export function ArmourHelmet(
         id,
         bowls,
         at,
-        radial(
+        radialArmourCell(
           `bowl-${row}-${canonical}`,
           lattice[at]!,
           centre,
@@ -218,9 +220,9 @@ export function ArmourHelmet(
    */
   function place(
     id: string,
-    prepared: (ICell | undefined)[],
+    prepared: (IArmourProfileCell | undefined)[],
     at: number,
-    cell: ICell,
+    cell: IArmourProfileCell,
     rotation: IAutoMovieQuaternion,
   ): void {
     if (prepared[at] === undefined)

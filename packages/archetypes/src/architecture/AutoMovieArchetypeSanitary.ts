@@ -5,11 +5,9 @@ import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
 import { SANITARY_BANDS } from "../internal/plumbing-fixtures/SANITARY_BANDS";
-import { sanitary } from "../internal/mounted-fixtures/FixtureDraw";
-import {
-  LIFT as SANITARY_CONSTRUCTION_LIFT,
-  ESTIMATES as SANITARY_CONSTRUCTION_ESTIMATES,
-} from "../internal/plumbing-fixtures/SanitaryConstruction";
+import { fixtureDrawSanitary } from "../internal/mounted-fixtures/fixtureDrawSanitary";
+import { SANITARY_CONSTRUCTION_LIFT } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
+import { SANITARY_CONSTRUCTION_ESTIMATES } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
 
 import { createSanitaryArchetype } from "../internal/mounted-fixtures/createSanitaryArchetype";
 
@@ -136,7 +134,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof sanitary = sanitary;
+  export const UNITS: typeof fixtureDrawSanitary = fixtureDrawSanitary;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

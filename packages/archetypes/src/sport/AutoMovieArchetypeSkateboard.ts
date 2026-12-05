@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSkateboardData } from "../internal/wearable-geometry/AutoMovieArchetypeSkateboardData";
 
-import {
-  createSkateboardArchetype,
-} from "../internal/sport-implements/skateboardOperations";
+import { createSkateboardArchetype } from "../internal/sport-implements/createSkateboardArchetype";
 
 /** Constructs the skateboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSkateboard {

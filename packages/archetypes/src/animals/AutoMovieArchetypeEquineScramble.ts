@@ -2,12 +2,10 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 import type { AutoMovieArchetypeTrajectory } from "../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
-import type { IGoal } from "../internal/quadruped-placement/QuadrupedRidePose";
+import type { IQuadrupedRidePoseGoal } from "../internal/quadruped-placement/IQuadrupedRidePoseGoal";
 import { admitEquineScrambleArchetype } from "../internal/equine-body-placement/admitEquineScrambleArchetype";
 
-import {
-  prepareGoalEquineScrambleArchetype,
-} from "../internal/quadruped-placement/equineScrambleOperations";
+import { prepareGoalEquineScrambleArchetype } from "../internal/quadruped-placement/prepareGoalEquineScrambleArchetype";
 
 /**
  * A horse's scramble up a steep bank on a supported route: on a face too steep
@@ -141,9 +139,9 @@ export namespace AutoMovieArchetypeEquineScramble {
     fixedFooting: boolean | undefined = undefined,
   ): (
     t: number,
-    goal: IGoal,
+    goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
-  ) => IGoal {
+  ) => IQuadrupedRidePoseGoal {
     return prepareGoalEquineScrambleArchetype(windows, fore, neutral, attachment, footing, fixedFooting);
   }
 }

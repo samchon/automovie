@@ -3,9 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IGjkProofPair } from "./IGjkProofPair";
 import type { IGjkSimplex } from "./IGjkSimplex";
 
-/*
- * Add a point to a simplex.
- */
+/** Add a point to a simplex. */
 export function appendGjkSimplex(
   simplex: IGjkSimplex,
   x: number,

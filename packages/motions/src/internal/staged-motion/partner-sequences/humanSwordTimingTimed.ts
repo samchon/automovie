@@ -22,7 +22,7 @@ import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/
  * tempo, the law's own at the neutral manner. The blade turns back at once; a
  * held pose is a guard's or the author's.
  */
-/*
+/**
  * The clock of an attack: its attack lasts as a minimum-jerk unit of the
  * path's length at the peak speed. `carried` is the part of that length an
  * advancing body covers: the body arrives at rest (a whole unit) while an

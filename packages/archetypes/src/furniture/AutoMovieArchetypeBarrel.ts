@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeBarrelData } from "../internal/storage-mechanisms/AutoMovieArchetypeBarrelData";
 
-import {
-  createBarrelArchetype,
-} from "../internal/furniture-geometry/barrelOperations";
+import { createBarrelArchetype } from "../internal/furniture-geometry/createBarrelArchetype";
 
 /** Constructs an upright empty steel drum or beer keg with two rim grips. */
 export namespace AutoMovieArchetypeBarrel {

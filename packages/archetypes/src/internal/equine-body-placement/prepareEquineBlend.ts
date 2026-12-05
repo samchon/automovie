@@ -12,7 +12,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { prepare } from "../quadruped-footing/QuadrupedRestFloor";
+import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadrupedRestFloor";
 
 /**
  * An equid's body between two posed models of it at their placements, read in
@@ -44,7 +44,7 @@ export function prepareEquineBlend<Id extends string, D extends string>(
       (
         part: IAutoMovieModelPart,
       ): ((transform: IAutoMovieTransform | null) => number) =>
-        prepare(part, to.convexCells),
+        prepareQuadrupedRestFloor(part, to.convexCells),
     );
   return blend;
 

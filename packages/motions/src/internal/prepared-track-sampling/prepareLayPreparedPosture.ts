@@ -14,7 +14,6 @@ import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "./prepare-lay-prepared-posture/IOpenTrack";
-import { OPENED_SAMPLE as PREPARE_LAY_PREPARED_POSTURE_OPENED_SAMPLE } from "./prepare-lay-prepared-posture/OPENED_SAMPLE";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "./prepare-lay-prepared-posture/IPostureWithSample";
 
 /*
@@ -27,8 +26,7 @@ export function prepareLayPreparedPosture(
   track: IPrepareLayPreparedPostureOpenTrack,
 ): (t: number, posture: IAutoMovieMotionHumanPosture) => ILaid {
   const weightAt: (t: number) => number = prepareReadPreparedWeight(track);
-  const keepSample: true | undefined =
-    track[PREPARE_LAY_PREPARED_POSTURE_OPENED_SAMPLE];
+  const keepLaid: boolean = track.keepLaid === true;
   const root: boolean = track.channels.includes("root");
   const trunk: boolean = track.channels.includes("trunk");
   const mixes: boolean = track.weight !== undefined || track.mask !== undefined;
@@ -101,7 +99,7 @@ export function prepareLayPreparedPosture(
       };
     }
     const laid: IPreparedPostureLaid = { read, assembled, weight };
-    if (keepSample) written[PREPARE_LAY_PREPARED_POSTURE_OPENED_SAMPLE] = laid;
+    if (keepLaid) written.laid = laid;
     return { posture: written, laid };
   };
 }

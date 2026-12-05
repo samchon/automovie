@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportTrajectoryBearings } from "../locomotion/ISupportTrajectoryBearings";
 import type { ISupportTrajectoryKey } from "./ISupportTrajectoryKey";
 import type { ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
@@ -11,7 +11,7 @@ import type { SupportTrajectoryWrite } from "../locomotion/SupportTrajectoryWrit
 import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { prepareSupportFootTrajectory } from "../locomotion/prepareSupportFootTrajectory";
 import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
-import { supportContactsByIdentity } from "../../internal/support-contacts/supportContactsByIdentity";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
 
 /*

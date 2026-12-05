@@ -3,11 +3,10 @@ import type {
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
-
-import { HumanPerformanceEntities } from "../../perform/internal/HumanPerformanceEntities";
-import { HumanPerformanceForces } from "../../perform/internal/HumanPerformanceForces";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
-import { HumanPerformanceState } from "../../perform/internal/HumanPerformanceState";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
+import { resolve as humanPerformanceEntitiesResolve } from "../performance-state/human-performance-entities/resolve";
+import { resolve as humanPerformanceForcesResolve } from "../performance-state/human-performance-forces/resolve";
 
 /** The placed performance and any windows carried into its playback. */
 interface IHumanPlaybackState {
@@ -23,12 +22,12 @@ export function prepareHumanPlaybackState(
   const baked: readonly IHumanSimulationReading[] =
     windows === undefined ? [] : windows;
   const resolved: IAutoMovieMotionHumanPerformanceState =
-    HumanPerformanceEntities.resolve(
+    humanPerformanceEntitiesResolve(
       input,
       (
         entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
       ): IAutoMovieMotionHumanPerformanceState =>
-        HumanPerformanceForces.resolve(
+        humanPerformanceForcesResolve(
           input,
           (
             exerted: readonly IAutoMovieMotionHumanForce[],

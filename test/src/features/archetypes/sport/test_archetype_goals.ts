@@ -5,9 +5,9 @@ import {
 import type { IAutoMovieAffordance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
-import { archetypeExtent } from "../../internal/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../packages/archetypes/test/fixtures/archetypeModelSweep";
+import { archetypeBandSweep } from "../../../support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../support/archetypes/archetypeModelSweep";
 
 /**
  * Goals and nets stand at their rule books' sizes, with their bars, openings

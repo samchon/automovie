@@ -7,12 +7,13 @@ import type {
 
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
-/*
+/**
  * A default place on a posture.
- * Parameter body: The body.
- * Parameter place: The default.
- * Returns: The reader of the place, never solid, from the root and the heading
- * the place is ahead of.
+ *
+ * @param body The body.
+ * @param place The default.
+ * @returns The reader of the place, never solid, from the root and the
+ *   heading the place is ahead of.
  */
 export function prepareHumanTargetFallback(
   body: IAutoMovieMotionHumanBody,

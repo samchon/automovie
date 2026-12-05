@@ -9,7 +9,11 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
-import * as KeyboardHardware from "./KeyboardHardware";
+import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
+import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
+import type { KeyboardHardwareAffordance } from "./KeyboardHardwareAffordance";
+import type { KeyboardHardwareDimension } from "./KeyboardHardwareDimension";
+import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /**
  * Construct the laptop's open geometry once for both entry points. A named
@@ -21,27 +25,27 @@ export function createLaptop<Extra extends string = never>(
   seed?: number,
   articulate?: (
     builder: AutoMovieArchetypeBuilder<
-      KeyboardHardware.Affordance | Extra,
-      KeyboardHardware.Dimension
+      KeyboardHardwareAffordance | Extra,
+      KeyboardHardwareDimension
     >,
     pivot: IAutoMovieVector3,
     tilt: number,
   ) => string,
 ): AutoMovieArchetype<
-  KeyboardHardware.Affordance | Extra,
-  KeyboardHardware.Dimension
+  KeyboardHardwareAffordance | Extra,
+  KeyboardHardwareDimension
 > {
   const {
     builder,
     d,
   }: ReturnType<
-    typeof KeyboardHardware.draw<AutoMovieArchetypeLaptop.Display | Extra>
-  > = KeyboardHardware.draw<AutoMovieArchetypeLaptop.Display | Extra>(
+    typeof drawKeyboardHardware<AutoMovieArchetypeLaptop.Display | Extra>
+  > = drawKeyboardHardware<AutoMovieArchetypeLaptop.Display | Extra>(
     "laptop",
     params,
     seed,
   );
-  const rad: number = KeyboardHardware.LID * AutoMovieArchetypeUnits.DEGREE;
+  const rad: number = KEYBOARD_HARDWARE_LID * AutoMovieArchetypeUnits.DEGREE;
   // The bottom edge rests on the rear of the deck. The lid leans back from it.
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
@@ -64,14 +68,14 @@ export function createLaptop<Extra extends string = never>(
   );
   const inward: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     out,
-    -KeyboardHardware.LID_THICKNESS / 2,
+    -KEYBOARD_HARDWARE_LID_THICKNESS / 2,
   );
   builder.box(
     "lid",
     AutoMovieEngineVector3.create(
       d.width,
       d.depth,
-      KeyboardHardware.LID_THICKNESS,
+      KEYBOARD_HARDWARE_LID_THICKNESS,
     ),
     AutoMovieEngineVector3.add(face, inward),
     {
@@ -79,14 +83,14 @@ export function createLaptop<Extra extends string = never>(
       rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
 )(
-        90 - KeyboardHardware.LID,
+        90 - KEYBOARD_HARDWARE_LID,
       ),
     },
   );
   const carrier: string | undefined = articulate?.(
     builder,
     pivot,
-    KeyboardHardware.LID,
+    KEYBOARD_HARDWARE_LID,
   );
   const ride: ICreateLaptopRide =
     carrier === undefined ? {} : { rides: carrier };
@@ -121,7 +125,7 @@ export function createLaptop<Extra extends string = never>(
     ),
     extent: null,
     grip: "precision",
-    aperture: KeyboardHardware.LID_THICKNESS,
+    aperture: KEYBOARD_HARDWARE_LID_THICKNESS,
     length: d.width / 3,
     ...ride,
   });

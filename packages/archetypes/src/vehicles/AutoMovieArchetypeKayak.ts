@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeKayakData } from "../internal/watercraft-geometry/AutoMovieArchetypeKayakData";
 
-import {
-  createKayakArchetype,
-} from "../internal/watercraft-geometry/kayakOperations";
+import { createKayakArchetype } from "../internal/watercraft-geometry/createKayakArchetype";
 
 /** The canonical producer and authoring contract for a kayak. */
 export namespace AutoMovieArchetypeKayak {

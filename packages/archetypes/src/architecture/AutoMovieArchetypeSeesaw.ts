@@ -7,9 +7,7 @@ import { AutoMovieArchetypeSeesawData } from "../internal/playground-mechanisms/
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 
-import {
-  beamSeesawArchetype,
-} from "../internal/mounted-fixtures/seesawOperations";
+import { beamSeesawArchetype } from "../internal/mounted-fixtures/beamSeesawArchetype";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {

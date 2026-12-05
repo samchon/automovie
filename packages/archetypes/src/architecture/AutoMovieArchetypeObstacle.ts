@@ -6,7 +6,7 @@ import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarri
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
 import { OBSTACLE_BANDS } from "../internal/outdoor-structures/OBSTACLE_BANDS";
-import { obstacle } from "../internal/mounted-fixtures/FixtureDraw";
+import { fixtureDrawObstacle } from "../internal/mounted-fixtures/fixtureDrawObstacle";
 
 import { createObstacleArchetype } from "../internal/mounted-fixtures/createObstacleArchetype";
 
@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeObstacle {
     | "mass"
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof obstacle = obstacle;
+  export const UNITS: typeof fixtureDrawObstacle = fixtureDrawObstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.

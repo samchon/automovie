@@ -28,7 +28,10 @@ import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { runHumanMotionAudit } from "./runHumanMotionAudit";
 import { HUMAN_AUDIT_PLANT_SPEED } from "../floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
 import { measureHumanAuditFootContact } from "../floor-contact-audit/measureHumanAuditFootContact";
-import { measureHumanAuditPartnerContact } from "../collider-audit/measureHumanAuditPartnerContact";
+import type { IHumanAuditPartners } from "../collider-audit/IHumanAuditPartners";
+import { measureHumanAuditPartnerPair } from "../collider-audit/measureHumanAuditPartnerPair";
+import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartners";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { measureHumanAuditJointRange } from "../joint-range-audit/measureHumanAuditJointRange";
 import { measureHumanAuditUnloadedRange } from "../joint-range-audit/measureHumanAuditUnloadedRange";
 import { HUMAN_AUDIT_TURN_SNAP } from "../motion-continuity-audit/HUMAN_AUDIT_TURN_SNAP";
@@ -243,22 +246,30 @@ export function readHumanMotionVerdicts(
       ),
     );
   }
-  for (let i: number = 0; i < people.length; i++)
-    for (let j: number = i + 1; j < people.length; j++)
-      findings.push(
-        ...measured(
-          `${people[i]!.subject}+${people[j]!.subject}`,
-          places[i]!,
-          "partner",
-          measureHumanAuditPartnerContact(
-            motion,
-            people[i]!,
-            people[j]!,
-            rate,
-          ).worst,
-          AutoMovieEngineFilmTolerance.SELF,
-        ),
-      );
+  // Each person is placed once at every sample for all their partners; only
+  // the pairs whose boxes meet are read, in pair order, as a pair apart at
+  // every sample reads no depth.
+  const times: number[] = readHumanAuditSampleTimes(0, motion.end, rate);
+  const { placed, candidates }: IHumanAuditPartners = placeHumanAuditPartners(
+    motion,
+    people,
+    times,
+  );
+  for (const { one, other, meets } of candidates)
+    findings.push(
+      ...measured(
+        `${people[one]!.subject}+${people[other]!.subject}`,
+        places[one]!,
+        "partner",
+        measureHumanAuditPartnerPair(
+          placed[one]!,
+          placed[other]!,
+          times,
+          meets,
+        ).worst,
+        AutoMovieEngineFilmTolerance.SELF,
+      ),
+    );
 
   // Every launched prop's flights, those still airborne at the end apart.
   const launched: string[] = [];

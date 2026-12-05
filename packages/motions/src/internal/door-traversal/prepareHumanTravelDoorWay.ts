@@ -6,15 +6,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanTravelDoorWayWay } from "./humanTravelDoorWay";
+import type { IHumanTravelDoorWayWay } from "./IHumanTravelDoorWayWay";
 
-/*
+/**
  * The way through a door: the named obstacle's named opening (its only one when
  * none is named), and the level direction through it at right angles to its
  * width, away from where the walker stands.
- * Parameter obstacles: The performance's obstacles.
- * Parameter params: The obstacle and opening to pass through.
- * Returns: The obstacle, its opening, the way out and points along it, by where
+ * @param obstacles The performance's obstacles.
+ * @param params The obstacle and opening to pass through.
+ * @returns The obstacle, its opening, the way out and points along it, by where
  * the walker stands, world metres.
  * When the performance has no such obstacle, the
  * obstacle has no such opening, or several openings and none is named.

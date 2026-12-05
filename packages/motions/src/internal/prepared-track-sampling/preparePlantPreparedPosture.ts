@@ -15,7 +15,7 @@ import type {
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import { nearPrepared } from "./nearPrepared";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";

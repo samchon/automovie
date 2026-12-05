@@ -3,10 +3,14 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
 } from "@automovie/interface";
 
-/*
- * The context's reader of a performer, or none when the subject is not one: a
- * context refuses a subject it does not place as a performer, and that subject
- * is then read as a prop.
+/**
+ * The context's reader of a performer, or none when the subject is not one.
+ *
+ *   A context refuses a subject it does not place as a performer, and that
+ *   subject is then read as a prop.
+ *
+ * @param context The action's context.
+ * @param subject The subject's id.
  */
 function performerOf(
   context: IAutoMovieMotionHumanActionContext,

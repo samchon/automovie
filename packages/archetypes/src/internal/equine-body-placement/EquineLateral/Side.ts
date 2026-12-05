@@ -1,2 +1,0 @@
-/** The side the horse moves toward, relative to its own body. */
-export type Side = "left" | "right";

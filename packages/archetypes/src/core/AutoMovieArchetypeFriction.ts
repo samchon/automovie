@@ -2,9 +2,7 @@ import { AutoMovieArchetypeMaterial } from "./AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { undeclaredFrictionArchetype } from "../internal/physical-properties/undeclaredFrictionArchetype";
 
-import {
-  valueFrictionArchetype,
-} from "../internal/physical-properties/frictionOperations";
+import { valueFrictionArchetype } from "../internal/physical-properties/valueFrictionArchetype";
 
 /**
  * Reads cited static and kinetic friction data for supported surface pairs.

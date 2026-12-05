@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { ChessPieceRecipe } from "../internal/handheld-accessories/ChessPieceRecipe";
 
-import {
-  createChessPieceArchetype,
-} from "../internal/handheld-accessories/chessPieceOperations";
+import { createChessPieceArchetype } from "../internal/handheld-accessories/createChessPieceArchetype";
 
 /** Constructs an upright chess piece with a base socket and precision pinch. */
 export namespace AutoMovieArchetypeChessPiece {

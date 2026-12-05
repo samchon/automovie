@@ -44,8 +44,8 @@ export function prepareStepSlip<Instant extends string>(
     props.friction,
     0,
   );
-  if (!(duration > 0 && Number.isFinite(duration)))
-    throw clockRefusal("the slip needs a positive finite action window", duration);
+  if (duration <= 0)
+    throw clockRefusal("the slip needs a positive action window", duration);
   const drift: number = AutoMovieEngineFilmTolerance.REFINEMENT / duration;
   const spin: number = REFINEMENT_RADIANS / duration;
   if (

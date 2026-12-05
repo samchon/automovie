@@ -2,7 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import * as EquineHarness from "./EquineHarness";
+import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
@@ -50,7 +51,7 @@ export function linesCartArchetype(
       at: { x: 0, y: 0, z: 0 },
     };
   }
-  const traces: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+  const traces: AutoMovieArchetypeRide.ILine[] = EQUINE_HARNESS_SIDES.map(
     ([side, sign]: readonly [
       "left" | "right",
       number,
@@ -58,7 +59,7 @@ export function linesCartArchetype(
       id: `trace-${side}`,
       radius: AutoMovieArchetypeCart.TRACE,
       points: [
-        { type: "leader", leader: ball(EquineHarness.ENDS.draft[side]) },
+        { type: "leader", leader: ball(EQUINE_HARNESS_ENDS.draft[side]) },
         {
           type: "trailer",
           trailer: {
@@ -70,7 +71,7 @@ export function linesCartArchetype(
       ],
     }),
   );
-  const driving: AutoMovieArchetypeRide.ILine[] = EquineHarness.SIDES.map(
+  const driving: AutoMovieArchetypeRide.ILine[] = EQUINE_HARNESS_SIDES.map(
     ([side]: readonly [
       "left" | "right",
       number,
@@ -78,9 +79,9 @@ export function linesCartArchetype(
       id: `line-${side}`,
       radius: AutoMovieArchetypeCart.LINE / 2,
       points: [
-        { type: "leader", leader: ball(EquineHarness.ENDS.bit[side]) },
-        { type: "leader", leader: ball(EquineHarness.ENDS.ring[side]) },
-        { type: "leader", leader: ball(EquineHarness.ENDS.terret[side]) },
+        { type: "leader", leader: ball(EQUINE_HARNESS_ENDS.bit[side]) },
+        { type: "leader", leader: ball(EQUINE_HARNESS_ENDS.ring[side]) },
+        { type: "leader", leader: ball(EQUINE_HARNESS_ENDS.terret[side]) },
         held === undefined
           ? {
               type: "trailer",

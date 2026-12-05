@@ -25,11 +25,15 @@ import type {
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { buildingDoor, type IDoor } from "./buildingDoor";
+import { buildingDoor } from "./buildingDoor";
+import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
 import { buildingModel } from "./buildingModel";
-import type { IPlan, ILevel } from "./buildingPlans";
+import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
+import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 import { buildingRegionModel } from "./buildingRegionModel";
-import { buildingWalls, type IWall, type IBinding } from "./buildingWalls";
+import { buildingWalls } from "./buildingWalls";
+import type { IBuildingWallsWall } from "./IBuildingWallsWall";
+import type { IBuildingWallsBinding } from "./IBuildingWallsBinding";
 import { emitBuildingRoom } from "./emitBuildingRoom";
 import { emitBuildingStair } from "./emitBuildingStair";
 
@@ -38,7 +42,7 @@ import { emitBuildingStair } from "./emitBuildingStair";
  * records.
  */
 export function assembleBuilding(
-  plan: IPlan,
+  plan: IBuildingPlansPlan,
   context: IAutoMovieEnvironmentModule.IContext,
 ): IAutoMovieEnvironmentContribution {
   const assembly: IAssembly = {
@@ -99,7 +103,7 @@ export function assembleBuilding(
           plan.color,
           context.frame,
         );
-      const walls: IWall[] = buildingWalls(level);
+      const walls: IBuildingWallsWall[] = buildingWalls(level);
       const joints: IWallJoints = planWallJoints(walls, plan.wall);
       for (const [place, wall] of walls.entries())
         addWall(
@@ -180,8 +184,8 @@ interface IAssembly {
  */
 function addWall(
   assembly: IAssembly,
-  level: ILevel,
-  wall: IWall,
+  level: IBuildingPlansLevel,
+  wall: IBuildingWallsWall,
   thickness: number,
   color: string,
   context: IAutoMovieEnvironmentModule.IContext,
@@ -263,11 +267,11 @@ function addWall(
  */
 function addOpening(
   assembly: IAssembly,
-  level: ILevel,
+  level: IBuildingPlansLevel,
   wall: string,
   wallWidth: number,
   thickness: number,
-  binding: IBinding,
+  binding: IBuildingWallsBinding,
   local: IAutoMovieTransform,
   context: IAutoMovieEnvironmentModule.IContext,
 ): void {
@@ -275,7 +279,7 @@ function addOpening(
   const leafKey: string = `${level.id}/${opening.id}`;
   const id: string = `${context.id}/${leafKey}`;
   const room: string = `${level.id}/${opening.between.from}`;
-  const door: IDoor | null =
+  const door: IBuildingDoorDoor | null =
     opening.kind === "door"
       ? buildingDoor(
           id,
@@ -510,7 +514,7 @@ interface IWallJoints {
  * with the bevel of the uncut walls' outside corner.
  */
 function planWallJoints(
-  walls: readonly IWall[],
+  walls: readonly IBuildingWallsWall[],
   thickness: number,
 ): IWallJoints {
   const half: number = thickness / 2;
@@ -581,7 +585,7 @@ function planWallJoints(
           other.along,
         );
         const sine: number = Math.sqrt(Math.max(0, 1 - cosine * cosine));
-        if (!(sine > 0)) continue;
+        if (sine === 0) continue;
         stop = Math.max(stop, half * Math.max((1 + cosine) / sine, sine));
       }
       const trim: IWallTrim = trims[end.wall] ?? { from: 0, to: 0 };
@@ -613,7 +617,7 @@ interface IWallEnd {
  */
 function addWallJoints(
   assembly: IAssembly,
-  level: ILevel,
+  level: IBuildingPlansLevel,
   joints: IWallJoints,
   color: string,
 ): void {

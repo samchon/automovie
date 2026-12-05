@@ -89,7 +89,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
-import { positive } from "../geometry/internal/positive";
+import { positive } from "../internal/geometry-admission/positive";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";

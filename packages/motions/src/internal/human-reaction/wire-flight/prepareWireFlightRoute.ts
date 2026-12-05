@@ -4,14 +4,14 @@ import type { IWireFlightRoute } from "./wire-flight-route/IWireFlightRoute";
 import { WIRE_FLIGHT_ROUTE_SAMPLES } from "./wire-flight-route/WIRE_FLIGHT_ROUTE_SAMPLES";
 
 /**
- * A wire flight's route by arc length: straight between its points, or one
- * centripetal Catmull-Rom curve through every point. The centripetal knots
- * (alpha 1/2) keep the curve free of cusps and self-intersections within a
- * segment (Yuksel, Schaefer and Keyser 2011, Computer-Aided Design 43:747),
- * and the Barry-Goldman pyramid evaluates it (Barry and Goldman 1988,
- * SIGGRAPH 22:199). The curve passes each authored point exactly, so a
- * mandatory waypoint stays authoritative; it bows between them and declares
- * no other bound.
+ * A wire flight's route by arc length.
+ *
+ * It is straight between its points, or one centripetal Catmull-Rom curve
+ * through every point. Centripetal knots (alpha 1/2) keep it free of cusps
+ * and self-intersections within a segment (Yuksel, Schaefer and Keyser 2011,
+ * Computer-Aided Design 43:747), evaluated by the Barry-Goldman pyramid (Barry
+ * and Goldman 1988, SIGGRAPH 22:199). The curve passes each authored point
+ * exactly and declares no other bound.
  */
 export function prepareWireFlightRoute(
   points: readonly IAutoMovieVector3[],

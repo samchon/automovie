@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
 import type { IPreparedWindField } from "./IPreparedWindField";

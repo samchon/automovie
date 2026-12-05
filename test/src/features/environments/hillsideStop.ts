@@ -26,7 +26,7 @@ import {
 
 import { AutoMovieArchetypeEnvironment } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "../../../../packages/archetypes/src/environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/HumanTravelLeaf";
+import { humanTravelLeafOpenDoor } from "../../../../packages/motions/src/internal/door-traversal/humanTravelLeafOpenDoor";
 import { bakeEnvironmentPerformance } from "./bakeEnvironmentPerformance";
 import type { compileEnvironmentExample } from "./compileEnvironmentExample";
 import { environmentExampleBody } from "./environmentExampleBody";

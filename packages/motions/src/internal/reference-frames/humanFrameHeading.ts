@@ -4,10 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * The heading of a world rotation's forward (+Z) projected on the floor.
- * Parameter rotation: A world rotation.
- * Returns: Degrees about +Y.
+ *
+ * @param rotation A world rotation.
+ * @returns Degrees about +Y.
  */
 export function humanFrameHeading(rotation: IAutoMovieQuaternion): number {
   const f: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

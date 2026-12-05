@@ -8,12 +8,13 @@ import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideS
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
 import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
-/*
+/**
  * Largest admissible fraction of a Cartesian step.
- * Parameter sides: The recorded elements.
- * Returns: The reader of one, or the first conservative compression event on
- * the step, from the orientation-preserving iterate and the proposed Cartesian
- * displacement.
+ *
+ * @param sides The recorded elements.
+ * @returns The reader of one, or the first conservative compression event on
+ *   the step, from the orientation-preserving iterate and the proposed
+ *   Cartesian displacement.
  */
 export function prepareHumanInteractionMeshSideLimit(
   sides: readonly IHumanInteractionMeshSideSide[],
@@ -86,7 +87,7 @@ export function prepareHumanInteractionMeshSideLimit(
   };
 }
 
-/*
+/**
  * Fraction of an element's current volume it may lose in one feasible step
  * (Li et al. 2020 technical supplement §4).
  */

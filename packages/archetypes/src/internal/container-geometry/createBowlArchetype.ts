@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { bowl } from "./VesselConstruction";
+import { bowlVesselConstruction } from "./bowlVesselConstruction";
 
 import { AutoMovieArchetypeBowl } from "../../props/AutoMovieArchetypeBowl";
 
@@ -12,5 +12,5 @@ export function createBowlArchetype(
   AutoMovieArchetypeBowl.Affordance,
   AutoMovieArchetypeBowl.Dimension
 > {
-  return bowl(params, seed);
+  return bowlVesselConstruction(params, seed);
 }

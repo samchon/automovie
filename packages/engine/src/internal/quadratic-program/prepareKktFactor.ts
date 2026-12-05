@@ -184,15 +184,13 @@ export function prepareKktFactor(
       sums[2 * at] = rhs[at]!;
       sums[2 * at + 1] = 0;
     }
-    for (let column: number = 0; column < size; column++)
+    for (let column: number = 0; column < size; column++) {
+      const value: number = x[column]!;
+      // Refuse overflow before it can become NaN in a residual product.
+      if (overflowsBinary64(value)) return Infinity;
       for (let at: number = ap[column]!; at < ap[column + 1]!; at++) {
         const row: number = ai[at]!;
-        addCompensatedProduct(
-          sums,
-          row,
-          -av[at]!,
-          x[column]!,
-        );
+        addCompensatedProduct(sums, row, -av[at]!, value);
         if (row !== column)
           addCompensatedProduct(
             sums,
@@ -201,6 +199,7 @@ export function prepareKktFactor(
             x[row]!,
           );
       }
+    }
     let norm: number = 0;
     for (let at: number = 0; at < size; at++) {
       error[at] = sums[2 * at]! + sums[2 * at + 1]!;
@@ -328,9 +327,6 @@ export function prepareKktFactor(
       let solution: Float64Array = first;
       let trial: Float64Array = second;
       substitute(factor, permuted, solution, sums);
-      // Substitution through finite factors can overflow binary64.
-      if (solution.some(overflowsBinary64))
-        return undefined;
       let norm: number = residual(
         factor,
         permuted,
@@ -347,8 +343,6 @@ export function prepareKktFactor(
         substitute(factor, error, trial, sums);
         for (let at: number = 0; at < size; at++)
           trial[at] = solution[at]! + trial[at]!;
-        if (trial.some(overflowsBinary64))
-          return undefined;
         const next: number = residual(
           factor,
           permuted,

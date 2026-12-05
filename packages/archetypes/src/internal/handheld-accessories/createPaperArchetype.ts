@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { prepare, addPanelContacts } from "./StationeryDraw";
+import { prepareStationeryDraw } from "./prepareStationeryDraw";
+import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
 
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 
@@ -23,10 +24,10 @@ export function createPaperArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<
+    typeof prepareStationeryDraw<
       "grip" | "face" | "fold" | "fold-edge" | "support-grip"
     >
-  > = prepare<
+  > = prepareStationeryDraw<
     "grip" | "face" | "fold" | "fold-edge" | "support-grip"
   >(format === "sheet" ? "paper" : "map", params, seed);
   const width: number = d.width!;
@@ -91,7 +92,7 @@ export function createPaperArchetype(
       rides: "fold",
     });
   }
-  addPanelContacts(
+  addPanelContactsStationeryDraw(
     builder,
     { width, length, thick },
     folded ? 0 : 0.02,

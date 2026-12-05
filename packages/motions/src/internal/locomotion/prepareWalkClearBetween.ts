@@ -7,14 +7,14 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObstacleBlocking,
-} from "../../internal/object-obstacles/prepareHumanObstacleBlocking";
+} from "../object-obstacles/prepareHumanObstacleBlocking";
 
-/*
+/**
  * Refuses a place to stand by a person when something solid lies between the
  * two: a walker escorting, following or meeting someone ends on their side of
  * a wall, not across it.
- * Parameter context: The action's context.
- * Returns: The check of a place the walker would stand at and of the place the
+ * @param context The action's context.
+ * @returns The check of a place the walker would stand at and of the place the
  * person is at, world metres.
  * A `reach` refusal on `path` naming the obstacle
  * between them.

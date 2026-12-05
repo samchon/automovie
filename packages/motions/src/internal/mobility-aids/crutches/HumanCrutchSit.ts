@@ -13,7 +13,7 @@ import { prepareCrutchSitDown } from "./prepareCrutchSitDown";
 import { prepareCrutchSitKit } from "./prepareCrutchSitKit";
 import { prepareCrutchSitUp } from "./prepareCrutchSitUp";
 
-/*
+/**
  * Sit down onto a chair with two crutches, or rise from it, in the prescribed
  * order (Cornell Health and HealthLinkBC, Using crutches).
  *
@@ -38,7 +38,7 @@ export const HumanCrutchSit: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHuma
     plan: planHumanCrutchSit,
   };
 
-/*
+/**
  * Sit down onto a chair with two crutches, or rise from it, in the prescribed
  * order (Cornell Health and HealthLinkBC, Using crutches).
  *

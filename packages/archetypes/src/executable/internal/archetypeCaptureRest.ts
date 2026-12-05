@@ -7,8 +7,8 @@ import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQua
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedRest } from "../../animals/AutoMovieArchetypeQuadrupedRest";
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
-import * as QuadrupedBarrel from "../../internal/quadruped-anatomy/QuadrupedBarrel";
-import * as QuadrupedCarriage from "../../internal/quadruped-placement/QuadrupedCarriage";
+import { posedQuadrupedBarrel } from "../../internal/quadruped-anatomy/posedQuadrupedBarrel";
+import { ofQuadrupedCarriage } from "../../internal/quadruped-placement/ofQuadrupedCarriage";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
 import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
@@ -58,8 +58,8 @@ export function archetypeCaptureRest(): Readonly<
       hind: { startShare: 0, endShare: 1 },
     },
   };
-  const dogCarriers: ReturnType<typeof QuadrupedCarriage.of> =
-    QuadrupedCarriage.of(dog, AutoMovieArchetypeQuadruped.species(dog));
+  const dogCarriers: ReturnType<typeof ofQuadrupedCarriage> =
+    ofQuadrupedCarriage(dog, AutoMovieArchetypeQuadruped.species(dog));
   const clip: AutoMovieArchetypeQuadrupedRestPlan.IClip<
     AutoMovieArchetypeDog.Affordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
@@ -89,8 +89,8 @@ export function archetypeCaptureRest(): Readonly<
     });
   const front: IAutoMovieVector3 = axisEnd(horse, "trunk");
   const rear: IAutoMovieVector3 = axisEnd(horse, "hindquarters");
-  const carriers: ReturnType<typeof QuadrupedCarriage.of> =
-    QuadrupedCarriage.of(horse, AutoMovieArchetypeQuadruped.species(horse));
+  const carriers: ReturnType<typeof ofQuadrupedCarriage> =
+    ofQuadrupedCarriage(horse, AutoMovieArchetypeQuadruped.species(horse));
   const horseClip: AutoMovieArchetypeQuadrupedRestPlan.IClip<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
@@ -117,7 +117,7 @@ function axisEnd(
   animal: AutoMovieArchetype,
   id: "trunk" | "hindquarters",
 ): IAutoMovieVector3 {
-  return QuadrupedBarrel.posed(animal, id).to;
+  return posedQuadrupedBarrel(animal, id).to;
 }
 
 /*

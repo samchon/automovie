@@ -17,11 +17,11 @@ import type {
 import {
   readmitHumanArmTrajectory,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/readmitHumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
 
 /**
  * Both hands place a ribbon around a moving head. One end has a world cue,
@@ -73,7 +73,7 @@ export function test_motions_posture_arm_planner_place_over_head_ribbon(): void 
   const shape = armTrajectoryReading.sphere(radius);
   const rotation = AutoMovieEngineQuaternion.identity();
   const sites = placed.map((path, a) =>
-    path.map((at, k): HumanArmTrajectoryModel.ISite | undefined => {
+    path.map((at, k): IHumanArmTrajectoryModelSite | undefined => {
       if (!hold.includes(k)) return undefined;
       const point = pad(at);
       if (a === 0) return { point, contact, disc };

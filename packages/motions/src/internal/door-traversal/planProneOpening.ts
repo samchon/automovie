@@ -22,22 +22,23 @@ import {
   readFloorEntryPosture,
 } from "../../internal/floor-support/readFloorEntryPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareReach as humanHandPrepareReach } from "../hand-placement/human-hand/prepareReach";
 
-/*
+/**
  * Move a prone entry through a low aperture with alternating palm support. The
  * chest stays low on its incoming floor pose. Each palm advances, supports the
  * moving torso while it stays at a world point, then releases to the next
  * stroke. Rise with the existing floor get-up.
- * Parameter context: The actor's displayed entry and canonical body.
- * Parameter frame: The level opening's world passage frame.
- * Parameter near: The near side, opening-local metres.
- * Parameter far: The far side, opening-local metres.
- * Returns: A low passage exiting prone and clear of the solid.
+ * @param context The actor's displayed entry and canonical body.
+ * @param frame The level opening's world passage frame.
+ * @param near The near side, opening-local metres.
+ * @param far The far side, opening-local metres.
+ * @returns A low passage exiting prone and clear of the solid.
  */
 export function planProneOpening(
   context: IAutoMovieMotionHumanActionContext<object>,
@@ -129,8 +130,8 @@ export function planProneOpening(
           };
         },
       ),
-      palm: HumanHand.prepareOffset(body, side, "palm", "flat")(),
-      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
+      palm: humanHandPrepareOffset(body, side, "palm", "flat")(),
+      reach: humanHandPrepareReach(body, side, "palm", "flat"),
       shoulder:
         rest[
           left

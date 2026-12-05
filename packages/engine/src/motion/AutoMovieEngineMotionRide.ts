@@ -1,13 +1,5 @@
-import type {
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionRide,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import type { IAutoMovieMotionRide, IAutoMovieMotionFrameSample } from "@automovie/interface";
+import { ridePrepareBase } from "../internal/motion-ride/ridePrepareBase";
 
 /**
  * Place a carried base on a moving site and compute its balance lean.
@@ -32,54 +24,6 @@ export namespace AutoMovieEngineMotionRide {
   export function prepareBase(
     props: Omit<IAutoMovieMotionRide.IBase, "site">,
   ): (site: IAutoMovieMotionFrameSample) => IAutoMovieMotionRide.IResult {
-    const { share, gravity } = props;
-    const position: IAutoMovieVector3 = { ...props.offset.position };
-    const rotation: IAutoMovieQuaternion = { ...props.offset.rotation };
-    const balance: ReturnType<typeof prepareBalance> = prepareBalance(
-      share,
-      gravity,
-    );
-    return (
-      site: IAutoMovieMotionFrameSample,
-    ): IAutoMovieMotionRide.IResult => {
-      const frame: IAutoMovieRigidTransform = site.transform;
-      const root: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, position),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(frame.rotation, rotation),
-      };
-      return balance(root, site.acceleration);
-    };
+    return ridePrepareBase(props);
   }
-}
-
-/** Prepare the world balance rotation from a site's horizontal acceleration. */
-function prepareBalance(
-  share: number,
-  gravity: number,
-): (
-  root: IAutoMovieRigidTransform,
-  acceleration: IAutoMovieVector3,
-) => IAutoMovieMotionRide.IResult {
-  function level(root: IAutoMovieRigidTransform): IAutoMovieMotionRide.IResult {
-    return { root, lean: AutoMovieEngineQuaternion.identity(), angle: 0 };
-  }
-  if (share === 0) return level;
-  return (
-    root: IAutoMovieRigidTransform,
-    { x, z }: IAutoMovieVector3,
-  ): IAutoMovieMotionRide.IResult => {
-    const axis: IAutoMovieVector3 = { x: z, y: 0, z: -x };
-    const magnitude: number = AutoMovieEngineVector3.length(axis);
-    if (magnitude === 0) return level(root);
-    const angle: number =
-      (share * Math.atan(magnitude / gravity) * 180) / Math.PI;
-    return {
-      root,
-      lean: AutoMovieEngineQuaternion.prepareAxisAngle(axis)(angle),
-      angle,
-    };
-  };
 }

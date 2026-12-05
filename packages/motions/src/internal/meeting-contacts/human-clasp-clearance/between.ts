@@ -4,9 +4,10 @@ import type { IPhalanx as IHumanClaspClearancePhalanx } from "./IPhalanx";
 
 /**
  * The least signed gap from a hand's phalanges to a forearm collider.
- * Parameter phalanges: The hand's placed phalanx segments.
- * Parameter geometry: The forearm's distance reader.
- * Returns: Metres, negative inside.
+ *
+ * @param phalanges The hand's placed phalanx segments.
+ * @param geometry The forearm's distance reader.
+ * @returns Metres, negative inside.
  */
 export function between(
   phalanges: readonly IHumanClaspClearancePhalanx[],

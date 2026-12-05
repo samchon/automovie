@@ -3,11 +3,8 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import {
-  HumanSwingLeap,
-} from "../../../../../packages/motions/src/carrier/internal/HumanSwingLeap";
 import { nclose } from "../../internal/nclose";
+import { flight as humanSwingLeapFlight } from "../../../../../packages/motions/src/internal/carrier-swing/human-swing-leap/flight";
 
 /** Eight binary64 rounding units cover the later root at the 1 s scale. */
 const ROUNDING: number = 8 * Number.EPSILON;
@@ -32,18 +29,18 @@ export function test_motions_carrier_swing_leap_flight(): void {
   const tiny: number = 2 ** -80;
   TestValidator.predicate(
     "descending roots and near-zero drop",
-    nclose(HumanSwingLeap.flight(0, g / 2, 0, "swing"), 1, ROUNDING) &&
-      nclose(HumanSwingLeap.flight(g / 2, 0, 0, "swing"), 1, ROUNDING) &&
+    nclose(humanSwingLeapFlight(0, g / 2, 0, "swing"), 1, ROUNDING) &&
+      nclose(humanSwingLeapFlight(g / 2, 0, 0, "swing"), 1, ROUNDING) &&
       nclose(
-        HumanSwingLeap.flight(tiny, -1, 0, "swing"),
+        humanSwingLeapFlight(tiny, -1, 0, "swing"),
         tiny,
         ROUNDING * tiny,
       ) &&
-      HumanSwingLeap.flight(1, -1, 1, "swing") === 0,
+      humanSwingLeapFlight(1, -1, 1, "swing") === 0,
   );
   let refusal: AutoMovieMotionHumanRefusal | undefined;
   try {
-    HumanSwingLeap.flight(1, 0, 2, "swing");
+    humanSwingLeapFlight(1, 0, 2, "swing");
   } catch (error: unknown) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     refusal = error;

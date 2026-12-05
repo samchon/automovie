@@ -6,12 +6,13 @@ import type {
 
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
 
-/*
+/**
  * Build the deformation rows on the reference geometry.
- * Parameter reference: The reference points, metres.
- * Parameter neighbours: The Delaunay neighbours of each point.
- * Parameter bones: The edges whose lengths the adaptation constrains.
- * Returns: One Laplacian row per point; an isolated point has an empty row.
+ *
+ * @param reference The reference points, metres.
+ * @param neighbours The Delaunay neighbours of each point.
+ * @param bones The edges whose lengths the adaptation constrains.
+ * @returns One Laplacian row per point; an isolated point has an empty row.
  */
 export function humanInteractionMeshLaplacianRows(
   reference: readonly IAutoMovieVector3[],

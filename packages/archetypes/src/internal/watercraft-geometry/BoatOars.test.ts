@@ -1,5 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { geometry as boatOarsGeometry } from "./BoatOars";
+import { geometryBoatOars as boatOarsGeometry } from "./geometryBoatOars";
 
 describe("Oar geometry", (): void => {
   test("sets the lock span and lever arms from the boat and blade dimensions", (): void => {

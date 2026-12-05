@@ -2,7 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as StationeryDraw from "./StationeryDraw";
+import { addPanelContactsStationeryDraw } from "./addPanelContactsStationeryDraw";
+import { prepareStationeryDraw } from "./prepareStationeryDraw";
 
 import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipboard";
 
@@ -18,8 +19,8 @@ export function createClipboardArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof StationeryDraw.prepare<AutoMovieArchetypeClipboard.Affordance>
-  > = StationeryDraw.prepare<AutoMovieArchetypeClipboard.Affordance>(
+    typeof prepareStationeryDraw<AutoMovieArchetypeClipboard.Affordance>
+  > = prepareStationeryDraw<AutoMovieArchetypeClipboard.Affordance>(
     "clipboard",
     params,
     seed,
@@ -34,6 +35,6 @@ export function createClipboardArchetype(
     AutoMovieEngineVector3.create(0, thick / 2, 0),
     { color: "#8a6a4a" },
   );
-  StationeryDraw.addPanelContacts(builder, { width, length, thick }, 0);
+  addPanelContactsStationeryDraw(builder, { width, length, thick }, 0);
   return builder.build(d.mass!);
 }

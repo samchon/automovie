@@ -2,9 +2,13 @@ import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as BoatOars from "./BoatOars";
+import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
+import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
+import { geometryBoatOars } from "./geometryBoatOars";
 
-import * as BoatRecipe from "./BoatRecipe";
+import { BOAT_RECIPE_RATES } from "./BOAT_RECIPE_RATES";
+import { BOAT_RECIPE_RHYTHM } from "./BOAT_RECIPE_RHYTHM";
+import { BOAT_RECIPE_STROKE } from "./BOAT_RECIPE_STROKE";
 
 import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 
@@ -34,23 +38,23 @@ export function vehicleBoatArchetype(
     )
   )
     return hull;
-  const g: BoatOars.IGeometry = BoatOars.geometry(d);
+  const g: IBoatOarsGeometry = geometryBoatOars(d);
   return {
     ...hull,
     oars: {
       sweep: ["leftOarlock", "rightOarlock"],
       lift: ["leftOar", "rightOar"],
-      stroke: BoatRecipe.STROKE,
-      catch: BoatOars.ARC.catch,
-      finish: BoatOars.ARC.finish,
+      stroke: BOAT_RECIPE_STROKE,
+      catch: BOAT_OARS_ARC.catch,
+      finish: BOAT_OARS_ARC.finish,
       touch: g.touch,
       clear: g.clear,
       slip: { ...AutoMovieArchetypeBoat.SLIP },
       rhythm: {
-        slope: BoatRecipe.RHYTHM.slope,
-        intercept: BoatRecipe.RHYTHM.intercept,
-        minimum: BoatRecipe.RATES[0],
-        maximum: BoatRecipe.RATES[1],
+        slope: BOAT_RECIPE_RHYTHM.slope,
+        intercept: BOAT_RECIPE_RHYTHM.intercept,
+        minimum: BOAT_RECIPE_RATES[0],
+        maximum: BOAT_RECIPE_RATES[1],
       },
     },
   };

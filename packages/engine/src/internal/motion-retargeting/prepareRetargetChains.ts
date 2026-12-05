@@ -38,13 +38,15 @@ export function prepareRetargetChains(
   const rate = props.rate ?? 60;
   if (
     !props.operations.length ||
-    !(props.duration > 0 && rate > 0) ||
-    !Number.isFinite(props.duration * rate)
+    props.duration <= 0 ||
+    rate <= 0 ||
+    // The sample count can overflow.
+    props.duration * rate === Infinity
   )
     return refusal(
       "operations",
       "operations",
-      "Give operations and a finite positive sampling interval.",
+      "Give operations and a positive, countable sampling interval.",
     );
   const sourceInverse = props.source.map((b) => Q.inverse(b.rest.rotation));
   const targetInverse = props.target.map((b) => Q.inverse(b.rest.rotation));

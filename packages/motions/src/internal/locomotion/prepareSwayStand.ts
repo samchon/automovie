@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
+import type { IHumanStandSettle } from "../foot-support/IHumanStandSettle";
 
-/*
+/**
  * A sway's displacement from its two unit signals, signed side to side in the
  * acting side's frame, so a left action's sway mirrors a right one's.
  */

@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { walkWalking } from "./walkWalking";
-import { HUMAN_GAIT_LIMP } from "./HumanGait";
+import { HUMAN_GAIT_LIMP } from "./HUMAN_GAIT_LIMP";
 
-/*
+/**
  * The limp's slow walk on shortened steps, the spared leg stood on briefly
  * (`HumanGait.LIMP`); the right leg spared when the parameters name none.
  */

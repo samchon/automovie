@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { FoodPortionRecipe } from "../internal/tableware-geometry/FoodPortionRecipe";
 
-import {
-  createFoodPortionArchetype,
-} from "../internal/handheld-accessories/foodPortionOperations";
+import { createFoodPortionArchetype } from "../internal/handheld-accessories/createFoodPortionArchetype";
 
 /** Public operations for Auto Movie Archetype Food Portion. */
 export namespace AutoMovieArchetypeFoodPortion {

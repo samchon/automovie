@@ -2,13 +2,14 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
-import { type IParams, prepare } from "./LongImplementDraw";
+import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
 
 /** Inert handspike display prop with a shaft hold and an end marker. */
 export function createStageTrailHandspikeArchetype(
-  params: Pick<IParams, "id" | "length" | "mass"> = {},
+  params: Pick<ILongImplementDrawParams, "id" | "length" | "mass"> = {},
   seed?: number,
 ): AutoMovieArchetype<
   AutoMovieArchetypeStageTrailHandspike.Affordance,
@@ -18,9 +19,9 @@ export function createStageTrailHandspikeArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>
+    typeof prepareLongImplementDraw<AutoMovieArchetypeStageTrailHandspike.Affordance>
   > =
-    prepare<AutoMovieArchetypeStageTrailHandspike.Affordance>(
+    prepareLongImplementDraw<AutoMovieArchetypeStageTrailHandspike.Affordance>(
       "trailHandspike",
       params,
       seed,

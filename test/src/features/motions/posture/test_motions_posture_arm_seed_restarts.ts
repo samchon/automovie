@@ -5,7 +5,7 @@ import {
 } from "../../../../../packages/motions/src/internal/arm-trajectory/HUMAN_ARM_SEED_RESTARTS_RESTARTS";
 import {
   prepareHumanArmSeedRestarts,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmSeedRestarts";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmSeedRestarts";
 import { nclose } from "../../internal/nclose";
 
 /**

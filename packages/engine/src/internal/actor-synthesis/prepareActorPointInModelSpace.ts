@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareLocalPoint } from "../../internal/rigid-transforms/rigidTransform/prepareLocalPoint";
+import { prepareLocalPoint } from "../rigid-transforms/rigidTransform/prepareLocalPoint";
 
 /** Prepare a reader of world points in an actor's rigid model frame. */
 export function prepareActorPointInModelSpace(

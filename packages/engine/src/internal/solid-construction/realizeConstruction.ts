@@ -607,8 +607,8 @@ export function realizeConstruction(
           index === undefined ? undefined : body.faces[index]?.surface;
         if (
           surface?.domain === undefined ||
-          !(stationShare >= 0 && stationShare <= 1) ||
-          !Number.isFinite(phase)
+          stationShare < 0 ||
+          stationShare > 1
         ) {
           report(
             construction.name,

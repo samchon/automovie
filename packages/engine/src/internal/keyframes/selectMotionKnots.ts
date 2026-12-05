@@ -1,7 +1,7 @@
 import type { MotionKnotMeasure } from "./knot-selection/MotionKnotMeasure";
 import type { MotionKnotSegment } from "./knot-selection/MotionKnotSegment";
 
-/*
+/**
  * Select the knots of a piecewise interpolation of a reference grid so that
  * every grid sample stays within its bound.
  *

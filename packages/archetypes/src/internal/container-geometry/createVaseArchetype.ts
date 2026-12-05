@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { vase } from "./VesselConstruction";
+import { vaseVesselConstruction } from "./vaseVesselConstruction";
 
 import { AutoMovieArchetypeVase } from "../../props/AutoMovieArchetypeVase";
 
@@ -12,5 +12,5 @@ export function createVaseArchetype(
   AutoMovieArchetypeVase.Affordance,
   AutoMovieArchetypeVase.Dimension
 > {
-  return vase(params, seed);
+  return vaseVesselConstruction(params, seed);
 }

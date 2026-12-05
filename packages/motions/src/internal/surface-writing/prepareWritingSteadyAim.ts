@@ -9,20 +9,20 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-/*
+/**
  * The steadying tool's aim: the tool as the other hand holds it, its attitude
  * at the entry, its working point from the wrist and the surface point it
  * presses.
- * Parameter context: The action's context.
- * Parameter steady: The steadying tool and its point.
- * Parameter side: The stroking hand; the other one steadies.
- * Parameter origin: The surface's origin, world metres.
- * Parameter facing: The surface's attitude, world.
- * Returns: The aim.
+ * @param context The action's context.
+ * @param steady The steadying tool and its point.
+ * @param side The stroking hand; the other one steadies.
+ * @param origin The surface's origin, world metres.
+ * @param facing The surface's attitude, world.
+ * @returns The aim.
  * When the other hand does not hold the tool or the
  * tool has no such point.
  */
@@ -51,7 +51,7 @@ export function prepareWritingSteadyAim(
       ),
     ),
     contact: AutoMovieEngineVector3.add(
-      HumanHand.prepareOffset(context.body, other, "grip")().point,
+      humanHandPrepareOffset(context.body, other, "grip")().point,
       prepareHumanHeldPoint(held)(steady.tip).point,
     ),
     target: AutoMovieEngineVector3.add(

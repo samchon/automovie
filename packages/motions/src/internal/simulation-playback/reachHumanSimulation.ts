@@ -9,7 +9,7 @@ import type {
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
 
-/*
+/**
  * The world box a simulated window's bodies can reach: every segment origin
  * their sampled poses cover, from the floor up, widened on every side but the
  * floor by a stature, the most a fallen body lies from where it stood, and by

@@ -4,18 +4,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import {
-  copyContactFrame,
-  makeFacingContactFrame,
-  makeUprightContactFrame,
-  readContactFrameAxis,
-  placeContactPoint,
-  applyRigidContactMotion,
-  composeContactFrames,
-  chainRigidContactMotions,
-  turnAboutContactLine,
-  prepareContactLineTurn,
-} from "../internal/articulated-placement/rigidContactFrames";
+import { copyContactFrameRigidContactFrames } from "../internal/articulated-placement/copyContactFrameRigidContactFrames";
+import { makeFacingContactFrameRigidContactFrames } from "../internal/articulated-placement/makeFacingContactFrameRigidContactFrames";
+import { makeUprightContactFrameRigidContactFrames } from "../internal/articulated-placement/makeUprightContactFrameRigidContactFrames";
+import { readContactFrameAxisRigidContactFrames } from "../internal/articulated-placement/readContactFrameAxisRigidContactFrames";
+import { placeContactPointRigidContactFrames } from "../internal/articulated-placement/placeContactPointRigidContactFrames";
+import { applyRigidContactMotionRigidContactFrames } from "../internal/articulated-placement/applyRigidContactMotionRigidContactFrames";
+import { composeContactFramesRigidContactFrames } from "../internal/articulated-placement/composeContactFramesRigidContactFrames";
+import { chainRigidContactMotionsRigidContactFrames } from "../internal/articulated-placement/chainRigidContactMotionsRigidContactFrames";
+import { turnAboutContactLineRigidContactFrames } from "../internal/articulated-placement/turnAboutContactLineRigidContactFrames";
+import { prepareContactLineTurnRigidContactFrames } from "../internal/articulated-placement/prepareContactLineTurnRigidContactFrames";
 
 /**
  * Builds contact frames and composes rigid transforms in archetype space.
@@ -55,7 +53,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns An independently owned identical frame.
    */
   export function copy(frame: IAutoMovieTransform): IAutoMovieTransform {
-    return copyContactFrame(frame);
+    return copyContactFrameRigidContactFrames(frame);
   }
 
   /**
@@ -74,7 +72,7 @@ export namespace AutoMovieArchetypeFrame {
     out: IAutoMovieVector3,
     along?: IAutoMovieVector3,
   ): IAutoMovieTransform {
-    return makeFacingContactFrame(UNIT, at, out, along);
+    return makeFacingContactFrameRigidContactFrames(UNIT, at, out, along);
   }
 
   /**
@@ -84,7 +82,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns The frame, unrotated, with unit scale.
    */
   export function upright(at: IAutoMovieVector3): IAutoMovieTransform {
-    return makeUprightContactFrame(UNIT, at);
+    return makeUprightContactFrameRigidContactFrames(UNIT, at);
   }
 
   /**
@@ -98,7 +96,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     axis: "x" | "y" | "z",
   ): IAutoMovieVector3 {
-    return readContactFrameAxis(frame, axis);
+    return readContactFrameAxisRigidContactFrames(frame, axis);
   }
 
   /**
@@ -114,7 +112,7 @@ export namespace AutoMovieArchetypeFrame {
     frame: IAutoMovieTransform,
     local: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    return placeContactPoint(frame, local);
+    return placeContactPointRigidContactFrames(frame, local);
   }
 
   /**
@@ -128,7 +126,7 @@ export namespace AutoMovieArchetypeFrame {
     motion: IMotion,
     frame: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return applyRigidContactMotion(motion, frame);
+    return applyRigidContactMotionRigidContactFrames(motion, frame);
   }
 
   /**
@@ -145,7 +143,7 @@ export namespace AutoMovieArchetypeFrame {
     parent: IAutoMovieTransform,
     child: IAutoMovieTransform,
   ): IAutoMovieTransform {
-    return composeContactFrames(parent, child);
+    return composeContactFramesRigidContactFrames(parent, child);
   }
 
   /**
@@ -156,7 +154,7 @@ export namespace AutoMovieArchetypeFrame {
    * @returns Their composite.
    */
   export function chain(after: IMotion, before: IMotion): IMotion {
-    return chainRigidContactMotions(after, before);
+    return chainRigidContactMotionsRigidContactFrames(after, before);
   }
 
   /**
@@ -173,7 +171,7 @@ export namespace AutoMovieArchetypeFrame {
     direction: IAutoMovieVector3,
     degrees: number,
   ): IMotion {
-    return turnAboutContactLine(through, direction, degrees);
+    return turnAboutContactLineRigidContactFrames(through, direction, degrees);
   }
 
   /** Prepare a turn about a fixed parent-space line for reads in degrees. */
@@ -181,6 +179,6 @@ export namespace AutoMovieArchetypeFrame {
     through: IAutoMovieVector3,
     direction: IAutoMovieVector3,
   ): (degrees: number) => IMotion {
-    return prepareContactLineTurn(through, direction);
+    return prepareContactLineTurnRigidContactFrames(through, direction);
   }
 }

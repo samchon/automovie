@@ -46,8 +46,6 @@ export function shift(params?: IHumanPhysicsBalanced, law?: IHumanPhysicsLaw): H
   if (by === undefined) throw HumanPhysicsMissing("by");
   if (from === undefined) throw HumanPhysicsMissing("from");
   if (to === undefined) throw HumanPhysicsMissing("to");
-  if (by !== "hips" && by !== "trunk")
-    throw HumanPhysicsInvalid("by", by, "name hips or trunk");
   if (weight < 0 || weight > 1)
     throw HumanPhysicsInvalid("weight", weight, "give a weight from 0 to 1");
   if (ramp.in < 0)

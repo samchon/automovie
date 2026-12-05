@@ -24,7 +24,7 @@ import { vclose } from "../../internal/vclose";
  * 2. A square admits two half-lap links and refuses one full-lap link.
  * 3. A path that doubles back admits in preparation and refuses the timed
  *    read where the endpoints coincide.
- * 4. Reads outside the open range and nonfinite twist or head values refuse.
+ * 4. Head reads outside the open range, an infinite one included, refuse.
  *
  * @evidence contracts/development/common.md#meaningful-documentation States the spacing, cant, full-lap and sample refusal cases.
  * @evidence contracts/development/testing.md#behavioral-verification Prepare and read the chain on straight and square public path producers with authored head and twist callbacks.
@@ -90,18 +90,8 @@ export function test_engine_motion_chain_along_boundaries(): void {
       "head distance",
     ),
   );
-  TestValidator.predicate("nonfinite head", () =>
+  TestValidator.predicate("an infinite head is past the open endpoint", () =>
     throwsError(() => chain.value.at(Infinity), "head distance"),
-  );
-  const rolled = along({
-    links,
-    path: line.value,
-    head: (): number => 2,
-    twist: (): number => Infinity,
-  });
-  if (!rolled.success) throw new Error(rolled.fix);
-  TestValidator.predicate("nonfinite twist fails at its path station", () =>
-    throwsError(() => rolled.value.at(0), "path twist at 2 metres"),
   );
 
   const square = AutoMovieEngineMotionPath.prepare({

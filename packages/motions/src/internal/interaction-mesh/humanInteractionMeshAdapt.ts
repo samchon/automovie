@@ -19,14 +19,15 @@ import { prepareHumanInteractionMeshSideGradient } from "./prepareHumanInteracti
 import { prepareHumanInteractionMeshSideLimit } from "./prepareHumanInteractionMeshSideLimit";
 import { prepareHumanInteractionMeshSideValue } from "./prepareHumanInteractionMeshSideValue";
 
-/*
+/**
  * Adapt a key pose.
- * Parameter props: The key pose's points, the target bones and contacts, and the
- * start.
- * Returns: The adapted points and the mesh.
- * When fewer than four points are given, an index is out of
- * range, a bone's length is not positive, or the solve cannot meet the
- * bones and contacts while preserving the recorded sides.
+ *
+ * @param props The key pose's points, the target bones and contacts, and the
+ *   start.
+ * @returns The adapted points and the mesh.
+ * @throws When fewer than four points are given, an index is out of range, a
+ *   bone's length is not positive, or the solve cannot meet the bones and
+ *   contacts while preserving the recorded sides.
  */
 export function humanInteractionMeshAdapt(
   props: IAutoMovieMotionHumanInteractionMesh.IProps,
@@ -283,15 +284,16 @@ export function humanInteractionMeshAdapt(
   return { points: points(x), mesh };
 }
 
-/*
+/**
  * The deformation's two readers.
- * Parameter laplace: The Laplacian rows.
- * Parameter bones: The bones.
- * Parameter contacts: Each contact's axes.
- * Parameter anchors: Each fixed point's axes.
- * Parameter sides: The recorded sides.
- * Parameter nearBelow: The altitude below which a side is near its barrier.
- * Returns: The energy reader and the model reader at a deformation.
+ *
+ * @param laplace The Laplacian rows.
+ * @param bones The bones.
+ * @param contacts Each contact's axes.
+ * @param anchors Each fixed point's axes.
+ * @param sides The recorded sides.
+ * @param nearBelow The altitude below which a side is near its barrier.
+ * @returns The energy reader and the model reader at a deformation.
  */
 function prepareEvaluate(
   laplace: readonly ILaplace[],
@@ -448,7 +450,7 @@ function prepareEvaluate(
   };
 }
 
-/*
+/**
  * A bone's places in the coordinates, and its reader.
  */
 function prepareBone(
@@ -468,10 +470,11 @@ function prepareBone(
   };
 }
 
-/*
+/**
  * The solved Cartesian points, indexed as in the reference.
- * Parameter n: How many.
- * Returns: The reader of the points from the coordinates.
+ *
+ * @param n How many.
+ * @returns The reader of the points from the coordinates.
  */
 function preparePoints(n: number): (x: Float64Array) => IAutoMovieVector3[] {
   return (x: Float64Array): IAutoMovieVector3[] =>
@@ -485,30 +488,30 @@ function preparePoints(n: number): (x: Float64Array) => IAutoMovieVector3[] {
     );
 }
 
-/*
+/**
  * Cartesian coordinates within each mesh point.
  */
 const AXES: readonly number[] = [0, 1, 2];
 
-/*
+/**
  * Tightening factor for the equality penalty from Byrd, Nocedal and Waltz's
  * steered penalty schedule.
  */
 const PENALTY_GROWTH: number = 10;
 
-/*
+/**
  * Gap below which the adaptive barrier responds to conditioning (Li et al.
  * 2020 technical supplement §6).
  */
 const NEAR: number = 1e-9;
 
-/*
+/**
  * Maximum barrier stiffness relative to its starting scale (Li et al. 2020
  * technical supplement §6).
  */
 const STIFFNESS_LIMIT: number = 100;
 
-/*
+/**
  * The characteristic clearance of the conditioning measurement and its
  * curvature multiplier (Li et al. 2020 technical supplement §6).
  */
@@ -516,7 +519,7 @@ const CONDITIONING_DISTANCE: number = 1e-8;
 
 const CONDITIONING_CURVATURE: number = 1e11;
 
-/*
+/**
  * The IPC conditioning scale, using the deformation diagonal in place of
  * lumped nodal mass.
  */
@@ -538,7 +541,7 @@ function stiffnessFloor(
   return (CONDITIONING_CURVATURE * background) / curvature;
 }
 
-/*
+/**
  * The relative derivative of a contact's two coordinates.
  */
 const CONTACT: readonly number[] = [1, -1];
@@ -546,7 +549,7 @@ const CONTACT: readonly number[] = [1, -1];
 /* The derivative of one fixed coordinate. */
 const ANCHOR: readonly number[] = [1];
 
-/*
+/**
  * The readers at a deformation: its energy, against the sides near at the last
  * model; and its model, with the sides near then.
  */
@@ -560,20 +563,20 @@ interface Evaluate {
   model: (x: Float64Array, penalty: number, stiffness: number) => IModel;
 }
 
-/*
+/**
  * A deformation's evaluation with its model's rows.
  */
 interface IModel {
   evaluation: IEvaluation;
   terms: IHumanInteractionMeshStepRow[];
 
-  /*
+  /**
    * Each near side's altitude, at the side's own place.
    */
   near: readonly (number | undefined)[];
 }
 
-/*
+/**
  * A bone's coordinates and its reader.
  */
 interface IBone {
@@ -581,7 +584,7 @@ interface IBone {
   read: (x: Float64Array) => IBoneRead;
 }
 
-/*
+/**
  * A bone's difference, its length and how far the length misses its own.
  */
 interface IBoneRead {
@@ -592,7 +595,7 @@ interface IBoneRead {
   miss: number;
 }
 
-/*
+/**
  * One axis of a contact.
  */
 interface IContactAxis {
@@ -608,66 +611,67 @@ interface IAnchorAxis {
   target: number;
 }
 
-/*
+/**
  * One unchanged Cartesian Laplacian row and its reference coordinate.
  */
 interface ILaplace {
-  /*
+  /**
    * Which global coordinates the row reads.
    */
   index: readonly number[];
 
-  /*
+  /**
    * Linear coefficients in those coordinates.
    */
   coef: readonly number[];
 
-  /*
+  /**
    * The reader of the row's coordinate.
    */
   read: (x: Float64Array) => number;
 
-  /*
+  /**
    * Reference differential coordinate, metres.
    */
   goal: number;
 }
 
-/*
+/**
  * Merit, exact feasibility and contraction of previously near sides.
  */
 interface IEvaluation {
-  /*
+  /**
    * Laplacian deformation, equality penalty and active barrier energy.
    */
   energy: number;
 
-  /*
+  /**
    * The energy of the active barrier before applying its stiffness.
    */
   barrier: number;
 
-  /*
+  /**
    * The worst bone or contact residual in metres.
    */
   worst: number;
 
-  /*
+  /**
    * Number of elements that lost positive orientation.
    */
   flipped: number;
 
-  /*
+  /**
    * Whether a side already near its barrier moved closer during this trial.
    */
   closing: boolean;
 }
 
-/*
+/**
  * A sparse linear coordinate.
- * Parameter index: Which coordinates it reads.
- * Parameter coef: Their coefficients.
- * Returns: The reader of the coordinate's value.
+ *
+ * @param index Which coordinates it reads.
+ * @param coef Their coefficients.
+ * @returns The reader of the coordinate's value.
  */
 function prepareCoordinate(
   index: readonly number[],
@@ -680,7 +684,7 @@ function prepareCoordinate(
   };
 }
 
-/*
+/**
  * Points as one array, x then y then z by point.
  */
 function flat(points: readonly IAutoMovieVector3[]): Float64Array {
@@ -689,7 +693,7 @@ function flat(points: readonly IAutoMovieVector3[]): Float64Array {
   );
 }
 
-/*
+/**
  * A contact's world-metre relative offset.
  */
 function offset(c: IAutoMovieMotionHumanInteractionMesh.IContact): number[] {

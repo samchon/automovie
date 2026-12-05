@@ -7,10 +7,11 @@ import { preparePlacedDigits } from "./preparePlacedDigits";
 
 /**
  * Prepare a body's digit capsules for its candidate poses.
- * Parameter body: The body, unchanged through the search.
- * Parameter side: The hand.
- * Returns: A reader of a candidate's displayed bones that places its fifteen
- * phalanx segments, world metres, in power-grip closing order.
+ *
+ * @param body The body, unchanged through the search.
+ * @param side The hand.
+ * @returns A reader of a candidate's displayed bones that places its fifteen
+ *   phalanx segments, world metres, in power-grip closing order.
  */
 export function prepareDigits(
   body: IAutoMovieMotionHumanBody,

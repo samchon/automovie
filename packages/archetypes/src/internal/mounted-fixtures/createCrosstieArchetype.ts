@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as ObstacleDraw from "./ObstacleDraw";
+import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
+import { beginObstacleDraw } from "./beginObstacleDraw";
+import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 
 import { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
 
@@ -20,8 +22,8 @@ export function createCrosstieArchetype(
   const {
     builder,
     d,
-  }: ObstacleDraw.IObstacle<AutoMovieArchetypeCrosstie.Affordance> =
-    ObstacleDraw.begin("crosstie", "railway crosstie", "wood", params, seed);
+  }: IObstacleDrawObstacle<AutoMovieArchetypeCrosstie.Affordance> =
+    beginObstacleDraw("crosstie", "railway crosstie", "wood", params, seed);
   const length: number = d.length!;
   const height: number = d.height!;
   const width: number = d.width!;
@@ -33,6 +35,6 @@ export function createCrosstieArchetype(
       color: "#5b4636",
     },
   );
-  ObstacleDraw.ledge(builder, height, length, width, width / 2);
+  ledgeObstacleDraw(builder, height, length, width, width / 2);
   return builder.build(d.mass!);
 }

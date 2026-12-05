@@ -3,15 +3,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * Prepare a local segment under one fixed heading, then transform each actual
- * interpolated point without allocating its local vector.
- * Parameter frame: The copied default world-metre origin and heading in degrees.
- * Parameter from: The copied local left/up/forward starting point, metres.
- * Parameter to: The copied local endpoint, metres.
- * Returns: A fresh world point for a ratio, optional current world origin and
- * optional added local height in metres. Ratios extrapolate outside [0,1];
- * absent height performs no extra addition.
+/**
+ * Prepare a local segment under one fixed heading.
+ *
+ *   Each actual interpolated point is then transformed without allocating its
+ *   local vector.
+ *
+ * @param frame The copied default world-metre origin and heading in degrees.
+ * @param from The copied local left/up/forward starting point, metres.
+ * @param to The copied local endpoint, metres.
+ * @returns A fresh world point for a ratio, optional current world origin and
+ *   optional added local height in metres. Ratios extrapolate outside [0,1];
+ *   absent height performs no extra addition.
  */
 export function prepareHumanFrameLerp(
   frame: IAutoMovieMotionHumanFrame,

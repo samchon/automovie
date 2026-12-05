@@ -9,7 +9,9 @@ import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
 import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
 import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
-import { furnishRoom, measure, DEFAULT_AISLE } from "./furnishRoom";
+import { furnishRoom } from "./furnishRoom";
+import { measureFurnishRoom } from "./measureFurnishRoom";
+import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
 
 /**
  * Furnish a room with a service counter and dining groups of one table and two
@@ -45,9 +47,9 @@ export function createCafeKit(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),
     );
-    const counterBox: IAutoMoviePropBox = measure(counter);
-    const tableBox: IAutoMoviePropBox = measure(table);
-    const chairBox: IAutoMoviePropBox = measure(chair);
+    const counterBox: IAutoMoviePropBox = measureFurnishRoom(counter);
+    const tableBox: IAutoMoviePropBox = measureFurnishRoom(table);
+    const chairBox: IAutoMoviePropBox = measureFurnishRoom(chair);
     return furnishRoom(context, {
       layout: params,
       pieces: {
@@ -62,7 +64,7 @@ export function createCafeKit(
             offset:
               (params.room.width - (counterBox.max.x - counterBox.min.x)) / 2,
           },
-          clear: [{ depth: params.aisle ?? DEFAULT_AISLE }],
+          clear: [{ depth: params.aisle ?? FURNISH_ROOM_DEFAULT_AISLE }],
         },
       },
       grid: {

@@ -4,9 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import { QuadrupedEquipmentPlan } from "../internal/quadruped-equipment/QuadrupedEquipmentPlan";
 import { layQuadrupedEquipmentArchetype } from "../internal/quadruped-anatomy/layQuadrupedEquipmentArchetype";
 
-import {
-  prepareQuadrupedEquipmentArchetype,
-} from "../internal/quadruped-equipment/quadrupedEquipmentOperations";
+import { prepareQuadrupedEquipmentArchetype } from "../internal/quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 
 /**
  * A yoke and a pack frame laid on a quadruped's rest landmarks, every dimension

@@ -18,10 +18,10 @@ import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHuma
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Tossing food in a held sauté pan, standing at the stove (America's Test
  * Kitchen, "How to flip food in a skillet"): a short shake frees the food;
  * then each toss pushes the pan forward along the hob, flicks its far lip up
@@ -42,7 +42,7 @@ export function panToss(
   return AutoMovieMotionHumanAuthoring.prepare(context, planPanToss(context));
 }
 
-/*
+/**
  * A quantity of the toss read at every skill alike (provisional, missing: a
  * measured kinematics of a cook's sauté toss).
  */
@@ -64,7 +64,7 @@ function tossed(
   };
 }
 
-/*
+/**
  * The half shake, fore and aft: its travel, metres, and its time, seconds.
  */
 const SHAKE: IAutoMovieMotionHumanVariation.IRange = tossed("shake", 0.03, "m");
@@ -74,7 +74,7 @@ const SHAKE_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
   "s",
 );
 
-/*
+/**
  * The push forward along the hob, metres, and its time, seconds.
  */
 const PUSH: IAutoMovieMotionHumanVariation.IRange = tossed("push", 0.15, "m");
@@ -84,7 +84,7 @@ const PUSH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
   "s",
 );
 
-/*
+/**
  * The flick: the far lip raised, degrees, while the pan comes back and up,
  * metres, in seconds.
  */
@@ -109,7 +109,7 @@ const FLICK_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
   "s",
 );
 
-/*
+/**
  * The catch: the pan back level where it started, in seconds.
  */
 const CATCH_TIME: IAutoMovieMotionHumanVariation.IRange = tossed(
@@ -252,7 +252,7 @@ function planPanToss(
   };
 }
 
-/*
+/**
  * One toss's event names.
  */
 interface ITossNames {
@@ -261,7 +261,7 @@ interface ITossNames {
   catch: string;
 }
 
-/*
+/**
  * One toss's quantities: the push and the flick's way back, its lift and its lip.
  */
 interface ITossReadings {

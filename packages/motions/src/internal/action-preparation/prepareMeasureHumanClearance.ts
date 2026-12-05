@@ -18,7 +18,7 @@ import type { IHumanClearance } from "../pose-clearance/IHumanClearance";
 import type { IHumanClearancePair } from "../pose-clearance/IHumanClearancePair";
 import { prepareBeyond as autoMovieMotionHumanAuditTangleModelPrepareBeyond } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareBeyond";
 
-/*
+/**
  * The room between each of a limb's parts and each part of the rest of the body
  * in one pose, as the tangle audit reads them: the exact distance of two parts
  * that stand apart, with the skin's give, or what the give leaves of the

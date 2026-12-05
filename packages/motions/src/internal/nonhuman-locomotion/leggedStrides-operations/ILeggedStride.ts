@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionCycle, IAutoMovieMotionLegged } from "@automovie/interface";
-import type { ILeggedTableSlot } from "../leggedTable";
+import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 
-/*
+/**
  * The strides of a legged plan: each stride's gait and lead, the gait's stride
  * clock it runs on, and each foot's touchdown and duty in it.
  *

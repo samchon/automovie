@@ -7,17 +7,18 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import type { ILeggedStride } from "../leggedStrides";
-import {
-  type ILeggedTableReading,
-  type ILeggedTableSlot,
-  readLeggedTableSlowest,
-  readLeggedTablePairs,
-} from "../leggedTable";
+import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
+import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
+import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
+import { readLeggedTableSlowest } from "../leggedTable-operations/readLeggedTableSlowest";
+import { readLeggedTablePairs } from "../leggedTable-operations/readLeggedTablePairs";
 import type { ILeggedStancesProps } from "./ILeggedStancesProps";
 import type { ILeggedStancesResult } from "./ILeggedStancesResult";
 import { prepareLeggedStopLookup } from "./prepareLeggedStopLookup";
 
+/**
+ * Plans each foot's stances over the strides along the trajectory.
+ */
 export function planLeggedStances<Gait extends string, Effector extends string>(
   props: ILeggedStancesProps<Gait, Effector>,
 ): ILeggedStancesResult<Effector> | IAutoMovieMotionLeggedFailure {
@@ -65,9 +66,9 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
     prepareRemaining(during);
   const halt: (t: number) => number = prepareHalt(reading, during);
   const stances: IAutoMovieMotionLegged.IStance<Effector>[] = [];
-  // Each stride's touchdown second per limb, for the pairs' cues; NaN where a foot did not land.
-  const landed: number[][] = strides.map((): number[] =>
-    limbs.map((): number => NaN),
+  // Each stride's touchdown second per limb, for the pairs' cues; undefined where a foot did not land.
+  const landed: (number | undefined)[][] = strides.map((): (number | undefined)[] =>
+    limbs.map((): undefined => undefined),
   );
   for (let e: number = 0; e < limbs.length; ++e) {
     const effector: Effector = limbs[e]!.effector;
@@ -259,7 +260,7 @@ function cues<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   strides: readonly ILeggedStride<Gait>[],
   stances: readonly IAutoMovieMotionLegged.IStance<Effector>[],
-  landed: readonly (readonly number[])[],
+  landed: readonly (readonly (number | undefined)[])[],
   start: number,
   horizon: number,
 ): IAutoMovieMotionEntityPlan.IInstant[] {
@@ -282,8 +283,8 @@ function cues<Gait extends string, Effector extends string>(
   };
   for (const stride of strides) {
     for (const { fore, pair } of readLeggedTablePairs(reading, stride.slots)) {
-      const time: number = landed[stride.index]![fore]!;
-      if (Number.isNaN(time) || time <= start) continue;
+      const time: number | undefined = landed[stride.index]![fore];
+      if (time === undefined || time <= start) continue;
       const type: "Diagonal" | "Lateral" =
         pair.type === "diagonal" ? "Diagonal" : "Lateral";
       const count: number = ++counts[pair.side][type];

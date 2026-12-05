@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as GroomingPropDraw from "../internal/handheld-accessories/GroomingPropDraw";
+import type { GroomingPropDrawModel } from "../internal/handheld-accessories/GroomingPropDrawModel";
 
 import { createShavingRazorArchetype } from "../internal/handheld-accessories/createShavingRazorArchetype";
 
@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeShavingRazor {
      * Selects `edwinJagger` or `gilletteMach3`. The first is the seedless
      * default.
      */
-    model?: Extract<GroomingPropDraw.Model, "edwinJagger" | "gilletteMach3">;
+    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
   }
 
   /** Power `grip` at the handle midpoint and upward cartridge `face`. */

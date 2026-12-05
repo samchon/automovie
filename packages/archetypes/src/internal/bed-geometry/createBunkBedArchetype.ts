@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { bunk } from "./BedConstruction";
+import { bunkBedConstruction } from "./bunkBedConstruction";
 
 import { AutoMovieArchetypeBunkBed } from "../../furniture/AutoMovieArchetypeBunkBed";
 
@@ -12,5 +12,5 @@ export function createBunkBedArchetype(
   AutoMovieArchetypeBunkBed.Affordance,
   AutoMovieArchetypeBunkBed.Dimension
 > {
-  return bunk(params, seed);
+  return bunkBedConstruction(params, seed);
 }

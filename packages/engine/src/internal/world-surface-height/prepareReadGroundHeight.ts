@@ -1,14 +1,8 @@
-import type {
-  IAutoMovieGroundQueryPoint,
-  IAutoMovieWorldGroundSample,
-  IAutoMovieWorldSurface,
-} from "@automovie/interface";
-
-import { AutoMovieEngineWorld } from "../../space/AutoMovieEngineWorld";
-import { readSurfaceGround } from "../surface-ground/readSurfaceGround";
+import type { IAutoMovieGroundQueryPoint, IAutoMovieWorldSurface } from "@automovie/interface";
 import { prepareSurfaceContainsPoint } from "./prepareSurfaceContainsPoint";
+import { prepareWorldSurfaceHeight } from "./prepareWorldSurfaceHeight";
 
-/*
+/**
  * Prepare the height of the selected world terrain, null for absent support.
  */
 export function prepareReadGroundHeight(
@@ -25,7 +19,7 @@ export function prepareReadGroundHeight(
       height: (point: IAutoMovieGroundQueryPoint) => number;
     } => ({
       contains: prepareSurfaceContainsPoint(surface.polygon),
-      height: AutoMovieEngineWorld.prepareSurfaceHeight(surface),
+      height: prepareWorldSurfaceHeight(surface),
     }),
   );
   return (point: IAutoMovieGroundQueryPoint): number | null =>
@@ -38,39 +32,4 @@ export function prepareReadGroundHeight(
         }): boolean => contains(point),
       )
       ?.height(point) ?? null;
-}
-
-export namespace prepareReadGroundHeight {
-  /* A hit supplies height and normal from the same selected surface, as in
-   * Godot's RayCast3D hit record (scene/3d/physics/ray_cast_3d.cpp). */
-  export function prepareSample(
-    surfaces: readonly IAutoMovieWorldSurface[],
-  ): (point: IAutoMovieGroundQueryPoint) => IAutoMovieWorldGroundSample | null {
-    const readers: readonly {
-      contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-      sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
-    }[] = surfaces.map(
-      (
-        surface: IAutoMovieWorldSurface,
-      ): {
-        contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-        sample: (x: number, z: number) => IAutoMovieWorldGroundSample;
-      } => ({
-        contains: prepareSurfaceContainsPoint(surface.polygon),
-        sample: readSurfaceGround.prepareSurfaceGroundSample(surface),
-      }),
-    );
-    return (
-      point: IAutoMovieGroundQueryPoint,
-    ): IAutoMovieWorldGroundSample | null =>
-      readers
-        .find(
-          ({
-            contains,
-          }: {
-            contains: (point: IAutoMovieGroundQueryPoint) => boolean;
-          }): boolean => contains(point),
-        )
-        ?.sample(point.x, point.z) ?? null;
-  }
 }

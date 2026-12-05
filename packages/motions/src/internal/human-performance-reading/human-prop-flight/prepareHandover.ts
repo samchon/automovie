@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 
 import type { Handover } from "./Handover";
 
+/** Prepare the next grip start after a second, when it comes before the next event. */
 export function prepareHandover(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): Handover {

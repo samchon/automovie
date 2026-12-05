@@ -3,6 +3,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 
 import { BINDING } from "./BINDING";
 
+/** Refuse a snowboard ride whose entry ankles miss the board's bindings. */
 export function admitBindings(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanScene.ISnowboardRide>,
   board: IAutoMovieMotionHumanPropReader,

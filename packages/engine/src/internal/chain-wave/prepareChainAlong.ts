@@ -31,12 +31,9 @@ export function prepareChainAlong(
     twist === undefined ? undefined : prepareRoll(twist);
   return (t: number): IAutoMovieRigidTransform[] => {
     const distance: number = head(t);
-    if (
-      !Number.isFinite(distance) ||
-      (!closed && (distance < length || distance > pathLength))
-    )
+    if (!closed && (distance < length || distance > pathLength))
       throw new RangeError(
-        `The head distance must be ${closed ? "finite" : `in [${length}, ${pathLength}] metres`}.`,
+        `The head distance must be in [${length}, ${pathLength}] metres.`,
       );
     // Reduce the head first so a large lap count cannot swallow link offsets.
     const leading: number = closed
@@ -84,9 +81,6 @@ function prepareRoll(
   const turn: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
   return (distance: number): IAutoMovieQuaternion => {
-    const degrees: number = twist(distance);
-    if (!Number.isFinite(degrees))
-      throw new RangeError(`Give a finite path twist at ${distance} metres.`);
-    return turn(degrees);
+    return turn(twist(distance));
   };
 }

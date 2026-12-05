@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
-import {
-  createMopArchetype,
-} from "../internal/hand-tool-geometry/mopOperations";
+import { createMopArchetype } from "../internal/hand-tool-geometry/createMopArchetype";
 
 /** Public operations for Auto Movie Archetype Mop. */
 export namespace AutoMovieArchetypeMop {
@@ -21,7 +19,7 @@ export namespace AutoMovieArchetypeMop {
    */
   export function create(
     params: Pick<
-      LongImplementDraw.IParams,
+      ILongImplementDrawParams,
       "id" | "length" | "shaftDiameter" | "mass"
     > | undefined = undefined,
     seed?: number,

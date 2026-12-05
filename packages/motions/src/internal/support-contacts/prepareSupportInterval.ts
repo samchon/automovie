@@ -13,7 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
+import type { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
@@ -21,23 +21,23 @@ import { type IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSuppor
 import { type IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import { type IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
 import { type IPrepareSupportLiftTrajectoryTrajectory } from "../locomotion/IPrepareSupportLiftTrajectoryTrajectory";
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
-import type { ISupportPinFloor } from "../../internal/support-contacts/ISupportPinFloor";
+import type { ISupportPinFloor } from "./ISupportPinFloor";
 import { PREPARE_SUPPORT_HELD_FRAMES_LIMBS } from "../locomotion/PREPARE_SUPPORT_HELD_FRAMES_LIMBS";
 import { type PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
 import type { PrepareSupportIntervalMaterial } from "../locomotion/PrepareSupportIntervalMaterial";
 import type { PrepareSupportIntervalSite } from "../locomotion/PrepareSupportIntervalSite";
 import { SUPPORT_NO_SITES } from "../locomotion/SUPPORT_NO_SITES";
-import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
-import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportHeldFrames } from "../body-kinematics/prepareSupportHeldFrames";
 import { prepareSupportHeldLegs } from "../body-kinematics/prepareSupportHeldLegs";
 import { prepareSupportIntervalMaterialPoint } from "../locomotion/prepareSupportIntervalMaterialPoint";
 import { prepareSupportKeyBlended } from "../locomotion/prepareSupportKeyBlended";
 import { prepareSupportLiftTrajectory } from "../locomotion/prepareSupportLiftTrajectory";
-import { prepareSupportPinFloor } from "../../internal/support-contacts/prepareSupportPinFloor";
-import { supportContactsByIdentity } from "../../internal/support-contacts/supportContactsByIdentity";
+import { prepareSupportPinFloor } from "./prepareSupportPinFloor";
+import { supportContactsByIdentity } from "./supportContactsByIdentity";
 
 /*
  * Prepare one support interval: the joint blend between its two keys, the root

@@ -27,7 +27,8 @@ export function chainWave(
   const distances: number[] = [0];
   for (const [index, length] of wave.links.entries()) {
     const next: number = distances[index]! + length;
-    if (!(length > 0 && Number.isFinite(next) && next > distances[index]!))
+    // The running distance can overflow or stop growing.
+    if (length <= 0 || next === Infinity || next <= distances[index]!)
       return refuseKernel(
         "links",
         `links[${index}]`,
@@ -36,41 +37,35 @@ export function chainWave(
       );
     distances.push(next);
   }
-  if (!(wave.wavelength > 0 && Number.isFinite(wave.wavelength)))
+  if (wave.wavelength <= 0)
     return refuseKernel(
       "wavelength",
       "wavelength",
       wave.wavelength,
-      "Give a positive finite wavelength in metres.",
+      "Give a positive wavelength in metres.",
     );
   const speed: number = wave.wavelength * wave.frequency;
+  // The propagation speed and angular rate can overflow.
   if (
-    !Number.isFinite(speed) ||
-    !Number.isFinite(2 * Math.PI * wave.frequency)
+    Math.abs(speed) === Infinity ||
+    Math.abs(2 * Math.PI * wave.frequency) === Infinity
   )
     return refuseKernel(
       "wavelength",
       "frequency",
       wave.frequency,
-      "Give a frequency with a finite angular rate and propagation speed.",
+      "Give a frequency with a representable angular rate and propagation speed.",
     );
   const phase: number = wave.phase ?? 0;
-  if (!Number.isFinite(phase))
-    return refuseKernel(
-      "amplitude",
-      "phase",
-      phase,
-      "Give a finite phase in turns.",
-    );
   if (wave.type === "peristaltic") {
-    if (!(wave.strain >= 0 && wave.strain < 1))
+    if (wave.strain < 0 || wave.strain >= 1)
       return refuseKernel(
         "amplitude",
         "strain",
         wave.strain,
         "Give strain from zero up to, but below, one.",
       );
-    if (!(wave.duty >= 0 && wave.duty <= 1))
+    if (wave.duty < 0 || wave.duty > 1)
       return refuseKernel(
         "amplitude",
         "duty",
@@ -93,12 +88,12 @@ export function chainWave(
     y: wave.plane.y,
     z: 0,
   });
-  if (!(Math.hypot(side.x, side.y) > 0) || !Number.isFinite(wave.plane.z))
+  if (Math.hypot(side.x, side.y) === 0)
     return refuseKernel(
       "plane",
       "plane",
       Math.hypot(wave.plane.x, wave.plane.y),
-      "Give a finite direction across +Z.",
+      "Give a direction across +Z.",
     );
   const clock: IWaveClock = prepareWaveClock(
     wave.wavelength,

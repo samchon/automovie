@@ -38,22 +38,23 @@ import {
 import { plan as risePlan } from "../../floor-support/recovery/rise/plan";
 import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
 
-/*
- * Rise from a chair with two crutches held in the injured side's hand, in the
- * prescribed order (Cornell Health and HealthLinkBC, Using crutches), entered
- * as the crutch sit leaves the body.
+/**
+ * Rise from a chair with two crutches held in the injured side's hand, in
+ * the prescribed order (Cornell Health and HealthLinkBC, Using crutches),
+ * entered as the crutch sit leaves the body.
  *
- * The rise law stands the body on the sound leg while the sound hand pushes on
- * the chair until the seat is left (`seatOff`) and the injured side's hand
- * brings the crutches back upright side by side before the body by `standing`
- * (`crutchSitKit.gathered`), their tips sliding back on the floor; the injured
- * leg goes from its seated angles to `STANDING`. Then the sound hand takes its
- * crutch back from beside the other (`taken`, `graspCrutch`), and
- * both crutches are carried to stand `TRIPOD` beside and ahead of the feet
- * (`planted`).
- * Parameter context: The crutch sit's context.
- * Parameter kit: Its shared reads.
- * Returns: The order's plan before the arms are traced.
+ *   The rise law stands the body on the sound leg while the sound hand
+ *   pushes on the chair until the seat is left (`seatOff`) and the injured
+ *   side's hand brings the crutches back upright side by side before the
+ *   body by `standing` (`crutchSitKit.gathered`), their tips sliding back on
+ *   the floor; the injured leg goes from its seated angles to `STANDING`.
+ *   Then the sound hand takes its crutch back from beside the other
+ *   (`taken`, `graspCrutch`), and both crutches are carried to stand
+ *   `TRIPOD` beside and ahead of the feet (`planted`).
+ *
+ * @param context The crutch sit's context.
+ * @param kit Its shared reads.
+ * @returns The order's plan before the arms are traced.
  */
 export function prepareCrutchSitUp(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
@@ -287,7 +288,7 @@ export function prepareCrutchSitUp(
   };
 }
 
-/*
+/**
  * The injured leg held off the floor standing, degrees: the crutch walk's
  * three-point gait's hip and knee flexion.
  */
@@ -296,7 +297,7 @@ const STANDING: IAutoMovieHumanLimbReference = {
   lower: [80, 0, 0],
 };
 
-/*
+/**
  * How far a crutch tip stands beside and ahead of its foot after a rise,
  * metres: the tripod position (Physiopedia, Crutches).
  */

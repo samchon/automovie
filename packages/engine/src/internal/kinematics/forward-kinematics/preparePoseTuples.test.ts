@@ -126,7 +126,7 @@ describe("preparePoseTuples", () => {
     }
   });
 
-  test("delivers the first refused joint at root read time, even for a pruned joint", () => {
+  test("delivers a demanded joint's refusal at root read time and never converts a pruned joint", () => {
     const body: IAutoMovieSkeleton = skeleton();
     const rig = AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution(
       body,
@@ -152,7 +152,7 @@ describe("preparePoseTuples", () => {
 
     const prunedFirst = prepare({ leftHand: hand, spine: trunk });
     const neededFirst = prepare({ spine: trunk, leftHand: hand });
-    assert.throws(() => prunedFirst(at), (error) => error === prunedRefusal);
+    assert.throws(() => prunedFirst(at), (error) => error === neededRefusal);
     assert.throws(() => neededFirst(at), (error) => error === neededRefusal);
     assert.equal(rootReads, 0);
 

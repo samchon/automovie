@@ -1,5 +1,7 @@
 import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanEntryState, IAutoMovieScheduleEntry } from "@automovie/interface";
 
+import type { HumanMeetingIndex } from "../../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+
 /* What a context is built from. */
 export interface IProps {
   /* The intent placed. */
@@ -28,4 +30,7 @@ export interface IProps {
 
   /* Whether it rides that action. */
   over: boolean;
+
+  /* The performance's meeting records, indexed. */
+  meetings: HumanMeetingIndex;
 }

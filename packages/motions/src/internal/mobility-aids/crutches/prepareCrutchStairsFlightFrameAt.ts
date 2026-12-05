@@ -12,14 +12,17 @@ import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 import { crutchStairsFlightLevel } from "./crutchStairsFlightLevel";
 
-/*
- * A crutch's frame at a second: planted at its level, or on its move's path,
- * up first and then over going up, over first and then down going down,
- * clearing the nosing by `LIFT`.
- * Parameter climb: The climb.
- * Parameter start: The crutch's staged frame.
- * Returns: The reader of the frame, world metres, from the seconds since the
- * climb's start.
+/**
+ * A crutch's frame at a second.
+ *
+ *   The crutch is planted at its level, or on its move's path, up first and
+ *   then over going up, over first and then down going down, clearing the
+ *   nosing by `LIFT`.
+ *
+ * @param climb The climb.
+ * @param start The crutch's staged frame.
+ * @returns The reader of the frame, world metres, from the seconds since the
+ *   climb's start.
  */
 export function prepareCrutchStairsFlightFrameAt(
   climb: ICrutchStairsFlightClimb,
@@ -95,7 +98,7 @@ export function prepareCrutchStairsFlightFrameAt(
   };
 }
 
-/*
+/**
  * One crutch move: its window, its first level, the run to its second and
  * the frame after it.
  */
@@ -108,12 +111,12 @@ interface ICrutchStairsFlightLeg {
   rested: IAutoMovieRigidTransform;
 }
 
-/*
+/**
  * World vertical.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * How high a crutch tip clears a nosing as it moves, metres (provisional, as
  * the crutch walk's lift).
  */

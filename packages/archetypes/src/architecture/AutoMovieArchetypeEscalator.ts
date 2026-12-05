@@ -14,10 +14,8 @@ import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stat
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
 import { rideEscalatorArchetype } from "../internal/passenger-conveyance/rideEscalatorArchetype";
 
-import {
-  createEscalatorArchetype,
-  climbEscalatorArchetype,
-} from "../internal/passenger-conveyance/escalatorOperations";
+import { createEscalatorArchetype } from "../internal/passenger-conveyance/createEscalatorArchetype";
+import { climbEscalatorArchetype } from "../internal/passenger-conveyance/climbEscalatorArchetype";
 
 /**
  * Creates a deterministic escalator fixture and exposes its construction

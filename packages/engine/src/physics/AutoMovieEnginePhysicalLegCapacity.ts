@@ -14,21 +14,18 @@ import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegm
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {
   /**
-   * The largest normal force a support leg holds at a point without any of its
-   * joints passing its cap, newtons: the floor's force f n at the point turns
-   * each joint axis e by f e . ((p - o) x n) about its centre o, which the
-   * joint's motor holds with the opposite torque, bounded by the cap of that
-   * direction (tau = J^T f; Herzog et al. 2016, Section 2.1, torque limits per
-   * direction). This is the per-foot force bound whole-body controllers give
-   * each contact (MIT Cheetah-Software `ConvexMPCLocomotion`, `maxForce`; Chen
-   * et al. 2022, `f_max`), read from the leg's own strengths at its present
-   * pose instead of a robot's number. A joint whose axis the force does not
-   * turn bounds nothing; a leg no force turns bounds nothing.
+   * Prepare the largest normal force a support leg holds at a point.
    *
-   * @param prepared The profile; the leg's chain, root to foot; and the floor's
+   * The force `f n` turns each joint axis `e` by `f e · ((p - o) × n)`,
+   * which its motor holds up to that direction's cap (`τ = Jᵀ f`; Herzog et
+   * al. 2016, 2.1). It is the per-foot force bound of whole-body controllers
+   * (MIT Cheetah-Software `ConvexMPCLocomotion` `maxForce`; Chen et al. 2022
+   * `f_max`), read from the leg's own strengths at its pose.
+   *
+   * @param prepared The profile, the leg's chain root to foot, and the floor's
    *   unit normal, up when absent.
-   * @returns From the body's segments and the point the force acts at, world
-   *   metres, the force, newtons; infinite when no joint bounds it.
+   * @returns The reader of the force in newtons; infinite when no joint
+   *   bounds it.
    */
   export function prepareCompute(
     prepared: IPrepareInput,
@@ -129,14 +126,11 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   }
 
   /**
-   * Where the centre of pressure may lie with no foot carrying more than its
-   * share of the vertical force: a foot whose share is bounded by c < 1 holds
-   * the points (1 - w) r + w q, w <= c, r on the other feet's hull, q on its
-   * own outline, the hull of the other feet and of that hull drawn a share c
-   * toward the foot's outline; the region is the support's hull cut by each
-   * such bound. A single foot, or every share unbounded, leaves the support as
-   * it is (derived from the per-foot force bound of
-   * `AutoMovieEnginePhysicalLegCapacity`).
+   * Read where the centre of pressure may lie within every foot's share.
+   *
+   * A foot bounded by `c < 1` admits `(1 - w) r + w q` with `w <= c`, `r` on
+   * the other feet's hull and `q` on its outline; the support hull is cut by
+   * each such bound. One foot, or no bound, leaves the support as it is.
    *
    * @param feet Each bearing foot's outline points, world metres, and the
    *   largest share of the vertical force it may carry.
@@ -176,8 +170,10 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   }
 
   /**
-   * Two convex floor polygons' intersection, the first clipped by each edge of
-   * the second on the side of its centroid (Sutherland and Hodgman 1974).
+   * Intersect two convex floor polygons.
+   *
+   * Clips the first by each edge of the second, toward its centroid
+   * (Sutherland and Hodgman 1974).
    */
   export function intersect(
     first: readonly IAutoMovieVector3[],
@@ -228,10 +224,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     /** The bearing foot's outline points, world metres. */
     points: readonly IAutoMovieVector3[];
 
-    /**
-     * The largest share of the vertical force the foot may carry; a share of
-     * one or more leaves it unbounded.
-     */
+    /** The foot's largest vertical force share; one or more is unbounded. */
     share: number;
   }
 

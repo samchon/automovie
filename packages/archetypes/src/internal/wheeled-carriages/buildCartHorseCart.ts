@@ -2,7 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import * as EquineHarness from "../equine-equipment/EquineHarness";
+import { EQUINE_HARNESS_SIDES } from "../equine-equipment/EQUINE_HARNESS_SIDES";
+import type { IEquineHarnessPassesResult } from "../equine-equipment/IEquineHarnessPassesResult";
+import { passesEquineHarness } from "../equine-equipment/passesEquineHarness";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
@@ -104,7 +106,7 @@ export function buildCartHorseCart(
   });
 
   // The shafts: level at the tugs either side of the barrel, from their tips back to the dash, each held up on a strut from the floor.
-  for (const [side, sign] of EquineHarness.SIDES) {
+  for (const [side, sign] of EQUINE_HARNESS_SIDES) {
     const x: number = sign * (barrel + AutoMovieArchetypeCart.SHAFT_RADIUS);
     builder.rod(
       `shaft-${side}`,
@@ -183,8 +185,8 @@ export function buildCartHorseCart(
   );
 
   // The driving lines' held runs: each line's length behind its terret, IVC's 14 ft single-horse lines less their run from the bit through the ring to the terret, laid from the terret toward the line's rest point over the seat. The driving act's hands choose where along it they hold.
-  const pass: Readonly<EquineHarness.IPassesResult> =
-    EquineHarness.passes(horse);
+  const pass: Readonly<IEquineHarnessPassesResult> =
+    passesEquineHarness(horse);
   const ahead: number = coupling - horse.hitch.z;
   const used: number =
     AutoMovieEngineVector3.length(
@@ -199,7 +201,7 @@ export function buildCartHorseCart(
     seat + AutoMovieArchetypeCart.REST.elbow,
     edge,
   );
-  for (const [side, sign] of EquineHarness.SIDES) {
+  for (const [side, sign] of EQUINE_HARNESS_SIDES) {
     const terret: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       sign * pass.terret.x,
       pass.terret.y,

@@ -1,6 +1,6 @@
 import type { IMotionPreparedValue } from "./IMotionPreparedValue";
 
-/*
+/**
  * A value a plan solves when it is prepared
  * (`IAutoMovieMotionHumanActionPlan.prepare`): the prepare-time geometry of a
  * law whose shape reads what the performance resolves around it (a partner as

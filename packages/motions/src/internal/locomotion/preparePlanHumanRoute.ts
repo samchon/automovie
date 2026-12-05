@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareRoutedHumanTravel as prepareRouted } from "../gait-admission/prepareRoutedHumanTravel";
 
-/*
+/**
  * A route's walks as the gait law plans them: one to the target, or, for a
  * route that passes a frame, one to that frame (passing the `via` frames) and
  * one on to the target stepped from the stance the first arrived in. The first

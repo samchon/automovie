@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { hinged } from "./StorageMechanisms";
+import { hingedStorageMechanisms } from "./hingedStorageMechanisms";
 
 import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
 
@@ -12,5 +12,5 @@ export function createHingedCabinetArchetype(
   AutoMovieArchetypeHingedCabinet.Affordance,
   AutoMovieArchetypeHingedCabinet.Dimension
 > {
-  return hinged(params.kind, params, seed);
+  return hingedStorageMechanisms(params.kind, params, seed);
 }

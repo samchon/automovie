@@ -188,7 +188,7 @@ export class AutoMovieEnginePhysicsCache {
   }
 
   private stepAt(t: number): number {
-    if (!(t >= 0 && t <= this.end) || this.frames.length === 0)
+    if (t < 0 || t > this.end || this.frames.length === 0)
       throw new Error("Physics cache read outside completed film");
     return readPhysicalPlaybackStep(t, this.rate, this.end);
   }

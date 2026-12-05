@@ -1,8 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * Apply the original forward expression with the yaw coefficients and a
  * supplied origin.
+ *
+ * @param cosine The yaw's cosine.
+ * @param sine The yaw's sine.
+ * @returns The reader of a local point's world position from an origin.
  */
 export function prepareHumanFrameWorld(
   cosine: number,

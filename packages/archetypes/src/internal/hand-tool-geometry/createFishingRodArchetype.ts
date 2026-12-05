@@ -4,7 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as LongImplementDraw from "./LongImplementDraw";
+import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeFishingRod } from "../../props/AutoMovieArchetypeFishingRod";
 
@@ -20,8 +21,8 @@ export function createFishingRodArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof LongImplementDraw.prepare<AutoMovieArchetypeFishingRod.Affordance>
-  > = LongImplementDraw.prepare<AutoMovieArchetypeFishingRod.Affordance>(
+    typeof prepareLongImplementDraw<AutoMovieArchetypeFishingRod.Affordance>
+  > = prepareLongImplementDraw<AutoMovieArchetypeFishingRod.Affordance>(
     "fishingRod",
     params,
     seed,
@@ -42,14 +43,14 @@ export function createFishingRodArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, LongImplementDraw.ROD_GRIP / 2, 0),
+      AutoMovieEngineVector3.create(0, LONG_IMPLEMENT_DRAW_ROD_GRIP / 2, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
     aperture: 2 * radius,
-    length: LongImplementDraw.ROD_GRIP,
+    length: LONG_IMPLEMENT_DRAW_ROD_GRIP,
   });
   builder.affordance({
     id: "tip",

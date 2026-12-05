@@ -2,11 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import {
-  StageBladeConstruction,
-  roundGuard,
-  type IProfile,
-} from "./StageBladeConstruction";
+import { StageBladeConstruction } from "./StageBladeConstruction";
+import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
+import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
 import { StagePracticeSwordPropRecipe } from "./StagePracticeSwordPropRecipe";
 
@@ -26,8 +24,8 @@ export function createStagePracticeSwordPropArchetype(
     seed,
     true,
     (builder, profile) => {
-      roundGuard(builder, profile);
-      const { length, shaftRadius }: IProfile =
+      roundGuardStageBladeConstruction(builder, profile);
+      const { length, shaftRadius }: IStageBladeConstructionProfile =
         profile;
       builder.rod(
         "binding",

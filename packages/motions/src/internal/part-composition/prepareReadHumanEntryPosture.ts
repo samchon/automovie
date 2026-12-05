@@ -14,7 +14,7 @@ import { placeHumanTrackEnd } from "../prepared-track-sampling/placeHumanTrackEn
 import { prepareReadsPreparedTrack } from "../prepared-track-sampling/prepareReadsPreparedTrack";
 import { prepareWritePreparedJoint } from "../prepared-track-sampling/prepareWritePreparedJoint";
 
-/*
+/**
  * Keep the full posture's goals open and apply the action's later joint writes.
  * The displayed pose and its rates come from the existing composed read.
  */

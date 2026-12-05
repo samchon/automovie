@@ -3,7 +3,9 @@ import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
 import { HorseRecipe } from "../internal/quadruped-anatomy/HorseRecipe";
-import type * as QuadrupedProportions from "../internal/quadruped-anatomy/QuadrupedProportions";
+import type { IQuadrupedProportionsLengths } from "../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
+import type { IQuadrupedProportionsMassShares } from "../internal/quadruped-anatomy/IQuadrupedProportionsMassShares";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 
 import { createHorseArchetype } from "../internal/equine-animation-data/createHorseArchetype";
 
@@ -103,7 +105,7 @@ export namespace AutoMovieArchetypeHorse {
    * at 1.584 m;
    * https://www.ebi.ac.uk/europepmc/webservices/rest/PMC4019204/fullTextXML).
    */
-  export const LENGTHS: Readonly<QuadrupedProportions.ILengths> =
+  export const LENGTHS: Readonly<IQuadrupedProportionsLengths> =
     HorseRecipe.LENGTHS;
 
   /**
@@ -115,7 +117,7 @@ export namespace AutoMovieArchetypeHorse {
    * These are a consistent standing pose built from the lengths, not measured
    * angles.
    */
-  export const STANCE: Readonly<QuadrupedProportions.IStance> =
+  export const STANCE: Readonly<IQuadrupedProportionsStance> =
     HorseRecipe.STANCE;
 
   /**
@@ -132,7 +134,7 @@ export namespace AutoMovieArchetypeHorse {
    * and the digit 0.3; down a hind limb the thigh 6.9, the crus 1.0, the
    * metatarsus 0.4 and the digit 0.3.
    */
-  export const MASS: Readonly<QuadrupedProportions.IMassShares> =
+  export const MASS: Readonly<IQuadrupedProportionsMassShares> =
     HorseRecipe.MASS;
 
   /**

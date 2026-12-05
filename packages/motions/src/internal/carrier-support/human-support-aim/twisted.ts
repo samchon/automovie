@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { HUMAN_TRUNK_POSE_CHEST } from "../../trunk-pose/HUMAN_TRUNK_POSE_CHEST";
 
-import type { TwistedAddBone } from "./TwistedAddBone";
+import type { TwistBone } from "./TwistBone";
 
 /**
  * The trunk's joints twisted by a yaw, shared as the trunk's turn shares it.
@@ -12,7 +12,7 @@ export function twisted(
 ): IAutoMovieMotionHumanPosture["joints"] {
   if (yaw === 0) return joints;
   function add(
-    bone: TwistedAddBone,
+    bone: TwistBone,
     share: number,
   ): [number, number, number] {
     const at: readonly [number, number, number] = joints[bone] ?? [0, 0, 0];

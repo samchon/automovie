@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as GroomingPropDraw from "../internal/handheld-accessories/GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
 
 import { createLipstickArchetype } from "../internal/handheld-accessories/createLipstickArchetype";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeLipstick {
    */
   export function create(
     params: Pick<
-      GroomingPropDraw.IParams,
+      IGroomingPropDrawParams,
       "id" | "length" | "width" | "mass"
     > | undefined = undefined,
     seed?: number,

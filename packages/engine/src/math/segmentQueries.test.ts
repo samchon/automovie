@@ -26,6 +26,12 @@ describe("segment distance", () => {
     assert.deepEqual(gap.pointB, point(2, 0, 0));
     near(gap.distance, 1, 1e-12);
 
+    const touching = MathEngine.closestPointsBetweenSegments(
+      point(0, 0, 0), point(1, 0, 0), point(0, 0, 0), point(0, 0, 1),
+    );
+    assert.equal(touching.distance, 0);
+    assert.deepEqual(touching.pointA, touching.pointB);
+
     const crossing = MathEngine.closestPointsBetweenSegments(
       point(-5e-6, 0, 0), point(5e-6, 0, 0),
       point(0, -5e-6, 1e-6), point(0, 5e-6, 1e-6),
@@ -101,6 +107,8 @@ describe("planar hull queries", () => {
     assert.deepEqual(hull([point(0, 0, 0), point(1, 0, 0), point(2, 0, 0)]), [
       point(0, 0, 0), point(2, 0, 0),
     ]);
+    // Two points share the least x; both stay on the hull.
+    assert.equal(hull([point(0, 0, 2), point(0, 0, 0), point(2, 0, 1)]).length, 3);
     assert.equal(hull([]).length, 0);
     assert.equal(hull([square[0]!]).length, 1);
   });

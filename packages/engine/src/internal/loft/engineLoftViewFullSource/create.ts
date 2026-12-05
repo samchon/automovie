@@ -5,7 +5,7 @@ import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEng
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 import { AutoMovieEngineLoftViewSource } from "../../../geometry/AutoMovieEngineLoftViewSource";
-import { originalViewJet } from "../../../geometry/construction/internal/originalViewJet";
+import { prepareOriginalViewJet } from "../../solid-construction/prepareOriginalViewJet";
 
 export function create(
   input: IAutoMovieLoftViewFullSource.IInput,
@@ -25,8 +25,8 @@ export function create(
   const axis: IAutoMovieLoftViewFullSource.IInput["axis"] = input.axis;
   const reliefs: NonNullable<IAutoMovieLoftViewFullSource.IInput["reliefs"]> =
     [...(input.reliefs ?? [])];
-  const worldJet: ReturnType<typeof originalViewJet.prepare> =
-    originalViewJet.prepare(source, axis);
+  const worldJet: ReturnType<typeof prepareOriginalViewJet> =
+    prepareOriginalViewJet(source, axis);
   let pointStation: number | undefined;
   let pointSection: PointReader | null = null;
 

@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 import { convexCellObservation } from "../../internal/convexCellObservation";
 import { nclose, vclose } from "../../internal/predicates";
 

@@ -19,13 +19,12 @@ import {
   AutoMovieMotionHumanVariation,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * A prepared head clearance keeps its margin by turning free joints.
@@ -211,7 +210,7 @@ export async function test_motions_authoring_clearance_keep(): Promise<void> {
     AutoMovieMotionHumanClearance.keep(
       {
         ...context,
-        skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+        skill: humanSkillResolve({ type: "level", level }, "unit"),
       },
       { phases, parts: ["head"], subjects, start: "b", end: "c", margin: range },
     );

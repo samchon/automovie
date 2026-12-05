@@ -21,7 +21,8 @@ describe("AutoMovieRecoveryOpenRun.normalizePath", () => {
       [a[3], a[2], a[1], a[0]],
     ]);
 
-    // Widths one and three divide by their sum four.
+    // Widths one and three divide by their sum four and close the unit phase
+    // exactly.
     for (const [normalized, first, second] of [
       [forward, 0.25, 0.75],
       [backward, 0.75, 0.25],
@@ -29,7 +30,7 @@ describe("AutoMovieRecoveryOpenRun.normalizePath", () => {
       const [left, right] = normalized.phaseIntervals;
       assert.ok(Math.abs(left! - first) <= 1e-15);
       assert.ok(Math.abs(right! - second) <= 1e-15);
-      assert.ok(Math.abs(left! + right! - 1) <= 1e-15);
+      assert.equal(left! + right!, 1);
     }
   });
 

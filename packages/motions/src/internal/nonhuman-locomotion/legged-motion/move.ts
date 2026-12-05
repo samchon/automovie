@@ -1,10 +1,13 @@
+import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
+  IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedFailure,
 } from "@automovie/interface";
-import { planLeggedPose } from "../leggedPose";
-import { type ILeggedTableReading, readLeggedTable } from "../leggedTable";
+import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
+import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
+import { readLeggedTable } from "../leggedTable-operations/readLeggedTable";
 import { planFootfalls } from "./planFootfalls";
 
 /**
@@ -116,6 +119,19 @@ export function move<
     | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
     | IAutoMovieMotionLeggedFailure = planFootfalls(props, reading);
   if (!planned.success) return planned;
+  let prepared: IAutoMovieEntity.IPrepared<Link, string>;
+  try {
+    prepared = AutoMovieEngineEntity.prepare(props.entity);
+  } catch (error) {
+    return {
+      success: false,
+      axis: "entity",
+      value: props.entity.id,
+      feasible: null,
+      reason: error instanceof Error ? error.message : String(error),
+      fix: "give an entity the engine admits",
+    };
+  }
   const posed:
     | IAutoMovieMotionEntityPlan<Link>
     | IAutoMovieMotionLeggedFailure = planLeggedPose({
@@ -123,6 +139,7 @@ export function move<
       footfalls: planned.value,
       trajectory: props.trajectory,
       entity: props.entity,
+      prepared,
       neck: props.neck,
       ground: props.ground,
       withers: props.body.withers,

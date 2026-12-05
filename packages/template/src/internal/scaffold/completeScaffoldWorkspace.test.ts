@@ -5,7 +5,9 @@ import { parse, YAMLParseError } from "yaml";
 
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
+/** Workspace directory the fixture resolves links against. */
 const DIRECTORY: string = path.resolve("workspace");
+/** Catalogs the fixture completes. */
 const CATALOGS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   automovie: {
     "@automovie/engine": "^3.0.0",

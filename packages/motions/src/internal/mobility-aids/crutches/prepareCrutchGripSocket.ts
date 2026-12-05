@@ -8,11 +8,12 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * A hand's grip socket on a pose, world metres.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Returns: The reader of the grip socket's world point, from a pose.
+ *
+ * @param body The body.
+ * @param side The hand.
+ * @returns The reader of the grip socket's world point, from a pose.
  */
 export function prepareCrutchGripSocket(
   body: IAutoMovieMotionHumanBody,

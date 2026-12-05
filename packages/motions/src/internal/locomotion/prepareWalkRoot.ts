@@ -16,13 +16,13 @@ import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
 import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
 import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "./WALK_ROOT_SWAY";
-import { WalkPace } from "../../internal/walk-step-schedule/WalkPace";
+import { WalkPace } from "../walk-step-schedule/WalkPace";
 import { walkRootDistalShare } from "./walkRootDistalShare";
 
-/*
+/**
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.
- * Parameter props: The take's fixed measured body, entry root, path and clock.
- * Returns: The unconstrained root and the start/stop amount at each second.
+ * @param props The take's fixed measured body, entry root, path and clock.
+ * @returns The unconstrained root and the start/stop amount at each second.
  */
 export function prepareWalkRoot(
   props: IProps,

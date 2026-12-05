@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createSignPostArchetype,
-} from "../internal/street-fixtures/signPostOperations";
+import { createSignPostArchetype } from "../internal/street-fixtures/createSignPostArchetype";
 
 /** Public operations for Auto Movie Archetype Sign Post. */
 export namespace AutoMovieArchetypeSignPost {

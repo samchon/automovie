@@ -11,9 +11,10 @@ import type {
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { BONES } from "../quadruped-anatomy/QuadrupedScapula";
-import type { IPose } from "../quadruped-placement/QuadrupedWorldPose";
-import { type IAngles, prepare } from "./EquineSwimStroke";
+import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
+import type { IQuadrupedWorldPosePose } from "../quadruped-placement/IQuadrupedWorldPosePose";
+import type { IEquineSwimStrokeAngles } from "./IEquineSwimStrokeAngles";
+import { prepareEquineSwimStroke } from "./prepareEquineSwimStroke";
 
 /**
  * A floating horse's world pose at one second: the trunk carried level under a
@@ -47,13 +48,13 @@ export function prepareEquineSwimPose(
   placement: IAutoMovieTransform,
   phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
   neck: number,
-) => IPose {
+) => IQuadrupedWorldPosePose {
   const lateral: (angleDeg: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(LATERAL);
-  const foreStroke: (phase: number) => IAngles =
-    prepare("fore");
-  const hindStroke: (phase: number) => IAngles =
-    prepare("hind");
+  const foreStroke: (phase: number) => IEquineSwimStrokeAngles =
+    prepareEquineSwimStroke("fore");
+  const hindStroke: (phase: number) => IEquineSwimStrokeAngles =
+    prepareEquineSwimStroke("hind");
   // Each bone's parent, at the bone's place in the skeleton's bones.
   const parents: readonly (AutoMovieArchetypeQuadrupedBody.Bone | null)[] =
     AutoMovieArchetypeQuadrupedSkeleton.BONES.map(PARENTS);
@@ -63,7 +64,7 @@ export function prepareEquineSwimPose(
     placement: IAutoMovieTransform,
     phases: Readonly<Record<AutoMovieArchetypeQuadrupedBody.Limb, number>>,
     neck: number,
-  ): IPose {
+  ): IQuadrupedWorldPosePose {
     const frames: (IAutoMovieTransform | undefined)[] = [...neutral];
 
   // The neck turns about its root and the head rides it.
@@ -86,7 +87,7 @@ export function prepareEquineSwimPose(
 
     for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
       const fore: boolean = limb.endsWith("Fore");
-      const angles: IAngles = (fore ? foreStroke : hindStroke)(
+      const angles: IEquineSwimStrokeAngles = (fore ? foreStroke : hindStroke)(
         phases[limb],
       );
 
@@ -176,7 +177,7 @@ function PARENTS(
     if (index > 0) return chain[index - 1]!;
     if (index === 0)
       return limb === "leftFore" || limb === "rightFore"
-        ? BONES[limb]
+        ? QUADRUPED_SCAPULA_BONES[limb]
         : "hindquarters";
   }
   throw new RangeError(`Unknown quadruped bone ${bone}`);

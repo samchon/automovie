@@ -42,9 +42,9 @@ import {
 import {
   HUMAN_BEHIND_HEAD_OUTSIDE,
 } from "../head-placement/HUMAN_BEHIND_HEAD_OUTSIDE";
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import type {
   IHumanBehindHeadRay,
 } from "../head-placement/IHumanBehindHeadRay";
@@ -54,7 +54,7 @@ import { frameHumanSurface } from "./frameHumanSurface";
 import * as humanFrameScope from "./humanFrameScope";
 import {
   prepareFingersHumanBehindHead,
-} from "../../authoring/internal/prepareFingersHumanBehindHead";
+} from "../head-placement/prepareFingersHumanBehindHead";
 import {
   prepareFirstHumanBinding,
 } from "./prepareFirstHumanBinding";
@@ -64,17 +64,17 @@ import { prepareHumanLapFrame } from "./prepareHumanLapFrame";
 import {
   prepareHumanPresentedFrame,
 } from "./prepareHumanPresentedFrame";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import {
   prepareRayHumanBehindHead,
-} from "../../authoring/internal/prepareRayHumanBehindHead";
+} from "../head-placement/prepareRayHumanBehindHead";
 import {
   solveHumanCarryAbduction,
 } from "../body-kinematics/solveHumanCarryAbduction";
 import { solveHumanFramePlaces } from "./solveHumanFramePlaces";
 import {
   squareHumanFrameVector,
-} from "../../authoring/internal/squareHumanFrameVector";
+} from "./squareHumanFrameVector";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
@@ -141,7 +141,7 @@ export function prepareHumanFrameReader(
   };
 }
 
-/*
+/**
  * A frame target as one the engine reads at a film second: a place, a surface,
  * a held prop and a worn prop resolved, an offset's base and a mirror's two
  * frames resolved in turn.
@@ -242,7 +242,7 @@ function prepareEntity(
   }
 }
 
-/*
+/**
  * A default place, taken in the performer's floor frame at its entry: the
  * place's point and normal (`humanTargetFallback`), +X the
  * performer's left made orthogonal to the normal. A side moves a place that
@@ -570,7 +570,7 @@ function refusePlaceLeg(
   });
 }
 
-/*
+/**
  * A limb's own place: the posture so far with that limb hanging from its
  * shoulder or hip (the elbow flexed `carry.elbow` for a carry, the arm
  * straight for a hang, the knee flexed `hang.knee` for a hanging leg), read
@@ -672,7 +672,7 @@ function limbPlaceJoints(
       : { rightUpperLeg: upper, rightLowerLeg: lower, rightFoot: end };
 }
 
-/*
+/**
  * A flat clasp before the body on the posture so far, the right hand over the
  * left: the left hand's dorsum, halfway down from the sternum to the waist and
  * the forearm and half a hand ahead of the sternum less half the chest's depth
@@ -730,7 +730,7 @@ function prepareClasp(
   };
 }
 
-/*
+/**
  * Where a palm lies on the back of the head beside the midline, on the
  * posture so far: the head's own colliders met by a ray toward the head's
  * centre (the `headBack` region's point moved the body's head radius in along
@@ -810,7 +810,7 @@ function prepareBehindHead(
   };
 }
 
-/*
+/**
  * Fists stacked one hand breadth apart under the chin, on the posture so far:
  * for the upper (right) fist the `chin` region, +Y its outward normal; for the
  * lower (left) fist the point one hand breadth straight below it, +Y down.
@@ -855,7 +855,7 @@ function prepareChinOnFists(
   };
 }
 
-/*
+/**
  * Where a palm braces on its own thigh, on the posture so far: the thigh
  * link's front face half the body's hand length above the knee (a `segment`
  * target, the link running from the hip to the knee), +Y the skin's outward

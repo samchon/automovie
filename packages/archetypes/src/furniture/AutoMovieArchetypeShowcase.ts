@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { ShowcaseRecipe } from "../internal/storage-mechanisms/ShowcaseRecipe";
 
-import {
-  createShowcaseArchetype,
-} from "../internal/storage-mechanisms/showcaseOperations";
+import { createShowcaseArchetype } from "../internal/storage-mechanisms/createShowcaseArchetype";
 
 /** Constructs a display counter with catalogue size and mass. */
 export namespace AutoMovieArchetypeShowcase {

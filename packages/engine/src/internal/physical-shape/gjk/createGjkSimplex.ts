@@ -1,8 +1,6 @@
 import type { IGjkSimplex } from "./IGjkSimplex";
 
-/*
- * A new, empty simplex.
- */
+/** Create an empty simplex, with proof storage when `certify` is set. */
 export function createGjkSimplex(certify: boolean = false): IGjkSimplex {
   return {
     points: new Float64Array(12),

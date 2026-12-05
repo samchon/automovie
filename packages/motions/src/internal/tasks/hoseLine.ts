@@ -19,11 +19,11 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { sweepEnds } from "./sweepEnds";
 
-/*
+/**
  * One member of a two-member hose team holding a charged line against its
  * nozzle reaction (IFSTA, Essentials of Fire Fighting, hose handling).
  *
@@ -69,19 +69,19 @@ export function hoseLine(
   });
 }
 
-/*
+/**
  * The nozzle reaction of a 150 gpm fog stream at 100 psi, newtons: the IFSTA
  * fog-nozzle formula NR = 0.0505 Q sqrt(P) gives 75.75 lbf, 337 N. The flow
  * and pressure are a common hand line's.
  */
 const REACTION: number = 0.0505 * 150 * Math.sqrt(100) * 4.448;
 
-/*
+/**
  * Gravity, metres per second squared.
  */
 const G: number = 9.81;
 
-/*
+/**
  * Half the time to set the hands and the lean, and half the shut-down,
  * seconds.
  */
@@ -97,7 +97,7 @@ const SET: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * One full sweep of the stream, side to side and back, seconds.
  */
 const SWEEP: IAutoMovieMotionHumanVariation.IRange = {
@@ -112,12 +112,12 @@ const SWEEP: IAutoMovieMotionHumanVariation.IRange = {
   },
 };
 
-/*
+/**
  * Sweeps when none are asked.
  */
 const SWEEPS: number = 3;
 
-/*
+/**
  * The sweep's full angle, degrees.
  */
 const SPAN: IAutoMovieMotionHumanVariation.IRange = {
@@ -193,7 +193,7 @@ function planHoseLine(
   };
 }
 
-/*
+/**
  * The operator: the bail opened by the free hand, the stream swept by the
  * holding arm.
  */
@@ -258,7 +258,7 @@ function nozzle(
   ];
 }
 
-/*
+/**
  * The bail's declared opening, degrees; refuses `affordance` on `prop` for a
  * line whose nozzle declares no bail with a travel.
  */
@@ -282,7 +282,7 @@ function bailTravel(
   return travel;
 }
 
-/*
+/**
  * The backup: both hands on the line's grip, each on its half, without
  * carrying it.
  */

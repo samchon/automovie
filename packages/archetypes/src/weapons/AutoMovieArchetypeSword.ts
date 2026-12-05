@@ -2,11 +2,13 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
 import { SwordRecipe } from "../internal/stage-prop-geometry/SwordRecipe";
-import * as createSwordShapes from "../internal/stage-prop-geometry/createSwordShapes";
+import { CREATE_SWORD_SHAPES_KINDS } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
+import { CREATE_SWORD_SHAPES_NAMES } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_NAMES";
+import { CREATE_SWORD_SHAPES_SHAPES } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
+import type { CreateSwordShapesKind } from "../internal/stage-prop-geometry/CreateSwordShapesKind";
+import type { ICreateSwordShapesShape } from "../internal/stage-prop-geometry/ICreateSwordShapesShape";
 
-import {
-  createSwordArchetype,
-} from "../internal/stage-prop-geometry/swordOperations";
+import { createSwordArchetype } from "../internal/stage-prop-geometry/createSwordArchetype";
 
 /** Public operations for Auto Movie Archetype Sword. */
 export namespace AutoMovieArchetypeSword {
@@ -51,23 +53,23 @@ export namespace AutoMovieArchetypeSword {
    * The kind of blade: `longsword`, `armingSword`, `sabre`, `katana`, `rapier`,
    * `dagger` or `knife`, a fighting knife.
    */
-  export type Kind = createSwordShapes.Kind;
+  export type Kind = CreateSwordShapesKind;
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof createSwordShapes.KINDS = SwordRecipe.KINDS;
+  export const KINDS: typeof CREATE_SWORD_SHAPES_KINDS = SwordRecipe.KINDS;
   /** Each kind's readable name, such as `arming sword`. */
-  export const NAMES: typeof createSwordShapes.NAMES = SwordRecipe.NAMES;
+  export const NAMES: typeof CREATE_SWORD_SHAPES_NAMES = SwordRecipe.NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
    * curve, guard, pommel and hilt mass split.
    */
-  export type IShape = createSwordShapes.IShape;
+  export type IShape = ICreateSwordShapesShape;
   /**
    * Each kind's shape. The hands and edges define the kinds; every other number
    * is an estimate that no source gives, except that a katana's curve stands
    * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
    * curve.
    */
-  export const SHAPES: typeof createSwordShapes.SHAPES = SwordRecipe.SHAPES;
+  export const SHAPES: typeof CREATE_SWORD_SHAPES_SHAPES = SwordRecipe.SHAPES;
 
   /** How many boxes a blade is laid as. */
   export const SEGMENTS: number = SwordRecipe.SEGMENTS;

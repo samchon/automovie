@@ -11,18 +11,18 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_HEIGHTS } from "../../internal/target-grid/HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
-import { HUMAN_TARGET_GRID_NUDGE } from "../../internal/target-grid/HUMAN_TARGET_GRID_NUDGE";
-import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
+import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
+import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
+import { HUMAN_TARGET_GRID_NUDGE } from "./HUMAN_TARGET_GRID_NUDGE";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 
-/*
+/**
  * The share record a place resolves to on a body, for the acting side.
- * Parameter body: The body.
- * Parameter side: The acting hand, which the lateral names and a nudge's `out`
+ * @param body The body.
+ * @param side The acting hand, which the lateral names and a nudge's `out`
  * mirror by.
- * Returns: The share record `fallback` and `resolve` take, of a place on any
+ * @returns The share record `fallback` and `resolve` take, of a place on any
  * rung.
  * When a nudge's component exceeds `NUDGE`, a between share
  * lies outside [0, 1] or joins two facings, or an explicit place has an
@@ -89,14 +89,14 @@ export function preparePlaceHumanTargetGrid(
   };
 }
 
-/*
+/**
  * The mix of two numbers by a weight.
  */
 function prepareMix(weight: number): (from: number, to: number) => number {
   return (from: number, to: number): number => from + (to - from) * weight;
 }
 
-/*
+/**
  * The tagged source of a place. A place name or a plain grid is the base
  * shorthand, and untagged adjustments and explicit records predate the tag;
  * the type gives each saved form the others' fields as `never`, so its own
@@ -121,7 +121,7 @@ function admitPlace(
   return gridOf(input);
 }
 
-/*
+/**
  * The tagged base a nudged or blended place starts from: a place name is the
  * named shorthand and an untagged grid predates the grid tag.
  */
@@ -132,7 +132,7 @@ function admitBase(
   return input.type === undefined ? gridOf(input) : input;
 }
 
-/*
+/**
  * An untagged grid under its tag.
  */
 function gridOf(
@@ -147,7 +147,7 @@ function gridOf(
   };
 }
 
-/*
+/**
  * The share record of a whole place name or of three grid names, the lateral
  * mirrored by the side.
  */
@@ -173,7 +173,7 @@ function prepareNamed(
         };
 }
 
-/*
+/**
  * A share record moved by a nudge, each component converted from arm lengths to
  * its axis's unit; a component past the bound throws and names the neighbouring
  * name of `base`, when it has one.
@@ -214,7 +214,7 @@ function prepareNudged(
   };
 }
 
-/*
+/**
  * A nudge's component along an axis, whose names are given in order, refused
  * past the bound with the name beside the place's own.
  */
@@ -241,17 +241,17 @@ function admitNudge(
   return value;
 }
 
-/*
+/**
  * The names of heights, in order.
  */
 const HEIGHTS: readonly string[] = HUMAN_TARGET_GRID_HEIGHTS;
 
-/*
+/**
  * The names of laterals, in order.
  */
 const LATERALS: readonly string[] = Object.keys(HUMAN_TARGET_GRID_LATERALS);
 
-/*
+/**
  * The names of distances, in order.
  */
 const DISTANCES: readonly string[] = Object.keys(HUMAN_TARGET_GRID_DISTANCES);

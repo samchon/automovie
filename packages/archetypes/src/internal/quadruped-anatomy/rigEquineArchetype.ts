@@ -6,7 +6,7 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 
 import { HorseRecipe } from "./HorseRecipe";
 
-import { across } from "./QuadrupedBarrel";
+import { acrossQuadrupedBarrel } from "./acrossQuadrupedBarrel";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
@@ -19,7 +19,7 @@ export function rigEquineArchetype(
     AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
   const shoulder: IAutoMovieVector3 = rest.limbs.leftFore[0]!;
   const axis: number = rest.back - rest.barrel.halfDepth;
-  const side: number = across(rest.barrel, shoulder.y - axis);
+  const side: number = acrossQuadrupedBarrel(rest.barrel, shoulder.y - axis);
   return {
     ...rest,
     draft: AutoMovieEngineVector3.create(

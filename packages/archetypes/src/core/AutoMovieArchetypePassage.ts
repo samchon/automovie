@@ -9,10 +9,8 @@ import { footprintPassageArchetype } from "../internal/path-clearance/footprintP
 import { envelopePassageArchetype } from "../internal/path-clearance/envelopePassageArchetype";
 import { admitPassageArchetype } from "../internal/path-clearance/admitPassageArchetype";
 
-import {
-  conflictsPassageArchetype,
-  obstaclePassageArchetype,
-} from "../internal/path-clearance/passageOperations";
+import { conflictsPassageArchetype } from "../internal/path-clearance/conflictsPassageArchetype";
+import { obstaclePassageArchetype } from "../internal/path-clearance/obstaclePassageArchetype";
 
 /**
  * Clearance between bodies that pass one another on planned trajectories: ridden or

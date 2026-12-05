@@ -24,6 +24,10 @@ export namespace AutoMovieMotionHumanClearance {
   /**
    * Fits the crown's duck under an opening's top and holds each solved share
    * until the adjacent samples, with an eased lead beyond them.
+   *
+   * @param props The body, the opening's place and extent, the sampling, the
+   *   plan's reader, the bow and the refusal.
+   * @returns The reader of the duck's share at an action second.
    */
   export function prepareCrownOpening(props: {
     body: IAutoMovieMotionHumanBody;
@@ -45,7 +49,15 @@ export namespace AutoMovieMotionHumanClearance {
 
   /**
    * Measures the fitted body within a fixed opening's depth, in opening axes.
-   * Binds each collider shape before sampling the posture over the crossing.
+   *
+   *   Binds each collider shape before sampling the posture over the
+   *   crossing.
+   *
+   * @param body The fitted body.
+   * @param frame The opening's frame.
+   * @param toLocal The reader of a world point in the opening's axes.
+   * @param depth The opening's near and far depth and the margin, metres.
+   * @returns The reader of the body's envelope over a plan's crossing.
    */
   export function prepareOpeningEnvelope(
     body: IAutoMovieMotionHumanBody,
@@ -84,6 +96,7 @@ export namespace AutoMovieMotionHumanClearance {
    * collider, and with `participant` (axis `subjects`) for an entity with no
    * colliders the performance can place.
    *
+   * @param context The action's context.
    * @param props The parts and the subjects.
    * @returns The reader, of a posture and its second, seconds of the action: one
    *   distance per part and subject, metres.
@@ -145,6 +158,7 @@ export namespace AutoMovieMotionHumanClearance {
    * moving a leg held by its goal (a planted or placed foot) would, which
    * would break the act's contact.
    *
+   * @param context The action's context.
    * @param props The phases, the parts, the subjects, the margin and the window.
    */
   export function keep<Instant extends string>(

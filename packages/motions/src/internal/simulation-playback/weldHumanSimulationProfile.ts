@@ -18,7 +18,7 @@ import type {
 import type { IResult as IWeldHumanSimulationProfileResult } from "./weld-human-simulation-profile/IResult";
 import type { Exclusion as WeldHumanSimulationProfileExclusion } from "./weld-human-simulation-profile/Exclusion";
 
-/*
+/**
  * A performer's physical profile as a simulated window solves it: the segments
  * a reference humanoid gives no joint welded into the segment above them.
  *

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionTrajectoryTurn,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { plan as archetypeTrajectoryLegsPlan } from "../internal/trajectory/ArchetypeTrajectoryLegs";
-import { plan as archetypeTrajectoryTimedPlan } from "../internal/trajectory/ArchetypeTrajectoryTimed";
+import { planArchetypeTrajectoryLegs as archetypeTrajectoryLegsPlan } from "../internal/trajectory/planArchetypeTrajectoryLegs";
+import { planArchetypeTrajectoryTimed as archetypeTrajectoryTimedPlan } from "../internal/trajectory/planArchetypeTrajectoryTimed";
 
 import { leanTrajectoryArchetype } from "../internal/trajectory/leanTrajectoryArchetype";
 import { bankedTrajectoryArchetype } from "../internal/trajectory/bankedTrajectoryArchetype";

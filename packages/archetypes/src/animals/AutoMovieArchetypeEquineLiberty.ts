@@ -6,9 +6,7 @@ import type { AutoMovieArchetypeEquineStanceCue } from "./AutoMovieArchetypeEqui
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "./AutoMovieArchetypeQuadrupedRestPlan";
 import { restedEquineLibertyArchetype } from "../internal/quadruped-placement/restedEquineLibertyArchetype";
 
-import {
-  afterEquineLibertyArchetype,
-} from "../internal/equine-body-placement/equineLibertyOperations";
+import { afterEquineLibertyArchetype } from "../internal/equine-body-placement/afterEquineLibertyArchetype";
 
 /**
  * A trained horse's liberty work after it halts: the bow, kneel and sit as

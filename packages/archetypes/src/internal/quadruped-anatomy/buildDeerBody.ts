@@ -1,6 +1,12 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile, type IConstruction } from "./QuadrupedBodyProfile";
-import * as DeerCohorts from "./DeerCohorts";
+import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
+import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
+import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
+import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
+import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
+import type { DeerCohortsName } from "./DeerCohortsName";
+import type { IDeerCohortsMeasures } from "./IDeerCohortsMeasures";
+import type { IDeerCohortsSkeleton } from "./IDeerCohortsSkeleton";
 
 /**
  * A coarse adult Boso sika body with separately sampled same-sex skeletal
@@ -32,12 +38,12 @@ import * as DeerCohorts from "./DeerCohorts";
  */
 export function buildDeerBody(
   withersHeight?: number,
-  cohort: DeerCohorts.Name = DeerCohorts.DEFAULT,
+  cohort: DeerCohortsName = DEER_COHORTS_DEFAULT,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
-  const m: Readonly<DeerCohorts.IMeasures> | undefined =
-    DeerCohorts.MEASURES[cohort];
-  const bone: Readonly<DeerCohorts.ISkeleton> | undefined =
-    DeerCohorts.SKELETONS[cohort];
+  const m: Readonly<IDeerCohortsMeasures> | undefined =
+    DEER_COHORTS_MEASURES[cohort];
+  const bone: Readonly<IDeerCohortsSkeleton> | undefined =
+    DEER_COHORTS_SKELETONS[cohort];
   if (m === undefined || bone === undefined)
     throw new RangeError(`Unknown adult Boso sika reference ${cohort}`);
   return QuadrupedBodyProfile({
@@ -92,7 +98,7 @@ const CONSTRUCTION: Readonly<IDeerConstruction> = {
   barRadii: [0.035, 0.022, 0.014, 0.019],
 };
 
-interface IDeerConstruction extends IConstruction {
+interface IDeerConstruction extends IQuadrupedBodyProfileConstruction {
   /*
    * Unmeasured distal limb control / height.
    */

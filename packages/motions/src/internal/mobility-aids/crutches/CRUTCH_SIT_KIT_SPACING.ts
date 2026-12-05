@@ -1,4 +1,4 @@
-/*
+/**
  * How far apart the two crutches stand in one hand, metres (provisional: two
  * shafts side by side).
  */

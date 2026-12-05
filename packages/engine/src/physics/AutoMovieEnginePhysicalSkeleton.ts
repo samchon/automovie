@@ -7,29 +7,22 @@ import type {
 /** Inspection marks for cached physical skeletons. */
 export namespace AutoMovieEnginePhysicalSkeleton {
   /**
-   * Prepare articulated bodies, which a cached instant's frame turns into
-   * inspection marks: one bone segment per joint, from the parent segment's position to the child's,
-   * and one joint point per segment.
+   * Prepare inspection marks of articulated bodies from a cached frame.
    *
-   * It works on any body a physical profile describes, whatever its rig. A bone
-   * mark has kind `bone`, label `bone`, colour ochre `c8a24a` and path
-   * `<body>/<child>/bone`; a joint mark has kind `joint`, label `joint`, colour
-   * pink `ff7eb6` and path `<body>/<bone>/joint`, so a pattern naming a body or
-   * one of its bones selects its marks. Both are in world metres and
-   * unanchored, because the cached positions are world positions.
-   *
-   * It throws naming the body and bone when the frame lacks a segment the
-   * profile names.
+   * One bone segment per joint, parent to child, and one joint point per
+   * segment, for any rig. Kind and label `bone` are ochre `c8a24a` at
+   * `<body>/<child>/bone`; `joint` pink `ff7eb6` at `<body>/<bone>/joint`;
+   * both unanchored world metres. It throws naming the body and bone when a
+   * segment is missing.
    *
    * ```ts
    * const mark = AutoMovieEnginePhysicalSkeleton.prepareMark(bodies);
    * const marks = mark(cache.at(t));
    * ```
    *
-   * @param bodies Scene body ids with their profiles, whose joints and segments
-   *   are drawn.
-   * @returns From the cached state at the drawn time, every body's bone marks in
-   *   joint order, then its joint marks in segment order, body by body.
+   * @param bodies Scene body ids with their profiles.
+   * @returns From the cached state, each body's bone marks in joint order,
+   *   then its joint marks in segment order.
    */
   export function prepareMark(
     bodies: IAutoMovieMarkSkeleton.IProps["bodies"],
@@ -91,9 +84,7 @@ export namespace AutoMovieEnginePhysicalSkeleton {
   }
 }
 
-/*
- * One drawn bone, from its parent segment, or one drawn joint.
- */
+/** One drawn bone, from its parent segment, or one drawn joint. */
 interface IDrawn {
   path: string;
   body: string;

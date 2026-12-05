@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandToolDraw from "../internal/hand-tool-geometry/HandToolDraw";
+import type { IHandToolDrawParams } from "../internal/hand-tool-geometry/IHandToolDrawParams";
 
 import { createLadleArchetype } from "../internal/hand-tool-geometry/createLadleArchetype";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeLadle {
    */
   export function create(
     params: Pick<
-      HandToolDraw.IParams,
+      IHandToolDrawParams,
       "id" | "length" | "gripDiameter" | "mass" | "bowl"
     > | undefined = undefined,
     seed?: number,

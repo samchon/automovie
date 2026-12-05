@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createAtmArchetype,
-} from "../internal/cabinet-and-appliance/atmOperations";
+import { createAtmArchetype } from "../internal/cabinet-and-appliance/createAtmArchetype";
 
 /** Public operations for Auto Movie Archetype Atm. */
 export namespace AutoMovieArchetypeAtm {

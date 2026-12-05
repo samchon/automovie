@@ -1,8 +1,22 @@
 import { AutoMovieRenderSceneRenderMode, AutoMovieRenderSceneResource, AutoMovieRenderSceneShadow } from "@automovie/render";
 import * as THREE from "three";
+
 import { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
+import { releaseViewer } from "./releaseViewer";
 
+/**
+ * Mount a WebGL viewer on a canvas: keep its viewport in step, run the frame
+ * loop through the producer and publish completed frames. A failure while
+ * mounting releases what was created.
+ *
+ * @param canvas Canvas to draw into.
+ * @param scene Scene to render.
+ * @param camera Camera whose aspect follows the canvas.
+ * @param onFrame Producer called with each frame's scene seconds.
+ * @param options Graphics context and frame producer settings.
+ * @returns The handle that controls and releases the mount.
+ */
 export function mountViewer(
   canvas: HTMLCanvasElement,
   scene: THREE.Scene,
@@ -201,20 +215,4 @@ export function mountViewer(
       { error },
     );
   }
-}
-
-export function releaseViewer(
-  renderer: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  stopLoop: () => void,
-): void {
-  AutoMovieRenderSceneRenderMode.restoreState([
-    stopLoop,
-    (): void => {
-      AutoMovieRenderSceneShadow.resetTargets(scene, renderer);
-    },
-    (): void => {
-      AutoMovieRenderSceneResource.releaseRenderer(renderer);
-    },
-  ]);
 }

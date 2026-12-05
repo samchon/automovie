@@ -7,9 +7,7 @@ import { rangeQuadrupedGaitArchetype } from "../internal/quadruped-gait/rangeQua
 import { timingQuadrupedGaitArchetype } from "../internal/quadruped-gait/timingQuadrupedGaitArchetype";
 import { phaseQuadrupedGaitArchetype } from "../internal/quadruped-gait/phaseQuadrupedGaitArchetype";
 
-import {
-  prepareTimingQuadrupedGaitArchetype,
-} from "../internal/quadruped-gait/quadrupedGaitOperations";
+import { prepareTimingQuadrupedGaitArchetype } from "../internal/quadruped-gait/prepareTimingQuadrupedGaitArchetype";
 
 /**
  * Reads stride periods, stance fractions and touchdown phases from species

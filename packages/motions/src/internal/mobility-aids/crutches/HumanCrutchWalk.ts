@@ -14,7 +14,7 @@ import {
   prepareCrutchWalkTrajectoryFrameAt,
 } from "./crutchWalkTrajectory";
 
-/*
+/**
  * Walking on two crutches: a crutch gait on the support law, the crutches
  * advancing on their own track and the body swinging on the hands.
  *

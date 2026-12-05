@@ -15,7 +15,6 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { martialArt } from "../../sport/internal/martialArt";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -23,6 +22,7 @@ import { FamilyCaseKit } from "./FamilyCaseKit";
 import { StanceVerdicts } from "./StanceVerdicts";
 import { TouchVerdicts } from "./TouchVerdicts";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { template as martialArtTemplate } from "../../internal/martial-forms/martial-art/template";
 
 /*
  * Capture cases of the martial-art techniques from quiet standing.
@@ -76,7 +76,7 @@ export function martialArtCases(
           ],
           composition: AutoMovieMotionHumanChain.subject("a").play({
             name: "martialArt",
-            template: martialArt.template,
+            template: martialArtTemplate,
             params: { kind },
           }).node,
         });

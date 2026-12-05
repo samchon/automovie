@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeMirrorData } from "../internal/mounted-fixtures/AutoMovieArchetypeMirrorData";
 
-import {
-  createMirrorArchetype,
-} from "../internal/mounted-fixtures/mirrorOperations";
+import { createMirrorArchetype } from "../internal/mounted-fixtures/createMirrorArchetype";
 
 /** Constructs the mirror archetype from its recipe. */
 export namespace AutoMovieArchetypeMirror {

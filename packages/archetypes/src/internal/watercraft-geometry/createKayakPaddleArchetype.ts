@@ -6,7 +6,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeKayakPaddleData } from "./AutoMovieArchetypeKayakPaddleData";
 
-import * as PaddleBlade from "./PaddleBlade";
+import { drawPaddleBlade } from "./drawPaddleBlade";
+import { gripPaddleBlade } from "./gripPaddleBlade";
+import { tipPaddleBlade } from "./tipPaddleBlade";
 
 import { AutoMovieArchetypeKayakPaddle } from "../../vehicles/AutoMovieArchetypeKayakPaddle";
 
@@ -55,7 +57,7 @@ export function createKayakPaddleArchetype(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    PaddleBlade.draw(
+    drawPaddleBlade(
       builder,
       `${side}-blade`,
       sign * shoulder,
@@ -65,7 +67,7 @@ export function createKayakPaddleArchetype(
       0.011,
       "#e3af2b",
     );
-    PaddleBlade.grip(
+    gripPaddleBlade(
       builder,
       `${side}Grip`,
       AutoMovieArchetypeKayakPaddleData.v(sign * 0.27, 0, 0),
@@ -73,7 +75,7 @@ export function createKayakPaddleArchetype(
       diameter,
       0.15,
     );
-    PaddleBlade.tip(builder, `${side}Tip`, sign * half, sign, d.bladeWidth);
+    tipPaddleBlade(builder, `${side}Tip`, sign * half, sign, d.bladeWidth);
   }
   return builder.build(d.mass);
 }

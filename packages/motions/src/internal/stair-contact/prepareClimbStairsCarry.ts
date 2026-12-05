@@ -17,11 +17,11 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareStillStairsCarry } from "./prepareStillStairsCarry";
+import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
+import { blend as humanSupportCarryBlend } from "../carrier-support/human-support-carry/blend";
 
-/*
+/**
  * A flight climbed onto a moving prop, carried footprint by footprint: the
  * climb is planned in the world as the prop stood at its start, a foot on a
  * floor print stays where it stands in the world, and a foot on a tread aims at
@@ -30,11 +30,11 @@ import { prepareStillStairsCarry } from "./prepareStillStairsCarry";
  * The root and the heading pass from the floor's stillness to the prop's carry
  * as the weight passes onto it, from the first tread touchdown to the last
  * floor print's lift.
- * Parameter offset: The action's film start, seconds.
- * Parameter plan: The climb planned in the world at the start.
- * Parameter prop: The moving prop the flight belongs to.
- * Parameter reader: The moving prop's world frame.
- * Returns: The carried plan.
+ * @param offset The action's film start, seconds.
+ * @param plan The climb planned in the world at the start.
+ * @param prop The moving prop the flight belongs to.
+ * @param reader The moving prop's world frame.
+ * @returns The carried plan.
  */
 export function prepareClimbStairsCarry(
   offset: number,
@@ -45,8 +45,8 @@ export function prepareClimbStairsCarry(
   const duration: number = plan.end;
   const still: IAutoMovieMotionHumanSupportCarry.ICarry =
     prepareStillStairsCarry();
-  const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
-    HumanSupportCarry.prepareOf(
+  const carry: ReturnType<typeof humanSupportCarryPrepareOf> =
+    humanSupportCarryPrepareOf(
       reader.frame(offset),
       (t: number): IAutoMovieRigidTransform => reader.frame(t),
     );
@@ -105,12 +105,12 @@ export function prepareClimbStairsCarry(
       const now: IAutoMovieMotionHumanSupportCarry.ICarry =
         carry(offset + clamped);
       const moved: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(still, now, made.root, passed(ratio));
+        humanSupportCarryBlend(still, now, made.root, passed(ratio));
       // The root moves with the weight onto the prop; the trunk turns with it
       // only once the floor foot has lifted, so a planted floor leg is not
       // twisted under a trunk the disc turns.
       const turned: IAutoMovieMotionHumanSupportCarry.ICarry =
-        HumanSupportCarry.blend(still, now, made.root, turning(ratio));
+        humanSupportCarryBlend(still, now, made.root, turning(ratio));
       const anchor: IAutoMovieVector3 = moved.point(made.root);
       const body: IAutoMovieMotionHumanSupportCarry.ICarry = {
         point: (p: IAutoMovieVector3): IAutoMovieVector3 =>
@@ -298,7 +298,7 @@ function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
   return (ratio, anchor, now) =>
     ratio >= next.start
       ? next.carry(ratio, now)
-      : HumanSupportCarry.blend(
+      : humanSupportCarryBlend(
           before.carry(ratio, now),
           next.carry(ratio, now),
           anchor,

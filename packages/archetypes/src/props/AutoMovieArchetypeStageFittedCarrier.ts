@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeStageTwoHandedSwordProp } from "./AutoMovieArchetypeStageTwoHandedSwordProp";
 import { REFERENCEStageFittedCarrierArchetype } from "../internal/stage-prop-geometry/REFERENCEStageFittedCarrierArchetype";
 
-import {
-  createStageFittedCarrierArchetype,
-} from "../internal/stage-prop-geometry/stageFittedCarrierOperations";
+import { createStageFittedCarrierArchetype } from "../internal/stage-prop-geometry/createStageFittedCarrierArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Fitted Carrier. */
 export namespace AutoMovieArchetypeStageFittedCarrier {

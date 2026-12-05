@@ -36,7 +36,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
+import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
+import { posture as humanSupportCarryPosture } from "../carrier-support/human-support-carry/posture";
 
 /**
  * Plan a street push and an authored ollie.
@@ -303,8 +304,8 @@ export function prepareSkateboardPhrase(
     prepareSurfaceBoardEase(phases.absorb, 1);
   const toeClearance: number =
     SKATEBOARD_TOE_CLEARANCE * footLength;
-  const carry: ReturnType<typeof HumanSupportCarry.prepareOf> =
-    HumanSupportCarry.prepareOf(frame(0), frame);
+  const carry: ReturnType<typeof humanSupportCarryPrepareOf> =
+    humanSupportCarryPrepareOf(frame(0), frame);
   const ankleLeft: ReturnType<typeof prepareSurfaceBoardAnkle> =
     prepareSurfaceBoardAnkle(body, "left");
   const ankleRight: ReturnType<typeof prepareSurfaceBoardAnkle> =
@@ -322,7 +323,7 @@ export function prepareSkateboardPhrase(
     function at(point: IAutoMovieVector3): IAutoMovieVector3 {
       return readSurfaceBoardWorldPoint(placed, point);
     }
-    const moving: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
+    const moving: IAutoMovieMotionHumanPosture = humanSupportCarryPosture(
       carry(ratio, placed),
       start,
     );

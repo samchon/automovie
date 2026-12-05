@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createTrafficConeArchetype,
-} from "../internal/street-fixtures/trafficConeOperations";
+import { createTrafficConeArchetype } from "../internal/street-fixtures/createTrafficConeArchetype";
 
 /** Public operations for Auto Movie Archetype Traffic Cone. */
 export namespace AutoMovieArchetypeTrafficCone {

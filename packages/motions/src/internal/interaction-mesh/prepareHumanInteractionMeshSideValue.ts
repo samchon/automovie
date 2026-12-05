@@ -5,11 +5,12 @@ import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideS
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
 import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
-/*
+/**
  * A side's oriented determinant divided by the reference face area.
- * Parameter side: The side.
- * Returns: The reader of the metres, positive where the side is kept, from the
- * points, x then y then z by point.
+ *
+ * @param side The side.
+ * @returns The reader of the metres, positive where the side is kept, from
+ *   the points, x then y then z by point.
  */
 export function prepareHumanInteractionMeshSideValue(
   side: IHumanInteractionMeshSideSide,

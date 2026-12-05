@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
 
-import {
-  createFoalArchetype,
-  growthFoalArchetype,
-  profileFoalArchetype,
-} from "../internal/equine-animation-data/foalOperations";
+import { createFoalArchetype } from "../internal/equine-animation-data/createFoalArchetype";
+import { growthFoalArchetype } from "../internal/equine-animation-data/growthFoalArchetype";
+import { profileFoalArchetype } from "../internal/equine-animation-data/profileFoalArchetype";
 
 /**
  * Constructs the foal archetype from its recipe, with its types, growth and

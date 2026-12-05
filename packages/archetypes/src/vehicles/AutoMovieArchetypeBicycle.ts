@@ -3,10 +3,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import {
-  m,
-  GEOMETRY,
-} from "../internal/road-vehicle-geometry/AutoMovieArchetypeBicycleData";
+import { mBicycleData } from "../internal/road-vehicle-geometry/mBicycleData";
+import { BICYCLE_DATA_GEOMETRY } from "../internal/road-vehicle-geometry/BICYCLE_DATA_GEOMETRY";
 
 import { createBicycleArchetype } from "../internal/vehicle-structures/createBicycleArchetype";
 import { vehicleBicycleArchetype } from "../internal/vehicle-structures/vehicleBicycleArchetype";
@@ -147,32 +145,32 @@ export namespace AutoMovieArchetypeBicycle {
    * secondary sources or not at all.
    */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    wheelDiameter: m(
+    wheelDiameter: mBicycleData(
       0.672,
       0.702,
       "ISO 5775 622 mm bead seat plus twice a 25 to 40 mm tyre (Wikipedia, ISO 5775, https://en.wikipedia.org/wiki/ISO_5775)",
     ),
-    wheelbase: m(
+    wheelbase: mBicycleData(
       0.97,
       1.05,
-      GEOMETRY,
+      BICYCLE_DATA_GEOMETRY,
     ),
-    bottomBracket: m(
+    bottomBracket: mBicycleData(
       0.26,
       0.29,
-      GEOMETRY,
+      BICYCLE_DATA_GEOMETRY,
     ),
-    crank: m(
+    crank: mBicycleData(
       0.165,
       0.18,
       "crank lengths of 165 to 180 mm (Wikipedia, Crankset, https://en.wikipedia.org/wiki/Crankset)",
     ),
-    stance: m(
+    stance: mBicycleData(
       0.15,
       0.17,
       "pedal stance width; no value was found at a source",
     ),
-    saddleHeight: m(
+    saddleHeight: mBicycleData(
       0.62,
       0.8,
       "0.883 of an inseam of about 0.70 to 0.90 m, LeMond's rule as given by Bini, Hume and Croft 2011, Sports Med 41:463 (https://paulogentil.com/pdf/Effects%20of%20Bicycle%20Saddle%20Height%20on%20Knee%20Injury%20Risk%20and%20Cycling%20Performance.pdf); the inseam range is an estimate",
@@ -181,25 +179,25 @@ export namespace AutoMovieArchetypeBicycle {
       "degrees",
       72,
       74,
-      GEOMETRY,
+      BICYCLE_DATA_GEOMETRY,
       true,
     ),
-    saddleWidth: m(
+    saddleWidth: mBicycleData(
       0.13,
       0.16,
       "saddle width, not read at a source",
     ),
-    reach: m(
+    reach: mBicycleData(
       0.48,
       0.56,
-      GEOMETRY,
+      BICYCLE_DATA_GEOMETRY,
     ),
-    handlebarWidth: m(
+    handlebarWidth: mBicycleData(
       0.34,
       0.5,
       "drop handlebar widths of 34 to 50 cm (Wikipedia, Bicycle handlebar, https://en.wikipedia.org/wiki/Bicycle_handlebar)",
     ),
-    gripDiameter: m(
+    gripDiameter: mBicycleData(
       0.0222,
       0.0238,
       "22.2 mm flat bar and 23.8 mm drop bar grip areas (Wikipedia, Bicycle handlebar, https://en.wikipedia.org/wiki/Bicycle_handlebar)",

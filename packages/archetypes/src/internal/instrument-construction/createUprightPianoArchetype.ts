@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { create as instrumentBuildCreate } from "./InstrumentBuild";
+import { createInstrumentBuild as instrumentBuildCreate } from "./createInstrumentBuild";
 
-import { uprightPiano } from "../keyboard-mechanisms/KeyboardConstruction";
+import { uprightPianoKeyboardConstruction } from "../keyboard-mechanisms/uprightPianoKeyboardConstruction";
 
 import { AutoMovieArchetypeUprightPiano } from "../../music/AutoMovieArchetypeUprightPiano";
 
@@ -19,6 +19,6 @@ export function createUprightPianoArchetype(
     "upright piano",
     params,
     seed,
-    uprightPiano,
+    uprightPianoKeyboardConstruction,
   );
 }

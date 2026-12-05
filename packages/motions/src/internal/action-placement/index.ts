@@ -1,6 +1,6 @@
 export type { IHumanActionIndex } from "./IHumanActionIndex";
 export type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
-export { bindHumanPerformanceIndex } from "./bindHumanPerformanceIndex";
+export { createHumanPerformanceIndex } from "./createHumanPerformanceIndex";
 export { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 export { findHumanAnchor } from "./findHumanAnchor";
 export { findHumanPerson } from "./findHumanPerson";

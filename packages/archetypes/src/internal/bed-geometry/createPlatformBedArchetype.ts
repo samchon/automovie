@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { platform } from "./BedConstruction";
+import { platformBedConstruction } from "./platformBedConstruction";
 
 import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
 
@@ -12,5 +12,5 @@ export function createPlatformBedArchetype(
   AutoMovieArchetypePlatformBed.Affordance,
   AutoMovieArchetypePlatformBed.Dimension
 > {
-  return platform(params.kind, params, seed);
+  return platformBedConstruction(params.kind, params, seed);
 }

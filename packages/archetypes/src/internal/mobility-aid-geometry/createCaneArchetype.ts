@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { cane } from "./MobilityAidConstruction";
+import { caneMobilityAidConstruction } from "./caneMobilityAidConstruction";
 
 import { AutoMovieArchetypeCane } from "../../props/AutoMovieArchetypeCane";
 
@@ -12,5 +12,5 @@ export function createCaneArchetype(
   AutoMovieArchetypeCane.Affordance,
   AutoMovieArchetypeCane.Dimension
 > {
-  return cane(params, seed);
+  return caneMobilityAidConstruction(params, seed);
 }

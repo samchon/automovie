@@ -1,5 +1,6 @@
 import {
   IAutoMovieIKDriver,
+  IAutoMovieMatrix4,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -159,7 +160,7 @@ function solveFabrik(
     (v: IAutoMovieVector3): { x: number; y: number; z: number } => ({ ...v }),
   );
   const tip: number = p.length - 1;
-  const root: ISolveFabrikRoot = { ...p[0]! };
+  const root: IAutoMovieVector3 = { ...p[0]! };
   const total: number = lengths.reduce(
     (sum: number, l: number): number => sum + l,
     0,
@@ -249,9 +250,8 @@ function writeChain(
   const t: number = d.influence;
   const tip: number = d.chain.length - 1;
   for (let j: number = 0; j <= tip; ++j) {
-    const dec: IWriteChainDec = AutoMovieEngineMatrix4.decompose(
-      matrices[j]!,
-    );
+    const dec: IAutoMovieMatrix4.IDecomposeResult =
+      AutoMovieEngineMatrix4.decompose(matrices[j]!);
     const rotation: IAutoMovieQuaternion =
       j < tip
         ? AutoMovieEngineQuaternion.prepareSlerp(
@@ -279,16 +279,4 @@ function writeChain(
     );
   }
   recompose(d.chain[tip]!, world, localById, childrenById);
-}
-
-interface ISolveFabrikRoot {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IWriteChainDec {
-  position: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  scale: IAutoMovieVector3;
 }

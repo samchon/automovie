@@ -17,11 +17,10 @@ import type {
 } from "@automovie/interface";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { motionClockPhrase } from "../partner-sequences/motionClockPhrase";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../../skill/internal/HumanSkill";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { prepareReachableStrikingRoll } from "../../striking-held/prepareReachableStrikingRoll";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
@@ -40,6 +39,8 @@ import { prepareHumanWeaponPresentPlacedElbows } from "./prepareHumanWeaponPrese
 import { HUMAN_WEAPON_PRESENT_PRESENT } from "./HUMAN_WEAPON_PRESENT_PRESENT";
 import { HUMAN_WEAPON_PRESENT_READY } from "./HUMAN_WEAPON_PRESENT_READY";
 import { HUMAN_WEAPON_PRESENT_TURN } from "./HUMAN_WEAPON_PRESENT_TURN";
+import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
+import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 
 /*
  * Present the weapon: bring the muzzle onto the line from the eye to the
@@ -91,9 +92,9 @@ export const humanWeaponPresentPresent: IAutoMovieMotionHumanActionLaw<IAutoMovi
         carriage === "aim" ? tool.length : back,
         "face the target, or present the weapon at a ready position",
       )(pose, bladed);
-      const set: number = HumanSkill.prepareJitter(context.skill)(
+      const set: number = humanSkillPrepareJitter(context.skill)(
         context.random("present"),
-        HumanSkill.quantity(context.skill, "speed", HUMAN_WEAPON_PRESENT_PRESENT[0], HUMAN_WEAPON_PRESENT_PRESENT[1]),
+        humanSkillQuantity(context.skill, "speed", HUMAN_WEAPON_PRESENT_PRESENT[0], HUMAN_WEAPON_PRESENT_PRESENT[1]),
       );
       const aimed: ReturnType<typeof prepareHumanWeaponTrackPath> =
         prepareHumanWeaponTrackPath(

@@ -2,14 +2,14 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWalkPostureReached } from "./IWalkPostureReached";
 import { type IWalkReachGround } from "../walking-terrain/IWalkReachGround";
-import type { IWalkStepFootScheduled } from "../../internal/walk-step-schedule/IWalkStepFootScheduled";
+import type { IWalkStepFootScheduled } from "../walk-step-schedule/IWalkStepFootScheduled";
 
 /*
  * The record a stepping take's solve hands the posture, and the chest's
  * counter-rotation.
  */
 
-/*
+/**
  * The settled feet and pelvis the gait's posture reads at one second.
  */
 export interface IWalkPostureSettled {

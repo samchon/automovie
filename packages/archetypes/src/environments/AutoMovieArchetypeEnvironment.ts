@@ -16,9 +16,7 @@ import { createEnvironment } from "../internal/environment-assembly/createEnviro
 import { environmentModel } from "../internal/environment-assembly/environmentModel";
 import { createLift } from "../internal/lift-construction/createLift";
 
-import {
-  terrainEnvironmentArchetype,
-} from "../internal/terrain-grading/environmentOperations";
+import { terrainEnvironmentArchetype } from "../internal/terrain-grading/terrainEnvironmentArchetype";
 
 /** Public operations for Auto Movie Environment. */
 export namespace AutoMovieArchetypeEnvironment {

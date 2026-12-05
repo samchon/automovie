@@ -23,7 +23,7 @@ import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoi
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
 import type { IWalkReachStance } from "./IWalkReachStance";
-import { WALK_FOOT_STANCE_STRIKE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
+import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 import { WALK_REACH_STANCE_EASE } from "./WALK_REACH_STANCE_EASE";
@@ -37,14 +37,14 @@ import { prepareWalkLegLean } from "./prepareWalkLegLean";
 import { prepareWalkLegRise } from "./prepareWalkLegRise";
 import { prepareWalkLegTrailing } from "./prepareWalkLegTrailing";
 
-/*
+/**
  * Prepare a scheduled stance while its hip varies in the root's height solve:
  * the heel raised about the ball, or the toes lowered about the heel, the
  * foot pivoted on its toe pad, and rolled onto its edge under a leg leaning
  * past the ankle's side range.
- * Parameter body: The fixed body.
- * Parameter side: The foot.
- * Returns: The stance rule of a scheduled foot's placement and toe flexion, a
+ * @param body The fixed body.
+ * @param side The foot.
+ * @returns The stance rule of a scheduled foot's placement and toe flexion, a
  * pelvis heading, a toe-pad turn and a rocker onset room, degrees, and the
  * ankle's dorsal limit, degrees, by the weight the foot bears
  * (`walkLeg.dorsal`), an unloaded foot's when absent; it is evaluated at a hip

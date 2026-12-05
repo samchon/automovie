@@ -9,7 +9,20 @@ import { AutoMovieArchetypeStageSling } from "./AutoMovieArchetypeStageSling";
 import { AutoMovieArchetypeStageSpongeRammer } from "./AutoMovieArchetypeStageSpongeRammer";
 import { AutoMovieArchetypeStageTrailHandspike } from "./AutoMovieArchetypeStageTrailHandspike";
 import { AutoMovieArchetypeStageWorm } from "./AutoMovieArchetypeStageWorm";
-import * as LongImplementDraw from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
+import { LONG_IMPLEMENT_DRAW_BANDS } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BANDS";
+import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
+import { LONG_IMPLEMENT_DRAW_D_GRIP } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_D_GRIP";
+import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
+import { LONG_IMPLEMENT_DRAW_KINDS } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_KINDS";
+import { LONG_IMPLEMENT_DRAW_MODELS } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_MODELS";
+import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import { LONG_IMPLEMENT_DRAW_UNITS } from "../internal/hand-tool-geometry/LONG_IMPLEMENT_DRAW_UNITS";
+import type { LongImplementDrawAffordance } from "../internal/hand-tool-geometry/LongImplementDrawAffordance";
+import type { LongImplementDrawDimension } from "../internal/hand-tool-geometry/LongImplementDrawDimension";
+import type { LongImplementDrawFigures } from "../internal/hand-tool-geometry/LongImplementDrawFigures";
+import type { LongImplementDrawKind } from "../internal/hand-tool-geometry/LongImplementDrawKind";
+import type { LongImplementDrawModel } from "../internal/hand-tool-geometry/LongImplementDrawModel";
 
 import { createLongToolArchetype } from "../internal/hand-tool-geometry/createLongToolArchetype";
 
@@ -48,26 +61,26 @@ export namespace AutoMovieArchetypeLongTool {
    * (`AutoMovieArchetypeStageSling`) and `atlatl`
    * (`AutoMovieArchetypeStageAtlatl`).
    */
-  export type Kind = LongImplementDraw.Kind;
+  export type Kind = LongImplementDrawKind;
 
   /** The original kinds for the saved long implement recipe. */
-  export const KINDS: typeof LongImplementDraw.KINDS = LongImplementDraw.KINDS;
+  export const KINDS: typeof LONG_IMPLEMENT_DRAW_KINDS = LONG_IMPLEMENT_DRAW_KINDS;
 
   /** The original rod_grip for the saved long implement recipe. */
-  export const ROD_GRIP: typeof LongImplementDraw.ROD_GRIP =
-    LongImplementDraw.ROD_GRIP;
+  export const ROD_GRIP: typeof LONG_IMPLEMENT_DRAW_ROD_GRIP =
+    LONG_IMPLEMENT_DRAW_ROD_GRIP;
 
   /** The original head_width for the saved long implement recipe. */
-  export const HEAD_WIDTH: typeof LongImplementDraw.HEAD_WIDTH =
-    LongImplementDraw.HEAD_WIDTH;
+  export const HEAD_WIDTH: typeof LONG_IMPLEMENT_DRAW_HEAD_WIDTH =
+    LONG_IMPLEMENT_DRAW_HEAD_WIDTH;
 
   /** The original blade_width for the saved long implement recipe. */
-  export const BLADE_WIDTH: typeof LongImplementDraw.BLADE_WIDTH =
-    LongImplementDraw.BLADE_WIDTH;
+  export const BLADE_WIDTH: typeof LONG_IMPLEMENT_DRAW_BLADE_WIDTH =
+    LONG_IMPLEMENT_DRAW_BLADE_WIDTH;
 
   /** The original d_grip for the saved long implement recipe. */
-  export const D_GRIP: typeof LongImplementDraw.D_GRIP =
-    LongImplementDraw.D_GRIP;
+  export const D_GRIP: typeof LONG_IMPLEMENT_DRAW_D_GRIP =
+    LONG_IMPLEMENT_DRAW_D_GRIP;
 
   /**
    * The affordance ids across the long tools; each kind builds the subset its
@@ -87,29 +100,29 @@ export namespace AutoMovieArchetypeLongTool {
    * - `pouch`: a sling's pouch, where the stone sits.
    * - `spur`: an atlatl's hook, whose groove takes the dart's butt.
    */
-  export type Affordance = LongImplementDraw.Affordance;
+  export type Affordance = LongImplementDrawAffordance;
 
   /** The original dimension for the saved long implement recipe. */
-  export type Dimension = LongImplementDraw.Dimension;
+  export type Dimension = LongImplementDrawDimension;
 
   /** The original units for the saved long implement recipe. */
-  export const UNITS: typeof LongImplementDraw.UNITS = LongImplementDraw.UNITS;
+  export const UNITS: typeof LONG_IMPLEMENT_DRAW_UNITS = LONG_IMPLEMENT_DRAW_UNITS;
 
   /** The original iparams for the saved long implement recipe. */
-  export type IParams = LongImplementDraw.IParams;
+  export type IParams = ILongImplementDrawParams;
 
   /** The original figures for the saved long implement recipe. */
-  export type Figures = LongImplementDraw.Figures;
+  export type Figures = LongImplementDrawFigures;
 
   /** The original model for the saved long implement recipe. */
-  export type Model = LongImplementDraw.Model;
+  export type Model = LongImplementDrawModel;
 
   /** The original models for the saved long implement recipe. */
-  export const MODELS: typeof LongImplementDraw.MODELS =
-    LongImplementDraw.MODELS;
+  export const MODELS: typeof LONG_IMPLEMENT_DRAW_MODELS =
+    LONG_IMPLEMENT_DRAW_MODELS;
 
   /** The original bands for the saved long implement recipe. */
-  export const BANDS: typeof LongImplementDraw.BANDS = LongImplementDraw.BANDS;
+  export const BANDS: typeof LONG_IMPLEMENT_DRAW_BANDS = LONG_IMPLEMENT_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
   export const PRODUCERS = {

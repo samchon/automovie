@@ -1,14 +1,14 @@
 import type { IWalkLocomoteSwingsSteps } from "./IWalkLocomoteSwingsSteps";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
-import type { IWalkStepFootFlight } from "../../internal/walk-step-schedule/IWalkStepFootFlight";
+import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 
-/*
+/**
  * Enumerate every swing of the schedule: the one landing in each stance that
  * begins after the start, read from the foot's schedule between that stance and
  * the one before it, so each carries the schedule's own toe-off and heel-strike
  * seconds.
- * Parameter steps: The walk's step schedule.
- * Returns: The swings of both feet in toe-off order.
+ * @param steps The walk's step schedule.
+ * @returns The swings of both feet in toe-off order.
  */
 export function walkLocomoteSwings(
   steps: IWalkLocomoteSwingsSteps,

@@ -4,7 +4,7 @@ import {
 } from "@automovie/archetypes";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 import { vclose } from "../../internal/predicates";
 
 /**

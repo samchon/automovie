@@ -1,7 +1,12 @@
-import type { IAutoMovieCaptionSidecar, IAutoMovieFilmTimeline } from "@automovie/interface";
-import { AutoMovieRenderCaption } from "@automovie/render";
+import type {
+  IAutoMovieCaptionSidecar,
+  IAutoMovieFilmTimeline,
+  IAutoMovieScript,
+  IAutoMovieScriptNode,
+} from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../test/src/support/unit";
+import { AutoMovieRenderCaption } from "../index";
 
 describe("WebVTT identifiers", () => {
   test("accepts one line without a timing arrow", () => {
@@ -166,4 +171,70 @@ describe("caption sidecar slices", () => {
     for (const [start, end, error] of invalid)
       assert.throws(() => AutoMovieRenderCaption.sliceSidecar(sidecar, start, end), error);
   });
+});
+
+test("beatCaptions indexes each beat's caption and enclosing scene slug", (): void => {
+  const base: Pick<IAutoMovieScriptNode, "temporal" | "interactsWith"> = {
+    temporal: null,
+    interactsWith: [],
+  };
+  const script: IAutoMovieScript = {
+    logline: "l",
+    theme: "t",
+    cast: [],
+    beats: [],
+    tree: [
+      {
+        ...base,
+        id: "act",
+        parent: null,
+        kind: "act",
+        payload: { purpose: "setup" },
+      },
+      {
+        ...base,
+        id: "scene",
+        parent: "act",
+        kind: "scene",
+        payload: {
+          interiorExterior: "INT",
+          location: "Hall",
+          timeOfDay: "night",
+          description: null,
+        },
+      },
+      {
+        ...base,
+        id: "b1",
+        parent: "scene",
+        kind: "beat",
+        payload: { beat: "b1", direction: "d", dialogue: [], caption: "Hello" },
+      },
+      {
+        ...base,
+        id: "b2",
+        parent: "act",
+        kind: "beat",
+        payload: { beat: "b2", direction: "d", dialogue: [], caption: null },
+      },
+    ],
+  };
+  assert.deepEqual(
+    [...AutoMovieRenderCaption.beatCaptions(script)],
+    [
+      ["b1", { caption: "Hello", slug: "INT. HALL - NIGHT" }],
+      ["b2", { caption: null, slug: null }],
+    ],
+    "indexed",
+  );
+  assert.deepEqual(
+    AutoMovieRenderCaption.beatCaptions({ ...script, tree: null }).size,
+    0,
+    "none",
+  );
+  assert.deepEqual(
+    AutoMovieRenderCaption.beatCaptions({ logline: "l", theme: "t", cast: [], beats: [] }).size,
+    0,
+    "absent",
+  );
 });

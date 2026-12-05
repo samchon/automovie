@@ -6,7 +6,7 @@ import type { SitCarriedContext } from "./sit-carried/SitCarriedContext";
 import type { Pose as SitCarriedPose } from "./sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "./sit-carried/prepare";
 
-/*
+/**
  * Carry a low sit in the frame of its moving seat. A high mount has already
  * placed its feet in their material supports before preparing its limb
  * trajectories.

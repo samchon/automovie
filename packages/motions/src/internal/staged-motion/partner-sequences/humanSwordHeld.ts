@@ -8,7 +8,7 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * The blade hand's grip frame as the entry pose holds it, world: where a
  * stroke leaves from and returns to.
  */

@@ -12,7 +12,7 @@ import type {
 
 import { humanSupportPatchFrame } from "./humanSupportPatchFrame";
 
-/*
+/**
  * Place the touching surface's centre in world metres.
  */
 export function prepareHumanSupportPatchPoint(

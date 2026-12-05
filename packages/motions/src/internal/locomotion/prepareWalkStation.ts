@@ -15,9 +15,9 @@ import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
-import { prepareWalkPaced } from "../../internal/walk-tempo/prepareWalkPaced";
+import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
 
-/*
+/**
  * A stepping plan walked to keep station on a moving point: a formation's slot,
  * a steered trajectory, or a person followed. While the point moves, the walker's
  * speed along its own way follows the point's, and once the point has stopped
@@ -44,12 +44,12 @@ import { prepareWalkPaced } from "../../internal/walk-tempo/prepareWalkPaced";
  * leaves the plan as it is. The plan's clock slows with the speed, so a slower
  * walker steps as long and less often, and one whose point pauses holds its
  * stride where it is.
- * Parameter plan: The walker's stepping plan at its own pace, laid along the
+ * @param plan The walker's stepping plan at its own pace, laid along the
  * point's way.
- * Parameter where: Where the point is at a film second.
- * Parameter start: The film second the walker's plan begins.
- * Parameter rests: The film second the point comes to rest.
- * Returns: The plan at the point's speed.
+ * @param where Where the point is at a film second.
+ * @param start The film second the walker's plan begins.
+ * @param rests The film second the point comes to rest.
+ * @returns The plan at the point's speed.
  * When the clock would need more than `TICKS` entries, a
  * station kept past the longest walk timed.
  */

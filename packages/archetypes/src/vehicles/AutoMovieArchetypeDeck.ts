@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeDeckData } from "../internal/watercraft-geometry/AutoMovieArchetypeDeckData";
 
-import {
-  createDeckArchetype,
-} from "../internal/vehicle-structures/deckOperations";
+import { createDeckArchetype } from "../internal/vehicle-structures/createDeckArchetype";
 
 /** Constructs the deck archetype from its recipe. */
 export namespace AutoMovieArchetypeDeck {

@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 
-import {
-  layerCanineAttentionArchetype,
-} from "../internal/equine-body-placement/canineAttentionOperations";
+import { layerCanineAttentionArchetype } from "../internal/equine-body-placement/layerCanineAttentionArchetype";
 
 /**
  * A dog's cued attention over any of its rides: the neck and head turn to face

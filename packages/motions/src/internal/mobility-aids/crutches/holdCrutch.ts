@@ -17,16 +17,17 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { frameBones as humanHandFrameBones } from "../../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * A prop's offset in the grip frame of a hand, from a pose and the prop's
  * world frame: the offset it keeps once the hand takes it there.
- * Parameter body: The body.
- * Parameter pose: The pose.
- * Parameter side: The hand.
- * Parameter prop: The prop's subject.
- * Parameter frame: The prop's world frame.
- * Parameter affordances: The prop's contacts.
- * Returns: The prop in the hand's grip frame.
+ *
+ * @param body The body.
+ * @param pose The pose.
+ * @param side The hand.
+ * @param prop The prop's subject.
+ * @param frame The prop's world frame.
+ * @param affordances The prop's contacts.
+ * @returns The prop in the hand's grip frame.
  */
 export function holdCrutch(
   body: IAutoMovieMotionHumanBody,

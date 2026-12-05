@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { pendant } from "./PracticalLightConstruction";
+import { pendantPracticalLightConstruction } from "./pendantPracticalLightConstruction";
 
 import { AutoMovieArchetypePendantLamp } from "../../props/AutoMovieArchetypePendantLamp";
 
@@ -12,5 +12,5 @@ export function createPendantLampArchetype(
   AutoMovieArchetypePendantLamp.Affordance,
   AutoMovieArchetypePendantLamp.Dimension
 > {
-  return pendant(params, seed);
+  return pendantPracticalLightConstruction(params, seed);
 }

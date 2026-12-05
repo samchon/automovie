@@ -31,12 +31,27 @@ export function observeRecoveryOpenContinuation(
     bundle.loft.sections.length < 2
   )
     throw new Error("Aligned saved section observations are required");
-  const inputFields: Record<string, unknown> = { ...input };
-  for (const [key, value] of Object.entries(bundle.policy))
-    if (JSON.stringify(value) !== JSON.stringify(inputFields[key]))
-      throw new Error(
-        "Saved fitting and station policy must remain unchanged",
-      );
+  const policy: IAutoMovieRecoveryMeshSections["policy"] = bundle.policy;
+  if (
+    policy.axis.some((v: number, k: number): boolean => v !== input.axis[k]) ||
+    policy.reference.some(
+      (v: number, k: number): boolean => v !== input.reference[k],
+    ) ||
+    policy.stepMm !== input.stepMm ||
+    policy.toleranceMm !== input.toleranceMm ||
+    policy.chordToleranceMm !== input.chordToleranceMm ||
+    policy.maxSections !== input.maxSections ||
+    policy.maxSpans !== input.maxSpans ||
+    policy.exactCoordinateAliases !== input.exactCoordinateAliases ||
+    policy.sourceOrientationSign !== input.sourceOrientationSign ||
+    policy.cornerDegrees !== input.cornerDegrees ||
+    // A policy saved before the critical policy existed leaves it unbound.
+    ("criticalPolicy" in policy &&
+      policy.criticalPolicy !== input.criticalPolicy)
+  )
+    throw new Error(
+      "Saved fitting and station policy must remain unchanged",
+    );
   const vertices: IAutoMovieRecoveryInput["verticesMm"] = input.verticesMm;
   const aliases: Map<string, number> = new Map();
   const canon: Int32Array = Int32Array.from(

@@ -1,10 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 
-interface IClimbPlan extends IHumanPlan {
+/** A climbing course plan, with the entered bar's translation. */
+export interface IBaseClimbCourse extends IHumanPlan {
   /** Constant world translation of the entered bar, metres per second. */
   anchorVelocity?: IAutoMovieVector3;
 }
-
-export type { IClimbPlan as IBaseClimbCourse };

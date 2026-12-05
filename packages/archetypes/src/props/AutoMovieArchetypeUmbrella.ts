@@ -5,9 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
 import { AutoMovieArchetypeUmbrellaData } from "../internal/stage-prop-geometry/AutoMovieArchetypeUmbrellaData";
 
-import {
-  createUmbrellaArchetype,
-} from "../internal/handheld-accessories/umbrellaOperations";
+import { createUmbrellaArchetype } from "../internal/handheld-accessories/createUmbrellaArchetype";
 
 /** Constructs the umbrella archetype from its recipe. */
 export namespace AutoMovieArchetypeUmbrella {

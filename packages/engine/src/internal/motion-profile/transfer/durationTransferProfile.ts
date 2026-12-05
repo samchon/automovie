@@ -442,26 +442,28 @@ export function durationTransferProfile(
 
       function checkRoot(t: number): boolean {
         // Single Newton step (regarding pd)
-        {
-          const h1: number = Math.sqrt(
-            (a0_a0 + af_af) / (2 * jMax_jMax) + (2 * a0 * t + jMax * t * t - vd) / jMax,
-          );
+        // Ruckig skips the step where the square root has no real value.
+        const radicand: number =
+          (a0_a0 + af_af) / (2 * jMax_jMax) + (2 * a0 * t + jMax * t * t - vd) / jMax;
+        if (radicand >= 0) {
+          const h1: number = Math.sqrt(radicand);
           const orig: number = -pd - (2 * a0_p3 + 4 * af_p3 + 24 * a0 * jMax * t * (af + jMax * (h1 + t - tf)) + 6 * a0_a0 *
             (af + jMax * (2 * t - tf)) + 6 * (a0_a0 + af_af) * jMax * h1 + 12 * af * jMax * (jMax * t * t - vd) + 12 *
             jMax_jMax * (jMax * t * t * (h1 + t - tf) - tf * v0 - h1 * vd)) / (12 * jMax_jMax);
           const deriv_newton: number = -(a0 + jMax * t) * (3 * (h1 + t) - 2 * tf + (a0 + 2 * af) / jMax);
-          if (!Number.isNaN(orig) && !Number.isNaN(deriv_newton) && Math.abs(deriv_newton) > Number.EPSILON) {
+          if (Math.abs(deriv_newton) > Number.EPSILON) {
             t -= orig / deriv_newton;
           }
         }
 
-        if (t > tf || Number.isNaN(t)) {
+        if (t > tf) {
           return false;
         }
 
-        const h1: number = Math.sqrt(
-          (a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax,
-        );
+        const square: number =
+          (a0_a0 + af_af) / (2 * jMax_jMax) + (t * (2 * a0 + jMax * t) - vd) / jMax;
+        if (square < 0) return false;
+        const h1: number = Math.sqrt(square);
 
         times[0] = t;
         times[1] = 0;

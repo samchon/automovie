@@ -1,18 +1,21 @@
 import type { ICrutchHeldLegStep } from "./crutchHeldLeg";
 
-/*
- * A swept point's least signed distance from a flight's solid, in its climb's
- * vertical plane: over each level, the region below its height from where it
- * begins to where the next begins, the least over the chord from one place to
- * the other of the region's signed distance, which is convex along the chord
- * (the signed distance of a convex set is convex), so the golden-section search
- * finds it (Kiefer 1953, "Sequential minimax search for a maximum", Proc. AMS
- * 4(3):502); the least over the levels. A chord of no length is the point's own
- * distance.
- * Parameter steps: The levels.
- * Returns: The reader of the distance, metres, negative inside, from the
- * chord's first place, (ahead of the origin, height), metres, and its last
- * place.
+/**
+ * A swept point's least signed distance from a flight's solid, in its
+ * climb's vertical plane.
+ *
+ *   Over each level, the region below its height from where it begins to
+ *   where the next begins, the distance is the least over the chord from one
+ *   place to the other of the region's signed distance, which is convex
+ *   along the chord (the signed distance of a convex set is convex), so the
+ *   golden-section search finds it (Kiefer 1953, "Sequential minimax search
+ *   for a maximum", Proc. AMS 4(3):502); the least over the levels is taken.
+ *   A chord of no length is the point's own distance.
+ *
+ * @param steps The levels.
+ * @returns The reader of the distance, metres, negative inside, from the
+ *   chord's first place, (ahead of the origin, height), metres, and its last
+ *   place.
  */
 export function prepareCrutchHeldLegSweptDepth(
   steps: readonly ICrutchHeldLegStep[],
@@ -54,7 +57,7 @@ export function prepareCrutchHeldLegSweptDepth(
   };
 }
 
-/*
+/**
  * One level of the flight: where it begins, where the next begins and its
  * height.
  */
@@ -64,12 +67,12 @@ interface ILevel {
   height: number;
 }
 
-/*
+/**
  * The golden ratio's reciprocal, the section's share.
  */
 const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
 
-/*
+/**
  * The search's steps: each keeps 0.618 of the interval, so 80 bring the unit
  * chord's interval under double precision's resolution of it.
  */

@@ -12,15 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_RANGE_LEVELS } from "../../internal/seeded-variation/HUMAN_RANGE_LEVELS";
-import { HUMAN_RANGE_MOTIONS } from "../../internal/reach-range/HUMAN_RANGE_MOTIONS";
+import { HUMAN_RANGE_LEVELS } from "../seeded-variation/HUMAN_RANGE_LEVELS";
+import { HUMAN_RANGE_MOTIONS } from "../reach-range/HUMAN_RANGE_MOTIONS";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../../internal/target-grid/HUMAN_TARGET_GRID_DISTANCES";
-import { HUMAN_TARGET_GRID_HEIGHTS } from "../../internal/target-grid/HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "../../internal/target-grid/HUMAN_TARGET_GRID_LATERALS";
-import { prepareHumanRangeDegrees } from "../../internal/reach-range/prepareHumanRangeDegrees";
-import { prepareHumanRangeLimit } from "../../internal/reach-range/prepareHumanRangeLimit";
-import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
+import { HUMAN_TARGET_GRID_DISTANCES } from "./HUMAN_TARGET_GRID_DISTANCES";
+import { HUMAN_TARGET_GRID_HEIGHTS } from "./HUMAN_TARGET_GRID_HEIGHTS";
+import { HUMAN_TARGET_GRID_LATERALS } from "./HUMAN_TARGET_GRID_LATERALS";
+import { prepareHumanRangeDegrees } from "../reach-range/prepareHumanRangeDegrees";
+import { prepareHumanRangeLimit } from "../reach-range/prepareHumanRangeLimit";
+import { prepareHumanTargetGridHeight } from "./prepareHumanTargetGridHeight";
 import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
 
 /*
@@ -37,12 +37,12 @@ import { preparePlaceHumanTargetGrid } from "./preparePlaceHumanTargetGrid";
  * `y` up, `z` forward.
  */
 
-/*
+/**
  * Every name on a set of bodies, as text: one row per whole place, height,
  * lateral, distance and elbow preset with one column per body, then one row
  * per joint motion with one column per level.
- * Parameter bodies: The bodies, in column order.
- * Returns: The table, lines joined by a line feed; lengths in metres to three
+ * @param bodies The bodies, in column order.
+ * @returns The table, lines joined by a line feed; lengths in metres to three
  * decimals, angles in degrees to two.
  */
 export function humanResolveTable(
@@ -136,12 +136,12 @@ export function humanResolveTable(
   ].join("\n");
 }
 
-/*
+/**
  * A place on a body, in shares and in metres.
- * Parameter body: The body.
- * Parameter side: The acting hand.
- * Parameter place: The place, on any rung.
- * Returns: Both readings.
+ * @param body The body.
+ * @param side The acting hand.
+ * @param place The place, on any rung.
+ * @returns Both readings.
  * When the place is refused by
  * `placeHumanTargetGrid`.
  */
@@ -163,12 +163,12 @@ function placeHumanResolve(
   };
 }
 
-/*
+/**
  * An elbow preset on a body, in shares and in metres.
- * Parameter body: The body.
- * Parameter preset: A named preset or the shares themselves.
- * Parameter out: Extra outward share of the upper arm; 0 by default.
- * Returns: Both readings.
+ * @param body The body.
+ * @param preset A named preset or the shares themselves.
+ * @param out Extra outward share of the upper arm; 0 by default.
+ * @returns Both readings.
  */
 function humanResolveBend(
   body: Pick<IAutoMovieMotionHumanBody, "measure">,
@@ -196,7 +196,7 @@ function humanResolveBend(
   };
 }
 
-/*
+/**
  * The tagged bend of an authored preset. A preset name is the named shorthand
  * and flat shares predate the tag; shares declare no tag, so the tag's
  * presence tells the tagged forms from them.
@@ -208,7 +208,7 @@ function readBendPreset(
   return "type" in input ? input : { type: "shares", shares: input };
 }
 
-/*
+/**
  * The joints the table lists: the trunk and the head, and the left limbs, which
  * the right mirror.
  */

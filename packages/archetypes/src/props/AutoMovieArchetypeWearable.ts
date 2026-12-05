@@ -1,6 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { WearableRecipe } from "../internal/wearable-geometry/WearableRecipe";
-import * as WornPropDraw from "../internal/wearable-geometry/WornPropDraw";
+import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
+import { WORN_PROP_DRAW_BANDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_KINDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
+import { WORN_PROP_DRAW_STRAP } from "../internal/wearable-geometry/WORN_PROP_DRAW_STRAP";
+import { WORN_PROP_DRAW_THIN } from "../internal/wearable-geometry/WORN_PROP_DRAW_THIN";
+import { WORN_PROP_DRAW_UNITS } from "../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
+import type { WornPropDrawAffordance } from "../internal/wearable-geometry/WornPropDrawAffordance";
+import type { WornPropDrawDimension } from "../internal/wearable-geometry/WornPropDrawDimension";
+import type { WornPropDrawKind } from "../internal/wearable-geometry/WornPropDrawKind";
 
 import { createWearableArchetype } from "../internal/wearable-geometry/createWearableArchetype";
 
@@ -34,19 +42,19 @@ export namespace AutoMovieArchetypeWearable {
    * (`AutoMovieArchetypeSpectacles`) and `helmet`, a cycling helmet
    * (`AutoMovieArchetypeCyclingHelmet`).
    */
-  export type Kind = WornPropDraw.Kind;
+  export type Kind = WornPropDrawKind;
 
   /** Accepted saved selectors in gallery order. */
-  export const KINDS: typeof WornPropDraw.KINDS = WearableRecipe.KINDS;
+  export const KINDS: typeof WORN_PROP_DRAW_KINDS = WearableRecipe.KINDS;
 
   /**
    * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
    * metres.
    */
-  export const THIN: typeof WornPropDraw.THIN = WornPropDraw.THIN;
+  export const THIN: typeof WORN_PROP_DRAW_THIN = WORN_PROP_DRAW_THIN;
 
   /** Authored width of the straight watch strap, 0.02 metres. */
-  export const STRAP: typeof WornPropDraw.STRAP = WornPropDraw.STRAP;
+  export const STRAP: typeof WORN_PROP_DRAW_STRAP = WORN_PROP_DRAW_STRAP;
 
   /**
    * The affordance ids across the four kinds; each kind's own producer states
@@ -63,22 +71,22 @@ export namespace AutoMovieArchetypeWearable {
    * - `face`: a watch's dial, facing up, which the wearer reads; only the watch
    *   has it.
    */
-  export type Affordance = WornPropDraw.Affordance;
+  export type Affordance = WornPropDrawAffordance;
 
   /**
    * Three geometric measures in metres and whole mass in kilograms. Width,
    * depth and height describe the selected model's physical shape.
    */
-  export type Dimension = WornPropDraw.Dimension;
+  export type Dimension = WornPropDrawDimension;
 
   /** Units shared by the four wearable measurement records. */
-  export const UNITS: typeof WornPropDraw.UNITS = WornPropDraw.UNITS;
+  export const UNITS: typeof WORN_PROP_DRAW_UNITS = WORN_PROP_DRAW_UNITS;
 
   /** Saved kind, optional scene ID and measurements admitted by that shape. */
-  export type IParams = WornPropDraw.IParams;
+  export type IParams = IWornPropDrawParams;
 
   /** Applicable width, depth, height and mass ranges for each saved shape. */
-  export const BANDS: typeof WornPropDraw.BANDS = WornPropDraw.BANDS;
+  export const BANDS: typeof WORN_PROP_DRAW_BANDS = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */
   export const PRODUCERS = WearableRecipe.PRODUCERS;

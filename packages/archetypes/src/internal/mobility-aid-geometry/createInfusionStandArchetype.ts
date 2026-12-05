@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { infusionStand } from "./MobilityAidConstruction";
+import { infusionStandMobilityAidConstruction } from "./infusionStandMobilityAidConstruction";
 
 import { AutoMovieArchetypeInfusionStand } from "../../props/AutoMovieArchetypeInfusionStand";
 
@@ -12,5 +12,5 @@ export function createInfusionStandArchetype(
   AutoMovieArchetypeInfusionStand.Affordance,
   AutoMovieArchetypeInfusionStand.Dimension
 > {
-  return infusionStand(params, seed);
+  return infusionStandMobilityAidConstruction(params, seed);
 }

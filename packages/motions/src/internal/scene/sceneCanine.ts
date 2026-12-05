@@ -7,14 +7,17 @@ import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionH
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
-/*
- * A human partner's half of a cued dog beat. The dog's own travel, attention
- * (`AutoMovieArchetypeCanineAttention.layer`) and settle run on the dog's
- * ride; the partner answers the shared cue at its own position and tempo,
- * approaching the dog's named site and optionally touching it.
- * Parameter chain: The partner's chain.
- * Parameter partner: The dog, cue, site, hand and whether to touch.
- * Returns: The chain ending at the dog, after the touch when one is asked.
+/**
+ * A human partner's half of a cued dog beat.
+ *
+ *   The dog's own travel, attention
+ *   (`AutoMovieArchetypeCanineAttention.layer`) and settle run on the dog's
+ *   ride; the partner answers the shared cue at its own position and tempo,
+ *   approaching the dog's named site and optionally touching it.
+ *
+ * @param chain The partner's chain.
+ * @param partner The dog, cue, site, hand and whether to touch.
+ * @returns The chain ending at the dog, after the touch when one is asked.
  */
 export function sceneCanine<Chain extends AutoMovieMotionHumanChainCore>(
   chain: Chain,

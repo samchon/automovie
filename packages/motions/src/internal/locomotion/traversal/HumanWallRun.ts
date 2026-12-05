@@ -1,1 +1,0 @@
-export { humanWallRunWallRun } from "./humanWallRunWallRun";

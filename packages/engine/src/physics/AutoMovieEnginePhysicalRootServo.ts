@@ -20,26 +20,19 @@ import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
 /** The servo {@link physicalRootServo} sets. */
 export namespace AutoMovieEnginePhysicalRootServo {
   /**
-   * Prepare the trunk's orientation servo (`trackPhysicalRoot`), which reads the
-   * attitude it holds and the moment it asks for a step.
+   * Prepare the trunk's orientation servo: held attitude and step moment.
    *
-   * Under internal actuation the intended attitude is turned by the stance
-   * feet's heading as each was latched when its stance began, so the yaw servo
-   * holds the heading the feet stand at (* the stance yaw reference latched at touchdown), and the servo acts on an
-   * error saturated at `AutoMovieEnginePhysicalStanceBalance.TORSO_ERROR`
-   * (`AutoMovieEnginePhysicalStanceBalance.saturate`); under an external wrench
-   * it tracks the authored attitude itself. The servo is the root's three
-   * rotation axes over the full turn, damped against the authored angular
-   * velocity (`AutoMovieEnginePhysicalTracking.torque`), scaled by the tracking
-   * strength; none without a declared root torque, a non-dynamic root or zero
-   * strength.
+   * Under internal actuation the intended attitude turns with the stance
+   * feet's latched heading and the error saturates at `TORSO_ERROR`; under an
+   * external wrench it tracks the authored attitude. The servo spans the
+   * root's three axes, damped against the authored spin and scaled by the
+   * strength; none without root torque, a dynamic root or strength.
    *
    * @param prepared The simulated body, its root's native body and the
    *   integration duration, seconds.
-   * @returns From whether the root is dynamically owned, its authored intent,
-   *   the tracking strength, whether actuation is internal, the feet's seating
-   *   and planted poses and the lifted limbs, the intended attitude and the
-   *   servo's moment, world N m.
+   * @returns From the root's ownership, intent, strength, actuation, the
+   *   feet's seating and poses and the lifted limbs, the intended attitude
+   *   and the servo's moment, world N m.
    */
   export function prepareCompute(
     prepared: IPrepareInput,
@@ -138,10 +131,7 @@ export namespace AutoMovieEnginePhysicalRootServo {
 
   /** The `anchor` of `seating` of `IInput`. */
   export interface IInputSeatingEntryAnchor {
-    /**
-     * The foot's world rotation, latched when its stance began or when it last
-     * touched again.
-     */
+    /** The foot's world rotation, latched at stance start or last touchdown. */
     rotation: IAutoMovieQuaternion;
   }
 
@@ -152,13 +142,12 @@ export namespace AutoMovieEnginePhysicalRootServo {
   }
 }
 
-/*
- * Prepare the limbs a stance is named from, which read the yaw the stance feet
- * stand turned by from their planted poses, as each
- * foot's world rotation was latched when its stance began or it last touched
- * again: their mean heading turn about the vertical, identity without a
- * latched foot (Pratt et al., M2V2,
- * Section VII-C: a frame fixed to the supporting foot).
+/**
+ * Prepare the yaw the stance feet have turned since they were latched.
+ *
+ * Each foot's world rotation is latched when its stance begins or it touches
+ * again; the result is their mean heading turn about the vertical, identity
+ * without a latched foot (Pratt et al., M2V2, Section VII-C).
  */
 function prepareLatchedHeading(
   limbs: readonly IAutoMovieFootfallPattern.ILimb[],
@@ -193,9 +182,7 @@ function prepareLatchedHeading(
   };
 }
 
-/*
- * A body's latched heading.
- */
+/** A body's latched heading. */
 type LatchedHeading = (
   seating: Readonly<Record<string, ILatchedHeadingSeatingEntry>> | undefined,
   planted: Readonly<Record<string, IAutoMovieRigidTransform>> | undefined,

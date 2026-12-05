@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { archetypeExtent } from "../../internal/archetypeExtent";
+import { archetypeExtent } from "../../../support/archetypes/archetypeExtent";
 
 /**
  * A fictional spacecraft has a continuous deck from the exterior walkway

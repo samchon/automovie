@@ -41,7 +41,8 @@ export function prepareMotionKeyClock(
         feasible: null,
         fix: "Move this key after the preceding key or merge the keys.",
       };
-    if (!Number.isFinite(second))
+    // Exact key arithmetic reads only finite seconds.
+    if (Math.abs(second) === Infinity)
       return {
         success: false,
         type: "domain",

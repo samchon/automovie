@@ -1,7 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/*
+/**
  * A point of the array.
+ *
+ * @param i The point's index.
+ * @returns The reader of the point from the coordinates, x then y then z by
+ *   point.
  */
 export function prepareHumanInteractionMeshSideAt(
   i: number,

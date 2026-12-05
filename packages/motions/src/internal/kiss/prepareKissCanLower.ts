@@ -12,11 +12,13 @@ import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk
 import { prepareHumanPostureShort } from "../jump/prepareHumanPostureShort";
 
 /**
- * Test the available vertical leg travel above the two original ankle plants.
- * Parameter body: The measured leg lengths and knee domains.
- * Parameter stance: The original ankle positions.
- * Returns: Whether both hips of a candidate trunk remain above reachable
- * planted ankles for the required downward travel in metres.
+ * Test the available vertical leg travel above the two original ankle
+ * plants.
+ *
+ * @param body The measured leg lengths and knee domains.
+ * @param stance The original ankle positions.
+ * @returns Whether both hips of a candidate trunk remain above reachable
+ *   planted ankles for the required downward travel in metres.
  */
 export function prepareKissCanLower(
   body: IAutoMovieMotionHumanBody,

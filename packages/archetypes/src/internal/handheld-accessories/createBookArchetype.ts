@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as StationeryDraw from "./StationeryDraw";
+import type { IStationeryDrawParams } from "./IStationeryDrawParams";
+import { STATIONERY_DRAW_BANDS } from "./STATIONERY_DRAW_BANDS";
+import { prepareStationeryDraw } from "./prepareStationeryDraw";
 
 import { AutoMovieArchetypeBook } from "../../props/AutoMovieArchetypeBook";
 
 /** Build a closed book resting on its back at model Y zero. */
 export function createBookArchetype(
   params: Pick<
-    StationeryDraw.IParams,
+    IStationeryDrawParams,
     "id" | "width" | "length" | "thickness" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createBookArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>
-  > = StationeryDraw.prepare<AutoMovieArchetypeBook.Affordance>(
+    typeof prepareStationeryDraw<AutoMovieArchetypeBook.Affordance>
+  > = prepareStationeryDraw<AutoMovieArchetypeBook.Affordance>(
     "book",
     params,
     seed,
@@ -34,7 +36,7 @@ export function createBookArchetype(
   const thick: number = d.thickness!;
 
   // Give one leaf a layer of the closed book's existing thickness.
-  const pageThickness: number = StationeryDraw.BANDS.paper.thickness!.minimum;
+  const pageThickness: number = STATIONERY_DRAW_BANDS.paper.thickness!.minimum;
   const pageHeight: number = (thick + pageThickness) / 2;
   builder.box(
     "back",

@@ -1,12 +1,13 @@
 import type { IHumanInteractionMeshStepRow } from "./IHumanInteractionMeshStepRow";
 import { humanInteractionMeshStepDot } from "./humanInteractionMeshStepDot";
 
-/*
+/**
  * Weight a unit barrier to balance the starting deformation gradient.
- * Parameter size: The coordinate dimension.
- * Returns: The reader, from sparse energy terms before multiplying their
- * barrier rows and the first barrier term in those rows, of the scalar
- * minimising the combined gradient norm.
+ *
+ * @param size The coordinate dimension.
+ * @returns The reader, from sparse energy terms before multiplying their
+ *   barrier rows and the first barrier term in those rows, of the scalar
+ *   minimising the combined gradient norm.
  */
 export function prepareBalanceHumanInteractionMeshStep(
   size: number,

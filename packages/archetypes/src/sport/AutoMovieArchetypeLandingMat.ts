@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeLandingMatData } from "../internal/track-apparatus/AutoMovieArchetypeLandingMatData";
 
-import {
-  createLandingMatArchetype,
-} from "../internal/sport-implements/landingMatOperations";
+import { createLandingMatArchetype } from "../internal/sport-implements/createLandingMatArchetype";
 
 /** Constructs the landing mat archetype from its recipe. */
 export namespace AutoMovieArchetypeLandingMat {

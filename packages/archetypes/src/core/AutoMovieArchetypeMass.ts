@@ -8,11 +8,9 @@ import { AutoMovieArchetypeRefusal } from "./AutoMovieArchetypeRefusal";
 import { visualOnlyMassArchetype } from "../internal/physical-properties/visualOnlyMassArchetype";
 import { aboutMassArchetype } from "../internal/physical-properties/aboutMassArchetype";
 
-import {
-  ofMassArchetype,
-  partsMassArchetype,
-  combineMassArchetype,
-} from "../internal/physical-properties/massOperations";
+import { ofMassArchetype } from "../internal/physical-properties/ofMassArchetype";
+import { partsMassArchetype } from "../internal/physical-properties/partsMassArchetype";
+import { combineMassArchetype } from "../internal/physical-properties/combineMassArchetype";
 
 /**
  * The mass properties of primitive or convex-cell parts under one total mass.

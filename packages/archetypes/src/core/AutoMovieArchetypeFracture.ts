@@ -1,9 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 
-import {
-  splitFractureArchetype,
-} from "../internal/physical-properties/fractureOperations";
+import { splitFractureArchetype } from "../internal/physical-properties/splitFractureArchetype";
 
 /**
  * How an archetype breaks: the sets of its parts a hit breaks off as fragments,

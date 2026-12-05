@@ -16,13 +16,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { readHumanBone } from "../../internal/body-kinematics/readHumanBone";
+import { readHumanBone } from "./readHumanBone";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
 import {
   prepareHumanColliderPlacementPlace,
-} from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+} from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * The reading of a posture.

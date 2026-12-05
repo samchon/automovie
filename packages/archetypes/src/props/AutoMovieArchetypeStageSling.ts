@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
 import { createStageSlingArchetype } from "../internal/hand-tool-geometry/createStageSlingArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeStageSling {
    */
   export function create(
     params: Pick<
-      IParams,
+      ILongImplementDrawParams,
       "id" | "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "mass"
     > | undefined = undefined,
     seed?: number,

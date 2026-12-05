@@ -9,6 +9,7 @@ import { prepareRespondXpbdArticulation } from "../xpbd-articulation/prepareResp
 import { prepareXpbdJointMotors } from "../xpbd-joint/prepareXpbdJointMotors";
 import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManifolds";
 import { prepareDetectXpbdContacts } from "../xpbd-contact/prepareDetectXpbdContacts";
+import { prepareXpbdFramePairs } from "../xpbd-contact/prepareXpbdFramePairs";
 import { prepareSolveXpbdContactPositions } from "../xpbd-contact/prepareSolveXpbdContactPositions";
 import { prepareSolveXpbdContactVelocities } from "../xpbd-contact/prepareSolveXpbdContactVelocities";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
@@ -18,6 +19,8 @@ interface IXpbdWorldStep {
   readonly gravity: IAutoMovieVector3;
   readonly allowedError: number;
   readonly contactFrequency: number;
+  /** Substeps one broad-phase collection is widened to cover. */
+  readonly substeps: number;
   readonly bodies: readonly AutoMovieEngineXpbdBody[];
   readonly colliders: readonly AutoMovieEngineXpbdCollider[];
   readonly filter: AutoMovieEngineXpbdWorld.Filter;
@@ -29,7 +32,14 @@ interface IXpbdWorldStep {
 }
 
 
-/** Bind the contact, integration and joint kernels of one world substep. */
+/**
+ * Bind the contact, integration and joint kernels of one world substep.
+ *
+ * The broad phase sweeps once per `substeps` substeps while every collider
+ * stays inside its widened bounds (`prepareXpbdFramePairs`); each substep
+ * tests only the collected pairs, which are exactly the pairs a sweep of
+ * that substep finds.
+ */
 export function prepareXpbdWorldStep(
   world: IXpbdWorldStep,
 ): (predicted?: () => void) => void {
@@ -39,9 +49,14 @@ export function prepareXpbdWorldStep(
   const predict: (body: AutoMovieEngineXpbdBody) => void =
     AutoMovieEngineXpbdIntegration.preparePredict(world.gravity, h, derive);
   const detect: () => AutoMovieEngineXpbdWorld.IContact[] =
-    prepareDetectXpbdContacts(world.filter, world.allowedError)(
-      world.colliders,
-    );
+    prepareDetectXpbdContacts(
+      world.filter,
+      world.allowedError,
+      prepareXpbdFramePairs(
+        world.substeps * h,
+        AutoMovieEngineVector3.length(world.gravity),
+      ),
+    )(world.colliders);
   const contactPositions: ReturnType<typeof prepareSolveXpbdContactPositions> =
     prepareSolveXpbdContactPositions(
       h,

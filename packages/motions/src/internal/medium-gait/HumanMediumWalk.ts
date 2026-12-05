@@ -27,16 +27,14 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareShankTilt } from "../foot-support/prepareShankTilt";
 import { prepareUnloadedFoot } from "../foot-support/prepareUnloadedFoot";
 import { admitDepth as humanMediumWalkAdmitDepth } from "./human-medium-walk/admitDepth";
-import { SNOW_PER_METRE as HUMAN_MEDIUM_WALK_DATA_SNOW_PER_METRE } from "./human-medium-walk-data/SNOW_PER_METRE";
-import { TERRAIN as HUMAN_MEDIUM_WALK_DATA_TERRAIN } from "./human-medium-walk-data/TERRAIN";
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
 import { ARMS_ABOVE as HUMAN_MEDIUM_WALK_DATA_ARMS_ABOVE } from "./human-medium-walk-data/ARMS_ABOVE";
 import { WADE_LEAN as HUMAN_MEDIUM_WALK_DATA_WADE_LEAN } from "./human-medium-walk-data/WADE_LEAN";
 import { UP as HUMAN_MEDIUM_WALK_DATA_UP } from "./human-medium-walk-data/UP";
 import { EASE as HUMAN_MEDIUM_WALK_DATA_EASE } from "./human-medium-walk-data/EASE";
 import { prepareSum as humanWaterPrepareSum } from "../aquatic-motion/human-water/prepareSum";
-import { WADE_SHARE as HUMAN_MEDIUM_WALK_DATA_WADE_SHARE } from "./human-medium-walk-data/WADE_SHARE";
-import { WADE_DEPTH as HUMAN_MEDIUM_WALK_DATA_WADE_DEPTH } from "./human-medium-walk-data/WADE_DEPTH";
+import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
+import { prepareHumanWadePace } from "./prepareHumanWadePace";
 
 /**
  * Walk through a medium or into a wind: the walk (`walk`) at the speed the
@@ -90,11 +88,7 @@ export function HumanMediumWalk(
     pace = wading(body, context.entry.pose, ground, depth);
   } else if (medium !== undefined) {
     sink = depth;
-    const eta: number =
-      medium.kind === "snow"
-        ? 1 + HUMAN_MEDIUM_WALK_DATA_SNOW_PER_METRE * depth
-        : HUMAN_MEDIUM_WALK_DATA_TERRAIN[medium.kind];
-    pace = 1 / Math.sqrt(eta);
+    pace = humanMediumTerrainPace(medium.kind, depth);
   }
   const hold: number = medium?.kind === "mud" ? (medium.hold ?? 0) : 0;
   AutoMovieMotionHumanRefusal.Bound.within("medium.hold", hold, 0, 2, "s");
@@ -361,9 +355,9 @@ export function HumanMediumWalk(
   };
 }
 
-/*
- * The walking speed share in water of a depth: quadratic drag calibrated on the
- * 1.2 m measurement.
+/**
+ * The walking speed share in water of a depth, by the wading law
+ * (`prepareHumanWadePace`) on the drag the entry pose meets there.
  */
 function wading(
   body: IAutoMovieMotionHumanBody,
@@ -372,22 +366,14 @@ function wading(
   depth: number,
 ): number {
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
-  const unit: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-  function drag(level: number): number {
-    return AutoMovieEngineVector3.length(
-      humanWaterPrepareSum(body, { surface: ground + level })(bones, unit).drag,
-    );
-  }
-  const here: number = drag(depth);
-  if (here === 0) return 1;
-  return Math.min(
-    1,
-    HUMAN_MEDIUM_WALK_DATA_WADE_SHARE *
-      Math.sqrt(drag(HUMAN_MEDIUM_WALK_DATA_WADE_DEPTH) / here),
+  return prepareHumanWadePace(body, bones, ground)(
+    AutoMovieEngineVector3.length(
+      humanWaterPrepareSum(body, { surface: ground + depth })(bones, { x: 0, y: 0, z: 1 }).drag,
+    ),
   );
 }
 
-/*
+/**
  * How far through its swing a foot is at a ratio of the walk: 0 while it is
  * planted, rising to 1 at the next plant.
  * Parameter windows: The foot's plants, in order.
@@ -409,7 +395,7 @@ function prepareSwingShare(
   };
 }
 
-/*
+/**
  * How far a ratio of the walk is from the nearest edge of a foot's plants.
  * Parameter windows: The foot's plants.
  * Returns: Infinity for a foot with none.
@@ -426,7 +412,7 @@ function prepareNearestEdge(
     );
 }
 
-/*
+/**
  * The walk's clock held for `hold` seconds at each toe-off.
  * Parameter offs: The walk's toe-offs, ascending, walk seconds.
  * Parameter hold: Seconds the walk waits at each of them.
@@ -484,7 +470,7 @@ function prepareHeldClock(
   };
 }
 
-/*
+/**
  * One side of the walk: the keys of its limb and joints, its sign on the body's
  * lateral axis and the offsets of its hip and shoulder from the pelvis, the
  * plants of its foot and, in a medium, how far through its swing the foot is.
@@ -503,7 +489,7 @@ interface ISide {
   swing: ((ratio: number) => number) | undefined;
 }
 
-/*
+/**
  * A foot's swing between two plants, in ratios of the walk.
  */
 interface ISwing {
@@ -512,7 +498,7 @@ interface ISwing {
   length: number;
 }
 
-/*
+/**
  * One pause of the walk's clock: the toe-off it holds, the film seconds it
  * begins and ends at, and the pause taken before it.
  */

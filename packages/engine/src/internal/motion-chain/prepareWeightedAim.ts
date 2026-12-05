@@ -27,7 +27,7 @@ export function prepareWeightedAim(
   if (
     weights !== undefined &&
     (weights.length !== links.length ||
-      weights.some((weight: number): boolean => !(weight >= 0 && weight <= 1)))
+      weights.some((weight: number): boolean => weight < 0 || weight > 1))
   )
     throw new RangeError("Give one aim weight in [0, 1] per link.");
   const explicit: boolean = weights !== undefined;

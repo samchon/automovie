@@ -117,3 +117,30 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
     }), { success: false, reason: "malformed" });
   }
 });
+
+void test("gives each coverage range the outcome of its own samples when the policy splits a continuing episode", () => {
+  const sample = (frame: number, required: boolean, findings: readonly Diagnostics.IFinding[]): Diagnostics => ({
+    scope: "shot",
+    time: { filmTime: frame / 24, outputFrame: frame },
+    coverage: [{ ...obligation, required, success: true }],
+    findings,
+  });
+  // Frames 5 to 8 alternate optional and required checks; frames 6 and 7 see
+  // the penetration, so one episode spans four one-frame coverage ranges.
+  const observations: Diagnostics.IAudit = reduceInspectionEpisodes([
+    sample(5, false, []),
+    sample(6, true, [present]),
+    sample(7, false, [present]),
+    sample(8, true, []),
+  ]);
+  const selected = selectInspectionDiagnostics({ observations, paths: ["dancer"] });
+  assert.deepEqual(
+    selected.coverage.map(({ range, status }) => [range.first.outputFrame, range.last.outputFrame, status]),
+    [
+      [5, 5, "checked-clear"],
+      [6, 6, "checked-with-findings"],
+      [7, 7, "checked-with-findings"],
+      [8, 8, "checked-clear"],
+    ],
+  );
+});

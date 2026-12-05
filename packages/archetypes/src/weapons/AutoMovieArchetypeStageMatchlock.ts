@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as StagePeriodGunConstruction from "../internal/stage-prop-geometry/StagePeriodGunConstruction";
+import type { StagePeriodGunConstructionContact } from "../internal/stage-prop-geometry/StagePeriodGunConstructionContact";
+import type { StagePeriodGunConstructionDimension } from "../internal/stage-prop-geometry/StagePeriodGunConstructionDimension";
 
-import {
-  createStageMatchlockArchetype,
-} from "../internal/stage-prop-geometry/stageMatchlockOperations";
+import { createStageMatchlockArchetype } from "../internal/stage-prop-geometry/createStageMatchlockArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Matchlock. */
 export namespace AutoMovieArchetypeStageMatchlock {
@@ -56,10 +55,10 @@ export namespace AutoMovieArchetypeStageMatchlock {
    * - `pan`, `serpentine`, `match`: the lock's pan, the serpentine's thumb place
    *   and the match's burning end (see `Lock`).
    */
-  export type Affordance = StagePeriodGunConstruction.Contact | Lock;
+  export type Affordance = StagePeriodGunConstructionContact | Lock;
 
   /** The read overall and barrel lengths and the mass. */
-  export type Dimension = StagePeriodGunConstruction.Dimension;
+  export type Dimension = StagePeriodGunConstructionDimension;
 
   /** The scene id. */
   export interface IParams {

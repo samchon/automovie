@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 import type { IHumanBall } from "../ball-play/IHumanBall";
 
-/*
+/**
  * A sphere a placed shape lies inside: a hull's own about the mean of its
  * vertices, a sphere itself, a capsule's about its middle reaching its caps,
  * a box's about its centre reaching its corners. A point's signed distance to

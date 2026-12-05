@@ -6,14 +6,14 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareRefitHumanPosture } from "../../posture/internal/prepareRefitHumanPosture";
+import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPosture";
 
-/*
+/**
  * Refit every planted goal on an already clamped displayed pose, the planted
  * stage of one read. With plants, attachment admission precedes resolution even
  * on cold queries; without any, the pose is the result.
- * Parameter body: The performer whose unchanged rig resolves the goals.
- * Returns: The reader of the resolver's pose, seeds and values with their
+ * @param body The performer whose unchanged rig resolves the goals.
+ * @returns The reader of the resolver's pose, seeds and values with their
  * original ownership, at the pose after the displayed evaluator's final clamp
  * and the current complete goals, including carried or stopped ones.
  */

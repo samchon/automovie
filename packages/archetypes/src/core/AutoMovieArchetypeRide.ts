@@ -2,17 +2,13 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 import type { AutoMovieArchetype } from "./AutoMovieArchetype";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
-import type {
-  ITowedSample as IArchetypeTowedGeometryTowedSample,
-  ITowedRide as IArchetypeTowedGeometryTowedRide,
-} from "../internal/towing-geometry/ArchetypeTowedGeometry";
-import * as ArchetypeTowing from "../internal/towing-geometry/ArchetypeTowing";
+import type { IArchetypeTowedGeometryTowedSample } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedSample";
+import type { IArchetypeTowedGeometryTowedRide } from "../internal/towing-geometry/IArchetypeTowedGeometryTowedRide";
+import type { IArchetypeTowingOptions } from "../internal/towing-geometry/IArchetypeTowingOptions";
 import { alongRideArchetype } from "../internal/trajectory/alongRideArchetype";
 import { articulatedRideArchetype } from "../internal/trajectory/articulatedRideArchetype";
 
-import {
-  towedRideArchetype,
-} from "../internal/towing-geometry/rideOperations";
+import { towedRideArchetype } from "../internal/towing-geometry/towedRideArchetype";
 
 /**
  * A moving support in time: an archetype following a trajectory, with whatever of
@@ -231,7 +227,7 @@ export namespace AutoMovieArchetypeRide {
   export type ITowedOptions<
     Id extends string,
     Dimension extends string,
-  > = ArchetypeTowing.IOptions<Id> & ITowedEdits<Id, Dimension>;
+  > = IArchetypeTowingOptions<Id> & ITowedEdits<Id, Dimension>;
 
   /**
    * A ride of an archetype along a trajectory.

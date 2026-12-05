@@ -4,14 +4,15 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { type IParams, prepare } from "./StationeryDraw";
+import type { IStationeryDrawParams } from "./IStationeryDrawParams";
+import { prepareStationeryDraw } from "./prepareStationeryDraw";
 
 import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 
 /** Build a cylindrical pen with its base at Z zero and tip toward `+Z`. */
 export function createPenArchetype(
   params: Pick<
-    IParams,
+    IStationeryDrawParams,
     "id" | "length" | "thickness" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +24,8 @@ export function createPenArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypePen.Affordance>
-  > = prepare<AutoMovieArchetypePen.Affordance>(
+    typeof prepareStationeryDraw<AutoMovieArchetypePen.Affordance>
+  > = prepareStationeryDraw<AutoMovieArchetypePen.Affordance>(
     "pen",
     params,
     seed,

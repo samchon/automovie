@@ -5,9 +5,7 @@ import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRoundaboutData } from "../internal/playground-mechanisms/AutoMovieArchetypeRoundaboutData";
 import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
 
-import {
-  discRoundaboutArchetype,
-} from "../internal/mounted-fixtures/roundaboutOperations";
+import { discRoundaboutArchetype } from "../internal/mounted-fixtures/discRoundaboutArchetype";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {

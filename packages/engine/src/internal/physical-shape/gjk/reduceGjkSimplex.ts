@@ -1,10 +1,11 @@
 import type { IGjkSimplex } from "./IGjkSimplex";
 
-/*
- * The point of a simplex's hull nearest the origin, read into `closest`, and
- * the simplex cut in place to the fewest of its points whose hull holds it
- * (Ericson 2005, 5.1.5 for a triangle, 5.1.6 for a tetrahedron). False, with
- * the simplex unchanged, where a tetrahedron holds the origin.
+/**
+ * Reduce a simplex to the fewest points whose hull holds its origin-nearest.
+ *
+ * The nearest point is read into `closest` and the simplex is cut in place
+ * (Ericson 2005, 5.1.5 for a triangle, 5.1.6 for a tetrahedron). Returns
+ * false, with the simplex unchanged, where a tetrahedron holds the origin.
  */
 export function reduceGjkSimplex(simplex: IGjkSimplex): boolean {
   const points: Float64Array = simplex.points;
@@ -56,17 +57,17 @@ export function reduceGjkSimplex(simplex: IGjkSimplex): boolean {
   return true;
 }
 
-/*
- * The tetrahedron's faces, each with the vertex opposite it: `[p, q, r, s]`,
- * `[p, r, s, q]`, `[p, s, q, r]` and `[q, s, r, p]` of its slots 0 to 3.
+/**
+ * A tetrahedron's faces, each followed by the slot opposite it.
+ *
+ * `[p, q, r, s]`, `[p, r, s, q]`, `[p, s, q, r]` and `[q, s, r, p]` of slots
+ * 0 to 3.
  */
 const FACES: Int8Array = new Int8Array([
   0, 1, 2, 3, 0, 2, 3, 1, 0, 3, 1, 2, 1, 3, 2, 0,
 ]);
 
-/*
- * Keep only the slots `kept` names, in its order.
- */
+/** Keep only the slots `kept` names, in its order. */
 function cut(simplex: IGjkSimplex): void {
   const points: Float64Array = simplex.points;
   for (let i: number = 0; i < simplex.keptCount; ++i) {
@@ -88,9 +89,7 @@ function cut(simplex: IGjkSimplex): void {
   simplex.count = simplex.keptCount;
 }
 
-/*
- * A segment's point nearest the origin, and the endpoints that hold it.
- */
+/** Read a segment's point nearest the origin and the endpoints that hold it. */
 function segment(
   simplex: IGjkSimplex,
   points: Float64Array,
@@ -125,10 +124,11 @@ function segment(
   simplex.closestZ = pz + pqz * t;
 }
 
-/*
- * A triangle's point nearest the origin by its Voronoi regions (Ericson 2005,
- * `ClosestPtPointTriangle`, with the point at the origin), and the vertices of
- * the feature it lies on.
+/**
+ * Read a triangle's point nearest the origin and its feature's vertices.
+ *
+ * Uses the Voronoi regions of Ericson 2005, `ClosestPtPointTriangle`, with the
+ * point at the origin.
  */
 function triangle(
   simplex: IGjkSimplex,
@@ -243,9 +243,7 @@ function triangle(
   simplex.keptCount = 3;
 }
 
-/*
- * The nearest point at one vertex.
- */
+/** Set the nearest point at one vertex. */
 function vertex(
   simplex: IGjkSimplex,
   i: number,
@@ -260,9 +258,7 @@ function vertex(
   simplex.keptCount = 1;
 }
 
-/*
- * The nearest point on one edge.
- */
+/** Set the nearest point on one edge. */
 function edge(
   simplex: IGjkSimplex,
   i: number,
@@ -281,16 +277,18 @@ function edge(
   simplex.keptCount = 2;
 }
 
+/** Write an edge's barycentric proof weights, when proof is kept. */
 function edgeWeights(simplex: IGjkSimplex, weight: number): void {
   if (simplex.proof === undefined) return;
   simplex.proof.weights[0] = 1 - weight;
   simplex.proof.weights[1] = weight;
 }
 
-/*
- * Whether the origin lies outside a tetrahedron's face `abc`, on the side away
- * from its fourth vertex `d`; a face of a flat tetrahedron counts as outside,
- * so its nearest point is still read (Ericson 2005, `PointOutsideOfPlane`).
+/**
+ * Whether the origin lies outside face `abc`, away from the fourth vertex `d`.
+ *
+ * A face of a flat tetrahedron counts as outside, so its nearest point is
+ * still read (Ericson 2005, `PointOutsideOfPlane`).
  */
 function outside(
   points: Float64Array,

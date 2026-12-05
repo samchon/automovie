@@ -6,7 +6,9 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { JerseyBarrierRecipe } from "./JerseyBarrierRecipe";
 
-import * as ObstacleDraw from "../mounted-fixtures/ObstacleDraw";
+import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
+import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
+import { ledgeObstacleDraw } from "../mounted-fixtures/ledgeObstacleDraw";
 
 import { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
 
@@ -24,8 +26,8 @@ export function createJerseyBarrierArchetype(
   const {
     builder,
     d,
-  }: ObstacleDraw.IObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
-    ObstacleDraw.begin(
+  }: IObstacleDrawObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
+    beginObstacleDraw(
       "jerseyBarrier",
       "concrete barrier",
       "concrete",
@@ -69,6 +71,6 @@ export function createJerseyBarrierArchetype(
       color: "#b5b2aa",
     },
   );
-  ObstacleDraw.ledge(builder, d.height!, length, top, centre);
+  ledgeObstacleDraw(builder, d.height!, length, top, centre);
   return builder.build(d.massPerMetre! * d.length!);
 }

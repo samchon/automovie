@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieAr
 
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 
-import { microwave } from "./ApplianceConstruction";
+import { microwaveApplianceConstruction } from "./microwaveApplianceConstruction";
 
-import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
 import { AutoMovieArchetypeMicrowave } from "../../architecture/AutoMovieArchetypeMicrowave";
 
@@ -21,17 +22,17 @@ export function createMicrowaveArchetype(
   AutoMovieArchetypeMicrowave.Affordance,
   AutoMovieArchetypeMicrowave.Dimension
 > {
-  return installed<
+  return installedFixtureDraw<
     AutoMovieArchetypeMicrowave.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   >(
     "appliance",
     "microwave",
-    appliance,
+    fixtureDrawAppliance,
     APPLIANCE_BANDS.microwave,
     APPLIANCE_BANDS,
     params,
     seed,
-    microwave,
+    microwaveApplianceConstruction,
   );
 }

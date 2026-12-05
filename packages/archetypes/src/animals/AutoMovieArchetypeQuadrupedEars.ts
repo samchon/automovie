@@ -3,9 +3,7 @@ import type { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilde
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { layQuadrupedEarsArchetype } from "../internal/quadruped-anatomy/layQuadrupedEarsArchetype";
 
-import {
-  prepareQuadrupedEarsArchetype,
-} from "../internal/physical-properties/quadrupedEarsOperations";
+import { prepareQuadrupedEarsArchetype } from "../internal/physical-properties/prepareQuadrupedEarsArchetype";
 
 /**
  * Two dimensioned coarse pinna plates rooted in the head capsule.

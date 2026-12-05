@@ -19,10 +19,10 @@ export function prepareBaseRopeTranslation(
   props: IAutoMovieMotionHumanBase.IRopeTranslation,
 ): Motion {
   const { frame, velocity } = props;
-  if (!Number.isFinite(velocity.x) || velocity.y !== 0 || !Number.isFinite(velocity.z))
+  if (velocity.y !== 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "velocity", value: velocity,
-      reason: "a translating rope requires finite world velocity in the floor plane",
+      reason: "a translating rope moves in the floor plane",
       fix: "give metres per second along X and Z, with zero Y",
     });
   const { position, rotation } = frame;
@@ -32,10 +32,10 @@ export function prepareBaseRopeTranslation(
     rotation.z,
     rotation.w,
   );
-  if (!Object.values(position).every(Number.isFinite) || !(norm > 0 && Number.isFinite(norm)))
+  if (norm === 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "frame", value: frame,
-      reason: "the anchor requires a finite frame with a nonzero rotation quaternion",
+      reason: "the anchor requires a nonzero rotation quaternion",
       fix: "give the prop's world frame at film time zero",
     });
   const origin: IAutoMovieVector3 = { ...position };

@@ -1,7 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-/*
+/**
  * Whether a frame tree can be bound without resolving a named reader or place.
+ *
+ * @param target The frame tree.
  */
 function isWorldTree(target: IAutoMovieMotionFrameTarget): boolean {
   switch (target.type) {

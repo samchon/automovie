@@ -1,1 +1,0 @@
-export { humanTraversalCrossObstacle } from "./humanTraversalCrossObstacle";

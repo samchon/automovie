@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { LongGunRecipe } from "../internal/stage-mechanisms/LongGunRecipe";
 
-import {
-  createLongGunArchetype,
-} from "../internal/stage-mechanisms/longGunOperations";
+import { createLongGunArchetype } from "../internal/stage-mechanisms/createLongGunArchetype";
 
 /** Public operations for Auto Movie Archetype Long Gun. */
 export namespace AutoMovieArchetypeLongGun {

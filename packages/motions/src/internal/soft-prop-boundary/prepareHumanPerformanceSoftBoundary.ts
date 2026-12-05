@@ -20,13 +20,13 @@ import type {
 
 import {
   prepareHumanPerformanceProp,
-} from "../../internal/human-performance-reading/prepareHumanPerformanceProp";
+} from "../human-performance-reading/prepareHumanPerformanceProp";
 import type {
   IHumanSoftGripAnchor,
-} from "../../internal/soft-prop-boundary/IHumanSoftGripAnchor";
+} from "./IHumanSoftGripAnchor";
 import type {
   HumanSoftBoundaryBoneReader,
-} from "../../internal/soft-prop-boundary/HumanSoftBoundaryBoneReader";
+} from "./HumanSoftBoundaryBoneReader";
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 

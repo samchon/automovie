@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRockData } from "../internal/rock-geometry/AutoMovieArchetypeRockData";
 
-import {
-  createRockArchetype,
-} from "../internal/rock-geometry/rockOperations";
+import { createRockArchetype } from "../internal/rock-geometry/createRockArchetype";
 
 /** Constructs the rock archetype from its recipe. */
 export namespace AutoMovieArchetypeRock {

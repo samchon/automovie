@@ -19,13 +19,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { HumanFrameBefore } from "../../authoring/internal/HumanFrameBefore";
-import type { HumanFrameDelay } from "../../authoring/internal/HumanFrameDelay";
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanFrameBefore } from "./HumanFrameBefore";
+import type { HumanFrameDelay } from "./HumanFrameDelay";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import * as humanFrameScope from "./humanFrameScope";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 import { readHumanFramePerformer as performerOf } from "./readHumanFramePerformer";
 
 /**
@@ -61,7 +61,7 @@ type HumanFrameScope = AutoMovieEngineMotionFrame.IScope<HumanPostureAt>;
 
 type HumanFrameEntityReader = AutoMovieEngineMotionFrame.IReader<HumanPostureAt>;
 
-/*
+/**
  * The acting performer's reader on its posture so far: the `before` reader's,
  * else the carrier's for an overlay, else the entry posture held still.
  */
@@ -136,7 +136,7 @@ function acting(
   };
 }
 
-/*
+/**
  * Another performer's or a prop's reader. A subject the context knows as a
  * performer is read as one; any other is read as a prop, whose reader refuses
  * a subject the performance does not place.

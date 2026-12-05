@@ -8,7 +8,7 @@ import type {
 
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 
-import type { IGoal } from "./QuadrupedRidePose";
+import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 
 import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 
@@ -24,16 +24,16 @@ export function prepareGoalEquineBankArchetype(
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
 ): (
   t: number,
-  goal: IGoal,
+  goal: IQuadrupedRidePoseGoal,
   placement: IAutoMovieTransform,
-) => IGoal {
+) => IQuadrupedRidePoseGoal {
   const share: (t: number) => number = AutoMovieArchetypeEquineBank.prepareShare(windows);
   const tucked: number = neutral.z + AutoMovieArchetypeEquineBank.TUCK * (attachment.y - neutral.y);
   return (
     t: number,
-    goal: IGoal,
+    goal: IQuadrupedRidePoseGoal,
     placement: IAutoMovieTransform,
-  ): IGoal => {
+  ): IQuadrupedRidePoseGoal => {
     const amount: number = share(t);
     if (amount === 0 || footing === undefined) return goal;
     const from: number = goal.x ?? neutral.x;

@@ -1,5 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -14,15 +16,15 @@ import type { IRunStanceStance } from "./IRunStanceStance";
 import { RUN_STANCE_BRACKET } from "./RUN_STANCE_BRACKET";
 import { RUN_STANCE_CONTACT } from "./RUN_STANCE_CONTACT";
 import { RUN_STANCE_MIDDLE } from "./RUN_STANCE_MIDDLE";
-import { WALK_FOOT_STANCE_STRIKE } from "../../internal/walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
+import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { prepareWalkLegHeelRise } from "./prepareWalkLegHeelRise";
 
-/*
+/**
  * A cruising stance of a gait with a flight.
- * Parameter body: The body.
- * Returns: The oscillation and the push, by the cruising step in metres, the
+ * @param body The body.
+ * @returns The oscillation and the push, by the cruising step in metres, the
  * swing in step periods, how far ahead of the pelvis the landing ankle lies in
  * steps, how far ahead of the ankle the middle of the contact lies in metres,
  * and how far the heel is held up through stance, degrees (0 for a heel
@@ -133,20 +135,20 @@ export function preparePlanRunStance(
       Math.PI
     );
     }
-  // The bracket's low end bends the knee far past any running stance's
-  // (`MIDDLE`), so the height sought lies inside it.
-    let deep: number = above + bracket;
-    let tall: number = above + thigh + shank;
-    for (let i: number = 0; i < 40; i++) {
-      const mid: number = (deep + tall) / 2;
-      if (bent(mid) > RUN_STANCE_MIDDLE) deep = mid;
-      else tall = mid;
-    }
-    const middle: number = (deep + tall) / 2;
-
   // A cosine lowest at mid-stance, one period long: the stance's ends lie
   // `1 - share / 2` periods either side of its middle.
     const end: number = -Math.cos(Math.PI * props.share);
+  // The bracket's low end bends the knee far past any running stance's
+  // (`MIDDLE`), so the height sought lies inside it. An error in it moves
+  // the bob's amplitude by `1 / (1 + end)` of itself and its mean by as much
+  // as itself, once the amplitude rests at zero, so it is sought to the
+  // film's refinement over the larger.
+    const middle: number = AutoMovieEngineMath.bracketedBisection(
+      (height: number): boolean => bent(height) > RUN_STANCE_MIDDLE,
+      above + bracket,
+      above + thigh + shank,
+      AutoMovieEngineFilmTolerance.REFINEMENT * Math.min(1, 1 + end),
+    );
     const amplitude: number = Math.max(0, (landing - middle) / (1 + end));
     const mean: number = middle + amplitude - hip.y;
 
@@ -159,18 +161,25 @@ export function preparePlanRunStance(
       const y: number = landing - at.y;
       return Math.hypot(z, y);
     }
-    let low: number = props.heels;
-    let high: number = Math.max(props.heels, WALK_STEP_FOOT_PUSH);
-    if (reach(high) >= contact) low = high;
-    else if (reach(low) > contact)
-    for (let i: number = 0; i < 40; i++) {
-      const mid: number = (low + high) / 2;
-      if (reach(mid) > contact) low = mid;
-      else high = mid;
-    }
+    // The push keeps the leg past its contact length, to the film's angle
+    // refinement.
+    const low: number = props.heels;
+    const high: number = Math.max(props.heels, WALK_STEP_FOOT_PUSH);
+    const push: number =
+      reach(high) >= contact
+        ? high
+        : reach(low) > contact
+          ? AutoMovieEngineMath.bracketedBisection(
+              (degrees: number): boolean => reach(degrees) > contact,
+              low,
+              high,
+              AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+              "lower",
+            )
+          : low;
     return {
       bob: { mean: mean / l, amplitude: amplitude / l },
-      push: low,
+      push,
     };
   };
 }

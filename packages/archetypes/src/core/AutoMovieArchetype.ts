@@ -22,7 +22,7 @@ import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBody } from "../internal/model-assembly/ArchetypeBody";
-import type { Reader } from "../internal/path-clearance/ArchetypeShapes";
+import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
 import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
 import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
 import { preparePoseArchetype } from "../internal/articulated-placement/preparePoseArchetype";
@@ -125,7 +125,7 @@ export class AutoMovieArchetype<
   readonly #rest: AutoMovieArchetype.IProps<Id, Dimension, Physical>;
 
   /** Local shape data shared by this model's articulation states. */
-  readonly #readShapes: Reader | undefined;
+  readonly #readShapes: ArchetypeShapesReader | undefined;
 
   /** The rest model's fixed articulation inputs. */
   readonly #pose: ReturnType<typeof preparePoseArchetype<Id>>;
@@ -134,7 +134,7 @@ export class AutoMovieArchetype<
   readonly #shapes: (() => IAutoMoviePhysicalShape[]) | undefined;
 
   /** Local shape data for a subclass that creates a new articulation state. */
-  protected get preparedShapes(): Reader | undefined {
+  protected get preparedShapes(): ArchetypeShapesReader | undefined {
     return this.#readShapes;
   }
 
@@ -164,7 +164,7 @@ export class AutoMovieArchetype<
   public constructor(
     props: AutoMovieArchetype.IProps<Id, Dimension, Physical>,
     state: Partial<Record<Id, number>> = {},
-    readShapes?: Reader,
+    readShapes?: ArchetypeShapesReader,
     pose?: ReturnType<typeof preparePoseArchetype<Id>>,
   ) {
     this.#pose = pose ?? preparePoseArchetype(props);

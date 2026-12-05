@@ -3,17 +3,19 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 
-/*
- * The climb's shape and clock from its parameters, refused where the climb's
- * own bounds refuse: a riser above 0.35 of the hip height, a tread shorter
- * than 0.6 of the foot, a rounded count below one or a step of no time.
- * Going up the sound foot steps first, then the crutches; going down the
- * crutches first.
- * Parameter params: The climb.
- * Parameter hipHeight: The body's hip height, metres, or none for a track.
- * Parameter footLength: The body's foot length, metres, or none for a track.
- * Returns: The resolved climb.
- * On a bound the climb refuses.
+/**
+ * The climb's shape and clock from its parameters.
+ *
+ *   Going up the sound foot steps first, then the crutches; going down the
+ *   crutches first.
+ *
+ * @param params The climb.
+ * @param hipHeight The body's hip height, metres, or none for a track.
+ * @param footLength The body's foot length, metres, or none for a track.
+ * @returns The resolved climb.
+ * @throws Where the climb's own bounds refuse: a riser above 0.35 of the hip
+ *   height, a tread shorter than 0.6 of the foot, a rounded count below one
+ *   or a step of no time.
  */
 export function crutchStairsFlightResolve(
   params: IAutoMovieMotionHumanCrutchStairs,
@@ -54,7 +56,7 @@ export function crutchStairsFlightResolve(
   };
 }
 
-/*
+/**
  * The first nosing's distance ahead of the toes when the author gives none,
  * metres: the climb's own default (`climbStairsFlight.START`).
  */

@@ -10,7 +10,7 @@ import type {
 import * as humanFrameScope from "./humanFrameScope";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
-import { preparePointHumanLink } from "../../authoring/internal/preparePointHumanLink";
+import { preparePointHumanLink } from "./preparePointHumanLink";
 
 /** Read the lowest authored link face, breaking ties in the original order. */
 export function prepareHumanReferenceUnderFace(
@@ -61,7 +61,7 @@ export function prepareHumanReferenceUnderFace(
   return (t) => bind()(t);
 }
 
-/*
+/**
  * A link's four faces, in the order `under` breaks ties.
  */
 const FACES: readonly NonNullable<

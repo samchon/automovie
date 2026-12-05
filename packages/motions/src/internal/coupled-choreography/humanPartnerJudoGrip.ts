@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
-import { clinch } from "../../grappling/internal/clinch";
+import { clinch } from "../phase-clock/clinch";
 import { AutoMovieMotionHumanActionRow } from "../../law/AutoMovieMotionHumanActionRow";
 import { HUMAN_GRAPPLE_JUDO_GRIP } from "../staged-motion/footwork/presets/HUMAN_GRAPPLE_JUDO_GRIP";
 

@@ -26,7 +26,6 @@ import { prepareHumanFloorRest } from "../../body-kinematics/prepareHumanFloorRe
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 import { prepareHumanPostureTrajectory } from "../../posture-curves/prepareHumanPostureTrajectory";
 import { prepareLowerHumanPosture } from "../../body-kinematics/prepareLowerHumanPosture";
-import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareStrikingTrunkBones } from "../../striking-body/prepareStrikingTrunkBones";
 import type { IMotionIntervalPrepared } from "../../phase-clock/IMotionIntervalPrepared";
 import { prepareMotionClock } from "../kneeling/prepareMotionClock";
@@ -53,6 +52,7 @@ import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
 import { prepareLieDownRelease } from "./prepareLieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
 import { prepareLieDownShift } from "./prepareLieDownShift";
+import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 
 /*
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -122,7 +122,7 @@ export function motionHumanLieDown<Instant extends string>(
         ? "side"
         : undefined;
   const stoodPose: IAutoMovieMotionHumanPosture =
-    entered ?? GymnasticsFlight.prepareFrozen(body)(standing);
+    entered ?? gymnasticsFlightPrepareFrozen(body)(standing);
   const keys: IAutoMovieMotionHumanLieDown.IPose[] = lieDownKeys({
     entered,
     stoodPose,
@@ -344,9 +344,9 @@ export function motionHumanLieDown<Instant extends string>(
   // the stage's minimum-jerk progress is.
   const counted: ReturnType<typeof prepareFloorArmSampleCount> =
     prepareFloorArmSampleCount(body);
-  const bakeRelease: ReturnType<typeof GymnasticsFlight.prepareFrozen> | undefined =
+  const bakeRelease: ReturnType<typeof gymnasticsFlightPrepareFrozen> | undefined =
     release !== undefined && unloadFeet
-      ? GymnasticsFlight.prepareFrozen(body)
+      ? gymnasticsFlightPrepareFrozen(body)
       : undefined;
   function prepareStage(
     from: string,

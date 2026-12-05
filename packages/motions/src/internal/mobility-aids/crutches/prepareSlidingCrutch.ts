@@ -11,14 +11,16 @@ import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlign
 import type { ICrutchContacts } from "./ICrutchContacts";
 import { UP } from "./UP";
 
-/*
+/**
  * A crutch's frame with its tip on a point and its shaft toward another, its
- * handgrip turned toward a heading: the frame of a crutch tilting as its tip
- * slides along the floor.
- * Parameter c: The crutch.
- * Parameter forward: The level heading the handgrip's axis turns to, world.
- * Returns: The reader of the crutch's world frame, from the tip, world
- * metres, and a point the shaft points to from the tip, world metres.
+ * handgrip turned toward a heading.
+ *
+ *   This is the frame of a crutch tilting as its tip slides along the floor.
+ *
+ * @param c The crutch.
+ * @param forward The level heading the handgrip's axis turns to, world.
+ * @returns The reader of the crutch's world frame, from the tip, world
+ *   metres, and a point the shaft points to from the tip, world metres.
  */
 export function prepareSlidingCrutch(
   c: ICrutchContacts,

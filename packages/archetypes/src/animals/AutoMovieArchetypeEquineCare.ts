@@ -2,9 +2,7 @@ import type { IAutoMovieAffordance, IAutoMovieTransform } from "@automovie/inter
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 
-import {
-  ofEquineCareArchetype,
-} from "../internal/quadruped-anatomy/equineCareOperations";
+import { ofEquineCareArchetype } from "../internal/quadruped-anatomy/ofEquineCareArchetype";
 
 /**
  * The places a handler touches when caring for an equid, read from its parts:

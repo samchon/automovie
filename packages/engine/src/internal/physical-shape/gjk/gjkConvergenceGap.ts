@@ -1,6 +1,7 @@
-/*
- * The bounds' gap under which the iteration has converged, metres: a nanometre,
- * the depth below which the penetration audits record nothing
+/**
+ * Bound gap below which the iteration has converged, in metres.
+ *
+ * Penetration audits record nothing below this depth
  * (`AutoMovieMotionHumanAuditTangleMargin.NANOMETRE`).
  */
 export const gjkConvergenceGap: number = 1e-9;

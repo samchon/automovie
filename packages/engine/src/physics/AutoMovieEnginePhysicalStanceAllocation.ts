@@ -6,16 +6,16 @@ import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalS
 import { AutoMovieEnginePhysicalStanceSupport } from "./AutoMovieEnginePhysicalStanceSupport";
 
 /**
- * The stance's centre-of-pressure law and its allocation of the support between
- * capture, the torso's moment and convergence
- * (`AutoMovieEnginePhysicalStanceBalance`).
+ * The stance's centre-of-pressure law and support allocation.
+ *
+ * The support goes to capture, the torso's moment and convergence.
  */
 export namespace AutoMovieEnginePhysicalStanceAllocation {
   /**
-   * The centre-of-pressure law's command u = xi + k (xi - xi_ref), trimmed by
-   * the integral's bias (Hof et al. 2005; Pratt et al., M2V2; Stephens 2011,
-   * Eq. 5.31 for the bias): the pivot the pendulum's force is aimed through
-   * when nothing trims it (`allocate`).
+   * The law's command `u = ξ + k (ξ - ξ_ref)`, trimmed by the integral's bias.
+   *
+   * The pivot the pendulum's force aims through when nothing trims it (Hof et
+   * al. 2005; Pratt et al., M2V2; Stephens 2011, Eq. 5.31).
    */
   export function law(
     capture: IAutoMovieVector3,
@@ -35,54 +35,33 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
   }
 
   /**
-   * Share the support between capture, the trunk and convergence, in that
-   * order: the centre of pressure p is kept on the support and the centroidal
-   * moment pivot u, through which the pendulum's force m omega^2 (c - u) is
-   * aimed, may leave it, as linear momentum is kept before angular when both
-   * cannot be (Lee and Goswami 2012). The capture point with the body's spin,
-   * xi_eff = xi + omega k / (m g), moves as xi_eff' = omega (xi - p), so it is
-   * the centre of pressure that holds it (Koolen et al., Corollary 3;
-   * derived):
+   * Share the support between capture, the trunk and convergence, in order.
    *
-   * 1. Capture: p is not behind xi_eff along its displacement from the reference,
-   *    so xi_eff does not diverge while it is inside the support.
-   * 2. Trunk: p is nearest u_law + delta, delta = (M_z, -M_x) / F_y the offset the
-   *    trunk's moment asks of it from the pivot, on the shrunken polygon, or on
-   *    the support itself once xi_eff has passed the shrunken edge, and then u
-   *    = p - delta. On held feet a body has little posture freedom, a
-   *    four-support body none, so the trunk's moment is part of holding the
-   *    body and is served before convergence.
-   * 3. Convergence: u_law = xi + k (xi - xi_ref) takes what is left, the term that
-   *    is trimmed.
+   * The centre of pressure `p` stays on the support; the pivot `u` of the
+   * force `m ω² (c - u)` may leave it, linear momentum before angular (Lee
+   * and Goswami 2012). `ξ_eff = ξ + ω k / (m g)` moves as
+   * `ξ_eff' = ω (ξ - p)`, so `p` holds it (Koolen et al., Corollary 3):
    *
-   * 2b. In the band, xi_eff past the shrunken edge but inside the support,
-   * where capture is at risk, convergence comes before the trunk, linear
-   * momentum kept before angular as Lee and Goswami order them: u = u_law, and
-   * p, nearest u_law + delta on the support, takes the trunk's offset only as
-   * far as the room allows, the term that is trimmed. A pivot past p turns the
-   * trunk, so it goes past p toward the excess only as far as the stance's hip
-   * strategy reaches (`hip`); a stance without one keeps the order of rule 2,
-   * the trunk's offset trimmed so the pivot does not fall inside the capture
-   * point along the outward normal, u . n >= xi . n, as xi' = omega (xi - u)
-   * would carry xi out (Hof et al. 2005).
+   * 1. Capture: `p` is not behind `ξ_eff` along its offset from the reference.
+   * 2. Trunk: `p` is nearest `u_law + δ`, `δ = (M_z, -M_x) / F_y`, on the
+   *    shrunken polygon, or the support once `ξ_eff` passes it; `u = p - δ`.
+   *    Held feet leave little posture freedom, so the trunk precedes
+   *    convergence.
+   * 3. Convergence: `u_law` takes what is left, the trimmed term.
    *
-   * In every branch the pivot lies within the stance hips' hold of the centre
-   * of pressure, |u - p| F_y no more than the room their caps leave about the
-   * axis across the offset once their feet's forces are carried (`hipRoom`): the moment the ground puts on the body
-   * reaches the trunk through them.
+   * 2b. Between the shrunken edge and the support, convergence precedes the
+   * trunk: `u = u_law` and `p` takes the trunk's offset as room allows. The
+   * pivot passes `p` only as far as the hip strategy reaches; without one,
+   * `u · n >= ξ · n` keeps `ξ' = ω (ξ - u)` from carrying `ξ` out.
    *
-   * Past the support's edge, p sits at the edge nearest xi_eff. A body with a
-   * hip strategy toward it (`hip`) sets the pivot's offset past p instead of
-   * the trunk's servo: out along the excess while its trunk spins up, back
-   * while it brakes (Hofmann, Popovic and Herr 2009; Pratt et al. 2006, the
-   * flywheel model). Without one the trunk's moment is served as inside.
+   * Always `|u - p| F_y` stays within the stance hips' room (`hipRoom`). Past
+   * the support, `p` sits at the nearest edge, and a hip strategy sets the
+   * pivot's offset out while the trunk spins up and back while it brakes
+   * (Hofmann et al. 2009; Pratt et al. 2006).
    *
-   * @param input The capture point with spin, its reference and the law's
-   *   command, world metres; the trunk's offset delta, metres; the shrunken
-   *   polygon and the support, world metres; the hip strategy's signed pivot
-   *   offset along an outward direction, metres, or undefined for none; and the
-   *   farthest the pivot may lie from the centre of pressure along a horizontal
-   *   direction, metres, absent for no bound.
+   * @param input The capture point with spin, its reference, the command,
+   *   the trunk offset, the shrunken polygon and support, the hip pivot
+   *   offset and the pivot bound, metres.
    * @returns The centre of pressure, the pivot, and whether the command was
    *   trimmed.
    */
@@ -121,15 +100,13 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     /** The support polygon, world metres. */
     support: readonly IAutoMovieVector3[];
 
-    /**
-     * The hip strategy's signed pivot offset along an outward direction,
-     * metres, or undefined for none.
-     */
+    /** The hip strategy's signed outward pivot offset, metres, if any. */
     hip?: (direction: IAutoMovieVector3) => number | undefined;
 
     /**
-     * The farthest the pivot may lie from the centre of pressure along a
-     * horizontal unit direction, metres; absent for no bound.
+     * The pivot's farthest distance from the centre of pressure, metres.
+     *
+     * Along a horizontal unit direction; absent for no bound.
      */
     bound?: (direction: IAutoMovieVector3) => number;
   }
@@ -146,16 +123,14 @@ export namespace AutoMovieEnginePhysicalStanceAllocation {
     clamped: boolean;
 
     /**
-     * The outward unit direction along which the stance hips release the trunk,
-     * present only when the hip strategy took the step past the support's
-     * edge.
+     * The outward unit direction the stance hips release the trunk along.
+     *
+     * Present only when the hip strategy passed the support's edge.
      */
     strategy?: IAutoMovieVector3;
   }
 
-  /*
-   * One allocation by a prepared clip reader.
-   */
+  /** Run one allocation with a prepared clip reader. */
   function allocateOn(
     clip: ReturnType<typeof AutoMovieEnginePhysicalStanceSupport.prepareClip>,
     input: IAllocateInput,

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-/*
+/**
  * Each limb goal's limb, end joint and bending joint.
  */
 export const HUMAN_HOLD_MESH_LIMBS: readonly (readonly [

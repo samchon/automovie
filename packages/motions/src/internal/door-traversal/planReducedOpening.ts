@@ -22,10 +22,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { planProneOpening } from "./planProneOpening";
 
-/*
+/**
  * Stage a lowered, side-on or prone crossing of a fixed opening whose sill is
  * at floor height. A duck walks through with the pelvis lowered and the trunk
  * pitched while the root is within a leg length of the solid; a squeeze walks
@@ -34,11 +34,11 @@ import { planProneOpening } from "./planProneOpening";
  * The displayed body's collider envelope over the solid's whole depth must fit
  * the opening's width and height, or the crossing is refused with the dimension
  * the posed body needs.
- * Parameter context: The performer, selected action and scene.
- * Parameter obstacle: The fixed solid containing the named opening.
- * Parameter opening: Its world sill and clear dimensions.
- * Parameter out: Unit vector in the direction of travel.
- * Returns: A crossing whose displayed body fits through the depth.
+ * @param context The performer, selected action and scene.
+ * @param obstacle The fixed solid containing the named opening.
+ * @param opening Its world sill and clear dimensions.
+ * @param out Unit vector in the direction of travel.
+ * @returns A crossing whose displayed body fits through the depth.
  * For a moving or raised opening, or a sampled part
  * outside the clear opening.
  */

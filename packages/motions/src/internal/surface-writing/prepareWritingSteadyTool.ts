@@ -16,27 +16,27 @@ import type { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlann
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
 import type { IWritingSteadyTool } from "./IWritingSteadyTool";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { requireHeldStrokeReach } from "../held-stroke/requireHeldStrokeReach";
 import { prepareWritingSteadyAim } from "./prepareWritingSteadyAim";
 
-/*
+/**
  * The other hand's held tool kept on one point of the work through the
  * stroke: its arm primitive, its grip contact, its kept hold and fingers.
- * Parameter context: The action's context.
- * Parameter steady: The steadying tool and its point.
- * Parameter side: The stroking hand; the other one steadies.
- * Parameter origin: The surface's origin, world metres.
- * Parameter facing: The surface's attitude, world.
- * Parameter clock: The stroke's clock.
- * Parameter turn: The steadying tool's turn about the surface's normal (`splay`);
+ * @param context The action's context.
+ * @param steady The steadying tool and its point.
+ * @param side The stroking hand; the other one steadies.
+ * @param origin The surface's origin, world metres.
+ * @param facing The surface's attitude, world.
+ * @param clock The stroke's clock.
+ * @param turn The steadying tool's turn about the surface's normal (`splay`);
  * none when absent.
- * Parameter together: The group the stroking arm is planned in, so the two arms
+ * @param together The group the stroking arm is planned in, so the two arms
  * are one problem over one span; planned alone when absent.
- * Returns: The steadying hand's parts.
+ * @returns The steadying hand's parts.
  * When the other hand does not hold the tool, the tool
  * has no such point, or the point is beyond the arm.
  */

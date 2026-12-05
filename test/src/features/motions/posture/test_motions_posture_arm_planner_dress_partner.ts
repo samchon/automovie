@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { armTrajectoryReading } from "../../internal/armTrajectoryReading";
 import { motionHumanBody } from "../../internal/motionHumanBody";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /**
  * A colliding forearm seed gives way to a clear reach beside a partner's head.
@@ -53,7 +53,7 @@ export function test_motions_posture_arm_planner_dress_partner(): void {
   const base = { ...arm.base(), others: [head] };
   const site = armPlannerAuthored.wristSite(arm, base, fitting);
   const knots = [0, 0.3, 0.6, 0.9, 1.2];
-  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (times: readonly number[]): IHumanArmTrajectoryProblem => ({
     body,
     times,
     bases: times.map(() => base),
@@ -72,7 +72,7 @@ export function test_motions_posture_arm_planner_dress_partner(): void {
     "the initial fit puts the forearm inside the partner's head",
     armPlannerAuthored.forearmDistance(colliding, centre) < radius,
   );
-  const solved = HumanArmTrajectory.solve(problem, knots);
+  const solved = humanArmTrajectorySolve(problem, knots);
   const play = solved.trajectories[0]!;
   for (let frame = 0; frame <= 36; ++frame) {
     const t = frame / 30;

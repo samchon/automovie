@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeDinghyData } from "../internal/watercraft-geometry/AutoMovieArchetypeDinghyData";
 
-import {
-  createDinghyArchetype,
-} from "../internal/watercraft-geometry/dinghyOperations";
+import { createDinghyArchetype } from "../internal/watercraft-geometry/createDinghyArchetype";
 
 /** The canonical producer and authoring contract for a sailing dinghy. */
 export namespace AutoMovieArchetypeDinghy {

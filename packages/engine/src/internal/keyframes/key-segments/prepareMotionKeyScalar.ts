@@ -30,7 +30,8 @@ export function prepareMotionKeyScalar(
   const values: number[] = [...channel.values];
   if (channel.angle === true)
     for (const [k, value] of channel.values.entries()) {
-      if (!Number.isFinite(value)) return domain(paths.value(k), value);
+      // Exact angle arithmetic reads only finite values.
+      if (Math.abs(value) === Infinity) return domain(paths.value(k), value);
       if (k === 0) continue;
       // Use the ordinary difference where it preserves the angular remainder.
       const diff: number = value - channel.values[k - 1]!;

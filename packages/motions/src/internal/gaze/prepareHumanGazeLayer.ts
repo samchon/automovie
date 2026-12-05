@@ -106,15 +106,11 @@ export function prepareHumanGazeLayer(
       // target, so a new gaze starts from where the last one has the eyes,
       // head and trunk instead of from rest. A request whose return is
       // over shows nothing.
+      // The earliest of them is the one before the first that started less
+      // than `longest` before the instant.
       const first: number =
         last > 0 && t - startAt(last) < longest
-          ? Math.max(
-              0,
-              AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-                last,
-                (index: number): number => startAt(index) - t,
-              )(-longest) - 1,
-            )
+          ? Math.max(0, after(t - longest) - 1)
           : last;
       const stages: IStage[] = [];
       for (let k: number = first; k <= last; k++) {

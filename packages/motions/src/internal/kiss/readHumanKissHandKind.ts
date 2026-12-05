@@ -26,16 +26,17 @@ import { prepareKissPitch } from "./prepareKissPitch";
 import { handKissSide } from "./handKissSide";
 
 /**
- * One meeting for the two roles of a hand kiss. At the required hand attitude
- * the presenting wrist is a fixed offset from its back of hand, so the lips
- * must meet a point in that translated reach sphere. The kisser's forward bow
- * traces an arc about the hips. The nearest point on the arc brackets the first
- * shared point the arm can reach.
- *
  * Build the hand kiss's meeting for one hand and hold.
- * Parameter side: Which of the presenter's hands is kissed.
- * Parameter hold: Seconds of lip contact.
- * Returns: The meeting kind whose roles are the kisser and presenter.
+ *
+ *   One meeting serves the two roles of a hand kiss. At the required hand
+ *   attitude the presenting wrist is a fixed offset from its back of hand,
+ *   so the lips must meet a point in that translated reach sphere. The
+ *   kisser's forward bow traces an arc about the hips. The nearest point on
+ *   the arc brackets the first shared point the arm can reach.
+ *
+ * @param side Which of the presenter's hands is kissed.
+ * @param hold Seconds of lip contact.
+ * @returns The meeting kind whose roles are the kisser and presenter.
  */
 export function readHumanKissHandKind(
   side: AutoMovieHumanSide,
@@ -81,7 +82,7 @@ export function readHumanKissHandKind(
   };
 }
 
-/*
+/**
  * The displayed mouth on the role's unbowed entry.
  */
 function readHumanKissNeutralMouth(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
@@ -92,7 +93,7 @@ function readHumanKissNeutralMouth(role: IAutoMovieMotionMeetingRole): IAutoMovi
   )(role.bones[AutoMovieEngineBoneIndex[region.bone]]!);
 }
 
-/*
+/**
  * The smallest forward bow on the shared arm reach, in world metres.
  */
 function readHumanKissHandMeetingPoint(
@@ -179,7 +180,7 @@ function readHumanKissHandMeetingPoint(
   return placed(pitch);
 }
 
-/*
+/**
  * Horizontal direction between the presentation and the presenter's stance
  * for its transport clock.
  */

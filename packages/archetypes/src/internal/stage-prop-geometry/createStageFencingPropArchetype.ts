@@ -2,11 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import {
-  StageBladeConstruction,
-  roundGuard,
-  type IProfile,
-} from "./StageBladeConstruction";
+import { StageBladeConstruction } from "./StageBladeConstruction";
+import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
+import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
 import { StageFencingPropRecipe } from "./StageFencingPropRecipe";
 
@@ -27,13 +25,13 @@ export function createStageFencingPropArchetype(
     seed,
     false,
     (builder, profile) => {
-      roundGuard(builder, profile);
+      roundGuardStageBladeConstruction(builder, profile);
       if (kind === "sabre") {
         const {
           gripLength,
           guardRadius,
           guardDepth,
-        }: IProfile = profile;
+        }: IStageBladeConstructionProfile = profile;
         builder.rod(
           "guardBow",
           guardDepth,

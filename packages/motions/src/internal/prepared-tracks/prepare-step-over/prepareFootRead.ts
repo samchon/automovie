@@ -13,6 +13,7 @@ import { angles as prepareStepOverAngles } from "./angles";
 import type { IGoal as IPrepareStepOverGoal } from "./IGoal";
 import { positionError as prepareStepOverPositionError } from "./positionError";
 
+/** Prepare a foot's fit error against its keyed ankle, attitude and toes. */
 export function prepareFootRead(
   keys: readonly IPrepareStepOverKey[],
   side: AutoMovieHumanSide,

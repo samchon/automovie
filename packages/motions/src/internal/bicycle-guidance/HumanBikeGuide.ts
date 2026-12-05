@@ -43,7 +43,6 @@ import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { AquaticProp } from "../../sport/internal/AquaticProp";
 import {
   BIKE_GUIDE_REACH_SECONDS,
   BIKE_GUIDE_FLANK_BONES,
@@ -62,6 +61,9 @@ import {
 import { HumanBikeGuidePrint } from "./HumanBikeGuidePrint";
 import type { IHumanBikeGuidePrint } from "./IHumanBikeGuidePrint";
 import { prepareHumanBikeGuidePlace } from "./prepareHumanBikeGuidePlace";
+import { prepareContacts } from "../aquatic-support/aquatic-prop/prepareContacts";
+import type { IGrip as IAquaticPropGrip } from "../aquatic-support/aquatic-prop/IGrip";
+import { prepareGrip as aquaticPropPrepareGrip } from "../aquatic-support/aquatic-prop/prepareGrip";
 
 /*
  * Wheel a bicycle by hand beside it, as a triathlete does through the
@@ -139,8 +141,8 @@ function planHumanBikeGuide(
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   const grip: string = `${side}Grip`;
   const bicycle: IAutoMovieMotionHumanPropReader = context.prop(params.on);
-  const handleAt: ReturnType<typeof AquaticProp.prepareContacts> =
-    AquaticProp.prepareContacts(bicycle, [{ id: grip, kind: "handle" }]);
+  const handleAt: ReturnType<typeof prepareContacts> =
+    prepareContacts(bicycle, [{ id: grip, kind: "handle" }]);
   handleAt(start);
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
@@ -397,7 +399,7 @@ function planHumanBikeGuide(
   // later second. It is solved on the bicycle as the performance shows it, at
   // the hips' sink of the read: the hand nearer the bicycle on the walking
   // side's grip.
-  const handleGrip: AquaticProp.IGrip = AquaticProp.prepareGrip(body, other);
+  const handleGrip: IAquaticPropGrip = aquaticPropPrepareGrip(body, other);
   function taken(
     sink: number,
     handle: ReturnType<typeof handleAt>[number]["world"],

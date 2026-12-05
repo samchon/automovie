@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as HandheldDevice from "../internal/handheld-electronics/HandheldDevice";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
 
 import { createCameraArchetype } from "../internal/handheld-electronics/createCameraArchetype";
 
@@ -63,7 +63,7 @@ export namespace AutoMovieArchetypeCamera {
   export type Affordance = "button" | "grip" | "lens" | "screen" | "support";
 
   /** Optional scene ID and a whole compact-camera catalogue entry. */
-  export interface IParams extends Pick<HandheldDevice.IParams, "id"> {
+  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
     /**
      * Selects the paired body dimensions and mass. Defaults to `grIII` without
      * a seed.

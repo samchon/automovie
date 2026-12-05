@@ -12,18 +12,18 @@ import { TestValidator } from "@nestia/e2e";
 import { HUMAN_ARM_DIMENSIONS } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/HUMAN_ARM_DIMENSIONS";
 import { HUMAN_ARM_SURFACE_PROBE } from "../../../../../packages/motions/src/internal/arm-contact/surface/HUMAN_ARM_SURFACE_PROBE";
 import { prepareHumanArmShapeGap } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { prepareDecodeHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/prepareDecodeHumanArm";
 import { prepareHumanArmFrame } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmFrame";
 import { prepareHumanArmSetup } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/prepareHumanArmSetup";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareDeepest";
 
 /**
  * Two partner hulls share a carrier bone, pose, vertex count and box bounds.
@@ -83,7 +83,7 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
     [resting, obstacle, copy, resting],
     [obstacle, resting, copy, resting],
   ]) {
-    const context: HumanArmTrajectoryModel.IContext =
+    const context: IHumanArmTrajectoryModelContext =
       prepareHumanArmTrajectoryContext(body, ["left"])({
         body,
         times: [0],
@@ -139,7 +139,7 @@ export async function test_motions_posture_arm_frame_hulls(): Promise<void> {
     TestValidator.predicate(
       "the trajectory reports the independent obstruction",
       Array.from(
-        HumanArmTrajectoryPairs.prepareDeepest(context, 0)(0)(arm),
+        humanArmTrajectoryPairsPrepareDeepest(context, 0)(0)(arm),
       ).some((pair) => pair.shape === second && pair.short > 0 && !pair.rested),
     );
   }

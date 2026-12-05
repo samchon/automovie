@@ -1,14 +1,14 @@
 import type { IAutoMovieMotionHumanTarget } from "@automovie/interface";
 
-/*
- * Default places (provisional shares):
+/**
+ * Default places (provisional shares).
  *
- * - `ahead`: at chest height most of an arm away, facing the performer; an
- *   offered hand, a push, a touch in the air;
- * - `desk`: at desk height (720 mm for a 1.7 m person) a forearm away, facing
- *   up; a keyboard, a table top;
- * - `floor`: on the floor a forearm ahead of the feet, facing up; a thing
- *   picked up or put down.
+ *   - `ahead`: at chest height most of an arm away, facing the performer; an
+ *     offered hand, a push, a touch in the air;
+ *   - `desk`: at desk height (720 mm for a 1.7 m person) a forearm away,
+ *     facing up; a keyboard, a table top;
+ *   - `floor`: on the floor a forearm ahead of the feet, facing up; a thing
+ *     picked up or put down.
  */
 export const HUMAN_TARGET_DEFAULTS: Readonly<
   Record<"ahead" | "desk" | "floor", IAutoMovieMotionHumanTarget.IDefault>

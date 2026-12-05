@@ -4,9 +4,11 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorAction } from "../../inspector/IAutoMovieViewerInspectorAction";
 
-import { createInspectorState, reduceInspectorState, stopInspectorTime } from "./inspectorState";
+import { createInspectorState } from "./createInspectorState";
+import { reduceInspectorState } from "./reduceInspectorState";
+import { stopInspectorTime } from "./stopInspectorTime";
 import { locateInspectorFinding } from "./locateInspectorFinding";
-import { showInspectorFinding } from "./selection";
+import { showInspectorFinding } from "./showInspectorFinding";
 
 const witness: IAutoMovieInspectionDiagnostics.IObservation = {
   time: { filmTime: 1.25 },

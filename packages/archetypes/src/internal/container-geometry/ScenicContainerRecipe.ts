@@ -1,18 +1,14 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
-import type { Dimension, Kind } from "./createScenicContainer";
+import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
+import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 
-/*
- * The units and bands the saved scenic containers draw with. The shared
- * construction reads them here, so it does not import the dispatcher that
- * imports it.
- */
 /*
  * Units used by the dimension draw.
  */
 const UNITS: Readonly<
-  Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
+  Record<CreateScenicContainerDimension, AutoMovieArchetypeDrawSession.Unit>
 > = {
   width: "m",
   depth: "m",
@@ -25,11 +21,16 @@ const UNITS: Readonly<
  */
 const BANDS: Readonly<
   Record<
-    Kind,
-    Readonly<Record<Dimension, IAutoMovieArchetypeBand>>
+    CreateScenicContainerKind,
+    Readonly<Record<CreateScenicContainerDimension, IAutoMovieArchetypeBand>>
   >
 > = SCENIC_CONTAINER_BANDS;
 
+/**
+ * The units and bands the saved scenic containers draw with. The shared
+ * construction reads them here, so it does not import the dispatcher that
+ * imports it.
+ */
 export const ScenicContainerRecipe = {
   UNITS,
   BANDS,

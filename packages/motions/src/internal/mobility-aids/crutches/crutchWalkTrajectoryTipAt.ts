@@ -4,9 +4,13 @@ import type {
 } from "@automovie/interface";
 import { placePoint } from "./placePoint";
 
-/*
- * The named tip in a crutch's displayed frame, in world metres. The origin of
- * a tip-rooted crutch already names this point.
+/**
+ * The named tip in a crutch's displayed frame, in world metres.
+ *
+ *   The origin of a tip-rooted crutch already names this point.
+ *
+ * @param frame The crutch's displayed frame.
+ * @param localTip The named tip in the crutch's frame, or its origin.
  */
 export function crutchWalkTrajectoryTipAt(
   frame: IAutoMovieRigidTransform,

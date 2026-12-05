@@ -2,11 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { machine } from "../internal/mounted-fixtures/FixtureDraw";
-import {
-  MODELS as SERVICE_CABINET_MODELS,
-  BANDS as SERVICE_CABINET_BANDS,
-} from "../internal/cabinet-and-appliance/ServiceCabinet";
+import { fixtureDrawMachine } from "../internal/mounted-fixtures/fixtureDrawMachine";
+import { SERVICE_CABINET_MODELS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
+import { SERVICE_CABINET_BANDS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 
 import { createMachineArchetype } from "../internal/mounted-fixtures/createMachineArchetype";
 
@@ -74,7 +72,7 @@ export namespace AutoMovieArchetypeMachine {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof machine = machine;
+  export const UNITS: typeof fixtureDrawMachine = fixtureDrawMachine;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside

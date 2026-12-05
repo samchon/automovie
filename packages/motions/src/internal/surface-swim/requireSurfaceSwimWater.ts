@@ -2,7 +2,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /** Read the declared world water plane before admitting a base swim. */
 export function requireSurfaceSwimWater(water: number | undefined): number {
-  if (water === undefined || !Number.isFinite(water))
+  if (water === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "base",
       axis: "water",

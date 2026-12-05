@@ -1,10 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-import * as BallBuild from "../internal/ball-equipment/BallBuild";
+import { BALL_BUILD_KINDS } from "../internal/ball-equipment/BALL_BUILD_KINDS";
 
-import {
-  createSphericalBallArchetype,
-} from "../internal/ball-equipment/sphericalBallOperations";
+import { createSphericalBallArchetype } from "../internal/ball-equipment/createSphericalBallArchetype";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {
@@ -28,7 +26,7 @@ export namespace AutoMovieArchetypeSphericalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = BallBuild.KINDS.filter(
+  export const KINDS: readonly Kind[] = BALL_BUILD_KINDS.filter(
     (kind): kind is Kind =>
       kind !== "rugby" && kind !== "americanFootball" && kind !== "puck",
   );

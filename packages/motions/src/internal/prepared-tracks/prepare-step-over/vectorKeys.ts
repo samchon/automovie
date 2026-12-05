@@ -3,6 +3,7 @@ import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IKey as IPrepareStepOverKey } from "./IKey";
 import type { Vector as PrepareStepOverVector } from "./Vector";
 
+/** Curve keys of a vector the key postures give. */
 export function vectorKeys(keys: readonly IPrepareStepOverKey[], value: PrepareStepOverVector): AutoMovieEngineMotionKeyCurve.IVectorKey[] {
   return keys.map(({ type, time, posture }) => ({
     type,

@@ -4,9 +4,10 @@ import type { AutoMovieArchetypeAppliance } from "../../architecture/AutoMovieAr
 
 import { APPLIANCE_BANDS } from "./APPLIANCE_BANDS";
 
-import { refrigerator } from "./ApplianceConstruction";
+import { refrigeratorApplianceConstruction } from "./refrigeratorApplianceConstruction";
 
-import { installed, appliance } from "../mounted-fixtures/FixtureDraw";
+import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
+import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
 import { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
 
@@ -21,17 +22,17 @@ export function createRefrigeratorArchetype(
   AutoMovieArchetypeRefrigerator.Affordance,
   AutoMovieArchetypeRefrigerator.Dimension
 > {
-  return installed<
+  return installedFixtureDraw<
     AutoMovieArchetypeRefrigerator.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   >(
     "appliance",
     "fridge-freezer",
-    appliance,
+    fixtureDrawAppliance,
     APPLIANCE_BANDS.refrigerator,
     APPLIANCE_BANDS,
     params,
     seed,
-    refrigerator,
+    refrigeratorApplianceConstruction,
   );
 }

@@ -20,7 +20,7 @@ import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
 
-/*
+/**
  * An action composed of part primitives over a base.
  *
  * The base is the posture every unclaimed channel keeps (standing, a fighting

@@ -9,14 +9,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
- * A frame carried rigidly with the walker from its entry pose to a station:
- * displaced by the station's `x` and `z` and turned by its `turn` about the
- * pivot, p' = p + d + (R - I)(p - pivot).
- * Parameter start: The entry frame.
- * Parameter pivot: The point the turn is about, world metres.
- * Parameter station: The station, or none for the entry frame itself.
- * Returns: The carried frame.
+/**
+ * A frame carried rigidly with the walker from its entry pose to a station.
+ *
+ *   The frame is displaced by the station's `x` and `z` and turned by its
+ *   `turn` about the pivot, p' = p + d + (R - I)(p - pivot).
+ *
+ * @param start The entry frame.
+ * @param pivot The point the turn is about, world metres.
+ * @param station The station, or none for the entry frame itself.
+ * @returns The carried frame.
  */
 export function crutchWalkTrajectoryStationed(
   start: IAutoMovieRigidTransform,
@@ -37,12 +39,12 @@ export function crutchWalkTrajectoryStationed(
   };
 }
 
-/*
+/**
  * World vertical.
  */
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
-/*
+/**
  * The turn about the world vertical by degrees.
  */
 const turnAbout: (angle: number) => IAutoMovieQuaternion =

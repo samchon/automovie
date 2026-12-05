@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { bookcase } from "./StorageMechanisms";
+import { bookcaseStorageMechanisms } from "./bookcaseStorageMechanisms";
 
 import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
 
@@ -12,5 +12,5 @@ export function createBookcaseArchetype(
   AutoMovieArchetypeBookcase.Affordance,
   AutoMovieArchetypeBookcase.Dimension
 > {
-  return bookcase(params, seed);
+  return bookcaseStorageMechanisms(params, seed);
 }

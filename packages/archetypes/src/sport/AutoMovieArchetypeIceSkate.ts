@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createIceSkateArchetype,
-} from "../internal/sport-implements/iceSkateOperations";
+import { createIceSkateArchetype } from "../internal/sport-implements/createIceSkateArchetype";
 
 /** Public operations for Auto Movie Archetype Ice Skate. */
 export namespace AutoMovieArchetypeIceSkate {

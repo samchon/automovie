@@ -13,15 +13,17 @@ import type { ICrutchWalkTrajectoryAdvance } from "./ICrutchWalkTrajectoryAdvanc
 import { crutchWalkTrajectoryPivot } from "./crutchWalkTrajectoryPivot";
 import { crutchWalkTrajectoryStationed } from "./crutchWalkTrajectoryStationed";
 
-/*
- * One crutch's advances over the walk, from its staged frame: each station's
- * advance moves it from the frame the station before left it in to its carry
- * to this station.
- * Parameter start: The crutch's staged frame.
- * Parameter params: The walk.
- * Parameter timing: The walk's clock.
- * Parameter localTip: The named tip in the crutch's frame, or its origin.
- * Returns: One advance per station.
+/**
+ * One crutch's advances over the walk, from its staged frame.
+ *
+ *   Each station's advance moves it from the frame the station before left
+ *   it in to its carry to this station.
+ *
+ * @param start The crutch's staged frame.
+ * @param params The walk.
+ * @param timing The walk's clock.
+ * @param localTip The named tip in the crutch's frame, or its origin.
+ * @returns One advance per station.
  */
 export function crutchWalkTrajectoryAdvances(
   start: IAutoMovieRigidTransform,

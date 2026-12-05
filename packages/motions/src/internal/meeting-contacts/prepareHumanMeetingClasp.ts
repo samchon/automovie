@@ -1,5 +1,9 @@
 import type { IAutoMovieMotionHumanMeeting } from "@automovie/interface";
-import { HumanClasp } from "../../authoring/internal/HumanClasp";
+import type { IHand as IHumanClaspHand } from "./human-clasp/IHand";
+import { open as humanClaspOpen } from "./human-clasp/open";
+import type { IChoice as IHumanClaspChoice } from "./human-clasp/IChoice";
+import { prepareChoose as humanClaspPrepareChoose } from "./human-clasp/prepareChoose";
+import { prepareClose as humanClaspPrepareClose } from "./human-clasp/prepareClose";
 
 /** Fit both entered palms and return the requesting hand's clasp. */
 export function prepareHumanMeetingClasp(
@@ -7,15 +11,15 @@ export function prepareHumanMeetingClasp(
 ): IAutoMovieMotionHumanMeeting.IClasped {
   const { side, point, amplitude, hands: [hand, partner] }:
     IAutoMovieMotionHumanMeeting.IClasp = props;
-  const mine: HumanClasp.IHand = {
+  const mine: IHumanClaspHand = {
     ...hand,
-    offered: HumanClasp.open(hand.body, side),
+    offered: humanClaspOpen(hand.body, side),
   };
-  const theirs: HumanClasp.IHand = {
+  const theirs: IHumanClaspHand = {
     ...partner,
-    offered: HumanClasp.open(partner.body, side),
+    offered: humanClaspOpen(partner.body, side),
   };
-  const choice: HumanClasp.IChoice = HumanClasp.prepareChoose(
+  const choice: IHumanClaspChoice = humanClaspPrepareChoose(
     side,
     mine,
     theirs,
@@ -28,7 +32,7 @@ export function prepareHumanMeetingClasp(
     clearance: choice.clearance,
     offered: mine.offered,
     fingers: props.close
-      ? HumanClasp.prepareClose(side, mine, theirs)(choice)
+      ? humanClaspPrepareClose(side, mine, theirs)(choice)
       : mine.offered,
   };
 }

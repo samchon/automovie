@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSledData } from "../internal/load-models/AutoMovieArchetypeSledData";
 
-import {
-  createSledArchetype,
-} from "../internal/training-apparatus/sledOperations";
+import { createSledArchetype } from "../internal/training-apparatus/createSledArchetype";
 
 /** Constructs the sled archetype from its recipe. */
 export namespace AutoMovieArchetypeSled {

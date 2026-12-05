@@ -5,6 +5,7 @@ import type { IHumanPlan } from "../IHumanPlan";
 import { planHumanAction } from "../planHumanAction";
 import { prepareHumanPlan } from "../prepareHumanPlan";
 
+/** Prepare a winter travel plan as a one-phase action, with an optional event. */
 export function prepareWinterPlan(
   context: IAutoMovieMotionHumanActionContext,
   law: Pick<IAutoMovieMotionHumanActionLaw, "interrupts" | "yields">,

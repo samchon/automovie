@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
-import {
-  createRailCarriageArchetype,
-  createPlatformRailCarriageArchetype,
-  type DoorId,
-} from "../internal/road-vehicle-geometry/railCarriageOperations";
+import { createRailCarriageArchetype } from "../internal/road-vehicle-geometry/createRailCarriageArchetype";
+import { createPlatformRailCarriageArchetype } from "../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
+import type { RailCarriageDoorId } from "../internal/road-vehicle-geometry/RailCarriageDoorId";
 
 /** Constructs the rail carriage archetype from its recipe. */
 export namespace AutoMovieArchetypeRailCarriage {
@@ -39,7 +37,7 @@ export namespace AutoMovieArchetypeRailCarriage {
     | "aisle"
     | "seat"
     | "grabRail"
-    | DoorId;
+    | RailCarriageDoorId;
 
   /** The height of the seat pad's top above the finished cabin floor, in metres. */
   export type Dimension = "seatHeight";

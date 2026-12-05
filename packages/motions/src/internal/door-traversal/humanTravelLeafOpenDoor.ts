@@ -16,11 +16,11 @@ import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { prepareStand } from "../../compose/locomotion/prepareStand";
+import { prepareStand } from "../locomotion/prepareStand";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalk";
+import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalkPlan";
 
 /*
  * Opening a door by its handle and holding it while the leaf swings: the hand
@@ -52,7 +52,7 @@ import { humanTravelLeafWalkPlan } from "./humanTravelLeafWalk";
  * with it, naming the largest swing followed, and as the grip and its reach
  * refuse a handle the arm cannot keep.
  */
-/*
+/**
  * Open a door by its handle and hold it for the action's duration.
  */
 export function humanTravelLeafOpenDoor(

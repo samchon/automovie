@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { SurfboardRecipe } from "../internal/wearable-geometry/SurfboardRecipe";
 
-import {
-  createSurfboardArchetype,
-} from "../internal/wearable-geometry/surfboardOperations";
+import { createSurfboardArchetype } from "../internal/wearable-geometry/createSurfboardArchetype";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
 export namespace AutoMovieArchetypeSurfboard {

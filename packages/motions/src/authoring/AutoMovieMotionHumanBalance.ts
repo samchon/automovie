@@ -210,6 +210,7 @@ export namespace AutoMovieMotionHumanBalance {
    * and Sinke 2005); the hip strategy of postural control (Horak and Nashner
    * 1986).
    *
+   * @param context The action's context.
    * @param props The window: two instants of the phases or a declared window.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `by` when the centre lies
    *   more than the shift range, 0.4 m, off the support
@@ -261,6 +262,7 @@ export namespace AutoMovieMotionHumanBalance {
    * lateral lean under a one-hand load (Zhang, Ye and Wang 2010, Comput
    * Methods Biomech Biomed Engin 13:339).
    *
+   * @param context The action's context.
    * @param props The phases, the force and the window.
    * @throws {AutoMovieMotionHumanRefusal} `base` on `force` when the lean the
    *   force needs at the window's opening is longer than the shift range,

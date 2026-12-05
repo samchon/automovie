@@ -16,12 +16,13 @@ import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadru
 import type { AutoMovieArchetypeQuadrupedFooting } from "./AutoMovieArchetypeQuadrupedFooting";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
 import type { AutoMovieArchetypeQuadrupedLameness } from "./AutoMovieArchetypeQuadrupedLameness";
-import { type Technique } from "../internal/equine-footing/EquineFootwork";
+import type { EquineFootworkTechnique } from "../internal/equine-footing/EquineFootworkTechnique";
 import { QuadrupedRecipe } from "../internal/quadruped-anatomy/QuadrupedRecipe";
-import type { IStance } from "../internal/quadruped-anatomy/QuadrupedProportions";
+import type { IQuadrupedProportionsStance } from "../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import { QuadrupedRecord } from "../internal/quadruped-placement/QuadrupedRecord";
-import type { ICued, ICue } from "../internal/quadruped-gait/QuadrupedTimedCues";
-import type { Affordance as createCohortQuadrupedAffordance } from "../internal/quadruped-placement/createCohortQuadruped";
+import type { IQuadrupedTimedCuesCued } from "../internal/quadruped-gait/IQuadrupedTimedCuesCued";
+import type { IQuadrupedTimedCuesCue } from "../internal/quadruped-gait/IQuadrupedTimedCuesCue";
+import type { CreateCohortQuadrupedAffordance as createCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { rideQuadruped } from "../internal/quadruped-placement/rideQuadruped";
 
 import { createQuadrupedArchetype } from "../internal/quadruped-anatomy/createQuadrupedArchetype";
@@ -219,7 +220,7 @@ export namespace AutoMovieArchetypeQuadruped {
      * AutoMovieArchetypeQuadrupedBody.IBody.stance builds the declared form,
      * while pose solvers recover constructed control directions.
      */
-    stance: Readonly<IStance>;
+    stance: Readonly<IQuadrupedProportionsStance>;
 
     /** The gaits. */
     table: AutoMovieArchetypeQuadrupedGait.ITable;
@@ -412,10 +413,10 @@ export namespace AutoMovieArchetypeQuadruped {
    * A timed path with named-gait cues over film-second intervals, as a rider's
    * aid asks for a gait.
    */
-  export type IRideCued = ICued;
+  export type IRideCued = IQuadrupedTimedCuesCued;
 
   /** One named-gait cue of a timed path. */
-  export type IRideCue = ICue;
+  export type IRideCue = IQuadrupedTimedCuesCue;
 
   /** A trajectory leg that may name its gait, its lead and an equine technique. */
   export type IRideLeg = AutoMovieArchetypeTrajectory.Leg & {
@@ -430,7 +431,7 @@ export namespace AutoMovieArchetypeQuadruped {
      * Optional film-specific hoof work, lateral figure, jump or baulk on a
      * supported individual equine route.
      */
-    equineFootwork?: Technique;
+    equineFootwork?: EquineFootworkTechnique;
   };
 
   /** A quadruped's trajectory: a trajectory whose legs may name their gait and lead. */

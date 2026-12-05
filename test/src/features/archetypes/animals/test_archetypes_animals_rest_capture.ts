@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { TestValidator } from "@nestia/e2e";
 
-import * as QuadrupedJoints from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/QuadrupedJoints";
+import { readQuadrupedJoints } from "../../../../../packages/archetypes/src/internal/quadruped-anatomy/readQuadrupedJoints";
 import { archetypeCaptureRest } from "../../../../../packages/archetypes/src/executable/internal/archetypeCaptureRest";
 import { archetypeQuadrupedMarks } from "../../../../../packages/archetypes/src/executable/internal/archetypeQuadrupedMarks";
 
@@ -46,8 +46,8 @@ export function test_archetypes_animals_rest_capture(): void {
       );
     }
     const settled = member.at(2.5).archetype;
-    const joints: ReturnType<typeof QuadrupedJoints.read> =
-      QuadrupedJoints.read(settled);
+    const joints: ReturnType<typeof readQuadrupedJoints> =
+      readQuadrupedJoints(settled);
     for (const [limb, [attachment, joint]] of Object.entries(joints.limbs)) {
       const proximal: ReturnType<typeof AutoMovieEngineVector3.subtract> =
         AutoMovieEngineVector3.subtract(joint!, attachment!);

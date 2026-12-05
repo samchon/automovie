@@ -10,10 +10,16 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import * as EquineTuck from "../../../../../packages/archetypes/src/internal/equine-footing/EquineTuck";
-import * as Hoof from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedHoofTrack";
-import type * as QuadrupedStridePlan from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedStridePlan";
-import * as QuadrupedSwingGoal from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedSwingGoal";
+import type { EquineTuckTuck } from "../../../../../packages/archetypes/src/internal/equine-footing/EquineTuckTuck";
+import { prepareEquineTuck } from "../../../../../packages/archetypes/src/internal/equine-footing/prepareEquineTuck";
+import { prepareWeightEquineTuck } from "../../../../../packages/archetypes/src/internal/equine-footing/prepareWeightEquineTuck";
+import type { IQuadrupedHoofTrackStance } from "../../../../../packages/archetypes/src/internal/quadruped-gait/IQuadrupedHoofTrackStance";
+import { footprintQuadrupedHoofTrack } from "../../../../../packages/archetypes/src/internal/quadruped-gait/footprintQuadrupedHoofTrack";
+import { stancesQuadrupedHoofTrack } from "../../../../../packages/archetypes/src/internal/quadruped-gait/stancesQuadrupedHoofTrack";
+import type { IQuadrupedStridePlanPlan } from "../../../../../packages/archetypes/src/internal/quadruped-gait/IQuadrupedStridePlanPlan";
+import type { IQuadrupedStridePlanPreparedStride } from "../../../../../packages/archetypes/src/internal/quadruped-gait/IQuadrupedStridePlanPreparedStride";
+import type { QuadrupedSwingGoalRead } from "../../../../../packages/archetypes/src/internal/quadruped-gait/QuadrupedSwingGoalRead";
+import { prepareQuadrupedSwingGoal } from "../../../../../packages/archetypes/src/internal/quadruped-gait/prepareQuadrupedSwingGoal";
 import { nclose } from "../../internal/nclose";
 
 /** Roundoff for transforming a point on the rotated footprint. */
@@ -77,11 +83,11 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
     { x: 1 / 2, y: 1 / 4, z: 0 },
     { x: 1 / 2, y: 0, z: 0 },
   ];
-  const stance: ReturnType<typeof Hoof.stances> = Hoof.stances(
+  const stance: ReturnType<typeof stancesQuadrupedHoofTrack> = stancesQuadrupedHoofTrack(
     plan,
     (phase: number): number => phase,
   );
-  const stride: QuadrupedStridePlan.IPreparedStride = {
+  const stride: IQuadrupedStridePlanPreparedStride = {
     gait: "walk",
     lead: "left",
     timing: (): AutoMovieArchetypeQuadrupedGait.ITiming => ({
@@ -90,23 +96,23 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
       deviation: 0,
     }),
   };
-  const tuck: EquineTuck.Tuck = EquineTuck.prepare(rest);
-  const tuckWeight: ReturnType<typeof EquineTuck.prepareWeight> =
-    EquineTuck.prepareWeight();
+  const tuck: EquineTuckTuck = prepareEquineTuck(rest);
+  const tuckWeight: ReturnType<typeof prepareWeightEquineTuck> =
+    prepareWeightEquineTuck();
 
   function prepare(
     phase: number,
     departure?: AutoMovieArchetypeTrajectory.IState,
-  ): (t: number) => ReturnType<QuadrupedSwingGoal.Read> {
-    const strides: QuadrupedStridePlan.IPlan = {
+  ): (t: number) => ReturnType<QuadrupedSwingGoalRead> {
+    const strides: IQuadrupedStridePlanPlan = {
       total: 2,
-      strideOf: (): QuadrupedStridePlan.IPreparedStride => stride,
+      strideOf: (): IQuadrupedStridePlanPreparedStride => stride,
       phaseAt: (t: number): number => t,
       secondsAt: (at: number): number => at,
       landing: (_limb, index: number): number => phase + index,
       latest: (_limb, at: number): number => Math.floor(at - phase),
     };
-    const goal: QuadrupedSwingGoal.Read = QuadrupedSwingGoal.prepare(
+    const goal: QuadrupedSwingGoalRead = prepareQuadrupedSwingGoal(
       {
         species,
         withers: reference,
@@ -132,7 +138,7 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
         tuck,
       },
     );
-    return (t: number): ReturnType<QuadrupedSwingGoal.Read> =>
+    return (t: number): ReturnType<QuadrupedSwingGoalRead> =>
       goal(plan.at(t), t, t);
   }
 
@@ -200,7 +206,7 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
     ...standing.placement,
     rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
   };
-  const crossed: Hoof.IStance = {
+  const crossed: IQuadrupedHoofTrackStance = {
     duty: 1 / 2,
     touchdown: 1 / 4,
     release: 3 / 4,
@@ -208,7 +214,7 @@ export function test_archetypes_animals_hoof_stance_boundary(): void {
     landed: { ...standing, placement: turn },
     across: { toward: 1, shift: 1 / 8 },
   };
-  const point: IAutoMovieVector3 = Hoof.footprint(
+  const point: IAutoMovieVector3 = footprintQuadrupedHoofTrack(
     { x: -1 / 2, y: 1 / 8, z: 1 },
     crossed,
     -10,

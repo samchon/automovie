@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type Model } from "../internal/handheld-accessories/GroomingPropDraw";
+import type { GroomingPropDrawModel } from "../internal/handheld-accessories/GroomingPropDrawModel";
 
 import { createSqueezeTubeArchetype } from "../internal/handheld-accessories/createSqueezeTubeArchetype";
 
@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeSqueezeTube {
     /** Finite mass in kilograms within the tube band. */
     mass?: number;
     /** Selects one Alltub diameter. Without a model or seed, uses `alltub13_5`. */
-    model?: Exclude<Model, "edwinJagger" | "gilletteMach3">;
+    model?: Exclude<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
   }
 
   /** Round body `grip`, two-turn `cap` control and fixed axial nozzle `face`. */

@@ -2,7 +2,7 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BILCO } from "../internal/building-openings/AutoMovieArchetypeHatchData";
+import { HATCH_DATA_BILCO } from "../internal/building-openings/HATCH_DATA_BILCO";
 
 import { createHatchArchetype } from "../internal/building-openings/createHatchArchetype";
 
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeHatch {
       "kg",
       50,
       83,
-      BILCO,
+      HATCH_DATA_BILCO,
     ),
   };
 }

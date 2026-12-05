@@ -4,7 +4,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import * as MuleRecipe from "./MuleRecipe";
+import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
+import { MULE_RECIPE_MEASURES } from "./MULE_RECIPE_MEASURES";
+import { profileMuleRecipe } from "./profileMuleRecipe";
 
 import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
 
@@ -22,7 +24,7 @@ export function createMuleArchetype(
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      MuleRecipe.ARCHETYPE,
+      MULE_RECIPE_ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,
@@ -33,10 +35,10 @@ export function createMuleArchetype(
   > = draw.model<AutoMovieArchetypeMule.Sex>(
     "sex",
     params.sex,
-    MuleRecipe.MEASURES,
+    MULE_RECIPE_MEASURES,
   );
   return AutoMovieArchetypeEquine.equid(
-    MuleRecipe.profile(sex.figures, sex.name!),
+    profileMuleRecipe(sex.figures, sex.name!),
     params,
     draw,
   );

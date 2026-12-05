@@ -4,7 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as ObstacleDraw from "./ObstacleDraw";
+import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
+import { beginObstacleDraw } from "./beginObstacleDraw";
+import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 
 import { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 
@@ -19,8 +21,8 @@ export function createSandbagArchetype(
   const {
     builder,
     d,
-  }: ObstacleDraw.IObstacle<AutoMovieArchetypeSandbag.Affordance> =
-    ObstacleDraw.begin(
+  }: IObstacleDrawObstacle<AutoMovieArchetypeSandbag.Affordance> =
+    beginObstacleDraw(
       "sandbag",
       "sandbag",
       "composite",
@@ -39,7 +41,7 @@ export function createSandbagArchetype(
       color: "#b8a47a",
     },
   );
-  ObstacleDraw.ledge(builder, height, length, width, width / 2);
+  ledgeObstacleDraw(builder, height, length, width, width / 2);
 
   // A bag is lifted by its two ends, a hand on each end's top edge; the grasp reads the bag's own collider for the width.
   for (const [id, sign] of [

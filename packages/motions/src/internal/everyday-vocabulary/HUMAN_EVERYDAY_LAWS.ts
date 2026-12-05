@@ -1,10 +1,10 @@
 import { coverFace } from "../face-gestures/coverFace";
 import { wipeTears } from "../gesture-vocabulary/phrases/wipeTears";
-import { tipHat } from "../../internal/apparel/tipHat";
-import { curtsy } from "../../everyday/internal/curtsy";
-import { swipeTouchscreen } from "../../internal/device-touch/swipeTouchscreen";
+import { tipHat } from "../apparel/tipHat";
+import { curtsy } from "../body-kinematics/curtsy";
+import { swipeTouchscreen } from "../device-touch/swipeTouchscreen";
 
-/*
+/**
  * Installable action laws for everyday gestures. Use the keys to extend an
  * authoring chain, and register the same laws when planning its performance.
  *

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { AutoMovieViewerDisplay } from "../display/AutoMovieViewerDisplay";
 import { mountViewer } from "../internal/display/mountViewer";
-import { releaseViewer } from "../internal/display/mountViewer";
+import { releaseViewer } from "../internal/display/releaseViewer";
 
 
 /** Mount a browser viewer and release its render loop. */

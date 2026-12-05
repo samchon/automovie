@@ -20,10 +20,11 @@ import { readSurfaceBoardWorldPoint } from "./readSurfaceBoardWorldPoint";
 import { readSurfaceBoardHeading } from "./readSurfaceBoardHeading";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IPrepareSurfboardPostureProps } from "./IPrepareSurfboardPostureProps";
+import { prepareReach as humanHandPrepareReach } from "../hand-placement/human-hand/prepareReach";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Prepare a board-relative posture reader for the surfboard phrase.
@@ -145,8 +146,8 @@ export function prepareSurfboardPosture(
       palm,
       outward: left ? -1 : 1,
       cadence: left ? 0 : Math.PI,
-      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
-      contact: HumanHand.prepareOffset(body, side, "palm", "flat")().point,
+      reach: humanHandPrepareReach(body, side, "palm", "flat"),
+      contact: humanHandPrepareOffset(body, side, "palm", "flat")().point,
     };
   }
   const sides: ISide[] = [
@@ -374,7 +375,7 @@ interface ISide {
   palm: IAutoMovieVector3;
   outward: 1 | -1;
   cadence: number;
-  reach: ReturnType<typeof HumanHand.prepareReach>;
+  reach: ReturnType<typeof humanHandPrepareReach>;
   contact: IAutoMovieVector3;
 }
 

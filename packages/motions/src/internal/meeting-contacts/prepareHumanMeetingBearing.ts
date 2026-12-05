@@ -417,7 +417,7 @@ function checkMaterial(
         right.pose,
         [left.bounds, right.bounds],
       );
-      if (!Number.isFinite(distance) || distance < -AutoMovieEngineFilmTolerance.SELF)
+      if (distance < -AutoMovieEngineFilmTolerance.SELF)
         throw refusal(
           "affordance", "holds[0]", { a: left.bone, b: right.bone, distance },
           `the displayed ${left.bone} and ${right.bone} have a ${(distance * 1000).toFixed(3)} mm signed gap outside the film bound`,

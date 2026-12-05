@@ -22,10 +22,10 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
-/*
+/**
  * Wiping a table, counter or other level surface with the flat palm in
  * circles, standing before it.
  *
@@ -209,7 +209,7 @@ export function wipe(
   });
 }
 
-/*
+/**
  * The hand lifts off and the body stands, walks or operates.
  */
 function cut(): IAutoMovieMotionHumanInterruptRow {
@@ -221,7 +221,7 @@ function cut(): IAutoMovieMotionHumanInterruptRow {
   };
 }
 
-/*
+/**
  * The authored balance, kept by its part from the palm's landing to its lift
  * or the author's own events; none unless the author asks.
  */
@@ -246,7 +246,7 @@ function balanced(
   ];
 }
 
-/*
+/**
  * A balance bound as one of the wipe's instants: its own event, or the law's
  * default when absent.
  */
@@ -272,7 +272,7 @@ function bound(
   });
 }
 
-/*
+/**
  * The wipe's own events a balance may be bounded by.
  */
 const INSTANTS = [

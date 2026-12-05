@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { ashtray } from "./VesselConstruction";
+import { ashtrayVesselConstruction } from "./ashtrayVesselConstruction";
 
 import { AutoMovieArchetypeAshtray } from "../../props/AutoMovieArchetypeAshtray";
 
@@ -12,5 +12,5 @@ export function createAshtrayArchetype(
   AutoMovieArchetypeAshtray.Affordance,
   AutoMovieArchetypeAshtray.Dimension
 > {
-  return ashtray(params, seed);
+  return ashtrayVesselConstruction(params, seed);
 }

@@ -13,7 +13,7 @@ import type {
 import { AutoMovieMotionHumanFrame } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/HumanRope";
+import { humanRopeRope } from "../../../../../packages/motions/src/internal/locomotion/traversal/humanRopeRope";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

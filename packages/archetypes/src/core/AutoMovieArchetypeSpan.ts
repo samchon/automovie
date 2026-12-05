@@ -6,10 +6,8 @@ import type {
 import { locateSpanArchetype } from "../internal/articulated-placement/locateSpanArchetype";
 import { preparePoseSpanArchetype } from "../internal/articulated-placement/preparePoseSpanArchetype";
 
-import {
-  stateSpanArchetype,
-  laySpanArchetype,
-} from "../internal/articulated-placement/spanOperations";
+import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
+import { laySpanArchetype } from "../internal/articulated-placement/laySpanArchetype";
 
 /**
  * A taut line between two frames of a model that move apart: a bowstring from a

@@ -15,32 +15,23 @@ import {
  */
 export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   /**
-   * The one-step capture region of a support foot: where a swing foot can land
-   * within its reach so that the capture point, diverging about the support
-   * foot's centre of pressure for the swing time left, lies inside it (Koolen
-   * et al. 2012, "Capturability-based analysis and control of legged
-   * locomotion, Part 2"; IHMC 201903).
+   * Prepare a support foot's one-step capture region.
    *
-   * Everything is in the support sole's horizontal frame, x forward and y to
-   * the left (`AutoMovieEnginePhysicalPlanarPolygon`):
+   * Where a reachable landing contains the capture point after the swing
+   * time left (Koolen et al. 2012, Part 2; IHMC 201903). In the sole's
+   * frame, X forward and Y left:
    *
-   * 1. The support foot's vertices the capture point sees are the extreme centres
-   *    of pressure; with the capture point inside the foot the region is the
-   *    whole reachable region.
-   * 2. From each extreme the capture point is predicted after the time left, cop +
-   *    (xi - cop) e^(omega t), and the ray on from it away from that extreme is
-   *    cut by a circle about the foot's centroid of `APPROXIMATION_MULTIPLIER`
-   *    times the reach; seven more points on that circle join the first ray's
-   *    point to the last's, turning clockwise.
-   * 3. The hull of those points, intersected with the reachable region, is the
-   *    capture region; it is empty when they do not meet, or when a ray misses
-   *    the circle.
+   * 1. The foot vertices the capture point sees are the extreme centres of
+   *    pressure; a capture point inside the foot gives the reachable region.
+   * 2. From each, `cop + (ξ - cop) e^(ωt)` and its ray outward meet a circle
+   *    of `APPROXIMATION_MULTIPLIER` times the reach; seven circle points
+   *    join the first ray to the last, clockwise.
+   * 3. Their hull cut by the reachable region is the capture region; empty
+   *    if they miss.
    *
-   * @param prepared The support foot's side, the foot width, metres, and the
-   *   kinematic step range, metres.
-   * @returns From the support foot's clockwise outline, the reader of the
-   *   swing time left, seconds, the capture point and the pendulum's rate, per
-   *   second: the capture region, clockwise; empty when there is none.
+   * @param prepared The support side, foot width and step range, metres.
+   * @returns From the clockwise outline, the reader of the region, clockwise,
+   *   from the time left, capture point and `ω`.
    */
   export function prepareCompute(
     prepared: IPrepareInput,
@@ -56,7 +47,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     };
   }
 
-  /** Prepare one support and read regions for several times from one capture point. */
+  /** Prepare one support, then read regions for several times of one point. */
   export function prepareComputeAt(
     prepared: IPrepareInput,
   ): (
@@ -125,15 +116,14 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   export const REACHABLE_REGION_CUTOFF_ANGLE: number = 1.0;
 
   /**
-   * The capture region before the reachable cut (l.165-218): the hull of each
-   * visible support vertex's predicted capture point and its ray's point on the
-   * far circle, with the circle's points between the first and last rays.
+   * Prepare the capture region before the reachable cut (l.165-218).
    *
-   * @param range The step range, metres, for the far circle.
-   * @returns From the support's clockwise outline, the reader of the swing time
-   *   left, seconds, the capture point and the pendulum's rate, per second: the
-   *   raw region; undefined when the capture point lies inside the support, so
-   *   every reachable point captures; empty when a ray misses the circle.
+   * The hull of each visible vertex's predicted point, its ray's far-circle
+   * point, and the circle points between the first and last rays.
+   *
+   * @param range The step range for the far circle, metres.
+   * @returns The raw region reader; undefined for a capture point inside the
+   *   support, empty when a ray misses the circle.
    */
   export function prepareRaw(
     range: number,
@@ -151,7 +141,7 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
     };
   }
 
-  /** Prepare the visible support before checking a capture point's trial times. */
+  /** Prepare the visible support before a capture point's trial times. */
   export function prepareRawAt(
     range: number,
   ): (
@@ -246,10 +236,10 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   }
 
   /**
-   * The region a swing foot can reach from a support foot (l.102-123): a fan of
-   * the step range's radius over the cutoff angle times pi toward the swing
-   * side, its points within half the foot width of the sole's x-axis moved out
-   * to it, closed by the point half a foot width to that side.
+   * The region a swing foot can reach from a support foot (l.102-123).
+   *
+   * A fan of the step range over the cutoff angle times π toward the swing
+   * side, kept half a foot width off the sole's X axis and closed there.
    *
    * @param support The support foot's side; the fan opens to the other.
    * @param footWidth The foot width, metres.
@@ -278,11 +268,12 @@ export namespace AutoMovieEnginePhysicalOneStepCaptureRegion {
   }
 }
 
-/*
- * Where the ray from b along v leaves the circle about a of radius r, the
- * larger root of |b + l v - a|^2 = r^2 (CaptureRegionMathTools l.33-71, after
- * J. Pratt's notes of 18 February 2009); undefined when the ray's line misses
- * the circle.
+/**
+ * Prepare where a ray from b along v leaves the circle about a of radius r.
+ *
+ * The larger root of |b + l v - a|^2 = r^2 (CaptureRegionMathTools l.33-71,
+ * after J. Pratt's notes of 18 February 2009); undefined when the ray's line
+ * misses the circle.
  */
 function prepareRay(
   a: AutoMovieEnginePhysicalPlanarPolygon.IPoint,

@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { lay } from "./CartridgeBox";
+import { layCartridgeBox } from "./layCartridgeBox";
 
-import {
-  StageCarrierConstruction,
-  facingWearer,
-} from "../stage-prop-geometry/StageCarrierConstruction";
+import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
+import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStagePouch } from "../../weapons/AutoMovieArchetypeStagePouch";
 
@@ -22,11 +20,11 @@ export function createStagePouchArchetype(
     params,
     seed,
     (builder, d, slots) => {
-      lay(
+      layCartridgeBox(
         builder,
         d,
         slots,
-        facingWearer,
+        facingWearerStageCarrierConstruction,
       );
     },
   );

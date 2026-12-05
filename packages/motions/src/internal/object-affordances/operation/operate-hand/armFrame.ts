@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IArmFrame } from "./IArmFrame";
 
+/** Frame of the shoulder-to-wrist line, with world down made square to it. */
 export function armFrame(
   shoulder: IAutoMovieVector3,
   wrist: IAutoMovieVector3,

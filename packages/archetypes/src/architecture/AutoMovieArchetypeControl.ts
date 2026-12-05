@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
 
-import {
-  createControlArchetype,
-} from "../internal/mounted-fixtures/controlOperations";
+import { createControlArchetype } from "../internal/mounted-fixtures/createControlArchetype";
 
 /**
  * Creates a deterministic control fixture and exposes its construction

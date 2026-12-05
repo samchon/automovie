@@ -24,7 +24,7 @@ import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
 import { preparePhysicalShapeQueryWidening } from "./preparePhysicalShapeQueryWidening";
 import { readExteriorShapeDistance } from "./readExteriorShapeDistance";
 
-/*
+/**
  * The single numerical owner behind full and distance-only proximity reads.
  */
 export function prepareShapeLocalQuery(

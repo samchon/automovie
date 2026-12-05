@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
+import { prepareHumanPlacedWrist } from "../body-placement/prepareHumanPlacedWrist";
 
 /** Read the supported wrist height above a flat palm in metres. */
 export function readGymnasticsWheelLaidHeight(body: IAutoMovieMotionHumanBody): number {

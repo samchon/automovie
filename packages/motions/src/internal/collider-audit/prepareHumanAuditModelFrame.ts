@@ -11,12 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAuditModelFrame } from "./IHumanAuditModelFrame";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 
-/*
+/**
  * A body placed as the audit reads it.
- * Parameter body: The body.
- * Returns: The reader of the frame from its posed bones, another body's placed
+ * @param body The body.
+ * @returns The reader of the frame from its posed bones, another body's placed
  * segments it is read against, and the segments no human body carries it is read
  * against, a carrier's included.
  */

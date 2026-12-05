@@ -10,7 +10,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
 import { copyOrbitalFrame } from "./copyOrbitalFrame";
@@ -31,7 +31,7 @@ export function prepareKeplerOrbit(
   const mu: number = orbit.mu;
   const epoch: number = orbit.epoch;
   const ecc: number = shape.eccentricity;
-  if (!(ecc >= 0) || ecc === 1)
+  if (ecc < 0 || ecc === 1)
     return refuseKernel(
       "eccentricity",
       "elements.eccentricity",
@@ -40,7 +40,7 @@ export function prepareKeplerOrbit(
       { minimum: 0, unit: "" },
     );
   const a: number = shape.semiMajor;
-  if (ecc < 1 ? !(a > 0) : !(a < 0))
+  if (ecc < 1 ? a <= 0 : a >= 0)
     return refuseKernel(
       "semiMajor",
       "elements.semiMajor",

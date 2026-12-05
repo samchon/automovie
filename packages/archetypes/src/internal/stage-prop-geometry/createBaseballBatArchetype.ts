@@ -2,7 +2,12 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as ClubBuild from "./ClubBuild";
+import { CLUB_BUILD_BARREL } from "./CLUB_BUILD_BARREL";
+import { CLUB_BUILD_HANDS } from "./CLUB_BUILD_HANDS";
+import { CLUB_BUILD_KNOB } from "./CLUB_BUILD_KNOB";
+import { CLUB_BUILD_KNOB_LENGTH } from "./CLUB_BUILD_KNOB_LENGTH";
+import { contactsClubBuild } from "./contactsClubBuild";
+import { drawClubBuild } from "./drawClubBuild";
 
 import { AutoMovieArchetypeBaseballBat } from "../../sport/AutoMovieArchetypeBaseballBat";
 
@@ -14,7 +19,7 @@ export function createBaseballBatArchetype(
   AutoMovieArchetypeBaseballBat.Affordance,
   AutoMovieArchetypeBaseballBat.Dimension
 > {
-  const { builder, d }: ReturnType<typeof ClubBuild.draw> = ClubBuild.draw(
+  const { builder, d }: ReturnType<typeof drawClubBuild> = drawClubBuild(
     "bat",
     params,
     seed,
@@ -39,10 +44,10 @@ export function createBaseballBatArchetype(
 
   const slim: number = d.handleDiameter! / 2;
   const handle: number = 0.3 * length;
-  const barrel: number = length - ClubBuild.BARREL;
+  const barrel: number = length - CLUB_BUILD_BARREL;
   const step: number = (barrel - handle) / 3;
-  rod("knob", ClubBuild.KNOB / 2, 0, ClubBuild.KNOB_LENGTH);
-  rod("handle", slim, ClubBuild.KNOB_LENGTH, handle);
+  rod("knob", CLUB_BUILD_KNOB / 2, 0, CLUB_BUILD_KNOB_LENGTH);
+  rod("handle", slim, CLUB_BUILD_KNOB_LENGTH, handle);
   for (let k: number = 0; k < 3; k++)
     rod(
       `taper-${k + 1}`,
@@ -54,10 +59,10 @@ export function createBaseballBatArchetype(
 
   // The grasp begins at the top of the knob and ends before the first taper step.
   const span: number = Math.min(
-    ClubBuild.HANDS,
-    handle - ClubBuild.KNOB_LENGTH,
+    CLUB_BUILD_HANDS,
+    handle - CLUB_BUILD_KNOB_LENGTH,
   );
-  const middle: number = ClubBuild.KNOB_LENGTH + span / 2;
-  ClubBuild.contacts(builder, length, thick, slim, middle, span, "two-hand");
+  const middle: number = CLUB_BUILD_KNOB_LENGTH + span / 2;
+  contactsClubBuild(builder, length, thick, slim, middle, span, "two-hand");
   return builder.build(d.mass!);
 }

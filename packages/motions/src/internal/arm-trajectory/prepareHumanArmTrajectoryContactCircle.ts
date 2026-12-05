@@ -1,14 +1,10 @@
 import {
   AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRomTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieAngleRange,
-  IAutoMovieAxisFrame,
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedChainGeometry,
   IAutoMovieMotionHumanArmClearance,
@@ -39,6 +35,8 @@ import { preparePlaceHumanArmGeometry } from "../arm-placement/preparePlaceHuman
 import { prepareReadHumanArmTravelStep } from "./prepareReadHumanArmTravelStep";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
 import { prepareSolveHumanArmShoulder } from "../arm-placement/prepareSolveHumanArmShoulder";
+import type { IHumanArmSwivelChain } from "./kinematics/IHumanArmSwivelChain";
+import { prepareHumanArmSwivelChain } from "./kinematics/prepareHumanArmSwivelChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "./human-arm-trajectory-model/prepareRanged";
@@ -94,31 +92,15 @@ export function prepareHumanArmTrajectoryContactCircle(
     prepareHumanArmTrajectoryDistal(setup);
   const ranged: ReturnType<typeof humanArmTrajectoryModelPrepareRanged> =
     humanArmTrajectoryModelPrepareRanged(c, a);
-  const hinge: IAutoMovieVector3 = setup.basis(
-    setup.bones.lower,
-    "contact swivel",
-  ).flexion;
-  const flexion: IAutoMovieAxisFrame | undefined =
-    AutoMovieEngineHumanoidRestFrame[setup.bones.lower]?.flexion;
-  const sign: number = flexion?.sign ?? 1;
-  const neutral: number = flexion?.neutral ?? 0;
+  const swivel: IHumanArmSwivelChain = prepareHumanArmSwivelChain(setup);
+  const { hinge, sign, neutral, rigAngle, range }: IHumanArmSwivelChain =
+    swivel;
   const upperRotation: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.multiply(
       frame.parent.rotation,
       setup.rest.upper.rotation,
     );
-  const bound: IAutoMovieAngleRange | null | undefined =
-    setup.constraint.lower?.flexion;
-  const rigAngle: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareToRigAngle
-  > = AutoMovieEngineKinematics.prepareToRigAngle(flexion);
-  const low: number | null = rigAngle(bound?.min ?? null);
-  const high: number | null = rigAngle(bound?.max ?? null);
   const rad: number = Math.PI / 180;
-  const range: IAutoMovieHingedChainGeometry["range"] =
-    low === null || high === null
-      ? undefined
-      : { min: Math.min(low, high) * rad, max: Math.max(low, high) * rad };
   // The contact is on its site within the region's disc and the model's own
   // tolerance, metres: what the trajectory's admission accepts (a site
   // missed only past `HumanArmTrajectoryModel.TOLERANCE` beyond its disc), so a zero disc is not
@@ -170,21 +152,10 @@ export function prepareHumanArmTrajectoryContactCircle(
       : prepareReadHumanArmTravelStep(before, after);
   const swing: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> =
     AutoMovieEngineQuaternion.prepareAxisAngle(hinge);
-  // The chain's unchanged geometry, and the swivel of the hand's own chain,
-  // whose end offset is the rest's.
-  const chainOf: Omit<
-    Parameters<typeof AutoMovieEngineHingedArmSwivel.prepare>[0],
-    "endOffset"
-  > = {
-    midOffset: setup.rest.lower.translation,
-    midRest: setup.rest.lower.rotation,
-    hinge,
-  };
-  const handChain: ReturnType<typeof AutoMovieEngineHingedArmSwivel.prepare> =
-    AutoMovieEngineHingedArmSwivel.prepare({
-      ...chainOf,
-      endOffset: setup.rest.hand.translation,
-    });
+  // The swivel of the hand's own chain, whose end offset is the rest's.
+  const handChain: ReturnType<IHumanArmSwivelChain["chain"]> = swivel.chain(
+    setup.rest.hand.translation,
+  );
   // The pairs, the embedded corners and the sweep this interval reads.
   const deepest: ReturnType<
     ReturnType<typeof humanArmTrajectoryPairsPrepareDeepest>
@@ -281,7 +252,7 @@ export function prepareHumanArmTrajectoryContactCircle(
         : [chainBefore.hand, held(site.rotation, chainBefore.hand)];
     const branches: IBranch[] = [
       ...branchesOf(
-        AutoMovieEngineHingedArmSwivel.prepare({ ...chainOf, endOffset: link }),
+        swivel.chain(link),
         site.point,
       ),
       ...hands.flatMap((hand: IAutoMovieQuaternion): IBranch[] =>

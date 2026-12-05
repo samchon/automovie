@@ -15,15 +15,13 @@ import { AutoMovieArchetypeFriction } from "./AutoMovieArchetypeFriction";
 import type { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
 import { ArchetypeBuilderParts } from "../internal/model-assembly/ArchetypeBuilderParts";
-import type {
-  IProps as IArchetypeBuilderTypesProps,
-  IOptions as IArchetypeBuilderTypesOptions,
-} from "../internal/model-assembly/ArchetypeBuilderTypes";
+import type { IArchetypeBuilderTypesProps } from "../internal/model-assembly/IArchetypeBuilderTypesProps";
+import type { IArchetypeBuilderTypesOptions } from "../internal/model-assembly/IArchetypeBuilderTypesOptions";
 import { archetypeSpanAnchor } from "../internal/articulated-placement/archetypeSpanAnchor";
 import { admitBuilderFractures } from "../internal/model-assembly/admitBuilderFractures";
 import { buildArchetypeModel } from "../internal/model-assembly/buildArchetypeModel";
 import { appendArchetypeRod } from "../internal/model-assembly/appendArchetypeRod";
-import { stateSpanArchetype } from "../internal/articulated-placement/spanOperations/stateSpanArchetype";
+import { stateSpanArchetype } from "../internal/articulated-placement/stateSpanArchetype";
 import { appendArchetypeConvexCell } from "../internal/model-assembly/appendArchetypeConvexCell";
 
 /**

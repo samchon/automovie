@@ -4,6 +4,7 @@ import type {
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
 import type { IMotionKeyHull } from "./IMotionKeyHull";
 
+/** Build the frozen box spanned by the x, y and z key hulls. */
 export function motionKeyBox(hulls: readonly IMotionKeyHull[]): Curve.IBox {
   function corner(side: keyof Curve.IRange): Readonly<IAutoMovieVector3> {
     return Object.freeze({

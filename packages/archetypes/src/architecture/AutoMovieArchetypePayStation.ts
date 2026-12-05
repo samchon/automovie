@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
-import {
-  createPayStationArchetype,
-} from "../internal/cabinet-and-appliance/payStationOperations";
+import { createPayStationArchetype } from "../internal/cabinet-and-appliance/createPayStationArchetype";
 
 /** Public operations for Auto Movie Archetype Pay Station. */
 export namespace AutoMovieArchetypePayStation {

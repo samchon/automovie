@@ -17,6 +17,7 @@ export function buildTransferSolution(
   duration?: number,
   setLimits = false,
 ): IMotionTransferSolution | undefined {
+  // As in Ruckig Profile::check, a time from an imaginary root fails >= 0.
   if (times.some((seconds) => !(seconds >= 0))) return undefined;
   const cruise = limits.endsWith("VEL");
   if (cruise && times[3] < Number.EPSILON) return undefined;
@@ -88,10 +89,11 @@ export function buildTransferSolution(
     minimum = Math.min(minimum, state.value);
     maximum = Math.max(maximum, state.value);
   }
-  if (!Number.isFinite(end) ||
-      !(Math.abs(state.value - distance) <= 1e-8) ||
-      !(Math.abs(state.rate - to.rate) <= 1e-8) ||
-      !(Math.abs(state.acceleration - to.acceleration) <= 1e-10) ||
+  // The accumulated duration can overflow.
+  if (end === Infinity ||
+      Math.abs(state.value - distance) > 1e-8 ||
+      Math.abs(state.rate - to.rate) > 1e-8 ||
+      Math.abs(state.acceleration - to.acceleration) > 1e-10 ||
       (duration !== undefined &&
         Math.abs(end - duration) > 1e-12 * Math.max(1, duration))) return undefined;
 

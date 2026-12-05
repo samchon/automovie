@@ -2,13 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeManoeuvre } from "./AutoMovieArchetypeManoeuvre";
 import type { AutoMovieArchetypeTrajectory } from "./AutoMovieArchetypeTrajectory";
 
-import {
-  makeOvalCourse,
-  measureOvalCourse,
-  placeOnOvalCourse,
-  sampleOvalRail,
-  sampleOvalLane,
-} from "../internal/course-geometry/ovalCourse";
+import { makeOvalCourse } from "../internal/course-geometry/makeOvalCourse";
+import { measureOvalCourse } from "../internal/course-geometry/measureOvalCourse";
+import { placeOnOvalCourse } from "../internal/course-geometry/placeOnOvalCourse";
+import { sampleOvalRailOvalCourse } from "../internal/course-geometry/sampleOvalRailOvalCourse";
+import { sampleOvalLaneOvalCourse } from "../internal/course-geometry/sampleOvalLaneOvalCourse";
 
 /**
  * An oval racecourse run counter-clockwise with the inner rail on the runners'
@@ -96,7 +94,7 @@ export namespace AutoMovieArchetypeOval {
    * @returns The points, without repeating the first.
    */
   export function rail(oval: IOval, spacing: number): IAutoMovieVector3[] {
-    return sampleOvalRail(oval, spacing);
+    return sampleOvalRailOvalCourse(oval, spacing);
   }
 
   /**
@@ -123,6 +121,6 @@ export namespace AutoMovieArchetypeOval {
     step: number,
     range: AutoMovieArchetypeManoeuvre.ISpeedRange,
   ): AutoMovieArchetypeTrajectory.ISample[] {
-    return sampleOvalLane(archetype, oval, marks, start, step, range);
+    return sampleOvalLaneOvalCourse(archetype, oval, marks, start, step, range);
   }
 }

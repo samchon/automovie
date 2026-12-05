@@ -2,14 +2,12 @@ import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interfac
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
-import { type ITilt } from "../internal/equine-body-placement/EquinePitch";
-import type { IPlan } from "../internal/quadruped-gait/QuadrupedStridePlan";
+import type { IEquinePitchTilt } from "../internal/equine-body-placement/IEquinePitchTilt";
+import type { IQuadrupedStridePlanPlan } from "../internal/quadruped-gait/IQuadrupedStridePlanPlan";
 
-import {
-  headQuadrupedLamenessArchetype,
-  pelvisQuadrupedLamenessArchetype,
-  prepareQuadrupedLamenessArchetype,
-} from "../internal/equine-body-placement/quadrupedLamenessOperations";
+import { headQuadrupedLamenessArchetype } from "../internal/equine-body-placement/headQuadrupedLamenessArchetype";
+import { pelvisQuadrupedLamenessArchetype } from "../internal/equine-body-placement/pelvisQuadrupedLamenessArchetype";
+import { prepareQuadrupedLamenessArchetype } from "../internal/equine-body-placement/prepareQuadrupedLamenessArchetype";
 
 /**
  * An authored forelimb or hindlimb lameness at the walk or trot: the head and
@@ -81,12 +79,12 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
     /** Nod change, degrees, positive nose-down. */
     nod: number;
     /** Trunk tilt. */
-    tilt: ITilt;
+    tilt: IEquinePitchTilt;
   }
 
   /** A prepared lameness for one animal's ride. */
   export type Offset = (
-    strides: IPlan,
+    strides: IQuadrupedStridePlanPlan,
     phase: number,
     timing: AutoMovieArchetypeQuadrupedGait.ITiming,
   ) => IOffset;

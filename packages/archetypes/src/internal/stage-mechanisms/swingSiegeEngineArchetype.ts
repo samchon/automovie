@@ -2,7 +2,7 @@ import type { IAutoMovieMotionProp } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import * as SiegeArm from "./SiegeArm";
+import { pendulumSiegeArm } from "./pendulumSiegeArm";
 
 import type { AutoMovieArchetypeSiegeEngine } from "../../weapons/AutoMovieArchetypeSiegeEngine";
 
@@ -24,7 +24,7 @@ export function swingSiegeEngineArchetype(
       type: "pendulum",
       release: -d.cocked!,
       start,
-      pendulum: SiegeArm.pendulum(d),
+      pendulum: pendulumSiegeArm(d),
     },
     launch: d.release!,
   };

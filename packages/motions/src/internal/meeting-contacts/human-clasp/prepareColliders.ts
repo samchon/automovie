@@ -2,13 +2,16 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieCurl
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 
 /**
- * A person's hand as the colliders another hand closes on: the hand, the
- * forearm and every digit on one side, placed by their posed bones.
- * Parameter body: The person.
- * Returns: From their posed bones, world frame, those of the hand, the
- * forearm and every digit on one side (`HumanClaspClearance.bones`, which
- * is all the caller poses: the placement skips an absent bone), the placed
- * colliders.
+ * A person's hand as the colliders another hand closes on.
+ *
+ *   The colliders are the hand, the forearm and every digit on one side,
+ *   placed by their posed bones.
+ *
+ * @param body The person.
+ * @returns From their posed bones, world frame, those of the hand, the
+ *   forearm and every digit on one side (`HumanClaspClearance.bones`, which
+ *   is all the caller poses: the placement skips an absent bone), the placed
+ *   colliders.
  */
 export function prepareColliders(
   body: IAutoMovieMotionHumanBody,

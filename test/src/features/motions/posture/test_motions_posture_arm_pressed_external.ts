@@ -20,14 +20,14 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanArmAnglesAngles } from "../../../../../packages/motions/src/internal/arm-placement/prepareHumanArmAnglesAngles";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../../../../packages/motions/src/internal/body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryContextProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmTrajectoryContextProblem";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
 
 /**
  * A part an external segment declares pressed on it may sink into it to the
@@ -129,7 +129,7 @@ export async function test_motions_posture_arm_pressed_external(): Promise<void>
       others: [],
       externals: [external],
     };
-    const context: HumanArmTrajectoryModel.IContext =
+    const context: IHumanArmTrajectoryModelContext =
       prepareHumanArmTrajectoryContext(body, ["right"])({
         body,
         times: [0, 0.5, 1],

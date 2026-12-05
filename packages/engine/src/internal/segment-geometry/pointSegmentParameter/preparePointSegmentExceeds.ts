@@ -1,5 +1,5 @@
 import { preparePointSegmentMeasurement } from "./preparePointSegmentMeasurement";
-import { measureLength } from "./measureLength";
+import { segmentResidualDistance } from "../segmentResidualDistance";
 import { measureSquaredLength } from "./measureSquaredLength";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -14,7 +14,7 @@ export function preparePointSegmentExceeds(
     return preparePointSegmentMeasurement(
       a,
       b,
-      (x, y, z): boolean => measureLength(x, y, z) > radius,
+      (x, y, z): boolean => segmentResidualDistance(x, y, z) > radius,
     );
   // Leave room for the three products and two sums, the rounded radius
   // square, and the rounding of the original scaled Euclidean norm.
@@ -25,6 +25,6 @@ export function preparePointSegmentExceeds(
     const squared: number = measureSquaredLength(x, y, z);
     if (squared < lower) return false;
     if (squared > upper && squared <= Number.MAX_VALUE) return true;
-    return measureLength(x, y, z) > radius;
+    return segmentResidualDistance(x, y, z) > radius;
   });
 }

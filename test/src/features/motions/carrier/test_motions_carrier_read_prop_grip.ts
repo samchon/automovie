@@ -7,8 +7,10 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareReadPropGrip } from "../../../../../packages/motions/src/carrier/internal/prepareReadPropGrip";
+import { prepareReadPropGrip } from "../../../../../packages/motions/src/internal/carrier-support/prepareReadPropGrip";
 import { vclose } from "../../internal/vclose";
+import type { IContext as IPrepareReadPropGripContext } from "../../../../../packages/motions/src/internal/carrier-support/prepare-read-prop-grip/IContext";
+import type { IReader as IPrepareReadPropGripReader } from "../../../../../packages/motions/src/internal/carrier-support/prepare-read-prop-grip/IReader";
 
 /**
  * Check how a named prop point supplies the displayed hand grip.
@@ -30,8 +32,8 @@ export function test_motions_carrier_read_prop_grip(): void {
     90,
   );
   const asked: { target: IAutoMovieMotionTarget; seconds: number }[] = [];
-  const context: prepareReadPropGrip.IContext = {
-    prop: (): prepareReadPropGrip.IReader => ({
+  const context: IPrepareReadPropGripContext = {
+    prop: (): IPrepareReadPropGripReader => ({
       prop: {
         points: {
           grip: { point: { x: 0, y: 1, z: 0 }, normal: { x: 0, y: 1, z: 0 } },

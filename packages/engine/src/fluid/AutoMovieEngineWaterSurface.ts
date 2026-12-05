@@ -92,30 +92,23 @@ export namespace AutoMovieEngineWaterSurface {
   ):
     | IAutoMovieMotionPreparationSuccess<IPrepared>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    if (!Number.isFinite(sea.level))
-      return refuse(
-        sea.type === "sea" ? "spectrum" : "waves",
-        "level",
-        sea.level,
-        "Give a finite water level in metres.",
-      );
     if (sea.type === "sea") {
       const windSpeed: number = Math.hypot(sea.wind.x, sea.wind.z);
       const count: number = sea.count ?? 64;
       const choppiness: number = sea.choppiness ?? 0.5;
-      if (!Number.isFinite(windSpeed) || windSpeed <= 0)
+      if (windSpeed <= 0)
         return refuse(
           "spectrum",
           "wind",
           windSpeed,
-          "Give a finite nonzero horizontal wind in metres per second.",
+          "Give a nonzero horizontal wind in metres per second.",
         );
-      if (!Number.isFinite(sea.shortest) || sea.shortest <= 0)
+      if (sea.shortest <= 0)
         return refuse(
           "spectrum",
           "shortest",
           sea.shortest,
-          "Give a finite positive wavelength in metres.",
+          "Give a positive wavelength in metres.",
         );
       if (!Number.isSafeInteger(count) || count < 1 || count > 0xffffffff)
         return refuse(
@@ -130,7 +123,7 @@ export namespace AutoMovieEngineWaterSurface {
             unit: "waves",
           },
         );
-      if (!(0 <= choppiness && choppiness <= 1))
+      if (choppiness < 0 || choppiness > 1)
         return refuse(
           "steepness",
           "choppiness",
@@ -142,7 +135,8 @@ export namespace AutoMovieEngineWaterSurface {
       const highest = (2 * Math.PI) / sea.shortest;
       // The Phillips exponential rounds to zero below this band.
       const lowest = inverseScale / Math.sqrt(746);
-      if (!(lowest > 0 && highest > lowest && Number.isFinite(highest / lowest)))
+      // The band underflows below or overflows its ratio for extreme winds.
+      if (lowest <= 0 || highest <= lowest || highest / lowest === Infinity)
         return refuse("spectrum", "shortest", sea.shortest,
           "Give a representable band containing wind-wave energy.");
       const dx = sea.wind.x / windSpeed;
@@ -173,7 +167,8 @@ export namespace AutoMovieEngineWaterSurface {
           phase: (mode.phase * 180) / Math.PI,
         });
       }
-      if (!waves.length || !Number.isFinite(totalSlope))
+      // The summed slope can overflow for an extreme wind sea.
+      if (waves.length === 0 || totalSlope === Infinity)
         return refuse("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
       const factor = choppiness / Math.max(1, 2 * totalSlope);
       for (const wave of waves) wave.steepness *= factor;
@@ -192,15 +187,16 @@ export namespace AutoMovieEngineWaterSurface {
     let travelRateBound: number = 0;
     for (const [i, wave] of sea.waves.entries()) {
       const axis: string = `waves[${i}]`;
-      if (!Number.isFinite(wave.amplitude) || wave.amplitude <= 0)
+      if (wave.amplitude <= 0)
         return refuse(
           "waves",
           `${axis}.amplitude`,
           wave.amplitude,
-          "Give a finite positive amplitude in metres.",
+          "Give a positive amplitude in metres.",
         );
       const k: number = (2 * Math.PI) / wave.length;
-      if (!Number.isFinite(k) || !(k > 0))
+      // A subnormal wavelength overflows the wavenumber.
+      if (wave.length <= 0 || k === Infinity)
         return refuse(
           "waves",
           `${axis}.length`,
@@ -211,22 +207,15 @@ export namespace AutoMovieEngineWaterSurface {
         Math.abs(wave.direction.x),
         Math.abs(wave.direction.z),
       );
-      if (!Number.isFinite(directionScale) || directionScale <= 0)
+      if (directionScale <= 0)
         return refuse(
           "waves",
           `${axis}.direction`,
           directionScale,
-          "Give a finite nonzero horizontal direction.",
+          "Give a nonzero horizontal direction.",
         );
       const phase: number = wave.phase ?? 0;
-      if (!Number.isFinite(phase))
-        return refuse(
-          "waves",
-          `${axis}.phase`,
-          phase,
-          "Give a finite phase in degrees.",
-        );
-      if (!(wave.steepness >= 0) || !(steepness + wave.steepness < 1))
+      if (wave.steepness < 0 || steepness + wave.steepness >= 1)
         return refuse(
           "steepness",
           `${axis}.steepness`,
@@ -253,14 +242,15 @@ export namespace AutoMovieEngineWaterSurface {
       slopeBound += slope;
       riseRateBound += riseRate;
       travelRateBound += travelRate;
+      // The summed bounds can overflow for extreme authored waves.
       if (
-        ![
+        [
           heightBound,
           reachBound,
           slopeBound,
           riseRateBound,
           travelRateBound,
-        ].every(Number.isFinite)
+        ].includes(Infinity)
       )
         return refuse(
           "waves",
@@ -391,15 +381,16 @@ export namespace AutoMovieEngineWaterSurface {
       if (displaced.length === 0) return offset;
       let state: IHorizontal = horizontal(offset, phases);
       let residual: number = Math.hypot(state.x, state.z);
-      search: while (Number.isFinite(residual)) {
+      search: while (residual !== Infinity) {
         if (residual <= tolerance) return offset;
         const determinant: number = state.xx * state.zz - state.xz * state.xz;
-        if (!(determinant > 0)) break;
+        if (determinant <= 0) break;
         const stepX: number =
           (state.zz * state.x - state.xz * state.z) / determinant;
         const stepZ: number =
           (state.xx * state.z - state.xz * state.x) / determinant;
-        if (!Number.isFinite(stepX) || !Number.isFinite(stepZ)) break;
+        // A near-singular Jacobian overflows the Newton step.
+        if (Math.abs(stepX) === Infinity || Math.abs(stepZ) === Infinity) break;
         for (let scale: number = 1; scale > 0; scale /= 2) {
           const next: IPlanPoint = {
             x: offset.x - scale * stepX,
@@ -462,7 +453,7 @@ export namespace AutoMovieEngineWaterSurface {
       const nz: number = xz * scaledHx - xx * scaledHz;
       const norm: number = Math.hypot(nx, ny, nz);
       const up: number = ny / norm;
-      if (!(up > 0))
+      if (up <= 0)
         throw new RangeError(
           "The upward water surface normal is unrepresentable.",
         );
@@ -485,7 +476,8 @@ export namespace AutoMovieEngineWaterSurface {
           point.y += wave.amplitude * Math.cos(phases[i]!);
           point.z -= wave.shiftZ * sine;
         }
-        if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
+        // Summed horizontal shifts can overflow far from the origin.
+        if (Math.abs(point.x) === Infinity || Math.abs(point.z) === Infinity)
           throw new RangeError("The water particle position is unrepresentable.");
         return point;
       },
@@ -517,7 +509,8 @@ export namespace AutoMovieEngineWaterSurface {
   }
 
   function checkedPhase(angle: number): number {
-    if (!Number.isFinite(angle))
+    // A far point or late time overflows the accumulated phase.
+    if (Math.abs(angle) === Infinity)
       throw new RangeError("The water wave phase is unrepresentable.");
     return angle;
   }

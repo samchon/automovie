@@ -18,9 +18,16 @@ import type {
 
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
 import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { firstContactImpact } from "./internal/firstContactImpact";
+import type { ContactImpactScanReader } from "../internal/continuous-contact/ContactImpactScanReader";
+import type { IContactImpactHit } from "../internal/continuous-contact/IContactImpactHit";
+import type { IContactImpactScan } from "../internal/continuous-contact/IContactImpactScan";
+import type { IContactImpactScanState } from "../internal/continuous-contact/IContactImpactScanState";
+import type { IContactImpactScanStep } from "../internal/continuous-contact/IContactImpactScanStep";
+import type { IContactWeaponReader } from "../internal/continuous-contact/IContactWeaponReader";
+import { prepareContactImpactScan } from "../internal/continuous-contact/prepareContactImpactScan";
 import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
-import { prepareSampleContactWeapon } from "./internal/prepareSampleContactWeapon";
+import { prepareSampleContactWeapon } from "../internal/continuous-contact/prepareSampleContactWeapon";
+import { stopContactImpactBodies } from "../internal/continuous-contact/stopContactImpactBodies";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
@@ -239,9 +246,10 @@ export namespace AutoMovieEngineCompositionContact {
     end: number,
   ) => IAutoMovieResolveContactEvents.IEvent[] {
     if (input.step <= 0) throw new Error("A contact scan step is positive");
-    for (const [index, w] of input.weapons.entries()) {
-      if (input.weapons.slice(0, index).some((other) => other.id === w.id))
-        throw new Error(`Repeated contact weapon ${w.id}`);
+    const ids: Set<string> = new Set();
+    for (const w of input.weapons) {
+      if (ids.has(w.id)) throw new Error(`Repeated contact weapon ${w.id}`);
+      ids.add(w.id);
       if (w.start !== undefined && w.end !== undefined && w.end < w.start)
         throw new Error(
           `Contact weapon ${w.id} has a live span that ends before it begins`,
@@ -256,7 +264,8 @@ export namespace AutoMovieEngineCompositionContact {
     }
     // In the order the weapons become live, so the earliest impact is found
     // early and bounds the scans after it; ties in time go to the lesser id.
-    const groups: string[] = [];
+    // Each group's place, in the order its first weapon is placed.
+    const groups: Map<string, number> = new Map();
     const weapons: readonly IStriking[] = [...input.weapons]
       .sort(
         (
@@ -271,19 +280,22 @@ export namespace AutoMovieEngineCompositionContact {
           weapon: IAutoMovieResolveContactEvents.IWeapon,
           place: number,
         ): IStriking => {
-          if (weapon.group !== undefined && !groups.includes(weapon.group))
-            groups.push(weapon.group);
+          const name: string | undefined = weapon.group;
+          let group: number = -1;
+          if (name !== undefined) {
+            group = groups.get(name) ?? groups.size;
+            groups.set(name, group);
+          }
           return {
             weapon,
             place,
-            group:
-              weapon.group === undefined ? -1 : groups.indexOf(weapon.group),
+            group,
             start: weapon.start ?? -Infinity,
             sample:
               weapon.sample === undefined
                 ? undefined
                 : prepareSampleContactWeapon(weapon),
-            scan: firstContactImpact.prepareScan(weapon, input),
+            scan: prepareContactImpactScan(weapon, input),
           };
         },
       );
@@ -327,7 +339,7 @@ export namespace AutoMovieEngineCompositionContact {
       // The bodies as the stops so far leave them, prepared once here: this
       // search's scans read them, and so does `carried` after it.
         const bodies: readonly IAutoMovieResolveContactEvents.IBody[] =
-        firstContactImpact.stopBodies(input.bodies, events);
+        stopContactImpactBodies(input.bodies, events);
 
       // The moving weapons' scans of this search, read together a grid step at
       // a time: every scan reads the same seconds, a contact found at a step
@@ -336,19 +348,19 @@ export namespace AutoMovieEngineCompositionContact {
       // contact ends the search for all, and no weapon is read past the
       // earliest contact. A weapon that becomes live after the earliest contact
       // found so far cannot be earlier, and is not read.
-        const scans: firstContactImpact.IScan[] = [];
+        const scans: IContactImpactScan[] = [];
         const scanned: IStriking[] = [];
-        const states: firstContactImpact.IScanState[] = [];
+        const states: IContactImpactScanState[] = [];
         for (const striking of weapons) {
           if (resting(striking)) continue;
           if (striking.start > (best?.time ?? end)) break;
-          const scan: firstContactImpact.IScan = striking.scan(
+          const scan: IContactImpactScan = striking.scan(
             bodies,
             events,
             Math.max(start, after),
             best?.time ?? end,
           );
-          const opened: firstContactImpact.IScanStep = scan.start();
+          const opened: IContactImpactScanStep = scan.start();
           scans.push(scan);
           scanned.push(striking);
           states.push(opened.state);
@@ -362,7 +374,7 @@ export namespace AutoMovieEngineCompositionContact {
             const striking: IStriking = scanned[i]!;
             if (best !== undefined && striking.start > best.time) break;
             if (states[i]!.next !== step) continue;
-            const read: firstContactImpact.IScanStep = scans[i]!.advance(
+            const read: IContactImpactScanStep = scans[i]!.advance(
               states[i]!,
               best?.time,
             );
@@ -690,14 +702,14 @@ export namespace AutoMovieEngineCompositionContact {
     place: number;
     group: number;
     start: number;
-    sample: prepareSampleContactWeapon.IContactWeaponReader | undefined;
-    scan: firstContactImpact.IScanReader;
+    sample: IContactWeaponReader | undefined;
+    scan: ContactImpactScanReader;
   }
 
   /*
    * The contact found so far: its weapon, the place of the body met and when.
    */
-  interface IFound extends firstContactImpact.IScanHit {
+  interface IFound extends IContactImpactHit {
     striking: IStriking;
   }
 
@@ -708,7 +720,7 @@ export namespace AutoMovieEngineCompositionContact {
   function earlier(
     best: IFound | undefined,
     striking: IStriking,
-    hit: firstContactImpact.IScanHit | undefined,
+    hit: IContactImpactHit | undefined,
   ): IFound | undefined {
     return hit !== undefined &&
       (best === undefined ||

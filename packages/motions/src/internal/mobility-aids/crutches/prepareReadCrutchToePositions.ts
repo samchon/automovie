@@ -9,10 +9,14 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { Toes as HumanContactWindowToes } from "./human-contact-window/Toes";
 
-/*
- * The solved toe joints' world positions for a crutch posture. Stairs and the
- * level walk share this forward-kinematics read; each law keeps its own tread
- * or floor bearing threshold.
+/**
+ * The solved toe joints' world positions for a crutch posture.
+ *
+ *   Stairs and the level walk share this forward-kinematics read; each law
+ *   keeps its own tread or floor bearing threshold.
+ *
+ * @param body The body.
+ * @returns The reader of both toe joints' world positions from a posture.
  */
 export function prepareReadCrutchToePositions(
   body: IAutoMovieMotionHumanBody,

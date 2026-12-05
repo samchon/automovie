@@ -24,10 +24,18 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { AquaticCrew } from "../../sport/internal/AquaticCrew";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import type { IAquaticPaddleCraftStroke } from "./IAquaticPaddleCraftStroke";
 import { bindAquaticPaddleCraft } from "./bindAquaticPaddleCraft";
+import type { Context as AquaticPostureContext } from "../aquatic-support/aquatic-posture/Context";
+import type { IHull as IAquaticCrewHull } from "../aquatic-support/aquatic-crew/IHull";
+import { bind as aquaticCrewBind } from "../aquatic-support/aquatic-crew/bind";
+import { prepareDirection } from "../aquatic-support/aquatic-crew/prepareDirection";
+import { prepareKey as aquaticPosturePrepareKey } from "../aquatic-support/aquatic-posture/prepareKey";
+import { prepareSpan as aquaticCrewPrepareSpan } from "../aquatic-support/aquatic-crew/prepareSpan";
+import { prepareApply as aquaticCrewPrepareApply } from "../aquatic-support/aquatic-crew/prepareApply";
+import { bear as aquaticCrewBear } from "../aquatic-support/aquatic-crew/bear";
+import { grips as aquaticCrewGrips } from "../aquatic-support/aquatic-crew/grips";
+import { markers as aquaticPostureMarkers } from "../aquatic-support/aquatic-posture/markers";
 
 /**
  * Loaded drive and airborne recovery for rowing and racing paddle strokes.
@@ -36,11 +44,11 @@ import { bindAquaticPaddleCraft } from "./bindAquaticPaddleCraft";
  * roles follow the ICF Canoe Sprint Coaching Manual and PMCID PMC8539159.
  */
 export function planAquaticPaddle(
-  context: AquaticPosture.Context,
+  context: AquaticPostureContext,
   kind: Stroke,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
-  const hull: AquaticCrew.IHull = AquaticCrew.bind(context);
+  const hull: IAquaticCrewHull = aquaticCrewBind(context);
   const scull: boolean = kind === "doubleScull";
   const canoe: boolean = kind === "canoeStroke";
   const staticSide: AutoMovieHumanSide = params.side ?? "right";
@@ -60,22 +68,22 @@ export function planAquaticPaddle(
   const offset: number = (params.ratio ?? 0) % 1;
   const extraction: number = scull ? 0.44 : 0.49;
   const size: number = body.measure.stature;
-  const direct: ReturnType<typeof AquaticCrew.prepareDirection> =
-    AquaticCrew.prepareDirection(context, hull);
+  const direct: ReturnType<typeof prepareDirection> =
+    prepareDirection(context, hull);
   const rail: ReturnType<typeof scullRail> | undefined = scull
     ? scullRail(context, hull, direct)
     : undefined;
-  const keyed: ReturnType<typeof AquaticPosture.prepareKey> =
-    AquaticPosture.prepareKey(entry.posture);
+  const keyed: ReturnType<typeof aquaticPosturePrepareKey> =
+    aquaticPosturePrepareKey(entry.posture);
   const exercise = prepareExerciseKeyFrom(body);
   const { share: jerk } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const switching: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(0.76, 1);
-  const apply: ReturnType<typeof AquaticCrew.prepareApply> =
-    AquaticCrew.prepareApply(context, hull);
+  const switching: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(0.76, 1);
+  const apply: ReturnType<typeof aquaticCrewPrepareApply> =
+    aquaticCrewPrepareApply(context, hull);
   const seatsOrKnee: IAutoMovieMotionHumanContactWindow[] = canoe
     ? [
-        AquaticCrew.bear(
+        aquaticCrewBear(
           hull.id,
           `${staticSide}LowerLeg`,
           "bear",
@@ -84,19 +92,19 @@ export function planAquaticPaddle(
           staticSide === "left" ? "kneeLeft" : "kneeRight",
         ),
       ]
-    : [AquaticCrew.bear(hull.id, "seat", "seat", 0, 1)];
+    : [aquaticCrewBear(hull.id, "seat", "seat", 0, 1)];
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
     ...seatsOrKnee,
     // Both feet bear: the front sole, and behind a kneeling canoeist the
     // instep of the kneeling leg rests on the floor.
     ...(["left", "right"] as const).map(
       (side: AutoMovieHumanSide): IAutoMovieMotionHumanContactWindow =>
-        AquaticCrew.bear(hull.id, `${side}Foot`, "plant", 0, 1),
+        aquaticCrewBear(hull.id, `${side}Foot`, "plant", 0, 1),
     ),
     ...(actual?.hands.map((window) => ({
       ...window,
       start: lead / duration,
-    })) ?? AquaticCrew.grips(hull, params)),
+    })) ?? aquaticCrewGrips(hull, params)),
   ];
   const events: IAutoMovieMotionEvent[] =
     lead > 0 ? [{ name: "paddleReady", time: lead }] : [];
@@ -282,18 +290,18 @@ type Stroke = "doubleScull" | "canoeStroke" | "kayakStroke";
  * braced legs.
  */
 function scullRail(
-  context: AquaticPosture.Context,
-  hull: AquaticCrew.IHull,
-  direct: ReturnType<typeof AquaticCrew.prepareDirection>,
+  context: AquaticPostureContext,
+  hull: IAquaticCrewHull,
+  direct: ReturnType<typeof prepareDirection>,
 ): IScullRailResult {
   const { body, entry } = context;
-  const upright: IAutoMovieMotionHumanPosture = AquaticPosture.prepareKey(
+  const upright: IAutoMovieMotionHumanPosture = aquaticPosturePrepareKey(
     entry.posture,
   )(exerciseKeyStanding(body));
   const at: IAutoMovieResolvedBones = preparePoseBones(body, ["hips"])(
     entry.pose,
   );
-  const nominal: IAutoMovieResolvedBones = AquaticPosture.markers(body, [
+  const nominal: IAutoMovieResolvedBones = aquaticPostureMarkers(body, [
     "hips",
     "leftUpperLeg",
     "rightUpperLeg",

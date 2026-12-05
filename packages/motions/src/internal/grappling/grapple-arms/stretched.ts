@@ -1,15 +1,18 @@
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 /**
- * The return's end the planner's own answer asks for: when a trajectory refuses
- * its duration with the least seconds the action needs at its pace, the
- * return (from `release` to `rest`) stretched by that ratio, kept within the
- * action; none for any other refusal, or one the stretch cannot meet.
- * Parameter error: What the trajectory threw.
- * Parameter end: The action's length, seconds.
- * Parameter release: The release, seconds since the start.
- * Parameter rest: The authored rest, seconds since the start.
- * Returns: The stretched rest, seconds since the start, or none.
+ * The return's end the planner's own answer asks for.
+ *
+ *   When a trajectory refuses its duration with the least seconds the action
+ *   needs at its pace, the return (from `release` to `rest`) is stretched by
+ *   that ratio, kept within the action; none for any other refusal, or one
+ *   the stretch cannot meet.
+ *
+ * @param error What the trajectory threw.
+ * @param end The action's length, seconds.
+ * @param release The release, seconds since the start.
+ * @param rest The authored rest, seconds since the start.
+ * @returns The stretched rest, seconds since the start, or none.
  */
 export function stretched(
   error: unknown,

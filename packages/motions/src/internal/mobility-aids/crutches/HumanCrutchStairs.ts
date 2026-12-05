@@ -30,8 +30,6 @@ import {
   prepareSupportContactPoints,
 } from "../../support-contacts/prepareSupportContactPoints";
 import { standQuietKey } from "../../locomotion/standQuietKey";
-import { crawl } from "../../../floor/internal/crawl";
-import { HumanContactWindow } from "../../../law/internal/HumanContactWindow";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { HumanCrutchStairsRefuse } from "./HumanCrutchStairsRefuse";
@@ -47,6 +45,12 @@ import {
 } from "./crutchStairsFlight";
 import { prepareCrutchHeldLeg } from "./prepareCrutchHeldLeg";
 import { prepareReadCrutchToePositions } from "./prepareReadCrutchToePositions";
+import { LIFT as CRAWL_LIFT } from "../../floor-support/crawl/crawl/LIFT";
+import type { IContacts as IHumanContactWindowContacts } from "./human-contact-window/IContacts";
+import { fromPath as humanContactWindowFromPath } from "./human-contact-window/fromPath";
+import type { Foot as HumanContactWindowFoot } from "./human-contact-window/Foot";
+import type { Toes as HumanContactWindowToes } from "./human-contact-window/Toes";
+import { prepareLocked as humanContactWindowPrepareLocked } from "./human-contact-window/prepareLocked";
 
 /*
  * Climbing stairs on two crutches: "up with the good, down with the bad"
@@ -302,7 +306,7 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       // A foot named again where it stands does not step.
       if (AutoMovieEngineVector3.distance(from, to) <= HUMAN_FOOT_BEARING)
         return undefined;
-      const height: number = Math.max(toesAt(from), toesAt(to)) + crawl.LIFT;
+      const height: number = Math.max(toesAt(from), toesAt(to)) + CRAWL_LIFT;
       return [
         { ...from, y: height },
         { ...to, y: height },
@@ -450,12 +454,12 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
       );
     const toesOf: ReturnType<typeof prepareReadCrutchToePositions> =
       prepareReadCrutchToePositions(body);
-    const feet: HumanContactWindow.IContacts = HumanContactWindow.fromPath({
+    const feet: IHumanContactWindowContacts = humanContactWindowFromPath({
       windows: declared,
       end: plan.end,
       // A toe joint stands at least its height above its sole over the
       // flight's level beneath it (`HumanContactWindow.IPath.floor`).
-      floor: (_: HumanContactWindow.Foot, toe: IAutoMovieVector3): number => {
+      floor: (_: HumanContactWindowFoot, toe: IAutoMovieVector3): number => {
         const ahead: number = AutoMovieEngineVector3.dot(
           AutoMovieEngineVector3.subtract(toe, flight.origin),
           flight.forward,
@@ -464,11 +468,11 @@ export const HumanCrutchStairs: IAutoMovieMotionHumanCrutchStairs.ILaw = {
         const reached: number = stepAhead(ahead) - 1;
         return (reached < 0 ? ground : flight.steps[reached]!.height) + joint;
       },
-      toes: (t: number): HumanContactWindow.Toes => toesOf(posture(t)),
+      toes: (t: number): HumanContactWindowToes => toesOf(posture(t)),
     });
     // Each foot held where its contact locks it (`HumanContactWindow.locked`).
-    const lock: ReturnType<typeof HumanContactWindow.prepareLocked> =
-      HumanContactWindow.prepareLocked(feet, plan.end);
+    const lock: ReturnType<typeof humanContactWindowPrepareLocked> =
+      humanContactWindowPrepareLocked(feet, plan.end);
     const locked = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
       (t, projection, evaluation) => lock(read(t, projection, evaluation), t);
     return {

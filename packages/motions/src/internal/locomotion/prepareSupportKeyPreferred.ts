@@ -5,22 +5,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
-import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
+import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareSupportContactPoints } from "../support-contacts/prepareSupportContactPoints";
+import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
-/*
+/**
  * A stance's preferred posture: its stated posture (`prefer`) over the key
  * before it, turned by the stance's turn and rested on the floor by its
  * lowest collider and moved across the floor so its contacts that already
  * have a place lie over them, a seed the fit then places by what bears; the
  * posture the body entered with when the stance states none.
- * Parameter body: The body.
- * Parameter base: The posture the body entered with, by its joint angles.
- * Parameter stance: The stance.
- * Returns: The reader, of the key before and of each contact's place, world
+ * @param body The body.
+ * @param base The posture the body entered with, by its joint angles.
+ * @param stance The stance.
+ * @returns The reader, of the key before and of each contact's place, world
  * metres, or null for one without, none placed when absent: the posture.
  */
 export function prepareSupportKeyPreferred(

@@ -20,6 +20,7 @@ import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlan
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { isRecoverySavedFrame } from "./isRecoverySavedFrame";
 import { observeRecoverySection } from "./observeRecoverySection";
 
 /** Recover pointwise correspondence for selected saved cubics. */
@@ -40,15 +41,7 @@ export function bindRecoverySavedFits(
     input.axis,
     input.reference,
   );
-  if (
-    JSON.stringify(cuts.frame) !==
-    JSON.stringify({
-      originMm: frame.origin,
-      n: frame.n,
-      u: frame.u,
-      v: frame.v,
-    })
-  )
+  if (!isRecoverySavedFrame(cuts.frame, frame))
     throw new Error("Ordered cut artifact has a different physical frame");
   const orientations: Map<
     1 | -1,

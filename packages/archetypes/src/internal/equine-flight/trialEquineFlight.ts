@@ -3,10 +3,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import type { IClock } from "../quadruped-placement/QuadrupedRideClock";
-import type { IPlan } from "../quadruped-gait/QuadrupedStridePlan";
-import type { ITrial } from "./EquineJump";
-import type { ISample } from "./EquineObstacle";
+import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
+import type { IQuadrupedStridePlanPlan } from "../quadruped-gait/IQuadrupedStridePlanPlan";
+import type { IEquineJumpTrial } from "./IEquineJumpTrial";
+import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 
 /**
  * One trial assembly of a jump's ride, as the flight planner measures it: its
@@ -22,20 +22,20 @@ export function trialEquineFlight<
   Affordance extends string,
   Dimension extends string,
 >(
-  strides: IPlan,
-  clock: IClock,
+  strides: IQuadrupedStridePlanPlan,
+  clock: IQuadrupedRideClockClock,
   posed: (
     state: AutoMovieArchetypeTrajectory.IState,
     seconds: number,
   ) => AutoMovieArchetypeRide.IPose<Affordance, Dimension>,
   plan: AutoMovieArchetypeTrajectory.IPlan,
   centre: IAutoMovieVector3,
-): ITrial {
+): IEquineJumpTrial {
   return {
     strides,
     clock,
     centre,
-    sample: (seconds: number): ISample => {
+    sample: (seconds: number): IEquineObstacleSample => {
       const shown: AutoMovieArchetypeRide.IPose<Affordance, Dimension> = posed(
         plan.at(seconds),
         seconds,

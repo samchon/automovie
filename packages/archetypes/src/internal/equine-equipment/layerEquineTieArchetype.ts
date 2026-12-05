@@ -16,7 +16,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
-import { layer as equineLineLayer } from "./EquineLine";
+import { layerEquineLine as equineLineLayer } from "./layerEquineLine";
 
 import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchetypeEquineTie";
 

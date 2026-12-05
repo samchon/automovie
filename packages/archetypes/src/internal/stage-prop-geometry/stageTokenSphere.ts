@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import type { Build } from "./StageTokenConstruction";
+import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild";
 import { projectileFlight } from "./projectileFlight";
 
 /**
@@ -19,11 +19,11 @@ import { projectileFlight } from "./projectileFlight";
  * cannot use.
  */
 export function stageTokenSphere(
-  builder: Parameters<Build>[0],
-  d: Parameters<Build>[1],
+  builder: Parameters<StageTokenConstructionBuild>[0],
+  d: Parameters<StageTokenConstructionBuild>[1],
   kind: StageTokenSphereKind,
   model: AutoMovieArchetypeProjectile.Model | undefined,
-): ReturnType<Build> {
+): ReturnType<StageTokenConstructionBuild> {
   const r: number = d.diameter! / 2;
   const stone: boolean = kind === "stone";
   builder.ball(kind, r, AutoMovieEngineVector3.create(0, r, 0), {

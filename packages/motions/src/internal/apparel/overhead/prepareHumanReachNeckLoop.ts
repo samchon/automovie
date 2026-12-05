@@ -12,8 +12,8 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
-import { prepareHumanNeckLoopCourse as course } from "../../../authoring/internal/prepareHumanNeckLoopCourse";
-import { prepareHumanOverHeadBrace } from "../../../authoring/internal/prepareHumanOverHeadBrace";
+import { prepareHumanNeckLoopCourse as course } from "./prepareHumanNeckLoopCourse";
+import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 
 /** Carry the ring on a fixed, certified course and transfer it to the wearer. */
 export function prepareHumanReachNeckLoop<Instant extends string>(

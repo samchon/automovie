@@ -55,15 +55,16 @@ export function compile(
   for (let k: number = 0; k < n; ++k)
     for (const input of inputs) {
       const value: number = input.values[k]!;
-      if (!Number.isFinite(value)) return domain(paths.value(k), value);
+      // Exact key arithmetic reads only finite values.
+      if (Math.abs(value) === Infinity) return domain(paths.value(k), value);
       const key: Interpolation = input.interpolation[k]!;
       if (key.type === "velocity") {
         if (
           (k > 0 || (k + 1 < n && key.after === undefined)) &&
-          !Number.isFinite(key.velocity)
+          Math.abs(key.velocity) === Infinity
         )
           return domain(field(paths, input.axis, k, "velocity"), key.velocity);
-        if (k + 1 < n && key.after !== undefined && !Number.isFinite(key.after))
+        if (k + 1 < n && key.after !== undefined && Math.abs(key.after) === Infinity)
           return domain(field(paths, input.axis, k, "after"), key.after);
       }
     }
@@ -265,9 +266,10 @@ function fit(a: IMotionKeyFraction, b: IMotionKeyFraction, c: IMotionKeyFraction
       ? scaleMotionKeyFraction(addMotionKeyFractions(b, c), 1n, 2n)
       : divideMotionKeyFractions(addMotionKeyFractions(multiplyMotionKeyFractions(left, b), multiplyMotionKeyFractions(right, c)), weightSum);
   const nearest: number = roundMotionKeyFraction(fitted);
-  return Number.isFinite(nearest)
-    ? nearest
-    : Math.sign(nearest) * Number.MAX_VALUE;
+  // Rounding the exact fit can overflow binary64.
+  return Math.abs(nearest) === Infinity
+    ? Math.sign(nearest) * Number.MAX_VALUE
+    : nearest;
 }
 
 function extrapolate(edge: IMotionKeyFraction, next: IMotionKeyFraction): IMotionKeyFraction {
@@ -343,9 +345,10 @@ function repair(
     low = Math.max(low, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(to, -1n) : from, 1));
     high = Math.min(high, roundMotionKeyFraction(negative ? scaleMotionKeyFraction(from, -1n) : to, -1));
   }
-  return low <= high && Number.isFinite(low) && Number.isFinite(high)
-    ? { low, high }
-    : null;
+  // Rounding the exact interval can overflow binary64.
+  return low > high || Math.abs(low) === Infinity || Math.abs(high) === Infinity
+    ? null
+    : { low, high };
 }
 
 function prepareSpan(
@@ -473,7 +476,7 @@ function hermitePeak(rates: readonly IRate[]): number | undefined {
       if (compareMotionKeyFractions(lower, upper) === 0) return sqrtMotionKeyFraction(lower, 0);
       const L: number = sqrtMotionKeyFraction(lower, -1);
       const U: number = sqrtMotionKeyFraction(upper, 1);
-      if (!Number.isFinite(U)) return undefined;
+      if (U === Infinity) return undefined;
       const estimate: number = sqrtMotionKeyFraction(lower, 0);
       const floor: IMotionKeyFraction = toMotionKeyFraction(L);
       const rounded: IMotionKeyFraction = toMotionKeyFraction(estimate);

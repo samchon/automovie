@@ -3,7 +3,11 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedLead } from "./AutoMovieArchetypeQuadrupedLead";
-import * as DogRecipe from "../internal/quadruped-anatomy/DogRecipe";
+import { DOG_RECIPE_COLLAR_DIMENSIONS } from "../internal/quadruped-anatomy/DOG_RECIPE_COLLAR_DIMENSIONS";
+import { DOG_RECIPE_MODELS } from "../internal/quadruped-anatomy/DOG_RECIPE_MODELS";
+import { DOG_RECIPE_NECK_LENGTHS } from "../internal/quadruped-anatomy/DOG_RECIPE_NECK_LENGTHS";
+import { DOG_RECIPE_TEMPO } from "../internal/quadruped-anatomy/DOG_RECIPE_TEMPO";
+import { DOG_RECIPE_UNITS } from "../internal/quadruped-anatomy/DOG_RECIPE_UNITS";
 import { type DogCohort } from "../internal/quadruped-anatomy/DogCohort";
 
 import { createDogArchetype } from "../internal/quadruped-anatomy/createDogArchetype";
@@ -81,7 +85,7 @@ export namespace AutoMovieArchetypeDog {
       AutoMovieArchetypeQuadrupedBody.Dimension,
       AutoMovieArchetypeDrawSession.Unit
     >
-  > = DogRecipe.UNITS;
+  > = DOG_RECIPE_UNITS;
 
   /**
    * Preserves each cohort's measured withers-height and girth pair in metres.
@@ -96,7 +100,7 @@ export namespace AutoMovieArchetypeDog {
         Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
       >
     >
-  > = DogRecipe.MODELS;
+  > = DOG_RECIPE_MODELS;
 
   /**
    * Inclusive authored range from −1 to 1 stride-time standard deviations.
@@ -104,7 +108,7 @@ export namespace AutoMovieArchetypeDog {
    * The seedless midpoint is zero. The provenance retains the pooled canine
    * stride-time standard deviation of 0.13 s.
    */
-  export const TEMPO: IAutoMovieArchetypeBand = DogRecipe.TEMPO;
+  export const TEMPO: IAutoMovieArchetypeBand = DOG_RECIPE_TEMPO;
 
   /**
    * Distances from neck to poll on the three generated neutral rigs, in metres.
@@ -113,9 +117,9 @@ export namespace AutoMovieArchetypeDog {
    * shortest of these measured rig lengths.
    */
   export const NECK_LENGTHS: Readonly<Record<DogCohort, number>> =
-    DogRecipe.NECK_LENGTHS;
+    DOG_RECIPE_NECK_LENGTHS;
 
   /** Admission checks `width`, `thickness`, `leadLength` and `leadRadius`. */
   export const COLLAR_DIMENSIONS: readonly (keyof ICollar)[] =
-    DogRecipe.COLLAR_DIMENSIONS;
+    DOG_RECIPE_COLLAR_DIMENSIONS;
 }

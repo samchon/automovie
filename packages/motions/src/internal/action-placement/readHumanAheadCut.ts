@@ -9,7 +9,7 @@ import {
 } from "./index";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 
-/*
+/**
  * How the composition cuts an action into the performer's next one, with
  * what that one plants; none when it is not cut at its own event or share.
  */

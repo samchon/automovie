@@ -1,9 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 
-import {
-  createCricketBatArchetype,
-} from "../internal/sport-implements/cricketBatOperations";
+import { createCricketBatArchetype } from "../internal/sport-implements/createCricketBatArchetype";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {

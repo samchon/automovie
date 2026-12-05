@@ -15,11 +15,11 @@ import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/en
 
 import type { ILineWalkPoleHeld } from "./ILineWalkPoleHeld";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /**
  * Read a pole's grips.
@@ -51,10 +51,10 @@ export function lineWalkPole(
   };
   const rotate: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.prepareRotation>
+    ReturnType<typeof prepareRotation>
   > = {
-    left: HumanHand.prepareRotation("left"),
-    right: HumanHand.prepareRotation("right"),
+    left: prepareRotation("left"),
+    right: prepareRotation("right"),
   };
   return {
     contacts: (["left", "right"] as const).map(

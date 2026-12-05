@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { type Span } from "../internal/stage-prop-geometry/StageBladeConstruction";
+import type { StageBladeConstructionSpan } from "../internal/stage-prop-geometry/StageBladeConstructionSpan";
 import { StageFencingPropRecipe } from "../internal/stage-prop-geometry/StageFencingPropRecipe";
 
 import { createStageFencingPropArchetype } from "../internal/stage-prop-geometry/createStageFencingPropArchetype";
@@ -59,7 +59,7 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * Technical Rules, the sabre's valid hit), taken from the guard's end at
    * 0.2.
    */
-  export const SABRE_EDGE: Span =
+  export const SABRE_EDGE: StageBladeConstructionSpan =
     StageFencingPropRecipe.SABRE_EDGE;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */

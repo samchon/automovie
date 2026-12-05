@@ -35,19 +35,19 @@ import type {
 
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPropTrack } from "../../internal/prepared-tracks/prepareHumanPropTrack";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPropTrack } from "./prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
@@ -61,7 +61,7 @@ import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrive
 import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
 import { prepareCustodyFixtureFrame } from "../prop-custody/prepareCustodyFixtureFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
 import { uprightHumanPropFrame } from "../partner-exchange/uprightHumanPropFrame";
 

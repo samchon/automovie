@@ -3,9 +3,7 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 
-import {
-  afterEquineFallArchetype,
-} from "../internal/equine-body-placement/equineFallOperations";
+import { afterEquineFallArchetype } from "../internal/equine-body-placement/afterEquineFallArchetype";
 
 /**
  * A trained fall from a canter or gallop onto prepared ground: the horse goes

@@ -21,7 +21,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineFootprintEpsilon } from "./AutoMovieEngineFootprintEpsilon";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieEngineSpace {
@@ -400,7 +400,7 @@ export namespace AutoMovieEngineSpace {
   export function prepareSurfaceHeightAt(
     surface: IAutoMovieHeightSurface,
   ): (x: number, z: number) => number {
-    return readSurfaceGround.prepareSurfaceGround(surface);
+    return prepareSurfaceGround(surface);
   }
 }
 
@@ -465,7 +465,7 @@ function prepareTopmostSurface<Tag>(
       surface,
       tag: tag(surface),
       contains: AutoMovieEngineSpace.prepareFootprintContains(footprint),
-      height: readSurfaceGround.prepareSurfaceGround(surface),
+      height: prepareSurfaceGround(surface),
     }),
   );
   return (x: number, z: number): ITopmostSurface<Tag> | null => {

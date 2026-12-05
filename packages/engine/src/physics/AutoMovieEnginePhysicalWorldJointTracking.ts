@@ -25,14 +25,13 @@ import type {
 /** The joints' phase's inputs. */
 export namespace AutoMovieEnginePhysicalWorldJointTracking {
   /**
-   * Drive a tracked body's dynamic joints this substep (`trackPhysicalWorld`):
-   * each joint's reference by its role in the stance or the swing, its strength
-   * and its feed-forward, configured on its motor.
+   * Drive a tracked body's dynamic joints this substep.
+   *
+   * Each motor gets its role's reference, its strength and its feed-forward.
    *
    * @param fixed The world, the run and its binding, and the body.
-   * @returns The tracker of a substep: from what its earlier phases decided for
-   *   the body, it sets the joints' motors and returns the saturated ones' at a
-   *   cache instant.
+   * @returns The substep tracker: from the earlier phases' decisions, it sets
+   *   the motors and returns the saturated ones at a cache instant.
    */
   export function prepareTrack(
     fixed: IFixed,
@@ -304,24 +303,29 @@ export namespace AutoMovieEnginePhysicalWorldJointTracking {
     gravity: IAutoMoviePhysicalGravityTorques.IResult;
   }
 
+  /** A pattern limb with its prepared recovery swing. */
   interface ITrackLimb {
+    /** The pattern limb's bone. */
     bone: string;
+
+    /** The limb's prepared recovery swing. */
     swing: ReturnType<
       typeof AutoMovieEnginePhysics.preparePhysicalRecoveryLimbSwing
     >;
   }
 
-  /*
-   * A joint's part in one limb of the balance's pattern.
-   */
+  /** A joint's part in one limb of the balance's pattern. */
   interface ITrackRole {
-    /* Its child is in the limb's chain. */
+    /** Its child is in the limb's chain. */
     chained: boolean;
-    /* Its child is in the limb's chain or contacts. */
+
+    /** Its child is in the limb's chain or contacts. */
     member: boolean;
-    /* Its child is the limb's endpoint or a contact. */
+
+    /** Its child is the limb's endpoint or a contact. */
     foot: boolean;
-    /* Its child is the chain's first. */
+
+    /** Its child is the chain's first. */
     first: boolean;
   }
 

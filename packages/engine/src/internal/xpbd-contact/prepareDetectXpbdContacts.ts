@@ -25,12 +25,17 @@ import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
  * crossing; a pair with a sensor contributes one overlap record.
  * Parameter filter: The pair filter.
  * Parameter band: Depth below a support plane still counted as touching, metres.
+ * Parameter candidates: The overlapping, responding pairs of the predicted
+ * poses, ascending `i * n + j`.
  * Returns: The contacts among every collider, in creation order, in pair
  * order; sensors included, flagged by their colliders.
  */
 export function prepareDetectXpbdContacts(
   filter: AutoMovieEngineXpbdWorld.Filter,
   band: number,
+  candidates: (
+    colliders: readonly AutoMovieEngineXpbdCollider[],
+  ) => readonly number[] = readXpbdContactCandidates,
 ): (
   colliders: readonly AutoMovieEngineXpbdCollider[],
 ) => () => AutoMovieEngineXpbdWorld.IContact[] {
@@ -52,7 +57,7 @@ export function prepareDetectXpbdContacts(
     return () => {
       const found: AutoMovieEngineXpbdWorld.IContact[] = [];
       let pair: number = 0;
-      for (const candidate of readXpbdContactCandidates(colliders)) {
+      for (const candidate of candidates(colliders)) {
         const i: number = Math.floor(candidate / colliders.length);
         const j: number = candidate - i * colliders.length;
         const a: AutoMovieEngineXpbdCollider = colliders[i]!;

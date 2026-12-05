@@ -8,7 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { BONES as QUADRUPED_SCAPULA_BONES } from "./QuadrupedScapula";
+import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 
 import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
 

@@ -41,7 +41,8 @@ export function prepareMotionKeyRotation(
       Math.abs(value.z),
       Math.abs(value.w),
     );
-    if (!(scale > 0 && Number.isFinite(scale)))
+    // A zero or infinite quaternion names no direction.
+    if (scale === 0 || scale === Infinity)
       return rotationDomain(paths.value(i), scale);
     const unit: IAutoMovieQuaternion =
       AutoMovieEngineQuaternion.normalize(value);
@@ -225,7 +226,8 @@ function prepareTwoKeyPass(
         );
   const bound: number = Math.min(piBound, tangentBound);
   const resting: IRotationSpan = { ...span, restsAtEnds: true };
-  if (!Number.isFinite(bound)) return resting;
+  // Rounding the exact bound can overflow binary64.
+  if (bound === Infinity) return resting;
 
   const length: number = sqrtMotionKeyFraction(crossSquared, 0);
   // The small-angle limit avoids underflow before dividing by the clock span.
@@ -240,13 +242,14 @@ function prepareTwoKeyPass(
   const midpoint: number[] = cross.map((value: IMotionKeyFraction): number =>
     roundMotionKeyFraction(multiplyMotionKeyFractions(value, gain)),
   );
-  if (!midpoint.every(Number.isFinite)) return resting;
+  if (midpoint.some((value: number): boolean => Math.abs(value) === Infinity))
+    return resting;
   const rounded: IMotionKeyFraction[] = midpoint.map(toMotionKeyFraction);
   const roundedSquared: IMotionKeyFraction = dot(rounded, rounded);
   // Also enclose the norm of the rounded rate vector. Scaling by [0, 1]
   // cannot increase any component's magnitude after binary64 rounding.
   const speedBound: number = Math.max(bound, sqrtMotionKeyFraction(roundedSquared, 1));
-  if (!Number.isFinite(speedBound)) return resting;
+  if (speedBound === Infinity) return resting;
   const [x, y, z]: number[] = midpoint;
   return {
     ...resting,
@@ -323,12 +326,12 @@ function prepareStop(
     multiplyMotionKeyFractions(crossSquared, multiplyMotionKeyFractions(multiplier, multiplier)),
     1,
   );
-  const speedBound: number | undefined = Number.isFinite(bound)
-    ? bound
-    : undefined;
+  // Rounding the exact bound can overflow binary64.
+  const speedBound: number | undefined = bound === Infinity ? undefined : bound;
 
   const rate: IRotationSpan["rate"] =
-    speedBound !== undefined && [x!, y!, z!].every(Number.isFinite)
+    speedBound !== undefined &&
+    ![x!, y!, z!].some((value: number): boolean => Math.abs(value) === Infinity)
       ? (u: number): IAutoMovieVector3 => {
           const w: number = u * (1 - u);
           const factor: number = (16 * w * w) / norm(minimumJerkShare(u));
@@ -348,7 +351,8 @@ function prepareStop(
     at,
     rate,
     speedBound,
-    peak: Number.isFinite(peak) ? peak : undefined,
+    // Rounding the exact peak can overflow binary64.
+    peak: peak === Infinity ? undefined : peak,
   };
 }
 

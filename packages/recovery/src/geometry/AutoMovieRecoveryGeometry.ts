@@ -1,8 +1,3 @@
-import {
-  AutoMovieEnginePlanarArea,
-  AutoMovieEngineSolidVector,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -22,9 +17,6 @@ import {
   findRecoverySourceOrientation,
 } from "../internal/mesh-measurement/findRecoverySourceOrientation";
 import {
-  measureRecoveryDistance,
-} from "../internal/mesh-measurement/measureRecoveryDistance";
-import {
   projectRecoveryPlanePoint,
 } from "../internal/mesh-measurement/projectRecoveryPlanePoint";
 import {
@@ -34,82 +26,8 @@ import {
   prepareCutExact as prepareCutExactImplementation,
 } from "../internal/mesh-observations/prepareCutExact";
 
-/** Pure vector and planar-coordinate operations for Recovery geometry. */
+/** Cutting planes, plane coordinates and mesh measurements for Recovery geometry. */
 export namespace AutoMovieRecoveryGeometry {
-  /**
-   * Return the right-handed cross product of two vectors in the same Cartesian
-   * frame. Reversing the argument order reverses the direction.
-   */
-  export function cross(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.cross(a, b);
-  }
-
-  /**
-   * Measure Euclidean distance between two points in the same frame. The result
-   * uses their coordinate units.
-   */
-  export function dist(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): number {
-    return measureRecoveryDistance(a, b);
-  }
-
-  /** Return the Euclidean inner product of two vectors in the same frame. */
-  export function dot(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): number {
-    return AutoMovieEngineSolidVector.dot(a, b);
-  }
-
-  /** Measure the Euclidean magnitude in the vector's coordinate units. */
-  export function len(a: AutoMovieVector3Tuple): number {
-    return AutoMovieEngineSolidVector.norm(a);
-  }
-
-  /**
-   * Scale a Cartesian vector by the supplied multiplier. Return a new tuple in
-   * its original frame.
-   */
-  export function mul(
-    a: AutoMovieVector3Tuple,
-    scale: number,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.scale(a, scale);
-  }
-
-  /**
-   * Normalize a nonzero Cartesian vector to a unit direction. A zero vector
-   * returns zero.
-   */
-  export function norm(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-    return AutoMovieEngineVector3.normalizeTuple(a);
-  }
-
-  /**
-   * Measure a polygon's signed area in its planar coordinate units squared.
-   * Counterclockwise order is positive. A contour with fewer than three
-   * vertices has zero area.
-   */
-  export function signedArea(points: AutoMovieVector2Tuple[]): number {
-    return AutoMovieEnginePlanarArea.measureTuples(points);
-  }
-
-  /**
-   * Subtract the second Cartesian tuple from the first. Both use the same frame
-   * and units.
-   */
-  export function sub(
-    a: AutoMovieVector3Tuple,
-    b: AutoMovieVector3Tuple,
-  ): AutoMovieVector3Tuple {
-    return AutoMovieEngineSolidVector.sub(a, b);
-  }
-
   /**
    * Project a point onto a cutting plane's `u` and `v` directions from its
    * origin. Return physical coordinates in the point's units.

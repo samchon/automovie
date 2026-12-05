@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeLecternData } from "../internal/table-geometry/AutoMovieArchetypeLecternData";
 
-import {
-  createLecternArchetype,
-} from "../internal/table-geometry/lecternOperations";
+import { createLecternArchetype } from "../internal/table-geometry/createLecternArchetype";
 
 /**
  * Constructs a floor lectern with a sloped reading plane and lower-edge

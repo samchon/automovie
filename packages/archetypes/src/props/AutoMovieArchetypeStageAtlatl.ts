@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { type IParams } from "../internal/hand-tool-geometry/LongImplementDraw";
+import type { ILongImplementDrawParams } from "../internal/hand-tool-geometry/ILongImplementDrawParams";
 
 import { createStageAtlatlArchetype } from "../internal/hand-tool-geometry/createStageAtlatlArchetype";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
    */
   export function create(
     params: Pick<
-      IParams,
+      ILongImplementDrawParams,
       "id" | "length" | "width" | "spurSetback" | "gripSetback" | "mass"
     > | undefined = undefined,
     seed?: number,

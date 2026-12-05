@@ -4,11 +4,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
-/*
+/**
  * The gradient of a side's signed altitude for the barrier model.
- * Parameter side: The side.
- * Returns: The reader of its twelve sparse Cartesian derivatives from the
- * points, x then y then z by point.
+ *
+ * @param side The side.
+ * @returns The reader of its twelve sparse Cartesian derivatives from the
+ *   points, x then y then z by point.
  */
 export function prepareHumanInteractionMeshSideGradient(
   side: IHumanInteractionMeshSideSide,
@@ -46,16 +47,16 @@ export function prepareHumanInteractionMeshSideGradient(
   };
 }
 
-/*
+/**
  * The indexed gradient of one signed altitude.
  */
 interface IGradient {
-  /*
+  /**
    * The affine coordinate index of each entry.
    */
   index: readonly number[];
 
-  /*
+  /**
    * The derivative of the altitude at each coordinate.
    */
   coef: number[];

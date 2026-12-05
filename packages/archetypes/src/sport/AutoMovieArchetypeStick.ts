@@ -3,10 +3,8 @@ import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
-import {
-  UNITS as STICK_BUILD_UNITS,
-  BANDS as STICK_BUILD_BANDS,
-} from "../internal/sport-implements/StickBuild";
+import { STICK_BUILD_UNITS } from "../internal/sport-implements/STICK_BUILD_UNITS";
+import { STICK_BUILD_BANDS } from "../internal/sport-implements/STICK_BUILD_BANDS";
 
 import { createStickArchetype } from "../internal/sport-implements/createStickArchetype";
 

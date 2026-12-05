@@ -26,7 +26,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
@@ -62,6 +61,7 @@ import { prepareWalkReachSwingSaturate } from "../locomotion/prepareWalkReachSwi
 import { walkCarriage } from "../locomotion/walkCarriage";
 import { walkReachTurn } from "../locomotion/walkReachTurn";
 import { walkRootDistalShare } from "../locomotion/walkRootDistalShare";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 
 /**
  * Prepare the tracks and bearing windows of a walk on its planned prints.
@@ -856,7 +856,7 @@ function plants(
   )!;
   const entered: boolean = context.entry.feet[side].planted;
   const support: IAutoMovieMotionHumanPreparedContact["support"] =
-    HumanSupportFrame.contact(context, part);
+    humanSupportFrameContact(context, part);
   const contacts: IAutoMovieMotionHumanPreparedContact[] = [];
   if (entered && first.lifts === 0 && start > 0)
     contacts.push({

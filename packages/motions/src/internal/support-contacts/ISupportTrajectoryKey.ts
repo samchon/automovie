@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
-import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import { type SupportContactPlace } from "./SupportContactPlace";
 
 /*
  * A solved key as the level bearings read it.

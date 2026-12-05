@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineEntity,
   AutoMovieEngineGravity,
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionChain,
@@ -30,25 +29,19 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  type ILeggedArticulationKey,
-  type LeggedArticulationGuide,
-  prepareLeggedArticulation,
-  prepareLeggedArticulationClosure,
-  readLeggedArticulationSide,
-} from "../leggedArticulation";
+import { type ILeggedArticulationKey } from "../leggedArticulation-operations/ILeggedArticulationKey";
+import { type LeggedArticulationGuide } from "../leggedArticulation-operations/LeggedArticulationGuide";
+import { prepareLeggedArticulation } from "../leggedArticulation-operations/prepareLeggedArticulation";
+import { prepareLeggedArticulationClosure } from "../leggedArticulation-operations/prepareLeggedArticulationClosure";
+import { readLeggedArticulationSide } from "../leggedArticulation-operations/readLeggedArticulationSide";
 import { leggedRange } from "../leggedRange";
-import {
-  type ILeggedSwingFoldBound,
-  bindLeggedSwingFold,
-  prepareLeggedFoldedSwing,
-} from "../leggedSwingFold";
-import {
-  readLeggedTableGait,
-  readLeggedTableRange,
-  readLeggedTableLead,
-  wrapLeggedTablePhase,
-} from "../leggedTable";
+import { type ILeggedSwingFoldBound } from "../leggedSwingFold-operations/ILeggedSwingFoldBound";
+import { bindLeggedSwingFold } from "../leggedSwingFold-operations/bindLeggedSwingFold";
+import { prepareLeggedFoldedSwing } from "../leggedSwingFold-operations/prepareLeggedFoldedSwing";
+import { readLeggedTableGait } from "../leggedTable-operations/readLeggedTableGait";
+import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
+import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
+import { wrapLeggedTablePhase } from "../leggedTable-operations/wrapLeggedTablePhase";
 import { prepareLeggedFittedArticulation } from "../prepareLeggedFittedArticulation";
 import { prepareLeggedGround } from "../prepareLeggedGround";
 import type { ILeggedPoseProps } from "./ILeggedPoseProps";
@@ -62,6 +55,12 @@ import { LEGGED_POSE_SOLVER } from "./LEGGED_POSE_SOLVER";
  */
 const STRAIGHT: number = 1e-6;
 
+/**
+ * Plans an entity's pose along its footfall plan and trajectory.
+ *
+ * Refuses an entity the engine does not admit, a limb without an effector or
+ * stance, and a foot path the leg cannot reach.
+ */
 export function planLeggedPose<
   Gait extends string,
   Effector extends string,
@@ -69,18 +68,7 @@ export function planLeggedPose<
 >(
   props: ILeggedPoseProps<Gait, Effector, Link>,
 ): IAutoMovieMotionEntityPlan<Link> | IAutoMovieMotionLeggedFailure {
-  const { reading, footfalls, trajectory, entity, neck, ground } = props;
-  let prepared: IAutoMovieEntity.IPrepared<Link, string>;
-  try {
-    prepared = AutoMovieEngineEntity.prepare(entity);
-  } catch (error) {
-    return refuse(
-      "entity",
-      entity.id,
-      error instanceof Error ? error.message : String(error),
-      "give an entity the engine admits",
-    );
-  }
+  const { reading, footfalls, trajectory, entity, prepared, neck, ground } = props;
   function boneOf(
     link: Link,
   ): IAutoMovieArticulatedRig.IBone<Link> | undefined {
@@ -109,7 +97,7 @@ export function planLeggedPose<
   // air swinging toward the landings past it (`leggedStances`).
   let last: number = ending;
   for (const stance of footfalls.stances) {
-    if (!moving && Number.isFinite(stance.start))
+    if (!moving)
       last = Math.max(last, stance.start);
   }
 
@@ -828,8 +816,8 @@ export function planLeggedPose<
         for (const [index, stance] of stances.entries()) {
           const land: number = stances[index + 1]?.start ?? Infinity;
           if (
-            !Number.isFinite(stance.end) ||
-            !Number.isFinite(land) ||
+            stance.end === Infinity ||
+            land === Infinity ||
             !(land > stance.end) ||
             !(stance.end < last && land > from)
           )
@@ -948,7 +936,7 @@ export function planLeggedPose<
       ...limbs.flatMap((limb) =>
         limb.stride.stances.flatMap(({ start, end }, index, stances) => {
           const land: number = stances[index + 1]?.start ?? Infinity;
-          return end < land && Number.isFinite(land)
+          return end < land && land !== Infinity
             ? [start, end, Math.max(from, Math.min(last, end + (land - end) / 2))]
             : [start, end];
         }),

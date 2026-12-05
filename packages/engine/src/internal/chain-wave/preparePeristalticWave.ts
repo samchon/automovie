@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepares axial shortening in the chain's local frame.
@@ -27,7 +27,8 @@ export function preparePeristalticWave(
   const minimumRatio: number = 1 - strain;
   const strainRate: number = (clock.omega / 2) * strain;
   const finalStart: number = distances[distances.length - 2]!;
-  if (!Number.isFinite(finalStart * strainRate))
+  // The leading-point rate can overflow.
+  if (Math.abs(finalStart * strainRate) === Infinity)
     return refuseKernel(
       "amplitude",
       "strain",

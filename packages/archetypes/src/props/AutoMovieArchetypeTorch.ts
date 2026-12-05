@@ -2,9 +2,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { TorchRecipe } from "../internal/practical-lighting/TorchRecipe";
 
-import {
-  createTorchArchetype,
-} from "../internal/practical-lighting/torchOperations";
+import { createTorchArchetype } from "../internal/practical-lighting/createTorchArchetype";
 
 /**
  * Constructs a handheld electric flashlight with lens and momentary switch

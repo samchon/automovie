@@ -19,9 +19,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAffordance } from "../../../affordance/AutoMovieMotionHumanAffordance";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
-import { HumanHand } from "../../../posture/internal/HumanHand";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Draw the string back to the anchor, over `presentBow`: the string is read
@@ -89,10 +89,10 @@ function prepareToAnchor(
   // it.
   const side: AutoMovieHumanSide = context.params.hand ?? "right";
   const thumb: number = AutoMovieEngineVector3.distance(
-    HumanHand.prepareOffset(context.body, side, "thumbTip", "relaxed")(
+    humanHandPrepareOffset(context.body, side, "thumbTip", "relaxed")(
       DRAW_CURL,
     ).point,
-    HumanHand.prepareOffset(context.body, side, "grip")().point,
+    humanHandPrepareOffset(context.body, side, "grip")().point,
   );
   const toChin: number =
     AutoMovieEngineVector3.dot(
@@ -188,7 +188,7 @@ function prepareOnBowArm(
     bow,
   );
   const entered: IAutoMovieRigidTransform = reader.frame(context.entry.time);
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "grip",

@@ -13,7 +13,7 @@ import type { AutoMovieEngineMotionRotorcraft as Rotorcraft } from "../../motion
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepare a cubic flat-output arc between its authored endpoint states.
@@ -106,7 +106,7 @@ export function prepareRotorcraftVariableArc(
   const tilt: number = Math.max(tiltOf(lift), tiltOf(finalLift));
   // The allowable thrust directions form a convex cone. On an affine
   // segment the maximum tilt is therefore attained at an endpoint.
-  if (!(lift.y > 0 && finalLift.y > 0 && tilt <= props.tilt))
+  if (lift.y <= 0 || finalLift.y <= 0 || tilt > props.tilt)
     return refuseKernel(
       "tilt",
       "tilt",
@@ -256,7 +256,7 @@ export function prepareRotorcraftVariableArc(
     squared: readonly number[],
   ): IAutoMovieEngineRefusal<"thrust"> | undefined {
     for (const [i, value] of squared.entries()) {
-      if (!(value >= 0))
+      if (value < 0)
         return refuseKernel(
           "thrust",
           `rotors[${i}].thrust`,

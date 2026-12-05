@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { WeaponLoopRecipe } from "../internal/costume-fittings/WeaponLoopRecipe";
 
-import {
-  createWeaponLoopArchetype,
-} from "../internal/costume-fittings/weaponLoopOperations";
+import { createWeaponLoopArchetype } from "../internal/costume-fittings/createWeaponLoopArchetype";
 
 /** Public operations for Auto Movie Archetype Weapon Loop. */
 export namespace AutoMovieArchetypeWeaponLoop {

@@ -9,11 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWorkoutDance } from "../internal/dance-choreography/prepareWorkoutDance";
-import { prepareWorkoutApparatusHang } from "../internal/suspension-exercise/prepareWorkoutApparatusHang";
 import { prepareMountainPose } from "../internal/workout-planning/prepareMountainPose";
 import { prepareStandingWorkout } from "../internal/workout-planning/prepareStandingWorkout";
 import { prepareFloorWorkoutHold } from "../internal/workout-planning/prepareFloorWorkoutHold";
 import type { AutoMovieMotionHumanApparatus } from "./AutoMovieMotionHumanApparatus";
+import { workoutDeadHang } from "../internal/workout/workoutDeadHang";
+import { workoutHangRings } from "../internal/workout/workoutHangRings";
 
 /** Standing workouts, staged floor holds and fixed apparatus hangs. */
 export namespace AutoMovieMotionHumanWorkout {
@@ -233,7 +234,7 @@ export namespace AutoMovieMotionHumanWorkout {
   export function deadHang(
     context: IAutoMovieMotionHumanActionContext<IHang>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareWorkoutApparatusHang(context, "bar");
+    return workoutDeadHang(context);
   }
 
   /**
@@ -254,6 +255,6 @@ export namespace AutoMovieMotionHumanWorkout {
   export function hangRings(
     context: IAutoMovieMotionHumanActionContext<IHang>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareWorkoutApparatusHang(context, "rings");
+    return workoutHangRings(context);
   }
 }

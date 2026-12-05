@@ -6,10 +6,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { HolsterRecipe } from "./HolsterRecipe";
 
-import {
-  StageCarrierConstruction,
-  facingWearer,
-} from "../stage-prop-geometry/StageCarrierConstruction";
+import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
+import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
 
@@ -60,7 +58,7 @@ export function createStageBladeCarrierArchetype(
     builder.affordance({
       id: "belt",
       kind: "hook",
-      frame: facingWearer(
+      frame: facingWearerStageCarrierConstruction(
         AutoMovieEngineVector3.create(
           -thick / 2,
           length - HolsterRecipe.THROAT / 2,

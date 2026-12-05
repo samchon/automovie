@@ -1,6 +1,4 @@
 import { TestValidator } from "@nestia/e2e";
-
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type {
   IReadHumanArmTrajectoryStretch,
 } from "../../../../../packages/motions/src/internal/arm-trajectory/timing/IReadHumanArmTrajectoryStretch";
@@ -15,9 +13,12 @@ import {
 } from "../../../../../packages/motions/src/internal/arm-trajectory/timing/placeHumanArmTrajectoryKnots";
 import {
   prepareHumanArmTrajectoryContext,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanArmTrajectoryContext";
+} from "../../../../../packages/motions/src/internal/arm-trajectory/prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareHumanArmTrajectoryEvaluate";
 import { syntheticArmPath } from "../../internal/armPlanner/syntheticArmPath";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IEvaluation";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IWorst";
 
 /**
  * The knots' context read through the frame grid's context is the context a
@@ -81,8 +82,8 @@ export function test_motions_posture_arm_planner_knot_context(): void {
     "the displaced wrist site fails at its selected waypoint",
     reused.placement.term === "site" && reused.failing[2] === true,
   );
-  function read(c: HumanArmTrajectoryModel.IContext): IReading {
-    const evaluation: HumanArmTrajectoryModel.IEvaluation =
+  function read(c: IHumanArmTrajectoryModelContext): IReading {
+    const evaluation: IHumanArmTrajectoryModelEvaluation =
       prepareHumanArmTrajectoryEvaluate(c)(x);
     return {
       objective: evaluation.objective,
@@ -108,10 +109,10 @@ interface IReading {
   violation: number;
 
   /** The worst violation past its slack. */
-  worst: HumanArmTrajectoryModel.IWorst;
+  worst: IHumanArmTrajectoryModelWorst;
 
   /** The worst violation of every term but the speed. */
-  placement: HumanArmTrajectoryModel.IWorst;
+  placement: IHumanArmTrajectoryModelWorst;
 
   /** Each waypoint's part in a violation. */
   failing: boolean[];

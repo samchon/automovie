@@ -3,11 +3,13 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import * as BoardDimensions from "../internal/mounted-fixtures/BoardDimensions";
+import { BOARD_DIMENSIONS_CLARIDGE } from "../internal/mounted-fixtures/BOARD_DIMENSIONS_CLARIDGE";
+import { BOARD_DIMENSIONS_GHENT_059 } from "../internal/mounted-fixtures/BOARD_DIMENSIONS_GHENT_059";
+import { BOARD_DIMENSIONS_GHENT_M1 } from "../internal/mounted-fixtures/BOARD_DIMENSIONS_GHENT_M1";
+import { BOARD_DIMENSIONS_LETHBRIDGE } from "../internal/mounted-fixtures/BOARD_DIMENSIONS_LETHBRIDGE";
+import { sizedBoardDimensions } from "../internal/mounted-fixtures/sizedBoardDimensions";
 
-import {
-  createBoardArchetype,
-} from "../internal/mounted-fixtures/boardOperations";
+import { createBoardArchetype } from "../internal/mounted-fixtures/createBoardArchetype";
 
 /**
  * Creates a deterministic board fixture and exposes its construction
@@ -122,7 +124,7 @@ export namespace AutoMovieArchetypeBoard {
       >
     >;
   }> = {
-    whiteboard: BoardDimensions.sized([
+    whiteboard: sizedBoardDimensions([
       "24x36-7/16",
       "36-7/16x48-15/32",
       "36-7/16x60-15/32",
@@ -135,7 +137,7 @@ export namespace AutoMovieArchetypeBoard {
       "48-15/32x144-19/32",
       "48-15/32x192-19/32",
     ]),
-    blackboard: BoardDimensions.sized([
+    blackboard: sizedBoardDimensions([
       "2x3ft",
       "2x4ft",
       "3x4ft",
@@ -148,7 +150,7 @@ export namespace AutoMovieArchetypeBoard {
       "4x14ft",
       "4x16ft",
     ]),
-    noticeBoard: BoardDimensions.sized([
+    noticeBoard: sizedBoardDimensions([
       "3x5ft",
       "4x4ft",
       "4x5ft",
@@ -216,17 +218,17 @@ export namespace AutoMovieArchetypeBoard {
       depth: AutoMovieArchetypeBand.metres(
         (5 / 8) * AutoMovieArchetypeUnits.INCH,
         (5 / 8) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_M1,
+        BOARD_DIMENSIONS_GHENT_M1,
       ),
       tray: AutoMovieArchetypeBand.metres(
         (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
         (3 + 1 / 8) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_M1,
+        BOARD_DIMENSIONS_GHENT_M1,
       ),
       mount: AutoMovieArchetypeBand.metres(
         915 * AutoMovieArchetypeUnits.MILLIMETRE,
         915 * AutoMovieArchetypeUnits.MILLIMETRE,
-        BoardDimensions.LETHBRIDGE,
+        BOARD_DIMENSIONS_LETHBRIDGE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -240,12 +242,12 @@ export namespace AutoMovieArchetypeBoard {
       depth: AutoMovieArchetypeBand.metres(
         0.5 * AutoMovieArchetypeUnits.INCH,
         0.5 * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.CLARIDGE,
+        BOARD_DIMENSIONS_CLARIDGE,
       ),
       tray: AutoMovieArchetypeBand.metres(
         1 * AutoMovieArchetypeUnits.INCH,
         1 * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.CLARIDGE,
+        BOARD_DIMENSIONS_CLARIDGE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -259,7 +261,7 @@ export namespace AutoMovieArchetypeBoard {
       depth: AutoMovieArchetypeBand.metres(
         (11 / 16) * AutoMovieArchetypeUnits.INCH,
         (11 / 16) * AutoMovieArchetypeUnits.INCH,
-        BoardDimensions.GHENT_059,
+        BOARD_DIMENSIONS_GHENT_059,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

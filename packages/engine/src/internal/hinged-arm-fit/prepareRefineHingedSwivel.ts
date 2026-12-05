@@ -1,8 +1,8 @@
-import { orderedMinimum } from "../../internal/numeric-search/orderedMinimum";
+import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { isHingedSwivelLegal } from "../../internal/kinematics/hinged-swivel/isHingedSwivelLegal";
-import { readExactHingedSwivelDeviation } from "../../internal/kinematics/hinged-swivel/readExactHingedSwivelDeviation";
-import type { IHingedSwivelScore } from "../../internal/kinematics/hinged-swivel/IHingedSwivelScore";
+import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelLegal";
+import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
+import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 
 /*
  * Prepare the refinement of one swivel bracket, `half` either way of `angle` (one step unless a

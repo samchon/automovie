@@ -124,7 +124,7 @@ test("returns every bone parent first when no demand is supplied", () => {
   point(shown[3]!.worldPosition, 2, -1);
 });
 
-test("checks a fully pruned edit without composing a subtree", () => {
+test("skips a fully pruned edit without converting it or composing a subtree", () => {
   let ranges: number = 0;
   const rig: IPreparedSkeletonRig = overlayRig(() => {
     ++ranges;
@@ -132,12 +132,12 @@ test("checks a fully pruned edit without composing a subtree", () => {
   const head: number = AutoMovieEngineBoneIndex.head;
   const original: IPreparedRigJoint = rig.joints[head]!;
   const joints: IPreparedRigJoint[] = [...rig.joints];
-  const checks: Parameters<IPreparedRigJoint["check"]>[] = [];
+  let admits: number = 0;
   joints[head] = {
     ...original,
-    check(...angles): void {
-      checks.push(angles);
-      original.check(...angles);
+    admit(...angles) {
+      ++admits;
+      return original.admit(...angles);
     },
   };
   const reader: IAutoMovieSkeletonPoseResolution.IOverlayReader =
@@ -145,7 +145,7 @@ test("checks a fully pruned edit without composing a subtree", () => {
 
   const shown: IAutoMovieResolvedBones = reader.resolveMap([turn("head", 90)]);
 
-  assert.deepEqual(checks, [[null, null, 90]]);
+  assert.equal(admits, 0);
   assert.equal(ranges, 0);
   assert.equal(shown[head], undefined);
   point(shown[AutoMovieEngineBoneIndex.spine]!.worldPosition, 0, 0);

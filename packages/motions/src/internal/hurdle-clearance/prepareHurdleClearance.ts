@@ -21,18 +21,18 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
-import { HumanObstacle } from "../../everyday/internal/HumanObstacle";
-import { prepareHumanObstacle } from "../../everyday/internal/prepareHumanObstacle";
+import { prepareHumanObstacle } from "../obstacle-clearance/prepareHumanObstacle";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { crossingClearance } from "../../terrain/internal/crossingClearance";
-import { prepareCrossingClearance } from "../../terrain/internal/prepareCrossingClearance";
+import { prepareCrossingClearance } from "../terrain/prepareCrossingClearance";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";
 import { prepareTrackApproachHips } from "../track-approach/prepareTrackApproachHips";
 import { prepareTrackApproachStance } from "../track-approach/prepareTrackApproachStance";
 import { readTrackRunUp } from "../track-approach/readTrackRunUp";
 import { prepareBarrierFootSwing } from "./prepareBarrierFootSwing";
+import type { IObstacle as IHumanObstacleObstacle } from "../obstacle-clearance/human-obstacle/IObstacle";
+import { LOWER_LEGS as CROSSING_CLEARANCE_LOWER_LEGS } from "../terrain/crossing-clearance/LOWER_LEGS";
 
 /**
  * A hurdle clearance out of a run. The run is cut at the take-off foot's
@@ -81,7 +81,7 @@ export function prepareHurdleClearance(
     });
   // Bound after narrowing: the hoisted `line` below reads it.
   const approach: ITrackRunUp = runUp;
-  const bar: HumanObstacle.IObstacle = prepareHumanObstacle(
+  const bar: IHumanObstacleObstacle = prepareHumanObstacle(
     context,
     context.params.hurdle,
   )();
@@ -418,7 +418,7 @@ export function prepareHurdleClearance(
     primitives,
   });
   prepareCrossingClearance(context, [context.params.hurdle], {
-    bones: crossingClearance.LOWER_LEGS,
+    bones: CROSSING_CLEARANCE_LOWER_LEGS,
     marks: [off, crossing, down / 2, tucked, down],
     rate: 240,
     allowance: 0.001,

@@ -2,15 +2,18 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Prepare the point of the segment from `from` along `slide` at `length` from a
- * grip, the farther along it of the two where the sphere about the grip meets
- * the segment's line, clamped to the segment; undefined when the sphere misses
- * the line.
- * Parameter from: The segment's start, world metres.
- * Parameter slide: The segment, world metres.
- * Parameter length: The sphere's radius, metres.
- * Returns: The reader of the sphere's centre, the grip, world metres: the
- * point, or undefined when the sphere misses the line.
+ * Prepare the point of the segment from `from` along `slide` at `length`
+ * from a grip.
+ *
+ *   The point is the farther along it of the two where the sphere about the
+ *   grip meets the segment's line, clamped to the segment; undefined when
+ *   the sphere misses the line.
+ *
+ * @param from The segment's start, world metres.
+ * @param slide The segment, world metres.
+ * @param length The sphere's radius, metres.
+ * @returns The reader of the sphere's centre, the grip, world metres: the
+ *   point, or undefined when the sphere misses the line.
  */
 export function preparePoleVaultOnLine(
   from: IAutoMovieVector3,

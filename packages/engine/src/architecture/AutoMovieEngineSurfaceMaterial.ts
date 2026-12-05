@@ -11,7 +11,7 @@ import {
   type IAutoMovieSurfacePatternZone,
 } from "@automovie/interface";
 
-import { positive } from "../geometry/internal/positive";
+import { positive } from "../internal/geometry-admission/positive";
 import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";

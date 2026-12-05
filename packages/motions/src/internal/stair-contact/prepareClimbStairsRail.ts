@@ -23,10 +23,9 @@ import type {
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import {
   prepareHumanHandTargetFrame,
-} from "../../posture/internal/prepareHumanHandTargetFrame";
+} from "../hand-kinematics/prepareHumanHandTargetFrame";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { HumanArmJointTrajectoryReader } from "../arm-joint-tracks/HumanArmJointTrajectoryReader";
@@ -37,16 +36,18 @@ import { prepareHumanArmJointTrajectoryCarrier } from "../arm-joint-tracks/prepa
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
 import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
-/*
+/**
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
  * hand closes on the named finite bar, slides along its axis while bearing and
  * releases before the final landing stance.
- * Parameter context: The actor and its props.
- * Parameter stairs: The unchanged tread and pelvis plan.
- * Parameter rail: The rail affordance and hand that takes it.
- * Parameter subject: The stair prop the flight belongs to, if named.
- * Returns: The stair plan with a posed, verified rail support window.
+ * @param context The actor and its props.
+ * @param stairs The unchanged tread and pelvis plan.
+ * @param rail The rail affordance and hand that takes it.
+ * @param subject The stair prop the flight belongs to, if named.
+ * @returns The stair plan with a posed, verified rail support window.
  * If the rail is absent, moves or cannot be reached
  * during the braced part of the flight.
  */
@@ -103,7 +104,7 @@ export function prepareClimbStairsRail(
     });
   const target: ReturnType<typeof prepareHumanArmTargetFromWrist> =
     prepareHumanArmTargetFromWrist(
-      HumanHand.prepareOffset(body, side, "grip")().point,
+      humanHandPrepareOffset(body, side, "grip")().point,
     );
   const bend: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
     AutoMovieMotionHumanBend.prepareArm(body, side, "hang");
@@ -155,8 +156,8 @@ export function prepareClimbStairsRail(
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const pose: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const grip: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, side, "grip");
+  const grip: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, side, "grip");
   const miss: number = Math.max(
     0,
     ...Array.from(

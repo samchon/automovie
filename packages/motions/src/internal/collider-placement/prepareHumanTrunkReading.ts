@@ -7,14 +7,14 @@ import type {
 } from "@automovie/interface";
 
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import type { IHumanTrunkReading } from "../trunk-pose/IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "../trunk-pose/IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
 import { prepareHumanTrunkBones } from "../body-kinematics/prepareHumanTrunkBones";
 import { prepareHumanTrunkSurfaceOf } from "../trunk-pose/prepareHumanTrunkSurfaceOf";
 
-/*
+/**
  * Solve one posture's trunk once for every region and ray an operation reads:
  * one forward-kinematics pass over the regions' bones and, when it casts, the
  * midline bones, then each region's surface and the placed midline colliders.
@@ -66,7 +66,7 @@ export function prepareHumanTrunkReading(
   };
 }
 
-/*
+/**
  * The bones a trunk ray is tested against: the midline ones, none with a side.
  */
 const HUMAN_TRUNK_MIDLINE: readonly AutoMovieHumanoidBone[] = [

@@ -3,12 +3,8 @@ import { AutoMovieArchetypeClipboard } from "../../props/AutoMovieArchetypeClipb
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 import { AutoMovieArchetypePen } from "../../props/AutoMovieArchetypePen";
 import type { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
-import { KINDS as STATIONERY_DRAW_KINDS } from "./StationeryDraw";
+import { STATIONERY_DRAW_KINDS } from "./STATIONERY_DRAW_KINDS";
 
-/*
- * The recipe values AutoMovieArchetypeStationery publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* Saved stationery selectors in gallery order. */
 const KINDS: typeof STATIONERY_DRAW_KINDS = STATIONERY_DRAW_KINDS;
 
@@ -32,6 +28,10 @@ const PRODUCER_VARIANTS: Readonly<AutoMovieArchetypeStationery.IProducerVariants
     map: "foldedMap",
   };
 
+/**
+ * The recipe values `AutoMovieArchetypeStationery` publishes. Its builders
+ * read them here, so no builder imports the owner that imports it.
+ */
 export const StationeryRecipe = {
   KINDS,
   PRODUCERS,

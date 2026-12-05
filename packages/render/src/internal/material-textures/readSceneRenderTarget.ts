@@ -45,22 +45,18 @@ export function readSceneRenderTarget(
     ? 0
     : depth === null
       ? 4
-      : depth.format !== THREE.DepthFormat &&
-          depth.format !== THREE.DepthStencilFormat
-        ? null
-        : depth.type === THREE.FloatType
-          ? target.stencilBuffer || depth.format === THREE.DepthStencilFormat
-            ? 8
-            : 4
-          : depth.type === THREE.UnsignedIntType ||
-              depth.type === THREE.UnsignedInt248Type
-            ? 4
-            : depth.type === THREE.UnsignedShortType
-              ? target.stencilBuffer ||
-                depth.format === THREE.DepthStencilFormat
-                ? 4
-                : 2
-              : null;
+      : depth.type === THREE.FloatType
+        ? target.stencilBuffer || depth.format === THREE.DepthStencilFormat
+          ? 8
+          : 4
+        : depth.type === THREE.UnsignedIntType ||
+            depth.type === THREE.UnsignedInt248Type
+          ? 4
+          : depth.type === THREE.UnsignedShortType
+            ? target.stencilBuffer || depth.format === THREE.DepthStencilFormat
+              ? 4
+              : 2
+            : null;
   return {
     owner,
     transmissionScope,

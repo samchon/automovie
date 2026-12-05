@@ -3,11 +3,12 @@ import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHum
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 
 /**
- * The offered hand: flat, the thumb's three joints extended to the end of the
- * body's range.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Returns: Clinical degrees of every digit bone of that hand.
+ * The offered hand: flat, the thumb's three joints extended to the end of
+ * the body's range.
+ *
+ * @param body The body.
+ * @param side The hand.
+ * @returns Clinical degrees of every digit bone of that hand.
  */
 export function open(
   body: IAutoMovieMotionHumanBody,

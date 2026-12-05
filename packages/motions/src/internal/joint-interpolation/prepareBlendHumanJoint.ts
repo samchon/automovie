@@ -7,7 +7,7 @@ import type { IHumanJointBlendFrame } from "./IHumanJointBlendFrame";
 import { prepareBlendHumanJointPair } from "./prepareBlendHumanJointPair";
 import { prepareHumanJointBlendFrame } from "./prepareHumanJointBlendFrame";
 
-/*
+/**
  * Prepare a joint's blend frame, then the pair of angles it is blended between.
  * The body, axes and ranges stay unchanged for the reader. Each ratio borrows
  * its input tuples and returns a fresh interior reading.

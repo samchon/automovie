@@ -14,6 +14,8 @@ import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
 import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIntent";
+import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
+import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 
 /**
@@ -25,6 +27,8 @@ export function prepareHumanScheduleAlignment(
   intent: IAutoMovieIntent,
   instant: string,
   context: IAutoMovieScheduleAlignment,
+  meetings: HumanMeetingIndex,
+  prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
 ): (target: number) => number {
   const person: IAutoMovieMotionHumanSegment.IPerson =
     readHumanPerformancePerson(self, intent.subject);
@@ -36,6 +40,8 @@ export function prepareHumanScheduleAlignment(
     intent,
     instant,
     context.entries,
+    meetings,
+    prefixes,
   );
   return (target: number): number => {
     let start: number = target;
@@ -141,14 +147,16 @@ function prepareLead(
   intent: IAutoMovieIntent,
   instant: string,
   entries: readonly IAutoMovieScheduleEntry[],
+  meetings: HumanMeetingIndex,
+  prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
 ): (start: number) => number {
   const place: (start: number) => IAutoMovieIntentTiming =
-    preparePlaceHumanIntent(self, intent, entries, true);
+    preparePlaceHumanIntent(self, intent, entries, true, meetings, prefixes);
   return (start: number): number => {
-    const meetings: number = self.meetings.length;
+    const recorded: number = meetings.records.length;
     const timings: number = self.timings.length;
     const timing: IAutoMovieIntentTiming = place(start);
-    self.meetings.length = meetings;
+    meetings.truncate(recorded);
     self.timings.length = timings;
     const second: number | undefined =
       (timing.events ?? []).find(

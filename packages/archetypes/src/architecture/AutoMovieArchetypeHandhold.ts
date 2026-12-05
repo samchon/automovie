@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeHandholdData } from "../internal/building-access/AutoMovieArchetypeHandholdData";
 
-import {
-  createHandholdArchetype,
-} from "../internal/building-access/handholdOperations";
+import { createHandholdArchetype } from "../internal/building-access/createHandholdArchetype";
 
 /** Constructs the handhold archetype from its recipe. */
 export namespace AutoMovieArchetypeHandhold {

@@ -3,11 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WINSTED } from "../internal/table-geometry/AutoMovieArchetypeConsoleData";
+import { CONSOLE_DATA_WINSTED } from "../internal/table-geometry/CONSOLE_DATA_WINSTED";
 
-import {
-  createConsoleArchetype,
-} from "../internal/table-geometry/consoleOperations";
+import { createConsoleArchetype } from "../internal/table-geometry/createConsoleArchetype";
 
 /** Constructs a Winsted-style control console with a deep front work surface. */
 export namespace AutoMovieArchetypeConsole {
@@ -86,7 +84,7 @@ export namespace AutoMovieArchetypeConsole {
     height: AutoMovieArchetypeBand.metres(
       (28 + 9 / 16) * AutoMovieArchetypeUnits.INCH,
       29 * AutoMovieArchetypeUnits.INCH,
-      WINSTED,
+      CONSOLE_DATA_WINSTED,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

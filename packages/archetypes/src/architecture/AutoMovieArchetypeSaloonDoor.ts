@@ -5,9 +5,7 @@ import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeSaloonDoorData } from "../internal/building-openings/AutoMovieArchetypeSaloonDoorData";
 
-import {
-  createSaloonDoorArchetype,
-} from "../internal/building-openings/saloonDoorOperations";
+import { createSaloonDoorArchetype } from "../internal/building-openings/createSaloonDoorArchetype";
 
 /** Constructs paired swinging saloon door leaves in a fixed passage. */
 export namespace AutoMovieArchetypeSaloonDoor {

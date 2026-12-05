@@ -10,7 +10,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
-import { prepare, emit as annularFittingEmit } from "../equine-equipment/AnnularFitting";
+import { prepareAnnularFitting } from "../equine-equipment/prepareAnnularFitting";
+import { emitAnnularFitting as annularFittingEmit } from "../equine-equipment/emitAnnularFitting";
 
 /*
  * One admitted collar/lead assembly, prepared without changing a model builder.
@@ -82,10 +83,8 @@ export class QuadrupedLeadPlan {
           fix: "supply positive lengths and shorten the collar to fit its neck",
         });
 
-    // Doubling the radius shifts the binary exponent of the grip diameter.
-    // IEEE Std 754-2019 §§3.6, 7.4 give the finite range and overflow rule.
-    const maximumLeadRadius: number = Number.MAX_VALUE / 2;
-    if (tack.leadRadius > maximumLeadRadius)
+    // An infinite diameter marks overflow of doubling the radius.
+    if (2 * tack.leadRadius === Infinity)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype,
@@ -106,7 +105,7 @@ export class QuadrupedLeadPlan {
     );
     this.#from = AutoMovieEngineVector3.subtract(centre, half);
     this.#to = AutoMovieEngineVector3.add(centre, half);
-    this.#collar = prepare(
+    this.#collar = prepareAnnularFitting(
       rig.neckRadius,
       rig.neckRadius + tack.thickness,
       tack.width,

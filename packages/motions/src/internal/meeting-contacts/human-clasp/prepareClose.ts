@@ -8,17 +8,20 @@ import { bones as humanClaspClearanceBones } from "../human-clasp-clearance/bone
 import { prepareColliders } from "./prepareColliders";
 
 /**
- * Close one partner's digits round the other's hand at the clasp. The two
- * hands close in the order of their subject ids: the first closes from its
- * open hand on the second's open hand, and the second then closes on the
- * first's closed hand, so neither hand's digits end inside the other's (the
- * curl stops each phalanx on what it meets). Both partners compute both
- * closures from the same choice, so each shows the hand the other closed on.
- * Parameter side: The shaking hand of both.
- * Parameter mine: This person's hand.
- * Parameter theirs: The partner's hand.
- * Returns: From the clasp, this person's closed digit angles, clinical
- * degrees.
+ * Close one partner's digits round the other's hand at the clasp.
+ *
+ *   The two hands close in the order of their subject ids: the first closes
+ *   from its open hand on the second's open hand, and the second then closes
+ *   on the first's closed hand, so neither hand's digits end inside the
+ *   other's (the curl stops each phalanx on what it meets). Both partners
+ *   compute both closures from the same choice, so each shows the hand the
+ *   other closed on.
+ *
+ * @param side The shaking hand of both.
+ * @param mine This person's hand.
+ * @param theirs The partner's hand.
+ * @returns From the clasp, this person's closed digit angles, clinical
+ *   degrees.
  */
 export function prepareClose(
   side: AutoMovieHumanSide,

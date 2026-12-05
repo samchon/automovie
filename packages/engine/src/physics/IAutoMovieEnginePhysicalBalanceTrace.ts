@@ -4,12 +4,11 @@ import type {
 } from "@automovie/interface";
 
 /**
- * One observation the balance controller records while it advances, for tests
- * and diagnostics to read (`advancePhysicalBalance`, `trackPhysicalRoot`): a
- * phase's event, or the assessment, a swing or the root's stance demand at a
- * substep. World metres, seconds and newtons; a horizontal point keeps its x
- * and z. It is recorded only into a trace the caller passes; it never feeds
- * back into the controller.
+ * One balance-controller observation for tests and diagnostics.
+ *
+ * A phase's event, or a substep's assessment, swing or root stance demand,
+ * in world metres, seconds and newtons; horizontal points keep X and Z. It
+ * goes only into a trace the caller passes and never feeds back.
  */
 export type IAutoMovieEnginePhysicalBalanceTrace =
   | IAutoMovieEnginePhysicalBalanceTrace.ICancelled

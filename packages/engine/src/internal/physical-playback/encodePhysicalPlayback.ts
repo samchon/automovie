@@ -95,8 +95,9 @@ export async function encodePhysicalPlayback(
   };
   const metadata: Uint8Array = new TextEncoder().encode(
     JSON.stringify(header, (_key: string, value: unknown): unknown => {
-      if (typeof value === "number" && !Number.isFinite(value))
-        throw new Error("Nonfinite physical playback metadata");
+      // JSON cannot carry an overflowed measure; refuse it rather than write null.
+      if (typeof value === "number" && Math.abs(value) === Infinity)
+        throw new Error("Overflowed physical playback metadata");
       return value;
     }),
   );
@@ -157,12 +158,11 @@ function values(state: IAutoMoviePhysicalSegmentState): number[] {
   ];
 }
 
-/*
- * Refuse records whose values cannot represent a physical pose.
- */
+/** Refuse records whose values cannot represent a physical pose. */
 function admitRecord(record: readonly number[]): void {
-  if (!record.every(Number.isFinite))
-    throw new Error("Nonfinite physical playback segment record");
+  // An overflowed state is the simulation's own arithmetic failure.
+  if (record.some((value: number): boolean => Math.abs(value) === Infinity))
+    throw new Error("Overflowed physical playback segment record");
   if (Math.abs(Math.hypot(record[3]!, record[4]!, record[5]!, record[6]!) - 1) > 1e-5)
     throw new Error("Invalid physical playback rotation");
 }

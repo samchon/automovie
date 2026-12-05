@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareHumanHandSurface } from "../hand-kinematics/prepareHumanHandSurface";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { prepareHumanPlacedWrist } from "../../compose/internal/prepareHumanPlacedWrist";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { prepareHumanPlacedWrist } from "../body-placement/prepareHumanPlacedWrist";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * The two arms' primitives.
@@ -52,8 +52,8 @@ export function stretchCrossBodyArms(props: IArmsProps): IAutoMovieMotionHumanPr
   });
   const facing: IAutoMovieVector3 = fixed.direction(back);
   const fingers: IAutoMovieVector3 = fixed.direction(across);
-  const palm: ReturnType<ReturnType<typeof HumanHand.prepareOffset>> =
-    HumanHand.prepareOffset(body, side, "palm", "flat")();
+  const palm: ReturnType<ReturnType<typeof humanHandPrepareOffset>> =
+    humanHandPrepareOffset(body, side, "palm", "flat")();
   const wrist: ReturnType<typeof prepareHumanHandSurface> =
     prepareHumanHandSurface(
       palm.point,

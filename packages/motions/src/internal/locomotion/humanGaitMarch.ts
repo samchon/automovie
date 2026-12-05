@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
 import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
-import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkStationRests } from "./walkStationRests";
 import { walkWalking } from "./walkWalking";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";
@@ -18,7 +18,7 @@ import { prepareHumanGaitStyled } from "./prepareHumanGaitStyled";
 import type { IDOUBLEItem } from "./IDOUBLEItem";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
 
-/*
+/**
  * A march: the drill step at the drill cadence, the arms swung straight.
  */
 export const humanGaitMarch: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanGait.IMarch> =

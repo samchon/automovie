@@ -6,18 +6,18 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { TrajectoryHumanElbowPathLimb } from "./TrajectoryHumanElbowPathLimb";
 import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 
-/*
+/**
  * The swivel and branch of the planned arm at a second, read in closed form
  * from the plan's posture with the arm written as the plan plays it
  * (`readHumanLimbSeed`).
- * Parameter body: The body.
- * Parameter limb: The arm.
- * Returns: Its seed at the plan's posture and the planned arm of a second; none
+ * @param body The body.
+ * @param limb The arm.
+ * @returns Its seed at the plan's posture and the planned arm of a second; none
  * where the arm shows none.
  */
 export function prepareTrajectoryHumanElbowPathSeed(

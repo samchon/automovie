@@ -4,9 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeFingerRingData } from "../internal/wearable-geometry/AutoMovieArchetypeFingerRingData";
 
-import {
-  createFingerRingArchetype,
-} from "../internal/wearable-geometry/fingerRingOperations";
+import { createFingerRingArchetype } from "../internal/wearable-geometry/createFingerRingArchetype";
 
 /** Constructs a plain finger ring with an axial socket and top pinch. */
 export namespace AutoMovieArchetypeFingerRing {

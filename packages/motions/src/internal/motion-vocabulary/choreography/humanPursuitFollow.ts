@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
 } from "@automovie/interface";
 import { HUMAN_GAIT_FOLLOW } from "../../locomotion/HUMAN_GAIT_FOLLOW";
-import { approach } from "../../../everyday/internal/approach";
+import { approach } from "./approach";
 import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHumanActionRow";
 
 /*
@@ -24,7 +24,7 @@ import { AutoMovieMotionHumanActionRow } from "../../../law/AutoMovieMotionHuman
  * of its own over the run, since its destination comes from the person and not
  * from the scene.
  */
-/*
+/**
  * Come up behind a person at the social distance, as a follower closes the
  * gap.
  */

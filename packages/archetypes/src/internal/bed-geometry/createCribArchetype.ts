@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { crib } from "./BedConstruction";
+import { cribBedConstruction } from "./cribBedConstruction";
 
 import { AutoMovieArchetypeCrib } from "../../furniture/AutoMovieArchetypeCrib";
 
@@ -12,5 +12,5 @@ export function createCribArchetype(
   AutoMovieArchetypeCrib.Affordance,
   AutoMovieArchetypeCrib.Dimension
 > {
-  return crib(params, seed);
+  return cribBedConstruction(params, seed);
 }

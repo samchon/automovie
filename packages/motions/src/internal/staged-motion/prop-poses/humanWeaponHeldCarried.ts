@@ -6,7 +6,7 @@ import type {
   IAutoMovieMotionHumanWeaponHeld,
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
-import { HumanSupportCarry } from "../../../carrier/internal/HumanSupportCarry";
+import { plan as humanSupportCarryPlan } from "../../carrier-support/human-support-carry/plan";
 
 /*
  * A presenting plan over a carrier: carried by the support it is entered on
@@ -31,7 +31,7 @@ export function humanWeaponHeldCarried(
       ? { ...plan, yields: [`${other}Arm`, `${other}Hand`] }
       : plan;
   if (context.carrier === undefined) return yielding;
-  return HumanSupportCarry.plan(
+  return humanSupportCarryPlan(
     context,
     yielding,
     [

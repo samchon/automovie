@@ -4,14 +4,12 @@ import type { AutoMovieArchetypeRide } from "../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineExpressionCue } from "./AutoMovieArchetypeEquineExpressionCue";
 import type { AutoMovieArchetypeEquineLibertyCue } from "./AutoMovieArchetypeEquineLibertyCue";
 import type { AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import { type ICue } from "../internal/equine-body-placement/EquineRecumbency";
+import type { IEquineRecumbencyCue } from "../internal/equine-body-placement/IEquineRecumbencyCue";
 import { sucklingEquineFoalArchetype } from "../internal/equine-body-placement/sucklingEquineFoalArchetype";
 
-import {
-  followEquineFoalArchetype,
-  udderEquineFoalArchetype,
-  foalingEquineFoalArchetype,
-} from "../internal/equine-body-placement/equineFoalOperations";
+import { followEquineFoalArchetype } from "../internal/equine-body-placement/followEquineFoalArchetype";
+import { udderEquineFoalArchetype } from "../internal/equine-body-placement/udderEquineFoalArchetype";
+import { foalingEquineFoalArchetype } from "../internal/equine-body-placement/foalingEquineFoalArchetype";
 
 /**
  * A mare and her foal: following at her flank, suckling, and the foaling.
@@ -158,4 +156,4 @@ export namespace AutoMovieArchetypeEquineFoal {
 }
 
 /** A mare's lying for the foaling: everything but its start. */
-type Lying = Omit<ICue, "from">;
+type Lying = Omit<IEquineRecumbencyCue, "from">;

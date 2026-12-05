@@ -1,4 +1,4 @@
-/* A phase marker is exact or followed only by its published occurrence number. */
+/** A phase marker is exact or followed only by its published occurrence number. */
 export function matches(name: string, marker: string): boolean {
   return (
     name === marker ||

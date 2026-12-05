@@ -4,7 +4,7 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { Support } from "../internal/towing-geometry/ArchetypeTowing";
+import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
 import { FIELD_GUN } from "../internal/firearm-geometry/FIELD_GUN";
 import { AutoMovieArchetypeCannonData } from "../internal/stage-mechanisms/AutoMovieArchetypeCannonData";
 import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
@@ -452,7 +452,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function towing(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): Support<Affordance> {
+  ): ArchetypeTowingSupport<Affordance> {
     return cannonTowing(gun);
   }
 }

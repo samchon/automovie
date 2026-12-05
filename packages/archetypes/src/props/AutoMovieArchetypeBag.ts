@@ -3,9 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSes
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { BagRecipe } from "../internal/container-geometry/BagRecipe";
 
-import {
-  createBagArchetype,
-} from "../internal/container-geometry/bagOperations";
+import { createBagArchetype } from "../internal/container-geometry/createBagArchetype";
 
 /** Public operations for Auto Movie Archetype Bag. */
 export namespace AutoMovieArchetypeBag {

@@ -8,14 +8,14 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
-/*
+/**
  * The posture a command fits on at a second: the parts beneath
  * (`AutoMovieMotionHumanAuthoring.over`), the carrier's motion first under an
  * overlay, laid over the entry's displayed pose. Its joints are all written and
@@ -67,7 +67,7 @@ interface IBeneathInput {
   delay: number;
 }
 
-/*
+/**
  * A displayed pose as a posture of its joints alone; a pose with no root keeps
  * the posture's place and heading.
  */

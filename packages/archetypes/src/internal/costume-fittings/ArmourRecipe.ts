@@ -1,12 +1,10 @@
 import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
-import * as AutoMovieArchetypeArmourData from "./AutoMovieArchetypeArmourData";
+import { armourDataPad } from "./armourDataPad";
+import { armourDataThickness } from "./armourDataThickness";
+import { readArmourData } from "./readArmourData";
 
-/*
- * The recipe values AutoMovieArchetypeArmour publishes. Its builders read them here, so
- * no builder imports the owner that imports it.
- */
 /* Uses metres for lengths and kilograms for mass in bands and records. */
 const UNITS: Readonly<
   Record<
@@ -55,20 +53,20 @@ const MODELS: Readonly<{
   >;
 }> = {
   openHelmet: {
-    met26453: AutoMovieArchetypeArmourData.read(24.1, 28.6, 33.7, 2984),
-    met25388: AutoMovieArchetypeArmourData.read(26.7, 23.5, 39.37, 2769),
+    met26453: readArmourData(24.1, 28.6, 33.7, 2984),
+    met25388: readArmourData(26.7, 23.5, 39.37, 2769),
   },
   closedHelmet: {
-    met23232: AutoMovieArchetypeArmourData.read(29.2, 21.6, 28.6, 2749),
-    met26508: AutoMovieArchetypeArmourData.read(29.8, 22.2, 33.7, 2656),
+    met23232: readArmourData(29.2, 21.6, 28.6, 2749),
+    met26508: readArmourData(29.8, 22.2, 33.7, 2656),
   },
   brimmedHelmet: {
-    met26512: AutoMovieArchetypeArmourData.read(27, 23.81, 34.3, 1449),
-    met21972: AutoMovieArchetypeArmourData.read(25.4, 23.2, 33.5, 1701),
+    met26512: readArmourData(27, 23.81, 34.3, 1449),
+    met21972: readArmourData(25.4, 23.2, 33.5, 1701),
   },
   cuirass: {
-    met22359: AutoMovieArchetypeArmourData.read(36.2, 30.5, 30.5, 4536),
-    met23084: AutoMovieArchetypeArmourData.read(
+    met22359: readArmourData(36.2, 30.5, 30.5, 4536),
+    met23084: readArmourData(
       37.5,
       37.5,
       19.5,
@@ -76,23 +74,23 @@ const MODELS: Readonly<{
     ),
   },
   mail: {
-    met34324: AutoMovieArchetypeArmourData.read(91.5, 143, 62, 9071.9),
-    met22415: AutoMovieArchetypeArmourData.read(84, 132, 62, 9869),
-    met633538: AutoMovieArchetypeArmourData.read(86.4, 144.8, 62, 7520.6),
-    met27635: AutoMovieArchetypeArmourData.read(81, 137, 62, 5562),
+    met34324: readArmourData(91.5, 143, 62, 9071.9),
+    met22415: readArmourData(84, 132, 62, 9869),
+    met633538: readArmourData(86.4, 144.8, 62, 7520.6),
+    met27635: readArmourData(81, 137, 62, 5562),
   },
   gauntlet: {
-    met23255: AutoMovieArchetypeArmourData.read(29.4, 14.6, 15.9, 793.8),
-    met23256: AutoMovieArchetypeArmourData.read(21, 12.7, 12.4, 300.5),
-    met23199: AutoMovieArchetypeArmourData.read(26.7, 12.7, 11.1, 581.2),
+    met23255: readArmourData(29.4, 14.6, 15.9, 793.8),
+    met23256: readArmourData(21, 12.7, 12.4, 300.5),
+    met23199: readArmourData(26.7, 12.7, 11.1, 581.2),
   },
   vambrace: {
-    met24896: AutoMovieArchetypeArmourData.read(21, 11.4, 8.9, 351),
-    met35850: AutoMovieArchetypeArmourData.read(46.1, 16.8, 13.2, 1089),
+    met24896: readArmourData(21, 11.4, 8.9, 351),
+    met35850: readArmourData(46.1, 16.8, 13.2, 1089),
   },
   greave: {
-    met22970: AutoMovieArchetypeArmourData.read(35.3, 12.7, 11.4, 669),
-    met22276: AutoMovieArchetypeArmourData.read(38.3, 11.7, 14.3, 854),
+    met22970: readArmourData(35.3, 12.7, 11.4, 669),
+    met22276: readArmourData(38.3, 11.7, 14.3, 854),
   },
 };
 
@@ -135,39 +133,43 @@ const BANDS: Readonly<
   >
 > = {
   openHelmet: {
-    thickness: AutoMovieArchetypeArmourData.thickness,
-    pad: AutoMovieArchetypeArmourData.pad,
+    thickness: armourDataThickness,
+    pad: armourDataPad,
   },
   closedHelmet: {
-    thickness: AutoMovieArchetypeArmourData.thickness,
-    pad: AutoMovieArchetypeArmourData.pad,
+    thickness: armourDataThickness,
+    pad: armourDataPad,
   },
   brimmedHelmet: {
-    thickness: AutoMovieArchetypeArmourData.thickness,
-    pad: AutoMovieArchetypeArmourData.pad,
+    thickness: armourDataThickness,
+    pad: armourDataPad,
   },
-  cuirass: { thickness: AutoMovieArchetypeArmourData.thickness },
+  cuirass: { thickness: armourDataThickness },
   mail: {},
   gauntlet: {
     thickness: {
-      ...AutoMovieArchetypeArmourData.thickness,
+      ...armourDataThickness,
       provisional: true,
     },
   },
   vambrace: {
     thickness: {
-      ...AutoMovieArchetypeArmourData.thickness,
+      ...armourDataThickness,
       provisional: true,
     },
   },
   greave: {
     thickness: {
-      ...AutoMovieArchetypeArmourData.thickness,
+      ...armourDataThickness,
       provisional: true,
     },
   },
 };
 
+/**
+ * The recipe values `AutoMovieArchetypeArmour` publishes. Its builders read
+ * them here, so no builder imports the owner that imports it.
+ */
 export const ArmourRecipe = {
   UNITS,
   MODELS,

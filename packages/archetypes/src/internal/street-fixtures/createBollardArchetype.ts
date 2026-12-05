@@ -4,7 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as StreetFixtureDraw from "./StreetFixtureDraw";
+import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
+import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
+import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
 
 import { AutoMovieArchetypeBollard } from "../../architecture/AutoMovieArchetypeBollard";
 
@@ -19,8 +21,8 @@ export function createBollardArchetype(
   const {
     builder,
     d,
-  }: StreetFixtureDraw.IFixture<AutoMovieArchetypeBollard.Affordance> =
-    StreetFixtureDraw.begin("bollard", "bollard", "steel", params, seed);
+  }: IStreetFixtureDrawFixture<AutoMovieArchetypeBollard.Affordance> =
+    beginStreetFixtureDraw("bollard", "bollard", "steel", params, seed);
   const height: number = d.height!;
   const diameter: number = d.diameter!;
   builder.rod(
@@ -33,7 +35,7 @@ export function createBollardArchetype(
       surface: "steel",
     },
   );
-  StreetFixtureDraw.shaft(builder, 0, height, diameter);
+  shaftStreetFixtureDraw(builder, 0, height, diameter);
   builder.affordance({
     id: "top",
     kind: "surface",

@@ -3,11 +3,12 @@ import type {
   IAutoMovieMotionMeetingTiming,
 } from "@automovie/interface";
 
-/*
+/**
  * A meeting's shared instants on one action's own time.
- * Parameter meeting: The meeting.
- * Parameter start: The film second of the action's time zero.
- * Returns: The instants, seconds since the action's start.
+ *
+ * @param meeting The meeting.
+ * @param start The film second of the action's time zero.
+ * @returns The instants, seconds since the action's start.
  */
 export function motionMeetingLocal(
   meeting: IAutoMovieMotionMeeting,

@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
-import { type Reader, prepare } from "./ArchetypeShapes";
+import type { ArchetypeShapesReader } from "./ArchetypeShapesReader";
+import { prepareArchetypeShapes } from "./prepareArchetypeShapes";
 
 /** Prepare reusable collision shapes for a physical model. */
 export function prepareArchetypeShapeReader(
@@ -8,9 +9,9 @@ export function prepareArchetypeShapeReader(
     IAutoMovieArchetypeProps<string, string, AutoMovieArchetypeMass.IProperties | null>,
     "properties" | "parts" | "cells"
   >,
-  readShapes: Reader | undefined,
-): Reader | undefined {
+  readShapes: ArchetypeShapesReader | undefined,
+): ArchetypeShapesReader | undefined {
   return props.properties === null
     ? undefined
-    : (readShapes ?? prepare(props.parts, props.cells));
+    : (readShapes ?? prepareArchetypeShapes(props.parts, props.cells));
 }

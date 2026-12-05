@@ -55,31 +55,35 @@ import { prepareFacing as humanHandPrepareFacing } from "../../hand-placement/hu
 import { prepareArmrest as seatedHandsPrepareArmrest } from "../../body-kinematics/seated-hands/prepareArmrest";
 import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
 
-/*
+/**
  * Sit down onto a chair with two crutches, in the prescribed order (Cornell
  * Health and HealthLinkBC, Using crutches), from standing with the crutches
  * standing on their tips beside the body.
  *
- * First each hand closes on its crutch's handgrip where it stands (`taken`,
- * `graspCrutch`) while the injured leg lifts off the floor to
- * `STANDING`. Then both crutches are gathered into the injured side's hand
- * (`gathered`): both hands carry their crutches to stand upright side by side
- * before the body (`crutchSitKit.gathered`), and the sound crutch is worn on
- * the injured side's hand from then on. Then the sit law lowers the body while
- * the sound hand reaches back for the chair, onto its armrest on the sound side
- * as the sit law places a hand there, or onto the seat beside the hip, as the
- * seat takes the body (`reached`); a standing hand cannot reach an armrest
- * behind the hips, so the reach rides the descent as the sit law's own does.
- * The injured side's hand brings the crutches down to its seated place beside
- * the thigh, the crutches tilting top back as their tips slide forward on the
- * floor to where the crutch's length reaches that place, and the injured leg
- * goes from `STANDING` to `SEATED`. As the shoulder drops, the crutches can
- * slide across the floor just far enough to keep the holding wrist clear of the
- * elbow's folded reach limit, with the grip transform kept throughout.
- * Parameter context: The crutch sit's context.
- * Parameter kit: Its shared reads.
- * Returns: The order's plan before the arms are traced.
- * When no seat is named.
+ *   First each hand closes on its crutch's handgrip where it stands
+ *   (`taken`, `graspCrutch`) while the injured leg lifts off the floor to
+ *   `STANDING`. Then both crutches are gathered into the injured side's hand
+ *   (`gathered`): both hands carry their crutches to stand upright side by
+ *   side before the body (`crutchSitKit.gathered`), and the sound crutch is
+ *   worn on the injured side's hand from then on.
+ *
+ *   Then the sit law lowers the body while the sound hand reaches back for
+ *   the chair, onto its armrest on the sound side as the sit law places a
+ *   hand there, or onto the seat beside the hip, as the seat takes the body
+ *   (`reached`); a standing hand cannot reach an armrest behind the hips, so
+ *   the reach rides the descent as the sit law's own does. The injured
+ *   side's hand brings the crutches down to its seated place beside the
+ *   thigh, the crutches tilting top back as their tips slide forward on the
+ *   floor to where the crutch's length reaches that place, and the injured
+ *   leg goes from `STANDING` to `SEATED`. As the shoulder drops, the crutches
+ *   can slide across the floor just far enough to keep the holding wrist
+ *   clear of the elbow's folded reach limit, with the grip transform kept
+ *   throughout.
+ *
+ * @param context The crutch sit's context.
+ * @param kit Its shared reads.
+ * @returns The order's plan before the arms are traced.
+ * @throws When no seat is named.
  */
 export function prepareCrutchSitDown(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrutchSit>,
@@ -406,7 +410,7 @@ export function prepareCrutchSitDown(
   };
 }
 
-/*
+/**
  * The injured leg held off the floor standing, degrees: the crutch walk's
  * three-point gait's hip and knee flexion.
  */
@@ -415,7 +419,7 @@ const STANDING: IAutoMovieHumanLimbReference = {
   lower: [80, 0, 0],
 };
 
-/*
+/**
  * The injured leg held forward off the floor seated, degrees (provisional: the
  * thigh level, the shank 30 degrees forward of vertical).
  */
@@ -424,7 +428,7 @@ const SEATED: IAutoMovieHumanLimbReference = {
   lower: [60, 0, 0],
 };
 
-/*
+/**
  * How far a seated hand rests beside the thigh's side, metres (provisional: a
  * hand's breadth out).
  */

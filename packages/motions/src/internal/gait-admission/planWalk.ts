@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
 
-import { WALK_FROUDE } from "../../internal/gait-admission/WALK_FROUDE";
-import { planHumanGait } from "../../internal/gait-admission/planHumanGait";
+import { WALK_FROUDE } from "./WALK_FROUDE";
+import { planHumanGait } from "./planHumanGait";
 import { walkWalking } from "../locomotion/walkWalking";
 
-/*
+/**
  * Walking to a floor point in whole steps, ending with the feet side by side.
  *
  * Speed comes from dynamic similarity (Alexander 1984): people of different leg
@@ -46,8 +46,8 @@ import { walkWalking } from "../locomotion/walkWalking";
  * floor points in metres. A support given by `on` carries the route. Authored
  * stride, facing and arm swing reach the shared gait planner along with the
  * performer's skill and independent timing draws.
- * Parameter context: The occurrence, its entry and the walk parameters.
- * Returns: The walk with its foot events, contact windows and posture.
+ * @param context The occurrence, its entry and the walk parameters.
+ * @returns The walk with its foot events, contact windows and posture.
  */
 export function planWalk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWalkParams>,

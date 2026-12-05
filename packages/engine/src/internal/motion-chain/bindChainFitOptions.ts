@@ -1,6 +1,6 @@
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareChainFit } from "../../motion/internal/prepareChainFit";
-import { prepareChainFitReaders } from "../../motion/internal/prepareChainFitReaders";
+import { prepareChainFit } from "./prepareChainFit";
+import { prepareChainFitReaders } from "./prepareChainFitReaders";
 
 /*
  * Prepare one set of goal options over a prepared source. A binding owns its

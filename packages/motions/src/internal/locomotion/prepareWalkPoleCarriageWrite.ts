@@ -15,22 +15,22 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { type IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
-import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
 import { preparePlaceWalkPoleFrame } from "./preparePlaceWalkPoleFrame";
 import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
 import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
 import { walkPoleFrameWrite } from "../pole-vault/walkPoleFrameWrite";
 
-/*
+/**
  * The posture with each holding hand's goal at a second of the walk: the
  * line's elevation then (`CARRY`, lowered to a plant by the cut, never so low
  * the end nears the floor), turned about the fulcrum and from across the body
  * to straight ahead, placed by the holds and carried by the root and the
  * heading.
- * Parameter body: The body.
- * Parameter holds: The carried props.
- * Returns: The posture with those hands' goals, read at the walk's posture and
+ * @param body The body.
+ * @param holds The carried props.
+ * @returns The posture with those hands' goals, read at the walk's posture and
  * its second.
  */
 export function prepareWalkPoleCarriageWrite(

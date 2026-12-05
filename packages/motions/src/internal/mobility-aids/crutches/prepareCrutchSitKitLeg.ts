@@ -1,11 +1,12 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieHumanLimbReference } from "@automovie/interface";
 
-/*
+/**
  * Prepare a held leg's angles on a minimum-jerk share between two.
- * Parameter from: The angles left.
- * Parameter to: The angles reached.
- * Returns: The reader of the angles, from the ratio, clamped to 0 to 1.
+ *
+ * @param from The angles left.
+ * @param to The angles reached.
+ * @returns The reader of the angles, from the ratio, clamped to 0 to 1.
  */
 export function prepareCrutchSitKitLeg(
   from: IAutoMovieHumanLimbReference,
@@ -26,12 +27,12 @@ export function prepareCrutchSitKitLeg(
   };
 }
 
-/*
+/**
  * The reader of the angles' mix between two sets on a share.
  */
 type ICrutchSitKitMix = (s: number) => [number, number, number];
 
-/*
+/**
  * Prepare the mix of three angles with their three differences.
  */
 function prepareCrutchSitKitMix(

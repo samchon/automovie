@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import * as GroomingPropDraw from "../internal/handheld-accessories/GroomingPropDraw";
+import type { IGroomingPropDrawParams } from "../internal/handheld-accessories/IGroomingPropDrawParams";
 
 import { createToothbrushArchetype } from "../internal/handheld-accessories/createToothbrushArchetype";
 
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeToothbrush {
    */
   export function create(
     params: Pick<
-      GroomingPropDraw.IParams,
+      IGroomingPropDrawParams,
       "id" | "length" | "width" | "mass"
     > | undefined = undefined,
     seed?: number,

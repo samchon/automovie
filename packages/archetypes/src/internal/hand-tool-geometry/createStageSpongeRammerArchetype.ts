@@ -2,14 +2,15 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
-import { type IParams, prepare } from "./LongImplementDraw";
+import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
 
 /** Inert sponge-and-rammer prop with visible end markers and a shaft hold. */
 export function createStageSpongeRammerArchetype(
   params: Pick<
-    IParams,
+    ILongImplementDrawParams,
     "id" | "length" | "shaftDiameter" | "mass"
   > = {},
   seed?: number,
@@ -21,9 +22,9 @@ export function createStageSpongeRammerArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeStageSpongeRammer.Affordance>
+    typeof prepareLongImplementDraw<AutoMovieArchetypeStageSpongeRammer.Affordance>
   > =
-    prepare<AutoMovieArchetypeStageSpongeRammer.Affordance>(
+    prepareLongImplementDraw<AutoMovieArchetypeStageSpongeRammer.Affordance>(
       "spongeRammer",
       params,
       seed,

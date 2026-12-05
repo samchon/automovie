@@ -1,11 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
-import * as DeerCohorts from "../internal/quadruped-anatomy/DeerCohorts";
+import type { DeerCohortsName } from "../internal/quadruped-anatomy/DeerCohortsName";
 import { DeerRecipe } from "../internal/quadruped-anatomy/DeerRecipe";
-import {
-  type Affordance,
-  type IParams as IcreateCohortQuadrupedParams,
-} from "../internal/quadruped-placement/createCohortQuadruped";
+import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
 import { createDeerArchetype } from "../internal/quadruped-anatomy/createDeerArchetype";
 
@@ -37,7 +35,7 @@ export namespace AutoMovieArchetypeDeer {
     params: AutoMovieArchetypeDeer.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
-    Affordance,
+    CreateCohortQuadrupedAffordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createDeerArchetype(params, seed);
@@ -60,7 +58,7 @@ export namespace AutoMovieArchetypeDeer {
      * Fix male4+ or female2+; seeded omission draws adults and equipment must
      * fit the whole unfixed palette.
      */
-    cohort?: DeerCohorts.Name;
+    cohort?: DeerCohortsName;
 
     /** Optional complete kilograms; the bare cohort mean when absent. */
     mass?: number;

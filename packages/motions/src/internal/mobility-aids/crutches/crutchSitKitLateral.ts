@@ -3,11 +3,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/*
+/**
  * A heading's level unit vector to one side, world.
- * Parameter yaw: The heading, degrees about +Y.
- * Parameter side: The side.
- * Returns: The unit vector.
+ *
+ * @param yaw The heading, degrees about +Y.
+ * @param side The side.
+ * @returns The unit vector.
  */
 export function crutchSitKitLateral(
   yaw: number,

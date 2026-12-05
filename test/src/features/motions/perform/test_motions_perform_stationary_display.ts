@@ -18,7 +18,7 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanRootTrack } from "../../../../../packages/motions/src/internal/prepared-tracks/prepareHumanRootTrack";
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";

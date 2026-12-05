@@ -2,10 +2,8 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
-import {
-  BORROWED,
-  FLINTLOCK_TIME,
-} from "../stage-mechanisms/AutoMovieArchetypeFirearm";
+import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
+import { FIREARM_FLINTLOCK_TIME } from "../stage-mechanisms/FIREARM_FLINTLOCK_TIME";
 import { HANDGUN_MODELS } from "./HANDGUN_MODELS";
 import { HandgunBandsData } from "./HandgunBandsData";
 
@@ -60,7 +58,7 @@ export const HANDGUN_BANDS: Readonly<
       "borrowed from Hornady's .45 Colt 255 gr Cowboy, 725 fps from a 4.75 in barrel (https://www.hornady.com/ammunition/handgun/45-colt-255-gr-cowboy), because no velocity from the Single Action Army's 7.5 in or the Vaquero's 5.5 in barrel was found (searched: Colt, Ruger, Gun Tests' load tables; records-firearms-revolver.md)",
       true,
     ),
-    lockTime: BORROWED,
+    lockTime: FIREARM_BORROWED,
   },
   flintlock: {
     triggerReach: borrowed(
@@ -89,7 +87,7 @@ export const HANDGUN_BANDS: Readonly<
       `${HandgunBandsData.GRAZ_PISTOL}, because no measured velocity of a British service pistol was found (searched: Griffiths 1856, Robins 1805; records-firearms-flintlock.md)`,
       true,
     ),
-    lockTime: FLINTLOCK_TIME,
+    lockTime: FIREARM_FLINTLOCK_TIME,
     ball: AutoMovieArchetypeBand.metres(
       0.0135,
       0.0135,

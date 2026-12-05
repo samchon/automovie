@@ -4,7 +4,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { prepare } from "./GroomingPropDraw";
+import { prepareGroomingPropDraw } from "./prepareGroomingPropDraw";
 
 import { AutoMovieArchetypeSqueezeTube } from "../../props/AutoMovieArchetypeSqueezeTube";
 
@@ -20,8 +20,8 @@ export function createSqueezeTubeArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof prepare<AutoMovieArchetypeSqueezeTube.Affordance>
-  > = prepare<AutoMovieArchetypeSqueezeTube.Affordance>(
+    typeof prepareGroomingPropDraw<AutoMovieArchetypeSqueezeTube.Affordance>
+  > = prepareGroomingPropDraw<AutoMovieArchetypeSqueezeTube.Affordance>(
     "tube",
     params,
     seed,

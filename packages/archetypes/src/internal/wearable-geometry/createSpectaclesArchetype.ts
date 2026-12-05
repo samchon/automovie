@@ -4,14 +4,16 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import * as WornPropDraw from "./WornPropDraw";
+import type { IWornPropDrawParams } from "./IWornPropDrawParams";
+import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
+import { prepareWornPropDraw } from "./prepareWornPropDraw";
 
 import { AutoMovieArchetypeSpectacles } from "../../props/AutoMovieArchetypeSpectacles";
 
 /** Build spectacles with the front at Z zero and temples extending toward `-Z`. */
 export function createSpectaclesArchetype(
   params: Pick<
-    WornPropDraw.IParams,
+    IWornPropDrawParams,
     "id" | "width" | "depth" | "height" | "mass"
   > = {},
   seed?: number,
@@ -23,8 +25,8 @@ export function createSpectaclesArchetype(
     builder,
     d,
   }: ReturnType<
-    typeof WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>
-  > = WornPropDraw.prepare<AutoMovieArchetypeSpectacles.Affordance>(
+    typeof prepareWornPropDraw<AutoMovieArchetypeSpectacles.Affordance>
+  > = prepareWornPropDraw<AutoMovieArchetypeSpectacles.Affordance>(
     "spectacles",
     params,
     seed,
@@ -33,7 +35,7 @@ export function createSpectaclesArchetype(
   // The front standing on its lenses' bottom edge, the temples back from its ends.
   builder.box(
     "front",
-    AutoMovieEngineVector3.create(d.width, d.height, WornPropDraw.THIN),
+    AutoMovieEngineVector3.create(d.width, d.height, WORN_PROP_DRAW_THIN),
     AutoMovieEngineVector3.create(0, d.height / 2, 0),
     {
       color: "#1d1f22",
@@ -45,14 +47,14 @@ export function createSpectaclesArchetype(
   ] as const)
     builder.rod(
       id,
-      WornPropDraw.THIN / 2,
+      WORN_PROP_DRAW_THIN / 2,
       AutoMovieEngineVector3.create(
-        (sign * (d.width - WornPropDraw.THIN)) / 2,
+        (sign * (d.width - WORN_PROP_DRAW_THIN)) / 2,
         d.height * 0.7,
-        -WornPropDraw.THIN / 2,
+        -WORN_PROP_DRAW_THIN / 2,
       ),
       AutoMovieEngineVector3.create(
-        (sign * (d.width - WornPropDraw.THIN)) / 2,
+        (sign * (d.width - WORN_PROP_DRAW_THIN)) / 2,
         d.height * 0.7,
         -d.depth,
       ),
@@ -69,7 +71,7 @@ export function createSpectaclesArchetype(
     ),
     extent: null,
     grip: "precision",
-    aperture: WornPropDraw.THIN,
+    aperture: WORN_PROP_DRAW_THIN,
   });
   builder.affordance({
     id: "wear",
@@ -78,7 +80,7 @@ export function createSpectaclesArchetype(
       AutoMovieEngineVector3.create(
         0,
         d.height * 0.4,
-        -WornPropDraw.THIN / 2,
+        -WORN_PROP_DRAW_THIN / 2,
       ),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(1, 0, 0),

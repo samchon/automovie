@@ -183,10 +183,7 @@ export namespace AutoMovieEngineRigidCarrierSample {
     state: Readonly<Record<string, number>>,
   ) => IAutoMovieTransform;
 
-  /*
-   * The prop's still-current own callback pair, checked without calling
-   * getters.
-   */
+  /** Read the prop's current own callback pair without calling getters. */
   function current(
     prop: IAutoMovieMotionHumanProp & IAdaptable,
   ): IAdapted | undefined {

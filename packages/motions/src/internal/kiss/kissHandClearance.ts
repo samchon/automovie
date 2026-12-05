@@ -15,12 +15,13 @@ import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 
 /**
- * Prepare the displayed hand and measure its penetration into the moving head
- * and neck in both directions.
- * Parameter context: The original held presentation and kisser's measured body.
- * Parameter side: The already presented hand.
- * Returns: Directed positive skin depths in metres for that actual hand and
- * each posed head and neck.
+ * Prepare the displayed hand and measure its penetration into the moving
+ * head and neck in both directions.
+ *
+ * @param context The original held presentation and kisser's measured body.
+ * @param side The already presented hand.
+ * @returns Directed positive skin depths in metres for that actual hand and
+ *   each posed head and neck.
  */
 export function kissHandClearance(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
