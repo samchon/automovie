@@ -1,2 +1,2 @@
 /** Station step of a surface derivative, mm. */
-export const HumanWebCurveH: number = 0.05;
+export const HUMAN_WEB_CURVE_H: number = 0.05;

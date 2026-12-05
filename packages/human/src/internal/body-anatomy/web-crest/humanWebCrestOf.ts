@@ -1,6 +1,6 @@
 import { AutoMovieEngineLoftPoint, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanWeb, IAutoMovieHumanWebCrests, IAutoMovieHumanWebInput } from "@automovie/interface";
-import { HumanWebCurveH } from "../../shape-curves/web-curve/HumanWebCurveH";
+import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanLoftMeshPosition } from "../../loft-sampling/loft-mesh/humanLoftMeshPosition";
 import { humanWebCurveLeaving } from "../../shape-curves/web-curve/humanWebCurveLeaving";
 
@@ -21,7 +21,7 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieHuman
   );
   const inParent: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
     parent,
-    sp + (down ? HumanWebCurveH : -HumanWebCurveH),
+    sp + (down ? HUMAN_WEB_CURVE_H : -HUMAN_WEB_CURVE_H),
   );
   function outward(t: number): Vec3 {
     return AutoMovieEngineVector3.normalizeTuple(
@@ -34,7 +34,7 @@ export function humanWebCrestOf(input: IAutoMovieHumanWebInput): IAutoMovieHuman
   const deepParent: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
     parent,
     sp +
-      (down ? 2 * HumanWebCurveH : -2 * HumanWebCurveH),
+      (down ? 2 * HUMAN_WEB_CURVE_H : -2 * HUMAN_WEB_CURVE_H),
   );
   function parentJet(t: number): IAutoMovieArcLengthJet {
     return humanWebCurveLeaving(

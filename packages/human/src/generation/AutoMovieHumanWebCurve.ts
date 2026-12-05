@@ -4,7 +4,7 @@ import type {
   IAutoMovieHumanWebCurve,
 } from "@automovie/interface";
 
-import { HumanWebCurveH } from "../internal/shape-curves/web-curve/HumanWebCurveH";
+import { HUMAN_WEB_CURVE_H } from "../internal/shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanWebCurveLeaving } from "../internal/shape-curves/web-curve/humanWebCurveLeaving";
 import { humanWebCurveSampled } from "../internal/shape-curves/web-curve/humanWebCurveSampled";
 
@@ -16,7 +16,7 @@ import { humanWebCurveSampled } from "../internal/shape-curves/web-curve/humanWe
  */
 export namespace AutoMovieHumanWebCurve {
   /** Station step of a surface derivative, mm. */
-  export const H = HumanWebCurveH;
+  export const H = HUMAN_WEB_CURVE_H;
 
   /**
    * A station curve's jet at a chain's end ring from three samples a step `H`

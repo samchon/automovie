@@ -1,7 +1,7 @@
 import { AutoMovieEngineLoftChain, AutoMovieEngineLoftPoint, AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet, IAutoMovieHumanWeb, IAutoMovieHumanWebBranch, IAutoMovieHumanWebChild, IAutoMovieHumanWebColumn, IAutoMovieHumanWebColumnPlain, IAutoMovieHumanWebColumns, IAutoMovieHumanWebCrests, IAutoMovieHumanWebInput, IAutoMovieLoftChain, IAutoMovieLoftSectionFrame } from "@automovie/interface";
 import { HUMAN_HAND_VECTOR_TWO_PI } from "../../hand/hand-vector/HUMAN_HAND_VECTOR_TWO_PI";
-import { HumanWebCurveH } from "../../shape-curves/web-curve/HumanWebCurveH";
+import { HUMAN_WEB_CURVE_H } from "../../shape-curves/web-curve/HUMAN_WEB_CURVE_H";
 import { humanSeamHermite } from "../../seam/seam/humanSeamHermite";
 import { humanWebCurveLeaving } from "../../shape-curves/web-curve/humanWebCurveLeaving";
 import { humanWebCurveSampled } from "../../shape-curves/web-curve/humanWebCurveSampled";
@@ -52,7 +52,7 @@ export function humanWebColumnsOf(
       );
       const inChild: (t: number) => Vec3 = AutoMovieEngineLoftPoint.sampler(
         child,
-        sc + (down ? -HumanWebCurveH : HumanWebCurveH),
+        sc + (down ? -HUMAN_WEB_CURVE_H : HUMAN_WEB_CURVE_H),
       );
       function into(t: number): Vec3 {
         return AutoMovieEngineVector3.normalizeTuple(
@@ -64,8 +64,8 @@ export function humanWebColumnsOf(
         child,
         sc +
           (down
-            ? -2 * HumanWebCurveH
-            : 2 * HumanWebCurveH),
+            ? -2 * HUMAN_WEB_CURVE_H
+            : 2 * HUMAN_WEB_CURVE_H),
       );
       function childJet(t: number): IAutoMovieArcLengthJet {
         return humanWebCurveLeaving(

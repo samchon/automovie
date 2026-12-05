@@ -72,21 +72,6 @@ export function humanWebCurveSampled(
         AutoMovieEngineSolidVector.sub(samples[hi]!, start),
         direction,
       ) - goal;
-    if (fa >= 0 || fb < 0) {
-      // The running maximum bracketed a dip: bisect as before.
-      for (let i: number = 0; i < STEPS; i++) {
-        const m: number = (a + b) / 2;
-        if (
-          AutoMovieEngineSolidVector.dot(
-            AutoMovieEngineSolidVector.sub(curve(m), start),
-            direction,
-          ) < goal
-        )
-          a = m;
-        else b = m;
-      }
-      return curve((a + b) / 2);
-    }
     let side: number = 0;
     let point: AutoMovieVector3Tuple = samples[hi]!;
     for (let i: number = 0; i < STEPS; i++) {

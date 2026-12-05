@@ -1,5 +1,5 @@
 import type { AutoMovieVector3Tuple, IAutoMovieArcLengthJet } from "@automovie/interface";
-import { HumanWebCurveH } from "./HumanWebCurveH";
+import { HUMAN_WEB_CURVE_H } from "./HUMAN_WEB_CURVE_H";
 import { humanSeamPublish } from "../../seam/seam/humanSeamPublish";
 
 
@@ -17,10 +17,10 @@ export function humanWebCurveLeaving(
 ): IAutoMovieArcLengthJet {
   const d1: AutoMovieVector3Tuple = [0, 1, 2].map(
     (k: number): number =>
-      (sense * (-3 * on[k]! + 4 * inner[k]! - deep[k]!)) / (2 * HumanWebCurveH),
+      (sense * (-3 * on[k]! + 4 * inner[k]! - deep[k]!)) / (2 * HUMAN_WEB_CURVE_H),
   ) as AutoMovieVector3Tuple;
   const d2: AutoMovieVector3Tuple = [0, 1, 2].map(
-    (k: number): number => (on[k]! - 2 * inner[k]! + deep[k]!) / (HumanWebCurveH * HumanWebCurveH),
+    (k: number): number => (on[k]! - 2 * inner[k]! + deep[k]!) / (HUMAN_WEB_CURVE_H * HUMAN_WEB_CURVE_H),
   ) as AutoMovieVector3Tuple;
   return humanSeamPublish(on, d1, d2);
 }
