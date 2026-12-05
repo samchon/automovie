@@ -18,7 +18,7 @@ Keep exact event states and any curve or solver trajectory needed between events
 
 ## Curves between keys
 
-Between keys, sample a closed form or a prepared curve. A channel's curve passes through its key values with a continuous rate.
+Between keys, sample a closed form, a prepared curve or a prepared table by index. A channel's curve passes through its key values with a continuous rate.
 
 A [stop key](../laws/effector-goals.md#keys-in-time) has a zero tangent, so a segment between two stops is the minimum-jerk quintic (Flash and Hogan 1985). A key with a declared velocity, such as a contact made at speed, keeps that velocity as its tangent. An impact or release that changes a rate declares its key's in and out velocities, as glTF `CUBICSPLINE` keys hold separate in and out tangents. Any other key takes the modified Akima tangent, as Godot's `makima_tangent` does.
 
