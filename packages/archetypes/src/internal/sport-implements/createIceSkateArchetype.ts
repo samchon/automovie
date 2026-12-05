@@ -6,6 +6,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeIceSkate } from "../../sport/AutoMovieArchetypeIceSkate";
+import { ICE_SKATE_FIT } from "./ICE_SKATE_FIT";
+import { ICE_SKATE_GEOMETRY } from "./ICE_SKATE_GEOMETRY";
 
 /**
  * One coarse hockey skate, resting on the runner with the toe toward +Z. Its
@@ -36,24 +38,24 @@ export function createIceSkateArchetype(
   name: "hockey skate",
   draw,
 });
-  const sole: number = GEOMETRY.steel + GEOMETRY.holder;
-  const heel: number = -FIT.foot / 4;
+  const sole: number = ICE_SKATE_GEOMETRY.steel + ICE_SKATE_GEOMETRY.holder;
+  const heel: number = -ICE_SKATE_FIT.foot / 4;
   builder.box(
     "boot",
-    AutoMovieEngineVector3.create(GEOMETRY.width, GEOMETRY.sole, FIT.foot),
-    AutoMovieEngineVector3.create(0, sole + GEOMETRY.sole / 2, 0),
+    AutoMovieEngineVector3.create(ICE_SKATE_GEOMETRY.width, ICE_SKATE_GEOMETRY.sole, ICE_SKATE_FIT.foot),
+    AutoMovieEngineVector3.create(0, sole + ICE_SKATE_GEOMETRY.sole / 2, 0),
     { color: "#182432" },
   );
   builder.box(
     "ankle-shell",
     AutoMovieEngineVector3.create(
-      GEOMETRY.width,
-      GEOMETRY.collar,
-      FIT.foot / 2,
+      ICE_SKATE_GEOMETRY.width,
+      ICE_SKATE_GEOMETRY.collar,
+      ICE_SKATE_FIT.foot / 2,
     ),
     AutoMovieEngineVector3.create(
       0,
-      sole + GEOMETRY.sole + GEOMETRY.collar / 2,
+      sole + ICE_SKATE_GEOMETRY.sole + ICE_SKATE_GEOMETRY.collar / 2,
       heel,
     ),
     { color: "#273645" },
@@ -61,11 +63,11 @@ export function createIceSkateArchetype(
   builder.box(
     "runner",
     AutoMovieEngineVector3.create(
-      GEOMETRY.thickness,
-      GEOMETRY.steel,
-      FIT.blade,
+      ICE_SKATE_GEOMETRY.thickness,
+      ICE_SKATE_GEOMETRY.steel,
+      ICE_SKATE_FIT.blade,
     ),
-    AutoMovieEngineVector3.create(0, GEOMETRY.steel / 2, 0),
+    AutoMovieEngineVector3.create(0, ICE_SKATE_GEOMETRY.steel / 2, 0),
     { color: "#adb8c0" },
   );
   for (const [end, sign] of [
@@ -75,20 +77,20 @@ export function createIceSkateArchetype(
   builder.box(
     `holder-${end}`,
     AutoMovieEngineVector3.create(
-      GEOMETRY.width / 3,
-      GEOMETRY.holder,
-      FIT.blade / 5,
+      ICE_SKATE_GEOMETRY.width / 3,
+      ICE_SKATE_GEOMETRY.holder,
+      ICE_SKATE_FIT.blade / 5,
     ),
     AutoMovieEngineVector3.create(
       0,
-      GEOMETRY.steel + GEOMETRY.holder / 2,
-      (sign * FIT.blade) / 3,
+      ICE_SKATE_GEOMETRY.steel + ICE_SKATE_GEOMETRY.holder / 2,
+      (sign * ICE_SKATE_FIT.blade) / 3,
     ),
     { color: "#ecf0ee" },
   );
   const boot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
-    sole + GEOMETRY.sole,
+    sole + ICE_SKATE_GEOMETRY.sole,
     heel,
   );
   builder.affordance({
@@ -99,8 +101,8 @@ export function createIceSkateArchetype(
   });
   for (const [id, x] of [
   ["blade", 0],
-  ["leftEdge", GEOMETRY.thickness / 2],
-  ["rightEdge", -GEOMETRY.thickness / 2],
+  ["leftEdge", ICE_SKATE_GEOMETRY.thickness / 2],
+  ["rightEdge", -ICE_SKATE_GEOMETRY.thickness / 2],
 ] as const)
   builder.affordance({
     id,
@@ -111,38 +113,4 @@ export function createIceSkateArchetype(
     extent: null,
   });
   return builder.build(mass);
-}
-
-/**
- * CCM 2016 men's size 6 chart, in metres.
- */
-const FIT: Readonly<IFit> = {
-  foot: 0.252,
-  blade: 0.263,
-};
-
-/**
- * Provisional outer dimensions of the shell, holder and runner, in metres.
- */
-const GEOMETRY: Readonly<IGeometry> = {
-  width: 0.1,
-  sole: 0.045,
-  collar: 0.115,
-  holder: 0.029,
-  steel: 0.015,
-  thickness: 0.003,
-};
-
-interface IFit {
-  foot: number;
-  blade: number;
-}
-
-interface IGeometry {
-  width: number;
-  sole: number;
-  collar: number;
-  holder: number;
-  steel: number;
-  thickness: number;
 }

@@ -1,5 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { FieldGunData } from "./FieldGunData";
+import { FIELD_GUN_GIBBON_SOURCE } from "./FIELD_GUN_GIBBON_SOURCE";
+import { FIELD_GUN_YARD } from "./FIELD_GUN_YARD";
+import { ORDNANCE_MANUAL_1862_SOURCE } from "./ORDNANCE_MANUAL_1862_SOURCE";
 
 /**
  * The 6-pdr bronze field gun, Model 1839-1844, on its M1841 carriage, as the
@@ -18,7 +20,7 @@ export namespace FIELD_GUN {
    * The tube's table (p. 19), the carriage's (p. 74), the wheel's and axle's
    * (p. 68), the vent (p. 16), Plate 2, and Gibbon's vent and trunnions.
    */
-  export const SOURCE: string = `${FieldGunData.ORDNANCE}: Principal Dimensions and Weights of Guns, Model 1839-1844, brass field 6-pdr, p. 19; Principal Dimensions and Weights of Field-Gun Carriages and Limbers, 6-pdr gun, p. 74; Wheels No. 1 and Axle-Trees No. 1, p. 68; the vent, p. 16; Plate 2, Field Carriage, undimensioned; ${FieldGunData.GIBBON}, pp. 60, 62 and 306`;
+  export const SOURCE: string = `${ORDNANCE_MANUAL_1862_SOURCE}: Principal Dimensions and Weights of Guns, Model 1839-1844, brass field 6-pdr, p. 19; Principal Dimensions and Weights of Field-Gun Carriages and Limbers, 6-pdr gun, p. 74; Wheels No. 1 and Axle-Trees No. 1, p. 68; the vent, p. 16; Plate 2, Field Carriage, undimensioned; ${FIELD_GUN_GIBBON_SOURCE}, pp. 60, 62 and 306`;
 
   /**
    * The tube (p. 19).
@@ -43,44 +45,44 @@ export namespace FIELD_GUN {
     /**
      * The bore's diameter, 3.67 in.
      */
-    bore: 3.67 * FieldGunData.IN,
+    bore: 3.67 * AutoMovieArchetypeUnits.INCH,
     /**
      * The bore's length, 57.5 in.
      */
-    boreLength: 57.5 * FieldGunData.IN,
+    boreLength: 57.5 * AutoMovieArchetypeUnits.INCH,
     /**
      * From the rear of the base-ring to the face of the muzzle, 60 in.
      */
-    baseRing: 60 * FieldGunData.IN,
+    baseRing: 60 * AutoMovieArchetypeUnits.INCH,
     /**
      * The whole length of the piece, 65.6 in; the cascabel is the rest behind
      * the base-ring.
      */
-    whole: 65.6 * FieldGunData.IN,
+    whole: 65.6 * AutoMovieArchetypeUnits.INCH,
     /**
      * The base-ring's diameter, 10.3 in.
      */
-    breech: 10.3 * FieldGunData.IN,
+    breech: 10.3 * AutoMovieArchetypeUnits.INCH,
     /**
      * The swell of the muzzle's diameter, twice its 4.125 in semi-diameter.
      */
-    swell: 2 * 4.125 * FieldGunData.IN,
+    swell: 2 * 4.125 * AutoMovieArchetypeUnits.INCH,
     /**
      * The trunnions' diameter, 3.67 in.
      */
-    trunnion: 3.67 * FieldGunData.IN,
+    trunnion: 3.67 * AutoMovieArchetypeUnits.INCH,
     /**
      * Each trunnion's length, 2.8 in.
      */
-    trunnionLength: 2.8 * FieldGunData.IN,
+    trunnionLength: 2.8 * AutoMovieArchetypeUnits.INCH,
     /**
      * Between the rimbases, 9.5 in.
      */
-    rimbases: 9.5 * FieldGunData.IN,
+    rimbases: 9.5 * AutoMovieArchetypeUnits.INCH,
     /**
      * From the trunnions' axis to the face of the muzzle, 34.91 in.
      */
-    trunnionToFace: 34.91 * FieldGunData.IN,
+    trunnionToFace: 34.91 * AutoMovieArchetypeUnits.INCH,
     /**
      * The piece's weight, 884 lb.
      */
@@ -119,26 +121,26 @@ export namespace FIELD_GUN {
     /**
      * The trunnions' axis above the ground, 43.1 in.
      */
-    trunnionHeight: 43.1 * FieldGunData.IN,
+    trunnionHeight: 43.1 * AutoMovieArchetypeUnits.INCH,
     /**
      * The trunnions' axis behind the axle-tree's, the piece in battery on level
      * ground, 0.5 in.
      */
-    trunnionBehind: 0.5 * FieldGunData.IN,
+    trunnionBehind: 0.5 * AutoMovieArchetypeUnits.INCH,
     /**
      * Between the points where the trail and the wheels touch the ground, 74.4
      * in.
      */
-    trailContact: 74.4 * FieldGunData.IN,
+    trailContact: 74.4 * AutoMovieArchetypeUnits.INCH,
     /**
      * From the front of the wheels to the end of the trail, the piece in
      * battery, 116.6 in.
      */
-    trailEnd: 116.6 * FieldGunData.IN,
+    trailEnd: 116.6 * AutoMovieArchetypeUnits.INCH,
     /**
      * Between the insides of the trunnion-plates, 9.6 in.
      */
-    plates: 9.6 * FieldGunData.IN,
+    plates: 9.6 * AutoMovieArchetypeUnits.INCH,
     /**
      * The gun's vertical field of fire above the horizontal, 12 degrees.
      */
@@ -150,23 +152,23 @@ export namespace FIELD_GUN {
     /**
      * The wheel's height, 57 in.
      */
-    wheel: 57 * FieldGunData.IN,
+    wheel: 57 * AutoMovieArchetypeUnits.INCH,
     /**
      * The track of the wheels, 60 in.
      */
-    track: 60 * FieldGunData.IN,
+    track: 60 * AutoMovieArchetypeUnits.INCH,
     /**
      * The axle-tree's whole length, 78.84 in.
      */
-    axle: 78.84 * FieldGunData.IN,
+    axle: 78.84 * AutoMovieArchetypeUnits.INCH,
     /**
      * The axle-tree's arm at the shoulder, 3 in across.
      */
-    arm: 3 * FieldGunData.IN,
+    arm: 3 * AutoMovieArchetypeUnits.INCH,
     /**
      * Wheel No. 1's tire, 2.75 in wide.
      */
-    tyre: 2.75 * FieldGunData.IN,
+    tyre: 2.75 * AutoMovieArchetypeUnits.INCH,
     /**
      * Wheel No. 1's spokes, 14.
      */
@@ -209,8 +211,8 @@ export namespace FIELD_GUN {
    * for Field Artillery, Roberts 1861; records/elevating-screw.md).
    */
   export const SCREW: Readonly<IScrew> = {
-    bar: 2 * FieldGunData.IN,
-    pitch: FieldGunData.IN / 10,
+    bar: 2 * AutoMovieArchetypeUnits.INCH,
+    pitch: AutoMovieArchetypeUnits.INCH / 10,
   };
 
   /**
@@ -226,16 +228,16 @@ export namespace FIELD_GUN {
    * 137).
    */
   export const SERVICE: Readonly<IService> = {
-    shot: 3.58 * FieldGunData.IN,
+    shot: 3.58 * AutoMovieArchetypeUnits.INCH,
     shotMass: 6.1 * AutoMovieArchetypeUnits.POUND,
     velocity: 1439 * AutoMovieArchetypeUnits.FOOT,
-    recoil: { least: 1.5 * FieldGunData.YARD, most: 2 * FieldGunData.YARD },
+    recoil: { least: 1.5 * FIELD_GUN_YARD, most: 2 * FIELD_GUN_YARD },
     lanyard: 12 * AutoMovieArchetypeUnits.FOOT,
-    line: 0.2 * FieldGunData.IN,
-    toggle: { diameter: 0.75 * FieldGunData.IN, length: 4 * FieldGunData.IN },
-    tube: 1.75 * FieldGunData.IN,
-    wire: 3.4 * FieldGunData.IN,
-    handspike: 53 * FieldGunData.IN,
+    line: 0.2 * AutoMovieArchetypeUnits.INCH,
+    toggle: { diameter: 0.75 * AutoMovieArchetypeUnits.INCH, length: 4 * AutoMovieArchetypeUnits.INCH },
+    tube: 1.75 * AutoMovieArchetypeUnits.INCH,
+    wire: 3.4 * AutoMovieArchetypeUnits.INCH,
+    handspike: 53 * AutoMovieArchetypeUnits.INCH,
   };
 
   /**

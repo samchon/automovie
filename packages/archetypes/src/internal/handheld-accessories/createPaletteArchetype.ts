@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePalette } from "../../props/AutoMovieArchetypePalette";
+import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
 /**
  * A flat board held by one edge: a painter's palette on the thumb, a piece of
@@ -17,7 +18,7 @@ export function createPaletteArchetype(
   AutoMovieArchetypePalette.Dimension
 > {
   const kind: AutoMovieArchetypePalette.Kind = params.kind;
-  const size: AutoMovieArchetypePalette.ISize = SIZES[kind];
+  const size: AutoMovieArchetypePalette.ISize = PALETTE_SIZES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePalette.Dimension> =
     new AutoMovieArchetypeDrawSession(
       kind,
@@ -76,16 +77,3 @@ export function createPaletteArchetype(
   });
   return builder.build(size.mass);
 }
-
-/**
- * An artist's hand palette, a sheet of cloth and a length of ribbon: flat
- * boards held in one hand, or fixed, while the other works on them. No source
- * is read: every figure is a provisional construction estimate.
- */
-const SIZES: Readonly<
-  Record<AutoMovieArchetypePalette.Kind, AutoMovieArchetypePalette.ISize>
-> = {
-  palette: { width: 0.4, depth: 0.3, thickness: 0.005, mass: 0.3 },
-  cloth: { width: 0.3, depth: 0.2, thickness: 0.001, mass: 0.02 },
-  ribbon: { width: 0.4, depth: 0.05, thickness: 0.001, mass: 0.01 },
-};

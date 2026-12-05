@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTrampolineData } from "../internal/balance-apparatus/AutoMovieArchetypeTrampolineData";
 
+import { TRAMPOLINE_FIG_SOURCE } from "../internal/balance-apparatus/TRAMPOLINE_FIG_SOURCE";
 import { createTrampolineArchetype } from "../internal/training-apparatus/createTrampolineArchetype";
 
 /** Constructs the trampoline archetype from its recipe. */
@@ -75,18 +75,18 @@ export namespace AutoMovieArchetypeTrampoline {
     height: AutoMovieArchetypeBand.metres(
       0.6,
       1.155,
-      `${AutoMovieArchetypeTrampolineData.FIG}; a backyard bed stands lower (an estimate)`,
+      `${TRAMPOLINE_FIG_SOURCE}; a backyard bed stands lower (an estimate)`,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       2.14,
       2.14,
-      AutoMovieArchetypeTrampolineData.FIG,
+      TRAMPOLINE_FIG_SOURCE,
     ),
     length: AutoMovieArchetypeBand.metres(
       4.28,
       4.28,
-      AutoMovieArchetypeTrampolineData.FIG,
+      TRAMPOLINE_FIG_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

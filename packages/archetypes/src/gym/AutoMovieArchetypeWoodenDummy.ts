@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWoodenDummyData } from "../internal/training-apparatus/AutoMovieArchetypeWoodenDummyData";
 
+import { WOODEN_DUMMY_LISTINGS_SOURCE } from "../internal/training-apparatus/WOODEN_DUMMY_LISTINGS_SOURCE";
 import { createWoodenDummyArchetype } from "../internal/training-apparatus/createWoodenDummyArchetype";
 
 /** Constructs the wooden dummy archetype from its recipe. */
@@ -97,25 +97,25 @@ export namespace AutoMovieArchetypeWoodenDummy {
     height: AutoMovieArchetypeBand.metres(
       55 * AutoMovieArchetypeUnits.INCH,
       60 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeWoodenDummyData.LISTINGS,
+      WOODEN_DUMMY_LISTINGS_SOURCE,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       8 * AutoMovieArchetypeUnits.INCH,
       9 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeWoodenDummyData.LISTINGS,
+      WOODEN_DUMMY_LISTINGS_SOURCE,
       true,
     ),
     arm: AutoMovieArchetypeBand.metres(
       0.295,
       12 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeWoodenDummyData.LISTINGS,
+      WOODEN_DUMMY_LISTINGS_SOURCE,
       true,
     ),
     leg: AutoMovieArchetypeBand.metres(
       25 * AutoMovieArchetypeUnits.INCH,
       25 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeWoodenDummyData.LISTINGS,
+      WOODEN_DUMMY_LISTINGS_SOURCE,
       true,
     ),
     shoulder: AutoMovieArchetypeBand.metres(

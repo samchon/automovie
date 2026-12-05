@@ -2,9 +2,10 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLandingMatData } from "../internal/track-apparatus/AutoMovieArchetypeLandingMatData";
 
 import { createLandingMatArchetype } from "../internal/sport-implements/createLandingMatArchetype";
+import { LANDING_MAT_HIGH_SOURCE } from "../internal/track-apparatus/LANDING_MAT_HIGH_SOURCE";
+import { LANDING_MAT_POLE_SOURCE } from "../internal/track-apparatus/LANDING_MAT_POLE_SOURCE";
 
 /** Constructs the landing mat archetype from its recipe. */
 export namespace AutoMovieArchetypeLandingMat {
@@ -116,17 +117,17 @@ export namespace AutoMovieArchetypeLandingMat {
       length: AutoMovieArchetypeBand.metres(
         4,
         4,
-        AutoMovieArchetypeLandingMatData.HIGH,
+        LANDING_MAT_HIGH_SOURCE,
       ),
       width: AutoMovieArchetypeBand.metres(
         6,
         6,
-        AutoMovieArchetypeLandingMatData.HIGH,
+        LANDING_MAT_HIGH_SOURCE,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.7,
         0.7,
-        AutoMovieArchetypeLandingMatData.HIGH,
+        LANDING_MAT_HIGH_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -140,12 +141,12 @@ export namespace AutoMovieArchetypeLandingMat {
       width: AutoMovieArchetypeBand.metres(
         6,
         6,
-        AutoMovieArchetypeLandingMatData.POLE,
+        LANDING_MAT_POLE_SOURCE,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.8,
         0.8,
-        AutoMovieArchetypeLandingMatData.POLE,
+        LANDING_MAT_POLE_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

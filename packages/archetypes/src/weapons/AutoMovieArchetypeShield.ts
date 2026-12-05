@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeShieldData } from "../internal/stage-prop-geometry/AutoMovieArchetypeShieldData";
 
+import { SHIELD_ROUND_SOURCE } from "../internal/stage-prop-geometry/SHIELD_ROUND_SOURCE";
 import { createShieldArchetype } from "../internal/stage-prop-geometry/createShieldArchetype";
 
 /** Constructs the shield archetype from its recipe. */
@@ -191,7 +191,7 @@ export namespace AutoMovieArchetypeShield {
       diameter: AutoMovieArchetypeBand.metres(
         0.75,
         0.9,
-        AutoMovieArchetypeShieldData.ROUND,
+        SHIELD_ROUND_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(

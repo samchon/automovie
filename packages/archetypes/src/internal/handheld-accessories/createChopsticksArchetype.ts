@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeChopsticks } from "../../props/AutoMovieArchetypeChopsticks";
+import { CHOPSTICKS_SIZE } from "./CHOPSTICKS_SIZE";
 
 /** Build two equal wooden sticks around the fixed lower stick's `+Z` axis. */
 export function createChopsticksArchetype(
@@ -13,19 +14,19 @@ export function createChopsticksArchetype(
   AutoMovieArchetypeChopsticks.Affordance,
   AutoMovieArchetypeChopsticks.Dimension
 > {
-  const r: number = SIZE.diameter / 2;
-  const fulcrum: number = SIZE.length / 3;
-  const angle: number = (SIZE.spread * Math.PI) / 360;
+  const r: number = CHOPSTICKS_SIZE.diameter / 2;
+  const fulcrum: number = CHOPSTICKS_SIZE.length / 3;
+  const angle: number = (CHOPSTICKS_SIZE.spread * Math.PI) / 360;
   const openAxis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     Math.sin(angle),
     Math.cos(angle),
   );
   // Put the closed contact at the end of both rounded collider stems.
-  const tip: number = SIZE.length - r;
+  const tip: number = CHOPSTICKS_SIZE.length - r;
   const reach: number = tip - fulcrum;
   const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    SIZE.diameter,
+    CHOPSTICKS_SIZE.diameter,
     reach * openAxis.y,
     tip - reach * openAxis.z,
   );
@@ -35,9 +36,9 @@ export function createChopsticksArchetype(
       { length: "m", diameter: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("length", SIZE.length);
-  draw.derive("diameter", SIZE.diameter);
-  draw.derive("mass", SIZE.mass);
+  draw.derive("length", CHOPSTICKS_SIZE.length);
+  draw.derive("diameter", CHOPSTICKS_SIZE.diameter);
+  draw.derive("mass", CHOPSTICKS_SIZE.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeChopsticks.Affordance,
     AutoMovieArchetypeChopsticks.Dimension
@@ -51,7 +52,7 @@ export function createChopsticksArchetype(
     "lower",
     r,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, 0, SIZE.length),
+    AutoMovieEngineVector3.create(0, 0, CHOPSTICKS_SIZE.length),
     {
       color: "#a0743c",
     },
@@ -60,14 +61,14 @@ export function createChopsticksArchetype(
     "upper",
     r,
     AutoMovieEngineVector3.addScaled(pivot, openAxis, -fulcrum),
-    AutoMovieEngineVector3.addScaled(pivot, openAxis, SIZE.length - fulcrum),
+    AutoMovieEngineVector3.addScaled(pivot, openAxis, CHOPSTICKS_SIZE.length - fulcrum),
     { color: "#a0743c" },
   );
   builder.affordance({
     id: "pinch",
     kind: "hinge",
     extent: null,
-    travel: SIZE.spread,
+    travel: CHOPSTICKS_SIZE.spread,
     parts: ["upper"],
     frame: AutoMovieArchetypeFrame.facing(
       pivot,
@@ -86,7 +87,7 @@ export function createChopsticksArchetype(
     ),
     extent: null,
     grip: "precision",
-    aperture: 3 * SIZE.diameter,
+    aperture: 3 * CHOPSTICKS_SIZE.diameter,
     length: 0.06,
   });
   builder.affordance({
@@ -97,21 +98,5 @@ export function createChopsticksArchetype(
     ),
     extent: null,
   });
-  return builder.build(SIZE.mass);
+  return builder.build(CHOPSTICKS_SIZE.mass);
 }
-
-/**
- * An adult's pair of chopsticks: 0.24 m long, the length Hsu and Wu found best
- * for adults, and 6 mm across, the diameter Chan (1999, Int J Ind Ergon) found
- * best for food-pinching efficiency, both as the 2017 MATEC Web of Conferences
- * study of chopstick operation summarizes them
- * (https://www.matec-conferences.org/10.1051/matecconf/201711901017, read
- * through its search summary). The spread and the mass are provisional
- * construction estimates.
- */
-const SIZE: Readonly<AutoMovieArchetypeChopsticks.ISize> = {
-  length: 0.24,
-  diameter: 0.006,
-  spread: 12,
-  mass: 0.02,
-};

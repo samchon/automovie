@@ -1,8 +1,9 @@
 import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
-import { GoalBuildData } from "./GoalBuildData";
 
 /**
  * Declare both post contacts at the drawn height and original lateral
@@ -32,9 +33,9 @@ export function postsGoalBuild(
       kind: "bar",
       symmetry: aperture === undefined ? "round" : "half",
       frame: AutoMovieArchetypeFrame.facing(
-        GoalBuildData.v(sign * x, height / 2, 0),
-        GoalBuildData.v(0, 0, 1),
-        GoalBuildData.v(0, 1, 0),
+        AutoMovieEngineVector3.create(sign * x, height / 2, 0),
+        AutoMovieEngineVector3.create(0, 0, 1),
+        AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",

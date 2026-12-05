@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
 import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild";
+import type { StageTokenSphereKind } from "./StageTokenSphereKind";
 import { projectileFlight } from "./projectileFlight";
 
 /**
@@ -58,8 +59,3 @@ export function stageTokenSphere(
     ...projectileFlight(kind, model, r),
   });
 }
-
-/**
- * The values stageTokenSphere accepts at this place in its signature.
- */
-type StageTokenSphereKind = "ball" | "roundShot" | "grenade" | "stone";

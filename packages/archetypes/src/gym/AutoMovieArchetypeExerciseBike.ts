@@ -2,8 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeExerciseBikeData } from "../internal/training-apparatus/AutoMovieArchetypeExerciseBikeData";
 
+import { EXERCISE_BIKE_PELOTON_SOURCE } from "../internal/training-apparatus/EXERCISE_BIKE_PELOTON_SOURCE";
+import { EXERCISE_BIKE_UNREAD_SOURCE } from "../internal/training-apparatus/EXERCISE_BIKE_UNREAD_SOURCE";
 import { createExerciseBikeArchetype } from "../internal/training-apparatus/createExerciseBikeArchetype";
 
 /** Constructs the exercise bike archetype from its recipe. */
@@ -125,25 +126,25 @@ export namespace AutoMovieArchetypeExerciseBike {
     saddleHeight: AutoMovieArchetypeBand.metres(
       0.8,
       1.05,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
+      EXERCISE_BIKE_UNREAD_SOURCE,
       true,
     ),
     handlebarHeight: AutoMovieArchetypeBand.metres(
       0.95,
       1.2,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
+      EXERCISE_BIKE_UNREAD_SOURCE,
       true,
     ),
     handlebarWidth: AutoMovieArchetypeBand.metres(
       0.45,
       0.55,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
+      EXERCISE_BIKE_UNREAD_SOURCE,
       true,
     ),
     saddleWidth: AutoMovieArchetypeBand.metres(
       0.14,
       0.18,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
+      EXERCISE_BIKE_UNREAD_SOURCE,
       true,
     ),
     crank: AutoMovieArchetypeBand.metres(
@@ -156,7 +157,7 @@ export namespace AutoMovieArchetypeExerciseBike {
       "kg",
       61,
       61,
-      AutoMovieArchetypeExerciseBikeData.PELOTON,
+      EXERCISE_BIKE_PELOTON_SOURCE,
     ),
   };
 

@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpinningRod } from "../../props/AutoMovieArchetypeSpinningRod";
+import { SPINNING_ROD_GRIP } from "./SPINNING_ROD_GRIP";
 
 /**
  * A spinning rod with its reel: the rod standing on its butt along `+Y`, the
@@ -48,7 +49,7 @@ export function createSpinningRodArchetype(
   // The reel under the rod just above the grip, its axis across the rod.
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
-    GRIP + 0.05,
+    SPINNING_ROD_GRIP + 0.05,
     -0.07,
   );
   builder.box(
@@ -84,14 +85,14 @@ export function createSpinningRodArchetype(
     kind: "handle",
     symmetry: "round",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, GRIP / 2, 0),
+      AutoMovieEngineVector3.create(0, SPINNING_ROD_GRIP / 2, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "power",
     aperture: 0.025,
-    length: GRIP,
+    length: SPINNING_ROD_GRIP,
   });
   builder.affordance({
     id: "tip",
@@ -129,8 +130,3 @@ export function createSpinningRodArchetype(
   });
   return builder.build(d.mass);
 }
-
-/**
- * How far the grip runs up from the butt, metres: the rod family's own grip.
- */
-const GRIP: number = 0.12;

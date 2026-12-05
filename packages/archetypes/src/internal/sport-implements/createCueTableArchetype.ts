@@ -8,9 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeCueTableData } from "./AutoMovieArchetypeCueTableData";
 
 import { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
+import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
+import { CUE_TABLE_MOUTH } from "./CUE_TABLE_MOUTH";
 
 /**
  * A 9 ft pool table: its bed, the cushions' nose line round it and the rails
@@ -45,19 +46,19 @@ export function createCueTableArchetype(
   const width: number = d.width;
   const length: number = d.length;
   const bed: number = d.height;
-  const nose: number = bed + d.nose * AutoMovieArchetypeCueTableData.BALL;
+  const nose: number = bed + d.nose * CUE_TABLE_BALL;
   const rail: number = d.rail;
   const corner: number =
-    AutoMovieArchetypeCueTableData.MOUTH.corner / Math.SQRT2;
+    CUE_TABLE_MOUTH.corner / Math.SQRT2;
 
   // The cabinet's top 9 cm below the bed is authored; no rule states it.
   const drop: number = 0.09;
   const tray: number = bed - drop;
   const edge: number = length / 2 - corner;
   const sideSpan: number =
-    edge - AutoMovieArchetypeCueTableData.MOUTH.side / 2;
+    edge - CUE_TABLE_MOUTH.side / 2;
   const sideCenter: number =
-    (edge + AutoMovieArchetypeCueTableData.MOUTH.side / 2) / 2;
+    (edge + CUE_TABLE_MOUTH.side / 2) / 2;
   builder.box(
     "cabinet",
     AutoMovieEngineVector3.create(width + 2 * rail, tray, length + 2 * rail),

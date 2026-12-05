@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHeavyBagData } from "../internal/suspended-apparatus/AutoMovieArchetypeHeavyBagData";
 
+import { HEAVY_BAG_EVERLAST_SOURCE } from "../internal/suspended-apparatus/HEAVY_BAG_EVERLAST_SOURCE";
 import { createHeavyBagArchetype } from "../internal/training-apparatus/createHeavyBagArchetype";
 
 /** Constructs the heavy bag archetype from its recipe. */
@@ -73,20 +73,20 @@ export namespace AutoMovieArchetypeHeavyBag {
     height: AutoMovieArchetypeBand.metres(
       46 * AutoMovieArchetypeUnits.INCH,
       59 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeHeavyBagData.EVERLAST,
+      HEAVY_BAG_EVERLAST_SOURCE,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       13 * AutoMovieArchetypeUnits.INCH,
       14.5 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeHeavyBagData.EVERLAST,
+      HEAVY_BAG_EVERLAST_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       100 * AutoMovieArchetypeUnits.POUND,
       100 * AutoMovieArchetypeUnits.POUND,
-      `${AutoMovieArchetypeHeavyBagData.EVERLAST}: 100 lb`,
+      `${HEAVY_BAG_EVERLAST_SOURCE}: 100 lb`,
       true,
     ),
   };

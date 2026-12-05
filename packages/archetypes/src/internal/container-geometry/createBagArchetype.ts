@@ -4,8 +4,16 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { BagRecipe } from "./BagRecipe";
 import { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
+import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
+import { BAG_HANDLE } from "./BAG_HANDLE";
+import { BAG_LOADS } from "./BAG_LOADS";
+import { BAG_MODELS } from "./BAG_MODELS";
+import { BAG_PULLS } from "./BAG_PULLS";
+import { BAG_UNITS } from "./BAG_UNITS";
+import { BAG_WALL } from "./BAG_WALL";
+import type { IBagModel } from "./IBagModel";
+import type { IBagPull } from "./IBagPull";
 
 /**
  * A carried bag: a tote open at the top with handles and a shoulder strap, its
@@ -23,13 +31,13 @@ export function createBagArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBag.Dimension>(
       "bag",
-      BagRecipe.UNITS,
+      BAG_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeBag.Kind = params.kind;
   const load: number = params.load ?? 0;
-  if (load < 0 || load > LOADS[kind])
+  if (load < 0 || load > BAG_LOADS[kind])
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
       archetype: "bag",
@@ -38,24 +46,24 @@ export function createBagArchetype(
       feasible: {
         kind: "range",
         minimum: 0,
-        maximum: LOADS[kind],
+        maximum: BAG_LOADS[kind],
         unit: "kg",
       },
-      reason: `a ${kind} carries up to ${LOADS[kind]} kg`,
+      reason: `a ${kind} carries up to ${BAG_LOADS[kind]} kg`,
       fix: "give a load the bag carries",
     });
   const drawn: Partial<Record<AutoMovieArchetypeBag.Dimension, number>> =
-    draw.dimensions(BagRecipe.BANDS[kind], BagRecipe.BANDS);
+    draw.dimensions(BAG_BANDS[kind], BAG_BANDS);
   // A suitcase is one of the two cabin limits read whole, its pull handle one of the two heights the study tested.
-  const model: ICreateBagModel = draw.model<AutoMovieArchetypeBag.Model>(
+  const model: IBagModel = draw.model<AutoMovieArchetypeBag.Model>(
     "model",
     params.model,
-    BagRecipe.MODELS[kind],
+    BAG_MODELS[kind],
   );
-  const pull: ICreateBagPull = draw.model<AutoMovieArchetypeBag.Pull>(
+  const pull: IBagPull = draw.model<AutoMovieArchetypeBag.Pull>(
     "pull",
     params.pull,
-    BagRecipe.PULLS[kind],
+    BAG_PULLS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeBag.Dimension, number>> = {
     ...drawn,
@@ -85,36 +93,36 @@ export function createBagArchetype(
   if (kind === "tote") {
     builder.box(
       "body",
-      AutoMovieEngineVector3.create(width, BagRecipe.WALL, depth),
-      AutoMovieEngineVector3.create(0, BagRecipe.WALL / 2, 0),
+      AutoMovieEngineVector3.create(width, BAG_WALL, depth),
+      AutoMovieEngineVector3.create(0, BAG_WALL / 2, 0),
       { color },
     );
     for (const [id, z] of [
-      ["wall-front", depth / 2 - BagRecipe.WALL / 2],
-      ["wall-back", -depth / 2 + BagRecipe.WALL / 2],
+      ["wall-front", depth / 2 - BAG_WALL / 2],
+      ["wall-back", -depth / 2 + BAG_WALL / 2],
     ] as const)
       builder.box(
         id,
         AutoMovieEngineVector3.create(
           width,
-          height - BagRecipe.WALL,
-          BagRecipe.WALL,
+          height - BAG_WALL,
+          BAG_WALL,
         ),
-        AutoMovieEngineVector3.create(0, (height + BagRecipe.WALL) / 2, z),
+        AutoMovieEngineVector3.create(0, (height + BAG_WALL) / 2, z),
         { color },
       );
     for (const [id, x] of [
-      ["wall-left", width / 2 - BagRecipe.WALL / 2],
-      ["wall-right", -width / 2 + BagRecipe.WALL / 2],
+      ["wall-left", width / 2 - BAG_WALL / 2],
+      ["wall-right", -width / 2 + BAG_WALL / 2],
     ] as const)
       builder.box(
         id,
         AutoMovieEngineVector3.create(
-          BagRecipe.WALL,
-          height - BagRecipe.WALL,
-          depth - 2 * BagRecipe.WALL,
+          BAG_WALL,
+          height - BAG_WALL,
+          depth - 2 * BAG_WALL,
         ),
-        AutoMovieEngineVector3.create(x, (height + BagRecipe.WALL) / 2, 0),
+        AutoMovieEngineVector3.create(x, (height + BAG_WALL) / 2, 0),
         { color },
       );
     builder.affordance({
@@ -126,18 +134,18 @@ export function createBagArchetype(
         AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      width: width - 2 * BagRecipe.WALL,
-      height: depth - 2 * BagRecipe.WALL,
+      width: width - 2 * BAG_WALL,
+      height: depth - 2 * BAG_WALL,
     });
     builder.affordance({
       id: "inside",
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, BagRecipe.WALL, 0),
+        AutoMovieEngineVector3.create(0, BAG_WALL, 0),
       ),
       extent: null,
-      width: width - 2 * BagRecipe.WALL,
-      depth: depth - 2 * BagRecipe.WALL,
+      width: width - 2 * BAG_WALL,
+      depth: depth - 2 * BAG_WALL,
     });
   } else
     builder.box(
@@ -147,7 +155,7 @@ export function createBagArchetype(
       { color },
     );
   const bar: number = d.handleDiameter! / 2;
-  const lift: number = BagRecipe.HANDLE.clearance + bar;
+  const lift: number = BAG_HANDLE.clearance + bar;
 
   /**
    * A carrying bar along +X at a height, gripped from above, on a riser at each
@@ -225,13 +233,13 @@ export function createBagArchetype(
     kind === "toolbox" ||
     kind === "duffel"
   ) {
-    carry("handle", height + lift, BagRecipe.HANDLE.length);
+    carry("handle", height + lift, BAG_HANDLE.length);
   } else if (kind === "handbag") {
     // The handle's top stands the read drop above the bag's top.
-    carry("handle", height + d.handleDrop! - bar, BagRecipe.HANDLE.length);
+    carry("handle", height + d.handleDrop! - bar, BAG_HANDLE.length);
   } else {
     // A suitcase: a carry handle on top, and a pull bar on two posts that slide up out of the back.
-    carry("handle", height + lift, BagRecipe.HANDLE.length);
+    carry("handle", height + lift, BAG_HANDLE.length);
     const z: number = -depth / 2 + 0.03;
     const travel: number = d.pullHeight! - (height + 0.02);
     builder.rod(
@@ -283,40 +291,4 @@ export function createBagArchetype(
     });
   }
   return builder.build(d.mass! + load);
-}
-
-/**
- * HSE's guideline load for a load held close to the body below the elbow by a
- * woman, kilograms (INDG143, Figure 1,
- * https://www.hse.gov.uk/pubns/indg143.pdf): the bound of every bag carried by
- * hand or on the back.
- */
-const HSE_CLOSE_LOAD: number = 16;
-
-/**
- * The greatest load each kind may carry, kilograms: HSE's 16 kg for a load held
- * close below the elbow by a woman (INDG143, Figure 1,
- * https://www.hse.gov.uk/pubns/indg143.pdf) for a carried bag, case or toolbox,
- * and for a suitcase IATA's 32 kg piece limit
- * (https://www.iata.org/en/programs/ops-infra/baggage/passenger-baggage-rules/)
- * less the heaviest empty case of 4.3 kg.
- */
-const LOADS: Readonly<Record<AutoMovieArchetypeBag.Kind, number>> = {
-  tote: HSE_CLOSE_LOAD,
-  backpack: HSE_CLOSE_LOAD,
-  suitcase: 32 - 4.3,
-  briefcase: HSE_CLOSE_LOAD,
-  toolbox: HSE_CLOSE_LOAD,
-  handbag: HSE_CLOSE_LOAD,
-  duffel: HSE_CLOSE_LOAD,
-};
-
-interface ICreateBagModel {
-  name: AutoMovieArchetypeBag.Model | undefined;
-  figures: AutoMovieArchetypeBag.Figures;
-}
-
-interface ICreateBagPull {
-  name: AutoMovieArchetypeBag.Pull | undefined;
-  figures: AutoMovieArchetypeBag.Figures;
 }

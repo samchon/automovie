@@ -4,9 +4,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeLongGun } from "../../weapons/AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypeStageBayonet } from "../../weapons/AutoMovieArchetypeStageBayonet";
+import { STAGE_BAYONET_ESTIMATES } from "./STAGE_BAYONET_ESTIMATES";
+import { STAGE_BAYONET_MASS } from "./STAGE_BAYONET_MASS";
+import { refuseStageBayonet } from "./refuseStageBayonet";
 
 /** Fit an inert socket bayonet to a separately generated musket's muzzle. */
 export function createStageBayonetArchetype(
@@ -22,7 +24,7 @@ export function createStageBayonetArchetype(
     gun.name !== AutoMovieArchetypeLongGun.NAMES.musket ||
     id === gun.id
   )
-    throw refuse(gun.id);
+    throw refuseStageBayonet(gun.id);
   const barrel: IAutoMovieModelPart | undefined = gun.parts.find(
     (part: IAutoMovieModelPart): boolean => part.id === "barrel",
   );
@@ -32,17 +34,17 @@ export function createStageBayonetArchetype(
     (shape.shape.type !== "capsule" && shape.shape.type !== "cylinder") ||
     shape.shape.radius <= 0
   )
-    throw refuse(gun.id);
-  const bore: number = shape.shape.radius + ESTIMATES.gap;
-  const outer: number = bore + ESTIMATES.wall;
+    throw refuseStageBayonet(gun.id);
+  const bore: number = shape.shape.radius + STAGE_BAYONET_ESTIMATES.gap;
+  const outer: number = bore + STAGE_BAYONET_ESTIMATES.wall;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageBayonet.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageBayonet",
       { blade: "m", socket: "m", bore: "m" },
       undefined,
     );
-  draw.derive("blade", ESTIMATES.blade);
-  draw.derive("socket", ESTIMATES.socket);
+  draw.derive("blade", STAGE_BAYONET_ESTIMATES.blade);
+  draw.derive("socket", STAGE_BAYONET_ESTIMATES.socket);
   draw.derive("bore", 2 * bore);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageBayonet.Affordance,
@@ -56,31 +58,31 @@ export function createStageBayonetArchetype(
 
   // Four wall slabs stand for the open tube so its bore stays clear for the muzzle.
   for (const [side, x, z] of [
-    ["left", bore + ESTIMATES.wall / 2, -ESTIMATES.crank],
-    ["right", -bore - ESTIMATES.wall / 2, -ESTIMATES.crank],
-    ["upper", 0, -ESTIMATES.crank - bore - ESTIMATES.wall / 2],
-    ["lower", 0, -ESTIMATES.crank + bore + ESTIMATES.wall / 2],
+    ["left", bore + STAGE_BAYONET_ESTIMATES.wall / 2, -STAGE_BAYONET_ESTIMATES.crank],
+    ["right", -bore - STAGE_BAYONET_ESTIMATES.wall / 2, -STAGE_BAYONET_ESTIMATES.crank],
+    ["upper", 0, -STAGE_BAYONET_ESTIMATES.crank - bore - STAGE_BAYONET_ESTIMATES.wall / 2],
+    ["lower", 0, -STAGE_BAYONET_ESTIMATES.crank + bore + STAGE_BAYONET_ESTIMATES.wall / 2],
   ] as const)
     builder.box(
       `socket-${side}`,
       x === 0
         ? AutoMovieEngineVector3.create(
             2 * outer,
-            ESTIMATES.socket,
-            ESTIMATES.wall,
+            STAGE_BAYONET_ESTIMATES.socket,
+            STAGE_BAYONET_ESTIMATES.wall,
           )
         : AutoMovieEngineVector3.create(
-            ESTIMATES.wall,
-            ESTIMATES.socket,
+            STAGE_BAYONET_ESTIMATES.wall,
+            STAGE_BAYONET_ESTIMATES.socket,
             2 * outer,
           ),
-      AutoMovieEngineVector3.create(x, -ESTIMATES.socket / 2, z),
+      AutoMovieEngineVector3.create(x, -STAGE_BAYONET_ESTIMATES.socket / 2, z),
       { color: "#8d9096" },
     );
   builder.box(
     "crank",
-    AutoMovieEngineVector3.create(ESTIMATES.width / 2, 0.02, ESTIMATES.crank),
-    AutoMovieEngineVector3.create(0, -0.01, -ESTIMATES.crank / 2),
+    AutoMovieEngineVector3.create(STAGE_BAYONET_ESTIMATES.width / 2, 0.02, STAGE_BAYONET_ESTIMATES.crank),
+    AutoMovieEngineVector3.create(0, -0.01, -STAGE_BAYONET_ESTIMATES.crank / 2),
     {
       color: "#8d9096",
     },
@@ -88,10 +90,10 @@ export function createStageBayonetArchetype(
   builder.convex(
     "blade",
     [
-      AutoMovieEngineVector3.create(-ESTIMATES.width / 2, 0, -0.003),
-      AutoMovieEngineVector3.create(ESTIMATES.width / 2, 0, -0.003),
+      AutoMovieEngineVector3.create(-STAGE_BAYONET_ESTIMATES.width / 2, 0, -0.003),
+      AutoMovieEngineVector3.create(STAGE_BAYONET_ESTIMATES.width / 2, 0, -0.003),
       AutoMovieEngineVector3.create(0, 0, 0.006),
-      AutoMovieEngineVector3.create(0, ESTIMATES.blade, 0),
+      AutoMovieEngineVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
     ],
     undefined,
     { color: "#c4c7cc" },
@@ -101,7 +103,7 @@ export function createStageBayonetArchetype(
     id: "socket",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, -ESTIMATES.crank),
+      AutoMovieEngineVector3.create(0, 0, -STAGE_BAYONET_ESTIMATES.crank),
     ),
     extent: null,
   });
@@ -112,8 +114,8 @@ export function createStageBayonetArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        -ESTIMATES.socket / 2,
-        -ESTIMATES.crank,
+        -STAGE_BAYONET_ESTIMATES.socket / 2,
+        -STAGE_BAYONET_ESTIMATES.crank,
       ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(0, 1, 0),
@@ -121,52 +123,16 @@ export function createStageBayonetArchetype(
     extent: null,
     grip: "power",
     aperture: 2 * outer,
-    length: ESTIMATES.socket,
+    length: STAGE_BAYONET_ESTIMATES.socket,
   });
   builder.affordance({
     id: "tip",
     kind: "surface",
     direction: "along",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, ESTIMATES.blade, 0),
+      AutoMovieEngineVector3.create(0, STAGE_BAYONET_ESTIMATES.blade, 0),
     ),
     extent: null,
   });
-  return builder.build(MASS);
-}
-
-/**
- * The bayonet's unread proportions, metres: provisional estimates for a Land
- * Pattern socket bayonet until a measured record is read, such as the
- * Smithsonian's socket-bayonet scabbard (NMAH 1050670), whose page refused
- * automated reading on 2026-11-21, or a Royal Armouries socket bayonet.
- */
-const ESTIMATES: Readonly<AutoMovieArchetypeStageBayonet.IEstimates> = {
-  blade: 0.43,
-  socket: 0.1,
-  crank: 0.02,
-  width: 0.022,
-  wall: 0.0015,
-  gap: 0.0005,
-};
-
-/**
- * Authored mass of the inert stand-in, in kilograms.
- */
-const MASS: number = 0.12;
-
-/**
- * Describe a gun the bayonet cannot fit.
- */
-function refuse(gunId: string | undefined): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
-    kind: "parameter",
-    archetype: "stageBayonet",
-    axis: "gun",
-    value: gunId,
-    feasible: null,
-    reason:
-      "a socket bayonet needs a separate generated musket with a round barrel",
-    fix: "supply a createLongGun musket and a distinct bayonet id",
-  });
+  return builder.build(STAGE_BAYONET_MASS);
 }

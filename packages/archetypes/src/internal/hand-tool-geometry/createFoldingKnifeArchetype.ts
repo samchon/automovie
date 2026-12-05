@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFoldingKnife } from "../../props/AutoMovieArchetypeFoldingKnife";
+import { FOLDING_KNIFE_SIZE } from "./FOLDING_KNIFE_SIZE";
 
 /**
  * A folding knife whose blade swings from inside its handle to open and locks
@@ -21,9 +22,9 @@ export function createFoldingKnifeArchetype(
       { blade: "m", handle: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("blade", SIZE.blade);
-  draw.derive("handle", SIZE.handle);
-  draw.derive("mass", SIZE.mass);
+  draw.derive("blade", FOLDING_KNIFE_SIZE.blade);
+  draw.derive("handle", FOLDING_KNIFE_SIZE.handle);
+  draw.derive("mass", FOLDING_KNIFE_SIZE.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFoldingKnife.Affordance,
     AutoMovieArchetypeFoldingKnife.Dimension
@@ -33,18 +34,18 @@ export function createFoldingKnifeArchetype(
     material: "steel",
     draw,
   });
-  const pivot: number = SIZE.handle - 0.008;
+  const pivot: number = FOLDING_KNIFE_SIZE.handle - 0.008;
   builder.box(
     "handle",
-    AutoMovieEngineVector3.create(SIZE.thickness, SIZE.width, SIZE.handle),
-    AutoMovieEngineVector3.create(0, 0, SIZE.handle / 2),
+    AutoMovieEngineVector3.create(FOLDING_KNIFE_SIZE.thickness, FOLDING_KNIFE_SIZE.width, FOLDING_KNIFE_SIZE.handle),
+    AutoMovieEngineVector3.create(0, 0, FOLDING_KNIFE_SIZE.handle / 2),
     { color: "#3b3430" },
   );
   // Folded, the blade lies in the handle's slot, back from the pivot.
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(0.002, SIZE.width * 0.7, SIZE.blade),
-    AutoMovieEngineVector3.create(0, 0, pivot - SIZE.blade / 2),
+    AutoMovieEngineVector3.create(0.002, FOLDING_KNIFE_SIZE.width * 0.7, FOLDING_KNIFE_SIZE.blade),
+    AutoMovieEngineVector3.create(0, 0, pivot - FOLDING_KNIFE_SIZE.blade / 2),
     { color: "#c9ccd0" },
   );
   builder.affordance({
@@ -64,21 +65,21 @@ export function createFoldingKnifeArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, -SIZE.width / 2, SIZE.handle / 2),
+      AutoMovieEngineVector3.create(0, -FOLDING_KNIFE_SIZE.width / 2, FOLDING_KNIFE_SIZE.handle / 2),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     grip: "power",
-    aperture: SIZE.width,
-    length: SIZE.handle,
+    aperture: FOLDING_KNIFE_SIZE.width,
+    length: FOLDING_KNIFE_SIZE.handle,
   });
   builder.affordance({
     id: "stud",
     kind: "button",
     rides: "blade",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, SIZE.width * 0.35, pivot - 0.012),
+      AutoMovieEngineVector3.create(0, FOLDING_KNIFE_SIZE.width * 0.35, pivot - 0.012),
     ),
     extent: null,
   });
@@ -87,22 +88,9 @@ export function createFoldingKnifeArchetype(
     kind: "socket",
     rides: "blade",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, pivot - SIZE.blade),
+      AutoMovieEngineVector3.create(0, 0, pivot - FOLDING_KNIFE_SIZE.blade),
     ),
     extent: null,
   });
-  return builder.build(SIZE.mass);
+  return builder.build(FOLDING_KNIFE_SIZE.mass);
 }
-
-/**
- * A pocket folding knife with a three-inch blade (3 × 0.0254 m). No source is
- * read: the blade, the handle (the closed blade's length plus a bolster), its
- * thickness and width and the mass are provisional construction estimates.
- */
-const SIZE: Readonly<AutoMovieArchetypeFoldingKnife.ISize> = {
-  blade: 3 * 0.0254,
-  handle: 3 * 0.0254 + 0.025,
-  width: 0.022,
-  thickness: 0.012,
-  mass: 0.09,
-};

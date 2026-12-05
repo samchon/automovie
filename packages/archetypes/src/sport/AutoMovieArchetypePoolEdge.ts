@@ -2,8 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePoolEdgeData } from "../internal/field-and-court/AutoMovieArchetypePoolEdgeData";
 
+import { POOL_EDGE_FR_SOURCE } from "../internal/field-and-court/POOL_EDGE_FR_SOURCE";
+import { POOL_EDGE_WALL } from "../internal/field-and-court/POOL_EDGE_WALL";
 import { createPoolEdgeArchetype } from "../internal/field-and-court/createPoolEdgeArchetype";
 
 /** Constructs the pool edge archetype from its recipe. */
@@ -148,7 +149,7 @@ export namespace AutoMovieArchetypePoolEdge {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = {
     deckEdge: {
-      ...AutoMovieArchetypePoolEdgeData.WALL,
+      ...POOL_EDGE_WALL,
       mass: AutoMovieArchetypeBand.of(
         "kg",
         3000,
@@ -158,27 +159,27 @@ export namespace AutoMovieArchetypePoolEdge {
       ),
     },
     startingPlatform: {
-      ...AutoMovieArchetypePoolEdgeData.WALL,
+      ...POOL_EDGE_WALL,
       platformHeight: AutoMovieArchetypeBand.metres(
         0.5,
         0.75,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the platform 0.5 to 0.75 m above the water`,
+        `${POOL_EDGE_FR_SOURCE} FR 2.7: the platform 0.5 to 0.75 m above the water`,
       ),
       platformSize: AutoMovieArchetypeBand.metres(
         0.5,
         0.5,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least`,
+        `${POOL_EDGE_FR_SOURCE} FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least`,
       ),
       slope: AutoMovieArchetypeBand.of(
         "degrees",
         0,
         10,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the slope not more than 10 degrees`,
+        `${POOL_EDGE_FR_SOURCE} FR 2.7: the slope not more than 10 degrees`,
       ),
       gripHeight: AutoMovieArchetypeBand.metres(
         0.3,
         0.41,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
+        `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

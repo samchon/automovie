@@ -1,4 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STATIONERY_PRODUCERS } from "../internal/handheld-accessories/STATIONERY_PRODUCERS";
+import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
 import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
 import { STATIONERY_DRAW_BANDS } from "../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
@@ -10,7 +12,6 @@ import type { StationeryDrawDimension } from "../internal/handheld-accessories/S
 import type { StationeryDrawFigures } from "../internal/handheld-accessories/StationeryDrawFigures";
 import type { StationeryDrawKind } from "../internal/handheld-accessories/StationeryDrawKind";
 import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
-import { StationeryRecipe } from "../internal/handheld-accessories/StationeryRecipe";
 
 import { createStationeryArchetype } from "../internal/handheld-accessories/createStationeryArchetype";
 
@@ -47,7 +48,7 @@ export namespace AutoMovieArchetypeStationery {
   export type Kind = StationeryDrawKind;
 
   /** Saved stationery selectors in gallery order. */
-  export const KINDS: typeof STATIONERY_DRAW_KINDS = StationeryRecipe.KINDS;
+  export const KINDS: typeof STATIONERY_DRAW_KINDS = STATIONERY_DRAW_KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
@@ -111,7 +112,7 @@ export namespace AutoMovieArchetypeStationery {
    * Named factories keyed by saved kind. Paper and map share the paper factory
    * and use distinct formats.
    */
-  export const PRODUCERS = StationeryRecipe.PRODUCERS;
+  export const PRODUCERS = STATIONERY_PRODUCERS;
 
   /** Named paper formats corresponding to the two saved paper selectors. */
   export interface IProducerVariants {
@@ -124,5 +125,5 @@ export namespace AutoMovieArchetypeStationery {
 
   /** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
   export const PRODUCER_VARIANTS: Readonly<IProducerVariants> =
-    StationeryRecipe.PRODUCER_VARIANTS;
+    STATIONERY_PRODUCER_VARIANTS;
 }

@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnevenBarsData } from "../internal/suspended-apparatus/AutoMovieArchetypeUnevenBarsData";
 
+import { UNEVEN_BARS_NORMS_SOURCE } from "../internal/suspended-apparatus/UNEVEN_BARS_NORMS_SOURCE";
 import { createUnevenBarsArchetype } from "../internal/suspended-apparatus/createUnevenBarsArchetype";
 
 /** Constructs the uneven bars archetype from its recipe. */
@@ -80,27 +80,27 @@ export namespace AutoMovieArchetypeUnevenBars {
     length: AutoMovieArchetypeBand.metres(
       2.39,
       2.41,
-      AutoMovieArchetypeUnevenBarsData.NORMS,
+      UNEVEN_BARS_NORMS_SOURCE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.0392,
       0.0404,
-      AutoMovieArchetypeUnevenBarsData.NORMS,
+      UNEVEN_BARS_NORMS_SOURCE,
     ),
     lowHeight: AutoMovieArchetypeBand.metres(
       1.74,
       1.76,
-      AutoMovieArchetypeUnevenBarsData.NORMS,
+      UNEVEN_BARS_NORMS_SOURCE,
     ),
     highHeight: AutoMovieArchetypeBand.metres(
       2.54,
       2.56,
-      AutoMovieArchetypeUnevenBarsData.NORMS,
+      UNEVEN_BARS_NORMS_SOURCE,
     ),
     diagonal: AutoMovieArchetypeBand.metres(
       1.3,
       1.81,
-      AutoMovieArchetypeUnevenBarsData.NORMS,
+      UNEVEN_BARS_NORMS_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

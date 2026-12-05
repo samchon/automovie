@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_SHAFT_TOKEN_KINDS } from "../internal/stage-prop-geometry/STAGE_SHAFT_TOKEN_KINDS";
 import { AutoMovieArchetypeProjectile } from "./AutoMovieArchetypeProjectile";
-import { StageShaftTokenRecipe } from "../internal/stage-prop-geometry/StageShaftTokenRecipe";
 
 import { createStageShaftTokenArchetype } from "../internal/stage-prop-geometry/createStageShaftTokenArchetype";
 
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeStageShaftToken {
   export type Affordance = AutoMovieArchetypeProjectile.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageShaftTokenRecipe.KINDS;
+  export const KINDS = STAGE_SHAFT_TOKEN_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "arrow" | "bolt";

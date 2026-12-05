@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { WearableRecipe } from "../internal/wearable-geometry/WearableRecipe";
 import type { IWornPropDrawParams } from "../internal/wearable-geometry/IWornPropDrawParams";
+import { WEARABLE_PRODUCERS } from "../internal/wearable-geometry/WEARABLE_PRODUCERS";
 import { WORN_PROP_DRAW_BANDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_BANDS";
 import { WORN_PROP_DRAW_KINDS } from "../internal/wearable-geometry/WORN_PROP_DRAW_KINDS";
 import { WORN_PROP_DRAW_STRAP } from "../internal/wearable-geometry/WORN_PROP_DRAW_STRAP";
@@ -45,7 +45,7 @@ export namespace AutoMovieArchetypeWearable {
   export type Kind = WornPropDrawKind;
 
   /** Accepted saved selectors in gallery order. */
-  export const KINDS: typeof WORN_PROP_DRAW_KINDS = WearableRecipe.KINDS;
+  export const KINDS: typeof WORN_PROP_DRAW_KINDS = WORN_PROP_DRAW_KINDS;
 
   /**
    * Authored thickness of the watch strap, hat brim and spectacle frame, 0.004
@@ -89,5 +89,5 @@ export namespace AutoMovieArchetypeWearable {
   export const BANDS: typeof WORN_PROP_DRAW_BANDS = WORN_PROP_DRAW_BANDS;
 
   /** Maps each saved selector to its narrow named authoring factory. */
-  export const PRODUCERS = WearableRecipe.PRODUCERS;
+  export const PRODUCERS = WEARABLE_PRODUCERS;
 }

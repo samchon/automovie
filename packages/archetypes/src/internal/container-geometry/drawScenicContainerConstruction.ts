@@ -1,10 +1,11 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { ScenicContainerRecipe } from "./ScenicContainerRecipe";
 import type { ICreateScenicContainerParams } from "./ICreateScenicContainerParams";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 
+import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
+import { SCENIC_CONTAINER_UNITS } from "./SCENIC_CONTAINER_UNITS";
 import type { ScenicContainerConstructionDrawContact } from "./ScenicContainerConstructionDrawContact";
 import type { IScenicContainerConstructionDrawResult } from "./IScenicContainerConstructionDrawResult";
 import type { ScenicContainerConstructionBuilder } from "./ScenicContainerConstructionBuilder";
@@ -21,12 +22,12 @@ export function drawScenicContainerConstruction<Id extends ScenicContainerConstr
   const session: AutoMovieArchetypeDrawSession<CreateScenicContainerDimension> =
     new AutoMovieArchetypeDrawSession(
       "scenicContainer",
-      ScenicContainerRecipe.UNITS,
+      SCENIC_CONTAINER_UNITS,
       seed,
       params,
     );
   const dimensions: Record<CreateScenicContainerDimension, number> =
-    session.dimensions(ScenicContainerRecipe.BANDS[kind]);
+    session.dimensions(SCENIC_CONTAINER_BANDS[kind]);
   const builder: ScenicContainerConstructionBuilder<Id> = new AutoMovieArchetypeBuilder({
     material: "composite",
     acoustic:

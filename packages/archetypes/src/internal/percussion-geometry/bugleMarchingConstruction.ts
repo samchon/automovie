@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import { BUGLE_MARCHING_BRASS } from "./BUGLE_MARCHING_BRASS";
 import type { MarchingConstructionBuilder } from "./MarchingConstructionBuilder";
 import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
 import { MARCHING_CONSTRUCTION_ESTIMATES } from "./MARCHING_CONSTRUCTION_ESTIMATES";
@@ -31,7 +32,7 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     AutoMovieEngineVector3.create(back, y, lower),
     AutoMovieEngineVector3.create(front, y, lower),
     {
-      color: BRASS,
+      color: BUGLE_MARCHING_BRASS,
     },
   );
   builder.rod(
@@ -40,7 +41,7 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     AutoMovieEngineVector3.create(back, y, upper),
     AutoMovieEngineVector3.create(front, y, upper),
     {
-      color: BRASS,
+      color: BUGLE_MARCHING_BRASS,
     },
   );
   for (const [id, x] of [
@@ -52,7 +53,7 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
       r,
       AutoMovieEngineVector3.create(x, y, lower),
       AutoMovieEngineVector3.create(x, y, upper),
-      { color: BRASS },
+      { color: BUGLE_MARCHING_BRASS },
     );
   builder.rod(
     "bell",
@@ -60,7 +61,7 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     AutoMovieEngineVector3.create(front, y, lower),
     AutoMovieEngineVector3.create(length / 2, y, lower),
     {
-      color: BRASS,
+      color: BUGLE_MARCHING_BRASS,
     },
   );
   builder.affordance({
@@ -86,8 +87,3 @@ export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, 
     extent: null,
   });
 }
-
-/**
- * Brass.
- */
-const BRASS: string = "#c9a227";

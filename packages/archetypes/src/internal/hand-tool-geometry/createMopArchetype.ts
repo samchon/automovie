@@ -3,6 +3,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
+import { MOP_PAD } from "./MOP_PAD";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 import { AutoMovieArchetypeMop } from "../../props/AutoMovieArchetypeMop";
@@ -34,7 +35,7 @@ export function createMopArchetype(
     builder,
     {
       width: LONG_IMPLEMENT_DRAW_HEAD_WIDTH,
-      height: PAD,
+      height: MOP_PAD,
       depth: 0.12,
       color: "#c9a24a",
       density: 1,
@@ -53,7 +54,7 @@ export function createMopArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, PAD + share * (d.length! - PAD), 0),
+        AutoMovieEngineVector3.create(0, MOP_PAD + share * (d.length! - MOP_PAD), 0),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
@@ -63,8 +64,3 @@ export function createMopArchetype(
     });
   return builder.build(d.mass!);
 }
-
-/**
- * The pad block's height, metres.
- */
-const PAD: number = 0.03;

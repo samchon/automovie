@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
+import type { IPoolEdgeCentre } from "./IPoolEdgeCentre";
 
 /** Build a pool end-wall segment and its deck and water contacts. */
 export function createPoolEdgeArchetype(
@@ -165,7 +166,7 @@ export function createPoolEdgeArchetype(
     ),
     { color: "#e7e9ec" },
   );
-  const centre: ICreateCentre = {
+  const centre: IPoolEdgeCentre = {
     y:
       top - (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.cos(slope),
     z:
@@ -252,9 +253,4 @@ export function createPoolEdgeArchetype(
     length: size,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateCentre {
-  y: number;
-  z: number;
 }

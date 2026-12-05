@@ -4,8 +4,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStageBladeProp } from "../../props/AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstructionData } from "./StageBladeConstructionData";
 
+import { STAGE_BLADE_LENGTH } from "./STAGE_BLADE_LENGTH";
+import { STAGE_BLADE_PROFILES } from "./STAGE_BLADE_PROFILES";
+import { STAGE_BLADE_UNITS } from "./STAGE_BLADE_UNITS";
 import type { StageBladeConstructionDecorate } from "./StageBladeConstructionDecorate";
 import type { StageBladeConstructionSpan } from "./StageBladeConstructionSpan";
 
@@ -37,12 +39,12 @@ export function StageBladeConstruction(
   AutoMovieArchetypeStageBladeProp.Affordance,
   AutoMovieArchetypeStageBladeProp.Dimension
 > {
-  const profile: (typeof StageBladeConstructionData.PROFILES)[AutoMovieArchetypeStageBladeProp.Kind] =
-    StageBladeConstructionData.PROFILES[kind];
+  const profile: (typeof STAGE_BLADE_PROFILES)[AutoMovieArchetypeStageBladeProp.Kind] =
+    STAGE_BLADE_PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageBladeProp.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageBladeProp",
-      StageBladeConstructionData.UNITS,
+      STAGE_BLADE_UNITS,
       seed,
       {
         length: params.length,
@@ -51,7 +53,7 @@ export function StageBladeConstruction(
   const length: number =
     params.length === undefined
       ? draw.derive("length", profile.length)
-      : draw.dimensions({ length: StageBladeConstructionData.LENGTH }).length;
+      : draw.dimensions({ length: STAGE_BLADE_LENGTH }).length;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageBladeProp.Affordance,
     AutoMovieArchetypeStageBladeProp.Dimension

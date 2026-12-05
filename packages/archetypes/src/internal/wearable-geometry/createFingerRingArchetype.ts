@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFingerRing } from "../../props/AutoMovieArchetypeFingerRing";
+import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 
 /** Build a plain ring centred in the model XY plane. */
 export function createFingerRingArchetype(
@@ -37,12 +38,12 @@ export function createFingerRingArchetype(
   const radius: number = d.circumference / (2 * Math.PI) + d.wire / 2;
   function at(k: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(
-      radius * Math.sin((2 * Math.PI * k) / PIECES),
-      radius * Math.cos((2 * Math.PI * k) / PIECES),
+      radius * Math.sin((2 * Math.PI * k) / FINGER_RING_PIECES),
+      radius * Math.cos((2 * Math.PI * k) / FINGER_RING_PIECES),
       0,
     );
   }
-  for (let k: number = 0; k < PIECES; ++k)
+  for (let k: number = 0; k < FINGER_RING_PIECES; ++k)
     builder.rod(`band${k}`, d.wire / 2, at(k), at(k + 1), {
       color: "#d4af37",
     });
@@ -71,8 +72,3 @@ export function createFingerRingArchetype(
   });
   return builder.build(d.mass);
 }
-
-/**
- * How many straight pieces draw the band's circle.
- */
-const PIECES: number = 12;

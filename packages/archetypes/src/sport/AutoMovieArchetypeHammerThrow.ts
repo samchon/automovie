@@ -1,8 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { bandHammerThrowData } from "../internal/sport-implements/bandHammerThrowData";
 
+import { HAMMER_THROW_RULE_SOURCE } from "../internal/sport-implements/HAMMER_THROW_RULE_SOURCE";
 import { createHammerThrowArchetype } from "../internal/sport-implements/createHammerThrowArchetype";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
@@ -70,44 +71,14 @@ export namespace AutoMovieArchetypeHammerThrow {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      length: bandHammerThrowData(
-        "m",
-        1.215,
-        1.215,
-        "the men's at most 1215 mm measured from the inside of the handle, the limit the model takes",
-      ),
-      diameter: bandHammerThrowData(
-        "m",
-        0.11,
-        0.13,
-        "the men's head 110 to 130 mm across",
-      ),
-      mass: bandHammerThrowData(
-        "kg",
-        7.26,
-        7.26,
-        "the men's at least 7.26 kg for admission, the minimum the model takes",
-      ),
+      length: AutoMovieArchetypeBand.of("m", 1.215, 1.215, `${HAMMER_THROW_RULE_SOURCE}: the men's at most 1215 mm measured from the inside of the handle, the limit the model takes`),
+      diameter: AutoMovieArchetypeBand.of("m", 0.11, 0.13, `${HAMMER_THROW_RULE_SOURCE}: the men's head 110 to 130 mm across`),
+      mass: AutoMovieArchetypeBand.of("kg", 7.26, 7.26, `${HAMMER_THROW_RULE_SOURCE}: the men's at least 7.26 kg for admission, the minimum the model takes`),
     },
     women: {
-      length: bandHammerThrowData(
-        "m",
-        1.195,
-        1.195,
-        "the women's at most 1195 mm measured from the inside of the handle, the limit the model takes",
-      ),
-      diameter: bandHammerThrowData(
-        "m",
-        0.095,
-        0.11,
-        "the women's head 95 to 110 mm across",
-      ),
-      mass: bandHammerThrowData(
-        "kg",
-        4,
-        4,
-        "the women's at least 4 kg for admission, the minimum the model takes",
-      ),
+      length: AutoMovieArchetypeBand.of("m", 1.195, 1.195, `${HAMMER_THROW_RULE_SOURCE}: the women's at most 1195 mm measured from the inside of the handle, the limit the model takes`),
+      diameter: AutoMovieArchetypeBand.of("m", 0.095, 0.11, `${HAMMER_THROW_RULE_SOURCE}: the women's head 95 to 110 mm across`),
+      mass: AutoMovieArchetypeBand.of("kg", 4, 4, `${HAMMER_THROW_RULE_SOURCE}: the women's at least 4 kg for admission, the minimum the model takes`),
     },
   };
 

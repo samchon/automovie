@@ -7,10 +7,15 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
+import { ARMOUR_BANDS } from "./ARMOUR_BANDS";
+import { ARMOUR_GLANCE } from "./ARMOUR_GLANCE";
+import { ARMOUR_MODELS } from "./ARMOUR_MODELS";
+import { ARMOUR_UNITS } from "./ARMOUR_UNITS";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
+import type { ICostumeConstructionSteel } from "./ICostumeConstructionSteel";
+import { admitCostumeMeasure } from "./admitCostumeMeasure";
 import { createArmourProfile } from "./createArmourProfile";
-import { ArmourRecipe } from "./ArmourRecipe";
 
 /**
  * Fit a digital costume piece from its admitted record.
@@ -38,7 +43,7 @@ export function CostumeConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeArmour.Dimension>(
       "armour",
-      ArmourRecipe.UNITS,
+      ARMOUR_UNITS,
       seed,
       params,
     );
@@ -49,10 +54,10 @@ export function CostumeConstruction(
   > = draw.model<AutoMovieArchetypeArmour.Model>(
     "model",
     params.model,
-    ArmourRecipe.MODELS[kind],
+    ARMOUR_MODELS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeArmour.Dimension, number>> = {
-    ...draw.dimensions(ArmourRecipe.BANDS[kind], ArmourRecipe.BANDS),
+    ...draw.dimensions(ARMOUR_BANDS[kind], ARMOUR_BANDS),
     ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -69,7 +74,7 @@ export function CostumeConstruction(
     surface: "steel",
   };
   const m: Partial<IAutoMovieBodyMeasure> | undefined = params.measure;
-  if (m !== undefined) admitMeasure(kind, m);
+  if (m !== undefined) admitCostumeMeasure(kind, m);
   const profile: IArmourProfileProfile = createArmourProfile(
     kind,
     model.name!,
@@ -115,60 +120,6 @@ export function CostumeConstruction(
   // Plate publishes provisional glance metadata; current flight/melee outcomes do not consume it. Mail declares none.
   return builder.build(d.mass!, {
     rests: "steel",
-    ...(kind === "mail" ? {} : { outcome: { glance: ArmourRecipe.GLANCE } }),
+    ...(kind === "mail" ? {} : { outcome: { glance: ARMOUR_GLANCE } }),
   });
-}
-
-/**
- * Admit only the body's dimensions this kind uses, without inventing
- * anthropometric bands.
- */
-function admitMeasure(
-  kind: AutoMovieArchetypeArmour.Kind,
-  measure: Partial<IAutoMovieBodyMeasure>,
-): void {
-  const required: Readonly<
-    Record<
-      AutoMovieArchetypeArmour.Kind,
-      readonly (keyof IAutoMovieBodyMeasure)[]
-    >
-  > = {
-    openHelmet: ["headRadius"],
-    closedHelmet: ["headRadius"],
-    brimmedHelmet: ["headRadius"],
-    cuirass: ["chestBreadth", "chestDepth", "shoulderHeight", "waistHeight"],
-    mail: ["chestBreadth", "chestDepth"],
-    gauntlet: ["forearmRadius", "hand"],
-    vambrace: ["forearmRadius", "forearm"],
-    greave: ["shankRadius", "shank"],
-  };
-  for (const field of required[kind]) {
-    const value: number | undefined = measure[field];
-    if (value === undefined || value <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "armour",
-        axis: `measure.${field}`,
-        value,
-        feasible: null,
-        reason: `${kind} needs a positive ${field} in metres`,
-        fix: `supply the body's measured ${field} above zero`,
-      });
-  }
-  if (kind === "cuirass" && measure.shoulderHeight! <= measure.waistHeight!)
-    throw new AutoMovieArchetypeRefusal({
-      kind: "parameter",
-      archetype: "armour",
-      axis: "measure.shoulderHeight",
-      value: measure.shoulderHeight,
-      feasible: null,
-      reason:
-        "a cuirass needs the shoulders above the waist to have a positive height",
-      fix: "supply canonical body heights with shoulderHeight above waistHeight",
-    });
-}
-
-interface ICostumeConstructionSteel {
-  color: string;
-  surface: "steel";
 }

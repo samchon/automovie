@@ -1,11 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieModelPart } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeStageFittedCarrier } from "../../props/AutoMovieArchetypeStageFittedCarrier";
+import type { IStageFittedCarrierEnvelope } from "./IStageFittedCarrierEnvelope";
+import { STAGE_FITTED_CARRIER_GAP } from "./STAGE_FITTED_CARRIER_GAP";
+import { STAGE_FITTED_CARRIER_MASS } from "./STAGE_FITTED_CARRIER_MASS";
+import { STAGE_FITTED_CARRIER_WALL } from "./STAGE_FITTED_CARRIER_WALL";
+import { envelopeStageFittedCarrier } from "./envelopeStageFittedCarrier";
+import { invalidEnvelopeStageFittedCarrier } from "./invalidEnvelopeStageFittedCarrier";
 
 /** Fit a hollow digital carrier to a separate padded two-handed display model. */
 export function createStageFittedCarrierArchetype(
@@ -23,13 +27,13 @@ export function createStageFittedCarrierArchetype(
     display.name !== "padded longsword stage prop" ||
     id === display.id
   )
-    throw invalidEnvelope(display.id);
-  const { tip, guardTop, radius }: IEnvelope = envelope(display);
-  const inner: number = 2 * (radius + GAP);
-  const outer: number = inner + 2 * WALL;
-  const mouthY: number = WALL + tip - guardTop;
-  const seatedY: number = mouthY + guardTop + GAP;
-  const openingY: number = mouthY + tip + GAP;
+    throw invalidEnvelopeStageFittedCarrier(display.id);
+  const { tip, guardTop, radius }: IStageFittedCarrierEnvelope = envelopeStageFittedCarrier(display);
+  const inner: number = 2 * (radius + STAGE_FITTED_CARRIER_GAP);
+  const outer: number = inner + 2 * STAGE_FITTED_CARRIER_WALL;
+  const mouthY: number = STAGE_FITTED_CARRIER_WALL + tip - guardTop;
+  const seatedY: number = mouthY + guardTop + STAGE_FITTED_CARRIER_GAP;
+  const openingY: number = mouthY + tip + STAGE_FITTED_CARRIER_GAP;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageFittedCarrier.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stageFittedCarrier",
@@ -48,13 +52,13 @@ export function createStageFittedCarrierArchetype(
     draw,
   });
 
-  const height: number = mouthY - WALL;
-  const center: number = WALL + height / 2;
-  const offset: number = (inner + WALL) / 2;
+  const height: number = mouthY - STAGE_FITTED_CARRIER_WALL;
+  const center: number = STAGE_FITTED_CARRIER_WALL + height / 2;
+  const offset: number = (inner + STAGE_FITTED_CARRIER_WALL) / 2;
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(outer, WALL, outer),
-    AutoMovieEngineVector3.create(0, WALL / 2, 0),
+    AutoMovieEngineVector3.create(outer, STAGE_FITTED_CARRIER_WALL, outer),
+    AutoMovieEngineVector3.create(0, STAGE_FITTED_CARRIER_WALL / 2, 0),
     {
       color: "#49415c",
     },
@@ -65,7 +69,7 @@ export function createStageFittedCarrierArchetype(
   ] as const)
     builder.box(
       side + "-wall",
-      AutoMovieEngineVector3.create(WALL, height, outer),
+      AutoMovieEngineVector3.create(STAGE_FITTED_CARRIER_WALL, height, outer),
       AutoMovieEngineVector3.create(sign * offset, center, 0),
       {
         color: "#756688",
@@ -77,7 +81,7 @@ export function createStageFittedCarrierArchetype(
   ] as const)
     builder.box(
       side + "-wall",
-      AutoMovieEngineVector3.create(inner, height, WALL),
+      AutoMovieEngineVector3.create(inner, height, STAGE_FITTED_CARRIER_WALL),
       AutoMovieEngineVector3.create(0, center, sign * offset),
       {
         color: "#8a789c",
@@ -115,99 +119,5 @@ export function createStageFittedCarrierArchetype(
     ),
     extent: null,
   });
-  return builder.build(MASS);
-}
-
-/**
- * Authored clearance around the rounded foam display profile, in metres.
- */
-const GAP: number = 0.006;
-
-/**
- * Thickness of the visible digital channel walls, in metres.
- */
-const WALL: number = 0.012;
-
-/**
- * Authored mass of the lightweight stand-in, in kilograms.
- */
-const MASS: number = 0.25;
-
-/**
- * The axis-aligned envelope read from the generated padded foam parts.
- */
-interface IEnvelope {
-  /**
-   * Leading cap's furthest extent along the display's +Y.
-   */
-  tip: number;
-  /**
-   * Crossguard's furthest extent along the display's +Y.
-   */
-  guardTop: number;
-  /**
-   * Greatest perpendicular radius of the cap and shaft.
-   */
-  radius: number;
-}
-
-/**
- * Read the admitted padded silhouette's centred cap, shaft and crossguard.
- */
-function envelope(
-  display: AutoMovieArchetypeStageFittedCarrier.IParams["display"],
-): IEnvelope {
-  function part(id: string): IAutoMovieModelPart | undefined {
-    return display.parts.find(
-      (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-    );
-  }
-  const cap: IAutoMovieModelPart | undefined = part("endCap");
-  const shaft: IAutoMovieModelPart | undefined = part("shaft");
-  const guard: IAutoMovieModelPart | undefined = part("guard");
-  if (
-    cap?.geometry.type !== "primitive" ||
-    cap.geometry.shape.type !== "sphere" ||
-    shaft?.geometry.type !== "primitive" ||
-    shaft.geometry.shape.type !== "cylinder" ||
-    guard?.geometry.type !== "primitive" ||
-    guard.geometry.shape.type !== "capsule" ||
-    cap.transform === null ||
-    shaft.transform === null ||
-    guard.transform === null
-  )
-    throw invalidEnvelope(display.id);
-  const tip: number = cap.transform.translation.y + cap.geometry.shape.radius;
-  const guardTop: number =
-    guard.transform.translation.y + guard.geometry.shape.radius;
-  const radius: number = Math.max(
-    cap.geometry.shape.radius,
-    shaft.geometry.shape.radius,
-  );
-  if (
-    tip <= 0 ||
-    guardTop <= 0 ||
-    radius <= 0 ||
-    tip - guardTop <= GAP
-  )
-    throw invalidEnvelope(display.id);
-  return { tip, guardTop, radius };
-}
-
-/**
- * Describe a duplicate or incompatible padded display.
- */
-function invalidEnvelope(
-  displayId: string | undefined,
-): AutoMovieArchetypeRefusal {
-  return new AutoMovieArchetypeRefusal({
-    kind: "parameter",
-    archetype: "stageFittedCarrier",
-    axis: "display",
-    value: displayId,
-    feasible: null,
-    reason:
-      "a carrier needs a separate display with an admitted padded shaft, cap and crossguard envelope",
-    fix: "supply a createStageTwoHandedSwordProp output and a distinct carrier id",
-  });
+  return builder.build(STAGE_FITTED_CARRIER_MASS);
 }

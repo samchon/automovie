@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { UMBRELLA_POWER_SOURCE } from "../internal/stage-prop-geometry/UMBRELLA_POWER_SOURCE";
 import { AutoMovieArchetypeUmbrellaRunner } from "./AutoMovieArchetypeUmbrellaRunner";
-import { AutoMovieArchetypeUmbrellaData } from "../internal/stage-prop-geometry/AutoMovieArchetypeUmbrellaData";
 
 import { createUmbrellaArchetype } from "../internal/handheld-accessories/createUmbrellaArchetype";
 
@@ -136,7 +136,7 @@ export namespace AutoMovieArchetypeUmbrella {
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.03,
       0.04,
-      AutoMovieArchetypeUmbrellaData.POWER,
+      UMBRELLA_POWER_SOURCE,
       true,
     ),
   };

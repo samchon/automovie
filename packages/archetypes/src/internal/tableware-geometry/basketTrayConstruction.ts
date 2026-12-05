@@ -2,8 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-import { TrayRecipe } from "./TrayRecipe";
 
+import { TRAY_CLEARANCE } from "./TRAY_CLEARANCE";
+import { TRAY_GRIP } from "./TRAY_GRIP";
+import { TRAY_WALL } from "./TRAY_WALL";
 import type { TrayConstructionBasketContact } from "./TrayConstructionBasketContact";
 import { drawTrayConstruction } from "./drawTrayConstruction";
 
@@ -17,31 +19,31 @@ export function basketTrayConstruction(
   const { builder, d }: ReturnType<typeof drawTrayConstruction<TrayConstructionBasketContact>> =
     drawTrayConstruction<TrayConstructionBasketContact>("basket", params, seed);
   const hz: number = d.depth / 2;
-  const bar: number = d.height + TrayRecipe.CLEARANCE;
+  const bar: number = d.height + TRAY_CLEARANCE;
   for (const [id, sign] of [
     ["frontPost", 1],
     ["backPost", -1],
   ] as const)
     builder.rod(
       id,
-      TrayRecipe.GRIP / 2,
+      TRAY_GRIP / 2,
       AutoMovieEngineVector3.create(
         0,
         d.height,
-        sign * (hz - TrayRecipe.WALL / 2),
+        sign * (hz - TRAY_WALL / 2),
       ),
       AutoMovieEngineVector3.create(
         0,
         bar,
-        sign * (hz - TrayRecipe.WALL / 2),
+        sign * (hz - TRAY_WALL / 2),
       ),
       { color: "#b08d57" },
     );
   builder.rod(
     "handle",
-    TrayRecipe.GRIP / 2,
-    AutoMovieEngineVector3.create(0, bar, -hz + TrayRecipe.WALL / 2),
-    AutoMovieEngineVector3.create(0, bar, hz - TrayRecipe.WALL / 2),
+    TRAY_GRIP / 2,
+    AutoMovieEngineVector3.create(0, bar, -hz + TRAY_WALL / 2),
+    AutoMovieEngineVector3.create(0, bar, hz - TRAY_WALL / 2),
     { color: "#b08d57" },
   );
   builder.affordance({
@@ -55,8 +57,8 @@ export function basketTrayConstruction(
     ),
     extent: null,
     grip: "power",
-    aperture: TrayRecipe.GRIP,
-    length: d.depth - 2 * TrayRecipe.WALL,
+    aperture: TRAY_GRIP,
+    length: d.depth - 2 * TRAY_WALL,
   });
   return builder.build(d.mass);
 }

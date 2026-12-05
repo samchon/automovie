@@ -5,7 +5,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBalancePole } from "../../gym/AutoMovieArchetypeBalancePole";
-import { BalancePoleRecipe } from "./BalancePoleRecipe";
+import { BALANCE_POLE_BANDS } from "./BALANCE_POLE_BANDS";
+import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
 
 /**
  * A wire walker's balancing pole: a long, heavy rod held across the body.
@@ -29,12 +30,12 @@ export function createBalancePole(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalancePole.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalancePole.Dimension>(
       "balancePole",
-      BalancePoleRecipe.UNITS,
+      BALANCE_POLE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeBalancePole.Dimension, number> =
-    draw.dimensions(BalancePoleRecipe.BANDS);
+    draw.dimensions(BALANCE_POLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBalancePole.Affordance,
     AutoMovieArchetypeBalancePole.Dimension

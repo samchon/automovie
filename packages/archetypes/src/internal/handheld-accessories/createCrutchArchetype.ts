@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCrutch } from "../../props/AutoMovieArchetypeCrutch";
+import { CRUTCH_SHAPE } from "./CRUTCH_SHAPE";
 
 /**
  * A single digital forearm crutch with an open half cuff, a handle along `+Z`
@@ -40,7 +41,7 @@ export function createCrutchArchetype(
   const base: IAutoMovieVector3 = AutoMovieEngineVector3.create(0, 0, 0);
   const heel: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
-    SHAPE.baseHeight,
+    CRUTCH_SHAPE.baseHeight,
     0,
   );
   const junction: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -52,18 +53,18 @@ export function createCrutchArchetype(
   const attachment: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     cuffHeight,
-    -SHAPE.topSetback,
+    -CRUTCH_SHAPE.topSetback,
   );
   const barLength: number = 4.25 * AutoMovieArchetypeUnits.INCH;
   const diameter: number = 1.5 * AutoMovieArchetypeUnits.INCH;
   // The midpoints of the four chords carry the published inner radius.
   const cuffRadius: number =
-    ((3.5 * AutoMovieArchetypeUnits.INCH) / 2 + SHAPE.cuffSection) /
+    ((3.5 * AutoMovieArchetypeUnits.INCH) / 2 + CRUTCH_SHAPE.cuffSection) /
     Math.cos(Math.PI / 8);
 
-  builder.rod("tip", SHAPE.baseRadius, base, heel, { color: "#33363a" });
-  builder.rod("shaft", SHAPE.shaft, heel, junction, { color: "#a5b0b7" });
-  builder.rod("cuffPost", SHAPE.shaft, junction, attachment, {
+  builder.rod("tip", CRUTCH_SHAPE.baseRadius, base, heel, { color: "#33363a" });
+  builder.rod("shaft", CRUTCH_SHAPE.shaft, heel, junction, { color: "#a5b0b7" });
+  builder.rod("cuffPost", CRUTCH_SHAPE.shaft, junction, attachment, {
     color: "#a5b0b7",
   });
   builder.rod(
@@ -82,7 +83,7 @@ export function createCrutchArchetype(
     const to: number = ((i + 1) * Math.PI) / 4;
     builder.rod(
       `cuff-${i + 1}`,
-      SHAPE.cuffSection,
+      CRUTCH_SHAPE.cuffSection,
       AutoMovieEngineVector3.create(
         cuffRadius * Math.cos(from),
         cuffHeight,
@@ -121,45 +122,4 @@ export function createCrutchArchetype(
     extent: null,
   });
   return builder.build(0.5528);
-}
-
-/**
- * Visual simplifications for the shaft, tip and cuff section, in metres.
- */
-const SHAPE: Readonly<ICrutchShape> = {
-  shaft: 0.011,
-  baseRadius: 0.023,
-  baseHeight: 0.037,
-  cuffSection: 0.007,
-  topSetback: 0.06,
-};
-
-/**
- * The crutch's drawn proportions, metres.
- */
-interface ICrutchShape {
-  /**
-   * The shaft's radius.
-   */
-  shaft: number;
-
-  /**
-   * The rubber tip's radius.
-   */
-  baseRadius: number;
-
-  /**
-   * The rubber tip's height.
-   */
-  baseHeight: number;
-
-  /**
-   * The cuff band's section.
-   */
-  cuffSection: number;
-
-  /**
-   * How far the cuff's top stands behind the grip.
-   */
-  topSetback: number;
 }

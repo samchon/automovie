@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { ICymbalParams } from "./ICymbalParams";
 
 /**
  * A stationary 16-inch crash cymbal on a straight tripod stand. The diameter
@@ -19,7 +20,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
  * −Z and `bell` at the raised center.
  */
 export function createCymbal(
-  params: ICreateCymbalParams = {},
+  params: ICymbalParams = {},
 ): AutoMovieArchetype<"edge" | "bell", never> {
   const radius: number = 8 * AutoMovieArchetypeUnits.INCH;
   const edgeHeight: number = 0.85;
@@ -95,8 +96,4 @@ export function createCymbal(
     extent: null,
   });
   return builder.build(mass);
-}
-
-interface ICreateCymbalParams {
-  id?: string;
 }

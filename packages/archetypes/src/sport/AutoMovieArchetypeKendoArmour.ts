@@ -2,9 +2,10 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeKendoArmourData } from "../internal/wearable-geometry/AutoMovieArchetypeKendoArmourData";
 
 import { createKendoArmourArchetype } from "../internal/sport-implements/createKendoArmourArchetype";
+import { KENDO_ARMOUR_FIK_SOURCE } from "../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
+import { KENDO_ARMOUR_UNREAD_SOURCE } from "../internal/wearable-geometry/KENDO_ARMOUR_UNREAD_SOURCE";
 
 /** Constructs the kendo armour archetype from its recipe. */
 export namespace AutoMovieArchetypeKendoArmour {
@@ -125,26 +126,26 @@ export namespace AutoMovieArchetypeKendoArmour {
       width: AutoMovieArchetypeBand.metres(
         0.24,
         0.27,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.3,
         0.34,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.26,
         0.3,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         1.2,
         1.8,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
     },
@@ -152,26 +153,26 @@ export namespace AutoMovieArchetypeKendoArmour {
       width: AutoMovieArchetypeBand.metres(
         0.36,
         0.42,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.4,
         0.46,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.06,
         0.1,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         1.2,
         2,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
     },
@@ -179,26 +180,26 @@ export namespace AutoMovieArchetypeKendoArmour {
       width: AutoMovieArchetypeBand.metres(
         0.1,
         0.12,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.3,
         0.36,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.09,
         0.11,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.25,
         0.4,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
     },
@@ -206,31 +207,31 @@ export namespace AutoMovieArchetypeKendoArmour {
       width: AutoMovieArchetypeBand.metres(
         0.4,
         0.48,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.22,
         0.27,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       depth: AutoMovieArchetypeBand.metres(
         0.02,
         0.04,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.5,
         0.9,
-        AutoMovieArchetypeKendoArmourData.UNREAD,
+        KENDO_ARMOUR_UNREAD_SOURCE,
         true,
       ),
     },
   };
 
   /** The rule source of the struck regions. */
-  export const SOURCE: string = AutoMovieArchetypeKendoArmourData.FIK;
+  export const SOURCE: string = KENDO_ARMOUR_FIK_SOURCE;
 }

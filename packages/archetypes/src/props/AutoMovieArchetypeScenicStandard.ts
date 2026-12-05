@@ -2,9 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeScenicStandardData } from "../internal/stage-prop-geometry/AutoMovieArchetypeScenicStandardData";
 
 import { createScenicStandardArchetype } from "../internal/handheld-accessories/createScenicStandardArchetype";
+import { SCENIC_STANDARD_SCENIC_SOURCE } from "../internal/stage-prop-geometry/SCENIC_STANDARD_SCENIC_SOURCE";
 
 /** Constructs the scenic standard archetype from its recipe. */
 export namespace AutoMovieArchetypeScenicStandard {
@@ -83,32 +83,32 @@ export namespace AutoMovieArchetypeScenicStandard {
     length: AutoMovieArchetypeBand.metres(
       1.2,
       2.1,
-      AutoMovieArchetypeScenicStandardData.SCENIC,
+      SCENIC_STANDARD_SCENIC_SOURCE,
       true,
     ),
     shaftDiameter: AutoMovieArchetypeBand.metres(
       0.026,
       0.048,
-      AutoMovieArchetypeScenicStandardData.SCENIC,
+      SCENIC_STANDARD_SCENIC_SOURCE,
       true,
     ),
     headSpan: AutoMovieArchetypeBand.metres(
       0.3,
       0.7,
-      AutoMovieArchetypeScenicStandardData.SCENIC,
+      SCENIC_STANDARD_SCENIC_SOURCE,
       true,
     ),
     faceDepth: AutoMovieArchetypeBand.metres(
       0.008,
       0.028,
-      AutoMovieArchetypeScenicStandardData.SCENIC,
+      SCENIC_STANDARD_SCENIC_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.3,
       1.5,
-      AutoMovieArchetypeScenicStandardData.SCENIC,
+      SCENIC_STANDARD_SCENIC_SOURCE,
       true,
     ),
   };

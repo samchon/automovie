@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { GAMING_CHIP } from "./GAMING_CHIP";
 import { contactsTabletopStack } from "./contactsTabletopStack";
 import { AutoMovieArchetypeGamingChip } from "../../props/AutoMovieArchetypeGamingChip";
 
@@ -18,9 +19,9 @@ export function createGamingChipArchetype(
       { diameter: "m", thickness: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("diameter", CHIP.diameter);
-  draw.derive("thickness", CHIP.thickness);
-  draw.derive("mass", CHIP.mass);
+  draw.derive("diameter", GAMING_CHIP.diameter);
+  draw.derive("thickness", GAMING_CHIP.thickness);
+  draw.derive("mass", GAMING_CHIP.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeGamingChip.Affordance,
     AutoMovieArchetypeGamingChip.Dimension
@@ -32,23 +33,11 @@ export function createGamingChipArchetype(
   });
   builder.rod(
     "chip",
-    CHIP.diameter / 2,
+    GAMING_CHIP.diameter / 2,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, CHIP.thickness, 0),
+    AutoMovieEngineVector3.create(0, GAMING_CHIP.thickness, 0),
     { color: "#2a6db2" },
   );
-  contactsTabletopStack(builder, CHIP.thickness, CHIP.diameter);
-  return builder.build(CHIP.mass);
+  contactsTabletopStack(builder, GAMING_CHIP.thickness, GAMING_CHIP.diameter);
+  return builder.build(GAMING_CHIP.mass);
 }
-
-/**
- * A casino gaming chip: "The chips used in United States casinos typically
- * weigh about 10 grams" (English Wikipedia, Casino token, read 2026-11-21). No
- * read source gave the diameter or thickness, so the common 39 mm by 3.3 mm are
- * provisional estimates.
- */
-const CHIP: Readonly<AutoMovieArchetypeGamingChip.IChip> = {
-  diameter: 0.039,
-  thickness: 0.0033,
-  mass: 0.01,
-};

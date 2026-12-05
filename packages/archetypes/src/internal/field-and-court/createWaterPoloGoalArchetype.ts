@@ -1,9 +1,13 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeWaterPoloGoalData } from "./AutoMovieArchetypeWaterPoloGoalData";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
+import type { WaterPoloGoalBuild } from "./WaterPoloGoalBuild";
+import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
 
 /** One floating water polo goal for deep water. */
 export function createWaterPoloGoalArchetype(
@@ -22,7 +26,7 @@ export function createWaterPoloGoalArchetype(
     );
   const d: Record<AutoMovieArchetypeWaterPoloGoal.Dimension, number> =
     draw.dimensions(AutoMovieArchetypeWaterPoloGoal.BANDS);
-  const builder: Build = new AutoMovieArchetypeBuilder({
+  const builder: WaterPoloGoalBuild = new AutoMovieArchetypeBuilder({
     id: params.id,
     name: "floating water polo goal",
     material: "composite",
@@ -38,51 +42,51 @@ export function createWaterPoloGoalArchetype(
   ] as const) {
     builder.box(
       `post-${side}`,
-      AutoMovieArchetypeWaterPoloGoalData.v(d.bar, d.height, d.bar),
-      AutoMovieArchetypeWaterPoloGoalData.v(
+      AutoMovieEngineVector3.create(d.bar, d.height, d.bar),
+      AutoMovieEngineVector3.create(
         sign * post,
         d.height / 2,
         -d.bar / 2,
       ),
-      { color: FRAME },
+      { color: WATER_POLO_GOAL_FRAME },
     );
     builder.box(
       `float-${side}`,
-      AutoMovieArchetypeWaterPoloGoalData.v(0.14, 0.13, d.depth + d.bar),
-      AutoMovieArchetypeWaterPoloGoalData.v(
+      AutoMovieEngineVector3.create(0.14, 0.13, d.depth + d.bar),
+      AutoMovieEngineVector3.create(
         sign * (post + 0.08),
         -0.03,
         -d.depth / 2,
       ),
-      { color: FRAME },
+      { color: WATER_POLO_GOAL_FRAME },
     );
     builder.rod(
       `top-stay-${side}`,
       0.017,
-      AutoMovieArchetypeWaterPoloGoalData.v(sign * post, top, -d.bar),
-      AutoMovieArchetypeWaterPoloGoalData.v(sign * post, 0.66, -d.depth),
-      { color: FRAME },
+      AutoMovieEngineVector3.create(sign * post, top, -d.bar),
+      AutoMovieEngineVector3.create(sign * post, 0.66, -d.depth),
+      { color: WATER_POLO_GOAL_FRAME },
     );
     builder.rod(
       `rear-stay-${side}`,
       0.017,
-      AutoMovieArchetypeWaterPoloGoalData.v(sign * post, 0.03, -d.depth),
-      AutoMovieArchetypeWaterPoloGoalData.v(sign * post, 0.66, -d.depth),
-      { color: FRAME },
+      AutoMovieEngineVector3.create(sign * post, 0.03, -d.depth),
+      AutoMovieEngineVector3.create(sign * post, 0.66, -d.depth),
+      { color: WATER_POLO_GOAL_FRAME },
     );
   }
   builder.box(
     "crossbar",
-    AutoMovieArchetypeWaterPoloGoalData.v(d.width + 2 * d.bar, d.bar, d.bar),
-    AutoMovieArchetypeWaterPoloGoalData.v(0, top, -d.bar / 2),
-    { color: FRAME },
+    AutoMovieEngineVector3.create(d.width + 2 * d.bar, d.bar, d.bar),
+    AutoMovieEngineVector3.create(0, top, -d.bar / 2),
+    { color: WATER_POLO_GOAL_FRAME },
   );
-  net(builder, d, half);
+  buildWaterPoloGoalNet(builder, d, half);
   builder.affordance({
     id: "mouth",
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieArchetypeWaterPoloGoalData.v(0, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 0),
     ),
     extent: null,
     width: d.width,
@@ -90,69 +94,3 @@ export function createWaterPoloGoalArchetype(
   });
   return builder.build(d.mass);
 }
-
-const FRAME: string = "#fbf9ef";
-
-const NET: string = "#d9dde0";
-
-/**
- * The three side surfaces and the top of the pocket use one shared set of
- * corners.
- */
-function net(
-  builder: Build,
-  d: Readonly<Record<AutoMovieArchetypeWaterPoloGoal.Dimension, number>>,
-  half: number,
-): void {
-  const rows: number = 8;
-  const columns: number = 23;
-  const rear: number = 0.66;
-  const twine: number = 0.003;
-  for (let i: number = 0; i <= columns; ++i) {
-    const x: number = (i / columns - 0.5) * d.width;
-    builder.rod(
-      `net-top-${i}`,
-      twine,
-      AutoMovieArchetypeWaterPoloGoalData.v(x, d.height, -d.bar),
-      AutoMovieArchetypeWaterPoloGoalData.v(x, rear, -d.depth),
-      { color: NET },
-    );
-    builder.rod(
-      `net-back-${i}`,
-      twine,
-      AutoMovieArchetypeWaterPoloGoalData.v(x, 0, -d.depth),
-      AutoMovieArchetypeWaterPoloGoalData.v(x, rear, -d.depth),
-      { color: NET },
-    );
-  }
-  for (let i: number = 1; i <= rows; ++i) {
-    const u: number = i / rows;
-    builder.rod(
-      `net-cross-${i}`,
-      twine,
-      AutoMovieArchetypeWaterPoloGoalData.v(-half, rear * u, -d.depth),
-      AutoMovieArchetypeWaterPoloGoalData.v(half, rear * u, -d.depth),
-      { color: NET },
-    );
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const)
-      builder.rod(
-        `net-${side}-${i}`,
-        twine,
-        AutoMovieArchetypeWaterPoloGoalData.v(
-          sign * half,
-          d.height * u,
-          -d.bar,
-        ),
-        AutoMovieArchetypeWaterPoloGoalData.v(sign * half, rear * u, -d.depth),
-        { color: NET },
-      );
-  }
-}
-
-type Build = AutoMovieArchetypeBuilder<
-  AutoMovieArchetypeWaterPoloGoal.Affordance,
-  AutoMovieArchetypeWaterPoloGoal.Dimension
->;

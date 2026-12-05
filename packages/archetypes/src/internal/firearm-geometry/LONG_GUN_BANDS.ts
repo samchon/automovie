@@ -7,13 +7,13 @@ import { FIREARM_BORROWED } from "../stage-mechanisms/FIREARM_BORROWED";
 import { FIREARM_FLINTLOCK_TIME } from "../stage-mechanisms/FIREARM_FLINTLOCK_TIME";
 import { FIREARM_M1903 } from "../stage-mechanisms/FIREARM_M1903";
 import { LONG_GUN_MODELS } from "./LONG_GUN_MODELS";
-import { LONG_GUN_BANDS_DATA_BEAD } from "./LONG_GUN_BANDS_DATA_BEAD";
-import { LONG_GUN_BANDS_DATA_CARBINE } from "./LONG_GUN_BANDS_DATA_CARBINE";
-import { LONG_GUN_BANDS_DATA_GRAZ } from "./LONG_GUN_BANDS_DATA_GRAZ";
-import { LONG_GUN_BANDS_DATA_LEVER } from "./LONG_GUN_BANDS_DATA_LEVER";
-import { LONG_GUN_BANDS_DATA_PULLS } from "./LONG_GUN_BANDS_DATA_PULLS";
-import { LONG_GUN_BANDS_DATA_SHOTGUN } from "./LONG_GUN_BANDS_DATA_SHOTGUN";
-import { LONG_GUN_BANDS_DATA_UNPUBLISHED } from "./LONG_GUN_BANDS_DATA_UNPUBLISHED";
+import { LONG_GUN_BEAD } from "./LONG_GUN_BEAD";
+import { LONG_GUN_CARBINE_SOURCE } from "./LONG_GUN_CARBINE_SOURCE";
+import { LONG_GUN_GRAZ_SOURCE } from "./LONG_GUN_GRAZ_SOURCE";
+import { LONG_GUN_LEVER_SOURCE } from "./LONG_GUN_LEVER_SOURCE";
+import { LONG_GUN_PULLS } from "./LONG_GUN_PULLS";
+import { LONG_GUN_SHOTGUN_SOURCE } from "./LONG_GUN_SHOTGUN_SOURCE";
+import { LONG_GUN_UNPUBLISHED_SOURCE } from "./LONG_GUN_UNPUBLISHED_SOURCE";
 
 /**
  * The band of each free dimension of `createLongGun` a model leaves, by kind,
@@ -34,23 +34,23 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       30.5 * AutoMovieArchetypeUnits.INCH,
       30.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_CARBINE}: 30.5 in with the stock retracted, all three`,
+      `${LONG_GUN_CARBINE_SOURCE}: 30.5 in with the stock retracted, all three`,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       14.5 * AutoMovieArchetypeUnits.INCH,
       14.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_CARBINE}: 14.5 in`,
+      `${LONG_GUN_CARBINE_SOURCE}: 14.5 in`,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
       10.75 * AutoMovieArchetypeUnits.INCH,
       0.29,
-      `a collapsed adjustable stock's 10.75 in pull, seen only in retailer listings; ${LONG_GUN_BANDS_DATA_UNPUBLISHED} for this carbine`,
+      `a collapsed adjustable stock's 10.75 in pull, seen only in retailer listings; ${LONG_GUN_UNPUBLISHED_SOURCE} for this carbine`,
       true,
     ),
     travel: AutoMovieArchetypeBand.metres(
       (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
       (33.75 - 30.5) * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_CARBINE}: 33.75 in extended less 30.5 in retracted`,
+      `${LONG_GUN_CARBINE_SOURCE}: 33.75 in extended less 30.5 in retracted`,
     ),
     sightHeight: AutoMovieArchetypeBand.metres(
       2.6 * AutoMovieArchetypeUnits.INCH,
@@ -76,17 +76,17 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       39.5 * AutoMovieArchetypeUnits.INCH,
       39.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 39.5 in`,
+      `${LONG_GUN_SHOTGUN_SOURCE}: 39.5 in`,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       18.5 * AutoMovieArchetypeUnits.INCH,
       18.5 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 18.5 in`,
+      `${LONG_GUN_SHOTGUN_SOURCE}: 18.5 in`,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
       13.87 * AutoMovieArchetypeUnits.INCH,
       13.87 * AutoMovieArchetypeUnits.INCH,
-      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 13.87 in`,
+      `${LONG_GUN_SHOTGUN_SOURCE}: 13.87 in`,
     ),
     muzzleVelocity: AutoMovieArchetypeBand.of(
       "m/s",
@@ -99,26 +99,26 @@ export const LONG_GUN_BANDS: Readonly<
     travel: AutoMovieArchetypeBand.metres(
       0.08,
       0.1,
-      `pump stroke, ${LONG_GUN_BANDS_DATA_UNPUBLISHED}`,
+      `pump stroke, ${LONG_GUN_UNPUBLISHED_SOURCE}`,
       true,
     ),
-    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
+    sightHeight: LONG_GUN_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3.18,
       3.18,
-      `${LONG_GUN_BANDS_DATA_SHOTGUN}: 7, the unit not stated on the page and taken as pounds`,
+      `${LONG_GUN_SHOTGUN_SOURCE}: 7, the unit not stated on the page and taken as pounds`,
       true,
     ),
   },
   musket: {
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      LONG_GUN_BANDS_DATA_PULLS.lever,
-      LONG_GUN_BANDS_DATA_PULLS.shotgun,
+      LONG_GUN_PULLS.lever,
+      LONG_GUN_PULLS.shotgun,
       "borrowed from the Marlin 336's and the Mossberg 590A1's read pulls because no record gives the Short Land's length of pull (searched: Museums Victoria, the London Museum, Colonial Williamsburg, Griffiths 1856; records-firearms-flintlock.md)",
       true,
     ),
-    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
+    sightHeight: LONG_GUN_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10 * AutoMovieArchetypeUnits.POUND,
@@ -130,7 +130,7 @@ export const LONG_GUN_BANDS: Readonly<
       "m/s",
       451,
       494,
-      `borrowed from ${LONG_GUN_BANDS_DATA_GRAZ}, because no measured velocity of a British service musket at its service charge was found (searched: Robins 1805, Griffiths 1856, Graz 1995; records-firearms-flintlock.md)`,
+      `borrowed from ${LONG_GUN_GRAZ_SOURCE}, because no measured velocity of a British service musket at its service charge was found (searched: Robins 1805, Griffiths 1856, Graz 1995; records-firearms-flintlock.md)`,
       true,
     ),
     lockTime: FIREARM_FLINTLOCK_TIME,
@@ -154,7 +154,7 @@ export const LONG_GUN_BANDS: Readonly<
       "borrowed from Ruger's American Gen II 46902's 12 to 13.75 in pull (https://ruger.com/products/americanRifleGenII/specSheets/46902.html), because neither service rifle's manual gives its pull (searched: TM 9-1270, FM 23-10, German Infantry Weapons 1943; records-firearms-rifles.md)",
       true,
     ),
-    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
+    sightHeight: LONG_GUN_BEAD,
     lockTime: AutoMovieArchetypeBand.of(
       "s",
       FIREARM_M1903,
@@ -167,24 +167,24 @@ export const LONG_GUN_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       38.625 * AutoMovieArchetypeUnits.INCH,
       38.625 * AutoMovieArchetypeUnits.INCH,
-      LONG_GUN_BANDS_DATA_LEVER,
+      LONG_GUN_LEVER_SOURCE,
     ),
     barrel: AutoMovieArchetypeBand.metres(
       20.25 * AutoMovieArchetypeUnits.INCH,
       20.25 * AutoMovieArchetypeUnits.INCH,
-      LONG_GUN_BANDS_DATA_LEVER,
+      LONG_GUN_LEVER_SOURCE,
     ),
     lengthOfPull: AutoMovieArchetypeBand.metres(
-      LONG_GUN_BANDS_DATA_PULLS.lever,
-      LONG_GUN_BANDS_DATA_PULLS.lever,
-      LONG_GUN_BANDS_DATA_LEVER,
+      LONG_GUN_PULLS.lever,
+      LONG_GUN_PULLS.lever,
+      LONG_GUN_LEVER_SOURCE,
     ),
-    sightHeight: LONG_GUN_BANDS_DATA_BEAD,
+    sightHeight: LONG_GUN_BEAD,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       7.5 * AutoMovieArchetypeUnits.POUND,
       7.5 * AutoMovieArchetypeUnits.POUND,
-      LONG_GUN_BANDS_DATA_LEVER,
+      LONG_GUN_LEVER_SOURCE,
     ),
     muzzleVelocity: AutoMovieArchetypeBand.of(
       "m/s",

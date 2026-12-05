@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRingData } from "../internal/suspended-apparatus/AutoMovieArchetypeRingData";
 
+import { RING_AIBA_SOURCE } from "../internal/suspended-apparatus/RING_AIBA_SOURCE";
 import { createRingArchetype } from "../internal/suspended-apparatus/createRingArchetype";
 
 /** A roped training ring with a canvas and named corner contacts. */
@@ -100,17 +100,17 @@ export namespace AutoMovieArchetypeRing {
     size: AutoMovieArchetypeBand.metres(
       6.1,
       6.1,
-      `${AutoMovieArchetypeRingData.AIBA}, canvas: 6.10 m square inside the line of the ropes`,
+      `${RING_AIBA_SOURCE}, canvas: 6.10 m square inside the line of the ropes`,
     ),
     platform: AutoMovieArchetypeBand.metres(
       1,
       1,
-      `${AutoMovieArchetypeRingData.AIBA}, poles: 230 cm in all and 130 cm above the canvas, so the canvas stands 100 cm high`,
+      `${RING_AIBA_SOURCE}, poles: 230 cm in all and 130 cm above the canvas, so the canvas stands 100 cm high`,
     ),
     topRope: AutoMovieArchetypeBand.metres(
       1.3,
       1.3,
-      `${AutoMovieArchetypeRingData.AIBA}, ropes: the four at 40, 70, 100 and 130 cm from the canvas`,
+      `${RING_AIBA_SOURCE}, ropes: the four at 40, 70, 100 and 130 cm from the canvas`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

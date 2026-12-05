@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeKendoArmour } from "../../sport/AutoMovieArchetypeKendoArmour";
+import type { IKendoArmourPaint } from "./IKendoArmourPaint";
 
 /**
  * A piece of kendo armour (bogu), worn on one body region: the helmet (`men`),
@@ -37,9 +38,9 @@ export function createKendoArmourArchetype(
     name: `kendo ${kind}`,
     draw,
   });
-  const indigo: IPaint = { color: "#27304a" };
-  const lacquer: IPaint = { color: "#2b1d1a" };
-  const metal: IPaint = { color: "#a7abb0" };
+  const indigo: IKendoArmourPaint = { color: "#27304a" };
+  const lacquer: IKendoArmourPaint = { color: "#2b1d1a" };
+  const metal: IKendoArmourPaint = { color: "#a7abb0" };
 
   if (kind === "men") {
     // A shell around the head, the grille before the face, the side and
@@ -246,14 +247,4 @@ export function createKendoArmourArchetype(
     });
   }
   return builder.build(d.mass);
-}
-
-/**
- * A part's display colour.
- */
-interface IPaint {
-  /**
-   * CSS hex colour.
-   */
-  color: string;
 }

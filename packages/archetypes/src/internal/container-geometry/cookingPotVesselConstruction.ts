@@ -2,8 +2,10 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeVessel } from "../../props/AutoMovieArchetypeVessel";
-import { AutoMovieArchetypeVesselData } from "./AutoMovieArchetypeVesselData";
 
+import { VESSEL_GRIP } from "./VESSEL_GRIP";
+import { VESSEL_HANDLE } from "./VESSEL_HANDLE";
+import { VESSEL_WALL } from "./VESSEL_WALL";
 import type { VesselConstructionCookingPotKind } from "./VesselConstructionCookingPotKind";
 import type { VesselConstructionCookingPotContact } from "./VesselConstructionCookingPotContact";
 import { drawVesselConstruction } from "./drawVesselConstruction";
@@ -22,15 +24,15 @@ export function cookingPotVesselConstruction(
   if (kind === "saucepan") {
     builder.rod(
       "handle",
-      AutoMovieArchetypeVesselData.GRIP / 2,
+      VESSEL_GRIP / 2,
       AutoMovieEngineVector3.create(
         r,
-        d.height - AutoMovieArchetypeVesselData.GRIP,
+        d.height - VESSEL_GRIP,
         0,
       ),
       AutoMovieEngineVector3.create(
-        r + AutoMovieArchetypeVesselData.HANDLE,
-        d.height - AutoMovieArchetypeVesselData.GRIP,
+        r + VESSEL_HANDLE,
+        d.height - VESSEL_GRIP,
         0,
       ),
       {
@@ -43,8 +45,8 @@ export function cookingPotVesselConstruction(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          r + AutoMovieArchetypeVesselData.HANDLE / 2,
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          r + VESSEL_HANDLE / 2,
+          d.height - VESSEL_GRIP,
           0,
         ),
         AutoMovieEngineVector3.create(0, 1, 0),
@@ -52,8 +54,8 @@ export function cookingPotVesselConstruction(
       ),
       extent: null,
       grip: "power",
-      aperture: AutoMovieArchetypeVesselData.GRIP,
-      length: AutoMovieArchetypeVesselData.HANDLE,
+      aperture: VESSEL_GRIP,
+      length: VESSEL_HANDLE,
     });
   } else {
     for (const [id, sign] of [
@@ -63,15 +65,15 @@ export function cookingPotVesselConstruction(
       const x: number = sign * (r + 0.03);
       builder.rod(
         id,
-        AutoMovieArchetypeVesselData.GRIP / 2,
+        VESSEL_GRIP / 2,
         AutoMovieEngineVector3.create(
           x,
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          d.height - VESSEL_GRIP,
           -0.05,
         ),
         AutoMovieEngineVector3.create(
           x,
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          d.height - VESSEL_GRIP,
           0.05,
         ),
         {
@@ -85,7 +87,7 @@ export function cookingPotVesselConstruction(
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.create(
             x,
-            d.height - AutoMovieArchetypeVesselData.GRIP,
+            d.height - VESSEL_GRIP,
             0,
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
@@ -93,7 +95,7 @@ export function cookingPotVesselConstruction(
         ),
         extent: null,
         grip: "hook",
-        aperture: AutoMovieArchetypeVesselData.GRIP,
+        aperture: VESSEL_GRIP,
         length: 0.1,
       });
     }
@@ -103,18 +105,18 @@ export function cookingPotVesselConstruction(
       ["rightHandleFront", -1, 1],
       ["rightHandleBack", -1, -1],
     ] as const) {
-      const z: number = end * (0.05 - AutoMovieArchetypeVesselData.GRIP / 2);
+      const z: number = end * (0.05 - VESSEL_GRIP / 2);
       builder.rod(
         id,
-        AutoMovieArchetypeVesselData.GRIP / 2,
+        VESSEL_GRIP / 2,
         AutoMovieEngineVector3.create(
-          side * (r - AutoMovieArchetypeVesselData.WALL / 2),
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          side * (r - VESSEL_WALL / 2),
+          d.height - VESSEL_GRIP,
           z,
         ),
         AutoMovieEngineVector3.create(
           side * (r + 0.03),
-          d.height - AutoMovieArchetypeVesselData.GRIP,
+          d.height - VESSEL_GRIP,
           z,
         ),
         { color: "#2c2f33" },

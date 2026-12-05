@@ -2,7 +2,17 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
+import { CYCLING_HELMET_LOWER_RISE } from "./CYCLING_HELMET_LOWER_RISE";
+import { CYCLING_HELMET_LOWER_SCALE } from "./CYCLING_HELMET_LOWER_SCALE";
+import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
+import { CYCLING_HELMET_SIDE_RISE } from "./CYCLING_HELMET_SIDE_RISE";
+import { CYCLING_HELMET_TOP_SCALE } from "./CYCLING_HELMET_TOP_SCALE";
+import { CYCLING_HELMET_UPPER_RISE } from "./CYCLING_HELMET_UPPER_RISE";
+import { CYCLING_HELMET_UPPER_SCALE } from "./CYCLING_HELMET_UPPER_SCALE";
+import type { ICyclingHelmetScaleSection } from "./ICyclingHelmetScaleSection";
 import { WORN_PROP_DRAW_SHELL } from "./WORN_PROP_DRAW_SHELL";
+import { cyclingHelmetRing } from "./cyclingHelmetRing";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
 import { AutoMovieArchetypeCyclingHelmet } from "../../props/AutoMovieArchetypeCyclingHelmet";
 
@@ -25,13 +35,13 @@ export function createCyclingHelmetArchetype(
   const halfDepth: number = d.depth / 2;
   const crown: number = d.height - WORN_PROP_DRAW_SHELL;
   const capScale: number =
-    UPPER_SCALE +
-    ((TOP_SCALE - UPPER_SCALE) * (crown / d.height - UPPER_RISE)) /
-      (1 - UPPER_RISE);
-  const sections: readonly IScaleSection[] = [
+    CYCLING_HELMET_UPPER_SCALE +
+    ((CYCLING_HELMET_TOP_SCALE - CYCLING_HELMET_UPPER_SCALE) * (crown / d.height - CYCLING_HELMET_UPPER_RISE)) /
+      (1 - CYCLING_HELMET_UPPER_RISE);
+  const sections: readonly ICyclingHelmetScaleSection[] = [
     { height: 0, scale: 1 },
-    { height: LOWER_RISE * d.height, scale: LOWER_SCALE },
-    { height: UPPER_RISE * d.height, scale: UPPER_SCALE },
+    { height: CYCLING_HELMET_LOWER_RISE * d.height, scale: CYCLING_HELMET_LOWER_SCALE },
+    { height: CYCLING_HELMET_UPPER_RISE * d.height, scale: CYCLING_HELMET_UPPER_SCALE },
     { height: crown, scale: capScale },
   ];
   const outer: readonly IAutoMovieVector3[][] = sections.map(outerRing);
@@ -43,14 +53,14 @@ export function createCyclingHelmetArchetype(
     "shell",
     [
       ...outer[outer.length - 1]!,
-      ...ring(d.height, TOP_SCALE, halfWidth, halfDepth),
+      ...cyclingHelmetRing(d.height, CYCLING_HELMET_TOP_SCALE, halfWidth, halfDepth),
     ],
     undefined,
-    { color: COLOR },
+    { color: CYCLING_HELMET_COLOR },
   );
   for (let band: number = 0; band < sections.length - 1; ++band) {
-    for (let sector: number = 0; sector < SECTORS; ++sector) {
-      const next: number = (sector + 1) % SECTORS;
+    for (let sector: number = 0; sector < CYCLING_HELMET_SECTORS; ++sector) {
+      const next: number = (sector + 1) % CYCLING_HELMET_SECTORS;
       const corners: readonly IAutoMovieVector3[] = [
         outer[band]![sector]!,
         outer[band]![next]!,
@@ -72,7 +82,7 @@ export function createCyclingHelmetArchetype(
         `shell-wall-${band}-${sector}`,
         corners.map(local),
         centre,
-        { color: COLOR },
+        { color: CYCLING_HELMET_COLOR },
       );
 
       function local(point: IAutoMovieVector3): IAutoMovieVector3 {
@@ -92,24 +102,24 @@ export function createCyclingHelmetArchetype(
   // on the band between the two rings around that height, facing out of the
   // wall, the fingers along the wall toward the crown.
   // The band the hold lies on, its rings' rises and scales.
-  const [below, above]: readonly [IScaleSection, IScaleSection] =
-    SIDE_RISE <= LOWER_RISE
+  const [below, above]: readonly [ICyclingHelmetScaleSection, ICyclingHelmetScaleSection] =
+    CYCLING_HELMET_SIDE_RISE <= CYCLING_HELMET_LOWER_RISE
       ? [
           { height: 0, scale: 1 },
-          { height: LOWER_RISE, scale: LOWER_SCALE },
+          { height: CYCLING_HELMET_LOWER_RISE, scale: CYCLING_HELMET_LOWER_SCALE },
         ]
       : [
-          { height: LOWER_RISE, scale: LOWER_SCALE },
-          { height: UPPER_RISE, scale: UPPER_SCALE },
+          { height: CYCLING_HELMET_LOWER_RISE, scale: CYCLING_HELMET_LOWER_SCALE },
+          { height: CYCLING_HELMET_UPPER_RISE, scale: CYCLING_HELMET_UPPER_SCALE },
         ];
   for (const [id, sign] of [
     ["hold", -1],
     ["brace", 1],
   ] as const) {
-    const rise: number = SIDE_RISE * d.height;
+    const rise: number = CYCLING_HELMET_SIDE_RISE * d.height;
     const scale: number =
       below.scale +
-      ((above.scale - below.scale) * (SIDE_RISE - below.height)) /
+      ((above.scale - below.scale) * (CYCLING_HELMET_SIDE_RISE - below.height)) /
         (above.height - below.height);
     // Up the wall along its band, toward the crown.
     const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -144,62 +154,18 @@ export function createCyclingHelmetArchetype(
   });
   return builder.build(d.mass);
 
-  function outerRing(section: IScaleSection): IAutoMovieVector3[] {
-    return ring(section.height, section.scale, halfWidth, halfDepth);
+  function outerRing(section: ICyclingHelmetScaleSection): IAutoMovieVector3[] {
+    return cyclingHelmetRing(section.height, section.scale, halfWidth, halfDepth);
   }
 
   // Both rings at a section follow the same rays. Adjacent wall cells then
   // share faces, keeping the cavity open without overlapping solid volumes.
-  function innerRing(section: IScaleSection): IAutoMovieVector3[] {
-    return ring(
+  function innerRing(section: ICyclingHelmetScaleSection): IAutoMovieVector3[] {
+    return cyclingHelmetRing(
       section.height,
       section.scale - WORN_PROP_DRAW_SHELL / halfWidth,
       halfWidth,
       halfDepth,
     );
   }
-}
-
-interface IScaleSection {
-  height: number;
-  scale: number;
-}
-
-const SECTORS: number = 12;
-
-/**
- * How far up the side wall a side hold's palm sits, a share of the shell's
- * height (provisional: on the upper band, where the wall turns toward the
- * crown, so the palm faces out and up and the fingers reach over the dome).
- */
-const SIDE_RISE: number = 0.6;
-
-const LOWER_RISE: number = 0.55;
-
-const LOWER_SCALE: number = 0.86;
-
-const UPPER_RISE: number = 0.85;
-
-const UPPER_SCALE: number = 0.55;
-
-const TOP_SCALE: number = 0.12;
-
-const COLOR: string = "#d33f2f";
-
-function ring(
-  height: number,
-  scale: number,
-  halfWidth: number,
-  halfDepth: number,
-): IAutoMovieVector3[] {
-  const points: IAutoMovieVector3[] = [];
-  for (let sector: number = 0; sector < SECTORS; ++sector) {
-    const angle: number = (2 * Math.PI * sector) / SECTORS;
-    points.push({
-      x: Math.cos(angle) * scale * halfWidth,
-      y: height,
-      z: Math.sin(angle) * scale * halfDepth,
-    });
-  }
-  return points;
 }

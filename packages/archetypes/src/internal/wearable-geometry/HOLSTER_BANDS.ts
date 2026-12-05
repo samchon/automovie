@@ -2,7 +2,9 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-import { HolsterBandsData } from "./HolsterBandsData";
+import { HOLSTER_BOX_SOURCE } from "./HOLSTER_BOX_SOURCE";
+import { HOLSTER_QUIVER_SOURCE } from "./HOLSTER_QUIVER_SOURCE";
+import { HOLSTER_UNREAD_SOURCE } from "./HOLSTER_UNREAD_SOURCE";
 
 /**
  * The band of each free dimension of `createHolster` a ride or a blade leaves,
@@ -40,14 +42,14 @@ export const HOLSTER_BANDS: Readonly<
     thickness: AutoMovieArchetypeBand.metres(
       0.015,
       0.025,
-      HolsterBandsData.UNREAD,
+      HOLSTER_UNREAD_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.3,
       0.6,
-      HolsterBandsData.UNREAD,
+      HOLSTER_UNREAD_SOURCE,
       true,
     ),
   },
@@ -55,14 +57,14 @@ export const HOLSTER_BANDS: Readonly<
     thickness: AutoMovieArchetypeBand.metres(
       0.012,
       0.02,
-      HolsterBandsData.UNREAD,
+      HOLSTER_UNREAD_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.05,
       0.15,
-      HolsterBandsData.UNREAD,
+      HOLSTER_UNREAD_SOURCE,
       true,
     ),
   },
@@ -70,20 +72,20 @@ export const HOLSTER_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       18 * AutoMovieArchetypeUnits.INCH,
       22.5 * AutoMovieArchetypeUnits.INCH,
-      HolsterBandsData.QUIVER,
+      HOLSTER_QUIVER_SOURCE,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       3.5 * AutoMovieArchetypeUnits.INCH,
       3.5 * AutoMovieArchetypeUnits.INCH,
-      HolsterBandsData.QUIVER,
+      HOLSTER_QUIVER_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.62,
       1.5 * AutoMovieArchetypeUnits.POUND,
-      HolsterBandsData.QUIVER,
+      HOLSTER_QUIVER_SOURCE,
       true,
     ),
   },
@@ -91,22 +93,22 @@ export const HOLSTER_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       7.7 * AutoMovieArchetypeUnits.INCH,
       7.7 * AutoMovieArchetypeUnits.INCH,
-      HolsterBandsData.BOX,
+      HOLSTER_BOX_SOURCE,
     ),
     thickness: AutoMovieArchetypeBand.metres(
       1.6 * AutoMovieArchetypeUnits.INCH,
       1.6 * AutoMovieArchetypeUnits.INCH,
-      HolsterBandsData.BOX,
+      HOLSTER_BOX_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.metres(
       5.8 * AutoMovieArchetypeUnits.INCH,
       5.8 * AutoMovieArchetypeUnits.INCH,
-      HolsterBandsData.BOX,
+      HOLSTER_BOX_SOURCE,
     ),
     width: AutoMovieArchetypeBand.metres(
       8.5 * AutoMovieArchetypeUnits.INCH,
       8.5 * AutoMovieArchetypeUnits.INCH,
-      `${HolsterBandsData.BOX}: the flap's width at its bottom`,
+      `${HOLSTER_BOX_SOURCE}: the flap's width at its bottom`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

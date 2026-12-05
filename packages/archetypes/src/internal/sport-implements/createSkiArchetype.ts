@@ -4,6 +4,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { ISkiLength } from "./ISkiLength";
+import { SKI_STANCE } from "./SKI_STANCE";
+import { SKI_WIDTH } from "./SKI_WIDTH";
 
 /** An alpine ski lying flat on the snow, its tip toward `-Z`. */
 export function createSkiArchetype(
@@ -20,7 +23,7 @@ export function createSkiArchetype(
       seed,
       params,
     );
-  const length: ICreateLength = draw.model<AutoMovieArchetypeSki.Length>(
+  const length: ISkiLength = draw.model<AutoMovieArchetypeSki.Length>(
     "size",
     params.size,
     AutoMovieArchetypeSki.LENGTHS,
@@ -41,11 +44,11 @@ export function createSkiArchetype(
   });
   const half: number = d.length! / 2;
   const thick: number = d.thickness!;
-  const contactWidth: number = (WIDTH.waist + WIDTH.tail) / 2;
-  const contactLength: number = 2 * Math.min(STANCE, half - STANCE);
+  const contactWidth: number = (SKI_WIDTH.waist + SKI_WIDTH.tail) / 2;
+  const contactLength: number = 2 * Math.min(SKI_STANCE, half - SKI_STANCE);
   builder.box(
     "forebody",
-    AutoMovieEngineVector3.create((WIDTH.tip + WIDTH.waist) / 2, thick, half),
+    AutoMovieEngineVector3.create((SKI_WIDTH.tip + SKI_WIDTH.waist) / 2, thick, half),
     AutoMovieEngineVector3.create(0, thick / 2, -half / 2),
     { color: "#d6202b" },
   );
@@ -59,16 +62,16 @@ export function createSkiArchetype(
     id: "stance",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, thick, STANCE),
+      AutoMovieEngineVector3.create(0, thick, SKI_STANCE),
     ),
     extent: null,
-    width: WIDTH.waist,
+    width: SKI_WIDTH.waist,
   });
   builder.affordance({
     id: "base",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, STANCE),
+      AutoMovieEngineVector3.create(0, 0, SKI_STANCE),
     ),
     extent: null,
     width: contactWidth,
@@ -82,7 +85,7 @@ export function createSkiArchetype(
       id,
       kind: "ledge",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create((sign * contactWidth) / 2, 0, STANCE),
+        AutoMovieEngineVector3.create((sign * contactWidth) / 2, 0, SKI_STANCE),
         AutoMovieEngineVector3.create(0, 1, 0),
         AutoMovieEngineVector3.create(0, 0, -sign),
       ),
@@ -90,30 +93,4 @@ export function createSkiArchetype(
       length: contactLength,
     });
   return builder.build(d.mass!);
-}
-
-interface ICreateLength {
-  name: AutoMovieArchetypeSki.Length | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeSki.Dimension, number>>>;
-}
-
-/**
- * The shape's widths, metres: LINE Blend's 129 mm tip, 98 mm waist and 120 mm
- * tail.
- */
-const WIDTH: Readonly<IWidth> = {
-  tip: 0.129,
-  waist: 0.098,
-  tail: 0.12,
-};
-
-/**
- * How far the stance lies behind the ski's centre, metres: LINE Blend's 20 mm.
- */
-const STANCE: number = 0.02;
-
-interface IWidth {
-  tip: number;
-  waist: number;
-  tail: number;
 }

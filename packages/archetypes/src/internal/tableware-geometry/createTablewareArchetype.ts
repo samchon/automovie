@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeTableware } from "../../props/AutoMovieArchetypeTableware";
+import type { ITablewareModel } from "./ITablewareModel";
 
 /** Build a level ceramic plate, platter or saucer with its base at model Y zero. */
 export function createTablewareArchetype(
@@ -29,7 +30,7 @@ export function createTablewareArchetype(
     AutoMovieArchetypeTableware.BANDS,
   );
   // A round plate or a platter is one of the read models whole: IKEA's, Rosenthal's or Thomas's.
-  const model: ICreateModel = draw.model<AutoMovieArchetypeTableware.Model>(
+  const model: ITablewareModel = draw.model<AutoMovieArchetypeTableware.Model>(
     "model",
     params.model,
     AutoMovieArchetypeTableware.MODELS[kind],
@@ -130,9 +131,4 @@ export function createTablewareArchetype(
     depth: width,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeTableware.Model | undefined;
-  figures: AutoMovieArchetypeTableware.Figures;
 }

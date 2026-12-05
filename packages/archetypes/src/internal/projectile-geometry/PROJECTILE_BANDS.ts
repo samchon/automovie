@@ -3,7 +3,12 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { ProjectileBandsData } from "./ProjectileBandsData";
+import { PROJECTILE_ARROW_SOURCE } from "./PROJECTILE_ARROW_SOURCE";
+import { PROJECTILE_BALL_SOURCE } from "./PROJECTILE_BALL_SOURCE";
+import { PROJECTILE_BOLT_SOURCE } from "./PROJECTILE_BOLT_SOURCE";
+import { PROJECTILE_CARTRIDGE_SOURCE } from "./PROJECTILE_CARTRIDGE_SOURCE";
+import { PROJECTILE_M67_SOURCE } from "./PROJECTILE_M67_SOURCE";
+import { PROJECTILE_STONE_SOURCE } from "./PROJECTILE_STONE_SOURCE";
 
 /**
  * The band of each free dimension of createProjectile an object leaves,
@@ -27,14 +32,14 @@ export const PROJECTILE_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       0.66 * AutoMovieArchetypeUnits.INCH,
       0.72 * AutoMovieArchetypeUnits.INCH,
-      ProjectileBandsData.BALL,
+      PROJECTILE_BALL_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       AutoMovieArchetypeUnits.POUND / 14,
       AutoMovieArchetypeUnits.POUND / 14,
-      `${ProjectileBandsData.BALL}: a pound over fourteen`,
+      `${PROJECTILE_BALL_SOURCE}: a pound over fourteen`,
       true,
     ),
   },
@@ -42,12 +47,12 @@ export const PROJECTILE_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       0.715,
       0.854,
-      ProjectileBandsData.ARROW,
+      PROJECTILE_ARROW_SOURCE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.011,
       0.013,
-      `${ProjectileBandsData.ARROW}: AZ472/19's own not stated`,
+      `${PROJECTILE_ARROW_SOURCE}: AZ472/19's own not stated`,
       true,
     ),
   },
@@ -55,7 +60,7 @@ export const PROJECTILE_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       0.0136,
       0.0136,
-      `${ProjectileBandsData.BOLT}: Met 33754's shaft not stated; NMM 11461's, the one read`,
+      `${PROJECTILE_BOLT_SOURCE}: Met 33754's shaft not stated; NMM 11461's, the one read`,
       true,
     ),
   },
@@ -64,41 +69,41 @@ export const PROJECTILE_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       2.5 * AutoMovieArchetypeUnits.INCH,
       2.5 * AutoMovieArchetypeUnits.INCH,
-      ProjectileBandsData.M67,
+      PROJECTILE_M67_SOURCE,
     ),
     length: AutoMovieArchetypeBand.metres(
       3.53 * AutoMovieArchetypeUnits.INCH,
       3.53 * AutoMovieArchetypeUnits.INCH,
-      ProjectileBandsData.M67,
+      PROJECTILE_M67_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       14 * AutoMovieArchetypeUnits.OUNCE,
       14 * AutoMovieArchetypeUnits.OUNCE,
-      ProjectileBandsData.M67,
+      PROJECTILE_M67_SOURCE,
     ),
   },
   cartridge: {
     diameter: AutoMovieArchetypeBand.metres(
       0.65 * AutoMovieArchetypeUnits.INCH,
       0.65 * AutoMovieArchetypeUnits.INCH,
-      `${ProjectileBandsData.CARTRIDGE}: the paper rolled on a former "of the same diameter as the ball", the ball .65 in; the paper's thickness, unread, not added`,
+      `${PROJECTILE_CARTRIDGE_SOURCE}: the paper rolled on a former "of the same diameter as the ball", the ball .65 in; the paper's thickness, unread, not added`,
       true,
     ),
     length: AutoMovieArchetypeBand.metres(
       2.6 * AutoMovieArchetypeUnits.INCH,
       2.6 * AutoMovieArchetypeUnits.INCH,
-      `${ProjectileBandsData.CARTRIDGE}: the bundle of ten 2.6 in long, the bundling box's "length that of the cartridge"`,
+      `${PROJECTILE_CARTRIDGE_SOURCE}: the bundle of ten 2.6 in long, the bundling box's "length that of the cartridge"`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       (13.2 * AutoMovieArchetypeUnits.OUNCE) / 10,
       (13.2 * AutoMovieArchetypeUnits.OUNCE) / 10,
-      `${ProjectileBandsData.CARTRIDGE}: "Weight of 10 cartridges" 13.2 oz`,
+      `${PROJECTILE_CARTRIDGE_SOURCE}: "Weight of 10 cartridges" 13.2 oz`,
     ),
   },
   stone: {
-    mass: AutoMovieArchetypeBand.of("kg", 0.5, 1, ProjectileBandsData.STONE),
+    mass: AutoMovieArchetypeBand.of("kg", 0.5, 1, PROJECTILE_STONE_SOURCE),
     gravity: AutoMovieArchetypeRock.BANDS.cobble.gravity,
   },
 };

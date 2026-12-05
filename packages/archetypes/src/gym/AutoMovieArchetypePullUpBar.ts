@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePullUpBarData } from "../internal/suspended-apparatus/AutoMovieArchetypePullUpBarData";
 
+import { PULL_UP_BAR_FIG_SOURCE } from "../internal/suspended-apparatus/PULL_UP_BAR_FIG_SOURCE";
 import { createPullUpBarArchetype } from "../internal/training-apparatus/createPullUpBarArchetype";
 
 /** Constructs the pull up bar archetype from its recipe. */
@@ -117,17 +117,17 @@ export namespace AutoMovieArchetypePullUpBar {
       height: AutoMovieArchetypeBand.metres(
         2.8,
         2.8,
-        AutoMovieArchetypePullUpBarData.FIG,
+        PULL_UP_BAR_FIG_SOURCE,
       ),
       length: AutoMovieArchetypeBand.metres(
         2.4,
         2.4,
-        AutoMovieArchetypePullUpBarData.FIG,
+        PULL_UP_BAR_FIG_SOURCE,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.028,
         0.028,
-        AutoMovieArchetypePullUpBarData.FIG,
+        PULL_UP_BAR_FIG_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

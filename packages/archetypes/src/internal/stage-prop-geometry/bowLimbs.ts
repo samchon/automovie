@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { BowRecipe } from "./BowRecipe";
+import { BOW_STRING } from "./BOW_STRING";
 
 /**
  * Each limb's turn against the string's travel: the table a bow's `upperLimb`
@@ -36,7 +36,7 @@ export function bowLimbs(
     refuse("travel", travel, "a string draw needs nonnegative travel");
   const reach: number = Math.hypot(half, brace);
   const nock: number = brace + travel;
-  if (Math.abs(reach) === Infinity || Math.abs(nock) === Infinity)
+  if (reach === Infinity || nock === Infinity)
     refuse(
       "geometry",
       travel,
@@ -82,7 +82,7 @@ export function bowLimbs(
     const y: number = reach * Math.cos(alpha + phi);
     const z: number = reach * Math.sin(alpha + phi);
     const result: number = Math.abs(Math.hypot(y, z - (brace + x)) - half);
-    if (Math.abs(result) === Infinity)
+    if (result === Infinity)
       refuse("geometry", x, "the sampled string gap is not representable");
     return result;
   }
@@ -91,7 +91,7 @@ export function bowLimbs(
     const middle: number = a + (b - a) / 2;
     const ta: number = turn(a);
     const tb: number = turn(b);
-    if (gap(middle, (ta + tb) / 2) > BowRecipe.STRING) {
+    if (gap(middle, (ta + tb) / 2) > BOW_STRING) {
       if (middle === a || middle === b)
         refuse(
           "geometry",

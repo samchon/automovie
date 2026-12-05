@@ -1,11 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageFootwear } from "../../props/AutoMovieArchetypeStageFootwear";
+import { STAGE_FOOTWEAR_BANDS } from "./STAGE_FOOTWEAR_BANDS";
+import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
+import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
 
 /** Draw the shoe or sock with its model-local cavity and matching heel contacts. */
 export function createStageFootwearArchetype(
@@ -28,9 +29,9 @@ export function createStageFootwearArchetype(
     width,
     height,
   }: Record<AutoMovieArchetypeStageFootwear.Dimension, number> =
-    draw.dimensions(BANDS);
-  const profile: (typeof PROFILES)[AutoMovieArchetypeStageFootwear.Kind] =
-    PROFILES[kind];
+    draw.dimensions(STAGE_FOOTWEAR_BANDS);
+  const profile: (typeof STAGE_FOOTWEAR_PROFILES)[AutoMovieArchetypeStageFootwear.Kind] =
+    STAGE_FOOTWEAR_PROFILES[kind];
   const wall: number = profile.thickness;
   const half: number = length / 2;
   const builder: AutoMovieArchetypeBuilder<
@@ -123,7 +124,7 @@ export function createStageFootwearArchetype(
         AutoMovieEngineVector3.create(
           (sign * (width + wall)) / 2,
           wall + height,
-          -half + HEEL_SEAT,
+          -half + STAGE_FOOTWEAR_HEEL_SEAT,
         ),
         AutoMovieEngineVector3.create(sign, 0, 0),
         AutoMovieEngineVector3.create(0, -1, 0),
@@ -148,72 +149,9 @@ export function createStageFootwearArchetype(
     id: "wear",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, wall, -half + HEEL_SEAT),
+      AutoMovieEngineVector3.create(0, wall, -half + STAGE_FOOTWEAR_HEEL_SEAT),
     ),
     extent: null,
   });
   return builder.build(profile.mass);
 }
-
-/**
- * Authored internal coarse footwear sizes in metres.
- */
-const BANDS: Readonly<
-  Record<AutoMovieArchetypeStageFootwear.Dimension, IAutoMovieArchetypeBand>
-> = {
-  length: AutoMovieArchetypeBand.metres(
-    0.21,
-    0.36,
-    "Clear length of the coarse footwear proxy",
-    true,
-  ),
-  width: AutoMovieArchetypeBand.metres(
-    0.1,
-    0.17,
-    "Clear standing foot opening of the coarse proxy",
-    true,
-  ),
-  height: AutoMovieArchetypeBand.metres(
-    0.035,
-    0.085,
-    "Coarse footwear wall height above the sole",
-    true,
-  ),
-};
-
-/**
- * One kind's wall thickness in metres, colour and mass in kilograms.
- */
-interface IFootwearProfile {
-  /**
-   * The upper's wall thickness, metres.
-   */
-  thickness: number;
-
-  /**
-   * The drawn colour.
-   */
-  tint: string;
-
-  /**
-   * The mass, kilograms.
-   */
-  mass: number;
-}
-
-/**
- * How far the heel seat lies ahead of the heel wall's inner face, metres: the
- * wear socket and the heel counter's side grips sit on this line.
- */
-const HEEL_SEAT: number = 0.015;
-
-/**
- * The coarse shoe and the thinner soft-looking sock are the same geometric
- * family.
- */
-const PROFILES: Readonly<
-  Record<AutoMovieArchetypeStageFootwear.Kind, IFootwearProfile>
-> = {
-  shoe: { thickness: 0.012, tint: "#375d88", mass: 0.24 },
-  sock: { thickness: 0.004, tint: "#a4645c", mass: 0.04 },
-};

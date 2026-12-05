@@ -1,5 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { ISmokingPropDrawParams } from "../internal/handheld-accessories/ISmokingPropDrawParams";
+import { SMOKING_PRODUCERS } from "../internal/handheld-accessories/SMOKING_PRODUCERS";
 import { SMOKING_PROP_DRAW_BANDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_BANDS";
 import { SMOKING_PROP_DRAW_KINDS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_KINDS";
 import { SMOKING_PROP_DRAW_MODELS } from "../internal/handheld-accessories/SMOKING_PROP_DRAW_MODELS";
@@ -9,7 +10,6 @@ import type { SmokingPropDrawDimension } from "../internal/handheld-accessories/
 import type { SmokingPropDrawFigures } from "../internal/handheld-accessories/SmokingPropDrawFigures";
 import type { SmokingPropDrawKind } from "../internal/handheld-accessories/SmokingPropDrawKind";
 import type { SmokingPropDrawModel } from "../internal/handheld-accessories/SmokingPropDrawModel";
-import { SmokingRecipe } from "../internal/handheld-accessories/SmokingRecipe";
 
 import { createSmokingArchetype } from "../internal/handheld-accessories/createSmokingArchetype";
 
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeSmoking {
   export type Kind = SmokingPropDrawKind;
 
   /** The original kinds for the saved smoking prop recipe. */
-  export const KINDS: typeof SMOKING_PROP_DRAW_KINDS = SmokingRecipe.KINDS;
+  export const KINDS: typeof SMOKING_PROP_DRAW_KINDS = SMOKING_PROP_DRAW_KINDS;
 
   /**
    * The affordance ids across both kinds; see
@@ -82,5 +82,5 @@ export namespace AutoMovieArchetypeSmoking {
   export const BANDS: typeof SMOKING_PROP_DRAW_BANDS = SMOKING_PROP_DRAW_BANDS;
 
   /** The named producer selected by each saved kind. */
-  export const PRODUCERS = SmokingRecipe.PRODUCERS;
+  export const PRODUCERS = SMOKING_PRODUCERS;
 }

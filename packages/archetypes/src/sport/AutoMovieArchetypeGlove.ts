@@ -1,8 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GloveRecipe } from "../internal/wearable-geometry/GloveRecipe";
 
+import { GLOVE_BANDS } from "../internal/wearable-geometry/GLOVE_BANDS";
+import { GLOVE_KINDS } from "../internal/wearable-geometry/GLOVE_KINDS";
+import { GLOVE_THICKNESS } from "../internal/wearable-geometry/GLOVE_THICKNESS";
+import { GLOVE_UNITS } from "../internal/wearable-geometry/GLOVE_UNITS";
 import { createGloveArchetype } from "../internal/wearable-geometry/createGloveArchetype";
 
 /** Public operations for Auto Movie Archetype Glove. */
@@ -70,19 +73,19 @@ export namespace AutoMovieArchetypeGlove {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = GloveRecipe.KINDS;
+  export const KINDS: readonly Kind[] = GLOVE_KINDS;
 
   /** The glove's thickness lying on its back, metres, by kind: estimates. */
   export const THICKNESS: Readonly<Record<Kind, number>> =
-    GloveRecipe.THICKNESS;
+    GLOVE_THICKNESS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = GloveRecipe.UNITS;
+  > = GLOVE_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = GloveRecipe.BANDS;
+  > = GLOVE_BANDS;
 }

@@ -1,7 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_FENCING_PROP_KINDS } from "../internal/stage-prop-geometry/STAGE_FENCING_PROP_KINDS";
+import { STAGE_FENCING_PROP_SABRE_EDGE } from "../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import type { StageBladeConstructionSpan } from "../internal/stage-prop-geometry/StageBladeConstructionSpan";
-import { StageFencingPropRecipe } from "../internal/stage-prop-geometry/StageFencingPropRecipe";
 
 import { createStageFencingPropArchetype } from "../internal/stage-prop-geometry/createStageFencingPropArchetype";
 
@@ -60,10 +61,10 @@ export namespace AutoMovieArchetypeStageFencingProp {
    * 0.2.
    */
   export const SABRE_EDGE: StageBladeConstructionSpan =
-    StageFencingPropRecipe.SABRE_EDGE;
+    STAGE_FENCING_PROP_SABRE_EDGE;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageFencingPropRecipe.KINDS;
+  export const KINDS = STAGE_FENCING_PROP_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "foil" | "epee" | "sabre";

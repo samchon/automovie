@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTablewareData } from "../internal/tableware-geometry/AutoMovieArchetypeTablewareData";
 
+import { TABLEWARE_SAUCER_SOURCE } from "../internal/tableware-geometry/TABLEWARE_SAUCER_SOURCE";
 import { createTablewareArchetype } from "../internal/tableware-geometry/createTablewareArchetype";
 
 /**
@@ -173,18 +173,18 @@ export namespace AutoMovieArchetypeTableware {
       diameter: AutoMovieArchetypeBand.metres(
         0.12,
         0.12,
-        AutoMovieArchetypeTablewareData.SAUCER,
+        TABLEWARE_SAUCER_SOURCE,
       ),
       height: AutoMovieArchetypeBand.metres(
         0.014,
         0.014,
-        AutoMovieArchetypeTablewareData.SAUCER,
+        TABLEWARE_SAUCER_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.106,
         0.106,
-        AutoMovieArchetypeTablewareData.SAUCER,
+        TABLEWARE_SAUCER_SOURCE,
       ),
     },
   };

@@ -2,15 +2,14 @@ import {
   AutoMovieEngineGravity,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import { UNIT_SCALE } from "./UNIT_SCALE";
+import { X_AXIS } from "./X_AXIS";
 
 /**
  * A pumped playground swing on the ride's clock: the hanging seat model
@@ -76,7 +75,7 @@ export function rideSwing(
     turns.push(turns[k]! >= 0 ? -amplitude : amplitude);
   }
   const swung: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(AXIS);
+    AutoMovieEngineQuaternion.prepareAxisAngle(X_AXIS);
   function angle(t: number): number {
     const k: number = Math.max(
       0,
@@ -93,19 +92,9 @@ export function rideSwing(
     angle,
     seat: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
-        scale: ONE,
+        scale: UNIT_SCALE,
         translation: { x: 0, y: swing.dimensions.pivot!, z: 0 },
         rotation: swung(-angle(t)),
       }),
   };
 }
-
-/**
- * A unit scale: the rides move rigid frames.
- */
-const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-
-/**
- * The pivot axis: the swing turns about the beam, `+X`.
- */
-const AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

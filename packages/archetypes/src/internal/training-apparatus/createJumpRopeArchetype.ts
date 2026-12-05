@@ -4,6 +4,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { IJumpRopeCable } from "./IJumpRopeCable";
+import type { IJumpRopeHandle } from "./IJumpRopeHandle";
+import type { IJumpRopePickResult } from "./IJumpRopePickResult";
+import type { JumpRopeFigures } from "./JumpRopeFigures";
 
 /** A skipping rope:two handles joined by a cord, laid straight on the floor. */
 export function createJumpRopeArchetype(
@@ -26,16 +30,16 @@ export function createJumpRopeArchetype(
   function pick<Name extends string>(
     axis: string,
     given: Name | undefined,
-    models: Readonly<Record<Name, Figures>>,
-  ): ICreatePickResult<Name> {
+    models: Readonly<Record<Name, JumpRopeFigures>>,
+  ): IJumpRopePickResult<Name> {
     return draw.model<Name>(axis, given, models);
   }
-  const cable: ICreateCable = pick(
+  const cable: IJumpRopeCable = pick(
     "cable",
     params.cable,
     AutoMovieArchetypeJumpRope.CABLES,
   );
-  const handle: ICreateHandle = pick(
+  const handle: IJumpRopeHandle = pick(
     "handle",
     params.handle,
     AutoMovieArchetypeJumpRope.HANDLES,
@@ -95,25 +99,3 @@ export function createJumpRopeArchetype(
   }
   return builder.build(d.mass);
 }
-
-interface ICreatePickResult<Name extends string> {
-  name: Name | undefined;
-  figures: Figures;
-}
-
-interface ICreateCable {
-  name: AutoMovieArchetypeJumpRope.Cable | undefined;
-  figures: Figures;
-}
-
-interface ICreateHandle {
-  name: AutoMovieArchetypeJumpRope.Handle | undefined;
-  figures: Figures;
-}
-
-/**
- * One read cable's or handle's figures, metres.
- */
-type Figures = Readonly<
-  Partial<Record<AutoMovieArchetypeJumpRope.Dimension, number>>
->;

@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PaletteRecipe } from "../internal/handheld-accessories/PaletteRecipe";
 
+import { PALETTE_KINDS } from "../internal/handheld-accessories/PALETTE_KINDS";
 import { createPaletteArchetype } from "../internal/handheld-accessories/createPaletteArchetype";
 
 /** Public operations for Auto Movie Archetype Palette. */
@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypePalette {
   export type Kind = "palette" | "cloth" | "ribbon";
 
   /** Both kinds. */
-  export const KINDS: readonly Kind[] = PaletteRecipe.KINDS;
+  export const KINDS: readonly Kind[] = PALETTE_KINDS;
 
   /**
    * The affordance ids. The board lies flat in `XZ`, centred on the origin with

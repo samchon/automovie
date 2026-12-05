@@ -3,7 +3,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import { BowRecipe } from "./BowRecipe";
+import { BOW_BANDS } from "../archery-geometry/BOW_BANDS";
+import { BOW_BRACES } from "./BOW_BRACES";
+import { BOW_MODELS } from "./BOW_MODELS";
+import { BOW_UNITS } from "./BOW_UNITS";
+import { BOW_WEIGHTS } from "./BOW_WEIGHTS";
+import type { IStageBowConstructionModel } from "./IStageBowConstructionModel";
+import type { IStageBowConstructionWeight } from "./IStageBowConstructionWeight";
 
 /**
  * Prepare the stored digital bow silhouette.
@@ -41,7 +47,7 @@ export function StageBowConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBow.Dimension>(
       "bow",
-      BowRecipe.UNITS,
+      BOW_UNITS,
       seed,
       params,
     );
@@ -51,22 +57,22 @@ export function StageBowConstruction(
     draw.model<AutoMovieArchetypeBow.Model>(
       "model",
       params.model,
-      BowRecipe.MODELS[kind],
+      BOW_MODELS[kind],
     );
   const weight: IStageBowConstructionWeight =
     draw.model<AutoMovieArchetypeBow.Weight>(
       "weight",
       params.weight,
-      BowRecipe.WEIGHTS[kind],
+      BOW_WEIGHTS[kind],
     );
   const bands: Readonly<
     Partial<Record<AutoMovieArchetypeBow.Dimension, IAutoMovieArchetypeBand>>
   > = {
-    ...BowRecipe.BANDS[kind],
-    ...(model.name === undefined ? {} : BowRecipe.BRACES[model.name]),
+    ...BOW_BANDS[kind],
+    ...(model.name === undefined ? {} : BOW_BRACES[model.name]),
   };
   const d: Partial<Record<AutoMovieArchetypeBow.Dimension, number>> = {
-    ...draw.dimensions(bands, BowRecipe.BANDS),
+    ...draw.dimensions(bands, BOW_BANDS),
     ...model.figures,
     ...weight.figures,
   };
@@ -88,13 +94,4 @@ export function StageBowConstruction(
     draw,
   });
   return build(builder, d);
-}
-
-interface IStageBowConstructionModel {
-  name: AutoMovieArchetypeBow.Model | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>;
-}
-
-interface IStageBowConstructionWeight {
-  figures: Readonly<Partial<Record<AutoMovieArchetypeBow.Dimension, number>>>;
 }

@@ -1,9 +1,14 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { TRAY_BANDS } from "../internal/tableware-geometry/TRAY_BANDS";
+import { TRAY_CLEARANCE } from "../internal/tableware-geometry/TRAY_CLEARANCE";
+import { TRAY_GRIP } from "../internal/tableware-geometry/TRAY_GRIP";
+import { TRAY_MODELS } from "../internal/tableware-geometry/TRAY_MODELS";
+import { TRAY_UNITS } from "../internal/tableware-geometry/TRAY_UNITS";
+import { TRAY_WALL } from "../internal/tableware-geometry/TRAY_WALL";
 import { AutoMovieArchetypeCarryBasket } from "./AutoMovieArchetypeCarryBasket";
 import { AutoMovieArchetypeServingTray } from "./AutoMovieArchetypeServingTray";
-import { TrayRecipe } from "../internal/tableware-geometry/TrayRecipe";
 
 import { createTrayArchetype } from "../internal/seeded-parameters/createTrayArchetype";
 
@@ -62,16 +67,16 @@ export namespace AutoMovieArchetypeTray {
   export const KINDS: readonly Kind[] = ["tray", "basket"];
 
   /** The floor's and the walls' thickness, metres: an estimate. */
-  export const WALL: number = TrayRecipe.WALL;
+  export const WALL: number = TRAY_WALL;
 
   /** A basket handle's diameter, metres: an estimate. */
-  export const GRIP: number = TrayRecipe.GRIP;
+  export const GRIP: number = TRAY_GRIP;
 
   /**
    * A basket handle's height above the rim, metres: a hand's clearance, an
    * estimate.
    */
-  export const CLEARANCE: number = TrayRecipe.CLEARANCE;
+  export const CLEARANCE: number = TRAY_CLEARANCE;
 
   /**
    * The affordance ids:
@@ -105,7 +110,7 @@ export namespace AutoMovieArchetypeTray {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = TrayRecipe.UNITS;
+  > = TRAY_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -162,10 +167,10 @@ export namespace AutoMovieArchetypeTray {
    */
   export const MODELS: Readonly<{
     [K in Kind]: Readonly<Record<IKindModels[K], Figures>>;
-  }> = TrayRecipe.MODELS;
+  }> = TRAY_MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = TrayRecipe.BANDS;
+  > = TRAY_BANDS;
 }

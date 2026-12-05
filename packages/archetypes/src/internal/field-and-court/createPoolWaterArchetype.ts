@@ -6,9 +6,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { PoolWaterRecipe } from "./PoolWaterRecipe";
 
 import { AutoMovieArchetypePoolWater } from "../../sport/AutoMovieArchetypePoolWater";
+import { POOL_WATER_BANDS } from "./POOL_WATER_BANDS";
+import { POOL_WATER_UNITS } from "./POOL_WATER_UNITS";
 
 /** A rectangular pool water surface at local Y = 0, with positive Y up. */
 export function createPoolWaterArchetype(
@@ -18,7 +19,7 @@ export function createPoolWaterArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolWater.Dimension> =
   new AutoMovieArchetypeDrawSession(
     "poolWater",
-    PoolWaterRecipe.UNITS,
+    POOL_WATER_UNITS,
     seed,
     params,
   );
@@ -26,7 +27,7 @@ export function createPoolWaterArchetype(
   width,
   length,
 }: Record<AutoMovieArchetypePoolWater.Dimension, number> = draw.dimensions(
-  PoolWaterRecipe.BANDS,
+  POOL_WATER_BANDS,
 );
   const x: number = width / 2;
   const z: number = length / 2;

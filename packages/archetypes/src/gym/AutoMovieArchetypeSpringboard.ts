@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpringboardData } from "../internal/balance-apparatus/AutoMovieArchetypeSpringboardData";
 
+import { SPRINGBOARD_FIG_SOURCE } from "../internal/balance-apparatus/SPRINGBOARD_FIG_SOURCE";
 import { createSpringboardArchetype } from "../internal/training-apparatus/createSpringboardArchetype";
 
 /** Constructs the springboard archetype from its recipe. */
@@ -64,17 +64,17 @@ export namespace AutoMovieArchetypeSpringboard {
     length: AutoMovieArchetypeBand.metres(
       1.2,
       1.2,
-      AutoMovieArchetypeSpringboardData.FIG,
+      SPRINGBOARD_FIG_SOURCE,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.6,
       0.6,
-      AutoMovieArchetypeSpringboardData.FIG,
+      SPRINGBOARD_FIG_SOURCE,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.2,
       0.2,
-      AutoMovieArchetypeSpringboardData.FIG,
+      SPRINGBOARD_FIG_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

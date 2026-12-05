@@ -2,7 +2,8 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
-import { ClubBuildData } from "./ClubBuildData";
+import { CLUB_BATON_SOURCE } from "./CLUB_BATON_SOURCE";
+import { CLUB_RULE_SOURCE } from "./CLUB_RULE_SOURCE";
 
 /**
  * The retained free-dimension bands.
@@ -21,7 +22,7 @@ export const CLUB_BUILD_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       2.5 * AutoMovieArchetypeUnits.INCH,
       2.61 * AutoMovieArchetypeUnits.INCH,
-      `${ClubBuildData.RULE}; the lower end, 2.5 in, is an estimate`,
+      `${CLUB_RULE_SOURCE}; the lower end, 2.5 in, is an estimate`,
       true,
     ),
     handleDiameter: AutoMovieArchetypeBand.metres(
@@ -35,7 +36,7 @@ export const CLUB_BUILD_BANDS: Readonly<
     diameter: AutoMovieArchetypeBand.metres(
       1.25 * AutoMovieArchetypeUnits.INCH,
       1.25 * AutoMovieArchetypeUnits.INCH,
-      ClubBuildData.BATON,
+      CLUB_BATON_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

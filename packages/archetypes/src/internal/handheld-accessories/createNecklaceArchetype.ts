@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeNecklace } from "../../props/AutoMovieArchetypeNecklace";
+import { NECKLACE_PIECES } from "./NECKLACE_PIECES";
 
 /**
  * Build a rigid elliptical necklace lying in model XZ with its back at the
@@ -59,12 +60,12 @@ export function createNecklaceArchetype(
   }
   const thread: number = kind === "chain" ? 0.0015 : 0.004;
   const color: string = kind === "chain" ? "#d4af37" : "#1f4fa3";
-  for (let k: number = 0; k < PIECES; ++k)
+  for (let k: number = 0; k < NECKLACE_PIECES; ++k)
     builder.rod(
       `loop${k}`,
       thread,
-      point((2 * Math.PI * k) / PIECES),
-      point((2 * Math.PI * (k + 1)) / PIECES),
+      point((2 * Math.PI * k) / NECKLACE_PIECES),
+      point((2 * Math.PI * (k + 1)) / NECKLACE_PIECES),
       { color },
     );
 
@@ -142,8 +143,3 @@ export function createNecklaceArchetype(
   }
   return builder.build(d.mass);
 }
-
-/**
- * How many straight pieces draw the loop.
- */
-const PIECES: number = 24;

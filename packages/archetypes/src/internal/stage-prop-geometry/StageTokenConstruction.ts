@@ -2,8 +2,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { ProjectileRecipe } from "./ProjectileRecipe";
 
+import { PROJECTILE_BANDS } from "../projectile-geometry/PROJECTILE_BANDS";
+import type { IStageTokenConstructionModel } from "./IStageTokenConstructionModel";
+import { PROJECTILE_MODELS } from "./PROJECTILE_MODELS";
+import { PROJECTILE_UNITS } from "./PROJECTILE_UNITS";
+import { STAGE_TOKEN_NAMES } from "./STAGE_TOKEN_NAMES";
 import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild";
 
 /**
@@ -32,7 +36,7 @@ export function StageTokenConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeProjectile.Dimension>(
       "projectile",
-      ProjectileRecipe.UNITS,
+      PROJECTILE_UNITS,
       seed,
       params,
     );
@@ -42,10 +46,10 @@ export function StageTokenConstruction(
     draw.model<AutoMovieArchetypeProjectile.Model>(
       "model",
       params.model,
-      ProjectileRecipe.MODELS[kind],
+      PROJECTILE_MODELS[kind],
     );
   const d: Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>> = {
-    ...draw.dimensions(ProjectileRecipe.BANDS[kind], ProjectileRecipe.BANDS),
+    ...draw.dimensions(PROJECTILE_BANDS[kind], PROJECTILE_BANDS),
     ...model.figures,
   };
 
@@ -69,28 +73,8 @@ export function StageTokenConstruction(
             : "composite",
     acoustic: "metal",
     id: params.id,
-    name: NAMES[kind],
+    name: STAGE_TOKEN_NAMES[kind],
     draw,
   });
   return build(builder, d, model.name);
-}
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeProjectile.Kind, string>> = {
-  ball: "musket ball",
-  arrow: "arrow",
-  bolt: "crossbow bolt",
-  roundShot: "round shot",
-  grenade: "hand grenade",
-  cartridge: "musket cartridge",
-  stone: "throwing stone",
-};
-
-interface IStageTokenConstructionModel {
-  name: AutoMovieArchetypeProjectile.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeProjectile.Dimension, number>>
-  >;
 }

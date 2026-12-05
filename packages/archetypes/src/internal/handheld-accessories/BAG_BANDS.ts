@@ -1,7 +1,15 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBag } from "../../props/AutoMovieArchetypeBag";
-import { BagBandsData } from "./BagBandsData";
+import { BAG_ATTACHE_SOURCE } from "./BAG_ATTACHE_SOURCE";
+import { BAG_BACKPACK_SOURCE } from "./BAG_BACKPACK_SOURCE";
+import { BAG_DUFFEL_SOURCE } from "./BAG_DUFFEL_SOURCE";
+import { BAG_HANDBAG_SOURCE } from "./BAG_HANDBAG_SOURCE";
+import { BAG_NIOSH_HANDLE } from "./BAG_NIOSH_HANDLE";
+import { BAG_NIOSH_WEBBING } from "./BAG_NIOSH_WEBBING";
+import { BAG_STRAP_SOURCE } from "./BAG_STRAP_SOURCE";
+import { BAG_TOOLBOX_SOURCE } from "./BAG_TOOLBOX_SOURCE";
+import { BAG_TOTE_SOURCE } from "./BAG_TOTE_SOURCE";
 
 /**
  * The band of each free dimension of `createBag`, by kind, with the sources
@@ -13,34 +21,34 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     width: AutoMovieArchetypeBand.metres(
       9.5 * AutoMovieArchetypeUnits.INCH,
       17 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.TOTE,
+      BAG_TOTE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       10.5 * AutoMovieArchetypeUnits.INCH,
       15 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.TOTE,
+      BAG_TOTE_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       5 * AutoMovieArchetypeUnits.INCH,
       7.5 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.TOTE,
+      BAG_TOTE_SOURCE,
       true,
     ),
     handleDrop: AutoMovieArchetypeBand.metres(
       6 * AutoMovieArchetypeUnits.INCH,
       8 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.TOTE,
+      BAG_TOTE_SOURCE,
       true,
     ),
     strapDrop: AutoMovieArchetypeBand.metres(
       21.75 * AutoMovieArchetypeUnits.INCH,
       25 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.STRAP,
+      BAG_STRAP_SOURCE,
       true,
     ),
-    handleDiameter: BagBandsData.NIOSH_WEBBING,
+    handleDiameter: BAG_NIOSH_WEBBING,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.4,
@@ -53,26 +61,26 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     width: AutoMovieArchetypeBand.metres(
       0.27,
       13 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.BACKPACK,
+      BAG_BACKPACK_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.38,
       16.7 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.BACKPACK,
+      BAG_BACKPACK_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.13,
       8.5 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.BACKPACK,
+      BAG_BACKPACK_SOURCE,
       true,
     ),
-    handleDiameter: BagBandsData.NIOSH_WEBBING,
-    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.3, BagBandsData.BACKPACK, true),
+    handleDiameter: BAG_NIOSH_WEBBING,
+    mass: AutoMovieArchetypeBand.of("kg", 0.3, 0.3, BAG_BACKPACK_SOURCE, true),
   },
   suitcase: {
-    handleDiameter: BagBandsData.NIOSH_HANDLE,
+    handleDiameter: BAG_NIOSH_HANDLE,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3.2,
@@ -85,47 +93,47 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     width: AutoMovieArchetypeBand.metres(
       0.415,
       0.452,
-      BagBandsData.ATTACHE,
+      BAG_ATTACHE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.35,
       0.394,
-      BagBandsData.ATTACHE,
+      BAG_ATTACHE_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.085,
       0.147,
-      BagBandsData.ATTACHE,
+      BAG_ATTACHE_SOURCE,
       true,
     ),
-    handleDiameter: BagBandsData.NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of("kg", 2.3, 2.95, BagBandsData.ATTACHE, true),
+    handleDiameter: BAG_NIOSH_HANDLE,
+    mass: AutoMovieArchetypeBand.of("kg", 2.3, 2.95, BAG_ATTACHE_SOURCE, true),
   },
   toolbox: {
-    width: AutoMovieArchetypeBand.metres(0.482, 0.482, BagBandsData.TOOLBOX),
-    height: AutoMovieArchetypeBand.metres(0.25, 0.25, BagBandsData.TOOLBOX),
-    depth: AutoMovieArchetypeBand.metres(0.254, 0.254, BagBandsData.TOOLBOX),
-    handleDiameter: BagBandsData.NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of("kg", 1.5, 1.5, BagBandsData.TOOLBOX, true),
+    width: AutoMovieArchetypeBand.metres(0.482, 0.482, BAG_TOOLBOX_SOURCE),
+    height: AutoMovieArchetypeBand.metres(0.25, 0.25, BAG_TOOLBOX_SOURCE),
+    depth: AutoMovieArchetypeBand.metres(0.254, 0.254, BAG_TOOLBOX_SOURCE),
+    handleDiameter: BAG_NIOSH_HANDLE,
+    mass: AutoMovieArchetypeBand.of("kg", 1.5, 1.5, BAG_TOOLBOX_SOURCE, true),
   },
   handbag: {
-    width: AutoMovieArchetypeBand.metres(0.3, 0.3, BagBandsData.HANDBAG),
-    height: AutoMovieArchetypeBand.metres(0.28, 0.28, BagBandsData.HANDBAG),
-    depth: AutoMovieArchetypeBand.metres(0.2, 0.2, BagBandsData.HANDBAG),
+    width: AutoMovieArchetypeBand.metres(0.3, 0.3, BAG_HANDBAG_SOURCE),
+    height: AutoMovieArchetypeBand.metres(0.28, 0.28, BAG_HANDBAG_SOURCE),
+    depth: AutoMovieArchetypeBand.metres(0.2, 0.2, BAG_HANDBAG_SOURCE),
     handleDrop: AutoMovieArchetypeBand.metres(
       0.11,
       0.12,
-      BagBandsData.HANDBAG,
+      BAG_HANDBAG_SOURCE,
       true,
     ),
-    handleDiameter: BagBandsData.NIOSH_HANDLE,
+    handleDiameter: BAG_NIOSH_HANDLE,
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.24,
       0.24,
-      BagBandsData.HANDBAG,
+      BAG_HANDBAG_SOURCE,
       true,
     ),
   },
@@ -133,22 +141,22 @@ export const BAG_BANDS: typeof AutoMovieArchetypeBag.BANDS = {
     width: AutoMovieArchetypeBand.metres(
       25 * AutoMovieArchetypeUnits.INCH,
       25 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.DUFFEL,
+      BAG_DUFFEL_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       14 * AutoMovieArchetypeUnits.INCH,
       14 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.DUFFEL,
+      BAG_DUFFEL_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       14 * AutoMovieArchetypeUnits.INCH,
       14 * AutoMovieArchetypeUnits.INCH,
-      BagBandsData.DUFFEL,
+      BAG_DUFFEL_SOURCE,
       true,
     ),
-    handleDiameter: BagBandsData.NIOSH_HANDLE,
-    mass: AutoMovieArchetypeBand.of("kg", 1.62, 1.62, BagBandsData.DUFFEL, true),
+    handleDiameter: BAG_NIOSH_HANDLE,
+    mass: AutoMovieArchetypeBand.of("kg", 1.62, 1.62, BAG_DUFFEL_SOURCE, true),
   },
 };

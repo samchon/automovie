@@ -1,9 +1,15 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BagRecipe } from "../internal/container-geometry/BagRecipe";
 
+import { BAG_HANDLE } from "../internal/container-geometry/BAG_HANDLE";
+import { BAG_KINDS } from "../internal/container-geometry/BAG_KINDS";
+import { BAG_MODELS } from "../internal/container-geometry/BAG_MODELS";
+import { BAG_PULLS } from "../internal/container-geometry/BAG_PULLS";
+import { BAG_UNITS } from "../internal/container-geometry/BAG_UNITS";
+import { BAG_WALL } from "../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../internal/container-geometry/createBagArchetype";
+import { BAG_BANDS } from "../internal/handheld-accessories/BAG_BANDS";
 
 /** Public operations for Auto Movie Archetype Bag. */
 export namespace AutoMovieArchetypeBag {
@@ -44,7 +50,7 @@ export namespace AutoMovieArchetypeBag {
    * An open tote's wall and bottom thickness, metres (provisional: a stiff
    * canvas or leather panel).
    */
-  export const WALL: number = BagRecipe.WALL;
+  export const WALL: number = BAG_WALL;
 
   /**
    * The kinds of bag:
@@ -67,7 +73,7 @@ export namespace AutoMovieArchetypeBag {
     | "duffel";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = BagRecipe.KINDS;
+  export const KINDS: readonly Kind[] = BAG_KINDS;
 
   /**
    * The Revised NIOSH Lifting Equation's optimal handle's length and clearance,
@@ -76,7 +82,7 @@ export namespace AutoMovieArchetypeBag {
    * 30, https://stacks.cdc.gov/view/cdc/209665/cdc_209665_DS1.pdf): at least
    * 11.5 cm long, 5 cm clear of the top.
    */
-  export const HANDLE: Readonly<IHandle> = BagRecipe.HANDLE;
+  export const HANDLE: Readonly<IHandle> = BAG_HANDLE;
 
   /**
    * The affordance ids:
@@ -133,7 +139,7 @@ export namespace AutoMovieArchetypeBag {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BagRecipe.UNITS;
+  > = BAG_UNITS;
 
   /**
    * The parameters: the kind, the load, and any free dimension fixed to a value
@@ -179,7 +185,7 @@ export namespace AutoMovieArchetypeBag {
    */
   export const MODELS: Readonly<
     Partial<Record<Kind, Readonly<Record<Model, Figures>>>>
-  > = BagRecipe.MODELS;
+  > = BAG_MODELS;
 
   /** The pull heights read: the two a luggage-pulling study tested. */
   export type Pull = "pull100" | "pull110";
@@ -191,12 +197,12 @@ export namespace AutoMovieArchetypeBag {
    */
   export const PULLS: Readonly<
     Partial<Record<Kind, Readonly<Record<Pull, Figures>>>>
-  > = BagRecipe.PULLS;
+  > = BAG_PULLS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BagRecipe.BANDS;
+  > = BAG_BANDS;
 
   /** A carry handle's least length and clearance, the shape of `HANDLE`. */
   export interface IHandle {

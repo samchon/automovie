@@ -2,9 +2,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypePaper } from "../../props/AutoMovieArchetypePaper";
 
-import { StationeryRecipe } from "./StationeryRecipe";
 
 import { AutoMovieArchetypeStationery } from "../../props/AutoMovieArchetypeStationery";
+import { STATIONERY_PRODUCERS } from "./STATIONERY_PRODUCERS";
+import { STATIONERY_PRODUCER_VARIANTS } from "./STATIONERY_PRODUCER_VARIANTS";
 
 /** Build a saved book, sheet, pen, clipboard or folded map. */
 export function createStationeryArchetype(
@@ -17,10 +18,10 @@ export function createStationeryArchetype(
   const kind: AutoMovieArchetypeStationery.Kind = params.kind;
   if (kind === "paper" || kind === "map")
     return AutoMovieArchetypePaper.create(
-      { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
+      { ...params, format: STATIONERY_PRODUCER_VARIANTS[kind] },
       seed,
     );
 
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return StationeryRecipe.PRODUCERS[kind](params, seed);
+  return STATIONERY_PRODUCERS[kind](params, seed);
 }

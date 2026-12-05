@@ -1,11 +1,12 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
+import { FIELD_IMPLEMENTS_BANDS } from "./FIELD_IMPLEMENTS_BANDS";
 import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
-import { LongImplementDrawData } from "./LongImplementDrawData";
 import { THROWERS_BANDS } from "../handheld-accessories/THROWERS_BANDS";
 
+import { LONG_IMPLEMENT_HANDLES_SOURCE } from "./LONG_IMPLEMENT_HANDLES_SOURCE";
+import { LONG_IMPLEMENT_SHOVEL_SOURCE } from "./LONG_IMPLEMENT_SHOVEL_SOURCE";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
@@ -19,9 +20,9 @@ export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
 > = {
   sling: THROWERS_BANDS.sling,
   atlatl: THROWERS_BANDS.atlatl,
-  spongeRammer: FIELD_IMPLEMENTS.BANDS.spongeRammer,
-  worm: FIELD_IMPLEMENTS.BANDS.worm,
-  trailHandspike: FIELD_IMPLEMENTS.BANDS.trailHandspike,
+  spongeRammer: FIELD_IMPLEMENTS_BANDS.spongeRammer,
+  worm: FIELD_IMPLEMENTS_BANDS.worm,
+  trailHandspike: FIELD_IMPLEMENTS_BANDS.trailHandspike,
   forestAxe: FOREST_AXE_BANDS,
   fishingRod: {
     shaftDiameter: AutoMovieArchetypeBand.metres(
@@ -35,13 +36,13 @@ export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       60 * AutoMovieArchetypeUnits.INCH,
       60 * AutoMovieArchetypeUnits.INCH + 0.08,
-      `${LongImplementDrawData.HANDLES}; the head adds 8 cm`,
+      `${LONG_IMPLEMENT_HANDLES_SOURCE}; the head adds 8 cm`,
       true,
     ),
     shaftDiameter: AutoMovieArchetypeBand.metres(
       (15 / 16) * AutoMovieArchetypeUnits.INCH,
       AutoMovieArchetypeUnits.INCH,
-      LongImplementDrawData.HANDLES,
+      LONG_IMPLEMENT_HANDLES_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
@@ -56,13 +57,13 @@ export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       54 * AutoMovieArchetypeUnits.INCH,
       54 * AutoMovieArchetypeUnits.INCH + 0.03,
-      `${LongImplementDrawData.HANDLES}; the head adds 3 cm`,
+      `${LONG_IMPLEMENT_HANDLES_SOURCE}; the head adds 3 cm`,
       true,
     ),
     shaftDiameter: AutoMovieArchetypeBand.metres(
       (15 / 16) * AutoMovieArchetypeUnits.INCH,
       AutoMovieArchetypeUnits.INCH,
-      LongImplementDrawData.HANDLES,
+      LONG_IMPLEMENT_HANDLES_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
@@ -77,7 +78,7 @@ export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
     length: AutoMovieArchetypeBand.metres(
       41.5 * AutoMovieArchetypeUnits.INCH,
       46 * AutoMovieArchetypeUnits.INCH,
-      LongImplementDrawData.SHOVEL,
+      LONG_IMPLEMENT_SHOVEL_SOURCE,
       true,
     ),
     shaftDiameter: AutoMovieArchetypeBand.metres(
@@ -90,7 +91,7 @@ export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
       "kg",
       4.5 * AutoMovieArchetypeUnits.POUND,
       5.6 * AutoMovieArchetypeUnits.POUND,
-      LongImplementDrawData.SHOVEL,
+      LONG_IMPLEMENT_SHOVEL_SOURCE,
       true,
     ),
   },

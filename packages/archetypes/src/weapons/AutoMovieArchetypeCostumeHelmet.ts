@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { COSTUME_HELMET_KINDS } from "../internal/costume-fittings/COSTUME_HELMET_KINDS";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { CostumeHelmetRecipe } from "../internal/costume-fittings/CostumeHelmetRecipe";
 
 import { createCostumeHelmetArchetype } from "../internal/costume-fittings/createCostumeHelmetArchetype";
 
@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeCostumeHelmet {
   export type Affordance = "wear";
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = CostumeHelmetRecipe.KINDS;
+  export const KINDS = COSTUME_HELMET_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "openHelmet" | "closedHelmet" | "brimmedHelmet";

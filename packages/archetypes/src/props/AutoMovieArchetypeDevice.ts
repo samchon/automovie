@@ -1,10 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { HANDHELD_DEVICE_KINDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_KINDS";
 import { AutoMovieArchetypeCamera } from "./AutoMovieArchetypeCamera";
 import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
-import { DeviceRecipe } from "../internal/handheld-electronics/DeviceRecipe";
 import { HANDHELD_DEVICE_BANDS } from "../internal/handheld-electronics/HANDHELD_DEVICE_BANDS";
 import { HANDHELD_DEVICE_MODELS } from "../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
@@ -52,7 +52,7 @@ export namespace AutoMovieArchetypeDevice {
   export type Kind = HandheldDeviceKind;
 
   /** Saved device selectors in their catalogue order. */
-  export const KINDS: readonly Kind[] = DeviceRecipe.KINDS;
+  export const KINDS: readonly Kind[] = HANDHELD_DEVICE_KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own

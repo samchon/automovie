@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeChoppingBlockData } from "../internal/hand-tool-geometry/AutoMovieArchetypeChoppingBlockData";
 
+import { CHOPPING_BLOCK_STAGED_SOURCE } from "../internal/hand-tool-geometry/CHOPPING_BLOCK_STAGED_SOURCE";
 import { createChoppingBlockArchetype } from "../internal/handheld-accessories/createChoppingBlockArchetype";
 
 /** Constructs the chopping block archetype from its recipe. */
@@ -58,20 +58,20 @@ export namespace AutoMovieArchetypeChoppingBlock {
     radius: AutoMovieArchetypeBand.metres(
       0.2,
       0.28,
-      AutoMovieArchetypeChoppingBlockData.STAGED,
+      CHOPPING_BLOCK_STAGED_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.4,
       0.5,
-      AutoMovieArchetypeChoppingBlockData.STAGED,
+      CHOPPING_BLOCK_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       35,
       70,
-      AutoMovieArchetypeChoppingBlockData.STAGED,
+      CHOPPING_BLOCK_STAGED_SOURCE,
       true,
     ),
   };

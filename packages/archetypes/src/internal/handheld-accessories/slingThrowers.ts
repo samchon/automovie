@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import type { IThrowersSlingWool } from "./IThrowersSlingWool";
 import type { ThrowersBuilder } from "./ThrowersBuilder";
 import type { ThrowersDrawn } from "./ThrowersDrawn";
 import { THROWERS_ESTIMATES } from "./THROWERS_ESTIMATES";
@@ -18,7 +19,7 @@ export function slingThrowers(builder: ThrowersBuilder, d: ThrowersDrawn): void 
   // The hand above the pouch's middle, each cord's read share running straight from a pouch end to it.
   const hand: number = Math.sqrt(cord * cord - (pouch / 2) ** 2);
   const r: number = d.shaftDiameter! / 2;
-  const wool: ISlingWool = { color: "#a08a6a" };
+  const wool: IThrowersSlingWool = { color: "#a08a6a" };
   builder.box(
     "pouch",
     AutoMovieEngineVector3.create(d.pouchWidth!, r * 2, pouch),
@@ -85,8 +86,4 @@ export function slingThrowers(builder: ThrowersBuilder, d: ThrowersDrawn): void 
     ),
     extent: null,
   });
-}
-
-interface ISlingWool {
-  color: string;
 }

@@ -4,6 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IRacketMaterial } from "./IRacketMaterial";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
 import { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
 
@@ -59,7 +60,7 @@ export function createRacketArchetype(
     );
   const head: ReturnType<typeof AutoMovieEngineVector3.create> =
     AutoMovieEngineVector3.create(0, base + d.headLength / 2, 0);
-  const material: ICreateMaterial = {
+  const material: IRacketMaterial = {
     color: AutoMovieArchetypeRacket.HEAD_COLORS[kind],
     density: 0.3,
   };
@@ -148,9 +149,4 @@ export function createRacketArchetype(
     extent: null,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateMaterial {
-  color: string;
-  density: number;
 }

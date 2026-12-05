@@ -2,8 +2,11 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { DRINKWARE_BANDS } from "../internal/tableware-geometry/DRINKWARE_BANDS";
-import { DrinkwareRecipe } from "../internal/tableware-geometry/DrinkwareRecipe";
 
+import { DRINKWARE_BREAKING } from "../internal/tableware-geometry/DRINKWARE_BREAKING";
+import { DRINKWARE_KINDS } from "../internal/tableware-geometry/DRINKWARE_KINDS";
+import { DRINKWARE_MODELS } from "../internal/tableware-geometry/DRINKWARE_MODELS";
+import { DRINKWARE_UNITS } from "../internal/tableware-geometry/DRINKWARE_UNITS";
 import { createDrinkwareArchetype } from "../internal/tableware-geometry/createDrinkwareArchetype";
 
 /** Creates drinking vessels with named grip, rim and opening affordances. */
@@ -50,7 +53,7 @@ export namespace AutoMovieArchetypeDrinkware {
    * These two fill endpoints publish fracture thresholds in the model.
    */
   export const BREAKING: Readonly<Record<number, number>> =
-    DrinkwareRecipe.BREAKING;
+    DRINKWARE_BREAKING;
 
   /**
    * The kinds of drinking vessel: a `mug`, a `cup`, a tumbler `glass`, a
@@ -66,7 +69,7 @@ export namespace AutoMovieArchetypeDrinkware {
     | "wineBottle";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = DrinkwareRecipe.KINDS;
+  export const KINDS: readonly Kind[] = DRINKWARE_KINDS;
 
   /**
    * The affordance ids:
@@ -117,7 +120,7 @@ export namespace AutoMovieArchetypeDrinkware {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = DrinkwareRecipe.UNITS;
+  > = DRINKWARE_UNITS;
 
   /**
    * The parameters: the kind, the fill, and any free dimension fixed to a value
@@ -213,10 +216,10 @@ export namespace AutoMovieArchetypeDrinkware {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = DrinkwareRecipe.MODELS;
+  }> = DRINKWARE_MODELS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = DrinkwareRecipe.BANDS;
+  > = DRINKWARE_BANDS;
 }

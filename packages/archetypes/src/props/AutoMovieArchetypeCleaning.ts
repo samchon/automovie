@@ -3,8 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCleaningData } from "../internal/handheld-accessories/AutoMovieArchetypeCleaningData";
 
+import { CLEANING_CLOTH_SOURCE } from "../internal/handheld-accessories/CLEANING_CLOTH_SOURCE";
+import { CLEANING_SPONGE_SOURCE } from "../internal/handheld-accessories/CLEANING_SPONGE_SOURCE";
 import { createCleaningArchetype } from "../internal/handheld-accessories/createCleaningArchetype";
 
 /** Constructs the cleaning archetype from its recipe. */
@@ -88,40 +89,40 @@ export namespace AutoMovieArchetypeCleaning {
       width: AutoMovieArchetypeBand.metres(
         0.15875,
         0.16,
-        `${AutoMovieArchetypeCleaningData.CLOTH}: folded in four`,
+        `${CLEANING_CLOTH_SOURCE}: folded in four`,
       ),
       length: AutoMovieArchetypeBand.metres(
         0.15875,
         0.16,
-        `${AutoMovieArchetypeCleaningData.CLOTH}: folded in four`,
+        `${CLEANING_CLOTH_SOURCE}: folded in four`,
       ),
       thickness: AutoMovieArchetypeBand.metres(
         0.012,
         0.012,
-        `${AutoMovieArchetypeCleaningData.CLOTH}: four layers`,
+        `${CLEANING_CLOTH_SOURCE}: four layers`,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.019,
         0.019,
-        AutoMovieArchetypeCleaningData.CLOTH,
+        CLEANING_CLOTH_SOURCE,
       ),
     },
     sponge: {
       width: AutoMovieArchetypeBand.metres(
         2.6 * AutoMovieArchetypeUnits.INCH,
         2.6 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCleaningData.SPONGE,
+        CLEANING_SPONGE_SOURCE,
       ),
       length: AutoMovieArchetypeBand.metres(
         4.4 * AutoMovieArchetypeUnits.INCH,
         4.4 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCleaningData.SPONGE,
+        CLEANING_SPONGE_SOURCE,
       ),
       thickness: AutoMovieArchetypeBand.metres(
         0.6 * AutoMovieArchetypeUnits.INCH,
         0.7 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCleaningData.SPONGE,
+        CLEANING_SPONGE_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

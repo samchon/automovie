@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUmbrellaRunner } from "../../props/AutoMovieArchetypeUmbrellaRunner";
 import { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeUmbrella";
+import type { IUmbrellaModel } from "./IUmbrellaModel";
 
 /** A stick umbrella, open over the head or closed and carried. */
 export function createUmbrellaArchetype(
@@ -24,7 +25,7 @@ export function createUmbrellaArchetype(
   const drawn: Partial<Record<AutoMovieArchetypeUmbrella.Dimension, number>> =
     draw.dimensions(AutoMovieArchetypeUmbrella.BANDS);
   // The umbrella is one of BLUNT's two models whole.
-  const model: ICreateModel = draw.model<AutoMovieArchetypeUmbrella.Model>(
+  const model: IUmbrellaModel = draw.model<AutoMovieArchetypeUmbrella.Model>(
     "model",
     params.model,
     AutoMovieArchetypeUmbrella.MODELS,
@@ -109,9 +110,4 @@ export function createUmbrellaArchetype(
     });
   }
   return builder.build(d.mass);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeUmbrella.Model | undefined;
-  figures: AutoMovieArchetypeUmbrella.Figures;
 }

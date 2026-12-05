@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BalancePoleRecipe } from "../internal/balance-apparatus/BalancePoleRecipe";
 
+import { BALANCE_POLE_BANDS } from "../internal/balance-apparatus/BALANCE_POLE_BANDS";
+import { BALANCE_POLE_UNITS } from "../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePoleArchetype } from "../internal/balance-apparatus/createBalancePoleArchetype";
 
 /** Public operations for Auto Movie Archetype Balance Pole. */
@@ -43,7 +44,7 @@ export namespace AutoMovieArchetypeBalancePole {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BalancePoleRecipe.UNITS;
+  > = BALANCE_POLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -53,5 +54,5 @@ export namespace AutoMovieArchetypeBalancePole {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    BalancePoleRecipe.BANDS;
+    BALANCE_POLE_BANDS;
 }

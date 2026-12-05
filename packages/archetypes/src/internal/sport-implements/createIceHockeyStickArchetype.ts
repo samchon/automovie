@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { ICE_HOCKEY_STICK_BLADE } from "./ICE_HOCKEY_STICK_BLADE";
 import { drawStickBuild } from "./drawStickBuild";
 import { contactsStickBuild } from "./contactsStickBuild";
 import { AutoMovieArchetypeIceHockeyStick } from "../../sport/AutoMovieArchetypeIceHockeyStick";
@@ -26,7 +27,7 @@ export function createIceHockeyStickArchetype(
 
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(d.reach!, head, BLADE),
+    AutoMovieEngineVector3.create(d.reach!, head, ICE_HOCKEY_STICK_BLADE),
     AutoMovieEngineVector3.create(d.reach! / 2, head / 2, 0),
     {
       color: "#1d1d1d",
@@ -43,14 +44,9 @@ export function createIceHockeyStickArchetype(
   const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     d.reach! / 2,
     head / 2,
-    BLADE / 2,
+    ICE_HOCKEY_STICK_BLADE / 2,
   );
   const faceWidth: number = d.reach!;
   contactsStickBuild(builder, length, head, face, faceWidth, "half", depth);
   return builder.build(d.mass!);
 }
-
-/**
- * The retained ice hockey blade thickness, metres. A shape estimate.
- */
-const BLADE: number = 0.015;

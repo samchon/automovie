@@ -1,8 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SurfboardRecipe } from "../internal/wearable-geometry/SurfboardRecipe";
 
+import { SURFBOARD_BANDS } from "../internal/wearable-geometry/SURFBOARD_BANDS";
+import { SURFBOARD_MODELS } from "../internal/wearable-geometry/SURFBOARD_MODELS";
+import { SURFBOARD_UNITS } from "../internal/wearable-geometry/SURFBOARD_UNITS";
 import { createSurfboardArchetype } from "../internal/wearable-geometry/createSurfboardArchetype";
 
 /** Public operations for Auto Movie Archetype Surfboard. */
@@ -52,7 +54,7 @@ export namespace AutoMovieArchetypeSurfboard {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SurfboardRecipe.UNITS;
+  > = SURFBOARD_UNITS;
 
   /**
    * Each board's figures, metres, the default first: Lost Driver 2.0 size
@@ -61,7 +63,7 @@ export namespace AutoMovieArchetypeSurfboard {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = SurfboardRecipe.MODELS;
+  > = SURFBOARD_MODELS;
 
   /**
    * The affordance ids:
@@ -98,5 +100,5 @@ export namespace AutoMovieArchetypeSurfboard {
 
   /** The band of the free dimension. */
   export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
-    SurfboardRecipe.BANDS;
+    SURFBOARD_BANDS;
 }

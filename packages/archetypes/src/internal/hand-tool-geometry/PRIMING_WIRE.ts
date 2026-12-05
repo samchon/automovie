@@ -1,5 +1,10 @@
 import "../../core";
-import { PrimingWireData } from "./PrimingWireData";
+import { PRIMING_WIRE_DIAMETER } from "./PRIMING_WIRE_DIAMETER";
+import { PRIMING_WIRE_FIELD_STEM } from "./PRIMING_WIRE_FIELD_STEM";
+import { PRIMING_WIRE_GARRISON_MASS } from "./PRIMING_WIRE_GARRISON_MASS";
+import { PRIMING_WIRE_GARRISON_STEM } from "./PRIMING_WIRE_GARRISON_STEM";
+import { PRIMING_WIRE_RING_DIAMETER } from "./PRIMING_WIRE_RING_DIAMETER";
+import { PRIMING_WIRE_RING_LENGTH } from "./PRIMING_WIRE_RING_LENGTH";
 
 /**
  * A field gun's priming wire as the 1862 Ordnance Manual gives it (p. 134,
@@ -14,8 +19,8 @@ import { PrimingWireData } from "./PrimingWireData";
 export const PRIMING_WIRE: Readonly<
   Record<"wire" | "ring" | "field" | "mass", number>
 > = {
-  wire: PrimingWireData.WIRE,
-  ring: PrimingWireData.RING,
-  field: PrimingWireData.FIELD,
-  mass: (PrimingWireData.GARRISON_MASS * (PrimingWireData.FIELD + PrimingWireData.RING_WIRE)) / (PrimingWireData.GARRISON + PrimingWireData.RING_WIRE),
+  wire: PRIMING_WIRE_DIAMETER,
+  ring: PRIMING_WIRE_RING_DIAMETER,
+  field: PRIMING_WIRE_FIELD_STEM,
+  mass: (PRIMING_WIRE_GARRISON_MASS * (PRIMING_WIRE_FIELD_STEM + PRIMING_WIRE_RING_LENGTH)) / (PRIMING_WIRE_GARRISON_STEM + PRIMING_WIRE_RING_LENGTH),
 };

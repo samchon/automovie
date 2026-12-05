@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePotteryWheel } from "../../props/AutoMovieArchetypePotteryWheel";
+import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 
 /**
  * A potter's wheel: a wheel head turning on a stand, with a form of clay thrown
@@ -21,10 +22,10 @@ export function createPotteryWheelArchetype(
       { height: "m", clay: "m", rise: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("height", SIZE.height);
-  draw.derive("clay", SIZE.clay);
-  draw.derive("rise", SIZE.rise);
-  draw.derive("mass", SIZE.mass);
+  draw.derive("height", POTTERY_WHEEL_SIZE.height);
+  draw.derive("clay", POTTERY_WHEEL_SIZE.clay);
+  draw.derive("rise", POTTERY_WHEEL_SIZE.rise);
+  draw.derive("mass", POTTERY_WHEEL_SIZE.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePotteryWheel.Affordance,
     AutoMovieArchetypePotteryWheel.Dimension
@@ -34,7 +35,7 @@ export function createPotteryWheelArchetype(
     material: "steel",
     draw,
   });
-  const top: number = SIZE.height;
+  const top: number = POTTERY_WHEEL_SIZE.height;
   // A column under the head, so a seated potter's legs straddle it.
   builder.rod(
     "stand",
@@ -47,7 +48,7 @@ export function createPotteryWheelArchetype(
   );
   builder.rod(
     "head",
-    SIZE.head / 2,
+    POTTERY_WHEEL_SIZE.head / 2,
     AutoMovieEngineVector3.create(0, top - 0.03, 0),
     AutoMovieEngineVector3.create(0, top, 0),
     {
@@ -56,7 +57,7 @@ export function createPotteryWheelArchetype(
   );
   builder.rod(
     "lump",
-    SIZE.clay,
+    POTTERY_WHEEL_SIZE.clay,
     AutoMovieEngineVector3.create(0, top, 0),
     AutoMovieEngineVector3.create(0, top + 0.03, 0),
     {
@@ -65,9 +66,9 @@ export function createPotteryWheelArchetype(
   );
   builder.rod(
     "wall",
-    SIZE.clay,
+    POTTERY_WHEEL_SIZE.clay,
     AutoMovieEngineVector3.create(0, top + 0.03, 0),
-    AutoMovieEngineVector3.create(0, top + SIZE.start, 0),
+    AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
     {
       color: "#9c6b4a",
     },
@@ -85,10 +86,10 @@ export function createPotteryWheelArchetype(
     id: "raise",
     kind: "slider",
     extent: null,
-    travel: SIZE.rise,
+    travel: POTTERY_WHEEL_SIZE.rise,
     parts: ["wall"],
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top + SIZE.start, 0),
+      AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -98,7 +99,7 @@ export function createPotteryWheelArchetype(
     kind: "socket",
     rides: "raise",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, top + SIZE.start, SIZE.clay),
+      AutoMovieEngineVector3.create(0, top + POTTERY_WHEEL_SIZE.start, POTTERY_WHEEL_SIZE.clay),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
@@ -111,28 +112,13 @@ export function createPotteryWheelArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        top + SIZE.start,
-        SIZE.clay - SIZE.wall,
+        top + POTTERY_WHEEL_SIZE.start,
+        POTTERY_WHEEL_SIZE.clay - POTTERY_WHEEL_SIZE.wall,
       ),
       AutoMovieEngineVector3.create(0, 0, -1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
-  return builder.build(SIZE.mass);
+  return builder.build(POTTERY_WHEEL_SIZE.mass);
 }
-
-/**
- * A potter's wheel with a centred clay form. No source is read: the head's
- * height and diameter, the clay's size, how far its wall rises and the mass are
- * provisional construction estimates of a seated studio wheel.
- */
-const SIZE: Readonly<AutoMovieArchetypePotteryWheel.ISize> = {
-  height: 0.45,
-  head: 0.3,
-  clay: 0.06,
-  wall: 0.008,
-  start: 0.08,
-  rise: 0.1,
-  mass: 40,
-};

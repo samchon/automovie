@@ -4,6 +4,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeChessPiece } from "../../props/AutoMovieArchetypeChessPiece";
+import { CHESS_PIECE_BASE } from "./CHESS_PIECE_BASE";
+import { CHESS_PIECE_HEIGHTS } from "./CHESS_PIECE_HEIGHTS";
+import { CHESS_PIECE_MASS_PER_HEIGHT } from "./CHESS_PIECE_MASS_PER_HEIGHT";
 
 /** Build a wooden chess piece standing on its base at Y zero. */
 export function createChessPieceArchetype(
@@ -14,8 +17,8 @@ export function createChessPieceArchetype(
 > {
   const kind: AutoMovieArchetypeChessPiece.Kind = params.kind;
   const side: AutoMovieArchetypeChessPiece.Side = params.side ?? "white";
-  const height: number = HEIGHTS[kind];
-  const base: number = BASE * height;
+  const height: number = CHESS_PIECE_HEIGHTS[kind];
+  const base: number = CHESS_PIECE_BASE * height;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeChessPiece.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "chessPiece",
@@ -24,7 +27,7 @@ export function createChessPieceArchetype(
     );
   draw.derive("height", height);
   draw.derive("base", base);
-  draw.derive("mass", MASS_PER_HEIGHT * height);
+  draw.derive("mass", CHESS_PIECE_MASS_PER_HEIGHT * height);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeChessPiece.Affordance,
     AutoMovieArchetypeChessPiece.Dimension
@@ -79,34 +82,5 @@ export function createChessPieceArchetype(
     ),
     extent: null,
   });
-  return builder.build(MASS_PER_HEIGHT * height);
+  return builder.build(CHESS_PIECE_MASS_PER_HEIGHT * height);
 }
-
-/**
- * FIDE's Standards of Chess Equipment, section 2.3: "King – 9.5 cm", "Queen –
- * 8.5 cm", "Bishop – 7 cm", "Knight – 6 cm", "Rook – 5.5 cm", "Pawn – 5 cm";
- * section 2.4: "The diameter of a piece's base should measure 40-50% of its
- * height" (handbook.fide.com, version effective until 28 February 2026, read
- * 2026-11-21). The base is taken at 45 percent. The profile's proportions and
- * the weighted mass are provisional estimates.
- */
-const HEIGHTS: Readonly<Record<AutoMovieArchetypeChessPiece.Kind, number>> = {
-  king: 0.095,
-  queen: 0.085,
-  bishop: 0.07,
-  knight: 0.06,
-  rook: 0.055,
-  pawn: 0.05,
-};
-
-/**
- * A piece's base diameter as a share of its height, within FIDE's 40 to 50
- * percent.
- */
-const BASE: number = 0.45;
-
-/**
- * A weighted piece's mass per metre of height, kilograms: a provisional
- * estimate.
- */
-const MASS_PER_HEIGHT: number = 0.5;

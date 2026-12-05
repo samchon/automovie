@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_POLE_BLADE_PROP_KINDS } from "../internal/stage-prop-geometry/STAGE_POLE_BLADE_PROP_KINDS";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { StagePoleBladePropRecipe } from "../internal/stage-prop-geometry/StagePoleBladePropRecipe";
 
 import { createStagePoleBladePropArchetype } from "../internal/stage-prop-geometry/createStagePoleBladePropArchetype";
 
@@ -46,7 +46,7 @@ export namespace AutoMovieArchetypeStagePoleBladeProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StagePoleBladePropRecipe.KINDS;
+  export const KINDS = STAGE_POLE_BLADE_PROP_KINDS;
 
   /** The selected profile within this form. */
   export type Kind =

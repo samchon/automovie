@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_BLADE_CARRIER_KINDS } from "../internal/stage-prop-geometry/STAGE_BLADE_CARRIER_KINDS";
 import { AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { StageBladeCarrierRecipe } from "../internal/stage-prop-geometry/StageBladeCarrierRecipe";
 
 import { createStageBladeCarrierArchetype } from "../internal/costume-fittings/createStageBladeCarrierArchetype";
 
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeStageBladeCarrier {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageBladeCarrierRecipe.KINDS;
+  export const KINDS = STAGE_BLADE_CARRIER_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "scabbard" | "sheath";

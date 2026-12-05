@@ -1,8 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WeaponLoopRecipe } from "../internal/costume-fittings/WeaponLoopRecipe";
 
+import { WEAPON_LOOP_BANDS } from "../internal/costume-fittings/WEAPON_LOOP_BANDS";
+import { WEAPON_LOOP_KINDS } from "../internal/costume-fittings/WEAPON_LOOP_KINDS";
+import { WEAPON_LOOP_MODELS } from "../internal/costume-fittings/WEAPON_LOOP_MODELS";
+import { WEAPON_LOOP_STRAP } from "../internal/costume-fittings/WEAPON_LOOP_STRAP";
+import { WEAPON_LOOP_UNITS } from "../internal/costume-fittings/WEAPON_LOOP_UNITS";
 import { createWeaponLoopArchetype } from "../internal/costume-fittings/createWeaponLoopArchetype";
 
 /** Public operations for Auto Movie Archetype Weapon Loop. */
@@ -45,10 +49,10 @@ export namespace AutoMovieArchetypeWeaponLoop {
   export type Kind = "belt" | "back";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = WeaponLoopRecipe.KINDS;
+  export const KINDS: readonly Kind[] = WEAPON_LOOP_KINDS;
 
   /** The strap's length, metres, by kind: estimates. */
-  export const STRAP: Readonly<Record<Kind, number>> = WeaponLoopRecipe.STRAP;
+  export const STRAP: Readonly<Record<Kind, number>> = WEAPON_LOOP_STRAP;
 
   /**
    * The affordance ids:
@@ -70,7 +74,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WeaponLoopRecipe.UNITS;
+  > = WEAPON_LOOP_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -104,7 +108,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = WeaponLoopRecipe.MODELS;
+  }> = WEAPON_LOOP_MODELS;
 
   /**
    * The parameters: the kind, a belt loop's ring, and any free dimension fixed
@@ -134,5 +138,5 @@ export namespace AutoMovieArchetypeWeaponLoop {
   /** The band of each free dimension a ring leaves, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = WeaponLoopRecipe.BANDS;
+  > = WEAPON_LOOP_BANDS;
 }

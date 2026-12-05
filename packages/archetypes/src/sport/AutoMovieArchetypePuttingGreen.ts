@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { PuttingGreenRecipe } from "../internal/field-and-court/PuttingGreenRecipe";
 
+import { PUTTING_GREEN_CUP_DEPTH } from "../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
+import { PUTTING_GREEN_CUP_DIAMETER } from "../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../internal/field-and-court/createPuttingGreenArchetype";
 
 /** Public operations for Auto Movie Archetype Putting Green. */
@@ -35,8 +36,8 @@ export namespace AutoMovieArchetypePuttingGreen {
   }
 
   /** The hole's diameter, metres: Rules of Golf definition of Hole, 4.25 in. */
-  export const CUP_DIAMETER: number = PuttingGreenRecipe.CUP_DIAMETER;
+  export const CUP_DIAMETER: number = PUTTING_GREEN_CUP_DIAMETER;
 
   /** The hole's depth, metres: Rules of Golf definition of Hole, at least 4 in. */
-  export const CUP_DEPTH: number = PuttingGreenRecipe.CUP_DEPTH;
+  export const CUP_DEPTH: number = PUTTING_GREEN_CUP_DEPTH;
 }

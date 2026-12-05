@@ -1,10 +1,17 @@
 import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieProfilePoint,
-} from "@automovie/interface";
+import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { TennisMesh } from "./TennisMesh";
+import type { ITennisRacketHeadResult } from "./ITennisRacketHeadResult";
+import { TENNIS_RACKET_HEAD_BOTTOM_STATION } from "./TENNIS_RACKET_HEAD_BOTTOM_STATION";
+import { TENNIS_RACKET_HEAD_RIM_STATIONS } from "./TENNIS_RACKET_HEAD_RIM_STATIONS";
+import { TENNIS_RACKET_HEAD_RIM_WIDTH } from "./TENNIS_RACKET_HEAD_RIM_WIDTH";
+import { TENNIS_RACKET_HEAD_SHOULDER_OFFSET } from "./TENNIS_RACKET_HEAD_SHOULDER_OFFSET";
+import { TENNIS_RACKET_HEAD_STRING_GAUGE } from "./TENNIS_RACKET_HEAD_STRING_GAUGE";
+import { TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH";
+import { TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH } from "./TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH";
+import { appendTennisStrip } from "./appendTennisStrip";
+import { createTennisStripMesh } from "./createTennisStripMesh";
+import type { ITennisStripMesh } from "./ITennisStripMesh";
 
 /**
  * Build a composite rim with a split throat and a Babolat-style 16 by 19 string
@@ -18,77 +25,79 @@ export function buildTennisRacketHead(
   thickness: number,
   gripTop: number,
   gripRadius: number,
-): IBuildTennisRacketHeadResult {
+): ITennisRacketHeadResult {
   const outer: IAutoMovieProfilePoint[] = [];
   const inner: IAutoMovieProfilePoint[] = [];
   const throat: IAutoMovieProfilePoint[] = [];
-  const radiusX: number = width / 2 - RIM_WIDTH;
-  const radiusY: number = length / 2 - RIM_WIDTH;
+  const radiusX: number = width / 2 - TENNIS_RACKET_HEAD_RIM_WIDTH;
+  const radiusY: number = length / 2 - TENNIS_RACKET_HEAD_RIM_WIDTH;
   const neckHalfWidth: number = Math.sqrt(
     gripRadius ** 2 - (thickness / 2) ** 2,
   );
-  const neckBottom: number = gripTop - RIM_WIDTH / 2;
-  for (let i: number = 0; i < RIM_STATIONS; ++i) {
-    const angle: number = (2 * Math.PI * i) / RIM_STATIONS;
+  const neckBottom: number = gripTop - TENNIS_RACKET_HEAD_RIM_WIDTH / 2;
+  for (let i: number = 0; i < TENNIS_RACKET_HEAD_RIM_STATIONS; ++i) {
+    const angle: number = (2 * Math.PI * i) / TENNIS_RACKET_HEAD_RIM_STATIONS;
     const x: number = Math.cos(angle);
     const y: number = Math.sin(angle);
     const point: IAutoMovieProfilePoint = {
       x: (x * width) / 2,
       y: (y * length) / 2,
     };
-    const fromBottom: number = Math.abs(i - BOTTOM_STATION);
-    if (fromBottom >= SHOULDER_OFFSET) outer.push(point);
-    if (i === BOTTOM_STATION)
+    const fromBottom: number = Math.abs(i - TENNIS_RACKET_HEAD_BOTTOM_STATION);
+    if (fromBottom >= TENNIS_RACKET_HEAD_SHOULDER_OFFSET) outer.push(point);
+    if (i === TENNIS_RACKET_HEAD_BOTTOM_STATION)
       outer.push(
         { x: -neckHalfWidth, y: neckBottom },
         { x: neckHalfWidth, y: neckBottom },
       );
-    if (fromBottom <= SHOULDER_OFFSET / 2)
-      throat.push({ x: point.x, y: point.y - RIM_WIDTH / 2 });
+    if (fromBottom <= TENNIS_RACKET_HEAD_SHOULDER_OFFSET / 2)
+      throat.push({ x: point.x, y: point.y - TENNIS_RACKET_HEAD_RIM_WIDTH / 2 });
     inner.push({ x: x * radiusX, y: y * radiusY });
   }
   throat.push(
-    { x: neckHalfWidth / 2, y: gripTop + 2 * RIM_WIDTH },
-    { x: -neckHalfWidth / 2, y: gripTop + 2 * RIM_WIDTH },
+    { x: neckHalfWidth / 2, y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH },
+    { x: -neckHalfWidth / 2, y: gripTop + 2 * TENNIS_RACKET_HEAD_RIM_WIDTH },
   );
 
-  const bed: TennisMesh = new TennisMesh();
-  const front: number = (thickness - STRING_GAUGE) / 2;
+  const bed: ITennisStripMesh = createTennisStripMesh();
+  const front: number = (thickness - TENNIS_RACKET_HEAD_STRING_GAUGE) / 2;
   for (let i: number = 1; i <= 16; ++i) {
     const t: number = (2 * i) / 17 - 1;
     const x: number = t * radiusX;
     const y: number = Math.sqrt(1 - t * t) * radiusY;
-    bed.strip(
+    appendTennisStrip(
+      bed,
       [
         { x, y: -y },
         { x, y },
       ],
-      STRING_GAUGE,
-      STRING_GAUGE,
-      front - STRING_GAUGE,
+      TENNIS_RACKET_HEAD_STRING_GAUGE,
+      TENNIS_RACKET_HEAD_STRING_GAUGE,
+      front - TENNIS_RACKET_HEAD_STRING_GAUGE,
     );
   }
   for (let i: number = 1; i <= 19; ++i) {
     const t: number = (2 * i) / 20 - 1;
     const x: number = Math.sqrt(1 - t * t) * radiusX;
     const y: number = t * radiusY;
-    const start: number = bed.mesh.positions.length;
-    bed.strip(
+    const start: number = bed.positions.length;
+    appendTennisStrip(
+      bed,
       [
         { x: -x, y },
-        { x: -x + STRING_SEAT_LENGTH, y },
-        { x: x - STRING_SEAT_LENGTH, y },
+        { x: -x + TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH, y },
+        { x: x - TENNIS_RACKET_HEAD_STRING_SEAT_LENGTH, y },
         { x, y },
       ],
-      STRING_GAUGE,
-      STRING_GAUGE,
+      TENNIS_RACKET_HEAD_STRING_GAUGE,
+      TENNIS_RACKET_HEAD_STRING_GAUGE,
       front,
     );
     // Lower the end sections under the rim where the analytic endpoint meets the faceted opening.
-    const positions: number[] = bed.mesh.positions;
+    const positions: number[] = bed.positions;
     for (let vertex: number = start; vertex < positions.length; vertex += 3)
       if (Math.abs(positions[vertex]!) === x)
-        positions[vertex + 2] = positions[vertex + 2]! - STRING_SEAT_DEPTH;
+        positions[vertex + 2] = positions[vertex + 2]! - TENNIS_RACKET_HEAD_STRING_SEAT_DEPTH;
   }
   return {
     rim: AutoMovieEnginePlanarRegion.extrude({
@@ -96,46 +105,6 @@ export function buildTennisRacketHead(
       holes: [inner, throat],
       depth: thickness,
     }),
-    strings: bed.mesh,
+    strings: bed,
   };
-}
-
-/**
- * Number of samples around each oval, with stations on both axes.
- */
-const RIM_STATIONS: number = 32;
-
-/**
- * Station at the bottom of the oval.
- */
-const BOTTOM_STATION: number = (3 * RIM_STATIONS) / 4;
-
-/**
- * Angular distance in stations from the oval's bottom to each fork shoulder.
- */
-const SHOULDER_OFFSET: number = RIM_STATIONS / 8;
-
-/**
- * Provisional radial inset of the composite rim from the outer bounds, metres.
- */
-const RIM_WIDTH: number = 0.011;
-
-/**
- * Typical 1.3 mm tennis string gauge in metres.
- */
-const STRING_GAUGE: number = 0.0013;
-
-/**
- * Distance in metres to seat each front string end beneath the frame surface.
- */
-const STRING_SEAT_DEPTH: number = 0.00035;
-
-/**
- * Length in metres over which a front string approaches its seat.
- */
-const STRING_SEAT_LENGTH: number = 4 * STRING_GAUGE;
-
-interface IBuildTennisRacketHeadResult {
-  rim: IAutoMovieMesh;
-  strings: IAutoMovieMesh;
 }

@@ -4,6 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IDrumstickParams } from "./IDrumstickParams";
 
 /**
  * A scenic wooden drumstick along +Y, with its butt at the origin. The overall
@@ -17,7 +18,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
  * Returns: A rigid wooden stick with `grip` and `face` contacts.
  */
 export function createDrumstick(
-  params: ICreateDrumstickParams = {},
+  params: IDrumstickParams = {},
 ): AutoMovieArchetype<"grip" | "face", never> {
   const length: number = 0.4064;
   const shaftRadius: number = 0.014351 / 2;
@@ -78,8 +79,4 @@ export function createDrumstick(
     extent: null,
   });
   return builder.build(0.05);
-}
-
-interface ICreateDrumstickParams {
-  id?: string;
 }

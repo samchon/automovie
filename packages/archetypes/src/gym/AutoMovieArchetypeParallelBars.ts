@@ -2,8 +2,9 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeParallelBarsData } from "../internal/suspended-apparatus/AutoMovieArchetypeParallelBarsData";
 
+import { PARALLEL_BARS_FIG_SOURCE } from "../internal/suspended-apparatus/PARALLEL_BARS_FIG_SOURCE";
+import { PARALLEL_BARS_RAIL } from "../internal/suspended-apparatus/PARALLEL_BARS_RAIL";
 import { createParallelBarsArchetype } from "../internal/suspended-apparatus/createParallelBarsArchetype";
 
 /** Constructs the parallel bars archetype from its recipe. */
@@ -133,19 +134,19 @@ export namespace AutoMovieArchetypeParallelBars {
       height: AutoMovieArchetypeBand.metres(
         2.0,
         2.0,
-        AutoMovieArchetypeParallelBarsData.FIG,
+        PARALLEL_BARS_FIG_SOURCE,
       ),
       length: AutoMovieArchetypeBand.metres(
         3.5,
         3.5,
-        AutoMovieArchetypeParallelBarsData.FIG,
+        PARALLEL_BARS_FIG_SOURCE,
       ),
       spacing: AutoMovieArchetypeBand.metres(
         0.42,
         0.52,
-        AutoMovieArchetypeParallelBarsData.FIG,
+        PARALLEL_BARS_FIG_SOURCE,
       ),
-      diameter: AutoMovieArchetypeParallelBarsData.RAIL,
+      diameter: PARALLEL_BARS_RAIL,
       mass: AutoMovieArchetypeBand.of(
         "kg",
         100,

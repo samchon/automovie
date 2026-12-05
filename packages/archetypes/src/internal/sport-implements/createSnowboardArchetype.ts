@@ -6,6 +6,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSnowboard } from "../../sport/AutoMovieArchetypeSnowboard";
+import { SNOWBOARD_FORM } from "./SNOWBOARD_FORM";
+import { SNOWBOARD_SIZE } from "./SNOWBOARD_SIZE";
 
 /** A coarse snowboard with distinct binding sites and visible raised ends. */
 export function createSnowboardArchetype(
@@ -39,11 +41,11 @@ export function createSnowboardArchetype(
     draw,
   });
   const profile: readonly (readonly [number, number, number])[] = [
-    [-SIZE.length / 2, FORM.tip, FORM.rise],
-    [-SIZE.length / 3, FORM.hip, 0],
-    [0, SIZE.waist, 0],
-    [SIZE.length / 3, FORM.hip, 0],
-    [SIZE.length / 2, FORM.tip, FORM.rise],
+    [-SNOWBOARD_SIZE.length / 2, SNOWBOARD_FORM.tip, SNOWBOARD_FORM.rise],
+    [-SNOWBOARD_SIZE.length / 3, SNOWBOARD_FORM.hip, 0],
+    [0, SNOWBOARD_SIZE.waist, 0],
+    [SNOWBOARD_SIZE.length / 3, SNOWBOARD_FORM.hip, 0],
+    [SNOWBOARD_SIZE.length / 2, SNOWBOARD_FORM.tip, SNOWBOARD_FORM.rise],
   ];
   const rings: readonly IAutoMovieVector3[][] = profile.map(
     ([z, width, rise]: readonly [
@@ -53,8 +55,8 @@ export function createSnowboardArchetype(
     ]): IAutoMovieVector3[] => [
       AutoMovieEngineVector3.create(-width / 2, rise, z),
       AutoMovieEngineVector3.create(width / 2, rise, z),
-      AutoMovieEngineVector3.create(-width / 2, rise + FORM.thickness, z),
-      AutoMovieEngineVector3.create(width / 2, rise + FORM.thickness, z),
+      AutoMovieEngineVector3.create(-width / 2, rise + SNOWBOARD_FORM.thickness, z),
+      AutoMovieEngineVector3.create(width / 2, rise + SNOWBOARD_FORM.thickness, z),
     ],
   );
   for (let i: number = 1; i < rings.length; ++i)
@@ -65,11 +67,11 @@ export function createSnowboardArchetype(
     id: "deck",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, FORM.thickness, 0),
+      AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness, 0),
     ),
     extent: null,
-    width: SIZE.waist,
-    depth: (2 * SIZE.length) / 3,
+    width: SNOWBOARD_SIZE.waist,
+    depth: (2 * SNOWBOARD_SIZE.length) / 3,
   });
   const padHeight: number = 0.015;
   const padDepth: number = 0.12;
@@ -77,21 +79,21 @@ export function createSnowboardArchetype(
     ["frontBinding", -1],
     ["rearBinding", 1],
   ] as const) {
-    const z: number = (sign * SIZE.stance) / 2;
+    const z: number = (sign * SNOWBOARD_SIZE.stance) / 2;
     builder.box(
       id,
-      AutoMovieEngineVector3.create(SIZE.waist, padHeight, padDepth),
-      AutoMovieEngineVector3.create(0, FORM.thickness + padHeight / 2, z),
+      AutoMovieEngineVector3.create(SNOWBOARD_SIZE.waist, padHeight, padDepth),
+      AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness + padHeight / 2, z),
       { color: "#25384a" },
     );
     builder.affordance({
       id,
       kind: "surface",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, FORM.thickness + padHeight, z),
+        AutoMovieEngineVector3.create(0, SNOWBOARD_FORM.thickness + padHeight, z),
       ),
       extent: null,
-      width: SIZE.waist,
+      width: SNOWBOARD_SIZE.waist,
       depth: padDepth,
     });
   }
@@ -103,41 +105,9 @@ export function createSnowboardArchetype(
       id,
       kind: "socket",
       frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create((sign * SIZE.waist) / 2, 0, 0),
+        AutoMovieEngineVector3.create((sign * SNOWBOARD_SIZE.waist) / 2, 0, 0),
       ),
       extent: null,
     });
   return builder.build(mass);
-}
-
-/**
- * Length, waist and binding spacing of the Burton Custom Camber 154, in metres.
- */
-const SIZE: Readonly<ISize> = {
-  length: 1.54,
-  waist: 0.25,
-  stance: 0.53,
-};
-
-/**
- * Provisional edge appearance, section thickness and tip rise, in metres.
- */
-const FORM: Readonly<IForm> = {
-  hip: 0.29,
-  tip: 0.17,
-  thickness: 0.012,
-  rise: 0.046,
-};
-
-interface ISize {
-  length: number;
-  waist: number;
-  stance: number;
-}
-
-interface IForm {
-  hip: number;
-  tip: number;
-  thickness: number;
-  rise: number;
 }

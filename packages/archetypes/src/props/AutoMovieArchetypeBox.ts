@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBoxData } from "../internal/container-geometry/AutoMovieArchetypeBoxData";
 
+import { BOX_CARTON_SOURCE } from "../internal/container-geometry/BOX_CARTON_SOURCE";
 import { createBoxArchetype } from "../internal/container-geometry/createBoxArchetype";
 
 /** Constructs the box archetype from its recipe. */
@@ -90,21 +90,21 @@ export namespace AutoMovieArchetypeBox {
       "m",
       (16 + 3 / 8) * AutoMovieArchetypeUnits.INCH,
       18 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeBoxData.CARTON,
+      BOX_CARTON_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.of(
       "m",
       (12 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeBoxData.CARTON,
+      BOX_CARTON_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.of(
       "m",
       (12 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
       18 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeBoxData.CARTON,
+      BOX_CARTON_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

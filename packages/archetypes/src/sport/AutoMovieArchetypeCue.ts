@@ -3,8 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCueData } from "../internal/sport-implements/AutoMovieArchetypeCueData";
 
+import { CUE_LENGTH_SOURCE } from "../internal/sport-implements/CUE_LENGTH_SOURCE";
+import { CUE_WEIGHT_SOURCE } from "../internal/sport-implements/CUE_WEIGHT_SOURCE";
 import { createCueArchetype } from "../internal/sport-implements/createCueArchetype";
 
 /** Canonical producer and authoring contract for Cue. */
@@ -125,13 +126,13 @@ export namespace AutoMovieArchetypeCue {
     length: AutoMovieArchetypeBand.metres(
       58 * AutoMovieArchetypeUnits.INCH,
       58 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCueData.LENGTH,
+      CUE_LENGTH_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       18 * AutoMovieArchetypeUnits.OUNCE,
       21 * AutoMovieArchetypeUnits.OUNCE,
-      AutoMovieArchetypeCueData.WEIGHT,
+      CUE_WEIGHT_SOURCE,
     ),
   };
 }

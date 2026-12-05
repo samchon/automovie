@@ -1,8 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { bandShotData } from "../internal/sport-implements/bandShotData";
 
+import { SHOT_RULE_SOURCE } from "../internal/sport-implements/SHOT_RULE_SOURCE";
 import { createShotArchetype } from "../internal/sport-implements/createShotArchetype";
 
 /** Canonical producer and authoring contract for Shot. */
@@ -54,32 +55,12 @@ export namespace AutoMovieArchetypeShot {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      diameter: bandShotData(
-        "m",
-        0.11,
-        0.13,
-        "the men's 110 to 130 mm across",
-      ),
-      mass: bandShotData(
-        "kg",
-        7.26,
-        7.26,
-        "the men's at least 7.26 kg for admission, the minimum the model takes",
-      ),
+      diameter: AutoMovieArchetypeBand.of("m", 0.11, 0.13, `${SHOT_RULE_SOURCE}: the men's 110 to 130 mm across`),
+      mass: AutoMovieArchetypeBand.of("kg", 7.26, 7.26, `${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission, the minimum the model takes`),
     },
     women: {
-      diameter: bandShotData(
-        "m",
-        0.095,
-        0.11,
-        "the women's 95 to 110 mm across",
-      ),
-      mass: bandShotData(
-        "kg",
-        4,
-        4,
-        "the women's at least 4 kg for admission, the minimum the model takes",
-      ),
+      diameter: AutoMovieArchetypeBand.of("m", 0.095, 0.11, `${SHOT_RULE_SOURCE}: the women's 95 to 110 mm across`),
+      mass: AutoMovieArchetypeBand.of("kg", 4, 4, `${SHOT_RULE_SOURCE}: the women's at least 4 kg for admission, the minimum the model takes`),
     },
   };
 

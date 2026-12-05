@@ -2,15 +2,14 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
-import type {
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieTransform } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import { UNIT_SCALE } from "./UNIT_SCALE";
+import { X_AXIS } from "./X_AXIS";
 
 /**
  * A seesaw rocked by its riders' push-offs on the ride's clock: the beam model
@@ -56,7 +55,7 @@ export function rideSeesaw(
   const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const rock: (angleDeg: number) => IAutoMovieTransform["rotation"] =
-    AutoMovieEngineQuaternion.prepareAxisAngle(AXIS);
+    AutoMovieEngineQuaternion.prepareAxisAngle(X_AXIS);
   function angle(t: number): number {
     // Held level until it is let go, the front end then drops to the ground.
     if (t <= ride.settle) return 0;
@@ -77,19 +76,9 @@ export function rideSeesaw(
     angle,
     beam: (t: number): IAutoMovieTransform =>
       AutoMovieArchetypeFrame.compose(placement, {
-        scale: ONE,
+        scale: UNIT_SCALE,
         translation: { x: 0, y: seesaw.dimensions.pivot!, z: 0 },
         rotation: rock(angle(t)),
       }),
   };
 }
-
-/**
- * A unit scale: the rides move rigid frames.
- */
-const ONE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-
-/**
- * The pivot axis: the beam rocks about `+X`.
- */
-const AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

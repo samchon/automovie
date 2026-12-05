@@ -7,6 +7,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import { BOWLING_PIN_CROWN } from "./BOWLING_PIN_CROWN";
+import { BOWLING_PIN_PROFILE } from "./BOWLING_PIN_PROFILE";
+import type { IBowlingPinParams } from "./IBowlingPinParams";
 
 /**
  * A ten-pin bowling pin standing at its own base origin, so ten independent
@@ -16,7 +19,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
  * Returns: The pin, including its base and the widest part to use as targets.
  */
 export function createBowlingPin(
-  params: ICreateBowlingPinParams = {},
+  params: IBowlingPinParams = {},
   seed?: number,
 ): AutoMovieArchetype<"base" | "belly", "mass"> {
   const draw: AutoMovieArchetypeDrawSession<"mass"> =
@@ -36,7 +39,7 @@ export function createBowlingPin(
       name: "ten-pin bowling pin",
       draw,
     });
-  const rings: IAutoMovieVector3[][] = [...PROFILE, ...CROWN].map(
+  const rings: IAutoMovieVector3[][] = [...BOWLING_PIN_PROFILE, ...BOWLING_PIN_CROWN].map(
     ([height, diameter]): IAutoMovieVector3[] =>
       Array.from(
         { length: 12 },
@@ -77,38 +80,4 @@ export function createBowlingPin(
     extent: null,
   });
   return builder.build(mass);
-}
-
-/**
- * Height and diameter pairs in inches, from the USBC Bowling Pin Dimensions
- * table.
- */
-const PROFILE: readonly [number, number][] = [
-  [0, 2.031],
-  [0.75, 2.828],
-  [2.25, 3.906],
-  [3.375, 4.51],
-  [4.5, 4.766],
-  [5.875, 4.563],
-  [7.25, 3.703],
-  [8.625, 2.472],
-  [9.375, 1.965],
-  [10, 1.797],
-  [10.875, 1.87],
-  [11.75, 2.094],
-  [12.625, 2.406],
-  [13.5, 2.547],
-];
-
-/**
- * Crown stations used to close the shell at the USBC nominal 15 in height.
- */
-const CROWN: readonly [number, number][] = [
-  [14.3, 2.2],
-  [14.8, 1.4],
-  [15, 0.2],
-];
-
-interface ICreateBowlingPinParams {
-  id?: string;
 }

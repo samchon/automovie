@@ -1,13 +1,19 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { SWORD_BANDS } from "../internal/blade-geometry/SWORD_BANDS";
-import { SwordRecipe } from "../internal/stage-prop-geometry/SwordRecipe";
+import { SWORD_MODELS } from "../internal/blade-geometry/SWORD_MODELS";
 import { CREATE_SWORD_SHAPES_KINDS } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_KINDS";
 import { CREATE_SWORD_SHAPES_NAMES } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_NAMES";
 import { CREATE_SWORD_SHAPES_SHAPES } from "../internal/stage-prop-geometry/CREATE_SWORD_SHAPES_SHAPES";
 import type { CreateSwordShapesKind } from "../internal/stage-prop-geometry/CreateSwordShapesKind";
 import type { ICreateSwordShapesShape } from "../internal/stage-prop-geometry/ICreateSwordShapesShape";
 
+import { SWORD_GRIP } from "../internal/stage-prop-geometry/SWORD_GRIP";
+import { SWORD_GUARD } from "../internal/stage-prop-geometry/SWORD_GUARD";
+import { SWORD_SEGMENTS } from "../internal/stage-prop-geometry/SWORD_SEGMENTS";
+import { SWORD_TAPER } from "../internal/stage-prop-geometry/SWORD_TAPER";
+import { SWORD_THICKNESS } from "../internal/stage-prop-geometry/SWORD_THICKNESS";
+import { SWORD_UNITS } from "../internal/stage-prop-geometry/SWORD_UNITS";
 import { createSwordArchetype } from "../internal/stage-prop-geometry/createSwordArchetype";
 
 /** Public operations for Auto Movie Archetype Sword. */
@@ -55,9 +61,9 @@ export namespace AutoMovieArchetypeSword {
    */
   export type Kind = CreateSwordShapesKind;
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: typeof CREATE_SWORD_SHAPES_KINDS = SwordRecipe.KINDS;
+  export const KINDS: typeof CREATE_SWORD_SHAPES_KINDS = CREATE_SWORD_SHAPES_KINDS;
   /** Each kind's readable name, such as `arming sword`. */
-  export const NAMES: typeof CREATE_SWORD_SHAPES_NAMES = SwordRecipe.NAMES;
+  export const NAMES: typeof CREATE_SWORD_SHAPES_NAMES = CREATE_SWORD_SHAPES_NAMES;
   /**
    * What a kind of blade is beyond its drawn dimensions: its hands, edges,
    * curve, guard, pommel and hilt mass split.
@@ -69,35 +75,35 @@ export namespace AutoMovieArchetypeSword {
    * for a sori of about 18 mm and a sabre's for the 1796 pattern's pronounced
    * curve.
    */
-  export const SHAPES: typeof CREATE_SWORD_SHAPES_SHAPES = SwordRecipe.SHAPES;
+  export const SHAPES: typeof CREATE_SWORD_SHAPES_SHAPES = CREATE_SWORD_SHAPES_SHAPES;
 
   /** How many boxes a blade is laid as. */
-  export const SEGMENTS: number = SwordRecipe.SEGMENTS;
+  export const SEGMENTS: number = SWORD_SEGMENTS;
 
   /**
    * A blade's thickness at the guard, metres: an estimate, not read at a
    * source.
    */
-  export const THICKNESS: number = SwordRecipe.THICKNESS;
+  export const THICKNESS: number = SWORD_THICKNESS;
 
   /**
    * A blade's width and thickness at the point as a fraction of those at the
    * guard: an estimate that stands for profile and distal taper, not read at a
    * source.
    */
-  export const TAPER: number = SwordRecipe.TAPER;
+  export const TAPER: number = SWORD_TAPER;
 
   /**
    * A guard's thickness along the blade, metres: an estimate, not read at a
    * source.
    */
-  export const GUARD: number = SwordRecipe.GUARD;
+  export const GUARD: number = SWORD_GUARD;
 
   /**
    * A grip's diameter, metres, which is its `aperture`: an estimate, not read
    * at a source.
    */
-  export const GRIP: number = SwordRecipe.GRIP;
+  export const GRIP: number = SWORD_GRIP;
 
   /**
    * The affordance ids:
@@ -142,7 +148,7 @@ export namespace AutoMovieArchetypeSword {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = SwordRecipe.UNITS;
+  > = SWORD_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -211,8 +217,8 @@ export namespace AutoMovieArchetypeSword {
         Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>
       >
     >;
-  }> = SwordRecipe.MODELS;
+  }> = SWORD_MODELS;
 
   /** The band of each free dimension a model leaves, by kind. */
-  export const BANDS: typeof SWORD_BANDS = SwordRecipe.BANDS;
+  export const BANDS: typeof SWORD_BANDS = SWORD_BANDS;
 }

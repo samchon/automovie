@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRowingMachineData } from "../internal/training-apparatus/AutoMovieArchetypeRowingMachineData";
 
+import { ROWING_MACHINE_CONCEPT2_SOURCE } from "../internal/training-apparatus/ROWING_MACHINE_CONCEPT2_SOURCE";
 import { createRowingMachineArchetype } from "../internal/training-apparatus/createRowingMachineArchetype";
 
 /** Constructs the rowing machine archetype from its recipe. */
@@ -147,12 +147,12 @@ export namespace AutoMovieArchetypeRowingMachine {
     length: AutoMovieArchetypeBand.metres(
       96 * AutoMovieArchetypeUnits.INCH,
       96 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeRowingMachineData.CONCEPT2}: 96 in long`,
+      `${ROWING_MACHINE_CONCEPT2_SOURCE}: 96 in long`,
     ),
     width: AutoMovieArchetypeBand.metres(
       24 * AutoMovieArchetypeUnits.INCH,
       24 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeRowingMachineData.CONCEPT2}: 2 ft wide`,
+      `${ROWING_MACHINE_CONCEPT2_SOURCE}: 2 ft wide`,
     ),
     handleWidth: AutoMovieArchetypeBand.metres(
       0.45,

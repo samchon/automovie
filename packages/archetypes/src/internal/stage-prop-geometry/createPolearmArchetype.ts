@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypePolearm } from "../../weapons/AutoMovieArchetypePolearm";
+import type { IPolearmModel } from "./IPolearmModel";
 
 /**
  * A weapon on a long shaft: a staff or a spear held in two hands, or a cavalry
@@ -25,7 +26,7 @@ export function createPolearmArchetype(
     );
   const kind: AutoMovieArchetypePolearm.Kind = params.kind;
   // A spear's head is one catalogued spearhead whole; a lance's shaft is the read lance's overall length less its head.
-  const model: ICreateModel = draw.model<AutoMovieArchetypePolearm.Model>(
+  const model: IPolearmModel = draw.model<AutoMovieArchetypePolearm.Model>(
     "model",
     params.model,
     AutoMovieArchetypePolearm.MODELS[kind],
@@ -129,10 +130,4 @@ export function createPolearmArchetype(
     extent: null,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateModel {
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypePolearm.Dimension, number>>
-  >;
 }

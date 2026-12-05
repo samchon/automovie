@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStillRingsData } from "../internal/suspended-apparatus/AutoMovieArchetypeStillRingsData";
 
+import { STILL_RINGS_NORMS_SOURCE } from "../internal/suspended-apparatus/STILL_RINGS_NORMS_SOURCE";
 import { createStillRingsArchetype } from "../internal/suspended-apparatus/createStillRingsArchetype";
 
 /** Constructs the still rings archetype from its recipe. */
@@ -90,38 +90,38 @@ export namespace AutoMovieArchetypeStillRings {
     opening: AutoMovieArchetypeBand.metres(
       0.179,
       0.181,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.027,
       0.029,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     innerHeight: AutoMovieArchetypeBand.metres(
       2.895,
       2.905,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     // Retain the official pivot-height tolerance for every permitted inner height.
     suspension: AutoMovieArchetypeBand.metres(
       2.995,
       3.005,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       0.495,
       0.505,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     strapLength: AutoMovieArchetypeBand.metres(
       0.69,
       0.71,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     strapWidth: AutoMovieArchetypeBand.metres(
       0.03,
       0.05,
-      AutoMovieArchetypeStillRingsData.NORMS,
+      STILL_RINGS_NORMS_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

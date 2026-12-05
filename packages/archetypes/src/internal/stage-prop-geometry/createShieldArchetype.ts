@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
+import type { IShieldModel } from "./IShieldModel";
 
 /** A buckler, round shield or strapped digital stage shield. */
 export function createShieldArchetype(
@@ -23,7 +24,7 @@ export function createShieldArchetype(
     );
   const kind: AutoMovieArchetypeShield.Kind = params.kind;
   // A buckler is one of the two Wallace Collection bucklers whole; a round shield has no read model, its bands.
-  const model: ICreateModel = draw.model<AutoMovieArchetypeShield.Model>(
+  const model: IShieldModel = draw.model<AutoMovieArchetypeShield.Model>(
     "model",
     params.model,
     AutoMovieArchetypeShield.MODELS[kind],
@@ -222,10 +223,4 @@ export function createShieldArchetype(
     extent: null,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateModel {
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeShield.Dimension, number>>
-  >;
 }

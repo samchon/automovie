@@ -4,6 +4,7 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { IViolinBowParams } from "./IViolinBowParams";
 
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
@@ -18,7 +19,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
  * Returns: A bow with grip, hairFrog and hairTip affordances.
  */
 export function createViolinBow(
-  params: ICreateViolinBowParams = {},
+  params: IViolinBowParams = {},
 ): AutoMovieArchetype<"grip" | "hairFrog" | "hairTip", never> {
   const overall: number = 0.745;
   const hair: number = 0.649;
@@ -101,8 +102,4 @@ export function createViolinBow(
       extent: null,
     });
   return builder.build(0.061);
-}
-
-interface ICreateViolinBowParams {
-  id?: string;
 }

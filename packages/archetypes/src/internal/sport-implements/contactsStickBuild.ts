@@ -1,9 +1,9 @@
 import "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
-import { StickBuildData } from "./StickBuildData";
 
 import type { StickBuildContactsSymmetry } from "./StickBuildContactsSymmetry";
 
@@ -36,9 +36,9 @@ export function contactsStickBuild(
     kind: "handle",
     symmetry: symmetry,
     frame: AutoMovieArchetypeFrame.facing(
-      StickBuildData.v(0, (length + head) / 2, 0),
-      StickBuildData.v(0, 0, 1),
-      StickBuildData.v(0, 1, 0),
+      AutoMovieEngineVector3.create(0, (length + head) / 2, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
     grip: "two-hand",
@@ -51,8 +51,8 @@ export function contactsStickBuild(
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
       face,
-      StickBuildData.v(0, 0, 1),
-      StickBuildData.v(1, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     width: faceWidth,

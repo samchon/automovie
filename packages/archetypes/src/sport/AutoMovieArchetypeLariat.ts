@@ -2,8 +2,12 @@ import { type IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LariatRecipe } from "../internal/sport-implements/LariatRecipe";
 
+import { LARIAT_BANDS } from "../internal/sport-implements/LARIAT_BANDS";
+import { LARIAT_COIL } from "../internal/sport-implements/LARIAT_COIL";
+import { LARIAT_HONDO } from "../internal/sport-implements/LARIAT_HONDO";
+import { LARIAT_SEGMENTS } from "../internal/sport-implements/LARIAT_SEGMENTS";
+import { LARIAT_UNITS } from "../internal/sport-implements/LARIAT_UNITS";
 import { createLariatArchetype } from "../internal/sport-implements/createLariatArchetype";
 import { standingLariatArchetype } from "../internal/sport-implements/standingLariatArchetype";
 
@@ -78,22 +82,22 @@ export namespace AutoMovieArchetypeLariat {
   }
 
   /** Rods a circle of rope is drawn with. */
-  export const SEGMENTS: number = LariatRecipe.SEGMENTS;
+  export const SEGMENTS: number = LARIAT_SEGMENTS;
 
   /** The hondo's length along the rope, metres: an estimate. */
-  export const HONDO: number = LariatRecipe.HONDO;
+  export const HONDO: number = LARIAT_HONDO;
 
   /** The coil's radius, metres: an estimate, a hand's coils. */
-  export const COIL: number = LariatRecipe.COIL;
+  export const COIL: number = LARIAT_COIL;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = LariatRecipe.UNITS;
+  > = LARIAT_UNITS;
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    LariatRecipe.BANDS;
+    LARIAT_BANDS;
 
   /**
    * Lay the standing part of a caught lariat between its two held ends, the

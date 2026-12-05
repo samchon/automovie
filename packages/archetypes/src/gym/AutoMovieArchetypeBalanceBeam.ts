@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBalanceBeamData } from "../internal/balance-apparatus/AutoMovieArchetypeBalanceBeamData";
 
+import { BALANCE_BEAM_NORMS_SOURCE } from "../internal/balance-apparatus/BALANCE_BEAM_NORMS_SOURCE";
 import { createBalanceBeamArchetype } from "../internal/balance-apparatus/createBalanceBeamArchetype";
 
 /** Constructs the balance beam archetype from its recipe. */
@@ -75,27 +75,27 @@ export namespace AutoMovieArchetypeBalanceBeam {
     length: AutoMovieArchetypeBand.metres(
       4.99,
       5.01,
-      AutoMovieArchetypeBalanceBeamData.NORMS,
+      BALANCE_BEAM_NORMS_SOURCE,
     ),
     height: AutoMovieArchetypeBand.metres(
       1.24,
       1.26,
-      AutoMovieArchetypeBalanceBeamData.NORMS,
+      BALANCE_BEAM_NORMS_SOURCE,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.095,
       0.105,
-      AutoMovieArchetypeBalanceBeamData.NORMS,
+      BALANCE_BEAM_NORMS_SOURCE,
     ),
     sectionWidth: AutoMovieArchetypeBand.metres(
       0.125,
       0.135,
-      AutoMovieArchetypeBalanceBeamData.NORMS,
+      BALANCE_BEAM_NORMS_SOURCE,
     ),
     sectionDepth: AutoMovieArchetypeBand.metres(
       0.155,
       0.165,
-      AutoMovieArchetypeBalanceBeamData.NORMS,
+      BALANCE_BEAM_NORMS_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

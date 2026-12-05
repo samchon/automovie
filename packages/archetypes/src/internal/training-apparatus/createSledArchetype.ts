@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
+import type { ISledModel } from "./ISledModel";
 
 /**
  * A push sled: a weighted base on the floor with two upright poles a pusher
@@ -23,7 +24,7 @@ export function createSledArchetype(
       seed,
       params,
     );
-  const model: ICreateModel = draw.model<AutoMovieArchetypeSled.Model>(
+  const model: ISledModel = draw.model<AutoMovieArchetypeSled.Model>(
     "model",
     params.model,
     AutoMovieArchetypeSled.MODELS,
@@ -109,11 +110,4 @@ export function createSledArchetype(
     depth: length,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeSled.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeSled.Dimension, number>>
-  >;
 }

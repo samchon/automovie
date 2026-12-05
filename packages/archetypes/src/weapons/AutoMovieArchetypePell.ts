@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PellRecipe } from "../internal/stage-prop-geometry/PellRecipe";
 
+import { PELL_BANDS } from "../internal/stage-prop-geometry/PELL_BANDS";
+import { PELL_UNITS } from "../internal/stage-prop-geometry/PELL_UNITS";
 import { createPellArchetype } from "../internal/stage-prop-geometry/createPellArchetype";
 
 /** Public operations for Auto Movie Archetype Pell. */
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypePell {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = PellRecipe.UNITS;
+  > = PELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -59,5 +60,5 @@ export namespace AutoMovieArchetypePell {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    PellRecipe.BANDS;
+    PELL_BANDS;
 }

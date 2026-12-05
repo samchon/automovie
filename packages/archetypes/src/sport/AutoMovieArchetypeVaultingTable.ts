@@ -2,9 +2,10 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeVaultingTableData } from "../internal/track-apparatus/AutoMovieArchetypeVaultingTableData";
 
 import { createVaultingTableArchetype } from "../internal/sport-implements/createVaultingTableArchetype";
+import { VAULTING_TABLE_NORMS_SOURCE } from "../internal/track-apparatus/VAULTING_TABLE_NORMS_SOURCE";
+import { VAULTING_TABLE_SHARED } from "../internal/track-apparatus/VAULTING_TABLE_SHARED";
 
 /** Constructs the vaulting table archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -90,20 +91,20 @@ export namespace AutoMovieArchetypeVaultingTable {
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
   > = {
     men: {
-      ...AutoMovieArchetypeVaultingTableData.SHARED,
+      ...VAULTING_TABLE_SHARED,
       height: AutoMovieArchetypeBand.metres(
         1.34,
         1.36,
-        AutoMovieArchetypeVaultingTableData.NORMS,
+        VAULTING_TABLE_NORMS_SOURCE,
         true,
       ),
     },
     women: {
-      ...AutoMovieArchetypeVaultingTableData.SHARED,
+      ...VAULTING_TABLE_SHARED,
       height: AutoMovieArchetypeBand.metres(
         1.24,
         1.26,
-        AutoMovieArchetypeVaultingTableData.NORMS,
+        VAULTING_TABLE_NORMS_SOURCE,
         true,
       ),
     },

@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { buildFieldImplement } from "./buildFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageSpongeRammer } from "../../props/AutoMovieArchetypeStageSpongeRammer";
@@ -29,7 +29,7 @@ export function createStageSpongeRammerArchetype(
       params,
       seed,
     );
-  FIELD_IMPLEMENTS.build(
+  buildFieldImplement(
     builder,
     "spongeRammer",
     d.length!,

@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeInfantData } from "../internal/handheld-accessories/AutoMovieArchetypeInfantData";
 
+import { INFANT_STAGED_SOURCE } from "../internal/handheld-accessories/INFANT_STAGED_SOURCE";
 import { createInfantArchetype } from "../internal/handheld-accessories/createInfantArchetype";
 
 /** Constructs the infant archetype from its recipe. */
@@ -72,20 +72,20 @@ export namespace AutoMovieArchetypeInfant {
     length: AutoMovieArchetypeBand.metres(
       0.42,
       0.5,
-      AutoMovieArchetypeInfantData.STAGED,
+      INFANT_STAGED_SOURCE,
       true,
     ),
     head: AutoMovieArchetypeBand.metres(
       0.11,
       0.13,
-      AutoMovieArchetypeInfantData.STAGED,
+      INFANT_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3,
       5,
-      AutoMovieArchetypeInfantData.STAGED,
+      INFANT_STAGED_SOURCE,
       true,
     ),
   };

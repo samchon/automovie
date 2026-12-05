@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRaceRailData } from "../internal/field-and-court/AutoMovieArchetypeRaceRailData";
 
+import { RACE_RAIL_ESTIMATE_SOURCE } from "../internal/field-and-court/RACE_RAIL_ESTIMATE_SOURCE";
 import { createRaceRailArchetype } from "../internal/track-apparatus/createRaceRailArchetype";
 
 /** Constructs the race rail archetype from its recipe. */
@@ -75,25 +75,25 @@ export namespace AutoMovieArchetypeRaceRail {
     radius: AutoMovieArchetypeBand.metres(
       140,
       160,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       1,
       1.1,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     post: AutoMovieArchetypeBand.metres(
       0.04,
       0.05,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       8,
       8,
-      AutoMovieArchetypeRaceRailData.ESTIMATE,
+      RACE_RAIL_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

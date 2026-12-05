@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { heightHurdleData as autoMovieArchetypeHurdleDataHeight } from "../internal/track-apparatus/heightHurdleData";
-import { HURDLE_DATA_RULE } from "../internal/track-apparatus/HURDLE_DATA_RULE";
+import { hurdleHeightBand as autoMovieArchetypeHurdleDataHeight } from "../internal/track-apparatus/hurdleHeightBand";
+import { HURDLE_RULE_SOURCE } from "../internal/track-apparatus/HURDLE_RULE_SOURCE";
 
 import { createHurdleArchetype } from "../internal/track-apparatus/createHurdleArchetype";
 
@@ -123,13 +123,13 @@ export namespace AutoMovieArchetypeHurdle {
     width: AutoMovieArchetypeBand.metres(
       1.18,
       1.2,
-      `${HURDLE_DATA_RULE}: 1.18 to 1.20 m wide`,
+      `${HURDLE_RULE_SOURCE}: 1.18 to 1.20 m wide`,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       10,
       12,
-      `${HURDLE_DATA_RULE}: not less than 10 kg; the rule sets no upper end, and no maker's weight was read`,
+      `${HURDLE_RULE_SOURCE}: not less than 10 kg; the rule sets no upper end, and no maker's weight was read`,
       true,
     ),
   };

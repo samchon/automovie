@@ -2,9 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTransitionRackData } from "../internal/track-apparatus/AutoMovieArchetypeTransitionRackData";
 
 import { createTransitionRackArchetype } from "../internal/sport-implements/createTransitionRackArchetype";
+import { TRANSITION_RACK_STAGED_SOURCE } from "../internal/track-apparatus/TRANSITION_RACK_STAGED_SOURCE";
 
 /** Constructs the transition rack archetype from its recipe. */
 export namespace AutoMovieArchetypeTransitionRack {
@@ -65,20 +65,20 @@ export namespace AutoMovieArchetypeTransitionRack {
     length: AutoMovieArchetypeBand.metres(
       1.5,
       3,
-      AutoMovieArchetypeTransitionRackData.STAGED,
+      TRANSITION_RACK_STAGED_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.8,
       1.3,
-      AutoMovieArchetypeTransitionRackData.STAGED,
+      TRANSITION_RACK_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       15,
       30,
-      AutoMovieArchetypeTransitionRackData.STAGED,
+      TRANSITION_RACK_STAGED_SOURCE,
       true,
     ),
   };

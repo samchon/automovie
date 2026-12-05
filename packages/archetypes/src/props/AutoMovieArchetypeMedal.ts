@@ -2,8 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMedalData } from "../internal/wearable-geometry/AutoMovieArchetypeMedalData";
 
+import { MEDAL_MEDAL_SOURCE } from "../internal/wearable-geometry/MEDAL_MEDAL_SOURCE";
+import { MEDAL_RIBBON_SOURCE } from "../internal/wearable-geometry/MEDAL_RIBBON_SOURCE";
 import { createMedalArchetype } from "../internal/wearable-geometry/createMedalArchetype";
 
 /** Constructs a hanging ribbon medal with a ribbon pinch and rear disc socket. */
@@ -63,18 +64,18 @@ export namespace AutoMovieArchetypeMedal {
     diameter: AutoMovieArchetypeBand.metres(
       0.07,
       0.085,
-      AutoMovieArchetypeMedalData.MEDAL,
+      MEDAL_MEDAL_SOURCE,
     ),
     ribbon: AutoMovieArchetypeBand.metres(
       0.4,
       0.5,
-      AutoMovieArchetypeMedalData.RIBBON,
+      MEDAL_RIBBON_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.45,
       0.556,
-      AutoMovieArchetypeMedalData.MEDAL,
+      MEDAL_MEDAL_SOURCE,
     ),
   };
 }

@@ -4,6 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFood } from "../../props/AutoMovieArchetypeFood";
+import { FOOD_NAMES } from "./FOOD_NAMES";
+import type { IFoodModel } from "./IFoodModel";
 
 /**
  * Food a hand takes to the mouth: a loaf of bread, an apple or a chicken
@@ -30,7 +32,7 @@ export function createFoodArchetype(
       AutoMovieArchetypeFood.BANDS,
     );
   // An apple is one of USDA's four portion sizes whole.
-  const model: ICreateModel = draw.model<AutoMovieArchetypeFood.Model>(
+  const model: IFoodModel = draw.model<AutoMovieArchetypeFood.Model>(
     "model",
     params.model,
     AutoMovieArchetypeFood.MODELS[kind],
@@ -45,7 +47,7 @@ export function createFoodArchetype(
   > = new AutoMovieArchetypeBuilder({
     material: "food",
     id: params.id,
-    name: NAMES[kind],
+    name: FOOD_NAMES[kind],
     draw,
   });
 
@@ -209,17 +211,3 @@ export function createFoodArchetype(
   });
   return builder.build(d.mass!);
 }
-
-interface ICreateModel {
-  name: AutoMovieArchetypeFood.Model | undefined;
-  figures: AutoMovieArchetypeFood.Figures;
-}
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeFood.Kind, string>> = {
-  bread: "loaf of bread",
-  apple: "apple",
-  drumstick: "drumstick",
-};

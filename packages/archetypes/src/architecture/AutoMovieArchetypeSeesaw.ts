@@ -3,7 +3,7 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSeesawData } from "../internal/playground-mechanisms/AutoMovieArchetypeSeesawData";
+import { PLAYGROUND_ESTIMATE_SOURCE } from "../internal/playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 
@@ -93,20 +93,20 @@ export namespace AutoMovieArchetypeSeesaw {
     pivot: AutoMovieArchetypeBand.metres(
       0.45,
       0.65,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
     length: AutoMovieArchetypeBand.metres(
       2.8,
       3.8,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       20,
       60,
-      AutoMovieArchetypeSeesawData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
   };

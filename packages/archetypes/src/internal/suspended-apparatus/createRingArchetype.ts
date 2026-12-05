@@ -5,6 +5,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { RING_SIDES } from "./RING_SIDES";
 
 /**
  * A boxing or kickboxing ring: a square raised platform with a corner post at
@@ -82,7 +83,7 @@ export function createRingArchetype(
       floor +
       (d.topRope * AutoMovieArchetypeRing.LEVELS[level - 1]!) /
         AutoMovieArchetypeRing.LEVELS[AutoMovieArchetypeRing.ROPES - 1]!;
-    for (const side of SIDES) {
+    for (const side of RING_SIDES) {
       const along: boolean = side === "north" || side === "south";
       const sign: number = side === "north" || side === "east" ? 1 : -1;
       const from: IAutoMovieVector3 = along
@@ -144,13 +145,3 @@ export function createRingArchetype(
   });
   return builder.build(d.mass);
 }
-
-/**
- * The sides of the square, as the ring's own `+Z`, `-Z`, `+X` and `-X`.
- */
-const SIDES: readonly ["north", "south", "east", "west"] = [
-  "north",
-  "south",
-  "east",
-  "west",
-];

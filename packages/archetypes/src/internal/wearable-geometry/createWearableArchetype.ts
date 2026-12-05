@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { WearableRecipe } from "./WearableRecipe";
 
 import { AutoMovieArchetypeWearable } from "../../props/AutoMovieArchetypeWearable";
+import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 
 /** Build the named wearable selected by a saved recipe. */
 export function createWearableArchetype(
@@ -15,5 +15,5 @@ export function createWearableArchetype(
   const kind: AutoMovieArchetypeWearable.Kind = params.kind;
 
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return WearableRecipe.PRODUCERS[kind](params, seed);
+  return WEARABLE_PRODUCERS[kind](params, seed);
 }

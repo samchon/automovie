@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
+import { SPHERICAL_BALL_GREEN } from "./SPHERICAL_BALL_GREEN";
+import { SPHERICAL_BALL_THIN_SHELL } from "./SPHERICAL_BALL_THIN_SHELL";
 import { contactsBallBuild } from "./contactsBallBuild";
 import { drawBallBuild } from "./drawBallBuild";
 import { AutoMovieArchetypeSphericalBall } from "../../sport/AutoMovieArchetypeSphericalBall";
@@ -69,26 +71,26 @@ export function createSphericalBallArchetype(
       ? {
           rests: "rubber",
           restitution: Math.sqrt(1.06 / 1.8),
-          outcome: { gyration: THIN_SHELL },
+          outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
         }
       : kind === "tennis"
         ? { rests: "felt", restitution: Math.sqrt(1.41 / 2.54) }
         : kind === "golf"
-          ? { outcome: { rolling: GREEN } }
+          ? { outcome: { rolling: SPHERICAL_BALL_GREEN } }
           : kind === "football"
             ? {
                 restitution: Math.sqrt(1.5 / 2),
-                outcome: { gyration: THIN_SHELL },
+                outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
               }
             : kind === "tableTennis"
               ? {
                   restitution: Math.sqrt(0.2525 / 0.305),
-                  outcome: { gyration: THIN_SHELL },
+                  outcome: { gyration: SPHERICAL_BALL_THIN_SHELL },
                 }
               : kind === "futsal" ||
                   kind === "volleyball" ||
                   kind === "handball"
-                ? { outcome: { gyration: THIN_SHELL } }
+                ? { outcome: { gyration: SPHERICAL_BALL_THIN_SHELL } }
                 : kind === "padel"
                   ? { restitution: Math.sqrt(1.4 / 2.54) }
                   : kind === "squash"
@@ -100,19 +102,3 @@ export function createSphericalBallArchetype(
                         : undefined,
   );
 }
-
-/**
- * A golf ball's rolling resistance on a green: the USGA Stimpmeter releases the
- * ball at 1.83 m/s, and a medium green of 10 ft (3.05 m) gives mu = v^2 / (2 g
- * S), about 0.056.
- */
-const GREEN: number = 1.83 ** 2 / (2 * 9.80665 * 3.05);
-
-/**
- * A thin hollow shell's gyration, its moment of inertia about a diameter over
- * its mass times its radius squared: 2/3. An inflated football, futsal ball,
- * basketball, volleyball or handball, and a celluloid table tennis ball, have a
- * wall a few hundredths of their radius thick, which lowers it by only a few
- * per cent.
- */
-const THIN_SHELL: number = 2 / 3;

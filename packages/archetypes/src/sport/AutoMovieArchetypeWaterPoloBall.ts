@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWaterPoloBallData } from "../internal/ball-equipment/AutoMovieArchetypeWaterPoloBallData";
 
+import { WATER_POLO_BALL_RULES_SOURCE } from "../internal/ball-equipment/WATER_POLO_BALL_RULES_SOURCE";
 import { createWaterPoloBallArchetype } from "../internal/ball-equipment/createWaterPoloBallArchetype";
 
 /** Constructs the water polo ball archetype from its recipe. */
@@ -59,13 +59,13 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     circumference: AutoMovieArchetypeBand.metres(
       0.68,
       0.71,
-      AutoMovieArchetypeWaterPoloBallData.RULES,
+      WATER_POLO_BALL_RULES_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.4,
       0.45,
-      AutoMovieArchetypeWaterPoloBallData.RULES,
+      WATER_POLO_BALL_RULES_SOURCE,
     ),
   };
 }

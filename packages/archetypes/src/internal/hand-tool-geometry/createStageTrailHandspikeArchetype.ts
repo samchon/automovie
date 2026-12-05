@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { buildFieldImplement } from "./buildFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
@@ -26,7 +26,7 @@ export function createStageTrailHandspikeArchetype(
       params,
       seed,
     );
-  FIELD_IMPLEMENTS.build(
+  buildFieldImplement(
     builder,
     "trailHandspike",
     d.length!,

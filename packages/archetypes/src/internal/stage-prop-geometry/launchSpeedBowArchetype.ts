@@ -2,9 +2,9 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { BowRecipe } from "./BowRecipe";
 
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
+import { BOW_KOOI } from "./BOW_KOOI";
 
 /**
  * The provisional launch speed at a string travel, metres per second:
@@ -62,8 +62,8 @@ export function launchSpeedBowArchetype(
   // A longbow's and a crossbow's straight limbs take the straight-end bow's factor, a crossbow's provisionally.
   const q: number =
     bow.name === "longbow" || bow.name === "crossbow"
-      ? BowRecipe.KOOI.straight
-      : BowRecipe.KOOI.recurve;
+      ? BOW_KOOI.straight
+      : BOW_KOOI.recurve;
   if (travel === 0) return 0;
   const share: number = travel / stroke;
   const force: number = q * draw;
@@ -71,8 +71,8 @@ export function launchSpeedBowArchetype(
   const fraction: number = share ** (1 / q);
   const stored: number = full * fraction;
   const virtual: number =
-    (BowRecipe.KOOI.arrow * (1 - BowRecipe.KOOI.efficiency)) /
-    BowRecipe.KOOI.efficiency;
+    (BOW_KOOI.arrow * (1 - BOW_KOOI.efficiency)) /
+    BOW_KOOI.efficiency;
   const squared: number = (2 * stored) / (mass + virtual);
 
   // A subnormal intermediate can lose precision even if a later factor
@@ -96,7 +96,7 @@ export function launchSpeedBowArchetype(
         )
       : Math.sqrt(squared);
   // An infinite speed marks overflow of the closed form.
-  if (result < 0 || result === Infinity)
+  if (result === Infinity)
     refuse(
       "speed",
       result,

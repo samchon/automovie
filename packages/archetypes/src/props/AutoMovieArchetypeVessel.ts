@@ -1,11 +1,17 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { VESSEL_BANDS } from "../internal/container-geometry/VESSEL_BANDS";
+import { VESSEL_COLORS } from "../internal/container-geometry/VESSEL_COLORS";
+import { VESSEL_GRIP } from "../internal/container-geometry/VESSEL_GRIP";
+import { VESSEL_HANDLE } from "../internal/container-geometry/VESSEL_HANDLE";
+import { VESSEL_MODELS } from "../internal/container-geometry/VESSEL_MODELS";
+import { VESSEL_UNITS } from "../internal/container-geometry/VESSEL_UNITS";
+import { VESSEL_WALL } from "../internal/container-geometry/VESSEL_WALL";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
-import { AutoMovieArchetypeVesselData } from "../internal/container-geometry/AutoMovieArchetypeVesselData";
 
 import { createVesselArchetype } from "../internal/seeded-parameters/createVesselArchetype";
 
@@ -83,17 +89,17 @@ export namespace AutoMovieArchetypeVessel {
   ];
 
   /** Estimated wall and floor thickness, 0.005 metres. */
-  export const WALL: number = AutoMovieArchetypeVesselData.WALL;
+  export const WALL: number = VESSEL_WALL;
 
   /** Authored diameter of the cooking-pot handle rods, 0.025 metres. */
-  export const GRIP: number = AutoMovieArchetypeVesselData.GRIP;
+  export const GRIP: number = VESSEL_GRIP;
 
   /** The saucepan handle's 0.18 metre exposed length beyond the body. */
-  export const HANDLE: number = AutoMovieArchetypeVesselData.HANDLE;
+  export const HANDLE: number = VESSEL_HANDLE;
 
   /** Fixed sRGB body colours indexed by the saved vessel kind. */
   export const COLORS: Readonly<Record<Kind, string>> =
-    AutoMovieArchetypeVesselData.COLORS;
+    VESSEL_COLORS;
 
   /**
    * The `rim` opening and physically supported `inside` floor. Bowls, ashtrays
@@ -114,7 +120,7 @@ export namespace AutoMovieArchetypeVessel {
   /** Common units for the five vessel shapes' band or catalogue values. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = AutoMovieArchetypeVesselData.UNITS;
+  > = VESSEL_UNITS;
 
   /**
    * Saved selector, scene ID, applicable finite dimensions and optional bowl or
@@ -177,7 +183,7 @@ export namespace AutoMovieArchetypeVessel {
    */
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
-  }> = AutoMovieArchetypeVesselData.MODELS;
+  }> = VESSEL_MODELS;
 
   /**
    * Admitted dimensions for cooking pots and vases. Bowls and ashtrays use
@@ -185,5 +191,5 @@ export namespace AutoMovieArchetypeVessel {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = AutoMovieArchetypeVesselData.BANDS;
+  > = VESSEL_BANDS;
 }

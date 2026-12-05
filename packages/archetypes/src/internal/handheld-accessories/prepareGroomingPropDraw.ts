@@ -2,8 +2,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
+import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import type { GroomingPropDrawAffordance } from "./GroomingPropDrawAffordance";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
+import type { IGroomingPropDrawModel } from "./IGroomingPropDrawModel";
 import type { IGroomingPropDrawParams } from "./IGroomingPropDrawParams";
 import type { IGroomingPropDrawPrepareResult } from "./IGroomingPropDrawPrepareResult";
 import type { GroomingPropDrawDimension } from "./GroomingPropDrawDimension";
@@ -12,7 +14,6 @@ import type { GroomingPropDrawModel } from "./GroomingPropDrawModel";
 import { GROOMING_PROP_DRAW_MODELS } from "./GROOMING_PROP_DRAW_MODELS";
 import { GROOMING_PROP_DRAW_TUBE_LENGTHS } from "./GROOMING_PROP_DRAW_TUBE_LENGTHS";
 import { GROOMING_PROP_DRAW_BANDS } from "./GROOMING_PROP_DRAW_BANDS";
-import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
 
 /**
  * Admit one personal-care record and return its ready geometry builder.
@@ -41,7 +42,7 @@ export function prepareGroomingPropDraw<Id extends GroomingPropDrawAffordance>(
       params,
     );
   // A tube is one of Alltub's diameters, its length drawn in that diameter's own range; a razor one of the two razors read, whole.
-  const model: IPrepareModel = draw.model<GroomingPropDrawModel>(
+  const model: IGroomingPropDrawModel = draw.model<GroomingPropDrawModel>(
     "model",
     params.model,
     GROOMING_PROP_DRAW_MODELS[kind],
@@ -61,25 +62,8 @@ export function prepareGroomingPropDraw<Id extends GroomingPropDrawAffordance>(
       material: "composite",
       acoustic: kind === "tissue" ? "soft" : "plastic",
       id: params.id,
-      name: NAMES[kind],
+      name: GROOMING_PROP_DRAW_NAMES[kind],
       draw,
     });
   return { builder, d };
 }
-
-interface IPrepareModel {
-  name: GroomingPropDrawModel | undefined;
-  figures: GroomingPropDrawFigures;
-}
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<GroomingPropDrawKind, string>> = {
-  tissue: "tissue",
-  comb: "comb",
-  toothbrush: "toothbrush",
-  tube: "cream tube",
-  razor: "razor",
-  lipstick: "lipstick",
-};

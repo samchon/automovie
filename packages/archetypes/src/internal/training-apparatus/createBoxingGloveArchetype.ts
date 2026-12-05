@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
+import type { IBoxingGloveWeight } from "./IBoxingGloveWeight";
 
 /**
  * A boxing glove, lying on its palm with the fist toward `+Z` and the cuff back
@@ -23,7 +24,7 @@ export function createBoxingGloveArchetype(
       seed,
       params,
     );
-  const weight: ICreateWeight =
+  const weight: IBoxingGloveWeight =
     draw.model<AutoMovieArchetypeBoxingGlove.Weight>(
       "weight",
       params.weight,
@@ -89,11 +90,4 @@ export function createBoxingGloveArchetype(
     depth: d.height,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateWeight {
-  name: AutoMovieArchetypeBoxingGlove.Weight | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeBoxingGlove.Dimension, number>>
-  >;
 }

@@ -1,8 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { WeaponRackRecipe } from "../internal/costume-fittings/WeaponRackRecipe";
 
+import { WEAPON_RACK_BANDS } from "../internal/costume-fittings/WEAPON_RACK_BANDS";
+import { WEAPON_RACK_BASE } from "../internal/costume-fittings/WEAPON_RACK_BASE";
+import { WEAPON_RACK_MODELS } from "../internal/costume-fittings/WEAPON_RACK_MODELS";
+import { WEAPON_RACK_POST } from "../internal/costume-fittings/WEAPON_RACK_POST";
+import { WEAPON_RACK_SLOTS } from "../internal/costume-fittings/WEAPON_RACK_SLOTS";
+import { WEAPON_RACK_UNITS } from "../internal/costume-fittings/WEAPON_RACK_UNITS";
 import { createWeaponRackArchetype } from "../internal/costume-fittings/createWeaponRackArchetype";
 
 /** Public operations for Auto Movie Archetype Weapon Rack. */
@@ -39,13 +44,13 @@ export namespace AutoMovieArchetypeWeaponRack {
    * The base's height, metres: Medieval Extreme's read 3 cm, applied to
    * Gladney's, whose page gives none; an estimate.
    */
-  export const BASE: number = WeaponRackRecipe.BASE;
+  export const BASE: number = WEAPON_RACK_BASE;
 
   /** The slots along the base: the makers' six. */
-  export const SLOTS: number = WeaponRackRecipe.SLOTS;
+  export const SLOTS: number = WEAPON_RACK_SLOTS;
 
   /** The posts' and the rail's section, metres: an estimate. */
-  export const POST: number = WeaponRackRecipe.POST;
+  export const POST: number = WEAPON_RACK_POST;
 
   /**
    * The affordance ids:
@@ -81,7 +86,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = WeaponRackRecipe.UNITS;
+  > = WEAPON_RACK_UNITS;
 
   /**
    * The read six-slot floor sword stands: `medievalExtreme`, Medieval
@@ -98,7 +103,7 @@ export namespace AutoMovieArchetypeWeaponRack {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = WeaponRackRecipe.MODELS;
+  > = WEAPON_RACK_MODELS;
 
   /** The parameters: the model, and the mass fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -112,5 +117,5 @@ export namespace AutoMovieArchetypeWeaponRack {
   /** The band of the dimension a stand leaves. */
   export const BANDS: Readonly<
     Partial<Record<Dimension, IAutoMovieArchetypeBand>>
-  > = WeaponRackRecipe.BANDS;
+  > = WEAPON_RACK_BANDS;
 }

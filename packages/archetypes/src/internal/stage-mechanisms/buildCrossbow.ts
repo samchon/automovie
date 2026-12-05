@@ -5,7 +5,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
-import { BowRecipe } from "../stage-prop-geometry/BowRecipe";
+import { BOW_CROSSBOW } from "../stage-prop-geometry/BOW_CROSSBOW";
+import { BOW_STRING } from "../stage-prop-geometry/BOW_STRING";
 import { bowLimbs } from "../stage-prop-geometry/bowLimbs";
 
 /**
@@ -27,14 +28,14 @@ export function buildCrossbow(
   AutoMovieArchetypeBow.Affordance,
   AutoMovieArchetypeBow.Dimension
 > {
-  const top: number = BowRecipe.CROSSBOW.fore;
-  const nut: number = BowRecipe.CROSSBOW.stock - BowRecipe.CROSSBOW.nut;
-  const rest: number = nut + BowRecipe.CROSSBOW.rest;
+  const top: number = BOW_CROSSBOW.fore;
+  const nut: number = BOW_CROSSBOW.stock - BOW_CROSSBOW.nut;
+  const rest: number = nut + BOW_CROSSBOW.rest;
   const centre: ReturnType<typeof AutoMovieEngineVector3.create> =
     AutoMovieEngineVector3.create(0, top, rest + d.brace!);
   const half: number = d.length! / 2;
   const limb: number = Math.hypot(half, d.brace!);
-  const r: number = BowRecipe.CROSSBOW.thickness / 2;
+  const r: number = BOW_CROSSBOW.thickness / 2;
 
   // The stock, a box of its fore-end's section, the groove its top: the butt-stock from the butt to the nut and the fore-stock from the nut to the fore-end, which the bow hand holds.
   builder.box(
@@ -46,10 +47,10 @@ export function buildCrossbow(
       surface: "wood",
     },
   );
-  const fore: number = (nut + BowRecipe.CROSSBOW.stock) / 2;
+  const fore: number = (nut + BOW_CROSSBOW.stock) / 2;
   builder.box(
     "foreStock",
-    AutoMovieEngineVector3.create(d.depth!, top, BowRecipe.CROSSBOW.nut),
+    AutoMovieEngineVector3.create(d.depth!, top, BOW_CROSSBOW.nut),
     AutoMovieEngineVector3.create(0, top / 2, fore),
     {
       color: "#7a5230",
@@ -73,7 +74,7 @@ export function buildCrossbow(
     );
   builder.ball(
     "nockingPoint",
-    BowRecipe.STRING,
+    BOW_STRING,
     AutoMovieEngineVector3.create(0, top, rest),
     {
       color: "#c9a227",
@@ -81,22 +82,22 @@ export function buildCrossbow(
   );
   builder.rod(
     "trigger",
-    BowRecipe.CROSSBOW.triggerDiameter / 2,
+    BOW_CROSSBOW.triggerDiameter / 2,
     AutoMovieEngineVector3.create(0, 0, nut),
-    AutoMovieEngineVector3.create(0, 0, nut - BowRecipe.CROSSBOW.trigger),
+    AutoMovieEngineVector3.create(0, 0, nut - BOW_CROSSBOW.trigger),
     { color: "#55595f", surface: "steel" },
   );
   builder.box(
     "stirrup",
     AutoMovieEngineVector3.create(
-      BowRecipe.CROSSBOW.stirrup,
+      BOW_CROSSBOW.stirrup,
       r,
-      BowRecipe.CROSSBOW.stirrup,
+      BOW_CROSSBOW.stirrup,
     ),
     AutoMovieEngineVector3.create(
       0,
       top,
-      BowRecipe.CROSSBOW.stock + BowRecipe.CROSSBOW.stirrup / 2,
+      BOW_CROSSBOW.stock + BOW_CROSSBOW.stirrup / 2,
     ),
     { color: "#55595f", surface: "steel" },
   );
@@ -109,14 +110,14 @@ export function buildCrossbow(
       AutoMovieEngineVector3.create(
         d.depth! / 2,
         top,
-        nut - BowRecipe.CROSSBOW.axle,
+        nut - BOW_CROSSBOW.axle,
       ),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
-    radius: BowRecipe.CROSSBOW.handle,
-    travel: BowRecipe.CROSSBOW.turns * 360,
+    radius: BOW_CROSSBOW.handle,
+    travel: BOW_CROSSBOW.turns * 360,
   });
   builder.affordance({
     id: "string",
@@ -127,12 +128,12 @@ export function buildCrossbow(
       AutoMovieEngineVector3.create(0, 0, -1),
     ),
     extent: null,
-    travel: BowRecipe.CROSSBOW.travel,
+    travel: BOW_CROSSBOW.travel,
     parts: ["nockingPoint"],
     follows: {
       type: "ratio",
       id: "crank",
-      ratio: BowRecipe.CROSSBOW.travel / (BowRecipe.CROSSBOW.turns * 360),
+      ratio: BOW_CROSSBOW.travel / (BOW_CROSSBOW.turns * 360),
     },
   });
   builder.affordance({
@@ -149,7 +150,7 @@ export function buildCrossbow(
   const table: IAutoMovieAffordanceCoupling.IPoint[] = bowLimbs(
     half,
     d.brace!,
-    BowRecipe.CROSSBOW.travel,
+    BOW_CROSSBOW.travel,
   ).map(
     ([leader, follower]: [
       number,
@@ -184,7 +185,7 @@ export function buildCrossbow(
       id,
       { type: "part", part, at: AutoMovieEngineVector3.create(0, limb / 2, 0) },
       { type: "affordance", affordance: "nock" },
-      BowRecipe.STRING,
+      BOW_STRING,
       { color: "#e8e1cf" },
     );
   // Both hands close across the stock's width, at separate positions along it.
@@ -196,7 +197,7 @@ export function buildCrossbow(
       AutoMovieEngineVector3.create(
         0,
         top / 2,
-        nut - BowRecipe.CROSSBOW.trigger,
+        nut - BOW_CROSSBOW.trigger,
       ),
       AutoMovieEngineVector3.create(1, 0, 0),
       AutoMovieEngineVector3.create(0, 0, 1),
@@ -217,7 +218,7 @@ export function buildCrossbow(
     extent: null,
     grip: "power",
     aperture: d.depth!,
-    length: BowRecipe.CROSSBOW.nut,
+    length: BOW_CROSSBOW.nut,
   });
   builder.affordance({
     id: "rail",
@@ -257,14 +258,14 @@ export function buildCrossbow(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        -BowRecipe.CROSSBOW.triggerDiameter / 2,
-        nut - BowRecipe.CROSSBOW.trigger / 2,
+        -BOW_CROSSBOW.triggerDiameter / 2,
+        nut - BOW_CROSSBOW.trigger / 2,
       ),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
-    travel: BowRecipe.CROSSBOW.release,
+    travel: BOW_CROSSBOW.release,
     parts: ["trigger"],
   });
   builder.affordance({
@@ -274,11 +275,11 @@ export function buildCrossbow(
       AutoMovieEngineVector3.create(
         0,
         top + r / 2,
-        BowRecipe.CROSSBOW.stock + BowRecipe.CROSSBOW.stirrup / 2,
+        BOW_CROSSBOW.stock + BOW_CROSSBOW.stirrup / 2,
       ),
     ),
     extent: null,
-    width: BowRecipe.CROSSBOW.stirrup,
+    width: BOW_CROSSBOW.stirrup,
   });
   return builder.build(d.mass!, { rests: "wood" });
 }

@@ -3,8 +3,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeWaterPoloGoalData } from "../internal/field-and-court/AutoMovieArchetypeWaterPoloGoalData";
 
+import { WATER_POLO_GOAL_RULES_SOURCE } from "../internal/field-and-court/WATER_POLO_GOAL_RULES_SOURCE";
 import { createWaterPoloGoalArchetype } from "../internal/field-and-court/createWaterPoloGoalArchetype";
 
 /** Constructs the water polo goal archetype from its recipe. */
@@ -63,22 +63,22 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
     width: AutoMovieArchetypeBand.metres(
       3,
       3,
-      AutoMovieArchetypeWaterPoloGoalData.RULES,
+      WATER_POLO_GOAL_RULES_SOURCE,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.9,
       0.9,
-      AutoMovieArchetypeWaterPoloGoalData.RULES,
+      WATER_POLO_GOAL_RULES_SOURCE,
     ),
     bar: AutoMovieArchetypeBand.metres(
       0.075,
       0.075,
-      AutoMovieArchetypeWaterPoloGoalData.RULES,
+      WATER_POLO_GOAL_RULES_SOURCE,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.55,
       0.55,
-      `${AutoMovieArchetypeWaterPoloGoalData.RULES}. Film pocket deeper than the 0.30 m minimum.`,
+      `${WATER_POLO_GOAL_RULES_SOURCE}. Film pocket deeper than the 0.30 m minimum.`,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

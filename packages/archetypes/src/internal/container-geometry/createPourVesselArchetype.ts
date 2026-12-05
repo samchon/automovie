@@ -1,15 +1,18 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypePourVessel } from "../../props/AutoMovieArchetypePourVessel";
 
+import type { IPourVesselSection } from "./IPourVesselSection";
+import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
+import { POUR_VESSEL_SIDES } from "./POUR_VESSEL_SIDES";
+import { POUR_VESSEL_UNITS } from "./POUR_VESSEL_UNITS";
 import type { PourVesselAffordance } from "./PourVesselAffordance";
 import type { PourVesselDimension } from "./PourVesselDimension";
+import { pourVesselSection } from "./pourVesselSection";
 
 /** Build a rigid, empty ceramic serving cup or pouring pitcher. */
 export function createPourVesselArchetype(
@@ -18,9 +21,9 @@ export function createPourVesselArchetype(
 ): AutoMovieArchetype<PourVesselAffordance, PourVesselDimension> {
   const kind: AutoMovieArchetypePourVessel.Kind = params.kind;
   const draw: AutoMovieArchetypeDrawSession<PourVesselDimension> =
-    new AutoMovieArchetypeDrawSession("pourVessel", UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession("pourVessel", POUR_VESSEL_UNITS, seed, params);
   const { height, diameter, mass }: Record<PourVesselDimension, number> =
-    draw.dimensions(BANDS[kind]);
+    draw.dimensions(POUR_VESSEL_BANDS[kind]);
   const pitcher: boolean = kind === "pitcher";
   const builder: AutoMovieArchetypeBuilder<PourVesselAffordance, PourVesselDimension> =
     new AutoMovieArchetypeBuilder({
@@ -35,8 +38,8 @@ export function createPourVesselArchetype(
   const baseRadius: number = radius * 0.9;
   const wall: number = pitcher ? 0.006 : 0.0045;
   const floorHeight: number = pitcher ? 0.009 : 0.005;
-  const base: ISection = section(baseRadius, wall, floorHeight, 0);
-  const rim: ISection = section(
+  const base: IPourVesselSection = pourVesselSection(baseRadius, wall, floorHeight, 0);
+  const rim: IPourVesselSection = pourVesselSection(
     radius,
     wall,
     height,
@@ -58,8 +61,8 @@ export function createPourVesselArchetype(
     origin,
     { color },
   );
-  for (let i: number = 0; i < SIDES; ++i) {
-    const next: number = (i + 1) % SIDES;
+  for (let i: number = 0; i < POUR_VESSEL_SIDES; ++i) {
+    const next: number = (i + 1) % POUR_VESSEL_SIDES;
     builder.convex(
       `wall-${i}`,
       [
@@ -141,89 +144,4 @@ export function createPourVesselArchetype(
     extent: null,
   });
   return builder.build(mass);
-}
-
-/**
- * A dishware-scale porcelain cup and a larger stoneware jug, without their
- * decoration or proprietary profiles.
- */
-const CUP: string =
-  "BHS tabletop SMART stackable 0.19 L (82 mm, 55 mm, 165 g, https://www.bhs-tabletop.com/en-en/product/smart-cup-stackable-000675511811000000/) and SMART coffee cup 0.18 L (90 mm, 55 mm, 180 g, https://www.bhs-tabletop.com/de-int/produkt/smart-obertasse-000675528511000000-sku-000675526811000000/)";
-
-/**
- * Two tabletop serving jugs of comparable capacity bracket empty mass and
- * height.
- */
-const JUG: string =
-  "La Poterie de Taizé Cruche 08 (170 mm, 110 mm, 680 g, https://www.lapoteriedetaize.com/en/products/wasserkrug-cruche-08-1-l) and Form & Refine Alcoa Pitcher (210 mm, 110 mm, 900 g, https://formandrefine.com/product/alcoa-pitcher-1l/)";
-
-/**
- * The units written into each archetype's provenance.
- */
-const UNITS: Readonly<Record<PourVesselDimension, AutoMovieArchetypeDrawSession.Unit>> = {
-  height: "m",
-  diameter: "m",
-  mass: "kg",
-};
-
-/**
- * The size and empty mass of each vessel, bracketed by the cited makers.
- */
-const BANDS: Readonly<
-  Record<
-    AutoMovieArchetypePourVessel.Kind,
-    Readonly<Record<PourVesselDimension, IAutoMovieArchetypeBand>>
-  >
-> = {
-  cup: {
-    height: AutoMovieArchetypeBand.metres(0.055, 0.055, CUP),
-    diameter: AutoMovieArchetypeBand.metres(0.082, 0.09, CUP),
-    mass: AutoMovieArchetypeBand.of("kg", 0.165, 0.18, CUP),
-  },
-  pitcher: {
-    height: AutoMovieArchetypeBand.metres(0.17, 0.21, JUG),
-    diameter: AutoMovieArchetypeBand.metres(0.11, 0.11, JUG),
-    mass: AutoMovieArchetypeBand.of("kg", 0.68, 0.9, JUG),
-  },
-};
-
-/**
- * Sixteen facets preserve a readable round rim and provide vertices on the
- * contact axes.
- */
-const SIDES: number = 16;
-
-/**
- * Generate a horizontal ceramic annulus with an optional projecting tip and two
- * spout shoulders at its front.
- */
-function section(
-  radius: number,
-  wall: number,
-  y: number,
-  spout: number,
-): ISection {
-  const inner: IAutoMovieVector3[] = [];
-  const outer: IAutoMovieVector3[] = [];
-  for (let i: number = 0; i < SIDES; ++i) {
-    const angle: number = (2 * Math.PI * i) / SIDES;
-    const x: number = Math.sin(angle);
-    const z: number = Math.cos(angle);
-    const extension: number =
-      i === 0 ? spout : i === 1 || i === SIDES - 1 ? spout * 0.45 : 0;
-    const reach: number = radius + extension;
-    inner.push(
-      AutoMovieEngineVector3.create(x * (reach - wall), y, z * (reach - wall)),
-    );
-    outer.push(AutoMovieEngineVector3.create(x * reach, y, z * reach));
-  }
-  return { inner, outer };
-}
-
-/**
- * One wall outline at each side of the ceramic thickness.
- */
-interface ISection {
-  inner: IAutoMovieVector3[];
-  outer: IAutoMovieVector3[];
 }

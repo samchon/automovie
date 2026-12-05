@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeShuttlecockData } from "../internal/racquet-geometry/AutoMovieArchetypeShuttlecockData";
 
+import { SHUTTLECOCK_BWF_SOURCE } from "../internal/racquet-geometry/SHUTTLECOCK_BWF_SOURCE";
 import { createShuttlecockArchetype } from "../internal/racquet-geometry/createShuttlecockArchetype";
 
 /** Canonical producer and authoring contract for Shuttlecock. */
@@ -52,23 +52,23 @@ export namespace AutoMovieArchetypeShuttlecock {
     corkDiameter: AutoMovieArchetypeBand.metres(
       0.025,
       0.028,
-      AutoMovieArchetypeShuttlecockData.BWF,
+      SHUTTLECOCK_BWF_SOURCE,
     ),
     featherLength: AutoMovieArchetypeBand.metres(
       0.062,
       0.07,
-      AutoMovieArchetypeShuttlecockData.BWF,
+      SHUTTLECOCK_BWF_SOURCE,
     ),
     skirtDiameter: AutoMovieArchetypeBand.metres(
       0.058,
       0.068,
-      AutoMovieArchetypeShuttlecockData.BWF,
+      SHUTTLECOCK_BWF_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.00474,
       0.0055,
-      AutoMovieArchetypeShuttlecockData.BWF,
+      SHUTTLECOCK_BWF_SOURCE,
     ),
   };
 

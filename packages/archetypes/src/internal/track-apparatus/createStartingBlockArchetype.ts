@@ -6,6 +6,8 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
+import type { IStartingBlockModel } from "./IStartingBlockModel";
+import type { IStartingBlockPlate } from "./IStartingBlockPlate";
 
 /**
  * A sprinter's starting block: a rail along the lane with a front and a rear
@@ -25,7 +27,7 @@ export function createStartingBlockArchetype(
       seed,
       params,
     );
-  const model: ICreateModel =
+  const model: IStartingBlockModel =
     draw.model<AutoMovieArchetypeStartingBlock.Model>(
       "model",
       params.model,
@@ -49,7 +51,7 @@ export function createStartingBlockArchetype(
     draw,
   });
   const rail: number = d.rail;
-  const plate: Readonly<ICreatePlate> = {
+  const plate: Readonly<IStartingBlockPlate> = {
     width: d.plateWidth,
     height: d.plateHeight,
     thick: AutoMovieArchetypeStartingBlock.PLATE_THICKNESS,
@@ -118,17 +120,4 @@ export function createStartingBlockArchetype(
     });
   }
   return builder.build(d.mass);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeStartingBlock.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeStartingBlock.Dimension, number>>
-  >;
-}
-
-interface ICreatePlate {
-  width: number;
-  height: number;
-  thick: number;
 }

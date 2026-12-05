@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeScubaSetData } from "../internal/wearable-geometry/AutoMovieArchetypeScubaSetData";
 
+import { SCUBA_SET_STAGED_SOURCE } from "../internal/wearable-geometry/SCUBA_SET_STAGED_SOURCE";
 import { createScubaSetArchetype } from "../internal/wearable-geometry/createScubaSetArchetype";
 
 /** Constructs the scuba set archetype from its recipe. */
@@ -65,20 +65,20 @@ export namespace AutoMovieArchetypeScubaSet {
     length: AutoMovieArchetypeBand.metres(
       0.6,
       0.7,
-      AutoMovieArchetypeScubaSetData.STAGED,
+      SCUBA_SET_STAGED_SOURCE,
       true,
     ),
     diameter: AutoMovieArchetypeBand.metres(
       0.17,
       0.19,
-      AutoMovieArchetypeScubaSetData.STAGED,
+      SCUBA_SET_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       15,
       20,
-      AutoMovieArchetypeScubaSetData.STAGED,
+      SCUBA_SET_STAGED_SOURCE,
       true,
     ),
   };

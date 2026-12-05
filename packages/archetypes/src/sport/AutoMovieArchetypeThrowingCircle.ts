@@ -2,9 +2,10 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeThrowingCircleData } from "../internal/track-apparatus/AutoMovieArchetypeThrowingCircleData";
 
 import { createThrowingCircleArchetype } from "../internal/sport-implements/createThrowingCircleArchetype";
+import { THROWING_CIRCLE_MASS } from "../internal/track-apparatus/THROWING_CIRCLE_MASS";
+import { THROWING_CIRCLE_RULES_SOURCE } from "../internal/track-apparatus/THROWING_CIRCLE_RULES_SOURCE";
 
 /** Constructs the throwing circle archetype from its recipe. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -97,38 +98,38 @@ export namespace AutoMovieArchetypeThrowingCircle {
       diameter: AutoMovieArchetypeBand.metres(
         2.13,
         2.14,
-        AutoMovieArchetypeThrowingCircleData.RULES,
+        THROWING_CIRCLE_RULES_SOURCE,
       ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
+      mass: THROWING_CIRCLE_MASS,
     },
     hammer: {
       diameter: AutoMovieArchetypeBand.metres(
         2.13,
         2.14,
-        AutoMovieArchetypeThrowingCircleData.RULES,
+        THROWING_CIRCLE_RULES_SOURCE,
       ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
+      mass: THROWING_CIRCLE_MASS,
     },
     discus: {
       diameter: AutoMovieArchetypeBand.metres(
         2.495,
         2.505,
-        AutoMovieArchetypeThrowingCircleData.RULES,
+        THROWING_CIRCLE_RULES_SOURCE,
       ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
+      mass: THROWING_CIRCLE_MASS,
     },
     javelin: {
       width: AutoMovieArchetypeBand.metres(
         4,
         4,
-        AutoMovieArchetypeThrowingCircleData.RULES,
+        THROWING_CIRCLE_RULES_SOURCE,
       ),
       radius: AutoMovieArchetypeBand.metres(
         8,
         8,
-        AutoMovieArchetypeThrowingCircleData.RULES,
+        THROWING_CIRCLE_RULES_SOURCE,
       ),
-      mass: AutoMovieArchetypeThrowingCircleData.MASS,
+      mass: THROWING_CIRCLE_MASS,
     },
   };
 }

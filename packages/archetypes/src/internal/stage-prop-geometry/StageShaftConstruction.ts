@@ -1,12 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeStageWeaponProp } from "../../props/AutoMovieArchetypeStageWeaponProp";
 
+import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "./STAGE_SHAFT_DISPLAY_HEIGHTS";
+import { STAGE_SHAFT_HEIGHT } from "./STAGE_SHAFT_HEIGHT";
+import { STAGE_SHAFT_UNITS } from "./STAGE_SHAFT_UNITS";
 import type { StageShaftConstructionDecorate } from "./StageShaftConstructionDecorate";
 
 /**
@@ -34,14 +35,14 @@ export function StageShaftConstruction(
   AutoMovieArchetypeStageWeaponProp.Dimension
 > {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStageWeaponProp.Dimension> =
-    new AutoMovieArchetypeDrawSession("stageWeaponProp", UNITS, seed, {
+    new AutoMovieArchetypeDrawSession("stageWeaponProp", STAGE_SHAFT_UNITS, seed, {
       height: params.height,
     });
   // The chosen silhouette fixes its display height unless the scene supplies one.
   const height: number =
     params.height === undefined
-      ? draw.derive("height", DISPLAY_HEIGHTS[kind])
-      : draw.dimensions({ height: HEIGHT }).height;
+      ? draw.derive("height", STAGE_SHAFT_DISPLAY_HEIGHTS[kind])
+      : draw.dimensions({ height: STAGE_SHAFT_HEIGHT }).height;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageWeaponProp.Affordance,
     AutoMovieArchetypeStageWeaponProp.Dimension
@@ -82,40 +83,3 @@ export function StageShaftConstruction(
   });
   return builder.build(0.2);
 }
-
-/**
- * The size axis measures from the base plane to the uppermost visible part.
- */
-const UNITS: Readonly<
-  Record<AutoMovieArchetypeStageWeaponProp.Dimension, "m">
-> = {
-  height: "m",
-};
-
-/**
- * A shared set scale for staging families of different apparent heights.
- */
-const HEIGHT: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.metres(
-  0.55,
-  2.4,
-  "Authored digital stage prop scale.",
-  true,
-);
-
-/**
- * The standard display heights in metres.
- */
-const DISPLAY_HEIGHTS: Readonly<
-  Record<AutoMovieArchetypeStageWeaponProp.Kind, number>
-> = {
-  mace: 0.7,
-  pike: 1.95,
-  shuo: 1.65,
-  halberd: 1.55,
-  longBlade: 1.75,
-  crescentBlade: 1.85,
-  sideBlade: 1.7,
-  serpentBlade: 1.8,
-  offsetHammer: 0.85,
-  linked: 0.95,
-};

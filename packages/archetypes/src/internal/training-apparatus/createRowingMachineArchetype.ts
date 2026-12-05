@@ -6,6 +6,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import type { IRowingMachineLegs } from "./IRowingMachineLegs";
 
 /**
  * A rowing machine (an ergometer): a monorail with a sliding seat, a flywheel
@@ -25,7 +26,7 @@ export function createRowingMachineArchetype(
       seed,
       params,
     );
-  const legs: ICreateLegs = draw.model<AutoMovieArchetypeRowingMachine.Legs>(
+  const legs: IRowingMachineLegs = draw.model<AutoMovieArchetypeRowingMachine.Legs>(
     "legs",
     params.legs,
     AutoMovieArchetypeRowingMachine.LEGS,
@@ -223,11 +224,4 @@ export function createRowingMachineArchetype(
     length: d.handleWidth,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateLegs {
-  name: AutoMovieArchetypeRowingMachine.Legs | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeRowingMachine.Dimension, number>>
-  >;
 }

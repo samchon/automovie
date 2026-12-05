@@ -2,10 +2,10 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRoundaboutData } from "../internal/playground-mechanisms/AutoMovieArchetypeRoundaboutData";
 import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
 
 import { discRoundaboutArchetype } from "../internal/mounted-fixtures/discRoundaboutArchetype";
+import { PLAYGROUND_ESTIMATE_SOURCE } from "../internal/playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -81,20 +81,20 @@ export namespace AutoMovieArchetypeRoundabout {
     radius: AutoMovieArchetypeBand.metres(
       0.8,
       1.5,
-      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.1,
       0.2,
-      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       30,
       80,
-      AutoMovieArchetypeRoundaboutData.ESTIMATE,
+      PLAYGROUND_ESTIMATE_SOURCE,
       true,
     ),
   };

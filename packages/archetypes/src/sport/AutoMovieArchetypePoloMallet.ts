@@ -1,8 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PoloMalletRecipe } from "../internal/sport-implements/PoloMalletRecipe";
 
+import { POLO_MALLET_BANDS } from "../internal/sport-implements/POLO_MALLET_BANDS";
+import { POLO_MALLET_CANE } from "../internal/sport-implements/POLO_MALLET_CANE";
+import { POLO_MALLET_GRIP_LENGTH } from "../internal/sport-implements/POLO_MALLET_GRIP_LENGTH";
+import { POLO_MALLET_SLING } from "../internal/sport-implements/POLO_MALLET_SLING";
+import { POLO_MALLET_UNITS } from "../internal/sport-implements/POLO_MALLET_UNITS";
 import { createPoloMalletArchetype } from "../internal/sport-implements/createPoloMalletArchetype";
 
 /** Public operations for Auto Movie Archetype Polo Mallet. */
@@ -67,20 +71,20 @@ export namespace AutoMovieArchetypePoloMallet {
   }
 
   /** The cane shaft's diameter, metres: an estimate. */
-  export const CANE: number = PoloMalletRecipe.CANE;
+  export const CANE: number = POLO_MALLET_CANE;
 
   /** The grip's length, metres: an estimate. */
-  export const GRIP_LENGTH: number = PoloMalletRecipe.GRIP_LENGTH;
+  export const GRIP_LENGTH: number = POLO_MALLET_GRIP_LENGTH;
 
   /** The sling loop's height, metres: an estimate, wide enough for a wrist. */
-  export const SLING: number = PoloMalletRecipe.SLING;
+  export const SLING: number = POLO_MALLET_SLING;
 
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = PoloMalletRecipe.UNITS;
+  > = POLO_MALLET_UNITS;
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    PoloMalletRecipe.BANDS;
+    POLO_MALLET_BANDS;
 }

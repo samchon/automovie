@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStartingBlockData } from "../internal/track-apparatus/AutoMovieArchetypeStartingBlockData";
 
+import { STARTING_BLOCK_UNREAD_SOURCE } from "../internal/track-apparatus/STARTING_BLOCK_UNREAD_SOURCE";
 import { createStartingBlockArchetype } from "../internal/track-apparatus/createStartingBlockArchetype";
 
 /** Constructs the starting block archetype from its recipe. */
@@ -129,20 +129,20 @@ export namespace AutoMovieArchetypeStartingBlock {
     setback: AutoMovieArchetypeBand.metres(
       0.1,
       0.25,
-      AutoMovieArchetypeStartingBlockData.UNREAD,
+      STARTING_BLOCK_UNREAD_SOURCE,
       true,
     ),
     spacing: AutoMovieArchetypeBand.metres(
       0.25,
       0.45,
-      AutoMovieArchetypeStartingBlockData.UNREAD,
+      STARTING_BLOCK_UNREAD_SOURCE,
       true,
     ),
     angle: AutoMovieArchetypeBand.of(
       "degrees",
       25,
       50,
-      AutoMovieArchetypeStartingBlockData.UNREAD,
+      STARTING_BLOCK_UNREAD_SOURCE,
       true,
     ),
   };

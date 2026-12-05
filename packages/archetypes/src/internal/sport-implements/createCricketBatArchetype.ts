@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { CRICKET_BAT_HANDLE } from "./CRICKET_BAT_HANDLE";
 import { drawStickBuild } from "./drawStickBuild";
 import { contactsStickBuild } from "./contactsStickBuild";
 import { AutoMovieArchetypeCricketBat } from "../../sport/AutoMovieArchetypeCricketBat";
@@ -34,7 +35,7 @@ export function createCricketBatArchetype(
   );
   builder.rod(
     "handle",
-    HANDLE / 2,
+    CRICKET_BAT_HANDLE / 2,
     AutoMovieEngineVector3.create(0, head, 0),
     AutoMovieEngineVector3.create(0, length, 0),
     {
@@ -50,8 +51,3 @@ export function createCricketBatArchetype(
   contactsStickBuild(builder, length, head, face, faceWidth, "round");
   return builder.build(d.mass!);
 }
-
-/**
- * The retained cricket handle diameter, metres. A shape estimate.
- */
-const HANDLE: number = 0.035;

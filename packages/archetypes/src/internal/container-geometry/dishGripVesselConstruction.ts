@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeVesselData } from "./AutoMovieArchetypeVesselData";
 
 import type { IVesselConstructionDishGripBuilder } from "./IVesselConstructionDishGripBuilder";
+import { VESSEL_WALL } from "./VESSEL_WALL";
 import type { VesselConstructionDishGripGrip } from "./VesselConstructionDishGripGrip";
 
 /**
@@ -16,7 +16,7 @@ export function dishGripVesselConstruction(builder: IVesselConstructionDishGripB
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeVesselData.WALL / 2,
+        VESSEL_WALL / 2,
         0,
       ),
       AutoMovieEngineVector3.create(0, -1, 0),
@@ -24,6 +24,6 @@ export function dishGripVesselConstruction(builder: IVesselConstructionDishGripB
     ),
     extent: null,
     grip,
-    aperture: AutoMovieArchetypeVesselData.WALL,
+    aperture: VESSEL_WALL,
   });
 }

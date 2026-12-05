@@ -4,8 +4,18 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { SwordRecipe } from "./SwordRecipe";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
+import { SWORD_BANDS } from "../blade-geometry/SWORD_BANDS";
+import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
+import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
+import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
+import type { ISwordModel } from "./ISwordModel";
+import { SWORD_GRIP } from "./SWORD_GRIP";
+import { SWORD_GUARD } from "./SWORD_GUARD";
+import { SWORD_SEGMENTS } from "./SWORD_SEGMENTS";
+import { SWORD_TAPER } from "./SWORD_TAPER";
+import { SWORD_THICKNESS } from "./SWORD_THICKNESS";
+import { SWORD_UNITS } from "./SWORD_UNITS";
 
 /**
  * A blade held by its hilt: a longsword, an arming sword, a sabre, a katana, a
@@ -21,19 +31,19 @@ export function createSwordArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSword.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSword.Dimension>(
       "sword",
-      SwordRecipe.UNITS,
+      SWORD_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeSword.Kind = params.kind;
   // A longsword or an arming sword is one of its maker's swords whole, a sabre one of its pattern's two weights; the rest are drawn in their bands.
-  const model: ICreateSwordModel = draw.model<AutoMovieArchetypeSword.Model>(
+  const model: ISwordModel = draw.model<AutoMovieArchetypeSword.Model>(
     "model",
     params.model,
-    SwordRecipe.MODELS[kind],
+    SWORD_MODELS[kind],
   );
   const drawn: Partial<Record<AutoMovieArchetypeSword.Dimension, number>> = {
-    ...draw.dimensions(SwordRecipe.BANDS[kind], SwordRecipe.BANDS),
+    ...draw.dimensions(SWORD_BANDS[kind], SWORD_BANDS),
     ...model.figures,
   };
   const d: Record<AutoMovieArchetypeSword.Dimension, number> = {
@@ -50,10 +60,10 @@ export function createSwordArchetype(
     material: "composite",
     acoustic: "metal",
     id: params.id,
-    name: SwordRecipe.NAMES[kind],
+    name: CREATE_SWORD_SHAPES_NAMES[kind],
     draw,
   });
-  const shape: AutoMovieArchetypeSword.IShape = SwordRecipe.SHAPES[kind];
+  const shape: AutoMovieArchetypeSword.IShape = CREATE_SWORD_SHAPES_SHAPES[kind];
 
   // The blade's centre line: straight, or a parabola swept back toward -Z whose chord is the blade length.
   const rise: number = Math.sqrt(
@@ -63,15 +73,15 @@ export function createSwordArchetype(
     return AutoMovieEngineVector3.create(0, rise * s, -shape.curve * s * s);
   }
   function taper(s: number): number {
-    return 1 - (1 - SwordRecipe.TAPER) * s;
+    return 1 - (1 - SWORD_TAPER) * s;
   }
   const weights: number[] = [];
   const centres: IAutoMovieVector3[] = [];
-  for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
-    const from: IAutoMovieVector3 = along(k / SwordRecipe.SEGMENTS);
-    const to: IAutoMovieVector3 = along((k + 1) / SwordRecipe.SEGMENTS);
+  for (let k: number = 0; k < SWORD_SEGMENTS; k++) {
+    const from: IAutoMovieVector3 = along(k / SWORD_SEGMENTS);
+    const to: IAutoMovieVector3 = along((k + 1) / SWORD_SEGMENTS);
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(to, from);
-    const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
+    const middle: number = taper((k + 0.5) / SWORD_SEGMENTS);
     weights.push(AutoMovieEngineVector3.length(span) * middle * middle);
     centres.push(
       AutoMovieEngineVector3.scale(AutoMovieEngineVector3.add(from, to), 0.5),
@@ -79,10 +89,10 @@ export function createSwordArchetype(
   }
 
   // The hilt under the guard: guard, grip, pommel.
-  const grip: number = d.hiltLength - SwordRecipe.GUARD - 2 * shape.pommel;
+  const grip: number = d.hiltLength - SWORD_GUARD - 2 * shape.pommel;
   const hilt: readonly IAutoMovieVector3[] = [
-    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD / 2, 0),
-    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip / 2, 0),
+    AutoMovieEngineVector3.create(0, -SWORD_GUARD / 2, 0),
+    AutoMovieEngineVector3.create(0, -SWORD_GUARD - grip / 2, 0),
     AutoMovieEngineVector3.create(0, -d.hiltLength + shape.pommel, 0),
   ];
 
@@ -102,16 +112,16 @@ export function createSwordArchetype(
     hilt[2]!.y * shape.hilt[2];
   const heavy: number = (blade - d.balance) / (blade - low);
 
-  for (let k: number = 0; k < SwordRecipe.SEGMENTS; k++) {
+  for (let k: number = 0; k < SWORD_SEGMENTS; k++) {
     const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      along((k + 1) / SwordRecipe.SEGMENTS),
-      along(k / SwordRecipe.SEGMENTS),
+      along((k + 1) / SWORD_SEGMENTS),
+      along(k / SWORD_SEGMENTS),
     );
-    const middle: number = taper((k + 0.5) / SwordRecipe.SEGMENTS);
+    const middle: number = taper((k + 0.5) / SWORD_SEGMENTS);
     builder.box(
       `blade-${k + 1}`,
       AutoMovieEngineVector3.create(
-        SwordRecipe.THICKNESS * middle,
+        SWORD_THICKNESS * middle,
         AutoMovieEngineVector3.length(span),
         d.bladeWidth * middle,
       ),
@@ -130,7 +140,7 @@ export function createSwordArchetype(
     builder.rod(
       "guard",
       shape.guard / 2,
-      AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
+      AutoMovieEngineVector3.create(0, -SWORD_GUARD, 0),
       AutoMovieEngineVector3.create(0, 0, 0),
       { color: "#3a3a3a", share: heavy * shape.hilt[0] },
     );
@@ -139,7 +149,7 @@ export function createSwordArchetype(
       "guard",
       AutoMovieEngineVector3.create(
         kind === "rapier" ? shape.guard / 2 : 0.012,
-        SwordRecipe.GUARD,
+        SWORD_GUARD,
         shape.guard,
       ),
       hilt[0]!,
@@ -147,9 +157,9 @@ export function createSwordArchetype(
     );
   builder.rod(
     "grip",
-    SwordRecipe.GRIP / 2,
-    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD - grip, 0),
-    AutoMovieEngineVector3.create(0, -SwordRecipe.GUARD, 0),
+    SWORD_GRIP / 2,
+    AutoMovieEngineVector3.create(0, -SWORD_GUARD - grip, 0),
+    AutoMovieEngineVector3.create(0, -SWORD_GUARD, 0),
     { color: "#4a3324", share: heavy * shape.hilt[1] },
   );
   builder.ball("pommel", shape.pommel, hilt[2]!, {
@@ -174,7 +184,7 @@ export function createSwordArchetype(
       ),
       extent: null,
       grip: shape.hands === 2 ? "two-hand" : "power",
-      aperture: SwordRecipe.GRIP,
+      aperture: SWORD_GRIP,
       length: grip,
     });
   }
@@ -210,7 +220,7 @@ export function createSwordArchetype(
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
-        (SwordRecipe.THICKNESS * taper(0.5)) / 2,
+        (SWORD_THICKNESS * taper(0.5)) / 2,
         middle.y,
         middle.z,
       ),
@@ -233,8 +243,4 @@ export function createSwordArchetype(
     extent: null,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateSwordModel {
-  figures: Readonly<Partial<Record<AutoMovieArchetypeSword.Dimension, number>>>;
 }

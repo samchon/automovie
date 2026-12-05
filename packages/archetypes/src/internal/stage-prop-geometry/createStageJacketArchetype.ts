@@ -1,11 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { AutoMovieArchetypeStageJacket } from "../../props/AutoMovieArchetypeStageJacket";
+import { STAGE_JACKET_BANDS } from "./STAGE_JACKET_BANDS";
+import { STAGE_JACKET_WALL } from "./STAGE_JACKET_WALL";
 
 /** An open-front short-sleeve stage jacket with two hollow sleeve passages. */
 export function createStageJacketArchetype(
@@ -30,7 +30,7 @@ export function createStageJacketArchetype(
       params,
     );
   const d: Record<AutoMovieArchetypeStageJacket.Dimension, number> =
-    draw.dimensions(BANDS);
+    draw.dimensions(STAGE_JACKET_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStageJacket.Affordance,
     AutoMovieArchetypeStageJacket.Dimension
@@ -46,7 +46,7 @@ export function createStageJacketArchetype(
 
   // Separate back and front panels leave space for the body and a front opening.
   const half: number = d.width / 2;
-  const front: number = d.depth / 2 + WALL;
+  const front: number = d.depth / 2 + STAGE_JACKET_WALL;
   const back: number = front + 0.11;
   const panelWidth: number = d.width * 0.42;
   const bottom: number = -d.length;
@@ -55,7 +55,7 @@ export function createStageJacketArchetype(
   const panelCenter: number = (bottom + panelTop) / 2;
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(d.width, panelLength, WALL),
+    AutoMovieEngineVector3.create(d.width, panelLength, STAGE_JACKET_WALL),
     AutoMovieEngineVector3.create(0, panelCenter, -back),
     cloth,
   );
@@ -65,7 +65,7 @@ export function createStageJacketArchetype(
   ] as const) {
     builder.box(
       side + "-front",
-      AutoMovieEngineVector3.create(panelWidth, panelLength, WALL),
+      AutoMovieEngineVector3.create(panelWidth, panelLength, STAGE_JACKET_WALL),
       AutoMovieEngineVector3.create(
         sign * (half - panelWidth / 2),
         panelCenter,
@@ -75,26 +75,26 @@ export function createStageJacketArchetype(
     );
     builder.box(
       side + "-side",
-      AutoMovieEngineVector3.create(WALL, panelLength, front + back),
+      AutoMovieEngineVector3.create(STAGE_JACKET_WALL, panelLength, front + back),
       AutoMovieEngineVector3.create(
-        sign * (half + WALL / 2),
+        sign * (half + STAGE_JACKET_WALL / 2),
         panelCenter,
         (front - back) / 2,
       ),
       seam,
     );
     const at: number = sign * half;
-    const ring: number = (d.sleeveWidth + WALL) / 2;
-    const outside: number = d.sleeveWidth + WALL * 2;
+    const ring: number = (d.sleeveWidth + STAGE_JACKET_WALL) / 2;
+    const outside: number = d.sleeveWidth + STAGE_JACKET_WALL * 2;
     const sleeveY: number = -d.sleeveLength / 2;
-    const sleeveFront: number = WALL * 3;
+    const sleeveFront: number = STAGE_JACKET_WALL * 3;
     for (const [edge, cross] of [
       ["inner", -1],
       ["outer", 1],
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        AutoMovieEngineVector3.create(WALL, d.sleeveLength, outside),
+        AutoMovieEngineVector3.create(STAGE_JACKET_WALL, d.sleeveLength, outside),
         AutoMovieEngineVector3.create(
           at + cross * ring,
           sleeveY,
@@ -108,7 +108,7 @@ export function createStageJacketArchetype(
     ] as const)
       builder.box(
         side + "-sleeve-" + edge,
-        AutoMovieEngineVector3.create(d.sleeveWidth, d.sleeveLength, WALL),
+        AutoMovieEngineVector3.create(d.sleeveWidth, d.sleeveLength, STAGE_JACKET_WALL),
         AutoMovieEngineVector3.create(
           at,
           sleeveY,
@@ -140,17 +140,17 @@ export function createStageJacketArchetype(
 
   // A visible centered pull rides the zipper's upward travel in model space.
   const zipY: number = -d.length * 0.58;
-  const zipZ: number = front + WALL;
+  const zipZ: number = front + STAGE_JACKET_WALL;
   builder.box(
     "closurePath",
-    AutoMovieEngineVector3.create(0.024, d.zipTravel + 0.02, WALL),
+    AutoMovieEngineVector3.create(0.024, d.zipTravel + 0.02, STAGE_JACKET_WALL),
     AutoMovieEngineVector3.create(0, zipY + d.zipTravel / 2, zipZ),
     { color: "#b6c2b7" },
   );
   builder.box(
     "zipPull",
-    AutoMovieEngineVector3.create(0.027, 0.021, WALL * 1.8),
-    AutoMovieEngineVector3.create(0, zipY, zipZ + WALL),
+    AutoMovieEngineVector3.create(0.027, 0.021, STAGE_JACKET_WALL * 1.8),
+    AutoMovieEngineVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
     {
       color: "#f2b644",
     },
@@ -159,7 +159,7 @@ export function createStageJacketArchetype(
     id: "zip",
     kind: "slider",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, zipY, zipZ + WALL),
+      AutoMovieEngineVector3.create(0, zipY, zipZ + STAGE_JACKET_WALL),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
@@ -221,52 +221,3 @@ export function createStageJacketArchetype(
   });
   return builder.build(0.46);
 }
-
-/**
- * The bounds of authored coarse garment dimensions in metres.
- */
-const BANDS: Readonly<
-  Record<AutoMovieArchetypeStageJacket.Dimension, IAutoMovieArchetypeBand>
-> = {
-  width: AutoMovieArchetypeBand.metres(
-    0.36,
-    0.6,
-    "Coarse wardrobe prop across its torso",
-    true,
-  ),
-  depth: AutoMovieArchetypeBand.metres(
-    0.24,
-    0.42,
-    "Coarse wardrobe prop around its torso",
-    true,
-  ),
-  length: AutoMovieArchetypeBand.metres(
-    0.45,
-    0.69,
-    "Coarse wardrobe prop along its back",
-    true,
-  ),
-  sleeveWidth: AutoMovieArchetypeBand.metres(
-    0.12,
-    0.2,
-    "Clear opening of a loose short sleeve",
-    true,
-  ),
-  sleeveLength: AutoMovieArchetypeBand.metres(
-    0.04,
-    0.08,
-    "Coarse length of a short sleeve",
-    true,
-  ),
-  zipTravel: AutoMovieArchetypeBand.metres(
-    0.13,
-    0.27,
-    "Visible pull distance across the front of the stage garment",
-    true,
-  ),
-};
-
-/**
- * Coarse staging proxy wall thickness, in metres.
- */
-const WALL: number = 0.012;

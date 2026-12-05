@@ -2,11 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
+import { STAGE_FENCING_PROP_SABRE_EDGE } from "./STAGE_FENCING_PROP_SABRE_EDGE";
 import { StageBladeConstruction } from "./StageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
-import { StageFencingPropRecipe } from "./StageFencingPropRecipe";
 
 import { AutoMovieArchetypeStageFencingProp } from "../../props/AutoMovieArchetypeStageFencingProp";
 
@@ -41,6 +41,6 @@ export function createStageFencingPropArchetype(
         );
       }
     },
-    kind === "sabre" ? StageFencingPropRecipe.SABRE_EDGE : undefined,
+    kind === "sabre" ? STAGE_FENCING_PROP_SABRE_EDGE : undefined,
   );
 }

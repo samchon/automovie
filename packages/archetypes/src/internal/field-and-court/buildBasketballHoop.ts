@@ -3,6 +3,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
+import { BASKETBALL_HOOP_ARC_RODS } from "./BASKETBALL_HOOP_ARC_RODS";
+import { BASKETBALL_HOOP_BOARD_BELOW_RING } from "./BASKETBALL_HOOP_BOARD_BELOW_RING";
+import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
 
 /**
  * Build a basketball hoop: the backboard, the ring out from its face on a
@@ -19,7 +22,7 @@ export function buildBasketballHoop(
   >,
   d: Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>,
 ): void {
-  const bottom: number = d.height! - BOARD_BELOW_RING;
+  const bottom: number = d.height! - BASKETBALL_HOOP_BOARD_BELOW_RING;
   const metal: number = d.bar!;
   const y: number = d.height! - metal / 2;
   const insideRadius: number = d.ring! / 2;
@@ -42,7 +45,7 @@ export function buildBasketballHoop(
   );
 
   // Each rod a tangent to the ring's circle at its middle, so the rods' middles lie on the circle.
-  const step: number = (2 * Math.PI) / RING_RODS;
+  const step: number = (2 * Math.PI) / BASKETBALL_HOOP_RING_RODS;
   const corner: number = radius / Math.cos(step / 2);
   function at(angle: number): ReturnType<typeof AutoMovieEngineVector3.create> {
     return AutoMovieEngineVector3.create(
@@ -51,7 +54,7 @@ export function buildBasketballHoop(
       centre + corner * Math.cos(angle),
     );
   }
-  for (let k: number = 0; k < RING_RODS; k++)
+  for (let k: number = 0; k < BASKETBALL_HOOP_RING_RODS; k++)
     builder.rod(
       `ring-${k + 1}`,
       metal / 2,
@@ -66,8 +69,8 @@ export function buildBasketballHoop(
   // centre and +X along the tangent.
   for (const [id, k] of [
     ["rim", 0],
-    ["rimLeft", ARC_RODS],
-    ["rimRight", -ARC_RODS],
+    ["rimLeft", BASKETBALL_HOOP_ARC_RODS],
+    ["rimRight", -BASKETBALL_HOOP_ARC_RODS],
   ] as const) {
     const angle: number = k * step;
     builder.affordance({
@@ -112,24 +115,3 @@ export function buildBasketballHoop(
     radius: insideRadius,
   });
 }
-
-/**
- * How far the backboard's bottom edge lies below the ring's top, metres: FIBA
- * Basketball Equipment 1.1.5, the rectangle's base level with the ring's top
- * and 150 mm above the backboard's bottom edge.
- */
-const BOARD_BELOW_RING: number = 0.15;
-
-/**
- * How many rods a basketball ring is drawn with.
- */
-const RING_RODS: number = 16;
-
-/**
- * How many rods round the ring from its front the side bars `rimLeft` and
- * `rimRight` lie: 45 degrees, so their middles are 0.33 m apart on a 0.45 m
- * ring, about the biacromial breadth (0.37 to 0.41 m, Gordon et al. 1989,
- * ANSUR, p. 115) less the arms' slight inward reach, where both hands of a
- * two-hand dunk hook the front arc.
- */
-const ARC_RODS: number = 2;

@@ -3,9 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeVaultingPoleData } from "../internal/track-apparatus/AutoMovieArchetypeVaultingPoleData";
 
 import { createVaultingPoleArchetype } from "../internal/sport-implements/createVaultingPoleArchetype";
+import { VAULTING_POLE_RULE_SOURCE } from "../internal/track-apparatus/VAULTING_POLE_RULE_SOURCE";
 
 /** Constructs the vaulting pole archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingPole {
@@ -181,7 +181,7 @@ export namespace AutoMovieArchetypeVaultingPole {
     diameter: AutoMovieArchetypeBand.metres(
       0.03,
       0.045,
-      `${AutoMovieArchetypeVaultingPoleData.RULE}; an estimate of a fibreglass pole's outer diameter; the UCS Spirit pages read give no diameter`,
+      `${VAULTING_POLE_RULE_SOURCE}; an estimate of a fibreglass pole's outer diameter; the UCS Spirit pages read give no diameter`,
       true,
     ),
     hold: AutoMovieArchetypeBand.metres(

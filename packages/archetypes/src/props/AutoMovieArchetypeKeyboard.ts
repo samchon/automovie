@@ -15,7 +15,6 @@ import type { KeyboardHardwareDimension } from "../internal/handheld-electronics
 import type { KeyboardHardwareFigures } from "../internal/handheld-electronics/KeyboardHardwareFigures";
 import type { KeyboardHardwareKind } from "../internal/handheld-electronics/KeyboardHardwareKind";
 import type { KeyboardHardwareModel } from "../internal/handheld-electronics/KeyboardHardwareModel";
-import { KeyboardRecipe } from "../internal/handheld-electronics/KeyboardRecipe";
 
 import { createKeyboardArchetype } from "../internal/seeded-parameters/createKeyboardArchetype";
 
@@ -71,7 +70,7 @@ export namespace AutoMovieArchetypeKeyboard {
   export type Model = KeyboardHardwareModel;
 
   /** The original saved kind order. */
-  export const KINDS: typeof KEYBOARD_HARDWARE_KINDS = KeyboardRecipe.KINDS;
+  export const KINDS: typeof KEYBOARD_HARDWARE_KINDS = KEYBOARD_HARDWARE_KINDS;
 
   /** Distance between adjacent key centres, in metres. */
   export const PITCH: typeof KEYBOARD_HARDWARE_PITCH = KEYBOARD_HARDWARE_PITCH;

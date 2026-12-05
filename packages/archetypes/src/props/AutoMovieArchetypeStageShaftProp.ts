@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_SHAFT_PROP_KINDS } from "../internal/stage-prop-geometry/STAGE_SHAFT_PROP_KINDS";
 import { type AutoMovieArchetypeStageWeaponProp } from "./AutoMovieArchetypeStageWeaponProp";
-import { StageShaftPropRecipe } from "../internal/stage-prop-geometry/StageShaftPropRecipe";
 
 import { createStageShaftPropArchetype } from "../internal/stage-prop-geometry/createStageShaftPropArchetype";
 
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeStageShaftProp {
   export type Affordance = AutoMovieArchetypeStageWeaponProp.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageShaftPropRecipe.KINDS;
+  export const KINDS = STAGE_SHAFT_PROP_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "pike" | "shuo" | "halberd";

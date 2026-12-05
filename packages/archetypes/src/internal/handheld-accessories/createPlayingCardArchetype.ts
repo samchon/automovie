@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { PLAYING_CARD } from "./PLAYING_CARD";
 import { contactsTabletopStack } from "./contactsTabletopStack";
 import { AutoMovieArchetypePlayingCard } from "../../props/AutoMovieArchetypePlayingCard";
 
@@ -18,10 +19,10 @@ export function createPlayingCardArchetype(
       { width: "m", length: "m", thickness: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("width", CARD.width);
-  draw.derive("length", CARD.length);
-  draw.derive("thickness", CARD.thickness);
-  draw.derive("mass", CARD.mass);
+  draw.derive("width", PLAYING_CARD.width);
+  draw.derive("length", PLAYING_CARD.length);
+  draw.derive("thickness", PLAYING_CARD.thickness);
+  draw.derive("mass", PLAYING_CARD.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePlayingCard.Affordance,
     AutoMovieArchetypePlayingCard.Dimension
@@ -33,23 +34,10 @@ export function createPlayingCardArchetype(
   });
   builder.box(
     "card",
-    AutoMovieEngineVector3.create(CARD.width, CARD.thickness, CARD.length),
-    AutoMovieEngineVector3.create(0, CARD.thickness / 2, 0),
+    AutoMovieEngineVector3.create(PLAYING_CARD.width, PLAYING_CARD.thickness, PLAYING_CARD.length),
+    AutoMovieEngineVector3.create(0, PLAYING_CARD.thickness / 2, 0),
     { color: "#b22a2a" },
   );
-  contactsTabletopStack(builder, CARD.thickness, CARD.thickness);
-  return builder.build(CARD.mass);
+  contactsTabletopStack(builder, PLAYING_CARD.thickness, PLAYING_CARD.thickness);
+  return builder.build(PLAYING_CARD.mass);
 }
-
-/**
- * A poker-size playing card: 3½ × 2½ in, Bicycle's poker deck listed as 88 × 63
- * mm (English Wikipedia, Standard 52-card deck, card-size table, read
- * 2026-11-21). The board's thickness and the card's mass are not read, so they
- * are provisional estimates.
- */
-const CARD: Readonly<AutoMovieArchetypePlayingCard.ICard> = {
-  width: 2.5 * 0.0254,
-  length: 3.5 * 0.0254,
-  thickness: 0.0003,
-  mass: 0.0018,
-};

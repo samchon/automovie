@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { FIELD_IMPLEMENTS } from "./FIELD_IMPLEMENTS";
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import { buildFieldImplement } from "./buildFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
@@ -28,7 +28,7 @@ export function createStageWormArchetype(
     params,
     seed,
   );
-  FIELD_IMPLEMENTS.build(
+  buildFieldImplement(
     builder,
     "worm",
     d.length!,

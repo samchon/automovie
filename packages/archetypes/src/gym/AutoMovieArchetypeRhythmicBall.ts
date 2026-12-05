@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRhythmicBallData } from "../internal/training-apparatus/AutoMovieArchetypeRhythmicBallData";
 
+import { RHYTHMIC_BALL_NORMS_SOURCE } from "../internal/training-apparatus/RHYTHMIC_BALL_NORMS_SOURCE";
 import { createRhythmicBallArchetype } from "../internal/training-apparatus/createRhythmicBallArchetype";
 
 /** Constructs the rhythmic ball archetype from its recipe. */
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeRhythmicBall {
     diameter: AutoMovieArchetypeBand.metres(
       0.18,
       0.2,
-      AutoMovieArchetypeRhythmicBallData.NORMS,
+      RHYTHMIC_BALL_NORMS_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

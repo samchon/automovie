@@ -2,9 +2,9 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSnorkelData } from "../internal/wearable-geometry/AutoMovieArchetypeSnorkelData";
 
 import { createSnorkelArchetype } from "../internal/handheld-accessories/createSnorkelArchetype";
+import { SNORKEL_STAGED_SOURCE } from "../internal/wearable-geometry/SNORKEL_STAGED_SOURCE";
 
 /** Constructs the snorkel archetype from its recipe. */
 export namespace AutoMovieArchetypeSnorkel {
@@ -58,14 +58,14 @@ export namespace AutoMovieArchetypeSnorkel {
     length: AutoMovieArchetypeBand.metres(
       0.32,
       0.4,
-      AutoMovieArchetypeSnorkelData.STAGED,
+      SNORKEL_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.1,
       0.2,
-      AutoMovieArchetypeSnorkelData.STAGED,
+      SNORKEL_STAGED_SOURCE,
       true,
     ),
   };

@@ -2,11 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "./STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { StageBladeConstruction } from "./StageBladeConstruction";
 import { roundGuardStageBladeConstruction } from "./roundGuardStageBladeConstruction";
 import type { IStageBladeConstructionProfile } from "./IStageBladeConstructionProfile";
 
-import { StagePracticeSwordPropRecipe } from "./StagePracticeSwordPropRecipe";
 
 import { AutoMovieArchetypeStagePracticeSwordProp } from "../../props/AutoMovieArchetypeStagePracticeSwordProp";
 
@@ -35,6 +35,6 @@ export function createStagePracticeSwordPropArchetype(
         { color: "#fff0b2" },
       );
     },
-    StagePracticeSwordPropRecipe.EDGE,
+    STAGE_PRACTICE_SWORD_PROP_EDGE,
   );
 }

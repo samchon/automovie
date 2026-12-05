@@ -2,7 +2,12 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import type { CreateScenicContainerDimension } from "./CreateScenicContainerDimension";
-import { ScenicContainerBandsData } from "./ScenicContainerBandsData";
+import { SCENIC_CONTAINER_COFFER_SOURCE } from "./SCENIC_CONTAINER_COFFER_SOURCE";
+import { SCENIC_CONTAINER_COIL_SOURCE } from "./SCENIC_CONTAINER_COIL_SOURCE";
+import { SCENIC_CONTAINER_CRATE_SOURCE } from "./SCENIC_CONTAINER_CRATE_SOURCE";
+import { SCENIC_CONTAINER_MASS_SOURCE } from "./SCENIC_CONTAINER_MASS_SOURCE";
+import { SCENIC_CONTAINER_POD_SOURCE } from "./SCENIC_CONTAINER_POD_SOURCE";
+import { SCENIC_CONTAINER_WILLOW_SOURCE } from "./SCENIC_CONTAINER_WILLOW_SOURCE";
 
 /**
  * All scenic container dimensions by kind. Historical entries cite the
@@ -20,26 +25,26 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.24,
       0.4,
-      ScenicContainerBandsData.COIL,
+      SCENIC_CONTAINER_COIL_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.24,
       0.4,
-      ScenicContainerBandsData.COIL,
+      SCENIC_CONTAINER_COIL_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.15,
       0.27,
-      ScenicContainerBandsData.COIL,
+      SCENIC_CONTAINER_COIL_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.25,
       0.7,
-      ScenicContainerBandsData.MASS,
+      SCENIC_CONTAINER_MASS_SOURCE,
       true,
     ),
   },
@@ -47,26 +52,26 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.4,
       0.62,
-      ScenicContainerBandsData.WILLOW,
+      SCENIC_CONTAINER_WILLOW_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.31,
       0.48,
-      ScenicContainerBandsData.WILLOW,
+      SCENIC_CONTAINER_WILLOW_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.35,
       0.56,
-      ScenicContainerBandsData.WILLOW,
+      SCENIC_CONTAINER_WILLOW_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.7,
       2.3,
-      ScenicContainerBandsData.MASS,
+      SCENIC_CONTAINER_MASS_SOURCE,
       true,
     ),
   },
@@ -74,26 +79,26 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.58,
       0.94,
-      ScenicContainerBandsData.COFFER,
+      SCENIC_CONTAINER_COFFER_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.33,
       0.53,
-      ScenicContainerBandsData.COFFER,
+      SCENIC_CONTAINER_COFFER_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.32,
       0.54,
-      ScenicContainerBandsData.COFFER,
+      SCENIC_CONTAINER_COFFER_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       6,
       14,
-      ScenicContainerBandsData.MASS,
+      SCENIC_CONTAINER_MASS_SOURCE,
       true,
     ),
   },
@@ -101,26 +106,26 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.31,
       0.39,
-      ScenicContainerBandsData.CRATE,
+      SCENIC_CONTAINER_CRATE_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.31,
       0.39,
-      ScenicContainerBandsData.CRATE,
+      SCENIC_CONTAINER_CRATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.25,
       0.31,
-      ScenicContainerBandsData.CRATE,
+      SCENIC_CONTAINER_CRATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.65,
       1.4,
-      ScenicContainerBandsData.MASS,
+      SCENIC_CONTAINER_MASS_SOURCE,
       true,
     ),
   },
@@ -128,26 +133,26 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
     width: AutoMovieArchetypeBand.metres(
       0.68,
       1.14,
-      ScenicContainerBandsData.POD,
+      SCENIC_CONTAINER_POD_SOURCE,
       true,
     ),
     depth: AutoMovieArchetypeBand.metres(
       0.44,
       0.76,
-      ScenicContainerBandsData.POD,
+      SCENIC_CONTAINER_POD_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.42,
       0.7,
-      ScenicContainerBandsData.POD,
+      SCENIC_CONTAINER_POD_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       8,
       20,
-      ScenicContainerBandsData.MASS,
+      SCENIC_CONTAINER_MASS_SOURCE,
       true,
     ),
   },

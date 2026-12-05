@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeLureData } from "../internal/hand-tool-geometry/AutoMovieArchetypeLureData";
 
+import { LURE_LURE_SOURCE } from "../internal/hand-tool-geometry/LURE_LURE_SOURCE";
 import { createLureArchetype } from "../internal/handheld-accessories/createLureArchetype";
 
 /** Constructs the lure archetype from its recipe. */
@@ -59,13 +59,13 @@ export namespace AutoMovieArchetypeLure {
     length: AutoMovieArchetypeBand.metres(
       0.02,
       0.05,
-      AutoMovieArchetypeLureData.LURE,
+      LURE_LURE_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.0025,
       0.013,
-      AutoMovieArchetypeLureData.LURE,
+      LURE_LURE_SOURCE,
     ),
   };
 }

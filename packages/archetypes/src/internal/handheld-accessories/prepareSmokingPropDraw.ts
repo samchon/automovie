@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
+import type { ISmokingPropDrawModel } from "./ISmokingPropDrawModel";
 import type { SmokingPropDrawAffordance } from "./SmokingPropDrawAffordance";
 import type { SmokingPropDrawKind } from "./SmokingPropDrawKind";
 import type { ISmokingPropDrawParams } from "./ISmokingPropDrawParams";
@@ -10,7 +11,6 @@ import { SMOKING_PROP_DRAW_UNITS } from "./SMOKING_PROP_DRAW_UNITS";
 import { SMOKING_PROP_DRAW_BANDS } from "./SMOKING_PROP_DRAW_BANDS";
 import type { SmokingPropDrawModel } from "./SmokingPropDrawModel";
 import { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
-import type { SmokingPropDrawFigures } from "./SmokingPropDrawFigures";
 
 /**
  * Prepare an empty builder and the previously recorded smoking dimensions.
@@ -40,7 +40,7 @@ export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
     SMOKING_PROP_DRAW_BANDS,
   );
   // A lighter is one of BIC's two models whole.
-  const model: IPrepareModel = draw.model<SmokingPropDrawModel>(
+  const model: ISmokingPropDrawModel = draw.model<SmokingPropDrawModel>(
     "model",
     params.model,
     SMOKING_PROP_DRAW_MODELS[kind],
@@ -58,9 +58,4 @@ export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
       draw,
     });
   return { builder, d };
-}
-
-interface IPrepareModel {
-  name: SmokingPropDrawModel | undefined;
-  figures: SmokingPropDrawFigures;
 }

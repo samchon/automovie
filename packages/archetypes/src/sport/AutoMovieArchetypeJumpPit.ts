@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpPitData } from "../internal/track-apparatus/AutoMovieArchetypeJumpPitData";
 
+import { JUMP_PIT_RULES_SOURCE } from "../internal/track-apparatus/JUMP_PIT_RULES_SOURCE";
 import { createJumpPitArchetype } from "../internal/track-apparatus/createJumpPitArchetype";
 
 /** Constructs the jump pit archetype from its recipe. */
@@ -93,28 +93,28 @@ export namespace AutoMovieArchetypeJumpPit {
     boardLength: AutoMovieArchetypeBand.metres(
       1.21,
       1.22,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
     boardWidth: AutoMovieArchetypeBand.metres(
       0.198,
       0.202,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
     gap: AutoMovieArchetypeBand.metres(
       1,
       3,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
     reach: AutoMovieArchetypeBand.metres(
       10,
       11,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       2.75,
       3,
-      AutoMovieArchetypeJumpPitData.RULES,
+      JUMP_PIT_RULES_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

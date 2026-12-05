@@ -4,6 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
+import type { ISkateboardModel } from "./ISkateboardModel";
+import { SKATEBOARD_ESTIMATES } from "./SKATEBOARD_ESTIMATES";
 
 /** A skateboard standing on its wheels, its nose toward `-Z`. */
 export function createSkateboardArchetype(
@@ -20,7 +22,7 @@ export function createSkateboardArchetype(
       seed,
       params,
     );
-  const model: ICreateModel = draw.model<AutoMovieArchetypeSkateboard.Model>(
+  const model: ISkateboardModel = draw.model<AutoMovieArchetypeSkateboard.Model>(
     "model",
     params.model,
     AutoMovieArchetypeSkateboard.MODELS,
@@ -63,9 +65,9 @@ export function createSkateboardArchetype(
     builder.box(
       `truck-${end}`,
       AutoMovieEngineVector3.create(
-        width - 2 * ESTIMATES.wheel,
+        width - 2 * SKATEBOARD_ESTIMATES.wheel,
         d.truck,
-        ESTIMATES.baseplate,
+        SKATEBOARD_ESTIMATES.baseplate,
       ),
       AutoMovieEngineVector3.create(0, radius + d.truck / 2, z),
       { color: "#9aa1a8" },
@@ -78,7 +80,7 @@ export function createSkateboardArchetype(
         `wheel-${end}-${side}`,
         radius,
         AutoMovieEngineVector3.create(
-          x * (width / 2 - ESTIMATES.wheel),
+          x * (width / 2 - SKATEBOARD_ESTIMATES.wheel),
           radius,
           z,
         ),
@@ -90,13 +92,13 @@ export function createSkateboardArchetype(
         kind: "ledge",
         frame: AutoMovieArchetypeFrame.upright(
           AutoMovieEngineVector3.create(
-            x * (width / 2 - ESTIMATES.wheel / 2),
+            x * (width / 2 - SKATEBOARD_ESTIMATES.wheel / 2),
             0,
             z,
           ),
         ),
         extent: null,
-        length: ESTIMATES.wheel,
+        length: SKATEBOARD_ESTIMATES.wheel,
       });
     }
     builder.affordance({
@@ -107,7 +109,7 @@ export function createSkateboardArchetype(
       ),
       extent: null,
       width,
-      depth: ESTIMATES.baseplate,
+      depth: SKATEBOARD_ESTIMATES.baseplate,
     });
   }
   builder.affordance({
@@ -156,26 +158,4 @@ export function createSkateboardArchetype(
     depth: 2 * radius,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeSkateboard.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeSkateboard.Dimension, number>>
-  >;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `wheel`, a wheel's width; `baseplate`, a truck's
- * block along the deck.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  wheel: 0.032,
-  baseplate: 0.08,
-};
-
-interface IEstimates {
-  wheel: number;
-  baseplate: number;
 }

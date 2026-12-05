@@ -1,6 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_HAND_BOW_PROP_KINDS } from "../internal/stage-prop-geometry/STAGE_HAND_BOW_PROP_KINDS";
 import { AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
-import { StageHandBowPropRecipe } from "../internal/stage-prop-geometry/StageHandBowPropRecipe";
 
 import { createStageHandBowPropArchetype } from "../internal/stage-prop-geometry/createStageHandBowPropArchetype";
 
@@ -64,7 +64,7 @@ export namespace AutoMovieArchetypeStageHandBowProp {
   export type Affordance = AutoMovieArchetypeBow.Affordance;
 
   /** Accepted profiles sharing this producer's geometry and actor contacts. */
-  export const KINDS = StageHandBowPropRecipe.KINDS;
+  export const KINDS = STAGE_HAND_BOW_PROP_KINDS;
 
   /** The selected profile within this form. */
   export type Kind = "longbow" | "recurve" | "horseBow";

@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBoxingGloveData } from "../internal/training-apparatus/AutoMovieArchetypeBoxingGloveData";
 
+import { BOXING_GLOVE_IBA_SOURCE } from "../internal/training-apparatus/BOXING_GLOVE_IBA_SOURCE";
 import { createBoxingGloveArchetype } from "../internal/training-apparatus/createBoxingGloveArchetype";
 
 /** Constructs the boxing glove archetype from its recipe. */
@@ -108,12 +108,12 @@ export namespace AutoMovieArchetypeBoxingGlove {
     length: AutoMovieArchetypeBand.metres(
       0.2,
       0.2,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: the glove 20 cm long`,
+      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: the glove 20 cm long`,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.14,
       0.16,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: 14 to 16 cm`,
+      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: 14 to 16 cm`,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.125,
@@ -124,7 +124,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
     cuff: AutoMovieArchetypeBand.metres(
       0.08,
       0.1,
-      `${AutoMovieArchetypeBoxingGloveData.IBA}, Appendix 11: the cuff 8 to 10 cm`,
+      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: the cuff 8 to 10 cm`,
     ),
   };
 }

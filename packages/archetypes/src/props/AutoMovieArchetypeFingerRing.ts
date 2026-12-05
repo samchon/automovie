@@ -2,8 +2,10 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFingerRingData } from "../internal/wearable-geometry/AutoMovieArchetypeFingerRingData";
 
+import { FINGER_RING_MASS_SOURCE } from "../internal/wearable-geometry/FINGER_RING_MASS_SOURCE";
+import { FINGER_RING_SIZE_SOURCE } from "../internal/wearable-geometry/FINGER_RING_SIZE_SOURCE";
+import { FINGER_RING_WIRE_SOURCE } from "../internal/wearable-geometry/FINGER_RING_WIRE_SOURCE";
 import { createFingerRingArchetype } from "../internal/wearable-geometry/createFingerRingArchetype";
 
 /** Constructs a plain finger ring with an axial socket and top pinch. */
@@ -63,18 +65,18 @@ export namespace AutoMovieArchetypeFingerRing {
     circumference: AutoMovieArchetypeBand.metres(
       0.049,
       0.072,
-      AutoMovieArchetypeFingerRingData.SIZE,
+      FINGER_RING_SIZE_SOURCE,
     ),
     wire: AutoMovieArchetypeBand.metres(
       0.0015,
       0.0025,
-      AutoMovieArchetypeFingerRingData.WIRE,
+      FINGER_RING_WIRE_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.002,
       0.008,
-      AutoMovieArchetypeFingerRingData.MASS,
+      FINGER_RING_MASS_SOURCE,
     ),
   };
 }

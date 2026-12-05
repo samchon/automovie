@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeDiveMaskData } from "../internal/wearable-geometry/AutoMovieArchetypeDiveMaskData";
 
+import { DIVE_MASK_STAGED_SOURCE } from "../internal/wearable-geometry/DIVE_MASK_STAGED_SOURCE";
 import { createDiveMaskArchetype } from "../internal/wearable-geometry/createDiveMaskArchetype";
 
 /** Constructs the dive mask archetype from its recipe. */
@@ -64,20 +64,20 @@ export namespace AutoMovieArchetypeDiveMask {
     width: AutoMovieArchetypeBand.metres(
       0.14,
       0.17,
-      AutoMovieArchetypeDiveMaskData.STAGED,
+      DIVE_MASK_STAGED_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       0.07,
       0.09,
-      AutoMovieArchetypeDiveMaskData.STAGED,
+      DIVE_MASK_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.15,
       0.25,
-      AutoMovieArchetypeDiveMaskData.STAGED,
+      DIVE_MASK_STAGED_SOURCE,
       true,
     ),
   };

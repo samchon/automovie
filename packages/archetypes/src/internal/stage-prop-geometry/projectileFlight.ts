@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
-import { ProjectileRecipe } from "./ProjectileRecipe";
+import { PROJECTILE_FLIGHT } from "./PROJECTILE_FLIGHT";
+import { PROJECTILE_OUTCOME } from "./PROJECTILE_OUTCOME";
 
 /**
  * A projectile's flight data for its body, which `createProjectile.flight`
@@ -20,11 +21,11 @@ export function projectileFlight(
   const area: number = Math.PI * radius * radius;
   const embed: number | undefined =
     kind === "ball"
-      ? ProjectileRecipe.FLIGHT.ballEmbed
+      ? PROJECTILE_FLIGHT.ballEmbed
       : kind === "arrow"
-        ? ProjectileRecipe.FLIGHT.arrowEmbed
+        ? PROJECTILE_FLIGHT.arrowEmbed
         : kind === "roundShot" && model !== undefined
-          ? ProjectileRecipe.FLIGHT.shotEmbed[model]
+          ? PROJECTILE_FLIGHT.shotEmbed[model]
           : undefined;
   return {
     ...(kind === "bolt"
@@ -33,14 +34,14 @@ export function projectileFlight(
           drag: {
             coefficient:
               kind === "arrow"
-                ? ProjectileRecipe.FLIGHT.arrow
-                : ProjectileRecipe.FLIGHT.sphere,
+                ? PROJECTILE_FLIGHT.arrow
+                : PROJECTILE_FLIGHT.sphere,
             area,
           },
         }),
-    ...(ProjectileRecipe.OUTCOME[kind] === "stick"
+    ...(PROJECTILE_OUTCOME[kind] === "stick"
       ? {}
-      : { restitution: ProjectileRecipe.FLIGHT.ground }),
+      : { restitution: PROJECTILE_FLIGHT.ground }),
     ...(embed === undefined ? {} : { outcome: { embed } }),
   };
 }

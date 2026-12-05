@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeLandingMat } from "../../sport/AutoMovieArchetypeLandingMat";
+import type { ILandingMatLayout } from "./ILandingMatLayout";
 
 /** A landing mat: the foam bed a high jumper or a pole vaulter comes down on. */
 export function createLandingMatArchetype(
@@ -21,7 +22,7 @@ export function createLandingMatArchetype(
       params,
     );
   const kind: AutoMovieArchetypeLandingMat.Kind = params.kind;
-  const layout: ICreateLayout =
+  const layout: ILandingMatLayout =
     draw.model<AutoMovieArchetypeLandingMat.Layout>(
       "layout",
       params.layout,
@@ -65,11 +66,4 @@ export function createLandingMatArchetype(
     depth: length,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateLayout {
-  name: AutoMovieArchetypeLandingMat.Layout | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeLandingMat.Dimension, number>>
-  >;
 }

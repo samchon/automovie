@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeTray } from "../../props/AutoMovieArchetypeTray";
-import { TrayRecipe } from "./TrayRecipe";
 
+import { TRAY_WALL } from "./TRAY_WALL";
 import type { TrayConstructionServingTrayContact } from "./TrayConstructionServingTrayContact";
 import { drawTrayConstruction } from "./drawTrayConstruction";
 
@@ -18,7 +18,7 @@ export function servingTrayTrayConstruction(
   const { builder, d }: ReturnType<typeof drawTrayConstruction<TrayConstructionServingTrayContact>> =
     drawTrayConstruction<TrayConstructionServingTrayContact>("tray", params, seed);
   const hx: number = d.width / 2;
-  const up: number = (d.height + TrayRecipe.WALL) / 2;
+  const up: number = (d.height + TRAY_WALL) / 2;
   for (const [id, sign] of [
     ["leftHandle", 1],
     ["rightHandle", -1],
@@ -29,7 +29,7 @@ export function servingTrayTrayConstruction(
       symmetry: "none",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
-          sign * (hx - TrayRecipe.WALL / 2),
+          sign * (hx - TRAY_WALL / 2),
           up,
           0,
         ),
@@ -38,7 +38,7 @@ export function servingTrayTrayConstruction(
       ),
       extent: null,
       grip: "hook",
-      aperture: TrayRecipe.WALL,
+      aperture: TRAY_WALL,
       length: d.depth / 2,
     });
   // A waiter's flat hand under the floor's centre, fingers spread
@@ -54,14 +54,14 @@ export function servingTrayTrayConstruction(
     ),
     extent: null,
     grip: "hook",
-    aperture: TrayRecipe.WALL,
+    aperture: TRAY_WALL,
     length: d.depth / 2,
   });
   builder.affordance({
     id: "rest",
     kind: "socket",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, TrayRecipe.WALL, 0),
+      AutoMovieEngineVector3.create(0, TRAY_WALL, 0),
     ),
     extent: null,
   });

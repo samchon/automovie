@@ -4,6 +4,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
 
 import type { IStickBuildDrawResult } from "./IStickBuildDrawResult";
+import { STICK_BUILD_NAMES } from "./STICK_BUILD_NAMES";
 import { STICK_BUILD_UNITS } from "./STICK_BUILD_UNITS";
 import { STICK_BUILD_BANDS } from "./STICK_BUILD_BANDS";
 
@@ -26,18 +27,8 @@ export function drawStickBuild<Id extends AutoMovieArchetypeStick.Affordance>(
     material: "composite",
     acoustic: kind === "lacrosse" ? "metal" : "wood",
     id: params.id,
-    name: NAMES[kind],
+    name: STICK_BUILD_NAMES[kind],
     draw: drawStickBuild,
   });
   return { builder, d };
 }
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeStick.Kind, string>> = {
-  iceHockey: "ice hockey stick",
-  fieldHockey: "field hockey stick",
-  lacrosse: "lacrosse crosse",
-  cricketBat: "cricket bat",
-};

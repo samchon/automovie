@@ -4,6 +4,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeFireExtinguisher } from "../../props/AutoMovieArchetypeFireExtinguisher";
+import { FIRE_EXTINGUISHER_SIZE } from "./FIRE_EXTINGUISHER_SIZE";
 
 /** A stored-pressure fire extinguisher standing on its base. */
 export function createFireExtinguisherArchetype(
@@ -12,17 +13,17 @@ export function createFireExtinguisherArchetype(
   AutoMovieArchetypeFireExtinguisher.Affordance,
   AutoMovieArchetypeFireExtinguisher.Dimension
 > {
-  const r: number = SIZE.diameter / 2;
-  const body: number = SIZE.height - 0.08;
+  const r: number = FIRE_EXTINGUISHER_SIZE.diameter / 2;
+  const body: number = FIRE_EXTINGUISHER_SIZE.height - 0.08;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireExtinguisher.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "fireExtinguisher",
       { height: "m", diameter: "m", mass: "kg" },
       undefined,
     );
-  draw.derive("height", SIZE.height);
-  draw.derive("diameter", SIZE.diameter);
-  draw.derive("mass", SIZE.mass);
+  draw.derive("height", FIRE_EXTINGUISHER_SIZE.height);
+  draw.derive("diameter", FIRE_EXTINGUISHER_SIZE.diameter);
+  draw.derive("mass", FIRE_EXTINGUISHER_SIZE.mass);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFireExtinguisher.Affordance,
     AutoMovieArchetypeFireExtinguisher.Dimension
@@ -106,7 +107,7 @@ export function createFireExtinguisherArchetype(
     id: "lever",
     kind: "hinge",
     extent: null,
-    travel: SIZE.lever,
+    travel: FIRE_EXTINGUISHER_SIZE.lever,
     parts: ["lever"],
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0, body + 0.07, 0.015),
@@ -127,7 +128,7 @@ export function createFireExtinguisherArchetype(
     id: "pin",
     kind: "slider",
     extent: null,
-    travel: SIZE.pin,
+    travel: FIRE_EXTINGUISHER_SIZE.pin,
     parts: ["pin"],
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0.02, body + 0.055, 0.01),
@@ -160,22 +161,5 @@ export function createFireExtinguisherArchetype(
     ),
     extent: null,
   });
-  return builder.build(SIZE.mass);
+  return builder.build(FIRE_EXTINGUISHER_SIZE.mass);
 }
-
-/**
- * A 5 lb ABC dry-chemical extinguisher, Buckeye's spec sheet as a search
- * summary quotes it
- * (https://www.webstaurantstore.com/documents/specsheets/4725abc.pdf, read
- * 2026-11-22): 16 3/8 in (0.416 m) tall, a 4 1/4 in (0.108 m) cylinder, 7 1/4
- * in (0.184 m) wide and 9 1/2 lb (4.3 kg) shipped. The valve's proportions, the
- * lever's travel and the pin's pull are provisional construction estimates.
- */
-const SIZE: Readonly<AutoMovieArchetypeFireExtinguisher.ISize> = {
-  height: 0.416,
-  diameter: 0.108,
-  width: 0.184,
-  mass: 4.3,
-  lever: 20,
-  pin: 0.04,
-};

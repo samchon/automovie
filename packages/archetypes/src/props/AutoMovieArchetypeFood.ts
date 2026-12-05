@@ -3,9 +3,11 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFoodData } from "../internal/tableware-geometry/AutoMovieArchetypeFoodData";
 
 import { createFoodArchetype } from "../internal/handheld-accessories/createFoodArchetype";
+import { FOOD_BREAD_SOURCE } from "../internal/tableware-geometry/FOOD_BREAD_SOURCE";
+import { FOOD_DRUMSTICK_SHAPE_SOURCE } from "../internal/tableware-geometry/FOOD_DRUMSTICK_SHAPE_SOURCE";
+import { FOOD_DRUMSTICK_SOURCE } from "../internal/tableware-geometry/FOOD_DRUMSTICK_SOURCE";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {
@@ -187,26 +189,26 @@ export namespace AutoMovieArchetypeFood {
       length: AutoMovieArchetypeBand.metres(
         8.5 * AutoMovieArchetypeUnits.INCH,
         14.75 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeFoodData.BREAD,
+        FOOD_BREAD_SOURCE,
         true,
       ),
       width: AutoMovieArchetypeBand.metres(
         4.25 * AutoMovieArchetypeUnits.INCH,
         4.5 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeFoodData.BREAD,
+        FOOD_BREAD_SOURCE,
         true,
       ),
       height: AutoMovieArchetypeBand.metres(
         2.75 * AutoMovieArchetypeUnits.INCH,
         4.25 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeFoodData.BREAD,
+        FOOD_BREAD_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         AutoMovieArchetypeUnits.POUND,
         32 * AutoMovieArchetypeUnits.OUNCE,
-        AutoMovieArchetypeFoodData.BREAD,
+        FOOD_BREAD_SOURCE,
         true,
       ),
     },
@@ -215,20 +217,20 @@ export namespace AutoMovieArchetypeFood {
       length: AutoMovieArchetypeBand.metres(
         ESTIMATES.length,
         ESTIMATES.length,
-        AutoMovieArchetypeFoodData.DRUMSTICK_SHAPE,
+        FOOD_DRUMSTICK_SHAPE_SOURCE,
         true,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         ESTIMATES.diameter,
         ESTIMATES.diameter,
-        AutoMovieArchetypeFoodData.DRUMSTICK_SHAPE,
+        FOOD_DRUMSTICK_SHAPE_SOURCE,
         true,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.13,
         0.13,
-        AutoMovieArchetypeFoodData.DRUMSTICK,
+        FOOD_DRUMSTICK_SOURCE,
       ),
     },
   };

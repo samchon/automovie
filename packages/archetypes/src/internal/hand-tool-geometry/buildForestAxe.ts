@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
 import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
+import type { ForestAxeBuilder } from "./ForestAxeBuilder";
+import type { ForestAxeDrawn } from "./ForestAxeDrawn";
 
 /**
  * Builds the axe on the long tool's builder: the head on the floor and its
@@ -18,7 +18,7 @@ import { FOREST_AXE_HEAD_THICKNESS } from "./FOREST_AXE_HEAD_THICKNESS";
  * Parameter d: The drawn dimensions: the length, the edge, the head's length and
  * mass, and the mass.
  */
-export function buildForestAxe(builder: Builder, d: Drawn): void {
+export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): void {
   const length: number = d.length!;
   const edge: number = d.edge!;
   const head: number = d.headLength!;
@@ -67,18 +67,3 @@ export function buildForestAxe(builder: Builder, d: Drawn): void {
     length: length - edge,
   });
 }
-
-/**
- * A long tool under construction.
- */
-type Builder = AutoMovieArchetypeBuilder<
-  AutoMovieArchetypeLongTool.Affordance,
-  AutoMovieArchetypeLongTool.Dimension
->;
-
-/**
- * A long tool's drawn dimensions.
- */
-type Drawn = Readonly<
-  Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>
->;

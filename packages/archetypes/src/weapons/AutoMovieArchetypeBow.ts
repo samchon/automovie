@@ -1,9 +1,18 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { BOW_BANDS } from "../internal/archery-geometry/BOW_BANDS";
+import { BOW_BRACE } from "../internal/stage-prop-geometry/BOW_BRACE";
+import { BOW_BRACES } from "../internal/stage-prop-geometry/BOW_BRACES";
+import { BOW_CROSSBOW } from "../internal/stage-prop-geometry/BOW_CROSSBOW";
+import { BOW_DRAW_LENGTH } from "../internal/stage-prop-geometry/BOW_DRAW_LENGTH";
+import { BOW_KOOI } from "../internal/stage-prop-geometry/BOW_KOOI";
+import { BOW_MODELS } from "../internal/stage-prop-geometry/BOW_MODELS";
+import { BOW_STRING } from "../internal/stage-prop-geometry/BOW_STRING";
+import { BOW_UNITS } from "../internal/stage-prop-geometry/BOW_UNITS";
+import { BOW_WEIGHTS } from "../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
-import { BowRecipe } from "../internal/stage-prop-geometry/BowRecipe";
 import { bowLimbs } from "../internal/stage-prop-geometry/bowLimbs";
 
 import { createBowArchetype } from "../internal/seeded-parameters/createBowArchetype";
@@ -112,13 +121,13 @@ export namespace AutoMovieArchetypeBow {
    * Practice of Archery,
    * https://gutenberg.org/cache/epub/41643/pg41643-images.html).
    */
-  export const BRACE: number = BowRecipe.BRACE;
+  export const BRACE: number = BOW_BRACE;
 
   /**
    * The string's radius, metres: half the Mary Rose arrow nocks' median 3 mm
    * width, the slot the string fills.
    */
-  export const STRING: number = BowRecipe.STRING;
+  export const STRING: number = BOW_STRING;
   /**
    * The draw length each kind's draw force is stated at, metres, from the grip
    * to the drawn nock: the longbow approximations' read 30 in, the recurve
@@ -126,7 +135,7 @@ export namespace AutoMovieArchetypeBow {
    */
   export const DRAW_LENGTH: Readonly<
     Record<Exclude<Kind, "crossbow">, number>
-  > = BowRecipe.DRAW_LENGTH;
+  > = BOW_DRAW_LENGTH;
 
   /**
    * The affordance ids:
@@ -185,7 +194,7 @@ export namespace AutoMovieArchetypeBow {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BowRecipe.UNITS;
+  > = BOW_UNITS;
 
   /**
    * The read model names each kind selects from in `MODELS`, `never` for a kind
@@ -235,7 +244,7 @@ export namespace AutoMovieArchetypeBow {
     [K in Kind]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = BowRecipe.MODELS;
+  }> = BOW_MODELS;
 
   /**
    * A recurve model's brace band, the maker's for its length on a 25 in Grand
@@ -248,7 +257,7 @@ export namespace AutoMovieArchetypeBow {
         Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>
       >
     >
-  > = BowRecipe.BRACES;
+  > = BOW_BRACES;
 
   /**
    * A horse bow's draw weights as forces at 31 in, both makers' pages: "15 to
@@ -261,7 +270,7 @@ export namespace AutoMovieArchetypeBow {
         Readonly<Record<Weight, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = BowRecipe.WEIGHTS;
+  > = BOW_WEIGHTS;
 
   /**
    * The parameters: the kind, the model and a horse bow's draw weight, and any
@@ -297,7 +306,7 @@ export namespace AutoMovieArchetypeBow {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = BowRecipe.BANDS;
+  > = BOW_BANDS;
 
   /**
    * The crossbow's places along its stock and its spanning gear, metres,
@@ -326,7 +335,7 @@ export namespace AutoMovieArchetypeBow {
    * (makers list munition crossbows only), and German museum and research
    * catalogues of hunting crossbows ("Jagdarmbrust Zuggewicht").
    */
-  export const CROSSBOW: Readonly<ICrossbow> = BowRecipe.CROSSBOW;
+  export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
 
   /**
    * Reference numbers for the provisional launch model (Kooi, On the Mechanics
@@ -342,7 +351,7 @@ export namespace AutoMovieArchetypeBow {
    * assets; launchSpeed does not reproduce native q or a measured force-draw
    * curve.
    */
-  export const KOOI: Readonly<IKooi> = BowRecipe.KOOI;
+  export const KOOI: Readonly<IKooi> = BOW_KOOI;
 
   /**
    * Each limb's turn against the string's travel, the table `upperLimb` and

@@ -1,13 +1,20 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
+import { PROJECTILE_BANDS } from "../internal/projectile-geometry/PROJECTILE_BANDS";
+import { PROJECTILE_ASH } from "../internal/stage-prop-geometry/PROJECTILE_ASH";
+import { PROJECTILE_FLIGHT } from "../internal/stage-prop-geometry/PROJECTILE_FLIGHT";
+import { PROJECTILE_FUZE } from "../internal/stage-prop-geometry/PROJECTILE_FUZE";
+import { PROJECTILE_MODELS } from "../internal/stage-prop-geometry/PROJECTILE_MODELS";
+import { PROJECTILE_OUTCOME } from "../internal/stage-prop-geometry/PROJECTILE_OUTCOME";
+import { PROJECTILE_STEEL_OVER_ASH } from "../internal/stage-prop-geometry/PROJECTILE_STEEL_OVER_ASH";
+import { PROJECTILE_UNITS } from "../internal/stage-prop-geometry/PROJECTILE_UNITS";
 import { AutoMovieArchetypeStageBallProp } from "./AutoMovieArchetypeStageBallProp";
 import { AutoMovieArchetypeStageCartridgeProp } from "./AutoMovieArchetypeStageCartridgeProp";
 import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGrenadeProp";
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { ProjectileRecipe } from "../internal/stage-prop-geometry/ProjectileRecipe";
 import { projectileFlight } from "../internal/stage-prop-geometry/projectileFlight";
 
 import { createProjectileArchetype } from "../internal/seeded-parameters/createProjectileArchetype";
@@ -121,20 +128,20 @@ export namespace AutoMovieArchetypeProjectile {
    * estimate that no act reads and no band declares; the fuze's height is the
    * data sheet's length less the body.
    */
-  export const FUZE: number = ProjectileRecipe.FUZE;
+  export const FUZE: number = PROJECTILE_FUZE;
 
   /**
    * European ash's density at 12 % moisture, kilograms per cubic metre (The
    * Wood Database, https://www.wood-database.com/european-ash/), the Met's
    * bolts being steel on oak and ash.
    */
-  export const ASH: number = ProjectileRecipe.ASH;
+  export const ASH: number = PROJECTILE_ASH;
 
   /**
    * A bolt's steel head's density (`AutoMovieArchetypeDensity.STEEL`) over its
    * ash shaft's, which places the bolt's balance toward its head.
    */
-  export const STEEL_OVER_ASH: number = ProjectileRecipe.STEEL_OVER_ASH;
+  export const STEEL_OVER_ASH: number = PROJECTILE_STEEL_OVER_ASH;
 
   /**
    * How each launched kind is held in flight: `velocity`, its axis along its
@@ -161,7 +168,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export const OUTCOME: Readonly<
     Record<Exclude<Kind, "cartridge">, "stick" | "bounce" | "roll">
-  > = ProjectileRecipe.OUTCOME;
+  > = PROJECTILE_OUTCOME;
 
   /**
    * The flight data read, each with its source, metres and dimensionless
@@ -214,7 +221,7 @@ export namespace AutoMovieArchetypeProjectile {
    * spread end, not its size; MIL-F-63446B's 1 to 8 lb is for the M230 and M231
    * practice fuzes).
    */
-  export const FLIGHT: Readonly<IFlight> = ProjectileRecipe.FLIGHT;
+  export const FLIGHT: Readonly<IFlight> = PROJECTILE_FLIGHT;
 
   /**
    * A launched kind's flight data for its body, from its read object and its
@@ -314,7 +321,7 @@ export namespace AutoMovieArchetypeProjectile {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = ProjectileRecipe.MODELS;
+  }> = PROJECTILE_MODELS;
 
   /**
    * The affordance ids:
@@ -362,7 +369,7 @@ export namespace AutoMovieArchetypeProjectile {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ProjectileRecipe.UNITS;
+  > = PROJECTILE_UNITS;
 
   /**
    * The parameters: the kind, the read object, and any free dimension fixed to
@@ -396,7 +403,7 @@ export namespace AutoMovieArchetypeProjectile {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = ProjectileRecipe.BANDS;
+  > = PROJECTILE_BANDS;
 
   /** The read drag, embedding and restitution data, the shape of `FLIGHT`. */
   export interface IFlight {

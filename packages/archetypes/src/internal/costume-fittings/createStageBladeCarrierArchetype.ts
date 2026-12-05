@@ -4,12 +4,13 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { HolsterRecipe } from "./HolsterRecipe";
 
 import { StageCarrierConstruction } from "../stage-prop-geometry/StageCarrierConstruction";
 import { facingWearerStageCarrierConstruction } from "../stage-prop-geometry/facingWearerStageCarrierConstruction";
 
 import { AutoMovieArchetypeStageBladeCarrier } from "../../weapons/AutoMovieArchetypeStageBladeCarrier";
+import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
+import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 
 /** Worn blade carrier silhouette. */
 export function createStageBladeCarrierArchetype(
@@ -22,17 +23,17 @@ export function createStageBladeCarrierArchetype(
   const kind: AutoMovieArchetypeStageBladeCarrier.Kind = params.kind;
   return StageCarrierConstruction(kind, params, seed, (builder, d) => {
     const length: number = d.length!;
-    const thick: number = d.thickness! + HolsterRecipe.THROAT_LIP;
+    const thick: number = d.thickness! + HOLSTER_THROAT_LIP;
     builder.box(
       "body",
       AutoMovieEngineVector3.create(
         d.thickness!,
-        length - HolsterRecipe.THROAT,
+        length - HOLSTER_THROAT,
         d.width!,
       ),
       AutoMovieEngineVector3.create(
         0,
-        (length - HolsterRecipe.THROAT) / 2,
+        (length - HOLSTER_THROAT) / 2,
         0,
       ),
       { color: "#4a3426" },
@@ -41,10 +42,10 @@ export function createStageBladeCarrierArchetype(
       "throat",
       AutoMovieEngineVector3.create(
         thick,
-        HolsterRecipe.THROAT,
-        d.width! + HolsterRecipe.THROAT_LIP,
+        HOLSTER_THROAT,
+        d.width! + HOLSTER_THROAT_LIP,
       ),
-      AutoMovieEngineVector3.create(0, length - HolsterRecipe.THROAT / 2, 0),
+      AutoMovieEngineVector3.create(0, length - HOLSTER_THROAT / 2, 0),
       { color: "#8a8d91" },
     );
     builder.affordance({
@@ -61,7 +62,7 @@ export function createStageBladeCarrierArchetype(
       frame: facingWearerStageCarrierConstruction(
         AutoMovieEngineVector3.create(
           -thick / 2,
-          length - HolsterRecipe.THROAT / 2,
+          length - HOLSTER_THROAT / 2,
           0,
         ),
       ),

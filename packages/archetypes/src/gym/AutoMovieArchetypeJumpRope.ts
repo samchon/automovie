@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeJumpRopeData } from "../internal/training-apparatus/AutoMovieArchetypeJumpRopeData";
 
+import { JUMP_ROPE_ROGUE_SOURCE } from "../internal/training-apparatus/JUMP_ROPE_ROGUE_SOURCE";
 import { createJumpRopeArchetype } from "../internal/training-apparatus/createJumpRopeArchetype";
 
 /** Constructs the jump rope archetype from its recipe. */
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeJumpRope {
     gripDiameter: AutoMovieArchetypeBand.metres(
       0.875 * AutoMovieArchetypeUnits.INCH,
       0.875 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeJumpRopeData.ROGUE,
+      JUMP_ROPE_ROGUE_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

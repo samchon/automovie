@@ -8,9 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { GloveRecipe } from "./GloveRecipe";
 
 import { AutoMovieArchetypeGlove } from "../../sport/AutoMovieArchetypeGlove";
+import { GLOVE_BANDS } from "./GLOVE_BANDS";
+import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";
+import { GLOVE_UNITS } from "./GLOVE_UNITS";
 
 /** A baseball glove: a fielder's glove or a catcher's mitt. */
 export function createGloveArchetype(
@@ -23,13 +25,13 @@ export function createGloveArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension>(
       "glove",
-      GloveRecipe.UNITS,
+      GLOVE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeGlove.Kind = params.kind;
   const d: Record<AutoMovieArchetypeGlove.Dimension, number> =
-    draw.dimensions(GloveRecipe.BANDS[kind]);
+    draw.dimensions(GLOVE_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeGlove.Affordance,
     AutoMovieArchetypeGlove.Dimension
@@ -39,7 +41,7 @@ export function createGloveArchetype(
     name: kind === "fielder" ? "fielder's glove" : "catcher's mitt",
     draw,
   });
-  const thick: number = GloveRecipe.THICKNESS[kind];
+  const thick: number = GLOVE_THICKNESS[kind];
   builder.box(
     "glove",
     AutoMovieEngineVector3.create(d.width, thick, d.length),

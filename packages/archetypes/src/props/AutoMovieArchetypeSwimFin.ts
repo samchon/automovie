@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSwimFinData } from "../internal/wearable-geometry/AutoMovieArchetypeSwimFinData";
 
+import { SWIM_FIN_STAGED_SOURCE } from "../internal/wearable-geometry/SWIM_FIN_STAGED_SOURCE";
 import { createSwimFinArchetype } from "../internal/wearable-geometry/createSwimFinArchetype";
 
 /** Constructs the swim fin archetype from its recipe. */
@@ -60,20 +60,20 @@ export namespace AutoMovieArchetypeSwimFin {
     length: AutoMovieArchetypeBand.metres(
       0.3,
       0.45,
-      AutoMovieArchetypeSwimFinData.STAGED,
+      SWIM_FIN_STAGED_SOURCE,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.18,
       0.22,
-      AutoMovieArchetypeSwimFinData.STAGED,
+      SWIM_FIN_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.6,
       1,
-      AutoMovieArchetypeSwimFinData.STAGED,
+      SWIM_FIN_STAGED_SOURCE,
       true,
     ),
   };

@@ -4,6 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import type { ICueButtModel } from "./ICueButtModel";
+import type { ICueShaft } from "./ICueShaft";
 
 /** A two-piece pool cue lying on the floor along `X`, its tip toward `+X`. */
 export function createCueArchetype(
@@ -20,12 +22,12 @@ export function createCueArchetype(
       seed,
       params,
     );
-  const buttModel: ICreateButtModel = draw.model<AutoMovieArchetypeCue.Butt>(
+  const buttModel: ICueButtModel = draw.model<AutoMovieArchetypeCue.Butt>(
     "buttSize",
     params.buttSize,
     AutoMovieArchetypeCue.BUTTS,
   );
-  const shaft: ICreateShaft = draw.model<AutoMovieArchetypeCue.Shaft>(
+  const shaft: ICueShaft = draw.model<AutoMovieArchetypeCue.Shaft>(
     "shaft",
     params.shaft,
     AutoMovieArchetypeCue.SHAFTS,
@@ -116,14 +118,4 @@ export function createCueArchetype(
     extent: null,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateButtModel {
-  name: AutoMovieArchetypeCue.Butt | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
-}
-
-interface ICreateShaft {
-  name: AutoMovieArchetypeCue.Shaft | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeCue.Dimension, number>>>;
 }

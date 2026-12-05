@@ -2,8 +2,8 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeStartingGateData } from "../internal/field-and-court/AutoMovieArchetypeStartingGateData";
 
+import { STARTING_GATE_ESTIMATE_SOURCE } from "../internal/field-and-court/STARTING_GATE_ESTIMATE_SOURCE";
 import { createStartingGateArchetype } from "../internal/track-apparatus/createStartingGateArchetype";
 
 /** Constructs the starting gate archetype from its recipe. */
@@ -148,37 +148,37 @@ export namespace AutoMovieArchetypeStartingGate {
     depth: AutoMovieArchetypeBand.metres(
       2.6,
       3,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     height: AutoMovieArchetypeBand.metres(
       2.6,
       3,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     doorHeight: AutoMovieArchetypeBand.metres(
       1.2,
       1.5,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     doorFoot: AutoMovieArchetypeBand.metres(
       0.3,
       0.45,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     partition: AutoMovieArchetypeBand.metres(
       0.08,
       0.12,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     leafThickness: AutoMovieArchetypeBand.metres(
       0.03,
       0.05,
-      AutoMovieArchetypeStartingGateData.ESTIMATE,
+      STARTING_GATE_ESTIMATE_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(

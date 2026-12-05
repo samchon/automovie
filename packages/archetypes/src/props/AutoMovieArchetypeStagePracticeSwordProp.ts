@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
 import type { StageBladeConstructionSpan } from "../internal/stage-prop-geometry/StageBladeConstructionSpan";
-import { StagePracticeSwordPropRecipe } from "../internal/stage-prop-geometry/StagePracticeSwordPropRecipe";
 
 import { createStagePracticeSwordPropArchetype } from "../internal/stage-prop-geometry/createStagePracticeSwordPropArchetype";
 
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * the jin-bu of the monouchi).
    */
   export const EDGE: StageBladeConstructionSpan =
-    StagePracticeSwordPropRecipe.EDGE;
+    STAGE_PRACTICE_SWORD_PROP_EDGE;
 
   /** The model's scene id and an override of the prop's length, metres. */
   export type IParams = Pick<

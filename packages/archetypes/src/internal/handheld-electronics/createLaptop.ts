@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeLaptop } from "../../props/AutoMovieArchetypeLaptop";
+import type { ILaptopRide } from "./ILaptopRide";
 import { KEYBOARD_HARDWARE_LID } from "./KEYBOARD_HARDWARE_LID";
 import { KEYBOARD_HARDWARE_LID_THICKNESS } from "./KEYBOARD_HARDWARE_LID_THICKNESS";
 import type { KeyboardHardwareAffordance } from "./KeyboardHardwareAffordance";
@@ -92,7 +93,7 @@ export function createLaptop<Extra extends string = never>(
     pivot,
     KEYBOARD_HARDWARE_LID,
   );
-  const ride: ICreateLaptopRide =
+  const ride: ILaptopRide =
     carrier === undefined ? {} : { rides: carrier };
   builder.affordance({
     id: "screen",
@@ -130,8 +131,4 @@ export function createLaptop<Extra extends string = never>(
     ...ride,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateLaptopRide {
-  rides?: string;
 }

@@ -5,7 +5,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeStilt } from "../../gym/AutoMovieArchetypeStilt";
-import { StiltRecipe } from "./StiltRecipe";
+import { STILT_BANDS } from "./STILT_BANDS";
+import { STILT_PLATFORM } from "./STILT_PLATFORM";
+import { STILT_POLE } from "./STILT_POLE";
+import { STILT_UNITS } from "./STILT_UNITS";
 
 /**
  * A walking stilt: a foot platform strapped under the foot on an upright pole
@@ -30,12 +33,12 @@ export function createStilt(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStilt.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStilt.Dimension>(
       "stilt",
-      StiltRecipe.UNITS,
+      STILT_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeStilt.Dimension, number> = draw.dimensions(
-    StiltRecipe.BANDS,
+    STILT_BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStilt.Affordance,
@@ -48,15 +51,15 @@ export function createStilt(
   });
   builder.rod(
     "pole",
-    StiltRecipe.POLE,
+    STILT_POLE,
     AutoMovieEngineVector3.create(0, 0, 0),
-    AutoMovieEngineVector3.create(0, d.height - StiltRecipe.PLATFORM, 0),
+    AutoMovieEngineVector3.create(0, d.height - STILT_PLATFORM, 0),
     { color: "#8a6a44" },
   );
   builder.box(
     "platform",
-    AutoMovieEngineVector3.create(0.1, StiltRecipe.PLATFORM, d.length),
-    AutoMovieEngineVector3.create(0, d.height - StiltRecipe.PLATFORM / 2, 0),
+    AutoMovieEngineVector3.create(0.1, STILT_PLATFORM, d.length),
+    AutoMovieEngineVector3.create(0, d.height - STILT_PLATFORM / 2, 0),
     { color: "#5b4a3a" },
   );
   builder.affordance({
@@ -76,8 +79,8 @@ export function createStilt(
       AutoMovieEngineVector3.create(0, 0, 0),
     ),
     extent: null,
-    width: 2 * StiltRecipe.POLE,
-    depth: 2 * StiltRecipe.POLE,
+    width: 2 * STILT_POLE,
+    depth: 2 * STILT_POLE,
   });
   return builder.build(d.mass);
 }

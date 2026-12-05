@@ -3,6 +3,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import type { IKeyboardHardwareModel } from "./IKeyboardHardwareModel";
 import type { KeyboardHardwareKind } from "./KeyboardHardwareKind";
 import type { IKeyboardHardwareParams } from "./IKeyboardHardwareParams";
 import type { IKeyboardHardwareDrawResult } from "./IKeyboardHardwareDrawResult";
@@ -14,7 +15,6 @@ import { KEYBOARD_HARDWARE_MODELS } from "./KEYBOARD_HARDWARE_MODELS";
 import type { KeyboardHardwareDrawContact } from "./KeyboardHardwareDrawContact";
 import { KEYBOARD_HARDWARE_PITCH } from "./KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_MARGIN } from "./KEYBOARD_HARDWARE_MARGIN";
-import type { KeyboardHardwareFigures } from "./KeyboardHardwareFigures";
 
 /**
  * Draws the original dimensions in metres and builds the base and key
@@ -36,7 +36,7 @@ export function drawKeyboardHardware<Id extends string>(
     KEYBOARD_HARDWARE_BANDS[kind],
   );
   // Each kind is one of Apple's read models whole.
-  const model: IDrawModel = drawKeyboardHardware.model<KeyboardHardwareModel>(
+  const model: IKeyboardHardwareModel = drawKeyboardHardware.model<KeyboardHardwareModel>(
     "model",
     params.model,
     KEYBOARD_HARDWARE_MODELS[kind],
@@ -92,9 +92,4 @@ export function drawKeyboardHardware<Id extends string>(
     depth: KEYBOARD_HARDWARE_PITCH,
   });
   return { builder, d };
-}
-
-interface IDrawModel {
-  name: KeyboardHardwareModel | undefined;
-  figures: KeyboardHardwareFigures;
 }

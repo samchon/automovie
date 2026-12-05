@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSledgehammerData } from "../internal/hand-tool-geometry/AutoMovieArchetypeSledgehammerData";
 
+import { SLEDGEHAMMER_STAGED_SOURCE } from "../internal/hand-tool-geometry/SLEDGEHAMMER_STAGED_SOURCE";
 import { createSledgehammerArchetype } from "../internal/hand-tool-geometry/createSledgehammerArchetype";
 
 /** Constructs the sledgehammer archetype from its recipe. */
@@ -78,27 +78,27 @@ export namespace AutoMovieArchetypeSledgehammer {
     length: AutoMovieArchetypeBand.metres(
       0.8,
       0.95,
-      AutoMovieArchetypeSledgehammerData.STAGED,
+      SLEDGEHAMMER_STAGED_SOURCE,
       true,
     ),
     head: AutoMovieArchetypeBand.metres(
       0.16,
       0.22,
-      AutoMovieArchetypeSledgehammerData.STAGED,
+      SLEDGEHAMMER_STAGED_SOURCE,
       true,
     ),
     headMass: AutoMovieArchetypeBand.of(
       "kg",
       2.5,
       4.5,
-      AutoMovieArchetypeSledgehammerData.STAGED,
+      SLEDGEHAMMER_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       3.5,
       5.5,
-      AutoMovieArchetypeSledgehammerData.STAGED,
+      SLEDGEHAMMER_STAGED_SOURCE,
       true,
     ),
   };

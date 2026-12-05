@@ -1,8 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ClimbingRopeRecipe } from "../internal/suspended-apparatus/ClimbingRopeRecipe";
 
+import { CLIMBING_ROPE_BANDS } from "../internal/suspended-apparatus/CLIMBING_ROPE_BANDS";
+import { CLIMBING_ROPE_UNITS } from "../internal/suspended-apparatus/CLIMBING_ROPE_UNITS";
 import { createClimbingRopeArchetype } from "../internal/suspended-apparatus/createClimbingRopeArchetype";
 
 /** Public operations for Auto Movie Archetype Climbing Rope. */
@@ -50,7 +51,7 @@ export namespace AutoMovieArchetypeClimbingRope {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ClimbingRopeRecipe.UNITS;
+  > = CLIMBING_ROPE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -60,5 +61,5 @@ export namespace AutoMovieArchetypeClimbingRope {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    ClimbingRopeRecipe.BANDS;
+    CLIMBING_ROPE_BANDS;
 }

@@ -5,8 +5,10 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { PuttingGreenRecipe } from "./PuttingGreenRecipe";
 import { AutoMovieArchetypePuttingGreen } from "../../sport/AutoMovieArchetypePuttingGreen";
+import { PUTTING_GREEN_CUP_DEPTH } from "./PUTTING_GREEN_CUP_DEPTH";
+import { PUTTING_GREEN_CUP_DIAMETER } from "./PUTTING_GREEN_CUP_DIAMETER";
+import { PUTTING_GREEN_SECTORS } from "./PUTTING_GREEN_SECTORS";
 
 /**
  * A square putting green with its cup at the centre, the putting surface at Y =
@@ -34,9 +36,9 @@ export function createPuttingGreenArchetype(
   name: "putting green",
   draw,
 });
-  const radius: number = PuttingGreenRecipe.CUP_DIAMETER / 2;
+  const radius: number = PUTTING_GREEN_CUP_DIAMETER / 2;
   const base: number = 0.02;
-  const thick: number = PuttingGreenRecipe.CUP_DEPTH + base;
+  const thick: number = PUTTING_GREEN_CUP_DEPTH + base;
   const half: number = side / 2;
   function ring(angle: number, reach: number, y: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(
@@ -48,11 +50,11 @@ export function createPuttingGreenArchetype(
 
 // Each sector joins the cup wall's chord to the square's edge, where the
 // ray at angle a leaves the square at half / max(|cos a|, |sin a|).
-  for (let index: number = 0; index < SECTORS; ++index) {
+  for (let index: number = 0; index < PUTTING_GREEN_SECTORS; ++index) {
     const points: IAutoMovieVector3[] = [];
     for (const angle of [
-      (2 * Math.PI * index) / SECTORS,
-      (2 * Math.PI * (index + 1)) / SECTORS,
+      (2 * Math.PI * index) / PUTTING_GREEN_SECTORS,
+      (2 * Math.PI * (index + 1)) / PUTTING_GREEN_SECTORS,
     ]) {
       const edge: number =
       half / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle)));
@@ -68,7 +70,7 @@ export function createPuttingGreenArchetype(
     AutoMovieEngineVector3.create(2 * radius, base, 2 * radius),
     AutoMovieEngineVector3.create(
       0,
-      -PuttingGreenRecipe.CUP_DEPTH - base / 2,
+      -PUTTING_GREEN_CUP_DEPTH - base / 2,
       0,
     ),
     { color: "#e9e9e4" },
@@ -95,9 +97,3 @@ export function createPuttingGreenArchetype(
 // A fixed green uses a nominal assembly mass; it never moves.
   return builder.build(1000);
 }
-
-/**
- * Turf sectors around the cup; each spans 22.5 degrees, so square corners fall
- * on sector edges.
- */
-const SECTORS: number = 16;

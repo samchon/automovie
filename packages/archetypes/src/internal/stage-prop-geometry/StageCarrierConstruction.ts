@@ -4,9 +4,16 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
-import { HolsterRecipe } from "../costume-fittings/HolsterRecipe";
-import { StageCarrierConstructionData } from "./StageCarrierConstructionData";
 
+import { HOLSTER_MODELS } from "../costume-fittings/HOLSTER_MODELS";
+import { HOLSTER_SCABBARD_BLADES } from "../costume-fittings/HOLSTER_SCABBARD_BLADES";
+import { HOLSTER_SHEATH_BLADES } from "../costume-fittings/HOLSTER_SHEATH_BLADES";
+import { HOLSTER_SLOTS } from "../costume-fittings/HOLSTER_SLOTS";
+import { HOLSTER_UNITS } from "../costume-fittings/HOLSTER_UNITS";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
+import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
+import type { IStageCarrierConstructionRide } from "./IStageCarrierConstructionRide";
+import { STAGE_CARRIER_NAMES } from "./STAGE_CARRIER_NAMES";
 import type { StageCarrierConstructionBuild } from "./StageCarrierConstructionBuild";
 
 /**
@@ -34,14 +41,14 @@ export function StageCarrierConstruction(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHolster.Dimension>(
       "holster",
-      HolsterRecipe.UNITS,
+      HOLSTER_UNITS,
       seed,
       params,
     );
 
   // The slots a quiver holds, from one to the most its source holds.
   const slotted: AutoMovieArchetypeHolster.ISlots | undefined =
-    HolsterRecipe.SLOTS[kind];
+    HOLSTER_SLOTS[kind];
   const capacity: number | undefined = slotted?.capacity;
   const slots: number | undefined =
     params.slots === undefined
@@ -74,7 +81,7 @@ export function StageCarrierConstruction(
     draw.model<AutoMovieArchetypeHolster.Ride>(
       "model",
       params.model,
-      HolsterRecipe.MODELS[kind],
+      HOLSTER_MODELS[kind],
     );
   const blades:
     | Readonly<
@@ -87,9 +94,9 @@ export function StageCarrierConstruction(
       >
     | undefined =
     kind === "scabbard"
-      ? HolsterRecipe.BLADES.scabbard
+      ? HOLSTER_BLADES.scabbard
       : kind === "sheath"
-        ? HolsterRecipe.BLADES.sheath
+        ? HOLSTER_BLADES.sheath
         : undefined;
   // The blade is picked by name; its fitted bands are what it gives, so it carries no figures.
   const figures: Partial<
@@ -99,9 +106,9 @@ export function StageCarrierConstruction(
     >
   > = {};
   if (kind === "scabbard")
-    for (const name of HolsterRecipe.SCABBARD_BLADES) figures[name] = {};
+    for (const name of HOLSTER_SCABBARD_BLADES) figures[name] = {};
   else if (kind === "sheath")
-    for (const name of HolsterRecipe.SHEATH_BLADES) figures[name] = {};
+    for (const name of HOLSTER_SHEATH_BLADES) figures[name] = {};
   const blade: AutoMovieArchetypeHolster.Blade | undefined =
     draw.model<AutoMovieArchetypeHolster.Blade>(
       "blade",
@@ -115,11 +122,11 @@ export function StageCarrierConstruction(
   > = blade === undefined || blades === undefined ? {} : blades[blade]!;
   const d: Partial<Record<AutoMovieArchetypeHolster.Dimension, number>> = {
     ...draw.dimensions(
-      { ...HolsterRecipe.BANDS[kind], ...fitted },
+      { ...HOLSTER_BANDS[kind], ...fitted },
       {
-        ...HolsterRecipe.BANDS,
-        ...HolsterRecipe.BLADES.scabbard,
-        ...HolsterRecipe.BLADES.sheath,
+        ...HOLSTER_BANDS,
+        ...HOLSTER_BLADES.scabbard,
+        ...HOLSTER_BLADES.sheath,
       },
     ),
     ...ride.figures,
@@ -131,15 +138,9 @@ export function StageCarrierConstruction(
     material: "composite",
     acoustic: "soft",
     id: params.id,
-    name: StageCarrierConstructionData.NAMES[kind],
+    name: STAGE_CARRIER_NAMES[kind],
     draw,
   });
   build(builder, d, slots);
   return builder.build(d.mass!);
-}
-
-interface IStageCarrierConstructionRide {
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeHolster.Dimension, number>>
-  >;
 }

@@ -3,8 +3,9 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMicrophoneData } from "../internal/instrument-construction/AutoMovieArchetypeMicrophoneData";
 
+import { MICROPHONE_AURAY_SOURCE } from "../internal/instrument-construction/MICROPHONE_AURAY_SOURCE";
+import { MICROPHONE_HANDHELD_SOURCE } from "../internal/instrument-construction/MICROPHONE_HANDHELD_SOURCE";
 import { createMicrophoneArchetype } from "../internal/instrument-construction/createMicrophoneArchetype";
 
 /** Constructs the microphone archetype from its recipe. */
@@ -129,51 +130,51 @@ export namespace AutoMovieArchetypeMicrophone {
       length: AutoMovieArchetypeBand.metres(
         0.1805,
         0.1805,
-        AutoMovieArchetypeMicrophoneData.HANDHELD,
+        MICROPHONE_HANDHELD_SOURCE,
       ),
       head: AutoMovieArchetypeBand.metres(
         0.0492,
         0.0492,
-        AutoMovieArchetypeMicrophoneData.HANDHELD,
+        MICROPHONE_HANDHELD_SOURCE,
       ),
       tail: AutoMovieArchetypeBand.metres(
         0.02508,
         0.02508,
-        AutoMovieArchetypeMicrophoneData.HANDHELD,
+        MICROPHONE_HANDHELD_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         0.33,
         0.33,
-        AutoMovieArchetypeMicrophoneData.HANDHELD,
+        MICROPHONE_HANDHELD_SOURCE,
       ),
     },
     boomStand: {
       minHeight: AutoMovieArchetypeBand.metres(
         0.914,
         0.919,
-        AutoMovieArchetypeMicrophoneData.AURAY,
+        MICROPHONE_AURAY_SOURCE,
       ),
       maxHeight: AutoMovieArchetypeBand.metres(
         1.6,
         1.6,
-        AutoMovieArchetypeMicrophoneData.AURAY,
+        MICROPHONE_AURAY_SOURCE,
       ),
       boom: AutoMovieArchetypeBand.metres(
         31 * AutoMovieArchetypeUnits.INCH,
         0.8,
-        AutoMovieArchetypeMicrophoneData.AURAY,
+        MICROPHONE_AURAY_SOURCE,
       ),
       spread: AutoMovieArchetypeBand.metres(
         0.65,
         0.65,
-        AutoMovieArchetypeMicrophoneData.AURAY,
+        MICROPHONE_AURAY_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
         2,
         2,
-        AutoMovieArchetypeMicrophoneData.AURAY,
+        MICROPHONE_AURAY_SOURCE,
       ),
     },
   };

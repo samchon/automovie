@@ -3,8 +3,8 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCueTableData } from "../internal/sport-implements/AutoMovieArchetypeCueTableData";
 
+import { CUE_TABLE_WPA_SOURCE } from "../internal/sport-implements/CUE_TABLE_WPA_SOURCE";
 import { createCueTableArchetype } from "../internal/sport-implements/createCueTableArchetype";
 
 /** Canonical producer and authoring contract for CueTable. */
@@ -108,28 +108,28 @@ export namespace AutoMovieArchetypeCueTable {
     width: AutoMovieArchetypeBand.metres(
       50 * AutoMovieArchetypeUnits.INCH,
       50.125 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCueTableData.WPA,
+      CUE_TABLE_WPA_SOURCE,
     ),
     length: AutoMovieArchetypeBand.metres(
       100 * AutoMovieArchetypeUnits.INCH,
       100.125 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCueTableData.WPA,
+      CUE_TABLE_WPA_SOURCE,
     ),
     height: AutoMovieArchetypeBand.metres(
       29.25 * AutoMovieArchetypeUnits.INCH,
       31 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCueTableData.WPA,
+      CUE_TABLE_WPA_SOURCE,
     ),
     nose: AutoMovieArchetypeBand.of(
       "",
       0.625,
       0.645,
-      AutoMovieArchetypeCueTableData.WPA,
+      CUE_TABLE_WPA_SOURCE,
     ),
     rail: AutoMovieArchetypeBand.metres(
       4 * AutoMovieArchetypeUnits.INCH,
       7.5 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeCueTableData.WPA,
+      CUE_TABLE_WPA_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

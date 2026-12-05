@@ -5,6 +5,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import type { IVaultingPoleSeries } from "./IVaultingPoleSeries";
 
 /**
  * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
@@ -24,7 +25,7 @@ export function createVaultingPoleArchetype(
       seed,
       params,
     );
-  const series: ICreateSeries =
+  const series: IVaultingPoleSeries =
     draw.model<AutoMovieArchetypeVaultingPole.Series>(
       "series",
       params.series,
@@ -162,11 +163,4 @@ export function createVaultingPoleArchetype(
   );
   band("shaft", length / 2, length);
   return builder.build(d.mass);
-}
-
-interface ICreateSeries {
-  name: AutoMovieArchetypeVaultingPole.Series | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeVaultingPole.Dimension, number>>
-  >;
 }

@@ -3,6 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import type { HandToolDrawAffordance } from "./HandToolDrawAffordance";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
+import type { IHandToolDrawModel } from "./IHandToolDrawModel";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
@@ -10,7 +11,6 @@ import { HAND_TOOL_DRAW_UNITS } from "./HAND_TOOL_DRAW_UNITS";
 import { HAND_TOOL_DRAW_BANDS } from "./HAND_TOOL_DRAW_BANDS";
 import type { HandToolDrawModel } from "./HandToolDrawModel";
 import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
-import type { HandToolDrawFigures } from "./HandToolDrawFigures";
 
 /**
  * Admit the selected tool's settings and prepare its geometry.
@@ -34,7 +34,7 @@ export function prepareHandToolDraw<Id extends HandToolDrawAffordance>(
     HAND_TOOL_DRAW_BANDS,
   );
   // A table knife is one of the two read knives whole.
-  const model: IPrepareModel = draw.model<HandToolDrawModel>(
+  const model: IHandToolDrawModel = draw.model<HandToolDrawModel>(
     "model",
     params.model,
     HAND_TOOL_DRAW_MODELS[kind],
@@ -52,9 +52,4 @@ export function prepareHandToolDraw<Id extends HandToolDrawAffordance>(
       draw,
     });
   return { builder, d };
-}
-
-interface IPrepareModel {
-  name: HandToolDrawModel | undefined;
-  figures: HandToolDrawFigures;
 }

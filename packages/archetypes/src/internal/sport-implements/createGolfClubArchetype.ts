@@ -8,9 +8,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { GolfClubRecipe } from "./GolfClubRecipe";
 
 import { AutoMovieArchetypeGolfClub } from "../../sport/AutoMovieArchetypeGolfClub";
+import { GOLF_CLUB_BANDS } from "./GOLF_CLUB_BANDS";
+import { GOLF_CLUB_GRIP_LENGTH } from "./GOLF_CLUB_GRIP_LENGTH";
+import { GOLF_CLUB_HEAD_HEIGHT } from "./GOLF_CLUB_HEAD_HEIGHT";
+import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
+import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 
 /** A golf club: a driver, an iron or a putter. */
 export function createGolfClubArchetype(
@@ -23,13 +27,13 @@ export function createGolfClubArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension> =
   new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension>(
     "golfClub",
-    GolfClubRecipe.UNITS,
+    GOLF_CLUB_UNITS,
     seed,
     params,
   );
   const kind: AutoMovieArchetypeGolfClub.Kind = params.kind;
   const d: Record<AutoMovieArchetypeGolfClub.Dimension, number> =
-  draw.dimensions(GolfClubRecipe.BANDS[kind]);
+  draw.dimensions(GOLF_CLUB_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
   AutoMovieArchetypeGolfClub.Affordance,
   AutoMovieArchetypeGolfClub.Dimension
@@ -40,7 +44,7 @@ export function createGolfClubArchetype(
   name: kind,
   draw,
 });
-  const high: number = GolfClubRecipe.HEAD_HEIGHT[kind];
+  const high: number = GOLF_CLUB_HEAD_HEIGHT[kind];
   builder.box(
     "head",
     AutoMovieEngineVector3.create(d.headWidth, high, d.headDepth),
@@ -49,15 +53,15 @@ export function createGolfClubArchetype(
   );
   builder.rod(
   "shaft",
-  GolfClubRecipe.SHAFT / 2,
+  GOLF_CLUB_SHAFT / 2,
   AutoMovieEngineVector3.create(0, high, 0),
-  AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
+  AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
   { color: "#8a8d91" },
 );
   builder.rod(
   "grip",
   d.gripDiameter / 2,
-  AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
+  AutoMovieEngineVector3.create(0, d.length - GOLF_CLUB_GRIP_LENGTH, 0),
   AutoMovieEngineVector3.create(0, d.length, 0),
   { color: "#1d1f22" },
 );
@@ -68,7 +72,7 @@ export function createGolfClubArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        d.length - GolfClubRecipe.GRIP_LENGTH / 2,
+        d.length - GOLF_CLUB_GRIP_LENGTH / 2,
         0,
       ),
       AutoMovieEngineVector3.create(0, 0, -1),
@@ -77,7 +81,7 @@ export function createGolfClubArchetype(
     extent: null,
     grip: "two-hand",
     aperture: d.gripDiameter,
-    length: GolfClubRecipe.GRIP_LENGTH,
+    length: GOLF_CLUB_GRIP_LENGTH,
   });
   builder.affordance({
     id: "face",

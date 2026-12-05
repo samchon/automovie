@@ -1,8 +1,8 @@
 import "../../core";
-import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
-import { madeToHolsterBladesData } from "./madeToHolsterBladesData";
-import { madeForHolsterBladesData } from "./madeForHolsterBladesData";
+import type { IHolsterBlades } from "./IHolsterBlades";
+import { fitHolsterToSword } from "./fitHolsterToSword";
+import { fitHolsterToBladeKind } from "./fitHolsterToBladeKind";
 
 /**
  * The blades of `createHolster` by kind, the default first, each made with
@@ -11,43 +11,28 @@ import { madeForHolsterBladesData } from "./madeForHolsterBladesData";
  */
 export const HOLSTER_BLADES: Readonly<IHolsterBlades> = {
   scabbard: {
-    crecy: madeToHolsterBladesData(
+    crecy: fitHolsterToSword(
       "Crecy",
       AutoMovieArchetypeSword.MODELS.longsword!.crecy!,
     ),
-    regent: madeToHolsterBladesData(
+    regent: fitHolsterToSword(
       "Regent",
       AutoMovieArchetypeSword.MODELS.longsword!.regent!,
     ),
-    knight: madeToHolsterBladesData(
+    knight: fitHolsterToSword(
       "Knight",
       AutoMovieArchetypeSword.MODELS.armingSword!.knight!,
     ),
-    poitiers: madeToHolsterBladesData(
+    poitiers: fitHolsterToSword(
       "Poitiers",
       AutoMovieArchetypeSword.MODELS.armingSword!.poitiers!,
     ),
-    sabre: madeForHolsterBladesData("sabre"),
-    katana: madeForHolsterBladesData("katana"),
-    rapier: madeForHolsterBladesData("rapier"),
+    sabre: fitHolsterToBladeKind("sabre"),
+    katana: fitHolsterToBladeKind("katana"),
+    rapier: fitHolsterToBladeKind("rapier"),
   },
   sheath: {
-    dagger: madeForHolsterBladesData("dagger"),
-    knife: madeForHolsterBladesData("knife"),
+    dagger: fitHolsterToBladeKind("dagger"),
+    knife: fitHolsterToBladeKind("knife"),
   },
 };
-
-interface IHolsterBlades {
-  scabbard: Readonly<
-    Record<
-      AutoMovieArchetypeHolster.ScabbardBlade,
-      AutoMovieArchetypeHolster.Fitted
-    >
-  >;
-  sheath: Readonly<
-    Record<
-      AutoMovieArchetypeHolster.SheathBlade,
-      AutoMovieArchetypeHolster.Fitted
-    >
-  >;
-}

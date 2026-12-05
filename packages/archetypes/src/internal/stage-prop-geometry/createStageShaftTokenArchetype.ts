@@ -1,7 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { ProjectileRecipe } from "./ProjectileRecipe";
+import { PROJECTILE_STEEL_OVER_ASH } from "./PROJECTILE_STEEL_OVER_ASH";
+import { STAGE_SHAFT_TOKEN_PINCH } from "./STAGE_SHAFT_TOKEN_PINCH";
 import { StageTokenConstruction } from "./StageTokenConstruction";
 import { projectileFlight } from "./projectileFlight";
 import { AutoMovieArchetypeStageShaftToken } from "../../weapons/AutoMovieArchetypeStageShaftToken";
@@ -37,7 +38,7 @@ export function createStageShaftTokenArchetype(
         AutoMovieEngineVector3.create(0, length, 0),
         {
           color: "#55595f",
-          density: ProjectileRecipe.STEEL_OVER_ASH,
+          density: PROJECTILE_STEEL_OVER_ASH,
           surface: "steel",
         },
       );
@@ -62,14 +63,14 @@ export function createStageShaftTokenArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, PINCH, 0),
+        AutoMovieEngineVector3.create(0, STAGE_SHAFT_TOKEN_PINCH, 0),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "precision",
       aperture: 2 * r,
-      length: PINCH,
+      length: STAGE_SHAFT_TOKEN_PINCH,
     });
     builder.affordance({
       id: "nock",
@@ -96,9 +97,3 @@ export function createStageShaftTokenArchetype(
     });
   });
 }
-
-/**
- * How far ahead of the nock the fingers pinch the shaft to nock it, metres: a
- * fingertip pad's width (provisional).
- */
-const PINCH: number = 0.03;

@@ -1,8 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PoolWaterRecipe } from "../internal/field-and-court/PoolWaterRecipe";
 
+import { POOL_WATER_BANDS } from "../internal/field-and-court/POOL_WATER_BANDS";
+import { POOL_WATER_UNITS } from "../internal/field-and-court/POOL_WATER_UNITS";
 import { createPoolWaterArchetype } from "../internal/field-and-court/createPoolWaterArchetype";
 
 /** Public operations for Auto Movie Archetype Pool Water. */
@@ -43,9 +44,9 @@ export namespace AutoMovieArchetypePoolWater {
   /** Both horizontal spans are measured in metres. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = PoolWaterRecipe.UNITS;
+  > = POOL_WATER_UNITS;
 
   /** Provisional authoring spans from one lane to a full pool surface. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    PoolWaterRecipe.BANDS;
+    POOL_WATER_BANDS;
 }

@@ -3,9 +3,12 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSkateboardData } from "../internal/wearable-geometry/AutoMovieArchetypeSkateboardData";
 
 import { createSkateboardArchetype } from "../internal/sport-implements/createSkateboardArchetype";
+import { SKATEBOARD_POWELL_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_POWELL_SOURCE";
+import { SKATEBOARD_TRUCK_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_TRUCK_SOURCE";
+import { SKATEBOARD_VENEER_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_VENEER_SOURCE";
+import { SKATEBOARD_WHEEL_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_WHEEL_SOURCE";
 
 /** Constructs the skateboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSkateboard {
@@ -151,17 +154,17 @@ export namespace AutoMovieArchetypeSkateboard {
     thickness: AutoMovieArchetypeBand.metres(
       (7 / 16) * AutoMovieArchetypeUnits.INCH,
       (7 / 16) * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypeSkateboardData.POWELL}: seven plies, each 1/16 in by ${AutoMovieArchetypeSkateboardData.VENEER}`,
+      `${SKATEBOARD_POWELL_SOURCE}: seven plies, each 1/16 in by ${SKATEBOARD_VENEER_SOURCE}`,
     ),
     truck: AutoMovieArchetypeBand.metres(
       55 * AutoMovieArchetypeUnits.MILLIMETRE,
       55 * AutoMovieArchetypeUnits.MILLIMETRE,
-      AutoMovieArchetypeSkateboardData.TRUCK,
+      SKATEBOARD_TRUCK_SOURCE,
     ),
     wheel: AutoMovieArchetypeBand.metres(
       52 * AutoMovieArchetypeUnits.MILLIMETRE,
       52 * AutoMovieArchetypeUnits.MILLIMETRE,
-      AutoMovieArchetypeSkateboardData.WHEEL,
+      SKATEBOARD_WHEEL_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",

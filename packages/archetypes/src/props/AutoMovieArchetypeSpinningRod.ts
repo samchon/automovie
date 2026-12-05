@@ -2,8 +2,10 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSpinningRodData } from "../internal/hand-tool-geometry/AutoMovieArchetypeSpinningRodData";
 
+import { SPINNING_ROD_CRANK_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_CRANK_SOURCE";
+import { SPINNING_ROD_RETRIEVE_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_RETRIEVE_SOURCE";
+import { SPINNING_ROD_ROD_SOURCE } from "../internal/hand-tool-geometry/SPINNING_ROD_ROD_SOURCE";
 import { createSpinningRodArchetype } from "../internal/handheld-accessories/createSpinningRodArchetype";
 
 /** Constructs the spinning rod archetype from its recipe. */
@@ -79,23 +81,23 @@ export namespace AutoMovieArchetypeSpinningRod {
     length: AutoMovieArchetypeBand.metres(
       1.5,
       2.4,
-      AutoMovieArchetypeSpinningRodData.ROD,
+      SPINNING_ROD_ROD_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.3,
       0.5,
-      AutoMovieArchetypeSpinningRodData.ROD,
+      SPINNING_ROD_ROD_SOURCE,
     ),
     retrieve: AutoMovieArchetypeBand.metres(
       0.6,
       0.95,
-      AutoMovieArchetypeSpinningRodData.RETRIEVE,
+      SPINNING_ROD_RETRIEVE_SOURCE,
     ),
     crank: AutoMovieArchetypeBand.metres(
       0.045,
       0.055,
-      AutoMovieArchetypeSpinningRodData.CRANK,
+      SPINNING_ROD_CRANK_SOURCE,
     ),
   };
 }

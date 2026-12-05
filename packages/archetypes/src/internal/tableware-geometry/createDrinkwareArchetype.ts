@@ -4,8 +4,15 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { DrinkwareRecipe } from "./DrinkwareRecipe";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
+import { DRINKWARE_BANDS } from "./DRINKWARE_BANDS";
+import { DRINKWARE_BREAKING } from "./DRINKWARE_BREAKING";
+import { DRINKWARE_CAPACITY } from "./DRINKWARE_CAPACITY";
+import { DRINKWARE_COLORS } from "./DRINKWARE_COLORS";
+import { DRINKWARE_MODELS } from "./DRINKWARE_MODELS";
+import { DRINKWARE_NAMES } from "./DRINKWARE_NAMES";
+import { DRINKWARE_UNITS } from "./DRINKWARE_UNITS";
+import type { IDrinkwareModel } from "./IDrinkwareModel";
 
 /** Creates a drinking vessel with its contacts on the generated geometry. */
 export function createDrinkwareArchetype(
@@ -18,7 +25,7 @@ export function createDrinkwareArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDrinkware.Dimension>(
       "drinkware",
-      DrinkwareRecipe.UNITS,
+      DRINKWARE_UNITS,
       seed,
       params,
     );
@@ -36,13 +43,13 @@ export function createDrinkwareArchetype(
     });
   const drawn: Partial<
     Record<AutoMovieArchetypeDrinkware.Dimension, number>
-  > = draw.dimensions(DrinkwareRecipe.BANDS[kind], DrinkwareRecipe.BANDS);
+  > = draw.dimensions(DRINKWARE_BANDS[kind], DRINKWARE_BANDS);
   // A beer bottle is one of the longnecks read, whole.
-  const model: ICreateDrinkwareModel =
+  const model: IDrinkwareModel =
     draw.model<AutoMovieArchetypeDrinkware.Model>(
       "model",
       params.model,
-      DrinkwareRecipe.MODELS[kind],
+      DRINKWARE_MODELS[kind],
     );
   const d: Partial<Record<AutoMovieArchetypeDrinkware.Dimension, number>> = {
     ...drawn,
@@ -69,12 +76,12 @@ export function createDrinkwareArchetype(
           ? "plastic"
           : "glass",
     id: params.id,
-    name: NAMES[kind],
+    name: DRINKWARE_NAMES[kind],
     draw,
   });
   const bottle: boolean =
     kind === "beerBottle" || kind === "waterBottle" || kind === "wineBottle";
-  const color: string = COLORS[kind];
+  const color: string = DRINKWARE_COLORS[kind];
 
   // Where the body starts and ends: above a wine glass's stem, below a bottle's neck.
   const stem: number = d.stemLength ?? 0;
@@ -223,59 +230,13 @@ export function createDrinkwareArchetype(
   });
   // A beer bottle breaks at the energies a drop tower measured on half-litre beer bottles: its body leaves as shards and its neck stays in the hand.
   const breaking: number | undefined =
-    kind === "beerBottle" ? DrinkwareRecipe.BREAKING[fill] : undefined;
+    kind === "beerBottle" ? DRINKWARE_BREAKING[fill] : undefined;
   if (breaking !== undefined)
     builder.fracture([
       { id: "shards", parts: ["body"], affordances: ["body"] },
     ]);
   return builder.build(
-    d.mass! + fill * CAPACITY[kind],
+    d.mass! + fill * DRINKWARE_CAPACITY[kind],
     breaking === undefined ? undefined : { outcome: { fracture: breaking } },
   );
-}
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, string>> = {
-  mug: "mug",
-  cup: "cup",
-  glass: "drinking glass",
-  wineGlass: "wine glass",
-  beerBottle: "beer bottle",
-  waterBottle: "water bottle",
-  wineBottle: "wine bottle",
-};
-
-/**
- * The flat colour each kind is drawn in, picture only: a glazed mug, clear
- * glass, brown glass for beer, a clear pale blue for water and dark green glass
- * for wine, so the bottles are told apart on a still.
- */
-const COLORS: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, string>> = {
-  mug: "#e8e4da",
-  cup: "#f4f2ec",
-  glass: "#a9c8d8",
-  wineGlass: "#a9c8d8",
-  beerBottle: "#6b3f1d",
-  waterBottle: "#cdeaf8",
-  wineBottle: "#1f4d2b",
-};
-
-/**
- * What each kind holds when full, litres: the capacity its sources state.
- */
-const CAPACITY: Readonly<Record<AutoMovieArchetypeDrinkware.Kind, number>> = {
-  mug: 0.24,
-  cup: 0.18,
-  glass: 0.473,
-  wineGlass: 0.215,
-  beerBottle: 0.33,
-  waterBottle: 0.5,
-  wineBottle: 0.75,
-};
-
-interface ICreateDrinkwareModel {
-  name: AutoMovieArchetypeDrinkware.Model | undefined;
-  figures: AutoMovieArchetypeDrinkware.Figures;
 }

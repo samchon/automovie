@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeFeedingBottleData } from "../internal/container-geometry/AutoMovieArchetypeFeedingBottleData";
 
+import { FEEDING_BOTTLE_STAGED_SOURCE } from "../internal/container-geometry/FEEDING_BOTTLE_STAGED_SOURCE";
 import { createFeedingBottleArchetype } from "../internal/container-geometry/createFeedingBottleArchetype";
 
 /** Constructs the feeding bottle archetype from its recipe. */
@@ -63,14 +63,14 @@ export namespace AutoMovieArchetypeFeedingBottle {
     height: AutoMovieArchetypeBand.metres(
       0.16,
       0.2,
-      AutoMovieArchetypeFeedingBottleData.STAGED,
+      FEEDING_BOTTLE_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.15,
       0.3,
-      AutoMovieArchetypeFeedingBottleData.STAGED,
+      FEEDING_BOTTLE_STAGED_SOURCE,
       true,
     ),
   };

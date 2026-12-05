@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
+import type { ILongImplementDrawModel } from "./ILongImplementDrawModel";
 import type { LongImplementDrawAffordance } from "./LongImplementDrawAffordance";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
@@ -10,7 +11,6 @@ import { LONG_IMPLEMENT_DRAW_UNITS } from "./LONG_IMPLEMENT_DRAW_UNITS";
 import { LONG_IMPLEMENT_DRAW_BANDS } from "./LONG_IMPLEMENT_DRAW_BANDS";
 import type { LongImplementDrawModel } from "./LongImplementDrawModel";
 import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
-import type { LongImplementDrawFigures } from "./LongImplementDrawFigures";
 
 /**
  * Prepare an empty builder and the previously recorded longTool dimensions.
@@ -40,7 +40,7 @@ export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>
     LONG_IMPLEMENT_DRAW_BANDS,
   );
   // A fishing rod is one of Daiwa's Ninja X spinning rods whole.
-  const model: IPrepareModel = draw.model<LongImplementDrawModel>(
+  const model: ILongImplementDrawModel = draw.model<LongImplementDrawModel>(
     "model",
     params.model,
     LONG_IMPLEMENT_DRAW_MODELS[kind],
@@ -58,9 +58,4 @@ export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>
       draw,
     });
   return { builder, d };
-}
-
-interface IPrepareModel {
-  name: LongImplementDrawModel | undefined;
-  figures: LongImplementDrawFigures;
 }

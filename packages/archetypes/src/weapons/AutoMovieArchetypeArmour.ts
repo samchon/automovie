@@ -8,13 +8,16 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import "../core/index";
+import { ARMOUR_BANDS } from "../internal/costume-fittings/ARMOUR_BANDS";
+import { ARMOUR_GLANCE } from "../internal/costume-fittings/ARMOUR_GLANCE";
+import { ARMOUR_MODELS } from "../internal/costume-fittings/ARMOUR_MODELS";
+import { ARMOUR_UNITS } from "../internal/costume-fittings/ARMOUR_UNITS";
 import { AutoMovieArchetypeCostumeCuirass } from "./AutoMovieArchetypeCostumeCuirass";
 import { AutoMovieArchetypeCostumeGauntlet } from "./AutoMovieArchetypeCostumeGauntlet";
 import { AutoMovieArchetypeCostumeGreave } from "./AutoMovieArchetypeCostumeGreave";
 import { AutoMovieArchetypeCostumeHelmet } from "./AutoMovieArchetypeCostumeHelmet";
 import { AutoMovieArchetypeCostumeMail } from "./AutoMovieArchetypeCostumeMail";
 import { AutoMovieArchetypeCostumeVambrace } from "./AutoMovieArchetypeCostumeVambrace";
-import { ArmourRecipe } from "../internal/costume-fittings/ArmourRecipe";
 import { assembleCostumeArmour as assembleCostumeArmourImplementation } from "../internal/costume-fittings/assembleCostumeArmour";
 
 import { createArmourArchetype } from "../internal/seeded-parameters/createArmourArchetype";
@@ -280,7 +283,7 @@ export namespace AutoMovieArchetypeArmour {
   /** Uses metres for lengths and kilograms for mass in bands and records. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ArmourRecipe.UNITS;
+  > = ARMOUR_UNITS;
 
   /**
    * Each kind's read pieces whole, the default first, as the Metropolitan
@@ -310,7 +313,7 @@ export namespace AutoMovieArchetypeArmour {
     [K in Kind]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = ArmourRecipe.MODELS;
+  }> = ARMOUR_MODELS;
 
   /**
    * A plate piece's glance angle, degrees from the plate's normal, a
@@ -333,7 +336,7 @@ export namespace AutoMovieArchetypeArmour {
    * (author-hosted primary PDF,
    * https://www.researchgate.net/profile/Pawel-Zochowski/publication/320288999_NUMERICAL_ANALYSIS_OF_ENGLISH_BOWS_USED_IN_BATTLE_OF_CRECY/links/59ef29ae458515ec0c7a1284/NUMERICAL-ANALYSIS-OF-ENGLISH-BOWS-USED-IN-BATTLE-OF-CRECY.pdf).
    */
-  export const GLANCE: number = ArmourRecipe.GLANCE;
+  export const GLANCE: number = ARMOUR_GLANCE;
 
   /**
    * The band of each free dimension a piece's record leaves, by kind: the
@@ -342,7 +345,7 @@ export namespace AutoMovieArchetypeArmour {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = ArmourRecipe.BANDS;
+  > = ARMOUR_BANDS;
 
   /**
    * Chooses the covered bone by kind, using the left side for omitted limb

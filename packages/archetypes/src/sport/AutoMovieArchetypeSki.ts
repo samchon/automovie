@@ -3,9 +3,10 @@ import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSkiData } from "../internal/wearable-geometry/AutoMovieArchetypeSkiData";
 
 import { createSkiArchetype } from "../internal/sport-implements/createSkiArchetype";
+import { SKI_LINE_SOURCE } from "../internal/wearable-geometry/SKI_LINE_SOURCE";
+import { SKI_ROSSIGNOL_SOURCE } from "../internal/wearable-geometry/SKI_ROSSIGNOL_SOURCE";
 
 /** Constructs the ski archetype from its recipe. */
 export namespace AutoMovieArchetypeSki {
@@ -104,13 +105,13 @@ export namespace AutoMovieArchetypeSki {
     thickness: AutoMovieArchetypeBand.metres(
       0.015,
       0.03,
-      AutoMovieArchetypeSkiData.ROSSIGNOL,
+      SKI_ROSSIGNOL_SOURCE,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       1.84,
       1.84,
-      `${AutoMovieArchetypeSkiData.LINE}: 1840 g at 175 cm, the model takes it for every length`,
+      `${SKI_LINE_SOURCE}: 1840 g at 175 cm, the model takes it for every length`,
     ),
   };
 }

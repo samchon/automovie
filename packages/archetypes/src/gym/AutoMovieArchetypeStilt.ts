@@ -1,8 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { StiltRecipe } from "../internal/balance-apparatus/StiltRecipe";
 
+import { STILT_BANDS } from "../internal/balance-apparatus/STILT_BANDS";
+import { STILT_PLATFORM } from "../internal/balance-apparatus/STILT_PLATFORM";
+import { STILT_POLE } from "../internal/balance-apparatus/STILT_POLE";
+import { STILT_UNITS } from "../internal/balance-apparatus/STILT_UNITS";
 import { createStiltArchetype } from "../internal/balance-apparatus/createStiltArchetype";
 
 /** Public operations for Auto Movie Archetype Stilt. */
@@ -29,10 +32,10 @@ export namespace AutoMovieArchetypeStilt {
   }
 
   /** The pole's radius, metres. An estimate, not read at a source. */
-  export const POLE: number = StiltRecipe.POLE;
+  export const POLE: number = STILT_POLE;
 
   /** The platform's thickness, metres. An estimate. */
-  export const PLATFORM: number = StiltRecipe.PLATFORM;
+  export const PLATFORM: number = STILT_PLATFORM;
 
   /**
    * The affordance ids: `foot`, the platform's top; `tip`, the pole's foot on
@@ -52,7 +55,7 @@ export namespace AutoMovieArchetypeStilt {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = StiltRecipe.UNITS;
+  > = STILT_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -62,5 +65,5 @@ export namespace AutoMovieArchetypeStilt {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    StiltRecipe.BANDS;
+    STILT_BANDS;
 }

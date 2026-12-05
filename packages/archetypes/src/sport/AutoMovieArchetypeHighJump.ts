@@ -2,8 +2,11 @@ import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHighJumpData } from "../internal/track-apparatus/AutoMovieArchetypeHighJumpData";
 
+import { HIGH_JUMP_BAR_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_BAR_SOURCE";
+import { HIGH_JUMP_BOX_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_BOX_SOURCE";
+import { HIGH_JUMP_RULES_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_RULES_SOURCE";
+import { HIGH_JUMP_WA_SOURCE } from "../internal/track-apparatus/HIGH_JUMP_WA_SOURCE";
 import { createHighJumpArchetype } from "../internal/track-apparatus/createHighJumpArchetype";
 
 /** Constructs the high jump archetype from its recipe. */
@@ -144,17 +147,17 @@ export namespace AutoMovieArchetypeHighJump {
       length: AutoMovieArchetypeBand.metres(
         3.98,
         4.02,
-        AutoMovieArchetypeHighJumpData.RULES,
+        HIGH_JUMP_RULES_SOURCE,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.029,
         0.031,
-        AutoMovieArchetypeHighJumpData.BAR,
+        HIGH_JUMP_BAR_SOURCE,
       ),
       span: AutoMovieArchetypeBand.metres(
         4,
         4.04,
-        AutoMovieArchetypeHighJumpData.RULES,
+        HIGH_JUMP_RULES_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",
@@ -174,47 +177,47 @@ export namespace AutoMovieArchetypeHighJump {
       length: AutoMovieArchetypeBand.metres(
         4.48,
         4.52,
-        `${AutoMovieArchetypeHighJumpData.WA}, Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault`,
+        `${HIGH_JUMP_WA_SOURCE}, Technical Rule 26.7: the crossbar 4.50 m +/- 0.02 m long in the pole vault`,
       ),
       diameter: AutoMovieArchetypeBand.metres(
         0.029,
         0.031,
-        AutoMovieArchetypeHighJumpData.BAR,
+        HIGH_JUMP_BAR_SOURCE,
       ),
       span: AutoMovieArchetypeBand.metres(
         4.28,
         4.37,
-        `${AutoMovieArchetypeHighJumpData.WA}, Technical Rule 28.10: the pegs 4.28 to 4.37 m apart`,
+        `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: the pegs 4.28 to 4.37 m apart`,
       ),
       setback: AutoMovieArchetypeBand.metres(
         0,
         0.8,
-        `${AutoMovieArchetypeHighJumpData.WA}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
+        `${HIGH_JUMP_WA_SOURCE}, Figure (c) TR28: the standards from the zero line to 0.80 m beyond it`,
       ),
       boxLength: AutoMovieArchetypeBand.metres(
         1.08,
         1.08,
-        AutoMovieArchetypeHighJumpData.BOX,
+        HIGH_JUMP_BOX_SOURCE,
       ),
       boxFloor: AutoMovieArchetypeBand.metres(
         1,
         1,
-        AutoMovieArchetypeHighJumpData.BOX,
+        HIGH_JUMP_BOX_SOURCE,
       ),
       boxDepth: AutoMovieArchetypeBand.metres(
         0.2,
         0.2,
-        AutoMovieArchetypeHighJumpData.BOX,
+        HIGH_JUMP_BOX_SOURCE,
       ),
       boxWidth: AutoMovieArchetypeBand.metres(
         0.6,
         0.6,
-        AutoMovieArchetypeHighJumpData.BOX,
+        HIGH_JUMP_BOX_SOURCE,
       ),
       boxEnd: AutoMovieArchetypeBand.metres(
         0.15,
         0.15,
-        AutoMovieArchetypeHighJumpData.BOX,
+        HIGH_JUMP_BOX_SOURCE,
       ),
       mass: AutoMovieArchetypeBand.of(
         "kg",

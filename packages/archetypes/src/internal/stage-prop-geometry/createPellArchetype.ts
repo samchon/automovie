@@ -8,9 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { PellRecipe } from "./PellRecipe";
 
 import { AutoMovieArchetypePell } from "../../weapons/AutoMovieArchetypePell";
+import { PELL_BANDS } from "./PELL_BANDS";
+import { PELL_UNITS } from "./PELL_UNITS";
 
 /** A pell: the upright post a swordsman strikes in solo drill. */
 export function createPellArchetype(
@@ -23,12 +24,12 @@ export function createPellArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension>(
       "pell",
-      PellRecipe.UNITS,
+      PELL_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypePell.Dimension, number> = draw.dimensions(
-    PellRecipe.BANDS,
+    PELL_BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePell.Affordance,

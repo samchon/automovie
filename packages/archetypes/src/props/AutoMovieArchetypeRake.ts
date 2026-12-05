@@ -2,8 +2,8 @@ import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeRakeData } from "../internal/hand-tool-geometry/AutoMovieArchetypeRakeData";
 
+import { RAKE_STAGED_SOURCE } from "../internal/hand-tool-geometry/RAKE_STAGED_SOURCE";
 import { createRakeArchetype } from "../internal/hand-tool-geometry/createRakeArchetype";
 
 /** Constructs the rake archetype from its recipe. */
@@ -77,20 +77,20 @@ export namespace AutoMovieArchetypeRake {
     length: AutoMovieArchetypeBand.metres(
       1.4,
       1.65,
-      AutoMovieArchetypeRakeData.STAGED,
+      RAKE_STAGED_SOURCE,
       true,
     ),
     width: AutoMovieArchetypeBand.metres(
       0.3,
       0.42,
-      AutoMovieArchetypeRakeData.STAGED,
+      RAKE_STAGED_SOURCE,
       true,
     ),
     mass: AutoMovieArchetypeBand.of(
       "kg",
       0.9,
       1.6,
-      AutoMovieArchetypeRakeData.STAGED,
+      RAKE_STAGED_SOURCE,
       true,
     ),
   };
