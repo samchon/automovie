@@ -1,9 +1,10 @@
 import type { IAutoMovieProductionCheck, IAutoMovieProductionCheckMeasurement } from "@automovie/interface";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { AutoMovieCliCapture } from "../../../capture/AutoMovieCliCapture";
 import { AutoMovieCliFile } from "../../../file/AutoMovieCliFile";
+import { hashBytes } from "../../file/hashBytes";
+import { hashText } from "../../file/hashText";
 import { readErrorCode } from "../../file/readErrorCode";
 import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
 import { createProductionCheckMediaHash } from "./createProductionCheckMediaHash";
@@ -308,9 +309,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
         message: "Inputs changed during capture. Run it again.",
         evidence: check.record,
       };
-    const recordSha256: string = createHash("sha256")
-      .update(serializedRecord)
-      .digest("hex");
+    const recordSha256: string = hashText(serializedRecord);
     const outcome: IOutcome = await inspectProductionCheckCapture(
       check,
       JSON.parse(serializedRecord) as unknown,
@@ -344,8 +343,7 @@ async function evaluate(props: IEvaluateProps): Promise<IOutcome> {
   if (retained?.recordSha256 !== undefined) {
     if (
       retained.signature !== (await props.inputScope.identify(check)) ||
-      retained.recordSha256 !==
-        createHash("sha256").update(recordBytes).digest("hex")
+      retained.recordSha256 !== hashBytes(recordBytes)
     )
       return {
         state: "stale",
@@ -408,7 +406,7 @@ function measured(
  * Compact deterministic identity of a serializable definition or receipt key.
  */
 function digest(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
+  return hashText(JSON.stringify(value));
 }
 
 /**

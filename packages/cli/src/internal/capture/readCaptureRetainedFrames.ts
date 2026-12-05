@@ -1,10 +1,10 @@
 import type { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieDeliveryContentAudit, IAutoMovieCapturePlanRequest } from "@automovie/interface";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import { hashBytes } from "../file/hashBytes";
 
 /** Read a recorded capture using its retained documents. */
 export async function readCaptureRetainedFrames(
@@ -28,7 +28,7 @@ export async function readCaptureRetainedFrames(
     );
   const recordFile: string = path.resolve(props.root, props.record);
   const recordBytes: Buffer = await fs.readFile(recordFile);
-  if (digest(recordBytes) !== props.recordSha256)
+  if (hashBytes(recordBytes) !== props.recordSha256)
     throw new Error(
       `Capture record ${recordFile} does not match its expected SHA-256.`,
     );
@@ -210,7 +210,7 @@ async function readPicture(
       );
     throw error;
   }
-  if (digest(bytes) !== row.fileSha256)
+  if (hashBytes(bytes) !== row.fileSha256)
     return unavailable("The stored PNG does not match its byte digest.");
   return {
     success: true,
@@ -223,6 +223,3 @@ async function readPicture(
   };
 }
 
-function digest(bytes: Uint8Array): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}

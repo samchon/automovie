@@ -1,10 +1,11 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 
+import { hashFile } from "../file/hashFile";
+import { hashText } from "../file/hashText";
 import { readErrorCode } from "../file/readErrorCode";
 import type { IDigestCaptureSourceProps } from "./IDigestCaptureSourceProps";
 
@@ -56,11 +57,11 @@ export async function digestCaptureSource(
     changed.map(
       async (name: string): Promise<[string, string | null]> => [
         name,
-        await hashFile(path.join(root, name)),
+        await hashPresentFile(path.join(root, name)),
       ],
     ),
   );
-  return sha256(
+  return hashText(
     JSON.stringify([
       path
         .relative(root, path.resolve(root, props.module))
@@ -137,7 +138,7 @@ async function readInstalledPackages(
           entryFiles(manifest).map(
             async (file: string): Promise<[string, string | null]> => [
               file,
-              await hashFile(path.join(folder, file)),
+              await hashPresentFile(path.join(folder, file)),
             ],
           ),
         ),
@@ -245,15 +246,11 @@ function git(root: string, args: string[]): string[] {
     .filter((name: string): boolean => name !== "");
 }
 
-async function hashFile(file: string): Promise<string | null> {
+async function hashPresentFile(file: string): Promise<string | null> {
   try {
-    return sha256(await fs.readFile(file));
+    return await hashFile(file);
   } catch (error) {
     if (readErrorCode(error) === "ENOENT") return null;
     throw error;
   }
-}
-
-function sha256(data: string | Uint8Array): string {
-  return createHash("sha256").update(data).digest("hex");
 }

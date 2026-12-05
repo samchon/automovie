@@ -1,9 +1,10 @@
 import type { IAutoMovieRetainedWorldRootComparison } from "@automovie/interface";
-import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
+import { hashFile } from "../file/hashFile";
+import { hashText } from "../file/hashText";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
 import type { IWorldRootSealWritten } from "./IWorldRootSealWritten";
 
@@ -98,14 +99,3 @@ interface IPackageManifest {
 
 /** The manifest's name beside its record. */
 const WORLD_ROOT_MANIFEST: string = "world-root.json";
-
-async function hashFile(file: string): Promise<string> {
-  return createHash("sha256")
-    .update(await fs.readFile(file))
-    .digest("hex");
-}
-
-/** The comparison hashes the UTF-8 bytes of the same text. */
-function hashText(text: string): string {
-  return createHash("sha256").update(text, "utf8").digest("hex");
-}
