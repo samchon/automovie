@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionChain, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
+import type { IAutoMovieMotionChain, IAutoMovieMotionPreparationSuccess, IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
@@ -8,6 +8,7 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { prepareChainCrack } from "../internal/chain-wave/prepareChainCrack";
 import { chainPrepareAim } from "../internal/motion-chain/chainPrepareAim";
 import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
+import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
 import { chainAlongCurve } from "../internal/motion-chain/chainAlongCurve";
 import { chainWave } from "../internal/motion-chain/chainWave";
 
@@ -183,6 +184,28 @@ export namespace AutoMovieEngineMotionChain {
     props: Pick<IAutoMovieMotionChain.IReach, "chain" | "point" | "solver">,
   ): (goal: IReachGoal) => IAutoMovieMotionChain.IReachResult {
     return chainPrepareReach(props);
+  }
+
+  /**
+   * Prepare a reach whose tip always takes the asked attitude.
+   *
+   * It runs the attitude step of {@link prepareReach} alone: the chain short
+   * of the tip brings the tip's origin to where the attitude puts it, and the
+   * tip takes the attitude within its limit. The result is returned as is,
+   * with its residual and `turn`; a miss is not replaced by a free solve, so a
+   * caller holding its own free result compares the two itself.
+   *
+   * @param props The chain, the point and the solver.
+   * @returns The reader of the articulations, the parent's frame, the target,
+   *   the attitude and the pole.
+   * @throws {RangeError} As {@link prepareReach}.
+   */
+  export function prepareReachAttitude(
+    props: Pick<IAutoMovieMotionChain.IReach, "chain" | "point" | "solver">,
+  ): (
+    goal: IReachGoal & { rotation: IAutoMovieQuaternion },
+  ) => IAutoMovieMotionChain.IReachResult {
+    return chainPrepareReachAttitude(props);
   }
 
   /** One reach's articulations, parent frame, target, attitude and pole. */
