@@ -1,4 +1,6 @@
-import { assert, test } from "../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { createLintConfig } from "./createLintConfig";
 
 void test("limits documentation checks to the calling project's source when enabled", () => {

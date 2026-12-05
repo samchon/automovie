@@ -1,4 +1,6 @@
-import { assert, test } from "../../test/src/support/unit";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import { createEvidenceConfig } from "./createEvidenceConfig";
 
 void test("selects requested source extensions and leaves tests outside type-only claims", () => {
