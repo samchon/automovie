@@ -14,7 +14,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 import { readHumanGuardHeading } from "./readHumanGuardHeading";
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, type AutoMovieEngineMotionKeyCurve, AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import {
   AutoMovieMotionHumanDefaults,
@@ -27,7 +27,6 @@ import { prepareHumanGuardStanceRead } from "./prepareHumanGuardStanceRead";
 import type { IHumanGuardStanceKey } from "./IHumanGuardStanceKey";
 import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { HUMAN_GUARD_TURNED_JOINTS } from "./HUMAN_GUARD_TURNED_JOINTS";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
