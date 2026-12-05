@@ -8,21 +8,17 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 export function groupWave(
   props: IAutoMovieMotionHumanGroup.IWave,
 ): readonly IAutoMovieMotionHumanGroup.IRaised[] {
-  const speed: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
     "speed",
     props.speed ?? 12,
     0,
-    Infinity,
     "m/s",
-    "both",
   );
-  const width: number = AutoMovieMotionHumanRefusal.Bound.within(
+  const width: number = AutoMovieMotionHumanRefusal.Bound.above(
     "width",
     props.width ?? 9,
     0,
-    Infinity,
     "m",
-    "both",
   );
   const duration: number = width / speed;
   const midpoint: number = duration / 2;

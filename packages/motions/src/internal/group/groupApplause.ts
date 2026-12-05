@@ -17,22 +17,7 @@ export function groupApplause(
     0,
     1,
   );
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "start",
-    start,
-    -Infinity,
-    Infinity,
-    "s",
-    "both",
-  );
-  AutoMovieMotionHumanRefusal.Bound.within(
-    "end",
-    end,
-    start,
-    Infinity,
-    "s",
-    "both",
-  );
+  AutoMovieMotionHumanRefusal.Bound.above("end", end, start, "s");
   const locked: boolean[] = ensemble.members.map(
     (member: IAutoMovieMotionHumanEnsemble.IMember): boolean =>
       sync === 1 ||
