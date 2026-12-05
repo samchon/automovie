@@ -74,11 +74,18 @@ describe("sampleCrowdTrajectories", () => {
   });
 
   test("projects only the retained seconds of two leaders over seven seconds", () => {
+    // 7 s at 24 Hz is 169 grid seconds, of which every twelfth, 15, is kept.
     const { paths, reads } = recordingPaths(2);
     sampleCrowdTrajectories(paths, { start: 0, end: 7 }, STEP, STRIDE);
-    // 169 grid seconds, of which 15 are kept: 30 projections, not 338.
-    assert.equal(reads.length, 30);
+    assert.equal(reads.length, 2 * 15);
     assert.equal(new Set(reads.map(([, time]) => time)).size, 15);
+
+    // The former consumer sampled every grid second and filtered afterwards:
+    // 2 × 169 projections, which the bound above refuses.
+    const dense = recordingPaths(2);
+    sampleCrowdTrajectories(dense.paths, { start: 0, end: 7 }, STEP, 1);
+    assert.equal(dense.reads.length, 2 * 169);
+    assert.notEqual(dense.reads.length, reads.length);
   });
 });
 
