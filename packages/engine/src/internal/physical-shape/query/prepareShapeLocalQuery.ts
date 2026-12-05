@@ -13,11 +13,9 @@ import { prepareDeepestHullSegment } from "../../convex-hull/physical-hull/prepa
 import { prepareReadPhysicalHullFacesPoint } from "../../convex-hull/physical-hull/prepareReadPhysicalHullFacesPoint";
 import { prepareSolveHullSegment } from "../../convex-hull/physical-hull/prepareSolveHullSegment";
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
-import {
-  prepareClosestSegment,
-  solveClosestSegmentParameters,
-  type IPreparedClosestSegment,
-} from "../../segment-geometry/solveClosestSegmentParameters";
+import type { IPreparedClosestSegment } from "../../segment-geometry/IPreparedClosestSegment";
+import { prepareClosestSegment } from "../../segment-geometry/prepareClosestSegment";
+import { solveClosestSegmentParameters } from "../../segment-geometry/solveClosestSegmentParameters";
 import type { IPhysicalShapeFrame } from "../frame/IPhysicalShapeFrame";
 import type { IPhysicalShapeQuery } from "./IPhysicalShapeQuery";
 import type { PhysicalShapeQueryWidening } from "./PhysicalShapeQueryWidening";
