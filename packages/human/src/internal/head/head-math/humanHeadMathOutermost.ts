@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieHumanHeadMath } from "@automovie/interface";
 
 /**
@@ -44,21 +45,12 @@ export function humanHeadMathOutermost(
   }
   // The crossing by the Illinois rule (regula falsi halving the stale end's
   // value), the inside end returned as before, to 1e-10 mm.
-  let side: number = 0;
-  for (let i: number = 0; i < 100 && hi - lo > 1e-10; i++) {
-    const m: number = (lo * fh - hi * fl) / (fh - fl);
-    const fm: number = h(m) - 1;
-    if (fm < 0) {
-      lo = m;
-      fl = fm;
-      if (side === -1) fh /= 2;
-      side = -1;
-    } else {
-      hi = m;
-      fh = fm;
-      if (side === 1) fl /= 2;
-      side = 1;
-    }
-  }
-  return lo;
+  return AutoMovieEngineMath.bracketedCrossing({
+    f: (r: number): number => h(r) - 1,
+    past: (value: number): boolean => value >= 0,
+    low: lo,
+    high: hi,
+    tolerance: 1e-10,
+    known: { low: fl, high: fh },
+  }).low;
 }
