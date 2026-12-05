@@ -55,7 +55,7 @@ export function prepareNearestStaggerBearing(
 function prepareEdge(a: IAutoMovieVector3, b: IAutoMovieVector3): EdgeReader {
   const ab: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const span: number = AutoMovieEngineVector3.dot(ab, ab);
-  if (!(span > 0)) {
+  if (span === 0) {
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       a,
       AutoMovieEngineVector3.scale(ab, 0),

@@ -81,7 +81,7 @@ function planKick(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKick.IParams>,
 ): Parameters<typeof AutoMovieMotionHumanAuthoring.prepare>[1] {
   const p: IAutoMovieMotionHumanKick.IParams = context.params;
-  if (p.feint !== undefined && !(p.feint > 0 && p.feint <= CHAMBER))
+  if (p.feint !== undefined && (p.feint <= 0 || p.feint > CHAMBER))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "feint",

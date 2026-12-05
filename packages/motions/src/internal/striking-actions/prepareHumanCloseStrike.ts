@@ -38,7 +38,7 @@ export function prepareHumanCloseStrike(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCloseStrike.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanCloseStrike.IParams = context.params;
-  if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+  if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "feint",

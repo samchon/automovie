@@ -23,7 +23,7 @@ export function humanWeaponDefenceDecide(
   random: IAutoMovieRandom,
   forced?: IAutoMovieMotionHumanDefenceOutcome.Outcome,
 ): IAutoMovieMotionHumanDefenceOutcome.IDecision {
-  if (!(input.hit > input.launch))
+  if (input.hit <= input.launch)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "attack.hit",
@@ -38,7 +38,7 @@ export function humanWeaponDefenceDecide(
       reason: "a strike makes contact after it launches",
       fix: "give a contact second after the launch",
     });
-  if (!(input.movement > 0))
+  if (input.movement <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "movement",
@@ -53,7 +53,7 @@ export function humanWeaponDefenceDecide(
       reason: "a defence takes a positive time",
       fix: "give the defence's movement time in seconds, above 0",
     });
-  if (!(input.telegraph >= 0 && input.telegraph <= 1))
+  if (input.telegraph < 0 || input.telegraph > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "attack.telegraph",

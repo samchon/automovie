@@ -35,7 +35,7 @@ export function prepareHumanStrikePunch(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPunch.IParams>,
 ): IAutoMovieMotionHumanPrepared {
   const p: IAutoMovieMotionHumanPunch.IParams = context.params;
-  if (p.feint !== undefined && !(p.feint > 0 && p.feint < 1))
+  if (p.feint !== undefined && (p.feint <= 0 || p.feint >= 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "feint",

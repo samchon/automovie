@@ -31,7 +31,7 @@ export function weaponStrike<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.time(props.end);
-  if (!(start < time && time < end))
+  if (time <= start || end <= time)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "start",
@@ -83,7 +83,7 @@ export function weaponStrike<Instant extends string>(
       fix: "use land, whose contact is authored, for a held weapon's blow",
     });
   const through: IAutoMovieVector3 = props.through ?? STRAIGHT;
-  if (!(AutoMovieEngineVector3.length(through) > 0 && through.y < 0))
+  if (AutoMovieEngineVector3.length(through) === 0 || through.y >= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "through",
@@ -92,7 +92,7 @@ export function weaponStrike<Instant extends string>(
       fix: "point the direction into the surface; -Y is straight on",
     });
   const outcome: IAutoMovieMotionHumanWeapon.IOutcome = props.outcome;
-  if (outcome.type === "feint" && !(outcome.share > 0 && outcome.share < 1))
+  if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome.share",
@@ -101,7 +101,7 @@ export function weaponStrike<Instant extends string>(
       reason: "a feint shows part of a delivery, neither none nor all of it",
       fix: "show part of the delivery, such as 0.4",
     });
-  if (outcome.type === "miss" && !(outcome.clearance > 0))
+  if (outcome.type === "miss" && outcome.clearance <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome.clearance",
@@ -123,7 +123,7 @@ export function weaponStrike<Instant extends string>(
         })
       : undefined;
   const impact: number = props.impact ?? (landed!.value as number);
-  if (!(impact > 0 && impact <= 1))
+  if (impact <= 0 || impact > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "impact",
@@ -204,7 +204,7 @@ export function weaponStrike<Instant extends string>(
   const followed: number =
     time +
     (1 - contact) * ((1.875 * follow(nominal)) / (nominal * rest));
-  if (!(followed < end))
+  if (followed >= end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "end",

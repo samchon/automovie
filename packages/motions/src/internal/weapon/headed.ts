@@ -37,7 +37,7 @@ export function headed<Instant extends string>(
       reason: `a head strike cannot ${outcome.type}: the head offers no limb capsules to the contact resolution and no width to glance by`,
       fix: "use land, whose contact is authored, for a head butt",
     });
-  if (outcome.type === "feint" && !(outcome.share > 0 && outcome.share < 1))
+  if (outcome.type === "feint" && (outcome.share <= 0 || outcome.share >= 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome.share",
@@ -46,7 +46,7 @@ export function headed<Instant extends string>(
       reason: "a feint shows part of a delivery, neither none nor all of it",
       fix: "show part of the delivery, such as 0.4",
     });
-  if (outcome.type === "miss" && !(outcome.clearance > 0))
+  if (outcome.type === "miss" && outcome.clearance <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "outcome.clearance",

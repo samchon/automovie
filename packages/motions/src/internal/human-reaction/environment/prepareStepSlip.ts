@@ -69,7 +69,7 @@ export function prepareStepSlip<Instant extends string>(
     plane.rotation,
     UP,
   );
-  if (!(normal.y > 0)) throw planeRefusal("the plane must face upwards", normal.y);
+  if (normal.y <= 0) throw planeRefusal("the plane must face upwards", normal.y);
   const height = (x: number, z: number): number => plane.position.y -
     ((x - plane.position.x) * normal.x + (z - plane.position.z) * normal.z) / normal.y;
   const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -415,7 +415,7 @@ function prepareTransverseCurve(
       innerError(final, coordinates(last, 3), -h / 3),
       Math.abs(final.y),
     );
-    if (!(positionError <= tolerance && rateError <= maximumRateError))
+    if (positionError > tolerance || rateError > maximumRateError)
       throw velocityRefusal(entered,
         `the transverse interval exceeds the film's refinement (${positionError.toExponential(2)} m position error, ${rateError.toExponential(2)} m/s rate error)`);
 
