@@ -28,3 +28,15 @@ test("reads only the selected arm and its digits, with neutral missing angles", 
     fingers: { rightIndexDistal: [25, 3, 0] },
   });
 });
+
+test("reads a bone the pose repeats at its first occurrence", () => {
+  const pose: IAutoMoviePose = {
+    skeleton: "probe",
+    root: null,
+    joints: [
+      { bone: "leftLowerArm", flexion: 90, abduction: null, twist: null },
+      { bone: "leftLowerArm", flexion: 10, abduction: null, twist: 30 },
+    ],
+  };
+  assert.deepEqual(prepareHumanArmAnglesAngles("left")(pose).lower, [90, 0, 0]);
+});
