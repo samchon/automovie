@@ -6,8 +6,10 @@
 // The parent reuses verified results and assigns one take at a time to each
 // resident process. It retains completed results if a take fails and updates the
 // gallery only after every selected scene succeeds. Standalone motion refusals
-// are reported and omitted. A full bake replaces the gallery; --only updates
-// matches and retains current entries outside the selection.
+// are reported and omitted, except a copied trial's `base` refusal: its act
+// needs another entry base and plays in its scene. A full bake replaces the
+// gallery; --only updates matches and retains current entries outside the
+// selection.
 //
 // The first take of a scene `pnpm run scenes` plays is also judged by the
 // named scene checks while its worker still holds the performance. The verdict
@@ -326,6 +328,7 @@ function publish(
     const result = readBakeResult(bakeCache.resultPath(RESULTS, key), key);
     if (result === null) throw new Error(`Missing verified result: ${job.id}`);
     if (result.type === "refusal") {
+      if (BakeJobs.needsScene(job, result.kind)) continue;
       console.log(`  refused ${job.kind} ${job.id}: ${result.message}`);
       if (job.kind === "scene") ++sceneRefusals;
     }
