@@ -60,10 +60,10 @@ export function fit(
   // definite free block before applying the shared relative pivot bound.
   // A pivot can lose definiteness to rounding or overflow.
   if (
-    matrix.some(
-      (row: number[], i: number): boolean =>
-        row[i]! <= 0 || row[i]! === Infinity,
-    )
+    matrix.some((row: number[], i: number): boolean => {
+      const pivot: number = row[i]!;
+      return pivot <= 0 || pivot === Infinity;
+    })
   )
     return null;
   const diagonal: number[] = matrix.map((row: number[], i: number): number =>
