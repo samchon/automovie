@@ -7,6 +7,13 @@ import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivative
 
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
 
+/**
+ * Plan bicubic atlas leaves under a shared cell budget.
+ *
+ * Unrepresentable estimates leave local diagnostics. Unresolved cells are
+ * omitted unless the coarse policy keeps finite leaves. Cell and chunk minima
+ * are one and three; the first vertex index defaults to zero.
+ */
 export function bicubicAtlasPlan64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   SIDES: readonly (readonly number[])[],

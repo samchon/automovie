@@ -12,6 +12,15 @@ import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
 
+/**
+ * Generate indexed loft strips from cubic sections and declared topology.
+ *
+ * Interval groups and critical incidence decide continuation; unsupported
+ * groups stay local. Uses the fixed-seam tiling of Fuchs, Kedem and Uselton
+ * (1977, https://www.cs.jhu.edu/~misha/Fall13b/Papers/Fuchs77.pdf). Millimetres
+ * become metres once. Failed qualification keeps diagnostics and positive-area
+ * geometry. Embedding is not proved.
+ */
 export function generateContourLoft64(
   input: IAutoMovieContourLoft64,
   sink: IAutoMovieContourLoftSink64,
@@ -450,9 +459,7 @@ export function generateContourLoft64(
   };
 }
 
-/*
- * Strip work and quality before attaching its slab and group address.
- */
+/** A strip's work and quality before its slab and group address attach. */
 type StripObservation = Omit<
   NonNullable<IAutoMovieContourLoft64.IResult["stripObservations"]>[number],
   "beforeMm" | "afterMm" | "group"

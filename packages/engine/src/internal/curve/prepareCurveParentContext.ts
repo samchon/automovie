@@ -1,6 +1,12 @@
 import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieCurveBoundaryEdge64, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
+/**
+ * Index a hierarchy's frames, world matrices and boundary edges.
+ *
+ * Returns the context revision. Throws when a parent does not precede its
+ * unique bone or a frame is not a proper rotation.
+ */
 export function prepareCurveParentContext(
   localFrames: readonly IAutoMovieCurveHierarchyFrame64[],
   edges: readonly IAutoMovieCurveBoundaryEdge64[],

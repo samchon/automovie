@@ -3,6 +3,7 @@ import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineV
 
 import { valueAt } from "./valueAt";
 
+/** Read the scalar value without derivatives or allocation. */
 export function value(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,

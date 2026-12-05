@@ -3,6 +3,12 @@ import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/in
 import { clone } from "./clone";
 import { derivative } from "./derivative";
 
+/**
+ * Convert four cubic Bernstein controls to endpoint Hermite data.
+ *
+ * Derivatives are `dP/ds` over a positive chart width. Results are fresh
+ * triples.
+ */
 export function toHermite(
   span: readonly (readonly number[])[],
   dy: number,
@@ -32,14 +38,13 @@ export function toHermite(
   };
 }
 
-/*
- * Reuse ordinary endpoint evaluation on an already admitted cubic, then try
- * endpoint-specific quotient orders only for unresolved components. Inactive
- * zero-times-overflow terms in the old polynomial formula therefore do not
- * reject a finite endpoint difference. A remaining overflowed result or loss
- * of a nonzero difference to zero refuses conversion. These fixed binary64
- * orders are not an arbitrary-precision representability decision procedure.
- * The public conversion comment owns this private helper's Evidence answers.
+/**
+ * Read an admitted cubic's endpoint derivative.
+ *
+ * Ordinary endpoint evaluation runs first; endpoint-specific quotient orders
+ * run only for unresolved components, so inactive zero-times-overflow terms
+ * do not reject a finite difference. A remaining overflow, or a nonzero
+ * difference lost to zero, refuses. The public conversion owns its Evidence.
  */
 function endpointDerivative(
   span: readonly AutoMovieVector3Tuple[],

@@ -3,6 +3,11 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineBernsteinAlgebra64 } from "../../../geometry/AutoMovieEngineBernsteinAlgebra64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/**
+ * Create a patch vertex owner.
+ *
+ * Each allocation reads the live generator chunk.
+ */
 export function bicubicAtlasVertex64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,

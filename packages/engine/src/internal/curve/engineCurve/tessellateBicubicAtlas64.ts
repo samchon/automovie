@@ -4,6 +4,7 @@ import { AutoMovieEngineCurveBicubicAtlasEmit64 } from "../../../geometry/AutoMo
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
 
+/** Stream a bicubic atlas's tessellation in chunks, then its summary. */
 export function* tessellateBicubicAtlas64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
 ): Generator<

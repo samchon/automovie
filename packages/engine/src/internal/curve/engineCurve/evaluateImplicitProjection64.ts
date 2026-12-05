@@ -2,6 +2,15 @@ import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateImplicitProjection64
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+/**
+ * Continue an implicit level along one constant physical direction.
+ *
+ * Second derivatives propagate analytically when given. Four homotopy steps
+ * start at the seed's level, and backtracking Newton accepts only decreasing
+ * residuals within the search distance. A singular direction, unsupported query
+ * or failed solve throws with its ray samples; the seed is never returned
+ * instead. The root is not certified unique.
+ */
 export function evaluateImplicitProjection64(
   props: IAutoMovieEvaluateImplicitProjection64.IProps,
 ): IAutoMovieEvaluateImplicitProjection64.IResult {
@@ -154,10 +163,11 @@ export function evaluateImplicitProjection64(
     directionalDerivative: denominator,
   };
 
-  /*
-   * Preserve the actual failed continuation before the caller rejects geometry.
-   * Ray samples use the unchanged declared domain and never select replacement
-   * roots. Sampling cannot certify a continuous polynomial's attainable range.
+  /**
+   * Throw the failed continuation before the caller rejects geometry.
+   *
+   * Ray samples use the declared domain and never pick replacement roots;
+   * sampling cannot certify a polynomial's attainable range.
    */
   function fail(reason: string): never {
     const raySamples: IEvaluateImplicitProjection64RaySample[] = [];

@@ -2,6 +2,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@au
 
 import { AutoMovieEngineSolidVector } from "../../geometry/AutoMovieEngineSolidVector";
 
+/**
+ * Rotate a bone-frame direction into the world.
+ *
+ * Throws for an unknown bone.
+ */
 export function readCurveParentDirection(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   bone: string,

@@ -1,5 +1,6 @@
 import { type IAutoMovieContourLoft64, type IAutoMoviePlanContourSlabs64Props } from "@automovie/interface";
 
+/** Admit explicit adjacent intervals, keeping independent usable groups. */
 export function admitContourIntervals64(
   props: IAutoMoviePlanContourSlabs64Props,
 ): Map<number, IAutoMovieContourLoft64.IInterval> | undefined {

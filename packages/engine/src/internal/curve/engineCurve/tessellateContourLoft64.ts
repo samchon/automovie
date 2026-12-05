@@ -4,6 +4,11 @@ import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCur
 import { computeContourNormals64 } from "./computeContourNormals64";
 import { generateContourLoft64 } from "./generateContourLoft64";
 
+/**
+ * Tessellate the contour kernel into its memory result.
+ *
+ * Coefficients and declared incidence keep their order.
+ */
 export function tessellateContourLoft64(
   input: IAutoMovieContourLoft64,
 ): IAutoMovieContourLoft64.IResult {

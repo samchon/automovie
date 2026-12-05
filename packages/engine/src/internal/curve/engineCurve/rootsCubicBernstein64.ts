@@ -1,3 +1,9 @@
+/**
+ * Approximate the isolated roots of a scalar cubic Bernstein on `[0, 1]`.
+ *
+ * Critical points split sign-monotone intervals. Values within 64 ε of zero,
+ * scaled by coefficient magnitude, count as zero.
+ */
 export function rootsCubicBernstein64(q: readonly number[]): number[] {
   const a: number = -q[0]! + 3 * q[1]! - 3 * q[2]! + q[3]!;
   const b: number = 3 * q[0]! - 6 * q[1]! + 3 * q[2]!;

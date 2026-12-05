@@ -1,6 +1,13 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 
+/**
+ * Map a station to its source parameter.
+ *
+ * A station outside the domain by at most
+ * `AutoMovieEngineConstructionRelativeTolerance` of its span reads as the
+ * endpoint.
+ */
 export function at(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,
@@ -34,9 +41,7 @@ export function at(
     : Math.PI - 2 * Math.asin(Math.sqrt(b / span));
 }
 
-/*
- * The refusal of a station outside a source parameter's domain.
- */
+/** Refuse a station outside a source parameter's domain. */
 function outside(
   parameter: IAutoMovieConstructionOutlineParameter,
   station: number,

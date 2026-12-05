@@ -1,6 +1,4 @@
-/*
- * Add a value to a line's set, creating the set on its first value.
- */
+/** Add a value to a line's set, creating the set on first use. */
 export function addLineStation(
   lines: Map<number, Set<number>>,
   line: number,

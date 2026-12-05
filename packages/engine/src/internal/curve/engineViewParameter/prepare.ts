@@ -1,5 +1,11 @@
 import type { IAutoMovieConstructionOutlineParameter, IAutoMovieResult } from "@automovie/interface";
 
+/**
+ * Copy a root or angle map with finite endpoints in millimetres.
+ *
+ * An angle map needs a positive representable span. `undefined` keeps the
+ * station identity; an invalid map returns its diagnostic.
+ */
 export function prepare(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
 ): IAutoMovieResult<IAutoMovieConstructionOutlineParameter | undefined> {

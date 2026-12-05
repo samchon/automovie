@@ -1,5 +1,10 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+/**
+ * First two derivatives of station in the selected coordinate.
+ *
+ * Includes the finite pole limit; `null` outside the square root's domain.
+ */
 export function inverseJet(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,

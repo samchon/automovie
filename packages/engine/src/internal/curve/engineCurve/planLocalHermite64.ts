@@ -3,6 +3,11 @@ import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMov
 import { AutoMovieEngineLocalHermiteField64 } from "../../../geometry/AutoMovieEngineLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 
+/**
+ * Prepare a physical-station Hermite field and its interval planner.
+ *
+ * The field borrows the given millimetre paths; keep them unchanged.
+ */
 export function planLocalHermite64(
   input: IAutoMovieLocalHermiteStream64.IInput,
 ): IAutoMoviePlanLocalHermite64.IResult {

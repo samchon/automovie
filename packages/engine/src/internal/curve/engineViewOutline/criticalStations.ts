@@ -2,6 +2,12 @@ import type { IAutoMovieViewOutline } from "@automovie/interface";
 import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
+/**
+ * Isolated interior zero-slope stations of source spans, with every named knot.
+ *
+ * Constant spans have no isolated roots. Source parameters are inverted
+ * analytically.
+ */
 export function criticalStations(
   outline: IAutoMovieViewOutline.IOutline,
 ): number[] {

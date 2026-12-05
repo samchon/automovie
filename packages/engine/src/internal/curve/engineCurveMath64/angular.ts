@@ -2,6 +2,12 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { slopes } from "./slopes";
 
+/**
+ * Periodic scalar PCHIP slopes over angular widths.
+ *
+ * Each end uses one wrapped neighbour. Slopes are a third of the derivative, so
+ * a span width times one is a cubic handle offset.
+ */
 export function angular(
   points: readonly AutoMovieVector3Tuple[],
   widths: readonly number[],

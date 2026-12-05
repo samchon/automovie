@@ -1,5 +1,8 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+/**
+ * First two parameter derivatives in station, `null` at a singular endpoint.
+ */
 export function jet(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,

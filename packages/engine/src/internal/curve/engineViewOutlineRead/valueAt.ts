@@ -2,9 +2,8 @@ import type { IAutoMovieViewOutline } from "@automovie/interface";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
 
-/*
- * Preserve exact pole zeros and the admitted parameter's original polynomial
- * value.
+/**
+ * Read the polynomial value at an admitted parameter, keeping exact pole zeros.
  */
 export function valueAt(
   outline: IAutoMovieViewOutline.IOutline,

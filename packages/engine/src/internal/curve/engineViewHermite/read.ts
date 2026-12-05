@@ -2,6 +2,7 @@ import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { interval } from "./interval";
 
+/** Read the value and both parameter derivatives from one source span. */
 export function read(
   curve: IAutoMovieViewHermite.ICurve,
   x: number,

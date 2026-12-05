@@ -8,6 +8,7 @@ import { addLineStation } from "../addLineStation";
 import { planLocalHermite64 } from "./planLocalHermite64";
 import { triangulateParameterCell64 } from "./triangulateParameterCell64";
 
+/** Stream a local Hermite field's tessellation in chunks, then its summary. */
 export function* tessellateLocalHermite64(
   input: IAutoMovieLocalHermiteStream64.IInput,
 ): Generator<

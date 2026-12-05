@@ -5,6 +5,7 @@ import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieE
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
   R extends IAutoMovieRefineContourInteractions64Ring,
 >(

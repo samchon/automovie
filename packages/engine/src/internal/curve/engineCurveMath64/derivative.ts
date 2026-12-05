@@ -1,5 +1,10 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+/**
+ * Evaluate a cubic's derivative per chart unit.
+ *
+ * Divides by the chart width `dy`, which must be nonzero. Adds no admission.
+ */
 export function derivative(
   a: readonly AutoMovieVector3Tuple[],
   t: number,

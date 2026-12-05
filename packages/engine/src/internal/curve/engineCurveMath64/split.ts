@@ -5,6 +5,11 @@ import { add } from "./add";
 import { scale } from "./scale";
 import { mix } from "./mix";
 
+/**
+ * Subdivide a cubic by de Casteljau at `t`.
+ *
+ * `affine` selects the blend operation order.
+ */
 export function split(
   a: readonly AutoMovieVector3Tuple[],
   t: number,

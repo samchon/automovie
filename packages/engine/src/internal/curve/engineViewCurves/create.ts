@@ -1,6 +1,7 @@
 import type { IAutoMovieLoftContract, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 import { AutoMovieEngineViewOutline } from "../../../geometry/AutoMovieEngineViewOutline";
 
+/** Prepare every source edge, without fullness or a section. */
 export function create(
   part: IAutoMovieViewPart,
 ): IAutoMovieViewCurves.IResult {

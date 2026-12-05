@@ -1,3 +1,8 @@
+/**
+ * Triangulate a parameter rectangle from its perimeter samples only.
+ *
+ * The perimeter starts at the bottom-left corner and runs counterclockwise.
+ */
 export function triangulateParameterCell64<T>(
   boundary: readonly T[],
   coordinates: (point: T) => readonly [number, number],

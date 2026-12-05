@@ -2,6 +2,7 @@ import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { interval } from "./interval";
 
+/** First and second derivatives in the selected source parameter. */
 export function derivative(
   curve: IAutoMovieViewHermite.ICurve,
   x: number,

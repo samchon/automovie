@@ -4,6 +4,13 @@ import { AutoMovieEngineCurveLengthQuadrature64 } from "../../../geometry/AutoMo
 
 import { assertCurve64 } from "./assertCurve64";
 
+/**
+ * Estimate an admitted cubic curve's length in millimetres.
+ *
+ * Integrates eight interior Gauss–Legendre nodes per panel (1 to 1024, default
+ * 1), then again at twice the panels. Returns the finer length and the
+ * difference as a diagnostic. Throws on overflow.
+ */
 export function measureCubicCurveLength64(
   curve: IAutoMovieCubicBezierCurve64,
   subdivisions: number = 1,
@@ -18,14 +25,9 @@ export function measureCubicCurveLength64(
           p: AutoMovieCubicBezierControls3,
         ): [
           readonly {
-            /*
-             * Original closed parameter interval, admitted by the
-             * caller.
-             */
+            /** Closed parameter interval, admitted by the caller. */
             domain: IAutoMovieMeasureCurveLength64.IPieces[number]["domain"];
-            /*
-             * Original world derivative in mm per interval-parameter unit.
-             */
+            /** World derivative in mm per interval-parameter unit. */
             derivative: (
               parameter: number,
             ) => readonly [number, number, number];
@@ -49,9 +51,10 @@ export function measureCubicCurveLength64(
   };
 }
 
-/*
- * The Bernstein derivative of one span in local t, from its three control
- * differences, each computed once.
+/**
+ * Read one span's Bernstein derivative in local t.
+ *
+ * Its three control differences are each computed once.
  */
 function derivativeOf(
   p: AutoMovieCubicBezierControls3,

@@ -2,6 +2,7 @@ import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interfa
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
+/** Candidate stations of least squared distance from the graph to a point. */
 export function distanceStations(
   outline: IAutoMovieViewOutline.IOutline,
   targetStation: number,

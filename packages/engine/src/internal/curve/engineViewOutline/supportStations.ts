@@ -2,6 +2,9 @@ import type { IAutoMovieResult, IAutoMovieViewOutline } from "@automovie/interfa
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
+/**
+ * Candidate support stations of `slope + valueScale * value` on a subdomain.
+ */
 export function supportStations(
   outline: IAutoMovieViewOutline.IOutline,
   slope: number,

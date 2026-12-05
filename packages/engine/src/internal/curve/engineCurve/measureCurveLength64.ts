@@ -1,6 +1,12 @@
 import { type IAutoMovieCurveLengthMeasurement64, type IAutoMovieCurveLengthQuadrature64, type IAutoMovieMeasureCurveLength64 } from "@automovie/interface";
 import { AutoMovieEngineCurveLengthQuadrature64 } from "../../../geometry/AutoMovieEngineCurveLengthQuadrature64";
 
+/**
+ * Estimate a curve's length and panel discrepancy in millimetres.
+ *
+ * Panels range from 1 to 1024, default 1. The caller sets convergence criteria.
+ * Invalid arithmetic throws.
+ */
 export function measureCurveLength64(
   pieces: IAutoMovieMeasureCurveLength64.IPieces,
   subdivisions: number = 1,

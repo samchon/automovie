@@ -4,6 +4,12 @@ import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMov
 import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/**
+ * Prepare canonical curves, coefficient identities and edge uses.
+ *
+ * Matching four-id tuples carry one oriented interval to unbound incident
+ * sides.
+ */
 export function prepareBicubicAtlasBoundary64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   sides: readonly (readonly number[])[],

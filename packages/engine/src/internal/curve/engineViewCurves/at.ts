@@ -1,6 +1,7 @@
 import type { IAutoMovieLoftSectionFrame, IAutoMovieResult, IAutoMovieViewCurves, IAutoMovieViewOutline, IAutoMovieViewPart } from "@automovie/interface";
 import { AutoMovieEngineViewOutlineRead } from "../../../geometry/AutoMovieEngineViewOutlineRead";
 
+/** Locate one source edge; invalid input stays an explicit failure. */
 export function at(
   curve: IAutoMovieViewCurves.ICurve,
   axis: IAutoMovieViewPart["axis"],

@@ -1,5 +1,12 @@
 import { type IAutoMovieAdmitContourEvents64, type IAutoMovieContourLoft64 } from "@automovie/interface";
 
+/**
+ * Admit saved contour event addresses, quarantining defective declarations.
+ *
+ * A missing saved bracket refuses globally. Invalid terminals, coordinates,
+ * incidence or names stay local reasons; nothing is inferred in their place.
+ * Duplicate names quarantine every participant.
+ */
 export function admitContourEvents64(
   input: IAutoMovieContourLoft64,
 ): IAutoMovieAdmitContourEvents64.IResult {

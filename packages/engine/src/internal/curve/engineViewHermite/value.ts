@@ -2,6 +2,11 @@ import type { IAutoMovieViewHermite } from "@automovie/interface";
 
 import { interval } from "./interval";
 
+/**
+ * Read the scalar value.
+ *
+ * Beyond the knot span, the endpoint tangent extends it.
+ */
 export function value(
   curve: IAutoMovieViewHermite.ICurve,
   x: number,

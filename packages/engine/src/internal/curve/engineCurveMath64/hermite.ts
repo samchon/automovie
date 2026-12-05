@@ -5,6 +5,12 @@ import { add } from "./add";
 import { sub } from "./sub";
 import { scale } from "./scale";
 
+/**
+ * Convert endpoint values and derivatives to cubic Bernstein coefficients.
+ *
+ * Derivatives are per unit of the positive interval `dy`, not of the unit
+ * parameter.
+ */
 export function hermite(
   a: AutoMovieVector3Tuple,
   b: AutoMovieVector3Tuple,

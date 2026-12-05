@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+/** Invert an admitted in-span source parameter. */
 export function station(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   x: number,

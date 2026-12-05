@@ -1,6 +1,11 @@
 import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@automovie/interface";
 import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovieEngineCurveParentContext";
 
+/**
+ * Bind a published parent boundary to a child region's bone.
+ *
+ * Throws for an unknown edge or a publication it does not match.
+ */
 export function bindCurveParentBoundary(
   edges: Map<string, IAutoMovieCurveBoundaryEdge64>,
   published: Map<string, AutoMovieEngineCurveParentContext.IPublication>,

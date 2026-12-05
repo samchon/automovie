@@ -1,5 +1,11 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 
+/**
+ * Tell whether `jet`'s quotients are representable at a station.
+ *
+ * Near a pole or endpoint the root underflows so far that dividing by it
+ * overflows.
+ */
 export function jetRepresentable(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,

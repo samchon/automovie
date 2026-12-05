@@ -3,6 +3,7 @@ import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovie
 import { AutoMovieEngineCurve } from "../../geometry/AutoMovieEngineCurve";
 import { freezeCurveBoundary } from "./freezeCurveBoundary";
 
+/** Publish a region's admitted boundary on its declared edge. */
 export function publishCurveParentBoundary(
   edges: Map<string, IAutoMovieCurveBoundaryEdge64>,
   published: Map<string, AutoMovieEngineCurveParentContext.IPublication>,

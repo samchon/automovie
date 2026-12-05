@@ -1,6 +1,14 @@
 import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple, type IAutoMovieGenerateSupportCurve64 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+/**
+ * Approximate a convex Fourier support function as a closed X/Z Bézier curve.
+ *
+ * Takes 1 to 17 harmonic pairs in millimetres, the zeroth with positive cosine
+ * and zero sine, over a power-of-two partition from 4 to 4096. The point is `h`
+ * along the normal plus `h'` along the tangent. Throws for invalid input,
+ * unresolved positive curvature radius or overflow.
+ */
 export function generateSupportCurve64(
   props: IAutoMovieGenerateSupportCurve64.IProps,
 ): IAutoMovieGenerateSupportCurve64.IResult {

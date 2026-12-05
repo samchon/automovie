@@ -4,6 +4,13 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
 
+/**
+ * Evaluate a curve point and tangent at a phase of its declared chart.
+ *
+ * Interior seams select the following piece; the final endpoint reads the last
+ * piece at 1. The tangent is millimetres per phase unit. Throws for invalid
+ * input or unrepresentable results.
+ */
 export function evaluateCurve64(
   curve: IAutoMovieCurvePrimitive64,
   parameter: number,

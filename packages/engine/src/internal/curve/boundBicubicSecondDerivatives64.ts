@@ -2,7 +2,7 @@ import type { AutoMovieBernsteinGrid64 } from "@automovie/interface";
 
 import { AutoMovieEngineCurveMath64 } from "../../geometry/AutoMovieEngineCurveMath64";
 
-/* Estimate the Taylor contributions of a unit bicubic parameter cell. */
+/** Bound the second-derivative Taylor terms of a unit bicubic cell. */
 export function boundBicubicSecondDerivatives64(
   grid: AutoMovieBernsteinGrid64,
 ): [number, number, number] {

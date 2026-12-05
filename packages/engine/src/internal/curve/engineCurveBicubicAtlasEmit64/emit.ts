@@ -7,6 +7,7 @@ import { AutoMovieEngineCurve } from "../../../geometry/AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { addLineStation } from "../addLineStation";
 
+/** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,

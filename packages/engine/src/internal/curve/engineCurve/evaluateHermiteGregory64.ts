@@ -1,6 +1,15 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieEvaluateHermiteGregory64 } from "@automovie/interface";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/**
+ * Evaluate a rational Hermite transfinite chart and its first partials.
+ *
+ * Four boundaries carry position, along-edge tangent, cross derivative and its
+ * along-edge derivative, bottom, right, top, left. Cross derivatives follow
+ * increasing chart u or v. Corner positions and first derivatives must agree;
+ * Gregory twists reconcile mixed derivatives. The chart is rational, not
+ * bicubic.
+ */
 export function evaluateHermiteGregory64(
   edges: readonly IAutoMovieEvaluateHermiteGregory64.Boundary[],
   u: number,
@@ -89,9 +98,7 @@ export function evaluateHermiteGregory64(
     }
   return result;
 
-  /*
-   * Hermite endpoint position/derivative bases and their first derivatives.
-   */
+  /** Read the Hermite endpoint bases and their first derivatives at t. */
   function basis(t: number): number[][] {
     const t2: number = t * t,
       t3: number = t2 * t;
@@ -100,9 +107,7 @@ export function evaluateHermiteGregory64(
       [6 * t2 - 6 * t, 3 * t2 - 4 * t + 1, -6 * t2 + 6 * t, 3 * t2 - 2 * t],
     ];
   }
-  /*
-   * Accumulate one vector contribution and its explicit product derivatives.
-   */
+  /** Accumulate one vector contribution and its product derivatives. */
   function add(
     p: AutoMovieVector3Tuple,
     weight: number,
@@ -113,8 +118,10 @@ export function evaluateHermiteGregory64(
     result.du = AutoMovieEngineCurveMath64.add(result.du, AutoMovieEngineCurveMath64.scale(p, du));
     result.dv = AutoMovieEngineCurveMath64.add(result.dv, AutoMovieEngineCurveMath64.scale(p, dv));
   }
-  /*
-   * The corner tensor uses the same basis and derivatives as both interpolants.
+  /**
+   * Subtract one corner tensor term.
+   *
+   * It uses the same basis and derivatives as both interpolants.
    */
   function subtract(p: AutoMovieVector3Tuple, i: number, j: number): void {
     add(

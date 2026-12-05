@@ -1,6 +1,12 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieContourLoftCurves64, type IAutoMovieCubicBezierCurve64, type IAutoMovieSampleContourRing64 } from "@automovie/interface";
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 
+/**
+ * Sample one closed polynomial contour ring.
+ *
+ * A refusal stays local: a failed curve keeps its name, period and first
+ * endpoint.
+ */
 export function sampleContourRing64(
   curve: IAutoMovieCubicBezierCurve64,
   toleranceMm: number,

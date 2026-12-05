@@ -1,6 +1,7 @@
-/*
- * Binary search in an admitted increasing knot list; outside queries use an
- * end interval. No query state survives.
+/**
+ * Find the knot interval of a parameter by binary search.
+ *
+ * Outside queries use an end interval.
  */
 export function interval(xs: readonly number[], x: number): number {
   let lo: number = 0;

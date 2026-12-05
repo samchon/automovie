@@ -3,6 +3,11 @@ import { AutoMovieEngineBernsteinSubdivision64 } from "../../../geometry/AutoMov
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/**
+ * Split a source restriction at an interior phase.
+ *
+ * Both children are repartitioned under the same chord bound.
+ */
 export function splitContourLeaf64(
   source: IAutoMovieContourLoftCurves64.ILeaf,
   phase: number,

@@ -2,6 +2,7 @@ import { type AutoMovieVector3Tuple, type IAutoMovieObservation } from "@automov
 import { AutoMovieEngineContourLoftCurves64 } from "../../../geometry/AutoMovieEngineContourLoftCurves64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(
   rawA: AutoMovieVector3Tuple[],
   rawB: AutoMovieVector3Tuple[],

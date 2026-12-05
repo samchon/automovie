@@ -7,6 +7,11 @@ const sub: typeof AutoMovieEngineCurveMath64.sub = AutoMovieEngineCurveMath64.su
 
 const mul: typeof AutoMovieEngineCurveMath64.scale = AutoMovieEngineCurveMath64.scale;
 
+/**
+ * Accumulate contour face area vectors and normalize each vertex once.
+ *
+ * Opposing areas can cancel; a zero vector stays zero.
+ */
 export function computeContourNormals64(
   vertices: readonly Readonly<AutoMovieVector3Tuple>[],
   triangles: readonly (readonly [number, number, number])[],

@@ -1,6 +1,11 @@
 import type { IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 
+/**
+ * Tell whether a station lies in the parameter's domain.
+ *
+ * The endpoint tolerance of `at` is included.
+ */
 export function contains(
   parameter: IAutoMovieConstructionOutlineParameter | undefined,
   station: number,

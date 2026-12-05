@@ -3,6 +3,11 @@ import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/in
 import { clone } from "./clone";
 import { split } from "./split";
 
+/**
+ * Subdivide a cubic by positive relative widths.
+ *
+ * Widths set fractions and need not sum to one; a nonpositive width is refused.
+ */
 export function partition(
   a: readonly AutoMovieVector3Tuple[],
   widths: readonly number[],

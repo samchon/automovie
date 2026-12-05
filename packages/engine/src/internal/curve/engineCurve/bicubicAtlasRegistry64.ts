@@ -1,6 +1,11 @@
 import { type IAutoMovieBicubicAtlas64, type IAutoMovieBicubicAtlasPlan64, type IAutoMovieBicubicAtlasRegistry64, type IAutoMovieBicubicAtlasTessellation64, type IAutoMovieCanonicalBoundary64, type IAutoMovieCanonicalBoundaryPhase64 } from "@automovie/interface";
 import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
 
+/**
+ * Register shared corners, edge phases and incidence.
+ *
+ * Runs before atlas emission.
+ */
 export function bicubicAtlasRegistry64(
   input: IAutoMovieBicubicAtlasTessellation64.IInput,
   prepared: IAutoMovieBicubicAtlasPlan64.IResult,

@@ -1,6 +1,13 @@
 import { type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieEvaluateBernstein64 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+/**
+ * Evaluate a Bernstein piece and its local derivative at `t` in `[0, 1]`.
+ *
+ * Position is in millimetres, the derivative per unit `t`. A hybrid piece uses
+ * its own polynomial degree on Y. Throws for invalid coefficients or domain, an
+ * inconsistent cache or unrepresentable results.
+ */
 export function evaluateBernstein64(
   piece: IAutoMovieBernsteinCurvePiece64,
   t: number,
@@ -59,9 +66,10 @@ export function evaluateBernstein64(
     if (piece.polynomialYControls.length === 0)
       throw new Error("Complete scalar coefficients required");
   }
-  /*
-   * De Casteljau value of finite coefficients, or Infinity once a step
-   * overflows. Each step is tested before it can meet another infinity.
+  /**
+   * Read the de Casteljau value, or Infinity once a step overflows.
+   *
+   * Each step is tested before it can meet another infinity.
    */
   function casteljau(a: readonly number[]): number {
     if (t === 0) return a[0]!;
@@ -177,9 +185,7 @@ export function evaluateBernstein64(
   return { point: p, derivative: d };
 }
 
-/*
- * One scalar coefficient row's value and first derivative at the local t.
- */
+/** One scalar coefficient row's value and first derivative at local t. */
 interface IBernsteinSample {
   point: number;
   derivative: number;

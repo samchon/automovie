@@ -2,6 +2,7 @@ import { type AutoMovieVector3Tuple, type IAutoMovieCanonicalBoundaryPhase64, ty
 import { AutoMovieEngineCanonicalBoundary64 } from "../../../geometry/AutoMovieEngineCanonicalBoundary64";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 
+/** Tessellate a fixed parametric atlas with shared boundary samples. */
 export function tessellateParametricAtlas64(
   props: IAutoMovieTessellateParametricAtlas64.IProps,
 ): IAutoMovieTessellateParametricAtlas64.IResult {
@@ -391,9 +392,10 @@ export function tessellateParametricAtlas64(
         diagnostics.push(`${patch.id}: no nonzero-area triangle survived`);
       }
 
-      /*
-       * Canonical owners determine position; the actual chart determines its
-       * normal.
+      /**
+       * Add a vertex at chart point (u, v), returning its index.
+       *
+       * Canonical owners set its position; the actual chart its normal.
        */
       function vertex(u: number, v: number): number {
         const localKey: string = `${u}:${v}`;

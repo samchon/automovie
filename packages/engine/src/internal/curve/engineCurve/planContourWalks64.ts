@@ -1,6 +1,12 @@
 import { type AutoMovieVector3Tuple, type IAutoMoviePlanContourWalks64Plans, type IAutoMoviePlanContourWalks64Ring } from "@automovie/interface";
 import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineContourSlit64";
 
+/**
+ * Freeze branch slit choices and expand them through shared refinements.
+ *
+ * Every prepare call must finish before the first resolve. Ring order and point
+ * identities stay fixed.
+ */
 export function planContourWalks64<R extends IAutoMoviePlanContourWalks64Ring>(
   owner: (point: AutoMovieVector3Tuple) => R | undefined,
   identity: (point: AutoMovieVector3Tuple) => string | undefined,

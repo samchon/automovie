@@ -6,6 +6,11 @@ import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineN
 import { AutoMovieEngineViewHermite } from "../../../geometry/AutoMovieEngineViewHermite";
 import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineViewParameter";
 
+/**
+ * Prepare an outline from copied knots with authored derivatives.
+ *
+ * A refused premise or unrepresentable interpolation returns its diagnostic.
+ */
 export function create(
   outline: IAutoMovieViewPart.IOutline,
   ends: Readonly<IAutoMovieViewOutline.IEnds> = {},

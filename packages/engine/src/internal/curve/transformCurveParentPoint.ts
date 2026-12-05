@@ -1,6 +1,11 @@
 import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 
+/**
+ * Carry a bone-frame point into the world.
+ *
+ * Throws for an unknown bone.
+ */
 export function transformCurveParentPoint(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   matrices: Map<string, number[]>,

@@ -2,6 +2,11 @@ import { type AutoMovieVector3Tuple, type IAutoMovieContourLoft64, type IAutoMov
 
 import { refineContourInteractions64 } from "./refineContourInteractions64";
 
+/**
+ * Refine shared boundaries to one state before freezing any slit.
+ *
+ * Groups are revisited until no source restriction changes.
+ */
 export function prepareContourBoundaries64<
   R extends IAutoMoviePrepareContourBoundaries64Ring,
   G extends IAutoMoviePrepareContourBoundaries64Group,

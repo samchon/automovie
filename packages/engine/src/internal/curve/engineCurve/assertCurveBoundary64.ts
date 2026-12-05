@@ -2,6 +2,13 @@ import { type IAutoMovieCurveBoundary64 } from "@automovie/interface";
 
 import { assertCurve64 } from "./assertCurve64";
 
+/**
+ * Check a named cubic boundary and its longitudinal derivative field.
+ *
+ * The section's name equals the boundary id, and its phase widths sum to one
+ * turn. `fullJ` holds one four-control derivative span per section span, in
+ * millimetres per longitudinal millimetre.
+ */
 export function assertCurveBoundary64(
   boundary: IAutoMovieCurveBoundary64,
 ): void {

@@ -1,6 +1,7 @@
 import type { IAutoMovieViewHermite } from "@automovie/interface";
 import { AutoMovieEngineConstruction } from "../../../geometry/AutoMovieEngineConstruction";
 
+/** Isolated zero-slope parameters strictly inside each source span. */
 export function critical(curve: IAutoMovieViewHermite.ICurve): number[] {
   return curve.coefficients.flatMap(
     (c: readonly number[], i: number): number[] => {

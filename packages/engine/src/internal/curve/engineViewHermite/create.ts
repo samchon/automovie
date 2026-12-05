@@ -2,6 +2,7 @@ import type { IAutoMovieConstructionOutlineRange, IAutoMovieNaturalCubicSpline, 
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { AutoMovieEngineConstructionRelativeTolerance } from "../../../geometry/AutoMovieEngineConstructionRelativeTolerance";
 
+/** Admit normalized source jets and an optional scalar hull bound. */
 export function create(
   spline: IAutoMovieNaturalCubicSpline,
   knots: readonly IAutoMovieViewPart.IKnot[],
@@ -146,10 +147,7 @@ export function create(
   };
 }
 
-/*
- * The adjacent smaller nonnegative binary64 factor; no scalar ordinate is
- * changed.
- */
+/** Step a factor to the adjacent smaller nonnegative binary64 value. */
 function lower(factor: number): number {
   return factor === 0
     ? 0

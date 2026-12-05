@@ -1,5 +1,6 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+/** Evaluate a four-coefficient cubic Bernstein at `t`. */
 export function cubic(
   a: readonly AutoMovieVector3Tuple[],
   t: number,

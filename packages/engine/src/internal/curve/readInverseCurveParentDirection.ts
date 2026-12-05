@@ -1,5 +1,10 @@
 import type { AutoMovieMatrix3Tuple, AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
+/**
+ * Rotate a world direction into a bone's frame.
+ *
+ * Throws for an unknown bone.
+ */
 export function readInverseCurveParentDirection(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   bone: string,

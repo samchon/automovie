@@ -2,6 +2,12 @@ import type { IAutoMovieCurveBoundary64, IAutoMovieCurveBoundaryEdge64 } from "@
 import { AutoMovieEngineCurveParentContext } from "../../../geometry/AutoMovieEngineCurveParentContext";
 import type { AutoMovieEngineCurveAssembly64 } from "../../../geometry/AutoMovieEngineCurveAssembly64";
 
+/**
+ * Run each assembly region after its incoming boundaries are published.
+ *
+ * Invalid graphs, publication failures and callback errors throw without a
+ * partial result.
+ */
 export function generate<
   T extends IRegionResult,
 >(

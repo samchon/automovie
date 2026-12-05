@@ -1,5 +1,10 @@
 import type { IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 
+/**
+ * Copy a bone's hierarchy frame.
+ *
+ * Throws for an unknown bone.
+ */
 export function readCurveParentFrame(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   bone: string,

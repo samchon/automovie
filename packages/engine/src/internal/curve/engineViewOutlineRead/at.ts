@@ -6,6 +6,7 @@ import { AutoMovieEngineViewParameter } from "../../../geometry/AutoMovieEngineV
 
 import { valueAt } from "./valueAt";
 
+/** Read the value, parameter jets and any physical station jets. */
 export function at(
   outline: IAutoMovieViewOutline.IOutline,
   station: number,

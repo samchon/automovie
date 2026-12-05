@@ -1,5 +1,6 @@
 import type { IAutoMovieConstructionOutlineParameter, IAutoMovieViewPart } from "@automovie/interface";
 
+/** Convert source units, keeping the interpolation coordinate. */
 export function scale(
   outline: IAutoMovieViewPart.IOutline,
   stationScale: number,

@@ -1,3 +1,9 @@
+/**
+ * Admit a positive normalized piecewise phase chart.
+ *
+ * Cumulative boundaries must increase representably; only the final endpoint
+ * absorbs summation roundoff. Coefficients are unchanged.
+ */
 export function compileNormalizedPhases64(
   widths: readonly number[],
   count: number,

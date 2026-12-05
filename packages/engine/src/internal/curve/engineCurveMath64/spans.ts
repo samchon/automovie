@@ -5,6 +5,11 @@ import { add } from "./add";
 import { sub } from "./sub";
 import { scale } from "./scale";
 
+/**
+ * Build a periodic cubic path from supports and third-scaled angular slopes.
+ *
+ * Each span's handles use that span's width.
+ */
 export function spans(
   points: readonly AutoMovieVector3Tuple[],
   handles: readonly AutoMovieVector3Tuple[],

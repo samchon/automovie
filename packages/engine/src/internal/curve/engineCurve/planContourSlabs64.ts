@@ -4,6 +4,12 @@ import { AutoMovieEngineContourSlit64 } from "../../../geometry/AutoMovieEngineC
 
 import { admitContourIntervals64 } from "./admitContourIntervals64";
 
+/**
+ * Plan contour slabs from explicit incidence or the nearest-ring policy.
+ *
+ * Explicit mode uses exact event brackets and local loop ordinals. Missing or
+ * conflicting partitions stay diagnosed gaps.
+ */
 export function planContourSlabs64(
   props: IAutoMoviePlanContourSlabs64Props,
 ): IAutoMoviePlanContourSlabs64Slab[] {
@@ -218,24 +224,18 @@ export function planContourSlabs64(
   return plans;
 }
 
-/*
- * Retained saved-section coordinate.
- */
+/** A retained saved-section coordinate. */
 interface PlanContourSlabs64Slice {
   y: number;
 }
 
-/*
- * Local declared incident curve.
- */
+/** A locally declared incident curve. */
 interface Incident {
   loop: number;
   winding: number;
 }
 
-/*
- * Map events by exact local incidence; unsupported groups are never repaired.
- */
+/** Group events by exact local incidence; never repair unsupported groups. */
 function explicitGroups(
   interval: IAutoMovieContourLoft64.IInterval,
   a: IAutoMoviePlanContourSlabs64Ring[],

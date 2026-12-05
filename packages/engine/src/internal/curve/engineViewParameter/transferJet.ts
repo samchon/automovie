@@ -7,6 +7,11 @@ import { jetRepresentable } from "./jetRepresentable";
 import { jet } from "./jet";
 import { inverseJet } from "./inverseJet";
 
+/**
+ * Derivatives of one source coordinate in another at the same station.
+ *
+ * `null` outside either domain or where the chain rule leaves binary64.
+ */
 export function transferJet(
   source: IAutoMovieConstructionOutlineParameter | undefined,
   target: IAutoMovieConstructionOutlineParameter | undefined,
@@ -84,13 +89,13 @@ export function transferJet(
   ];
 }
 
-/*
- * Two angle maps sharing an endpoint: the transfer's jet with the common
- * square-root factor cancelled, absent where its ratio of roots overflows.
- * Parameter common: The station's distance from the shared endpoint.
- * Parameter other: Its distance from the source's other endpoint.
- * Parameter reach: Its distance from the target's other endpoint.
- * Parameter shift: The other endpoints' difference, target less source.
+/**
+ * Read the transfer jet of two angle maps sharing an endpoint.
+ *
+ * The common square-root factor cancels; absent where the root ratio
+ * overflows. `common`, `other` and `reach` are the station's distances from
+ * the shared, source-other and target-other endpoints; `shift` is target
+ * less source other endpoint.
  */
 function shared(
   common: number,
@@ -109,9 +114,7 @@ function shared(
   return [Math.sqrt(reach) / root, ratio * roots];
 }
 
-/*
- * Whether a quotient's magnitude stays within binary64, before it is formed.
- */
+/** Whether a quotient stays within binary64, before it is formed. */
 function divides(numerator: number, denominator: number): boolean {
   return (
     denominator !== 0 &&
@@ -119,10 +122,7 @@ function divides(numerator: number, denominator: number): boolean {
   );
 }
 
-/*
- * Exact map identity compares the actual endpoint data, allowing equal-value
- * copies.
- */
+/** Whether two maps have exactly equal endpoint data; copies count. */
 function same(
   source: IAutoMovieConstructionOutlineParameter,
   target: IAutoMovieConstructionOutlineParameter | undefined,

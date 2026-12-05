@@ -1,6 +1,14 @@
 import { type AutoMovieCubicBezierControls3, type AutoMovieVector3Tuple, type IAutoMovieBernsteinCurvePiece64, type IAutoMovieCurvePrimitive64 } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+/**
+ * Admit a millimetre curve and its declared phase chart.
+ *
+ * Bernstein pieces need whole degrees, dense coefficients and positive rational
+ * weights; a control cache must match its quotients. Piece phase widths must
+ * increase the cumulative phase. An analytic oval needs orthonormal axes and
+ * positive radii over one turn. Throws on failure.
+ */
 export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
   if (!curve.name.trim())
     throw new Error("Explicit curve identity, topology and units required");
@@ -82,9 +90,7 @@ export function assertCurve64(curve: IAutoMovieCurvePrimitive64): void {
   }
 }
 
-/*
- * Require a nonempty coefficient row, of the expected count when one applies.
- */
+/** Require a nonempty coefficient row, of the expected count if given. */
 function assertCurve64Count(row: readonly unknown[], expected?: number): void {
   if (row.length === 0 || (expected !== undefined && row.length !== expected))
     throw new Error("Complete dense coefficients required");

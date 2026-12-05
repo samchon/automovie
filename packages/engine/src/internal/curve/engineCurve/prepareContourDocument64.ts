@@ -3,6 +3,7 @@ import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCur
 
 import { admitContourEvents64 } from "./admitContourEvents64";
 
+/** Admit saved contour events and build the local section document. */
 export function prepareContourDocument64(
   input: IAutoMovieContourLoft64,
 ): IAutoMoviePrepareContourDocument64Document {

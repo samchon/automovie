@@ -7,6 +7,7 @@ import { AutoMovieEngineCurve } from "../../../geometry/AutoMovieEngineCurve";
 import { AutoMovieEngineCurveMath64 } from "../../../geometry/AutoMovieEngineCurveMath64";
 import { AutoMovieEnginePchipField64 } from "../../../geometry/AutoMovieEnginePchipField64";
 
+/** Tessellate one admitted curve grid. */
 export function tessellate(
   input: IAutoMovieCurveGrid64.IInput,
 ): IAutoMovieCurveGrid64.IResult {
@@ -76,9 +77,10 @@ export function tessellate(
   function norm(p: readonly number[]): number {
     return Math.hypot(p[0]!, p[1]!, p[2]!);
   }
-  /*
-   * Cross product of two generated edges, or null once an edge or one of its
-   * products overflows, before opposite infinities can meet.
+  /**
+   * Cross two generated edges, or null once an edge or product overflows.
+   *
+   * The check runs before opposite infinities can meet.
    */
   function cross(
     a: AutoMovieVector3Tuple,

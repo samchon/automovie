@@ -1,6 +1,11 @@
 import type { AutoMovieVector3Tuple, IAutoMovieCurveHierarchyFrame64 } from "@automovie/interface";
 import type { AutoMovieEngineCurveParentContext } from "../../geometry/AutoMovieEngineCurveParentContext";
 
+/**
+ * Carry a world point into a bone's frame.
+ *
+ * Throws for an unknown bone.
+ */
 export function transformInverseCurveParentPoint(
   frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   context: Pick<AutoMovieEngineCurveParentContext, "inverseDirection">,

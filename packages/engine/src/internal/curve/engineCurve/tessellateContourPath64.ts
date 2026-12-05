@@ -2,6 +2,11 @@ import { type AutoMovieVector3Tuple, type IAutoMovieMesh, type IAutoMovieTessell
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 import { binary64SumProductsSign } from "../../binary64/binary64SumProductsSign";
 
+/**
+ * Build indexed strips from saved millimetre rings and their walks.
+ *
+ * Stations must increase in Y with positive XZ winding.
+ */
 export function tessellateContourPath64(
   input: IAutoMovieTessellateContourPath64.IInput,
 ): IAutoMovieTessellateContourPath64.IResult {
