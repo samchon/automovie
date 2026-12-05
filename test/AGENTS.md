@@ -1,6 +1,6 @@
 # Test program
 
-`@automovie/test` runs package unit suites and repository scenarios. CI runs both across four shards. Follow the [testing guidance](../.agents/skills/development/testing.md#tests) when placing cases and choosing a runner.
+`@automovie/test` runs package unit suites and repository scenarios. Follow the [testing guidance](../.agents/skills/development/testing.md#tests) when placing cases and choosing a runner.
 
 ## Cases
 
@@ -16,4 +16,4 @@ Select unit suites with repository-relative paths or `--test-name-pattern` after
 
 Run `pnpm test` from a package to scope unit discovery to that package. Pass affected paths from the package or repository root, or select a case with `--test-name-pattern`. A package with compile-only tests reports them without running them.
 
-`pnpm test` runs scenarios from source and supports cases that rely on their source `__dirname` or computed `require` paths. `pnpm test:esbuild` bundles selected scenarios into a per-process directory and skips type and lint checks. CI type-checks the program once and runs scenarios from the bundle. Set `AUTOMOVIE_TEST_PROFILE=1` to report each scenario's CPU and garbage-collection time, its time per package and fixture, and its hottest functions.
+`pnpm test` runs scenarios from source and supports cases that rely on their source `__dirname` or computed `require` paths. `pnpm test:esbuild` bundles selected scenarios into a per-process directory and skips type and lint checks. CI type-checks the program in `build.yml` and runs bundled scenarios and unit suites in `test.yml`. Set `AUTOMOVIE_TEST_PROFILE=1` to report each scenario's CPU and garbage-collection time, its time per package and fixture, and its hottest functions.

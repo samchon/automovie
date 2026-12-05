@@ -20,4 +20,6 @@ Record the selected cases, the behavior they exercise and the results.
 
 ## CI
 
-CI type-checks the test program once and runs unit suites and bundled scenarios across four shards. Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.
+`build.yml` type-checks and lints the packages as it builds them, then type-checks the test program. `test.yml` checks no types. Its one job runs the bundled scenarios, then the bundled unit suites, and fails when either fails.
+
+Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.
