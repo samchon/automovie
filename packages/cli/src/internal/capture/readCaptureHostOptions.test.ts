@@ -102,6 +102,23 @@ describe("readCaptureHostOptions", () => {
       );
   });
 
+  test("keeps the draw budget out of the Render request with a two-minute default", () => {
+    for (const [raw, timeout] of [
+      [undefined, 120_000],
+      ["600000", 600_000],
+    ] as const) {
+      const input: Map<string, string> = new Map([
+        ["module", "src/scene.ts"],
+        ["subject", "opening"],
+      ]);
+      if (raw !== undefined) input.set("timeout-ms", raw);
+      const options = readCaptureHostOptions(input);
+      assert.equal(options.timeout, timeout);
+      assert.deepEqual([...options.request], [["subject", "opening"]]);
+      assert.equal(input.get("timeout-ms"), raw);
+    }
+  });
+
   test("keeps resume a valueless drawn-capture switch outside the Render request", () => {
     const input = AutoMovieRenderCapture.readArguments([
       "--module", "src/take.ts", "--resume", "--subject", "exit",
