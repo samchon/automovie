@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "./human-skill/quantity";
 
 /** Read the skill factor shared by staged chamber and recovery durations. */
 export function readStrikingRecoveryFactor(skill: IAutoMovieMotionHumanSkill): number {
-  return HumanSkill.quantity(skill, "recovery", 1.4, 1);
+  return humanSkillQuantity(skill, "recovery", 1.4, 1);
 }

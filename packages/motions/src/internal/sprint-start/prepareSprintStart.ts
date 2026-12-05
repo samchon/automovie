@@ -27,8 +27,8 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
-import { motionManner } from "../../compose/internal/motionManner";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
+import { motionManner } from "../phase-clock/motionManner";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";

@@ -22,17 +22,23 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import type { ITrackRunUp } from "../track-approach/ITrackRunUp";
 import { readTrackRunUp } from "../track-approach/readTrackRunUp";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { GymnasticsMat } from "../../sport/internal/GymnasticsMat";
-import { GymnasticsTakeoff } from "../../sport/internal/GymnasticsTakeoff";
-import { planTakeoff } from "../../sport/internal/planTakeoff";
-import { prepareGymnasticsFrame } from "../../sport/internal/prepareGymnasticsFrame";
+import { planTakeoff } from "../gymnastics-support/planTakeoff";
+import { prepareGymnasticsFrame } from "../gymnastics-support/prepareGymnasticsFrame";
 import { prepareHighJumpArch } from "./prepareHighJumpArch";
 import { prepareHighJumpPike } from "./prepareHighJumpPike";
 import { highJumpBar } from "./highJumpBar";
 import type { IHighJumpBar } from "./IHighJumpBar";
 import { admitHighJumpApproach } from "./admitHighJumpApproach";
 import { highJumpFlight } from "./highJumpFlight";
+import { model as gymnasticsFlightModel } from "../airborne-motion/gymnastics-flight/model";
+import { prepareCentre as gymnasticsFlightPrepareCentre } from "../airborne-motion/gymnastics-flight/prepareCentre";
+import { fall as gymnasticsFlightFall } from "../airborne-motion/gymnastics-flight/fall";
+import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
+import { mass as prepareGymnasticsFrameMass } from "../gymnastics-support/prepare-gymnastics-frame/mass";
+import { lie as gymnasticsMatLie } from "../gymnastics-support/gymnastics-mat/lie";
+import { SETTLE as GYMNASTICS_MAT_SETTLE } from "../gymnastics-support/gymnastics-mat/SETTLE";
+import { HOLD as GYMNASTICS_MAT_HOLD } from "../gymnastics-support/gymnastics-mat/HOLD";
+import { contacts as gymnasticsTakeoffContacts } from "../gymnastics-support/gymnastics-takeoff/contacts";
 
 /**
  * A high jump in the Fosbury flop: a one-foot take-off, a half turn that puts
@@ -90,7 +96,7 @@ export function planHighJump(
 ): IAutoMovieMotionHumanActionPlan {
   const body: IAutoMovieMotionHumanBody = context.body;
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    GymnasticsFlight.model(body);
+    gymnasticsFlightModel(body);
   const prepareFrame: ReturnType<typeof prepareGymnasticsFrame> =
     prepareGymnasticsFrame(body, model);
   const p: IAutoMovieMotionHumanHighJump.IParams = context.params;
@@ -170,7 +176,7 @@ export function planHighJump(
     ((): number => {
       const projection: IAutoMovieMotionHumanPosture.Projection =
         body.projection;
-      return GymnasticsFlight.prepareCentre(
+      return gymnasticsFlightPrepareCentre(
         body,
         model,
       )({
@@ -190,7 +196,7 @@ export function planHighJump(
       context,
       (centre: IAutoMovieVector3): IAutoMovieVector3 => {
         const vy: number = riseFrom(centre.y);
-        const time: number = GymnasticsFlight.fall(centre.y, vy, lying)!;
+        const time: number = gymnasticsFlightFall(centre.y, vy, lying)!;
         return {
           x: (p.to.x - centre.x) / time,
           y: vy,
@@ -208,8 +214,8 @@ export function planHighJump(
     const projection: IAutoMovieMotionHumanPosture.Projection =
       body.projection;
     const frozen: ReturnType<
-      ReturnType<typeof GymnasticsFlight.prepareFreeze>
-    > = GymnasticsFlight.prepareFreeze(body)(
+      ReturnType<typeof gymnasticsFlightPrepareFreeze>
+    > = gymnasticsFlightPrepareFreeze(body)(
       takeoff.plan.posture(off, projection),
     );
     const centreOf: ReturnType<
@@ -256,14 +262,14 @@ export function planHighJump(
     arch: prepareHighJumpArch(body),
     pike: prepareHighJumpPike(body),
     prepareFrame,
-    placeMass: prepareGymnasticsFrame.mass(body, model),
+    placeMass: prepareGymnasticsFrameMass(body, model),
     c0,
     v,
     rising,
     surface,
     bar,
   });
-  const landing: ReturnType<typeof GymnasticsMat.lie> = GymnasticsMat.lie({
+  const landing: ReturnType<typeof gymnasticsMatLie> = gymnasticsMatLie({
     body,
     model,
     from: flying(down),
@@ -276,10 +282,10 @@ export function planHighJump(
   });
 
   const touchdown: number = off + down;
-  const settled: number = touchdown + GymnasticsMat.SETTLE;
-  const duration: number = settled + GymnasticsMat.HOLD;
+  const settled: number = touchdown + GYMNASTICS_MAT_SETTLE;
+  const duration: number = settled + GYMNASTICS_MAT_HOLD;
   const contacts: IAutoMovieMotionHumanContactWindow[] = [
-    ...GymnasticsTakeoff.contacts(takeoff, duration),
+    ...gymnasticsTakeoffContacts(takeoff, duration),
     {
       part: "back",
       kind: "lie",

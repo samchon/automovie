@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanGrapple } from "../../grappling/AutoMovieMotionHumanGrapple";
+import { kuzushi as autoMovieMotionHumanGrappleKuzushi } from "../grappling/auto-movie-motion-human-grapple/kuzushi";
 
 /*
  * The receiver of a judo throw drawn off balance forward (`kuzushi`), the
@@ -15,7 +15,7 @@ export function humanPartnerJudoBroken(
   >,
 ): IAutoMovieMotionHumanPrepared {
   return {
-    ...AutoMovieMotionHumanGrapple.kuzushi(context),
+    ...autoMovieMotionHumanGrappleKuzushi(context),
     family: "kuzushi",
   };
 }

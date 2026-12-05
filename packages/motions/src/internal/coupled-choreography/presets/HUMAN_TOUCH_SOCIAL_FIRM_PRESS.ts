@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTouch } from "@automovie/interface";
 
-import { MOTION_MANNER_PRESETS } from "../../../compose/internal/MOTION_MANNER_PRESETS";
+import { MOTION_MANNER_PRESETS } from "../../phase-clock/MOTION_MANNER_PRESETS";
 
 /*
  * The values the `firmPress` row of `HumanSocial` fixes on `touch`, spread into

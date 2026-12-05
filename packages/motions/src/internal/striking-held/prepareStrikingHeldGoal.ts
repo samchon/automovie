@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";
 import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Bind the wrist and contact offsets in hand-local metres. For a held prop,
@@ -22,7 +22,7 @@ export function prepareStrikingHeldGoal(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   bend: IAutoMovieVector3,
 ) => IAutoMovieHumanLimbGoal {
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     tool.side,
     "grip",

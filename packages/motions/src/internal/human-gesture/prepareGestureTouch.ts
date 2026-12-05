@@ -8,10 +8,11 @@ import type {
 } from "@automovie/interface";
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { HumanHand } from "../../posture/internal/HumanHand";
-import { gestureSignal } from "../../everyday/internal/gestureSignal";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { readGestureTouchPadding } from "./readGestureTouchPadding";
+import { prepareOscillation } from "./gesture-signal/prepareOscillation";
+import { prepareRise as gestureSignalPrepareRise } from "./gesture-signal/prepareRise";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * A self-touch goal: the fingertip on a face region, palm toward the face,
@@ -33,12 +34,12 @@ export function prepareGestureTouch(
 ) => IAutoMovieMotionHumanGestureStroke.IHand {
   // The fingertip's landmark-to-skin padding, metres.
   const pad: number = readGestureTouchPadding(body, side);
-  const rubbing: ReturnType<typeof gestureSignal.prepareOscillation> =
-    gestureSignal.prepareOscillation(cycles);
-  const rising: ReturnType<typeof gestureSignal.prepareRise> =
-    gestureSignal.prepareRise();
-  const rotation: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation(side);
+  const rubbing: ReturnType<typeof prepareOscillation> =
+    prepareOscillation(cycles);
+  const rising: ReturnType<typeof gestureSignalPrepareRise> =
+    gestureSignalPrepareRise();
+  const rotation: ReturnType<typeof prepareRotation> =
+    prepareRotation(side);
   return (
     input: IGestureStrokeInput,
     u: number,

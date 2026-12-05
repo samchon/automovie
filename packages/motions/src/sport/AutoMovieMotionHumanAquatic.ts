@@ -4,11 +4,10 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAquaticCrew } from "../authoring/AutoMovieMotionHumanAquaticCrew";
-import { prepareFixedSurfaceSwim } from "../internal/surface-swim/prepareFixedSurfaceSwim";
 import { prepareSurfaceSwimInPlace } from "../internal/surface-swim/prepareSurfaceSwimInPlace";
-import { AutoMovieMotionHumanCue } from "../perform";
+import { aquaticDoubleScull } from "../internal/aquatic/aquaticDoubleScull";
+import { aquaticTreadWater } from "../internal/aquatic/aquaticTreadWater";
+import { aquaticFloating } from "../internal/aquatic/aquaticFloating";
 
 /** Aquatic action templates on a declared water plane. */
 export namespace AutoMovieMotionHumanAquatic {
@@ -40,18 +39,7 @@ export namespace AutoMovieMotionHumanAquatic {
   export function doubleScull<Link extends string>(
     props: IAutoMovieMotionHumanAquaticCrew.IProps<Link>,
   ): IDoubleScull {
-    const stroke: IAutoMovieMotionHumanAquaticCrew.IPrepared =
-      AutoMovieMotionHumanAquaticCrew.prepareScull(props);
-    return {
-      stroke,
-      cues: AutoMovieMotionHumanCue.instants({
-        instants: [
-          { label: "catch", time: stroke.catch },
-          { label: "extraction", time: stroke.extraction },
-          { label: "nextCatch", time: stroke.nextCatch },
-        ],
-      }),
-    };
+    return aquaticDoubleScull<Link>(props);
   }
 
   /** Surface techniques available for an in-place bout. */
@@ -112,7 +100,7 @@ export namespace AutoMovieMotionHumanAquatic {
   export function treadWater(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareFixedSurfaceSwim(context, "treadWater");
+    return aquaticTreadWater(context);
   }
 
   /**
@@ -126,6 +114,6 @@ export namespace AutoMovieMotionHumanAquatic {
   export function floating(
     context: IAutoMovieMotionHumanActionContext<Omit<ISurfaceInPlace, "kind">>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareFixedSurfaceSwim(context, "float");
+    return aquaticFloating(context);
   }
 }

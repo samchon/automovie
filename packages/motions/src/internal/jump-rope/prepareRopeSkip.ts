@@ -21,7 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { HumanFootOutline } from "../foot-support/HumanFootOutline";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * Drive a visible rope on the clock of a placed two-foot skip.
@@ -167,10 +167,10 @@ export function prepareRopeSkip(
     refuse(subject, under, "the hop cannot clear the cable across the soles");
   const gripOf: Record<
     AutoMovieHumanSide,
-    ReturnType<typeof HumanHand.prepareFrame>
+    ReturnType<typeof humanHandPrepareFrame>
   > = {
-    left: HumanHand.prepareFrame(body, "left", "grip"),
-    right: HumanHand.prepareFrame(body, "right", "grip"),
+    left: humanHandPrepareFrame(body, "left", "grip"),
+    right: humanHandPrepareFrame(body, "right", "grip"),
   };
   const sagitta: number = orbit - Math.sqrt(orbit ** 2 - depth ** 2);
   const flight: number = land - lift;

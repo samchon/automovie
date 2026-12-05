@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "./human-skill/quantity";
 
 /** Read the skill factor for the authored delivery interval. */
 export function readStrikingDeliveryFactor(skill: IAutoMovieMotionHumanSkill): number {
-  return HumanSkill.quantity(skill, "speed", 1.06, 1);
+  return humanSkillQuantity(skill, "speed", 1.06, 1);
 }

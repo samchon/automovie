@@ -26,7 +26,6 @@ import { createHumanPostureRotation } from "../../body-kinematics/createHumanPos
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { GymnasticsFlight } from "../../../sport/internal/GymnasticsFlight";
 import { prepareStuntFallOffset } from "../fall/stunt-fall-pose/prepareStuntFallOffset";
 import { prepareStuntFallLowest } from "../fall/stunt-fall-pose/prepareStuntFallLowest";
 import { VEHICLE_FRONT_CONTACT_STEP } from "./vehicle-front/VEHICLE_FRONT_CONTACT_STEP";
@@ -37,6 +36,7 @@ import { readVehicleFrontWorldPoint } from "./vehicle-front/readVehicleFrontWorl
 import { prepareVehicleFrontVelocity } from "./vehicle-front/prepareVehicleFrontVelocity";
 import { readVehicleFrontContact } from "./vehicle-front/readVehicleFrontContact";
 import { refuseVehicleFrontContact } from "./vehicle-front/refuseVehicleFrontContact";
+import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
 
 /**
  * Plan a pedestrian struck by a moving car. The pedestrian stands until the
@@ -124,7 +124,7 @@ export function planVehicleHit(
   // The body as it stood, its legs' solved joints kept, every orientation
   // carried by the posture's turn about its hips.
   const joints: IAutoMovieMotionHumanPosture["joints"] =
-    GymnasticsFlight.prepareFrozen(body)(entry).joints;
+    gymnasticsFlightPrepareFrozen(body)(entry).joints;
   const q0: IAutoMovieQuaternion = humanPostureHeading(entry);
   function shaped(
     hips: IAutoMovieVector3,

@@ -8,7 +8,7 @@ import type {
 
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
 import { TOUCH_TIP } from "./TOUCH_TIP";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanHandForm } from "../hand-kinematics/humanHandForm";
 import { humanTouchContactsWindows } from "./humanTouchContactsWindows";
 import { prepareHumanDrinkingArmCarried } from "./drinking/prepareHumanDrinkingArmCarried";

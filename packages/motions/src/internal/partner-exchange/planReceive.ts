@@ -26,7 +26,7 @@ import {
 } from "@automovie/engine";
 import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareCloseHumanGrip } from "../../compose/internal/prepareCloseHumanGrip";
+import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";

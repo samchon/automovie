@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieHumanLimbGoal,
 } from "@automovie/interface";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import type { IHumanTouchPresentation } from "./IHumanTouchPresentation";
 

@@ -16,13 +16,12 @@ import type {
 import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { motionClockSequence } from "../phase-clock/motionClockSequence";
 import { motionClockRepeat } from "../phase-clock/motionClockRepeat";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { motionClock } from "../phase-clock/motionClock";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { exerciseBottom } from "./exerciseBottom";
@@ -33,10 +32,13 @@ import { planExerciseLunge } from "./planExerciseLunge";
 import { prepareHumanLegPhraseBetween } from "../leg-placement/prepareHumanLegPhraseBetween";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { fromClock as humanPhysicsFromClock } from "../law/human-physics/fromClock";
+import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 
 /**
  * Plan an exercise.
@@ -195,7 +197,7 @@ export function exercisePlan(
     };
   }
 
-  const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
+  const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsFromClock(
     p,
     p.kind === "squat" ? { balance: { by: "hips" } } : {},
     context.offset,
@@ -203,7 +205,7 @@ export function exercisePlan(
     context.time,
   );
   if (window !== null && p.kind !== "squat")
-    HumanPhysics.unsupported(
+    humanPhysicsUnsupported(
       window.by,
       "only the squat exercise has a planted hip counterbalance",
     );
@@ -460,7 +462,7 @@ export function exercisePlan(
     clock,
     primitives,
   });
-  return { ...plan, ...HumanPhysics.declared(context.params, window) };
+  return { ...plan, ...humanPhysicsDeclared(context.params, window) };
 }
 
 /**

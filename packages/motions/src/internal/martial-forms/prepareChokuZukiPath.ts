@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
-import type { IPrepareHumanKnotTrajectoryTrajectory } from "../../internal/posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
-import { prepareHumanKnotTrajectory } from "../../internal/posture-curves/prepareHumanKnotTrajectory";
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
+import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
+import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";
 
 /*
  * Prepare a choku-zuki fist's path over the punch's progress `u` in [0, 1]: its

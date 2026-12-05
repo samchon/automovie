@@ -1,0 +1,9 @@
+import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanHand } from "@automovie/interface";
+
+/**
+ * The record of `IPrepareMovingPlaced`'s site.
+ */
+export type IPrepareMovingPlaced = {
+  hand: IAutoMovieMotionHumanStrikingHeld.IHandFrame;
+  wrist: IAutoMovieMotionHumanHand.IWrist;
+};

@@ -25,7 +25,7 @@ import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanElbowPole } from "../body-kinematics/prepareHumanElbowPole";
 
 /**

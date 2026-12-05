@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanContactFreedomUnresolved } from "./humanContactFreedomUnresolved";
-import { prepareHumanContactFreedomCone } from "./prepareHumanContactFreedomCone";
-import { prepareHumanContactFreedomTwisted } from "./prepareHumanContactFreedomTwisted";
+import { humanContactFreedomUnresolved } from "../../internal/contact-freedom/humanContactFreedomUnresolved";
+import { prepareHumanContactFreedomCone } from "../../internal/contact-freedom/prepareHumanContactFreedomCone";
+import { prepareHumanContactFreedomTwisted } from "../../internal/contact-freedom/prepareHumanContactFreedomTwisted";
 
 /*
  * The site's point moved by the hand's free slide: what the contact's miss

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAttributeEffects } from "@automovie/interface";
 
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
+import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 
 /*
  * What each group attribute moves, as one table every reader takes its numbers

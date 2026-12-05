@@ -11,8 +11,8 @@ import {
 import type { IHandoverGoal } from "./IHandoverGoal";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /*
  * The mutual goal's inputs from both partners as they stand.
@@ -49,8 +49,8 @@ export function prepareHandoverGoal(
     > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       receiver.body.surfaces.regions.sternum,
     );
-    const giverPalm: ReturnType<typeof HumanHand.prepareFrame> =
-      HumanHand.prepareFrame(giver.body, giver.side, "palm");
+    const giverPalm: ReturnType<typeof humanHandPrepareFrame> =
+      humanHandPrepareFrame(giver.body, giver.side, "palm");
     return (
       input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
     ): IHandoverGoal => {

@@ -22,7 +22,6 @@ import type { IWalkPoleFrameHand } from "./IWalkPoleFrameHand";
 import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
 import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { poleVaultBend } from "./poleVaultBend";
 import type { IPoleVaultBend } from "./IPoleVaultBend";
 import { poleVaultSwing } from "./poleVaultSwing";
@@ -30,6 +29,7 @@ import { POLE_VAULT_BUCKLING_NEWTONS_PER_KILOGRAM } from "./POLE_VAULT_BUCKLING_
 import type { IPoleVaultSwingingProps } from "./IPoleVaultSwingingProps";
 import type { IPoleVaultSwinging } from "./IPoleVaultSwinging";
 import { preparePoleVaultLinks } from "./preparePoleVaultLinks";
+import { prepareTurned as gymnasticsFlightPrepareTurned } from "../airborne-motion/gymnastics-flight/prepareTurned";
 
 /**
  * A vault's swing on its bending pole (`poleVault.plan`): Linthorne's flexible
@@ -159,8 +159,8 @@ export function poleVaultSwinging(
       );
     };
   }
-  const turnFrom: ReturnType<typeof GymnasticsFlight.prepareTurned> =
-    GymnasticsFlight.prepareTurned(from, tipAt);
+  const turnFrom: ReturnType<typeof gymnasticsFlightPrepareTurned> =
+    gymnasticsFlightPrepareTurned(from, tipAt);
   // The body turned with the chord about the planted tip, its grip on the
   // shown chain's chord, and the hands on the pole where the chain puts the
   // held link: the arms take that link's turn from the chord.

@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 
 /*
  * Prepare each typing hand's ordered key presses, whose reader evaluates the

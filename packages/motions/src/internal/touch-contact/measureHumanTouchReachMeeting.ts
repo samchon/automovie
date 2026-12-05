@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { placeHumanTouchReach } from "./placeHumanTouchReach";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * How long a hand's reach to a mutual meeting's point takes: the free-space
@@ -32,7 +32,7 @@ export function measureHumanTouchReachMeeting(
   point: IAutoMovieVector3,
 ): number {
   const from: IAutoMovieVector3 =
-    HumanHand.prepareFrame(body, side, surface, "relaxed")(bones).point;
+    humanHandPrepareFrame(body, side, surface, "relaxed")(bones).point;
   const free: number = humanTimingTransport(
     AutoMovieEngineVector3.distance(point, from),
   );

@@ -11,6 +11,8 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformanceAim,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
@@ -20,15 +22,15 @@ import type {
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
 import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import { planHangBraced } from "../locomotion/planHangBraced";
 import { planSupport } from "../support-contacts/planSupport";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
+import { planHumanAction } from "../action-preparation/planHumanAction";
 import type { IStationaryHangOpening } from "../container-opening/IStationaryHangOpening";
 import { stagedHangHoldName } from "./stagedHangHoldName";
 
@@ -56,12 +58,17 @@ export function planHumanHang(
     });
   const opening: IStationaryHangOpening | undefined =
     typeof fixedStations === "object" ? fixedStations : undefined;
+  const ordinary: boolean = stationaryHandWaypoints === undefined && !fixedStations;
+  const paired: IHangParentRead | undefined =
+    ordinary && props.braced !== true
+      ? prepareHangParentRead(context, props.stances)
+      : undefined;
   const { stances, staged: places, end }: IStanced = stanced(
-    context,
+    paired?.context ?? context,
     props,
     opening,
   );
-  const staged: readonly IStaged[] = stationaryHandWaypoints === undefined && !fixedStations
+  const staged: readonly IStaged[] = ordinary
     ? places
     : places.map((place): IStaged => {
         const frame: IAutoMovieRigidTransform = place.frame(0);
@@ -87,7 +94,7 @@ export function planHumanHang(
   const rest: number = props.phases.end - end;
   const last: IAutoMovieMotionHumanSupport.IStance = stances.at(-1)!;
   const trajectory: ISupportTrajectoryTrajectory | undefined =
-    stationaryHandWaypoints === undefined && !fixedStations
+    ordinary
     ? undefined
     : {
         ...(fixedStations
@@ -108,61 +115,129 @@ export function planHumanHang(
             : stationaryHandWaypoints(start.frame(0).position, finish.frame(0).position);
         },
       };
-  return frictional(
-    context,
-    props,
-    planSupport(
-      {
-        ...context,
-        prepareAim: (
-          target: IAutoMovieMotionTarget,
-        ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
-          if (target.kind !== "prop") return context.prepareAim(target);
-          const place: IStaged | undefined = stagedAt(staged, target.subject, target.point);
-          if (place === undefined) return context.prepareAim(target);
-          return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
-            const frame: IAutoMovieRigidTransform = place.frame(
-              t - context.offset,
-            );
-            return {
-              point: frame.position,
-              normal: AutoMovieEngineQuaternion.rotateVector(
-                frame.rotation,
-                UP,
-              ),
+  const support: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams> = {
+    ...context,
+    prepareAim: (
+      target: IAutoMovieMotionTarget,
+    ): ((t: number) => IAutoMovieMotionHumanPerformanceAim.IResult) => {
+      if (target.kind !== "prop") return context.prepareAim(target);
+      const place: IStaged | undefined = stagedAt(staged, target.subject, target.point);
+      if (place === undefined) return context.prepareAim(target);
+      return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
+        const frame: IAutoMovieRigidTransform = place.frame(t - context.offset);
+        return {
+          point: frame.position,
+          normal: AutoMovieEngineQuaternion.rotateVector(frame.rotation, UP),
+        };
+      };
+    },
+    params: {
+      stances:
+        rest > 0
+          ? [
+              ...stances,
+              {
+                contacts: last.contacts.map(
+                  (
+                    contact: IAutoMovieMotionHumanSupport.IContact,
+                  ): IAutoMovieMotionHumanSupport.IContact => ({
+                    part: contact.part,
+                    target: contact.target,
+                    kind: contact.kind,
+                  }),
+                ),
+                duration: rest,
+                event: HELD,
+                ...(last.prefer === undefined ? {} : { prefer: last.prefer }),
+                ...(last.turn === undefined ? {} : { turn: last.turn }),
+              },
+            ]
+          : stances,
+    },
+  };
+  let plan: IAutoMovieMotionHumanActionPlan;
+  try {
+    plan = planSupport(support, trajectory, props.braced === true);
+  } finally {
+    paired?.release();
+  }
+  return frictional(context, props, plan);
+}
+
+/** Share one rigid parent between two named sites during support preparation. */
+function prepareHangParentRead(
+  context: IAutoMovieMotionHumanActionContext,
+  stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[],
+): IHangParentRead | undefined {
+  const holds: readonly IAutoMovieMotionHumanBase.IHold[] | undefined =
+    stances.length === 1 ? stances[0]!.holds : undefined;
+  if (holds?.length !== 2) return undefined;
+  const a: IAutoMovieMotionHumanBase.IHoldTarget = holds[0]!.target;
+  const b: IAutoMovieMotionHumanBase.IHoldTarget = holds[1]!.target;
+  if (
+    a.type !== "site" || b.type !== "site" || a.site === b.site ||
+    a.entity === undefined || a.entity !== b.entity || a.entity === context.subject
+  ) return undefined;
+
+  let active: boolean = true;
+  let previous: IHangParentSample | undefined;
+  return {
+    context: {
+      ...context,
+      performer: (subject: string) => context.performer(subject),
+      prop(subject: string): IAutoMovieMotionHumanPropReader {
+        const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
+        if ("prepareSite" in reader) return reader;
+        const site: IAutoMovieMotionHumanPropReader = {
+          prop: reader.prop,
+          restsThrough: (time: number): boolean => reader.restsThrough?.(time) ?? false,
+          frame(time: number): IAutoMovieRigidTransform {
+            if (!active) return reader.frame(time);
+            const read: IAutoMovieMotionHumanPropReader["frame"] = reader.frame;
+            const prop: IAutoMovieMotionHumanProp = reader.prop;
+            if (
+              previous !== undefined &&
+              previous.site !== site &&
+              previous.reader === reader &&
+              previous.read === read &&
+              previous.prop === prop &&
+              Object.is(previous.time, time)
+            ) {
+              const frame: IAutoMovieRigidTransform = previous.frame;
+              previous = undefined;
+              return frame;
+            }
+            const sampled: IAutoMovieRigidTransform = read.call(reader, time);
+            const frame: IAutoMovieRigidTransform = {
+              position: { ...sampled.position },
+              rotation: { ...sampled.rotation },
             };
-          };
-        },
-        params: {
-          stances:
-            rest > 0
-              ? [
-                  ...stances,
-                  {
-                    contacts: last.contacts.map(
-                      (
-                        contact: IAutoMovieMotionHumanSupport.IContact,
-                      ): IAutoMovieMotionHumanSupport.IContact => ({
-                        part: contact.part,
-                        target: contact.target,
-                        kind: contact.kind,
-                      }),
-                    ),
-                    duration: rest,
-                    event: HELD,
-                    ...(last.prefer === undefined
-                      ? {}
-                      : { prefer: last.prefer }),
-                    ...(last.turn === undefined ? {} : { turn: last.turn }),
-                  },
-                ]
-              : stances,
-        },
+            previous = { site, reader, read, prop, time, frame };
+            return frame;
+          },
+        };
+        return site;
       },
-      trajectory,
-      props.braced === true,
-    ),
-  );
+    },
+    release(): void {
+      active = false;
+      previous = undefined;
+    },
+  };
+}
+
+interface IHangParentRead {
+  context: IAutoMovieMotionHumanActionContext;
+  release(): void;
+}
+
+interface IHangParentSample {
+  site: IAutoMovieMotionHumanPropReader;
+  reader: IAutoMovieMotionHumanPropReader;
+  read: IAutoMovieMotionHumanPropReader["frame"];
+  prop: IAutoMovieMotionHumanProp;
+  time: number;
+  frame: IAutoMovieRigidTransform;
 }
 
 /*

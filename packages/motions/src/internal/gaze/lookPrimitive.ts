@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
 
-import { prepareHumanGazeAim } from "../../internal/gaze/prepareHumanGazeAim";
+import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 
 /*
  * The eyes and the head brought toward a target by a weight: the gaze

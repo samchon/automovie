@@ -22,11 +22,10 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -38,6 +37,7 @@ import { prepareTurnedStrikingBlade } from "./prepareTurnedStrikingBlade";
 import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * Build the stroke on its authored clock, including entry, decisive contact,
@@ -120,7 +120,7 @@ export function planStrikingBlade(
   )(context.entry.pose);
   const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
     point: AutoMovieEngineVector3.subtract(
-      HumanHand.prepareFrame(body, tool.side, "grip")(bones).point,
+      humanHandPrepareFrame(body, tool.side, "grip")(bones).point,
       context.entry.posture.root,
     ),
     rotation: bones[handBone]!.worldRotation,

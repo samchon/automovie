@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareStrikingArmStrain } from "./prepareStrikingArmStrain";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /** Prepare the grip frame and segment lengths used to rank poses of the holding hand. */
 export function prepareStrikingHandStrain(
@@ -15,7 +15,7 @@ export function prepareStrikingHandStrain(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   shoulder: IAutoMovieVector3,
 ) => number {
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",

@@ -24,7 +24,7 @@ import { prepareHumanChain } from "../limb-chain-placement/prepareHumanChain";
 import { humanChainBetween } from "../limb-chain-placement/humanChainBetween";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareTrunkHeadClearance } from "./prepareTrunkHeadClearance";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineHumanoidJointAxes,

@@ -13,13 +13,13 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { prepareGymnasticsFrame } from "../../sport/internal/prepareGymnasticsFrame";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../airborne-motion/gymnastics-flight/prepareFrozen";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { requested as prepareGymnasticsFrameRequested } from "../gymnastics-support/prepare-gymnastics-frame/requested";
 
 /**
  * Fit the pole end to the floor with the vault's original wrist-height secant
@@ -40,14 +40,14 @@ export function preparePoleVaultPlant(
     props.body.projection;
   const readGrip: IHumanPoseBones = preparePoseBones(
     props.body,
-    HumanHand.frameBones(props.body, props.side, "grip"),
+    humanHandFrameBones(props.body, props.side, "grip"),
   );
-  const freeze: ReturnType<typeof GymnasticsFlight.prepareFrozen> =
-    GymnasticsFlight.prepareFrozen(props.body);
+  const freeze: ReturnType<typeof gymnasticsFlightPrepareFrozen> =
+    gymnasticsFlightPrepareFrozen(props.body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(props.body);
-  const gripFrame: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(props.body, props.side, "grip");
+  const gripFrame: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(props.body, props.side, "grip");
   function trial(height: number): ITrial {
     const posture: IAutoMovieMotionHumanPosture = freeze(
       props.posture(height, projection),
@@ -84,7 +84,7 @@ export function preparePoleVaultPlant(
   }
   const bones: IAutoMovieResolvedBones = preparePoseBones(
     props.body,
-    prepareGymnasticsFrame.requested([], props.model),
+    prepareGymnasticsFrameRequested([], props.model),
   )(shown.pose);
   return {
     height,

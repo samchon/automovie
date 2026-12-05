@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
-import { gestureJoints } from "../../everyday/internal/gestureJoints";
+import { ANGLES as GESTURE_JOINTS_ANGLES } from "../human-gesture/gesture-joints/ANGLES";
 
 /* A chin lift's minimum-jerk head extension over the posture beneath it. */
 export function prepareChinLiftTrack(
@@ -35,7 +35,7 @@ export function prepareChinLiftTrack(
   };
   const raised: AutoMovieEngineMotionKeyCurve.IVectorKey["value"] = {
     ...rest,
-    x: gestureJoints.ANGLES.chinLift * extent,
+    x: GESTURE_JOINTS_ANGLES.chinLift * extent,
   };
   const angles: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [];
   if (start < stroke) angles.push({ type: "stop", time: start, value: rest });

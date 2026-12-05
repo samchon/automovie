@@ -7,10 +7,9 @@ import type {
   IAutoMovieMotionHumanTouchEffectorWeights,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "./prepareHumanTouchEffectorDirection";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The effector's point relative to the wrist joint and its facing and along
@@ -33,7 +32,7 @@ export function prepareHumanTouchEffectorLocal(
   return (
     effector: IAutoMovieMotionHumanTouchEffector.IEffector,
   ): IAutoMovieMotionHumanTouchEffector.ILocalResult => {
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
       body,
       side,
       effector.surface,
