@@ -17,4 +17,7 @@ export interface IWardrobeFootPresentation {
    * preferred reach of the grip (`"preferred"`), or its range (`"range"`).
    */
   lean: "auto" | "preferred" | "range";
+
+  /** Try the seated leg lift when a fixed hand attachment cannot use the floor. */
+  raised?: boolean;
 }

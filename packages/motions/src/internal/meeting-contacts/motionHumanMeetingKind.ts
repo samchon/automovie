@@ -18,10 +18,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { fitHumanMeetingClasp } from "../../authoring/internal/fitHumanMeetingClasp";
+import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
-import { prepareHumanTargetGridHeight } from "../../internal/target-grid/prepareHumanTargetGridHeight";
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 
 /*
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,

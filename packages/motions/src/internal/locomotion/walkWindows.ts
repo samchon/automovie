@@ -7,7 +7,7 @@ import type {
 
 import { WALK_WINDOWS_STEP } from "./WALK_WINDOWS_STEP";
 import { walkReachFootPivot } from "./walkReachFootPivot";
-import { walkWindowsEvents } from "../../internal/walk-cadence/walkWindowsEvents";
+import { walkWindowsEvents } from "../walk-cadence/walkWindowsEvents";
 
 /*
  * The events and contact windows of a gait's footstep plan.

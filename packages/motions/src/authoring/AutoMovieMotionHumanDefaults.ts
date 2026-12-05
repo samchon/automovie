@@ -5,9 +5,9 @@ import type {
   IAutoMovieMotionHumanDefaultProvisional,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import { defaultsValue } from "../internal/defaults/defaultsValue";
+import { defaultsNumber } from "../internal/defaults/defaultsNumber";
+import { defaultsOverride } from "../internal/defaults/defaultsOverride";
 
 /**
  * The numbers a motion uses when its law states none, such as how long fingers
@@ -866,55 +866,7 @@ export namespace AutoMovieMotionHumanDefaults {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IValue,
   ): IAutoMovieMotionHumanDefault.IValued {
-    const given: IAutoMovieMotionHumanDefault.IEntry = ENTRIES[props.key];
-    // An override reaches this read as an overridden use of a part beneath,
-    // the latest one winning, so the occurrence's overrides travel with its
-    // context and nothing is kept between reads.
-    const declared: IAutoMovieMotionHumanDefault.IUse | undefined = (
-      context.beneath ?? []
-    )
-      .flatMap(
-        (
-          part: IAutoMovieMotionHumanPreparedPart,
-        ): readonly IAutoMovieMotionHumanDefault.IUse[] => part.defaults,
-      )
-      .filter(
-        (use: IAutoMovieMotionHumanDefault.IUse): boolean =>
-          use.overridden && use.key === props.key,
-      )
-      .at(-1);
-    if (declared !== undefined)
-      return valued(given, declared.value, true, declared.source);
-    const scaling: IAutoMovieMotionHumanDefault.IScaling | undefined =
-      given.scaling;
-    if (scaling === undefined || typeof given.value !== "number")
-      return valued(given, given.value, false, given.source);
-    if (scaling.type === "body") {
-      const stature: number = context.body.measure.stature;
-      return valued(given, (given.value * stature) / REFERENCE, false, {
-        type: "derived",
-        formula: `${basis(given.source)}, scaled by stature ${stature} m over ${REFERENCE} m`,
-        from: [props.key],
-      });
-    }
-    const mass: number = props.load ?? scaling.from.mass;
-    const weight: number = Math.min(
-      1,
-      Math.max(
-        0,
-        (mass - scaling.from.mass) / (scaling.to.mass - scaling.from.mass),
-      ),
-    );
-    return valued(
-      given,
-      scaling.from.value + weight * (scaling.to.value - scaling.from.value),
-      false,
-      {
-        type: "derived",
-        formula: `${basis(given.source)}, linear in a load of ${mass} kg between ${scaling.from.mass} and ${scaling.to.mass} kg`,
-        from: [props.key],
-      },
-    );
+    return defaultsValue(context, props);
   }
 
   /**
@@ -931,16 +883,7 @@ export namespace AutoMovieMotionHumanDefaults {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IValue,
   ): IAutoMovieMotionHumanDefault.INumbered {
-    const valued: IAutoMovieMotionHumanDefault.IValued = value(context, props);
-    if (typeof valued.value !== "number")
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "key",
-        value: props.key,
-        reason: `${props.key} holds a list, not a number`,
-        fix: "read a list-valued key with AutoMovieMotionHumanDefaults.value",
-      });
-    return { value: valued.value, use: valued.use };
+    return defaultsNumber(context, props);
   }
 
   /**
@@ -973,44 +916,7 @@ export namespace AutoMovieMotionHumanDefaults {
     _context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanDefault.IOverrides,
   ): IAutoMovieMotionHumanPreparedPart {
-    props.overrides.forEach(
-      (item: IAutoMovieMotionHumanDefault.IOverride, i: number): void => {
-        if (item.citation.trim() === "")
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `overrides[${i}].citation`,
-            value: item.citation,
-            feasible: null,
-            reason: `the override of ${item.key} cites nothing`,
-            fix: "cite the study or measurement the overriding value comes from",
-          });
-        if (
-          props.overrides.some(
-            (other: IAutoMovieMotionHumanDefault.IOverride, j: number): boolean =>
-              j < i && other.key === item.key,
-          )
-        )
-          throw new AutoMovieMotionHumanRefusal({
-            kind: "parameter",
-            axis: `overrides[${i}].key`,
-            value: item.key,
-            feasible: null,
-            reason: `${item.key} is overridden twice`,
-            fix: "override each default once",
-          });
-      },
-    );
-    return prepareHumanPart({
-      defaults: props.overrides.map(
-        (
-          item: IAutoMovieMotionHumanDefault.IOverride,
-        ): IAutoMovieMotionHumanDefault.IUse =>
-          valued(ENTRIES[item.key], item.value, true, {
-            type: "cited",
-            citation: item.citation,
-          }).use,
-      ),
-    });
+    return defaultsOverride(_context, props);
   }
 }
 
@@ -1058,33 +964,4 @@ function entry(
  */
 function provisional(missing: string): IAutoMovieMotionHumanDefaultProvisional {
   return { type: "provisional", missing };
-}
-
-/*
- * A reading's value and its use.
- */
-function valued(
-  given: IAutoMovieMotionHumanDefault.IEntry,
-  value: IAutoMovieMotionHumanDefault.Value,
-  overridden: boolean,
-  source: IAutoMovieMotionHumanDefault.ISource,
-): IAutoMovieMotionHumanDefault.IValued {
-  return {
-    value,
-    use: { key: given.key, value, unit: given.unit, source, overridden },
-  };
-}
-
-/*
- * A source's text, as a derivation names what it scales.
- */
-function basis(source: IAutoMovieMotionHumanDefault.ISource): string {
-  switch (source.type) {
-    case "cited":
-      return source.citation;
-    case "derived":
-      return source.formula;
-    case "provisional":
-      return `provisional (${source.missing})`;
-  }
 }

@@ -15,7 +15,7 @@ import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
-import { prepareWalkPaced } from "../../internal/walk-tempo/prepareWalkPaced";
+import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
 
 /*
  * A stepping plan walked to keep station on a moving point: a formation's slot,

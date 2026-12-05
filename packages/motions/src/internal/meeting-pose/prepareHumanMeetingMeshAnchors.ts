@@ -2,24 +2,25 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanMeeting,
 } from "@automovie/interface";
-import { HumanHoldMesh } from "../../posture/internal/HumanHoldMesh";
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IAnchor as IHumanHoldMeshAnchor } from "../interaction-mesh/human-hold-mesh/IAnchor";
+import type { IJoint as IHumanHoldMeshJoint } from "../interaction-mesh/human-hold-mesh/IJoint";
 
 /** Bind the fixed joints in authored order. */
 export function prepareHumanMeetingMeshAnchors(
   anchors: readonly IAutoMovieMotionHumanMeeting.IGroupMeshAnchor[],
   index: ReadonlyMap<string, number>,
   keys: readonly IAutoMovieMotionHumanMeeting.IMeshKey[],
-): readonly HumanHoldMesh.IAnchor[] {
+): readonly IHumanHoldMeshAnchor[] {
   const seen: Map<number, Set<AutoMovieHumanoidBone>> = new Map();
   return anchors.map(
     (
       anchor: IAutoMovieMotionHumanMeeting.IGroupMeshAnchor,
       i: number,
-    ): HumanHoldMesh.IAnchor => {
+    ): IHumanHoldMeshAnchor => {
       const axis: string = `anchors[${i}]`;
-      const joint: HumanHoldMesh.IJoint = requireHumanMeetingMeshJoint(
+      const joint: IHumanHoldMeshJoint = requireHumanMeetingMeshJoint(
         anchor,
         axis,
         index,

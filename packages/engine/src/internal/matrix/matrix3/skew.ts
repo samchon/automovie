@@ -1,9 +1,8 @@
 /**
- * Build the row-major matrix that crosses the supplied vector with another
- * vector.
+ * Build the row-major cross-product matrix of a vector.
  *
- * Provide three finite Cartesian coordinates. The result is a fresh
- * nine-element matrix. A wrong length throws.
+ * Multiplying it by `w` gives the cross product of `vector` and `w`. Throws for
+ * a wrong length.
  */
 export function skew(vector: readonly number[]): number[] {
   if (vector.length !== 3)

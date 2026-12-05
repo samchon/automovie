@@ -47,6 +47,36 @@ export function readXpbdContactCandidates(
     },
   );
   if (dynamicCount === 0) return [];
+  if (dynamicCount === 1) {
+    // One moving collider needs only a single closed-box query. Visiting the
+    // other colliders in creation order also orders the encoded pairs.
+    // Jolt BroadPhaseBruteForce::CollideAABox:
+    // https://github.com/jrouwe/JoltPhysics/blob/7f019b736a52c6ab2585583d588308cd50615292/Jolt/Physics/Collision/BroadPhase/BroadPhaseBruteForce.cpp#L121-L144
+    const dynamicIndex: number = colliders.findIndex(
+      (collider: IXpbdContactCandidate): boolean => collider.body.dynamic,
+    );
+    const source: IXpbdCandidateBody = colliders[dynamicIndex]!.body;
+    const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
+      worldBounds[dynamicIndex]!;
+    const pairs: number[] = [];
+    for (let j: number = 0; j < n; j++) {
+      const other: IAutoMoviePhysicalShapeBounds.IResult = worldBounds[j]!;
+      if (
+        source === colliders[j]!.body ||
+        min.x > other.max.x ||
+        other.min.x > max.x ||
+        min.y > other.max.y ||
+        other.min.y > max.y ||
+        min.z > other.max.z ||
+        other.min.z > max.z
+      )
+        continue;
+      pairs.push(
+        j < dynamicIndex ? j * n + dynamicIndex : dynamicIndex * n + j,
+      );
+    }
+    return pairs;
+  }
   const axis: keyof IAutoMovieVector3 = sweepAxis(worldBounds);
   const across: keyof IAutoMovieVector3 = axis === "y" ? "x" : "y";
   const depth: keyof IAutoMovieVector3 = axis === "z" ? "x" : "z";

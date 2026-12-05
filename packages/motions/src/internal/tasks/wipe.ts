@@ -22,7 +22,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /*

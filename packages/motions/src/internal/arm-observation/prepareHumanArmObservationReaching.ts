@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareHumanArmObservationLimbs,
 } from "./prepareHumanArmObservationLimbs";

@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
+import { hingeProp as humanPropDynamicsHingeProp } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/hingeProp";
+import { slideProp as humanPropDynamicsSlideProp } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/slideProp";
 
 /**
  * `HumanPropDynamics.hingeProp` gives a poseable hinge a track under an
@@ -57,7 +57,7 @@ export function test_motions_perform_prop_dynamics_drives(): void {
       },
     ],
   };
-  const swung: IAutoMovieMotionHumanProp = HumanPropDynamics.hingeProp(door, {
+  const swung: IAutoMovieMotionHumanProp = humanPropDynamicsHingeProp(door, {
     articulation: "hinge",
     start: { of: "push", event: "contact" },
     duration: 1,
@@ -90,16 +90,16 @@ export function test_motions_perform_prop_dynamics_drives(): void {
   TestValidator.predicate(
     "refused hinges",
     throws(() =>
-      HumanPropDynamics.hingeProp(door, { ...drive, duration: 2 }),
+      humanPropDynamicsHingeProp(door, { ...drive, duration: 2 }),
     ) &&
       throws(() =>
-        HumanPropDynamics.hingeProp(door, { ...drive, articulation: "pull" }),
+        humanPropDynamicsHingeProp(door, { ...drive, articulation: "pull" }),
       ) &&
-      throws(() => HumanPropDynamics.hingeProp(still, drive)) &&
+      throws(() => humanPropDynamicsHingeProp(still, drive)) &&
       throws(() =>
-        HumanPropDynamics.hingeProp(door, { ...drive, duration: 0 }),
+        humanPropDynamicsHingeProp(door, { ...drive, duration: 0 }),
       ) &&
-      throws(() => HumanPropDynamics.hingeProp(door, { ...drive, inertia: 0 })),
+      throws(() => humanPropDynamicsHingeProp(door, { ...drive, inertia: 0 })),
   );
 
   // 3. A slide.
@@ -122,7 +122,7 @@ export function test_motions_perform_prop_dynamics_drives(): void {
     start: 1,
     end: 2,
   };
-  const slid: IAutoMovieMotionHumanProp = HumanPropDynamics.slideProp(
+  const slid: IAutoMovieMotionHumanProp = humanPropDynamicsSlideProp(
     crate,
     push,
   );
@@ -143,27 +143,27 @@ export function test_motions_perform_prop_dynamics_drives(): void {
   // 4. Refused slides.
   TestValidator.predicate(
     "refused slides",
-    throws(() => HumanPropDynamics.slideProp(slid, push)) &&
+    throws(() => humanPropDynamicsSlideProp(slid, push)) &&
       throws(() =>
-        HumanPropDynamics.slideProp(
+        humanPropDynamicsSlideProp(
           { ...crate, body: { mass: 10, centerOfMass: null, friction: 0.5 } },
           push,
         ),
       ) &&
       throws(() =>
-        HumanPropDynamics.slideProp(crate, {
+        humanPropDynamicsSlideProp(crate, {
           ...push,
           direction: { x: 1, y: 1, z: 0 },
         }),
       ) &&
       throws(() =>
-        HumanPropDynamics.slideProp(crate, {
+        humanPropDynamicsSlideProp(crate, {
           ...push,
           direction: { x: 0, y: 0, z: 0 },
         }),
       ) &&
       throws(() =>
-        HumanPropDynamics.slideProp(crate, {
+        humanPropDynamicsSlideProp(crate, {
           ...push,
           force: (): number => -1,
         }),

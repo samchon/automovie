@@ -11,9 +11,8 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { WornItemBendReader } from "./WornItemBendReader";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The target of the hand that holds the item, for the item on a frame: the
@@ -32,7 +31,7 @@ export function prepareWornItemHolding(
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     held.frame.rotation,
   );
-  const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const offset: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",

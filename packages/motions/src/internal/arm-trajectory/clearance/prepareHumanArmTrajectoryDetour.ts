@@ -5,17 +5,19 @@ import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmShapeNormal } from "../../arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmClearRow } from "./IHumanArmClearRow";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "../solver/IHumanArmTrajectoryJacobiansJacobian";
 import { prepareHumanArmCarriedJacobian } from "../solver/prepareHumanArmCarriedJacobian";
-import { prepareHumanArmSweepEnds } from "../../../posture/internal/prepareHumanArmSweepEnds";
+import { prepareHumanArmSweepEnds } from "../kinematics/prepareHumanArmSweepEnds";
 import { prepareHumanArmWaypointJacobian } from "../solver/prepareHumanArmWaypointJacobian";
 import type { IHumanArmTrajectoryDetour } from "./IHumanArmTrajectoryDetour";
 import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 
 /*
  * The detour that lays a transport of an arms' trajectory clear of the body
@@ -46,12 +48,12 @@ import { prepareHumanArmDetourWeight } from "./prepareHumanArmDetourWeight";
  * largest change of any coordinate the detour may make, coordinate units.
  */
 export function prepareHumanArmTrajectoryDetour(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   from: number,
   to: number,
 ): (
   x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
+  at: IHumanArmTrajectoryModelEvaluation,
   ratios: readonly number[],
   region: number,
 ) => IHumanArmTrajectoryDetour[] {
@@ -66,7 +68,7 @@ export function prepareHumanArmTrajectoryDetour(
   );
   return (
     x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
+    at: IHumanArmTrajectoryModelEvaluation,
     ratios: readonly number[],
     region: number,
   ): IHumanArmTrajectoryDetour[] =>
@@ -81,25 +83,25 @@ export function prepareHumanArmTrajectoryDetour(
  * change, none where it lies within what the admission allows.
  */
 function prepareOfArm(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   from: number,
   to: number,
 ): (
   x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
+  at: IHumanArmTrajectoryModelEvaluation,
   ratios: readonly number[],
   region: number,
 ) => IHumanArmTrajectoryDetour | undefined {
-  const inner: ReturnType<typeof HumanArmTrajectoryModel.prepareInner> =
-    HumanArmTrajectoryModel.prepareInner(c);
+  const inner: ReturnType<typeof humanArmTrajectoryModelPrepareInner> =
+    humanArmTrajectoryModelPrepareInner(c);
   // The Jacobians of a waypoint of the transport, made for the one waypoint
   // a detour is laid at.
   const jacobianAt: ReturnType<typeof prepareHumanArmWaypointJacobian> =
     prepareHumanArmWaypointJacobian(c, a);
   return (
     x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
+    at: IHumanArmTrajectoryModelEvaluation,
     ratios: readonly number[],
     region: number,
   ): IHumanArmTrajectoryDetour | undefined => {
@@ -113,7 +115,7 @@ function prepareOfArm(
     let swept: ISweptRow | undefined;
     for (let k: number = from; k < to; ++k) {
       const pairs:
-        | HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+        | IHumanArmTrajectoryModelEvaluation["pairs"][number][number]
         | undefined = at.pairs[a]?.[k];
       if (k > from && pairs !== undefined)
         for (const pair of [...pairs.deepest, ...pairs.embedded])
@@ -153,7 +155,7 @@ function prepareOfArm(
     const placed: IAutoMovieMotionHumanArmGeometry.IPlaced =
       at.placed[a]![waypoint]!;
     const pairs: NonNullable<
-      HumanArmTrajectoryModel.IEvaluation["pairs"][number][number]
+      IHumanArmTrajectoryModelEvaluation["pairs"][number][number]
     > = at.pairs[a]![waypoint]!;
     const rows: IHumanArmClearRow[] = [];
 
@@ -353,7 +355,7 @@ interface ISweptRow {
   /*
    * The sweep.
    */
-  sweep: HumanArmTrajectorySweep.ISwept;
+  sweep: IHumanArmTrajectorySweepSwept;
 
   /*
    * The waypoint whose interval it was read over, its shape's frame.

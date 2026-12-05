@@ -1,0 +1,33 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+
+import { HUMAN_BONES_FEET } from "./HUMAN_BONES_FEET";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
+import type { IPrepared as IDiveAnkleMidPrepared } from "./dive-ankle-mid/IPrepared";
+
+/*
+ * The mid-point of a posture's two ankles, read from its seeded fit
+ * (`resolveHumanPostureSeeded`) through the prepared feet reader.
+ *
+ * Part of `dive.plan`, which prepares it once per plan.
+ * Parameter prepared: What the plan prepared for it.
+ * Returns: The plan's `ankleMid`.
+ */
+export function diveAnkleMid(
+  prepared: IDiveAnkleMidPrepared,
+): (
+  posture: IAutoMovieMotionHumanPosture,
+) => IAutoMovieVector3 {
+  const { readAnkles, body }: IDiveAnkleMidPrepared = prepared;
+  const resolve = prepareResolveHumanPosture(body, HUMAN_BONES_FEET);
+  return (
+    posture: IAutoMovieMotionHumanPosture,
+  ): IAutoMovieVector3 => {
+    const bones: IAutoMovieResolvedBones = readAnkles(resolve(posture).pose);
+    const l: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.leftFoot]!.worldPosition;
+    const r: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.rightFoot]!.worldPosition;
+    return { x: (l.x + r.x) / 2, y: (l.y + r.y) / 2, z: (l.z + r.z) / 2 };
+  };
+}

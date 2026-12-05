@@ -102,6 +102,7 @@ export function driveTwoWheel<Link extends string>(
           (t: number): number => lean(trajectory.at(t)),
         );
   if (chain !== null && "success" in chain) return chain;
+  const driven: Link | undefined = vehicle.chain?.driven;
   return {
     // A lean toward the left turns the root's up toward +X: a negative turn
     // about the forward axis by the right-hand rule.
@@ -129,12 +130,16 @@ export function driveTwoWheel<Link extends string>(
         t,
         state,
       );
-      for (const spin of wheels.spins(sample)) travels[spin.link] = spin.degrees;
+      let drivenDistance: number | undefined;
+      for (const spin of wheels.spins(sample, driven)) {
+        travels[spin.link] = spin.degrees;
+        if (spin.distance !== undefined) drivenDistance = spin.distance;
+      }
       if (vehicle.fork !== undefined)
         travels[vehicle.fork] = steer(
           forkTurn({ curvature: contact(state, degrees), lean: degrees }),
         );
-      if (chain !== null) travels[chain.link] = chain.crank(t, sample);
+      if (chain !== null) travels[chain.link] = chain.crank(t, drivenDistance);
       return { root, links: {}, travels };
     },
     cycles: chain === null ? wheels.cycles : [...wheels.cycles, chain.cycle],

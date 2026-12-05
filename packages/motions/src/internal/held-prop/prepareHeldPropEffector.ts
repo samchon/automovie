@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "./prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanTouchEffectorAxis } from "../touch-placement/prepareHumanTouchEffectorAxis";
 import { prepareHumanTouchEffectorDirection } from "../touch-placement/prepareHumanTouchEffectorDirection";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Prepare the effector of a held prop's point: the point
@@ -66,7 +66,7 @@ export function prepareHeldPropEffector(
 
   const named: IAutoMovieMotionHumanHeld.IPointResult =
     prepareHumanHeldPoint(held)(name);
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     "grip",
@@ -120,7 +120,7 @@ export function prepareHeldPropEffector(
       across: AutoMovieEngineVector3.cross(normal, toward),
     };
   }
-  const offset: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const offset: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     side,
     row.effector.surface,

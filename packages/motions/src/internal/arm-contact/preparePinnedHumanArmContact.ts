@@ -3,13 +3,13 @@ import type {
   IAutoMovieMotionHumanArmGeometry,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-
-import { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../posture/internal/HumanArmTrajectoryPairs";
 import {
   prepareHumanContactFreedomHeld,
 } from "../contact-freedom/prepareHumanContactFreedomHeld";
 import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHumanArmChain";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../arm-trajectory/human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
+import { angle as humanArmTrajectoryPairsAngle } from "../arm-trajectory/human-arm-trajectory-pairs/angle";
 
 /*
  * Whether an arm at a frame holds the hand's frame its site asks: no site,
@@ -24,11 +24,11 @@ import { prepareResolveHumanArmChain } from "../arm-placement/prepareResolveHuma
  * the arm's coordinates there.
  */
 export function preparePinnedHumanArmContact(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
 ): (q: readonly number[]) => boolean {
-  const site: HumanArmTrajectoryModel.ISite | undefined = c.sites[a]![k];
+  const site: IHumanArmTrajectoryModelSite | undefined = c.sites[a]![k];
   if (
     site === undefined ||
     site.on !== undefined ||
@@ -36,7 +36,7 @@ export function preparePinnedHumanArmContact(
     site.freedom === undefined
   )
     return (): boolean => true;
-  const { rotation, freedom }: HumanArmTrajectoryModel.ISite = site;
+  const { rotation, freedom }: IHumanArmTrajectoryModelSite = site;
   const setup: IAutoMovieMotionHumanArmGeometry.ISetup = c.setups[a]!;
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = c.frames[a]![k]!;
   const resolve: ReturnType<ReturnType<typeof prepareResolveHumanArmChain>> =
@@ -46,7 +46,7 @@ export function preparePinnedHumanArmContact(
   return (q: readonly number[]): boolean => {
     const hand: IAutoMovieQuaternion = resolve(q).hand;
     return (
-      HumanArmTrajectoryPairs.angle(hand, held(rotation, hand)) <=
+      humanArmTrajectoryPairsAngle(hand, held(rotation, hand)) <=
       AutoMovieEngineRomTolerance
     );
   };

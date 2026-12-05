@@ -10,7 +10,7 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionOrbit } from "../../motion/AutoMovieEngineMotionOrbit";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
 import { copyOrbitalFrame } from "./copyOrbitalFrame";

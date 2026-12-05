@@ -7,8 +7,8 @@ import type {
 
 import { AutoMovieEnginePhysicalProp } from "../physics/AutoMovieEnginePhysicalProp";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareFootholdAtPoint } from "./internal/prepareFootholdAtPoint";
-import { refuseKernel } from "./internal/refuseKernel";
+import { footholdFind } from "../internal/motion-foothold/footholdFind";
+import { footholdPrepareSlide } from "../internal/motion-foothold/footholdPrepareSlide";
 
 /**
  * Admit a sole against a terrain patch and prepare its slip.
@@ -118,27 +118,7 @@ export namespace AutoMovieEngineMotionFoothold {
   ):
     | IAutoMovieMotionPreparationSuccess<IFoothold>
     | IAutoMovieEngineRefusal<RefusalKind> {
-    const { radius, near }: IProps = props;
-    const prepared: ReturnType<typeof prepareFootholdAtPoint> =
-      prepareFootholdAtPoint(props);
-    if (!prepared.success) return prepared;
-    if (radius < 0)
-      return refuseKernel(
-        "radius",
-        "radius",
-        radius,
-        "use a nonnegative radius",
-        { minimum: 0, unit: "m" },
-      );
-    const result: ReturnType<typeof prepared.value> =
-      prepared.value(near.x, near.z);
-    if (result.success || radius === 0) return result;
-    return refuseKernel(
-      "search",
-      "radius",
-      radius,
-      `the requested point failed ${result.type}; give another point explicitly`,
-    );
+    return footholdFind(props);
   }
 
   /**
@@ -160,44 +140,6 @@ export namespace AutoMovieEngineMotionFoothold {
     | IAutoMovieEngineRefusal<
         AutoMovieEnginePhysicalProp.RefusalKind | "duration"
       > {
-    const { foothold, duration, friction, velocity }: ISlide = props;
-    if (duration <= 0)
-      return refuseKernel(
-        "duration",
-        "duration",
-        duration,
-        "give a positive slip duration",
-      );
-    const position: IAutoMovieVector3 = { ...foothold.position };
-    if (!foothold.slips)
-      return {
-        success: true,
-        value: (): IAutoMovieVector3 => ({ ...position }),
-      };
-    const slide: ReturnType<typeof AutoMovieEnginePhysicalProp.slide> =
-      AutoMovieEnginePhysicalProp.slide({
-        from: { position, rotation: { ...foothold.rotation } },
-        surface: {
-          point: position,
-          normal: { ...foothold.normal },
-          friction,
-          resistance: 0,
-        },
-        velocity: { ...velocity },
-        start: 0,
-        end: duration,
-      });
-    if (!slide.success) return slide;
-    const at: AutoMovieEnginePhysicalProp.ISlidePlan["at"] = slide.value.at;
-    const end: IAutoMovieVector3 = at(duration).transform.position;
-    return {
-      success: true,
-      value: (t: number): IAutoMovieVector3 =>
-        t <= 0
-          ? { ...position }
-          : t >= duration
-            ? { ...end }
-            : at(t).transform.position,
-    };
+    return footholdPrepareSlide(props);
   }
 }

@@ -9,7 +9,7 @@ import type {
 
 import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
 import { walkPoleFramePlant } from "./walkPoleFramePlant";
-import { walkPoleFramePower } from "../../compose/locomotion/walkPoleFramePower";
+import { walkPoleFramePower } from "../locomotion/walkPoleFramePower";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { poleVaultLean } from "./poleVaultLean";
 import { POLE_VAULT_BUCKLING_NEWTONS_PER_KILOGRAM } from "./POLE_VAULT_BUCKLING_NEWTONS_PER_KILOGRAM";

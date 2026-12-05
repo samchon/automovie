@@ -25,7 +25,7 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { motionHumanHeld } from "../../../../../packages/motions/src/compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../../../../packages/motions/src/internal/compose/motionHumanHeld";
 import { planHumanAction } from "../../../../../packages/motions/src/internal/action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../../../packages/motions/src/internal/action-preparation/prepareHumanPlan";
 import { prepareWardrobeFootBend } from "../../../../../packages/motions/src/internal/footwear/prepareWardrobeFootBend";
@@ -41,12 +41,12 @@ import type { IWardrobeFootPassage } from "../../../../../packages/motions/src/i
 import { wardrobeFootPassage } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPassage";
 import { wardrobeFootPresentations } from "../../../../../packages/motions/src/internal/footwear/wardrobeFootPresentations";
 import { readWardrobeAffordance } from "../../../../../packages/motions/src/internal/apparel/hands/readWardrobeAffordance";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { qclose } from "../../internal/qclose";
 import { vclose } from "../../internal/vclose";
 import { wardrobeTemplatePlanFixtures } from "../dressing/wardrobeTemplatePlanFixtures";
+import { preparePlace as humanHandPreparePlace } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/preparePlace";
 
 /**
  * Reproduce the placed footwear support read separately from its hand trajectory.
@@ -111,7 +111,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   };
   const grip = motionHumanHeld(context, "left", shoe.subject);
   const frame = AutoMovieEngineRigidTransform.prepareParent(grip.frame);
-  const wrist = HumanHand.preparePlace(body, "left", "grip");
+  const wrist = humanHandPreparePlace(body, "left", "grip");
   const wristOf = (shoe: IAutoMovieRigidTransform): IAutoMovieMotionHumanHand.IWrist => {
     const { position, rotation } = frame(shoe);
     return wrist(position, rotation);

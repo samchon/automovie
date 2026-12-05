@@ -7,13 +7,15 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { type IPlacedHumanArmColliders, preparePlacedHumanArmColliders } from "../../../../../packages/motions/src/internal/arm-shape/HumanArmShapes";
-import { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryOverlap } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPairs } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryPairs";
 import { preparePlaceHumanArm } from "../../../../../packages/motions/src/internal/arm-placement/preparePlaceHumanArm";
 import { armTrajectoryReading as fixture } from "../../internal/armTrajectoryReading";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { nclose } from "../../internal/nclose";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/IContext";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-pairs/prepareDeepest";
+import { prepareEmbedded } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareCrossing } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-overlap/prepareCrossing";
+import type { IEmbedded as IHumanArmTrajectoryOverlapEmbedded } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-overlap/IEmbedded";
 
 /**
  * The collinear signed gap uses the radius and absolute axial distance, then
@@ -102,7 +104,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   const placed: IAutoMovieMotionHumanArmGeometry.IPlaced = preparePlaceHumanArm(
     left,
   )(first)(fixture.zero());
-  const context: HumanArmTrajectoryModel.IContext = {
+  const context: IHumanArmTrajectoryModelContext = {
     ...fixture.context([left], [[first]], [0], true),
     allowed: () => -1 / 128,
     inside: () => -1 / 256,
@@ -112,7 +114,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   };
 
   const forward = [
-    ...HumanArmTrajectoryPairs.prepareDeepest(context, 0)(0)(placed),
+    ...humanArmTrajectoryPairsPrepareDeepest(context, 0)(0)(placed),
   ];
   TestValidator.equals(
     "one forward pair, with the related part suppressed",
@@ -129,7 +131,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   );
 
   const reverse = [
-    ...HumanArmTrajectoryOverlap.prepareEmbedded(context, 0)(0)(placed),
+    ...prepareEmbedded(context, 0)(0)(placed),
   ];
   TestValidator.equals(
     "one reverse pair, with the deepest external corner",
@@ -170,7 +172,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
   );
   const partner: IAutoMovieMotionHumanArmGeometry.IPlaced =
     preparePlaceHumanArm(right)(second)(fixture.zero());
-  const crossing: HumanArmTrajectoryModel.IContext = {
+  const crossing: IHumanArmTrajectoryModelContext = {
     ...fixture.context([left, right], [[first], [second]], [0], true),
     between: (a) => (a === 0 ? -1 / 256 : 0),
     grasped: (a, _k, own, other, index) =>
@@ -180,7 +182,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     rested: (a, _k, _probe, bone) => a === 0 && bone === "rightHand",
   };
   const directions = [
-    ...HumanArmTrajectoryOverlap.prepareCrossing(crossing)(0)(placed, partner),
+    ...prepareCrossing(crossing)(0)(placed, partner),
   ];
   TestValidator.equals(
     "both crossing directions identify their opposite collider",
@@ -208,7 +210,7 @@ export async function test_motions_posture_arm_pairs_contract(): Promise<void> {
     "the opposite crossing keeps the whole depth",
     nclose(directions[1]!.short, 1000 * (1 / 32 - 3 / 128), GAP_ROUNDING_MM),
   );
-  const held = HumanArmTrajectoryOverlap.prepareCrossing({
+  const held = prepareCrossing({
     ...crossing,
     grasped: (a) => (a === 0 ? Infinity : undefined),
   })(0)(placed, partner);
@@ -258,7 +260,7 @@ function readClusterCertificate(
   )(frame)(fixture.zero());
   const colliders: IPlacedHumanArmColliders =
     preparePlacedHumanArmColliders(frame)(placed);
-  const context: HumanArmTrajectoryModel.IContext = fixture.context(
+  const context: IHumanArmTrajectoryModelContext = fixture.context(
     [arm],
     [[frame]],
     [0],
@@ -274,8 +276,8 @@ function readClusterCertificate(
   };
   for (const rest of [true, false]) {
     solids = 0;
-    const pairs: HumanArmTrajectoryOverlap.IEmbedded[] =
-      HumanArmTrajectoryOverlap.prepareEmbedded(
+    const pairs: IHumanArmTrajectoryOverlapEmbedded[] =
+      prepareEmbedded(
         { ...context, lying: (): boolean => rest },
         0,
         0,

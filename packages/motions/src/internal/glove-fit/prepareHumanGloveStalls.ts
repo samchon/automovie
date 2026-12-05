@@ -23,11 +23,11 @@ import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
 import { prepareTravelHumanBone } from "../prepared-motion-travel/prepareTravelHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanGloveMaterialKey } from "./IHumanGloveMaterialKey";
 import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
+import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
 
 const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 const gap: number = AutoMovieEngineFilmTolerance.REFINEMENT;
@@ -47,7 +47,7 @@ export function prepareHumanGloveStalls({
   stalls, side, body, indices, clearance, samples, probes, palm, axis,
 }: IProps): IStallPassage {
   const selected: Set<number> = new Set();
-  const bone = HumanHand.prepareBone(side);
+  const bone = humanHandPrepareBone(side);
   const pockets: readonly IStall[] = DIGITS.map((digit): IStall => {
     const seam: readonly number[] = stalls[digit];
     if (seam.some((vertex): boolean => clearance[vertex] === undefined))

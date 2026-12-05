@@ -14,7 +14,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionConicOracle } from "../../test/fixtures/construction/ConstructionConicOracle";
+import { ConstructionConicOracle } from "../../../../test/src/support/engine/construction/ConstructionConicOracle";
 
 /**
  * A positive rational clock cannot change the geometric curve or its polar jet.

@@ -18,25 +18,25 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
-import { HumanArmMirror } from "../../posture/internal/HumanArmMirror";
-import { HumanArmTrajectory } from "../../posture/internal/HumanArmTrajectory";
 import type {
   IAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../posture/internal/HumanArmTrajectoryModel";
-import { inspectHumanArmFaceTrajectory } from "../../posture/internal/inspectHumanArmFaceTrajectory";
+import { inspectHumanArmFaceTrajectory } from "../arm-trajectory/kinematics/inspectHumanArmFaceTrajectory";
 import { mirrorHumanArmRefusal } from "../bone-symmetry/mirrorHumanArmRefusal";
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
-import { motionHumanArmBase } from "../../compose/internal/motionHumanArmBase";
+import { motionHumanArmBase } from "../arm-motion-phrases/motionHumanArmBase";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmObservationSite } from "../../compose/internal/prepareHumanArmObservationSite";
+import { prepareHumanArmObservationSite } from "../arm-observation/prepareHumanArmObservationSite";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../arm-trajectory/human-arm-trajectory-model/ISite";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../arm-trajectory/human-arm-trajectory/IProblem";
+import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
 /**
  * Prepare a placed stirring arm from its actual work poses and a free approach
@@ -194,7 +194,7 @@ interface IWaypoint {
   time: number;
   pose: IAutoMoviePose;
   goal: IAutoMovieHumanLimbGoal;
-  site: HumanArmTrajectoryModel.ISite | undefined;
+  site: IHumanArmTrajectoryModelSite | undefined;
 }
 
 /*
@@ -227,7 +227,7 @@ function prepareTrajectory(
       (hold) =>
         hold.source !== segment &&
         hold.start <= segment.end &&
-        segment.entryTime <= hold.end + HumanSegmentClock.FADE &&
+        segment.entryTime <= hold.end + HUMAN_SEGMENT_CLOCK_FADE &&
         (hold.side !== side || hold.prop !== tool.prop),
     )
   )
@@ -296,7 +296,7 @@ function prepareTrajectory(
   function lay(
     knots: readonly IWaypoint[],
   ): IAdmittedHumanArmTrajectory {
-    const problem: HumanArmTrajectory.IProblem = {
+    const problem: IHumanArmTrajectoryProblem = {
       body,
       times: knots.map(({ time }) => time),
       arms: [{ side, rest, back, sites: knots.map(({ site }) => site) }],
@@ -324,9 +324,9 @@ function prepareTrajectory(
     return laid;
   }
   const mirrored = side === "left";
-  const contact = mirrored ? HumanArmMirror.flip(work.contact) : work.contact;
+  const contact = mirrored ? humanArmMirrorFlip(work.contact) : work.contact;
   const face = mirrored
-    ? (t: number): IAutoMovieVector3 => HumanArmMirror.flip(work.face(t))
+    ? (t: number): IAutoMovieVector3 => humanArmMirrorFlip(work.face(t))
     : work.face;
   // Bound after narrowing: the hoisted `inspect` below reads it.
   const targetSpeed: number = work.speed;

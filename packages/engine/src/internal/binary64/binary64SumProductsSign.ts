@@ -2,11 +2,11 @@ import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
- * Find the exact sign of a sum of products of finite binary64 inputs.
- * Parameter terms: Additive terms, each a list of factors; an empty product is one.
- * Returns: Negative, zero or positive sign. Factors are finite by contract;
- * the result type keeps `undefined` only for its existing callers' checks.
+/**
+ * Return the exact sign of a sum of products of finite binary64 factors.
+ *
+ * Each term lists its factors, and an empty term is one. Never returns
+ * `undefined`.
  */
 export function binary64SumProductsSign(
   terms: readonly (readonly number[])[],
@@ -33,6 +33,7 @@ export function binary64SumProductsSign(
   return total < 0n ? -1 : total > 0n ? 1 : 0;
 }
 
+/** One exact product, `integer` times 2^`exponent`. */
 interface IBinary64SumProductsSignProduct {
   integer: bigint;
   exponent: number;

@@ -27,12 +27,12 @@ import { AutoMovieMotionHumanRepeat } from "../../../../../packages/motions/src/
 import { humanStrokeArm } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeArm";
 import { prepareHumanReachTrajectoryArm } from "../../../../../packages/motions/src/internal/reach-placement/prepareHumanReachTrajectoryArm";
 import { prepareMotionMeeting } from "../../../../../packages/motions/src/internal/meeting-timing/prepareMotionMeeting";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /**
  * A meeting stroke (a handshake's pump): each role's contact frame moved
@@ -69,7 +69,7 @@ export async function test_motions_authoring_repeat_meeting(): Promise<void> {
     level: "novice" | "elite",
   ): IAutoMovieMotionHumanActionContext<object> => ({
     ...motionActionContext(body, {}, { subject }),
-    skill: HumanSkill.resolve({ type: "level", level }, subject),
+    skill: humanSkillResolve({ type: "level", level }, subject),
   });
   const giver = contextOf("a", "novice");
   const taker = contextOf("b", "elite");

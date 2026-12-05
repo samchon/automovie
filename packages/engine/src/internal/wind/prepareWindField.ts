@@ -23,40 +23,34 @@ export function prepareWindField(
 ): IAutoMovieMotionPreparationSuccess<AutoMovieEngineWind.IField> | IAutoMovieEngineRefusal<"gusts"> {
   const mean: IAutoMovieVector3 = { ...wind.mean };
   const speed: number = Math.hypot(mean.x, mean.y, mean.z);
-  if (!Number.isFinite(speed))
-    return refuse(
-      "mean",
-      speed,
-      "Give a finite mean velocity in metres per second.",
-    );
   const shear: IAutoMovieWind.IShear | undefined = wind.shear;
   if (shear !== undefined) {
-    if (!Number.isFinite(shear.height) || shear.height <= 0)
+    if (shear.height <= 0)
       return refuse(
         "shear.height",
         shear.height,
-        "Give a finite positive reference height in metres.",
+        "Give a positive reference height in metres.",
       );
-    if (!Number.isFinite(shear.exponent) || shear.exponent < 0)
+    if (shear.exponent < 0)
       return refuse(
         "shear.exponent",
         shear.exponent,
-        "Give a finite nonnegative shear exponent.",
+        "Give a nonnegative shear exponent.",
       );
   }
   const gusts: IAutoMovieWind.IGusts | undefined = wind.gusts;
   if (gusts !== undefined) {
-    if (!Number.isFinite(gusts.intensity) || gusts.intensity < 0)
+    if (gusts.intensity < 0)
       return refuse(
         "gusts.intensity",
         gusts.intensity,
-        "Give a finite nonnegative standard deviation relative to the mean speed.",
+        "Give a nonnegative standard deviation relative to the mean speed.",
       );
-    if (!Number.isFinite(gusts.length) || gusts.length <= 0)
+    if (gusts.length <= 0)
       return refuse(
         "gusts.length",
         gusts.length,
-        "Give a finite positive gust length in metres.",
+        "Give a positive gust length in metres.",
       );
     if (gusts.intensity > 0 && speed > 0) {
       // Draw in dimensionless angular wavenumber kL. Taylor advection

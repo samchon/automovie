@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { archetypeBandSweep } from "../../internal/archetypeBandSweep";
 import { archetypeExtent } from "../../internal/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../packages/archetypes/test/fixtures/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../support/archetypes/archetypeModelSweep";
 
 /**
  * A pool cue is the makers' 58 in, half butt and half shaft, its butt one of

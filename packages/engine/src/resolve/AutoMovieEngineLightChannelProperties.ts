@@ -7,9 +7,8 @@ import { animatedLightProperties } from "../internal/animation-channels/animated
 /**
  * Every animatable light property, keyed by the pointer's last segment.
  *
- * Total over {@link AutoMovieLightProperty}: adding a member to that union
- * without giving it a `carries`/`write` pair does not compile, which is how a
- * widened contract cannot outrun its applier.
+ * The record is total over {@link AutoMovieLightProperty}, so a new property
+ * without a `carries` and `write` pair does not compile.
  */
 export const AutoMovieEngineLightChannelProperties: Readonly<
   Record<AutoMovieLightProperty, IAutoMovieLightChannelProperty>

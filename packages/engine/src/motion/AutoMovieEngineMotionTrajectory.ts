@@ -14,7 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { integrateMotionTrajectoryDynamics } from "../internal/motion-trajectory/integration/integrateMotionTrajectoryDynamics";
-import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { prepareMotionSpeedProfile } from "../internal/motion-trajectory/speed-profile/prepareMotionSpeedProfile";
 import { readMotionSpeedProfileReach } from "../internal/motion-trajectory/speed-profile/readMotionSpeedProfileReach";
 import { prepareMotionSuperposedMinimumJerk } from "../internal/motion-trajectory/minimum-jerk/prepareMotionSuperposedMinimumJerk";
@@ -25,6 +24,7 @@ import { prepareTravelMotion } from "../internal/motion-trajectory/root-motion/p
 import { prepareMotionWarpRoot } from "../internal/motion-trajectory/root-motion/prepareMotionWarpRoot";
 import { prepareLocomoteMotion } from "../internal/motion-trajectory/root-motion/prepareLocomoteMotion";
 import { classifyMotionLocomoteGroundDisplacement } from "../internal/motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
+import { integrateMotionTrajectoryStepImplementation } from "../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
 
 /** Public operations for Auto Movie Engine Motion Trajectory. */
 export namespace AutoMovieEngineMotionTrajectory {
@@ -163,7 +163,7 @@ export namespace AutoMovieEngineMotionTrajectory {
 
   /** Return the default fixed integration step in seconds. */
   export function integrateMotionTrajectoryStep(): number {
-    return MOTION_TRAJECTORY_INTEGRATION_STEP;
+    return integrateMotionTrajectoryStepImplementation();
   }
 
   /** The actual fixed Hermite knot data retained by an integrated trajectory. */

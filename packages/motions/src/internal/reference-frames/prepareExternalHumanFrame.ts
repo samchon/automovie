@@ -8,7 +8,7 @@ import type {
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /**
  * A frame read without the action's evolving posture. Named providers are

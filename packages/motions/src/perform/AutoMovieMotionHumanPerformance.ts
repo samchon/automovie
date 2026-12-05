@@ -36,9 +36,7 @@ import { prepareHumanPlaybackPropState } from "../internal/performance-playback/
 import { prepareHumanPlaybackState } from "../internal/performance-playback/prepareHumanPlaybackState";
 import { readHumanPlaybackFlights } from "../internal/performance-playback/readHumanPlaybackFlights";
 import { readHumanPlaybackSimulations } from "../internal/performance-playback/readHumanPlaybackSimulations";
-import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
 import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
-import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
 import {
   readHumanPerformanceInstant,
 } from "../internal/performance-layers/readHumanPerformanceInstant";
@@ -61,8 +59,11 @@ import {
 import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
 import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
 import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
-import { HumanSegmentClock } from "./internal/HumanSegmentClock";
 import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
+import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play/read";
+import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -343,7 +344,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The play; no events for a ball never held or launched.
    */
   public play(subject: string): IAutoMovieMotionHumanBallPlay {
-    return HumanBallPlay.read(this.resolved, subject);
+    return humanBallPlayRead(this.resolved, subject);
   }
 
   /**
@@ -355,7 +356,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The hits.
    */
   public hits(subject?: string): readonly IAutoMovieInteractionEvent[] {
-    return HumanPerformanceHits.hits(this.resolved, subject);
+    return humanPerformanceHitsHits(this.resolved, subject);
   }
 
   /**
@@ -502,12 +503,12 @@ export namespace AutoMovieMotionHumanPerformance {
    * that times its own strokes inside an overlay starts them no earlier and
    * ends them no later than this from its ends.
    */
-  export const FADE: number = HumanSegmentClock.FADE;
+  export const FADE: number = HUMAN_SEGMENT_CLOCK_FADE;
 
   /**
    * The step a displayed pose's rates are read over, seconds: 1 ms, the
    * central difference the performance takes of a shown pose (a transition's
    * entering velocity, a carrier's root velocity at a contact).
    */
-  export const STEP: number = HumanSegmentClock.STEP;
+  export const STEP: number = HUMAN_SEGMENT_CLOCK_STEP;
 }

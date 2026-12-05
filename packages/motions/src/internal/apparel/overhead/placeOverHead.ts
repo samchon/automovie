@@ -29,13 +29,12 @@ import { humanTimingSeconds } from "../../human-reaction/balance/humanTimingSeco
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 import { motionClock } from "../../phase-clock/motionClock";
 import { motionClockPhrase } from "../../staged-motion/partner-sequences/motionClockPhrase";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
-import { prepareHumanArmTargetOrigin } from "../../../compose/internal/prepareHumanArmTargetOrigin";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
+import { prepareHumanArmTargetOrigin } from "../../arm-targeting/prepareHumanArmTargetOrigin";
 import { prepareHumanArmTargetPoint } from "../../arm-targeting/prepareHumanArmTargetPoint";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { mapHumanActionPlan } from "../../action-preparation/mapHumanActionPlan";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
@@ -52,6 +51,7 @@ import { prepareOverheadPath } from "./prepareOverheadPath";
 import { placeOverHeadStance } from "./placeOverHeadStance";
 import type { IOverheadLean } from "./IOverheadLean";
 import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * Set a neck loop over a partner's head. The loop's path is
@@ -183,8 +183,8 @@ function planPlaceOverHead(
   // clear the partner's chest by the audit's skin as the loop is worn.
   const clearance: number =
     AutoMovieEngineVector3.distance(
-      HumanHand.prepareOffset(body, side, "grip")().point,
-      HumanHand.prepareOffset(body, side, "palm")().point,
+      humanHandPrepareOffset(body, side, "grip")().point,
+      humanHandPrepareOffset(body, side, "palm")().point,
     ) + AutoMovieEngineFilmTolerance.SELF;
   const placement: IOverheadPlacement = prepareOverheadPath({
     wear,

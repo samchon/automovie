@@ -22,7 +22,7 @@ import type {
 import { prepareMotionHumanAuditDepths } from "../collider-audit/prepareMotionHumanAuditDepths";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { HUMAN_TOUCH_FORM_FORMS } from "../touch-placement/HUMAN_TOUCH_FORM_FORMS";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTouchEffectorGoal";
 import { prepareHumanTouchFormTangent } from "../touch-placement/prepareHumanTouchFormTangent";
 import { prepareLayHumanTouchPath } from "../touch-placement/prepareLayHumanTouchPath";

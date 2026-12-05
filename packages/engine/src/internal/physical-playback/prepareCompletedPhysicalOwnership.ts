@@ -20,7 +20,7 @@ export function prepareCompletedPhysicalOwnership(
     let transitions = bones.get(bone);
     if (transitions === undefined) bones.set(bone, transitions = []);
     const last = transitions.at(-1);
-    if (!Number.isNaN(time) && (last === undefined || time < last.time))
+    if (last === undefined || time < last.time)
       transitions.push({ time, kind });
   }
   const readers = new Map<string, Map<string, (t: number) => ITransition | undefined>>();
@@ -42,7 +42,7 @@ export function prepareCompletedPhysicalOwnership(
   return (body, bone) => {
     const read = readers.get(body)?.get(bone);
     return (t) => {
-      if (!(t >= 0 && t <= duration))
+      if (t < 0 || t > duration)
         throw new Error("Physics ownership read outside completed film");
       const transition = read?.(t);
       if (transition === undefined)

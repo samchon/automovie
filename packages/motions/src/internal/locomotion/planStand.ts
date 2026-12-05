@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { STAND_SECONDS } from "./STAND_SECONDS";
-import { prepareStand } from "../../compose/locomotion/prepareStand";
+import { prepareStand } from "./prepareStand";
 
 /*
  * Plan a stand.

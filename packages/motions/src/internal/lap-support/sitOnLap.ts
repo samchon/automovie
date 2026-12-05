@@ -25,7 +25,6 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { sit } from "../../everyday/internal/sit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { personContactSupport } from "../law/personContactSupport";
 import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
@@ -37,6 +36,8 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { admitLapSupport } from "./admitLapSupport";
 import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer";
+import { interrupts as sitInterrupts } from "../seated-placement/sit/interrupts";
+import { plan as sitPlan } from "../seated-placement/sit/plan";
 
 /**
  * Sit on a seated partner's lap. The lap is the seated partner's thighs where
@@ -52,7 +53,7 @@ import { requireOtherPerformer } from "../partner-contact/requireOtherPerformer"
 export const sitOnLap: IAutoMovieMotionHumanActionLaw<IAutoMovieMotionHumanSitOnLap> =
   {
     name: "sitOnLap",
-    interrupts: sit.interrupts,
+    interrupts: sitInterrupts,
     plan: planSitOnLap,
   };
 
@@ -106,7 +107,7 @@ function planSitOnLap(
     ...(p.hold === undefined ? {} : { hold: p.hold }),
     ...(p.manner === undefined ? {} : { manner: p.manner }),
   };
-  const plan: IAutoMovieMotionHumanActionPlan = sit.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = sitPlan({
     ...context,
     params,
   });

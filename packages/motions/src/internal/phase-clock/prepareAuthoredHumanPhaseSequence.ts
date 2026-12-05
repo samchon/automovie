@@ -9,7 +9,7 @@ import type { IPhaseTimingAxis } from "./preparePhaseTiming";
 import { MOTION_CLOCK_START } from "./MOTION_CLOCK_START";
 import { MOTION_CLOCK_END } from "./MOTION_CLOCK_END";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "./motionManner";
 import { fixedPhaseLengths, preparePhaseTiming } from "./preparePhaseTiming";
 import { motionMannerTime } from "./motionMannerTime";
 import { motionClockSequence } from "./motionClockSequence";

@@ -8,7 +8,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { archetypeBandSweep } from "../../../../test/src/features/internal/archetypeBandSweep";
 import { archetypeExtent } from "../../../../test/src/features/internal/archetypeExtent";
-import { archetypeModelSweep } from "../../test/fixtures/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /**
  * Transit handholds stand at the federal rule's diameter and the bus

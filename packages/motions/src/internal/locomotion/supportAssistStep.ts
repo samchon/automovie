@@ -1,4 +1,4 @@
-import { GET_UP_SECONDS } from "../../internal/floor-support/recovery/GET_UP_SECONDS";
+import { GET_UP_SECONDS } from "../floor-support/recovery/GET_UP_SECONDS";
 import { SUPPORT_ASSIST_CONTACTS } from "./SUPPORT_ASSIST_CONTACTS";
 
 /*

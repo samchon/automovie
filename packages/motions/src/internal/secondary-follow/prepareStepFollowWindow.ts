@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import type { IFollowSource } from "./IFollowSource";
 import type { IFollowWindow } from "./IFollowWindow";
-import { prepareStepFollowSource } from "../../authoring/internal/prepareStepFollowSource";
+import { prepareStepFollowSource } from "../prepared-track-sampling/prepareStepFollowSource";
 
 /** Read a grounded partner's complete schedule with a follower lag. */
 export function prepareStepFollowWindow(

@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 import { humanHeldGrip } from "./humanHeldGrip";
 import { humanHeldHold } from "./humanHeldHold";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 
 /*
  * A plan whose hand grips its prop through the whole act and keeps it after:

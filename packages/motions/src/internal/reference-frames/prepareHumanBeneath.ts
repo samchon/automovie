@@ -8,12 +8,12 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { orderHumanTracks } from "../../internal/part-composition/orderHumanTracks";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { orderHumanTracks } from "../part-composition/orderHumanTracks";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /*
  * The posture a command fits on at a second: the parts beneath

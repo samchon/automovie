@@ -5,14 +5,18 @@ import {
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
- * Decompose original rows by cyclic one-sided Jacobi column rotations. The
- * method rotates A and accumulates V; it never forms A transpose A. A common
- * maximum-entry scale protects the ordinary pair dot products. Numerical null
- * columns remain in V, including when there are fewer rows than columns.
- * Their left directions and relative accuracy remain unresolved. This bounded
- * kernel does not implement LAPACK's preconditioning, scaled-pair rotations
- * or high-relative-accuracy guarantees for extreme column disparities. The
- * one-sided construction is described by LAPACK DGESVJ:
+ * Compute a singular value decomposition by cyclic one-sided Jacobi rotations.
+ *
+ * Rotates the scaled columns of A and accumulates V without forming A^T A.
+ * Numerical null columns stay in V, also with fewer rows than columns, and
+ * their left directions stay unresolved. LAPACK's preconditioning, scaled-pair
+ * rotations and high relative accuracy are not ported.
+ *
+ * Throws for budgets or dimensions out of range, ragged rows, an exhausted
+ * sweep budget, unrepresentable singular values or a reconstruction residual
+ * above eight times the orthogonality tolerance.
+ *
+ * The one-sided construction follows LAPACK DGESVJ:
  * https://www.netlib.org/lapack/lapack_routine/dgesvj.f
  */
 export function decomposeSingularMatrix(

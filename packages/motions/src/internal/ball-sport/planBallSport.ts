@@ -26,10 +26,10 @@ import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanActio
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
 import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";

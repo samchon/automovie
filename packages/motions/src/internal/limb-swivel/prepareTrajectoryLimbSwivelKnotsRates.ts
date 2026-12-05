@@ -3,7 +3,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { IHumanMinimumJerkSplineDerivatives } from "../../internal/posture-curves/IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../posture-curves/humanMinimumJerkSplineDerivatives";
 import type { ITrajectoryLimbSwivelKnotsRate } from "./ITrajectoryLimbSwivelKnotsRate";
 import type { ITrajectoryLimbSwivelKnotsSwivelKnot } from "./ITrajectoryLimbSwivelKnotsSwivelKnot";

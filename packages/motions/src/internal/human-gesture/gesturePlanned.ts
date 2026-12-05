@@ -12,13 +12,16 @@ import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanTrunkPoseBow } from "../trunk-pose/humanTrunkPoseBow";
 import { prepareHumanArmJointCarry } from "../arm-trajectory/prepareHumanArmJointCarry";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
-import { gestureHands } from "../../everyday/internal/gestureHands";
-import { gestureJoints } from "../../everyday/internal/gestureJoints";
 import { prepareGestureCurl } from "./prepareGestureCurl";
 import { prepareHandGoals } from "../arm-targeting/prepareHandGoals";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
+import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import type { IPrior as IGestureHandsPrior } from "../gesture-vocabulary/phrases/gesture-hands/IPrior";
+import { planned as gestureHandsPlanned } from "../gesture-vocabulary/phrases/gesture-hands/planned";
+import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
+import type { IMovingArm as IGestureHandsMovingArm } from "../gesture-vocabulary/phrases/gesture-hands/IMovingArm";
+import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 
 /*
  * The gesture stroke's prepared posture: the envelope that rises in the
@@ -83,10 +86,10 @@ export function gesturePlanned(
         )
       : undefined;
   // What the kind, the cycles and the extent fix, once.
-  const add: ReturnType<typeof gestureJoints.prepareAdd> | undefined =
+  const add: ReturnType<typeof gestureJointsPrepareAdd> | undefined =
     direct.length === 0
       ? undefined
-      : gestureJoints.prepareAdd(p.kind, cycles, mods.extent);
+      : gestureJointsPrepareAdd(p.kind, cycles, mods.extent);
   const curl: ReturnType<typeof prepareGestureCurl> =
     prepareGestureCurl(p.kind, cycles);
   const goals: ReturnType<typeof prepareHandGoals> = prepareHandGoals(
@@ -98,7 +101,7 @@ export function gesturePlanned(
     geometry: boolean = true,
     projection?: IAutoMovieMotionHumanPosture.Projection,
     evaluation?: IAutoMovieMotionHumanEvaluation,
-  ): gestureHands.IPrior {
+  ): IGestureHandsPrior {
     const envelope: number = weight(t);
     const u: number = stroking(t);
     let posture: IAutoMovieMotionHumanPosture = base.posture(
@@ -139,26 +142,26 @@ export function gesturePlanned(
   const arms: readonly IAutoMovieMotionHumanArmTrajectory.Played[] | undefined =
     sides.length === 0
       ? undefined
-      : gestureHands.planned(
+      : gestureHandsPlanned(
           body,
           { start: 0, ready: prepare, relax: retractAt, end: duration },
           moving,
           (
             t: number,
             projection?: IAutoMovieMotionHumanPosture.Projection,
-          ): gestureHands.IPrior => prior(t, true, projection),
+          ): IGestureHandsPrior => prior(t, true, projection),
           weight,
           // The gesture's span is its own, timed by its tempo.
           humanArmPlannedTogether(context.handover, true, context.tempo),
         );
 
-  const written: ReturnType<typeof gestureHands.prepareWritten> | undefined =
-    arms === undefined ? undefined : gestureHands.prepareWritten(sides, arms);
+  const written: ReturnType<typeof gestureHandsPrepareWritten> | undefined =
+    arms === undefined ? undefined : gestureHandsPrepareWritten(sides, arms);
   // The moving arms at the entry and at rest, as the carry reads them.
   const entered: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
   > = moving.reduce(
-    (angles, one: gestureHands.IMovingArm) => ({
+    (angles, one: IGestureHandsMovingArm) => ({
       ...angles,
       [one.side]: one.begin,
     }),
@@ -167,7 +170,7 @@ export function gesturePlanned(
   const rested: Partial<
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanArmAngles.IAngles>
   > = moving.reduce(
-    (angles, one: gestureHands.IMovingArm) => ({
+    (angles, one: IGestureHandsMovingArm) => ({
       ...angles,
       [one.side]: one.rest,
     }),
@@ -181,7 +184,7 @@ export function gesturePlanned(
     phases,
     events,
     ...(variations.length === 0 ? {} : { variations }),
-    ...HumanPhysics.declared(context.params, window),
+    ...humanPhysicsDeclared(context.params, window),
     contacts: base.contacts,
 
     // The hands the gesture moves, so a hand that holds a prop is refused it.
@@ -205,7 +208,7 @@ export function gesturePlanned(
       const clamped: number = Math.min(duration, Math.max(0, t));
       if (clamped > 0 && clamped < duration)
         return interior(clamped, projection, evaluation);
-      const { posture, requests, envelope }: gestureHands.IPrior = prior(
+      const { posture, requests, envelope }: IGestureHandsPrior = prior(
         clamped,
         true,
         projection,
@@ -230,7 +233,7 @@ export function gesturePlanned(
     projection: IAutoMovieMotionHumanPosture.Projection | undefined,
     evaluation: IAutoMovieMotionHumanEvaluation | undefined,
   ): IAutoMovieMotionHumanPosture {
-    const { posture }: gestureHands.IPrior = prior(
+    const { posture }: IGestureHandsPrior = prior(
       t,
       false,
       projection,

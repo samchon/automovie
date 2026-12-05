@@ -25,7 +25,6 @@ import { humanBaseUnder } from "../../partner-contact/humanBaseUnder";
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareHumanMountRiderHold } from "../mount-transfers/HumanMountRider";
@@ -35,6 +34,7 @@ import type { IHumanRideHandsHands } from "../riding/IHumanRideHandsHands";
 import { type IHumanRideGripTimingTiming } from "../riding/humanRideGripTiming";
 import { prepareHumanRideGripTiming } from "../riding/prepareHumanRideGripTiming";
 import { preparePlaceRideReinPalm } from "./preparePlaceRideReinPalm";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * A handler's hand on a horse's actual moving contact while the handler stands:
@@ -141,7 +141,7 @@ function planHumanTendHorse(
     requested,
   );
   // Every care contact is met by the body's measured palm frame, as a rein is: the palm seats on the contact's skin facing it.
-  const palm: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const palm: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     context.body,
     side,
     "palm",

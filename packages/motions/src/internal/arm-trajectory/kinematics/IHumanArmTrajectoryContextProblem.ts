@@ -1,8 +1,7 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "./IHumanArmBase";
 import type { IProblemArmsItem } from "../solver/IProblemArmsItem";
+import type { IMaterialSource as IHumanArmTrajectoryModelMaterialSource } from "../human-arm-trajectory-model/IMaterialSource";
 
 /*
  * What the context is built from: the trajectory's problem, or a still
@@ -26,7 +25,7 @@ export interface IHumanArmTrajectoryContextProblem {
   /*
    * Native body geometry for the authored hand support, when present.
    */
-  material?: HumanArmTrajectoryModel.IMaterialSource;
+  material?: IHumanArmTrajectoryModelMaterialSource;
 
   /*
    * The arms.

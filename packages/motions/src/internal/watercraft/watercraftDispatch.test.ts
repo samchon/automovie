@@ -7,8 +7,8 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { aquatic } from "../../sport/internal/aquatic";
 import { planAquaticPaddle } from "./planAquaticPaddle";
+import { plan as aquaticPlan } from "../aquatic-motion/aquatic/plan";
 
 test("prepares three canoe strokes over the selected knee and both feet", async () => {
   const body = await humanFixtureBody("m-average");
@@ -50,7 +50,7 @@ test("keeps the shared support refusal through both sail and paddle dispatch", a
   for (const kind of ["sailTack", "sailAbort", "kayakStroke"] as const)
     assert.throws(
       () =>
-        aquatic.plan(
+        aquaticPlan(
           motionActionContext<IAutoMovieMotionHumanAquatic.IParams>(body, {
             kind,
           }),

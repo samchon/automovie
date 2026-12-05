@@ -14,7 +14,7 @@ import {
   type IAutoMovieValidation,
 } from "@automovie/interface";
 
-import { positive } from "../geometry/internal/positive";
+import { positive } from "../internal/geometry-admission/positive";
 import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
 
 /** Public operations for Auto Movie Engine Architecture Assembly. */

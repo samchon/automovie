@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareChainFit } from "../../motion/internal/prepareChainFit";
-import { prepareChainFitReaders } from "../../motion/internal/prepareChainFitReaders";
+import { prepareChainFit } from "./prepareChainFit";
+import { prepareChainFitReaders } from "./prepareChainFitReaders";
 
 /*
  * Prepare one source request for a synchronous operation that varies only its

@@ -14,6 +14,11 @@ import {
   divideMotionKeyFractions,
 } from "../motionKeyFraction";
 
+/**
+ * Roots enclosed between two binary64 times.
+ *
+ * `after` is the polynomial's sign just after the enclosed roots.
+ */
 interface IGridRoot {
   readonly start: number;
   readonly end: number;
@@ -21,6 +26,11 @@ interface IGridRoot {
   readonly after: number;
 }
 
+/**
+ * Signs at the unit interval's ends and the enclosed interior roots.
+ *
+ * `afterStart` is the sign just after 0.
+ */
 interface IGridRoots {
   readonly atStart: number;
   readonly afterStart: number;
@@ -29,11 +39,13 @@ interface IGridRoots {
 }
 
 /**
- * Encloses every distinct open-unit root on the covered seconds grid.
+ * Enclose every distinct root in (0, 1) between adjacent binary64 times.
  *
- * Open gaps contain their stated count, excluding both endpoints. Point
- * enclosures prove represented equality. The sign is from the original
- * polynomial, so square-free counting preserves evidence of tangency.
+ * `start` and `end` bound the times, which map to the unit parameter by `(t -
+ * epoch) / duration`. A gap between adjacent times holds `count` roots strictly
+ * inside it. A point enclosure is a time where the polynomial is exactly zero.
+ * Signs come from the original polynomial, so square-free counting keeps
+ * tangency visible.
  */
 export function encloseUnitPolynomialRoots(
   coefficients: readonly IMotionKeyFraction[],

@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /**
  * The share of `vary` a member's timing skill spends, seconds: all of it
@@ -10,5 +9,5 @@ export function streetDanceSpread(
   vary: number,
   skill: IAutoMovieMotionHumanSkill,
 ): number {
-  return vary * HumanSkill.quantity(skill, "timing", 1, 0.25);
+  return vary * humanSkillQuantity(skill, "timing", 1, 0.25);
 }

@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IHumanBalanceAppliedForce } from "./IHumanBalanceAppliedForce";
 import { prepareHeldHumanBalanceRead } from "./prepareHeldHumanBalanceRead";

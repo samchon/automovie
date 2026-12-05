@@ -16,7 +16,7 @@ import type {
 
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanArmTargetPoint } from "../arm-targeting/prepareHumanArmTargetPoint";
 import { prepareHumanHandFingers } from "../hand-kinematics/prepareHumanHandFingers";
 

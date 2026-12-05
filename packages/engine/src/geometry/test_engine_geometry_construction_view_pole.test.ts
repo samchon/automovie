@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A view part closed at both ends realizes a closed G2 dome at each pole.

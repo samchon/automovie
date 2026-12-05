@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { IOverHeadRoute } from "./IOverHeadRoute";
 import { prepareCustodyShare } from "../../prepared-tracks/prepareCustodyShare";
-import { prepareHumanOverHeadBrace } from "../../../authoring/internal/prepareHumanOverHeadBrace";
+import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachHelmetCapture } from "./prepareHumanReachHelmetCapture";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";

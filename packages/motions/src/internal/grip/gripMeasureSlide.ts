@@ -1,0 +1,46 @@
+import { AutoMovieEngineAffordanceArticulation } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+
+/**
+ * Measure a staged slider's remaining stroke to rest or its forward stop.
+ */
+export function gripMeasureSlide(
+  context: Pick<IAutoMovieMotionHumanActionContext, "prop" | "offset">,
+  props: IAutoMovieMotionHumanGrip.IMeasureSlide,
+): IAutoMovieMotionHumanGrip.ISlideMeasurement {
+  const reader: IAutoMovieMotionHumanPropReader = context.prop(props.prop);
+  const sites: readonly IAutoMovieAffordance[] = reader.prop.affordances ?? [];
+  const slider: IAutoMovieAffordance | undefined = sites.find(
+    (site) => site.id === props.site,
+  );
+  if (
+    reader.prop.articulate === undefined ||
+    slider?.kind !== "slider" ||
+    slider.travel === undefined ||
+    slider.travel <= 0 ||
+    !slider.parts?.length
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "affordance",
+      axis: props.axis,
+      value: props.site,
+      reason: "the mechanism needs an articulated slider with positive travel and visible parts",
+      fix: "declare the prop's slider and the parts it moves",
+    });
+  const current: number | null = AutoMovieEngineAffordanceArticulation.travel(
+    sites,
+    reader.state?.(context.offset) ?? {},
+    slider.id,
+  );
+  if (current === null)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "kind",
+      value: slider.id,
+      reason: `the current state of "${props.prop}" does not determine a valid travel of "${slider.id}"`,
+      fix: "give one valid input per coupled degree of freedom in the prop's current state",
+    });
+  const travel: number = (props.to === "rest" ? 0 : slider.travel) - current;
+  return { travel, distance: Math.abs(travel) };
+}

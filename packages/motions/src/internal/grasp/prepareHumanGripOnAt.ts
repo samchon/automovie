@@ -14,8 +14,8 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanGripOnGrip } from "./IHumanGripOnGrip";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
-import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
-import { prepareHumanGraspHand } from "../../compose/internal/prepareHumanGraspHand";
+import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 
 /*

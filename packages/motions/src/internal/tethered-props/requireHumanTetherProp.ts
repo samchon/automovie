@@ -5,7 +5,7 @@ import type {
 
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { readDeclaredHumanTetherProp as declared } from "./readDeclaredHumanTetherProp";
 
 /*

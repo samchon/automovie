@@ -16,27 +16,16 @@ import {
 } from "../internal/nonhuman-transport/vehicle";
 
 /**
- * Vehicle laws: a car, a wheelchair, a bicycle, a motorcycle or a boat driven,
- * wheeled, ridden or rowed along a trajectory, as its entity's pose over film
- * seconds.
+ * Vehicle laws: a car, wheelchair, bicycle, motorcycle or boat driven, wheeled,
+ * ridden or rowed along a trajectory, as its entity's pose over film seconds.
  *
- * Each law reads the vehicle's entity, its kinematic sheet
+ * Each law composes the engine's closed forms from the vehicle sheet
  * (`IAutoMovieVehicle`) and a planned trajectory
- * (`AutoMovieEngineMotionTrajectoryPlanner.plan`), and composes the engine's closed forms;
- * nothing is stepped. The root follows the trajectory and is leaned
- * (`AutoMovieEngineMotionVehicle.lean`), sprung
- * (`AutoMovieEngineMotionSuspension`) or fitted on its surface
- * (`AutoMovieEngineMotionGroundFit`) as the sheet says. The steering column is
- * the bicycle model's Ackermann angle times the steering ratio
- * (`AutoMovieEngineMotionVehicle.ackermann`), each road wheel spins by its own
- * path length over its radius, a fork turns by its caster-corrected kinematic
- * steer, a crank by the driven wheel's roll over the gear's development, and
- * oars sweep World Rowing's stroke cycle. The plan publishes each wheel's spin,
- * the crank and the stroke as cycles, and adds the crank's top dead centres and
- * the oars' catches to the trajectory's instants, so the people driving, riding and
- * rowing phase-lock to them. A towed cart, wagon or trailer is not driven but
- * trailed behind the entity that draws it (`tow`), the one law that integrates:
- * behind a leader on any path its drawbar's tractrix has no closed form.
+ * (`AutoMovieEngineMotionTrajectoryPlanner.plan`). The plan publishes wheel
+ * spin, crank and oar stroke cycles, and adds the crank's top dead centres and
+ * the oars' catches to the trajectory's instants for riders to phase-lock to.
+ * Only `tow` integrates: a drawbar's tractrix behind a leader on any path has
+ * no closed form.
  */
 export namespace AutoMovieMotionVehicle {
   /** A car and the path interval on which it slides. */
@@ -137,8 +126,6 @@ export namespace AutoMovieMotionVehicle {
    *   through the recovery; no cited fixed-seat data gives its size, so the
    *   hull runs the trajectory's speed.
    *
-   * @param props The entity, its sheet, the trajectory, the surface, the coasts and
-   *   the rider's cadence.
    * @returns The plan, or the first refusal: a sheet link the rig lacks or of
    *   the wrong joint type; a bend tighter than the lock, than the root's
    *   distance to its axle, or than the lean limit allows at its speed; a
@@ -205,7 +192,6 @@ export namespace AutoMovieMotionVehicle {
    * Pass the prepared `at` reader as `surface` to a later Ackermann drive to
    * fit its tyre supports on the marked road at each film second.
    *
-   * @param props The placed drive, its vehicle sheet and the authored road contacts.
    * @returns The prepared ground history or the first contact or material refusal.
    * @see AutoMovieEngineGroundImprint.prepare
    * @evidence contracts/development/common.md#meaningful-documentation Defines the posed wheel, original ground, load, film clock and persistent mark.
@@ -245,8 +231,6 @@ export namespace AutoMovieMotionVehicle {
    *   });
    *   if (result.success) result.plan.pose(6);
    *
-   * @param props The towed entity, its sheet, the leader, its site and the
-   *   window.
    * @returns The towed vehicle's plan, or the first refusal: a sheet link the
    *   rig lacks or of the wrong joint type; a window that ends before it
    *   begins; a coupling not ahead of its axle or a front pivot not ahead of

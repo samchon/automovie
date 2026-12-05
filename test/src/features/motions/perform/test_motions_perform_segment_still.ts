@@ -4,12 +4,14 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { composeHumanSegment } from "../../../../../packages/motions/src/perform/internal/composeHumanSegment";
+import { composeHumanSegment } from "../../../../../packages/motions/src/internal/part-composition/composeHumanSegment";
 import {
   prepareFindSettledHumanSegment,
 } from "../../../../../packages/motions/src/internal/action-placement/prepareFindSettledHumanSegment";
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import type { ISegment as IComposeHumanSegmentSegment } from "../../../../../packages/motions/src/internal/part-composition/compose-human-segment/ISegment";
+import type { IPerson as IComposeHumanSegmentPerson } from "../../../../../packages/motions/src/internal/part-composition/compose-human-segment/IPerson";
 
 /**
  * A composed segment can reuse an earlier second while its pose holds still.
@@ -33,7 +35,7 @@ export async function test_motions_perform_segment_still(): Promise<void> {
   const { state } = await standingPerformanceState();
   const person: IAutoMovieMotionHumanSegment.IPerson = state.people[0]!;
   const template: IAutoMovieMotionHumanSegment = person.segments[0]!;
-  const first: composeHumanSegment.ISegment = {
+  const first: IComposeHumanSegmentSegment = {
     ...template,
     offset: 1,
     entryTime: 1,
@@ -56,7 +58,7 @@ export async function test_motions_perform_segment_still(): Promise<void> {
       end: 2,
     },
   };
-  const second: composeHumanSegment.ISegment = {
+  const second: IComposeHumanSegmentSegment = {
     ...template,
     index: 1,
     entry: 1,
@@ -65,7 +67,7 @@ export async function test_motions_perform_segment_still(): Promise<void> {
     end: 6,
     motion: { ...template.motion, end: 2 },
   };
-  const placed: composeHumanSegment.IPerson = {
+  const placed: IComposeHumanSegmentPerson = {
     ...person,
     segments: [first, second],
   };

@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanTreeClimb,
 } from "@automovie/interface";
-import { planTreeClimb } from "../../../climbing/internal/planTreeClimb";
+import { planTreeClimb } from "../../climbing/planTreeClimb";
 
 /*
  * Climbing a tree by its lower branches, sitting astride one and climbing down

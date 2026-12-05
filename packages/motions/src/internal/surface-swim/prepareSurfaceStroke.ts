@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { SwimStroke } from "../../sport/internal/SwimStroke";
-import { planSwimSurfacePaddle } from "../../sport/internal/planSwimSurfacePaddle";
+import { planSwimSurfacePaddle } from "./planSwimSurfacePaddle";
 import { prepareSurfaceSwimTransfer } from "./prepareSurfaceSwimTransfer";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanAction } from "../action-preparation/planHumanAction";
 import { SURFACE_SWIM_CYCLE_CLEAR } from "./SURFACE_SWIM_CYCLE_CLEAR";
 import { planSurfaceSwimCycle } from "./planSurfaceSwimCycle";
+import { plan as swimStrokePlan } from "./swim-stroke/plan";
 
 /*
  * Prepare the surface stroke from the displayed entry and water plane. The
@@ -74,7 +74,7 @@ export function prepareSurfaceStroke(
       modifiers,
     });
   else
-    plan = SwimStroke.plan(
+    plan = swimStrokePlan(
       {
         body,
         entry,

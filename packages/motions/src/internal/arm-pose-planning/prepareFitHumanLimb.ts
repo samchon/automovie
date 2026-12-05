@@ -20,7 +20,7 @@ import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanis
 import { humanContactFreedomAxis } from "../contact-freedom/humanContactFreedomAxis";
 import { prepareAdmitHumanLimbGoal } from "../limb-chain-placement/prepareAdmitHumanLimbGoal";
 import { prepareAdmitHumanLimbReach } from "../limb-chain-placement/prepareAdmitHumanLimbReach";
-import { prepareSolveHumanLimbFit } from "../../posture/internal/prepareSolveHumanLimbFit";
+import { prepareSolveHumanLimbFit } from "../limb-chain-placement/prepareSolveHumanLimbFit";
 
 /*
  * The fit of one limb by the engine's two-bone solver; with a contact, the

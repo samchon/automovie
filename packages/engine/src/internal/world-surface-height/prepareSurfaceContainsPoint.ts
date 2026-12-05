@@ -5,7 +5,7 @@ import type {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
-/*
+/**
  * Prepare whether an XZ point lies on a world surface's footprint, its edge
  * included.
  *
@@ -54,7 +54,7 @@ export function prepareSurfaceContainsPoint(
   };
 }
 
-/*
+/**
  * One edge of the ring: its nearest point to a position, and the corner before
  * it with the span from its own corner.
  */
@@ -66,7 +66,7 @@ interface IEdge {
   deltaZ: number;
 }
 
-/*
+/**
  * Plan distance, in metres, within which a point lies on a footprint edge.
  */
 const EDGE_TOLERANCE: number = 1e-9;

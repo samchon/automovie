@@ -4,8 +4,7 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * Bind a hand surface to resolved world bones.
@@ -23,7 +22,7 @@ function prepareOf(
     | undefined
   )[],
 ) => IAutoMovieMotionHumanHand.IFrame {
-  return HumanHand.prepareFrame(body, side, surface, shape);
+  return humanHandPrepareFrame(body, side, surface, shape);
 }
 
 export { prepareOf as prepareHumanHandFrameOf };

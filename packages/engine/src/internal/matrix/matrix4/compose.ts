@@ -4,12 +4,10 @@ import {
 } from "@automovie/interface";
 
 /**
- * Build a column-major affine matrix that scales, rotates and then translates
- * a point.
+ * Build a column-major affine matrix that scales, rotates, then translates.
  *
- * Supply a unit rotation quaternion. Scale is per source axis, and a zero
- * factor collapses its basis column. Translation is in the destination
- * frame.
+ * `r` must be a unit quaternion. A zero scale factor collapses its basis
+ * column.
  */
 export function compose(
   t: IAutoMovieVector3,

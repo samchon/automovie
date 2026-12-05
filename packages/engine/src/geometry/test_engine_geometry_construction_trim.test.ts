@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
-import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A trim realizes its opening as a loop in its face's chart whose knots are its

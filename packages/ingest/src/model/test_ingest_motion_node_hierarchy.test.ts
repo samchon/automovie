@@ -3,7 +3,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 import {
   createExternalModelHierarchyChain,
   inspectExternalModelHierarchyFixture,
-} from "../../test/fixtures/model-hierarchy/externalModelHierarchyFixture";
+} from "../../../../test/src/support/ingest/model-hierarchy/externalModelHierarchyFixture";
 
 /**
  * A motion sampler retains its target and quaternion payload when its ancestry is deep.

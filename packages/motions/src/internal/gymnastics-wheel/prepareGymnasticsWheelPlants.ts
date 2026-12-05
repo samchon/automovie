@@ -24,7 +24,7 @@ import { contactWindowSocket } from "../law/contactWindowSocket";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
-import { prepareHumanHandGoal } from "../../posture/internal/prepareHumanHandGoal";
+import { prepareHumanHandGoal } from "../hand-kinematics/prepareHumanHandGoal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { WheelPlantWindow } from "./WheelPlantWindow";

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitCompose as C } from "../../test/fixtures/construction/ConstructionSplitCompose";
+import { ConstructionSplitCompose as C } from "../../../../test/src/support/engine/construction/ConstructionSplitCompose";
 
 /**
  * A profiled split with an arched host continues the host's normal curvature at

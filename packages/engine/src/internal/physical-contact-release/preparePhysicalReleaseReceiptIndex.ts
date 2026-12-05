@@ -3,10 +3,11 @@ import type {
   IAutoMoviePhysicalSimulationInput,
 } from "@automovie/interface";
 
-import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
+import type { PreparePhysicalReleaseSampler } from "./PreparePhysicalReleaseSampler";
 import { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
+import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
 
-/** Bind native release policies once to the solver's ordered receipt prefix. */
+/** Bind ordered solver receipts and retain current-frame qualification until the next frame. */
 export function preparePhysicalReleaseReceiptIndex(
   bodies: readonly IAutoMoviePhysicalSimulationInput.IBody[],
   prefix: readonly IAutoMovieContactReceipt[],
@@ -81,7 +82,7 @@ export function preparePhysicalReleaseReceiptIndex(
         else entry.pending.delete(receipt);
       }
     },
-    prepare(body): IndexedSampler | undefined {
+    prepare(body): ReturnType<PreparePhysicalReleaseSampler> {
       const entry: IIndexedRelease | undefined = entries.get(body);
       if (entry === undefined) return undefined;
       return (target, _contacts, t, before) => {
@@ -90,7 +91,7 @@ export function preparePhysicalReleaseReceiptIndex(
           entry.completed <= t ||
           (entry.pendingTime <= t && entry.pending.size !== 0);
         return {
-          target: released ? preparePhysicalContactRelease.physicalReleasedTarget(target) : target,
+          target: released ? releasePhysicalTrackingTarget(target) : target,
           released,
         };
       };
@@ -98,18 +99,7 @@ export function preparePhysicalReleaseReceiptIndex(
   };
 }
 
-type IndexedSampler = ReturnType<
-  typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget
->;
-
 const NO_RELEASE: readonly IIndexedRelease[] = [];
-
-export namespace preparePhysicalReleaseReceiptIndex {
-  /** Read the native contact withdrawal sampler for a body that declares one. */
-  export type PreparePhysicalReleaseSampler = (
-    body: string,
-  ) => IndexedSampler | undefined;
-}
 
 interface IIndexedRelease {
   policy: NonNullable<ReturnType<typeof preparePhysicalContactRelease>>;
@@ -120,5 +110,5 @@ interface IIndexedRelease {
 
 interface IPhysicalReleaseReceiptIndex {
   note: (receipt: IAutoMovieContactReceipt) => void;
-  prepare: preparePhysicalReleaseReceiptIndex.PreparePhysicalReleaseSampler;
+  prepare: PreparePhysicalReleaseSampler;
 }

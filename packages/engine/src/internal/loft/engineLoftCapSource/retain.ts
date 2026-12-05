@@ -2,6 +2,12 @@ import type { IAutoMovieLoftCapSource, IAutoMovieLoftChain, IAutoMovieLoftSectio
 import { AutoMovieEngineLoftFrameSource } from "../../../geometry/AutoMovieEngineLoftFrameSource";
 import { AutoMovieEngineLoftSectionSource } from "../../../geometry/AutoMovieEngineLoftSectionSource";
 
+/**
+ * Copy a chain with a retained cap source on each pole.
+ *
+ * A chain without a native source is returned unchanged. The retained sources
+ * are checked once here, and later readers trust them.
+ */
 export function retain(
   chain: IAutoMovieLoftChain,
   axis: IAutoMovieViewPart["axis"],

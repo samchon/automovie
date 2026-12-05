@@ -59,15 +59,12 @@ export async function decodePhysicalPlayback(
     header.identity !== expectedIdentity ||
     !Number.isSafeInteger(header.rate) ||
     header.rate <= 0 ||
-    !Number.isFinite(header.end) ||
     header.end <= 0 ||
     (header.end * header.rate !== steps && header.end !== steps / header.rate) ||
     !Number.isSafeInteger(frames) ||
     frames > budget.maximumFrames ||
-    !Array.isArray(header.segments) ||
-    !header.segments.length ||
+    header.segments.length === 0 ||
     header.segments.length > budget.maximumSegments ||
-    !Array.isArray(header.held) ||
     !Number.isSafeInteger(frames * header.segments.length)
   )
     throw new Error("Incompatible or malformed physical playback metadata");
@@ -99,9 +96,6 @@ export async function decodePhysicalPlayback(
     throw new Error("Truncated or oversized physical playback records");
   for (let index: number = 0; index < count; index++) {
     const cursor: number = offset + index * (13 * 8);
-    for (let field: number = 0; field < 13; field++)
-      if (!Number.isFinite(view.getFloat64(cursor + field * 8, true)))
-        throw new Error("Nonfinite physical playback segment record");
     const norm: number = Math.hypot(
       view.getFloat64(cursor + 24, true),
       view.getFloat64(cursor + 32, true),

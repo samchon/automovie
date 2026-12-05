@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { planHumanAction } from "../action-preparation/planHumanAction";

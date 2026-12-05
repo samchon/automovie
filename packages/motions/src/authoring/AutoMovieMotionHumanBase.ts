@@ -1,41 +1,6 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanCrabWalk,
-  IAutoMovieMotionHumanCrawl,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanLogRoll,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRopeTraverseRope,
-  IAutoMovieMotionHumanSeated,
-  IAutoMovieMotionHumanSit,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
-import { expectHumanBase } from "../internal/entry-support/expectHumanBase";
+import type { IAutoMovieMotionHumanBase, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanKneel, IAutoMovieMotionHumanBrace, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanRopeTraverseRope, IAutoMovieMotionHumanLogRoll, IAutoMovieMotionHumanCrawl, IAutoMovieVector3, IAutoMovieMotionHumanCrabWalk, IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { prepareEnteredBase } from "../internal/entry-support/prepareEnteredBase";
-import { prepareEnteredPose } from "../internal/entry-support/prepareEnteredPose";
-import { prepareHeldBase } from "../internal/entry-support/prepareHeldBase";
 import { requireStandingEntry } from "../internal/entry-support/requireStandingEntry";
 import { prepareHumanCrawl } from "../internal/floor-support/crawl/prepareHumanCrawl";
 import { prepareKneelTransitionPart } from "../internal/floor-support/kneeling/prepareKneelTransitionPart";
@@ -43,8 +8,6 @@ import {
   readFloorRiseEntry,
 } from "../internal/floor-support/recovery/readFloorRiseEntry";
 import { prepareTimedCrabWalk } from "../internal/floor-support/travel/prepareTimedCrabWalk";
-import { measureCrabWalkCycleCount } from "../internal/floor-support/travel/measureCrabWalkCycleCount";
-import { HumanSupportFrame } from "../carrier/internal/HumanSupportFrame";
 import { HUMAN_CRAB_WALK_SHAPES } from "../internal/floor-support/travel/HUMAN_CRAB_WALK_SHAPES";
 import { HUMAN_CRAB_WALK_SKIN } from "../internal/floor-support/travel/HUMAN_CRAB_WALK_SKIN";
 import { HUMAN_ROLL_CROUCH } from "../internal/floor-support/travel/HUMAN_ROLL_CROUCH";
@@ -55,73 +18,57 @@ import { CRAB_WALK_SETTLE } from "../internal/floor-support/travel/CRAB_WALK_SET
 import { CRAB_WALK_STRIDE } from "../internal/floor-support/travel/CRAB_WALK_STRIDE";
 import { CRAB_WALK_CYCLE } from "../internal/floor-support/travel/CRAB_WALK_CYCLE";
 import { CRAB_WALK_LIFT } from "../internal/floor-support/travel/CRAB_WALK_LIFT";
-import { motionHumanGetUp } from "../internal/floor-support/recovery/motionHumanGetUp";
-import { motionHumanLieDown } from "../internal/floor-support/recovery/motionHumanLieDown";
-import { motionHumanLieOn } from "../internal/floor-support/recovery/motionHumanLieOn";
-import { planHumanCrabWalk } from "../internal/floor-support/travel/planHumanCrabWalk";
-import { planHumanRoll } from "../internal/floor-support/travel/planHumanRoll";
 import { prepareBaseLogRoll } from "../internal/floor-support/travel/prepareBaseLogRoll";
-import { motionManner } from "../compose/internal/motionManner";
-import { planHumanHang } from "../internal/suspension-exercise/planHumanHang";
-import { planHumanRide } from "../internal/rider-placement/planHumanRide";
-import { HumanSeating } from "../compose/locomotion/HumanSeating";
-import { planHumanTravel } from "../internal/locomotion/planHumanTravel";
-import { planSupport } from "../internal/support-contacts/planSupport";
-import { prepareHumanFootwork } from "../internal/prepared-tracks/prepareHumanFootwork";
-import { prepareHumanKeyedSupport } from "../internal/locomotion/prepareHumanKeyedSupport";
-import { preparePlanHumanRoute } from "../internal/locomotion/preparePlanHumanRoute";
-import { prepareStandPart } from "../internal/foot-support/prepareStandPart";
 import { standEntry as readStandEntry } from "../internal/locomotion/standEntry";
-import { supportBalance } from "../compose/locomotion/supportBalance";
-import type { IHumanPlan } from "../internal/action-preparation/IHumanPlan";
-import { carryHumanRootEntryVelocity } from "../internal/prepared-tracks/carryHumanRootEntryVelocity";
-import { planHumanAction } from "../internal/action-preparation/planHumanAction";
-import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
 import { measureBaseSwim } from "../internal/surface-swim/measureBaseSwim";
 import { prepareBaseSwim } from "../internal/surface-swim/prepareBaseSwim";
-import { prepareBrace } from "../everyday/internal/prepareBrace";
-import { rise } from "../everyday/internal/rise";
-import { riseSeatOff } from "../internal/floor-support/recovery/riseSeatOff";
-import { seated } from "../everyday/internal/seated";
-import { seatedTrajectory } from "../everyday/internal/seatedTrajectory";
-import { shift } from "../everyday/internal/shift";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HumanPhysics } from "../law/internal/HumanPhysics";
-import { preparePaceHumanMotion } from "../perform/internal/preparePaceHumanMotion";
-import { humanPostureHeading } from "../internal/body-kinematics/humanPostureHeading";
-import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { admitSeatTransitionTimes } from "../internal/assisted-transitions/seat/admitSeatTransitionTimes";
-import { admitStationarySeat } from "../internal/assisted-transitions/seat/admitStationarySeat";
 import { measureBaseClimb } from "../internal/climbing/measureBaseClimb";
 import { measureBaseHangingSwing } from "../internal/suspension-exercise/measureBaseHangingSwing";
-import { prepareBaseAstrideRide } from "./internal/prepareBaseAstrideRide";
-import { prepareBaseBodySlide } from "./internal/prepareBaseBodySlide";
-import { prepareBaseBracePalms } from "./internal/prepareBaseBracePalms";
-import { prepareBaseClimb } from "./internal/prepareBaseClimb";
+import { prepareBaseBodySlide } from "../internal/approach-placement/prepareBaseBodySlide";
+import { prepareBaseClimb } from "../internal/action-preparation/prepareBaseClimb";
 import { prepareBaseCrawlDescent } from "../internal/floor-support/crawl/prepareBaseCrawlDescent";
-import { prepareBaseDip } from "./internal/prepareBaseDip";
 import { prepareBaseFreeCoast } from "../internal/body-kinematics/prepareBaseFreeCoast";
-import { prepareBaseGlide } from "./internal/prepareBaseGlide";
 import { prepareBaseHangingSwing } from "../internal/action-preparation/prepareBaseHangingSwing";
 import { measureBaseKneel } from "../internal/floor-support/kneeling/measureBaseKneel";
 import {
   prepareBaseKneelDown,
 } from "../internal/floor-support/kneeling/prepareBaseKneelDown";
-import { prepareBaseLap } from "../internal/lap-support/prepareBaseLap";
-import { prepareBaseLower } from "../internal/action-preparation/prepareBaseLower";
-import { prepareBaseNestle } from "../internal/approach-placement/prepareBaseNestle";
-import { prepareBasePump } from "./internal/prepareBasePump";
 import { prepareBaseRopeTranslation } from "../internal/jump-rope/prepareBaseRopeTranslation";
-import { prepareBaseRopeTraverse } from "./internal/prepareBaseRopeTraverse";
-import { prepareBaseSeatRide } from "../internal/action-preparation/prepareBaseSeatRide";
+import { prepareBaseRopeTraverse } from "../internal/jump-rope/prepareBaseRopeTraverse";
 import { prepareBaseTumble } from "../internal/gymnastics/prepareBaseTumble";
-import { prepareExternalHumanFrame } from "../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareHumanBaseFly } from "./internal/prepareHumanBaseFly";
-import { prepareSeatTransitionPart } from "../internal/action-preparation/prepareSeatTransitionPart";
+import { fitHeight as humanSeatingFitHeight } from "../internal/locomotion/human-seating/fitHeight";
+import { measure as humanSeatingMeasure } from "../internal/locomotion/human-seating/measure";
+import { baseRequireStationarySeatAndFeet } from "../internal/base/baseRequireStationarySeatAndFeet";
+import { baseSitDown } from "../internal/base/baseSitDown";
+import { basePrepareSeating } from "../internal/base/basePrepareSeating";
+import { baseStandUp } from "../internal/base/baseStandUp";
+import { baseMeasureRise } from "../internal/base/baseMeasureRise";
+import { baseScoot } from "../internal/base/baseScoot";
+import { baseBrace } from "../internal/base/baseBrace";
+import { baseLower } from "../internal/base/baseLower";
+import { baseDip } from "../internal/base/baseDip";
+import { baseFootwork } from "../internal/base/baseFootwork";
+import { baseFly } from "../internal/base/baseFly";
+import { baseLap } from "../internal/base/baseLap";
+import { baseNestle } from "../internal/base/baseNestle";
+import { baseStand } from "../internal/base/baseStand";
+import { baseSeat } from "../internal/base/baseSeat";
+import { baseKneel } from "../internal/base/baseKneel";
+import { baseLie } from "../internal/base/baseLie";
+import { baseRide } from "../internal/base/baseRide";
+import { baseSettle } from "../internal/base/baseSettle";
+import { baseHang } from "../internal/base/baseHang";
+import { baseRoute } from "../internal/base/baseRoute";
+import { baseTravel } from "../internal/base/baseTravel";
+import { baseLieDown } from "../internal/base/baseLieDown";
+import { baseLieOn } from "../internal/base/baseLieOn";
+import { baseRoll } from "../internal/base/baseRoll";
+import { baseCrabCycles } from "../internal/base/baseCrabCycles";
+import { baseCrabWalk } from "../internal/base/baseCrabWalk";
+import { baseGetUp } from "../internal/base/baseGetUp";
+import { baseSupport } from "../internal/base/baseSupport";
+import { baseGlide } from "../internal/base/baseGlide";
+import { basePump } from "../internal/base/basePump";
 
 /**
  * What carries the body during an act: the whole-body motion every channel
@@ -175,7 +122,7 @@ export namespace AutoMovieMotionHumanBase {
   export function fitSeatHeight(
     props: IAutoMovieMotionHumanBase.ISeatHeight,
   ): number | undefined {
-    return HumanSeating.fitHeight(props);
+    return humanSeatingFitHeight(props);
   }
 
   /**
@@ -285,35 +232,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStationarySeatAndFeet,
   ): void {
-    const stationary: Map<string, boolean> = new Map();
-    const end: number = context.offset + props.duration;
-    for (const part of ["seat", "leftFoot", "rightFoot"] as const) {
-      const contact: IAutoMovieMotionHumanEntryState.ISupport | null =
-        AutoMovieMotionHumanEntry.support(context, part);
-      const support: IAutoMovieMotionHumanEntryState.ISupport["support"] | undefined =
-        contact?.kind === (part === "seat" ? "seat" : "plant")
-          ? contact.support
-          : undefined;
-      if (support?.kind === "ground") continue;
-      if (support?.kind === "prop") {
-        let fixed: boolean | undefined = stationary.get(support.subject);
-        if (fixed === undefined) {
-          const reader: IAutoMovieMotionHumanPropReader = context.prop(
-            support.subject,
-          );
-          fixed = reader.restsThrough?.(end) ?? false;
-          stationary.set(support.subject, fixed);
-        }
-        if (fixed) continue;
-      }
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "base",
-        value: part,
-        reason: props.reason,
-        fix: props.fix,
-      });
-    }
+    return baseRequireStationarySeatAndFeet(context, props);
   }
 
   /**
@@ -340,23 +259,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISitDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    const { commit, contact } = props.times;
-    const timing: IAutoMovieMotionHumanBase.ISeatClock = {
-      ...(commit === undefined ? {} : { commit: props.phases.time(commit) }),
-      ...(contact === undefined ? {} : { contact: props.phases.time(contact) }),
-      seated: props.phases.time(props.times.seated),
-      end: props.phases.end,
-    };
-    return prepareSeating(
-      context,
-      {
-        seat: props.seat,
-        ...(props.back === undefined ? {} : { back: props.back }),
-        ...(props.legs === undefined ? {} : { legs: props.legs }),
-      },
-      timing,
-    ).part;
+    return baseSitDown<Instant>(context, props);
   }
 
   /**
@@ -377,37 +280,7 @@ export namespace AutoMovieMotionHumanBase {
     props: IAutoMovieMotionHumanSit.IParams,
     timing?: IAutoMovieMotionHumanBase.ISeatClock,
   ): IAutoMovieMotionHumanBase.IPreparedSeating {
-    function prepare(
-      entered: IAutoMovieMotionHumanActionContext,
-    ): IAutoMovieMotionHumanActionPlan {
-      return HumanSeating.prepare({ ...entered, params: props }, timing);
-    }
-    const { context: paced, motion: planned }: Pick<
-      preparePaceHumanMotion.IPaced<IAutoMovieMotionHumanActionPlan>,
-      "context" | "motion"
-    > =
-      timing === undefined && context.handover === undefined
-        ? preparePaceHumanMotion(prepare)(context)
-        : { context, motion: prepare(context) };
-    const motion: IHumanPlan = planHumanAction(planned, paced);
-    function eventTime(name: string): number {
-      // Both seating routes declare these instants on the same body and clock.
-      return (
-        motion.events.find((event): boolean => event.name === name)!.time
-      );
-    }
-    return {
-      end: motion.end,
-      times: {
-        commit: eventTime("commit"),
-        contact: eventTime("seatContact"),
-        seated: eventTime("seated"),
-        end: motion.end,
-      },
-      part: prepareHumanPlan(motion),
-      read: motion.posture,
-      ...(planned.contact === undefined ? {} : { decisive: planned.contact }),
-    };
+    return basePrepareSeating(context, props, timing);
   }
 
   /**
@@ -429,7 +302,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureSit,
   ): IAutoMovieMotionHumanBase.ISitMeasure {
-    return HumanSeating.measure(context, props);
+    return humanSeatingMeasure(context, props);
   }
 
   /**
@@ -454,65 +327,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStandUp<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "seated");
-    const { phases, times, push = "thighs", to = "front" } = props;
-    const seatOff: number = phases.time(times.seatOff);
-    const standing: number = phases.time(times.standing);
-    admitSeatTransitionTimes(seatOff, standing, phases.end);
-    AutoMovieMotionHumanRefusal.Bound.one("to", to, ["front"]);
-    const entry: IAutoMovieMotionHumanEntryState = context.entry;
-    const under: number = HumanSupportFrame.floor(context.body, entry);
-    const socket: IAutoMovieVector3 =
-      seated.prepareSocket(context.body)(entry.posture);
-    if (seated.preparePerched(context.body)(entry, socket, under))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "base",
-        value: "a high seat with a foot off the floor",
-        reason: "the grounded rise transfers weight onto planted feet",
-        fix: "use a dismount for this seat",
-      });
-    admitStationarySeat(context, phases.end);
-    const base: IAutoMovieMotionHumanBase = entry.base;
-    const seat: IAutoMovieMotionHumanSeated.ISeat | undefined =
-      base.kind === "seated" ? base.seat : undefined;
-    const rests: IAutoMovieMotionHumanSeated.ISeat["armrests"] = seat?.armrests;
-    const armrests: boolean =
-      rests?.left !== undefined && rests.right !== undefined;
-    if (push === "none" || (push === "armrests" && !armrests))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "push",
-        value: push,
-        feasible: {
-          kind: "alternatives",
-          values: armrests ? ["thighs", "armrests"] : ["thighs"],
-        },
-        reason:
-          push === "none"
-            ? "the grounded rise uses palm support"
-            : "an armrest push requires both armrests",
-        fix: "push off the thighs or provide both armrests and push off them",
-      });
-    const rising: IAutoMovieMotionHumanActionContext =
-      push === "thighs" && seat !== undefined && rests !== undefined
-        ? {
-            ...context,
-            entry: {
-              ...entry,
-              base: { kind: "seated", seat: { ...seat, armrests: {} } },
-            },
-          }
-        : context;
-    return prepareSeatTransitionPart(
-      rising,
-      rise.plan({ ...rising, params: {} }),
-      [
-        { name: "seatOff", time: seatOff },
-        { name: "standing", time: standing },
-      ],
-      phases.end,
-    );
+    return baseStandUp<Instant>(context, props);
   }
 
   /**
@@ -535,20 +350,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IMeasureManner,
   ): IAutoMovieMotionHumanBase.IRiseMeasure {
-    const { body, entry } = context;
-    const ratio: number =
-      entry.base.kind === "seated"
-        ? (seated.prepareSocket(body)(entry.posture).y -
-            HumanSupportFrame.floor(body, entry)) /
-          seated.popliteal(body)
-        : 1;
-    const duration: number = seatedTrajectory.descent(
-      Math.min(ratio, seated.RATIO[1]),
-    );
-    return {
-      rise: duration * motionManner(context, props.manner).tempo,
-      seatOff: riseSeatOff(1),
-    };
+    return baseMeasureRise(context, props);
   }
 
   /**
@@ -645,26 +447,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IScoot<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "seated");
-    const { phases, times, side = "right" } = props;
-    const seatOff: number = phases.time(times.seatOff);
-    const seatContact: number = phases.time(times.seatContact);
-    admitSeatTransitionTimes(seatOff, seatContact, phases.end);
-    admitStationarySeat(context, phases.end);
-    const shifted: IAutoMovieMotionHumanActionPlan = shift.plan({
-      ...context,
-      params: { by: side === "left" ? props.by : -props.by, hold: 0 },
-    });
-    if (shifted.end > phases.end) admitStationarySeat(context, shifted.end);
-    return prepareSeatTransitionPart(
-      context,
-      shifted,
-      [
-        { name: "seatOff", time: seatOff },
-        { name: "seatContact", time: seatContact },
-      ],
-      phases.end,
-    );
+    return baseScoot<Instant>(context, props);
   }
 
   /**
@@ -696,43 +479,7 @@ export namespace AutoMovieMotionHumanBase {
       "target" | "balance"
     > = {},
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    const set: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "time",
-      props.phases.time(props.time),
-      0,
-      "s",
-    );
-    const window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.fromClock(
-      anticipation,
-      {},
-      context.offset,
-      props.phases,
-      context.time,
-    );
-    const palms: ReturnType<typeof prepareBaseBracePalms> | undefined =
-      props.palms === undefined
-        ? undefined
-        : prepareBaseBracePalms(
-            context,
-            props.phases,
-            props.time,
-            props.palms,
-            set,
-            window,
-          );
-    const stance: IHumanPlan = prepareBrace(context, {
-      end: props.phases.end,
-      set,
-      kind: props.kind,
-      toward: anticipation.target,
-      ...(anticipation.balance === undefined ? {} : { balanceWindow: window }),
-    });
-    const base: IAutoMovieMotionHumanPreparedPart = prepareHumanPlan({
-      ...stance,
-      events: [{ name: "set", time: set }],
-    });
-    return palms === undefined ? base : palms(base);
+    return baseBrace<Instant>(context, props, anticipation);
   }
 
   /**
@@ -755,8 +502,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILower<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    return prepareBaseLower(context, props);
+    return baseLower<Instant>(context, props);
   }
 
   /**
@@ -774,8 +520,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IDip<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    return prepareBaseDip(context, props, entered(context, props));
+    return baseDip<Instant>(context, props);
   }
 
   /**
@@ -804,7 +549,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFootwork<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanFootwork(context, props, entered(context, props));
+    return baseFootwork<Instant>(context, props);
   }
 
   /**
@@ -836,7 +581,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IFly<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanBaseFly(context, props, entered(context, props));
+    return baseFly<Instant>(context, props);
   }
 
   /**
@@ -863,8 +608,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILap<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    return prepareBaseLap(context, props);
+    return baseLap<Instant>(context, props);
   }
 
   /**
@@ -882,8 +626,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.INestle<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "lying");
-    return prepareBaseNestle(context, props, entered(context, props));
+    return baseNestle<Instant>(context, props);
   }
 
   /**
@@ -932,13 +675,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IStand<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    requireStanding(context);
-    return prepareStandPart(context, {
-      end: props.phases.end,
-      ...(props.side === undefined ? {} : { side: props.side }),
-      ...(props.sway === undefined ? {} : { sway: props.sway }),
-      ...(props.on === undefined ? {} : { on: props.on }),
-    });
+    return baseStand(context, props);
   }
 
   /**
@@ -999,7 +736,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHeldBase(context, props, "seated");
+    return baseSeat(context, props);
   }
 
   /**
@@ -1032,7 +769,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHeldBase(context, props, "kneeling");
+    return baseKneel(context, props);
   }
 
   /**
@@ -1066,7 +803,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IProps<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHeldBase(context, props, "lying");
+    return baseLie(context, props);
   }
 
   /**
@@ -1136,14 +873,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRide<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    if (props.posture === "astride" && props.feet !== undefined)
-      return prepareBaseAstrideRide(context, props, props.feet, (carried) =>
-        prepareEnteredPose(context, props.phases.end, carried),
-      );
-    const plan: IHumanPlan = planHumanRide(context, props);
-    return props.posture === "seat"
-      ? prepareBaseSeatRide(context, plan)
-      : prepareHumanPlan(plan);
+    return baseRide(context, props);
   }
 
   /**
@@ -1208,133 +938,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISettle<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    const start: number = props.phases.time(props.start);
-    const end: number = props.phases.time(props.end);
-    if (!(end > start))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "to",
-        value: props.end,
-        feasible: {
-          kind: "range",
-          minimum: start,
-          maximum: null,
-          unit: "s",
-          open: "minimum",
-        },
-        reason: `the window closes at ${end.toFixed(3)} s, not after it opens at ${start.toFixed(3)} s`,
-        fix: "name a closing instant later than the opening one",
-      });
-    const last: number = props.phases.end;
-    const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-    const frame = prepareExternalHumanFrame(context, props.frame);
-    const opening: IAutoMovieMotionFrameSample | undefined =
-      start === 0 ? frame.sample(start) : undefined;
-    const reference: IAutoMovieRigidTransform =
-      opening?.transform ?? frame.at(start);
-    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-      reference.rotation,
-    );
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      entry.root,
-      reference.position,
-    );
-    const position: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      offset,
-    );
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(inverse, humanPostureHeading(entry)),
-    );
-    const velocity: IAutoMovieVector3 | undefined =
-      opening === undefined
-        ? undefined
-        : AutoMovieEngineQuaternion.rotateVector(
-            inverse,
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineVector3.subtract(
-                context.entry.velocity.linear,
-                opening.velocity,
-              ),
-              AutoMovieEngineVector3.cross(opening.angularVelocity, offset),
-            ),
-          );
-    const via: readonly IAutoMovieMotionFrameTarget[] = props.via ?? [];
-    const passes: AutoMovieEngineMotionKeyCurve.IVectorKey[] = via.map(
-      (
-        point: IAutoMovieMotionFrameTarget,
-        i: number,
-      ): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-        const time: number =
-          start + ((i + 1) * (end - start)) / (via.length + 1);
-        return {
-          type: "pass",
-          time,
-          value: AutoMovieEngineRigidTransform.prepareRelative(frame.at(time))(
-            AutoMovieMotionHumanFrame.prepareAt(context, { target: point })(
-              time,
-            ),
-          ).position,
-        };
-      },
-    );
-    const weight: AutoMovieEngineMotionKeyCurve.IKey[] = [
-      { type: "stop", time: start, value: 0 },
-      { type: "stop", time: end, value: 1 },
-    ];
-    const joints: IAutoMovieMotionHumanPreparedJoint[] = (
-      Object.entries(props.posture.joints) as [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ][]
-    ).map(
-      ([bone, angles]: [
-        AutoMovieHumanoidBone,
-        readonly [number, number, number],
-      ]): IAutoMovieMotionHumanPreparedJoint =>
-        prepareHumanJointTrack({
-          start,
-          end: last,
-          weight,
-          bone,
-          angles: [
-            {
-              type: "stop",
-              time: end,
-              value: { x: angles[0], y: angles[1], z: angles[2] },
-            },
-          ],
-          blend: "replace",
-        }),
-    );
-    return prepareHumanPart({
-      tracks: [
-        ...entered(context, props).tracks,
-        carryHumanRootEntryVelocity(
-          prepareHumanRootTrack({
-            start,
-            end: last,
-            input: "settle",
-            position: [
-              { type: "stop", time: start, value: position },
-              ...passes,
-              { type: "stop", time: end, value: props.posture.root },
-            ],
-            rotation: [
-              { type: "stop", time: start, value: rotation },
-              {
-                type: "stop",
-                time: end,
-                value: humanPostureHeading(props.posture),
-              },
-            ],
-          }),
-          velocity,
-        ),
-        ...joints,
-      ],
-      inputs: [{ name: "settle", target: props.frame }],
-    });
+    return baseSettle(context, props);
   }
 
   /**
@@ -1415,7 +1019,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IHang<string>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(planHumanHang(context, props));
+    return baseHang(context, props);
   }
 
   /**
@@ -1490,43 +1094,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRouteMeasure,
   ): IAutoMovieMotionHumanBase.IRouted {
-    const walks: IHumanPlan[] = preparePlanHumanRoute(
-      context,
-      props,
-    )(0, (first: number): number => first);
-    const last: IHumanPlan = walks.at(-1)!;
-    const before: number = walks
-      .slice(0, -1)
-      .reduce(
-        (sum: number, walk: IHumanPlan): number =>
-          sum + walk.end,
-        0,
-      );
-    const footfall: number | undefined = last.events.find(
-      (event: IAutoMovieMotionEvent): boolean =>
-        event.name === "lastFootfall",
-    )?.time;
-    return {
-      duration: before + last.end,
-      steps: walks.reduce(
-        (sum: number, walk: IHumanPlan): number =>
-          sum +
-          walk.events.filter(
-            (
-              event: IAutoMovieMotionEvent,
-            ): boolean => HEEL_STRIKE.test(event.name),
-          ).length,
-        0,
-      ),
-      lastFootfall: before + (footfall ?? last.end),
-      ...(walks.length > 1
-        ? {
-            legs: walks.map(
-              (walk: IHumanPlan): number => walk.end,
-            ),
-          }
-        : {}),
-    };
+    return baseRoute(context, props);
   }
 
   /**
@@ -1581,8 +1149,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ITravel<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    return prepareHumanPlan(planHumanTravel(context, props));
+    return baseTravel<Instant>(context, props);
   }
 
   /**
@@ -1635,7 +1202,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieDown<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(motionHumanLieDown(context, props));
+    return baseLieDown<Instant>(context, props);
   }
 
   /**
@@ -1675,7 +1242,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ILieOn<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(motionHumanLieOn(context, props));
+    return baseLieOn<Instant>(context, props);
   }
 
   /**
@@ -1706,7 +1273,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IRoll<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(planHumanRoll(context, props));
+    return baseRoll<Instant>(context, props);
   }
 
   /**
@@ -1790,7 +1357,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     to: IAutoMovieVector3,
   ): number {
-    return measureCrabWalkCycleCount(to, context.body.measure.stature);
+    return baseCrabCycles(context, to);
   }
 
   /**
@@ -1820,7 +1387,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ICrabWalk<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(planHumanCrabWalk(context, props));
+    return baseCrabWalk<Instant>(context, props);
   }
 
   /**
@@ -1911,7 +1478,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGetUp<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    return prepareHumanPlan(motionHumanGetUp(context, props));
+    return baseGetUp<Instant>(context, props);
   }
 
   /**
@@ -1981,23 +1548,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.ISupport<Instant> | IAutoMovieMotionHumanBase.ISupportStances,
   ): IAutoMovieMotionHumanPreparedPart | (IAutoMovieMotionHumanPreparedPart & { end: number }) {
-    if ("stances" in props) {
-      const { ends, balance, eventsOf, ...params } = props;
-      const plan: IAutoMovieMotionHumanActionPlan = planSupport(
-        { ...context, params },
-        undefined,
-        false,
-        eventsOf,
-      );
-      const based: IAutoMovieMotionHumanActionPlan =
-        ends === undefined ? plan : { ...plan, base: ends };
-      const balanced: IAutoMovieMotionHumanActionPlan = balance === undefined
-        ? based
-        : supportBalance({ ...context, params: { balance } }, based);
-      const motion: IHumanPlan = planHumanAction(balanced, context);
-      return { ...prepareHumanPlan(motion), end: motion.end };
-    }
-    return prepareHumanKeyedSupport(context, props);
+    return baseSupport<Instant>(context, props);
   }
 
   /**
@@ -2108,8 +1659,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IGlide<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "standing");
-    return prepareBaseGlide(context, props);
+    return baseGlide<Instant>(context, props);
   }
 
   /**
@@ -2164,8 +1714,7 @@ export namespace AutoMovieMotionHumanBase {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanBase.IPump<Instant>,
   ): IAutoMovieMotionHumanPreparedPart {
-    expectHumanBase(context, "seated");
-    return prepareBasePump(context, props, entered(context, props));
+    return basePump<Instant>(context, props);
   }
 
   /**
@@ -2349,8 +1898,3 @@ export namespace AutoMovieMotionHumanBase {
   }
 
 }
-
-/*
- * A heel strike's event name (`<side>HeelStrike<n>`).
- */
-const HEEL_STRIKE: RegExp = /HeelStrike\d+$/;

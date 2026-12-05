@@ -9,12 +9,12 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** A boxer's dropped guard: full for a novice, absent for an elite. */
 const BOXING: IAutoMovieMotionHumanVariation.IDiscipline = {
@@ -78,7 +78,7 @@ export async function test_motions_authoring_variation_fault(): Promise<void> {
     seed: string = "unit",
   ): IAutoMovieMotionHumanActionContext => ({
     ...motionActionContext(body, {}, { seed }),
-    skill: HumanSkill.resolve({ type: "continuous", p }, seed),
+    skill: humanSkillResolve({ type: "continuous", p }, seed),
     discipline: BOXING,
   });
   const shape = preparedMotion.part({

@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { type IWalkLocomoteGroundContext } from "../../internal/walking-terrain/IWalkLocomoteGroundContext";
-import { type IWalkLocomoteGroundGround } from "../../internal/walking-terrain/IWalkLocomoteGroundGround";
-import type { IWalkStepsPlanResult } from "../../internal/walk-step-schedule/IWalkStepsPlanResult";
+import { type IWalkLocomoteGroundContext } from "./IWalkLocomoteGroundContext";
+import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
 import { walkSwing } from "../walk-foot-contacts/walkSwing";
 
 /*

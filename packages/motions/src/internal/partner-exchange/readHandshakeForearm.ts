@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * A forearm's length from the elbow to the palm socket with the wrist
@@ -21,7 +21,7 @@ export function readHandshakeForearm(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): number {
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "palm",

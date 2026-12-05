@@ -10,17 +10,17 @@ import type {
 
 import {
   prepareHumanPropGripOffset,
-} from "../../internal/object-grips/prepareHumanPropGripOffset";
-import { prepareHumanPropGripFit } from "../../internal/object-grips/prepareHumanPropGripFit";
-import { bindHumanGripFrame } from "../../internal/object-grips/bindHumanGripFrame";
-import { bindHumanWornGripFrame } from "../../internal/object-grips/bindHumanWornGripFrame";
-import { placeHumanHeldProp } from "../../internal/object-grips/placeHumanHeldProp";
+} from "./prepareHumanPropGripOffset";
+import { prepareHumanPropGripFit } from "./prepareHumanPropGripFit";
+import { bindHumanGripFrame } from "./bindHumanGripFrame";
+import { bindHumanWornGripFrame } from "./bindHumanWornGripFrame";
+import { placeHumanHeldProp } from "./placeHumanHeldProp";
 import type { IHumanCustody } from "../prop-custody/IHumanCustody";
 import type { IHumanHoldCarrier } from "../assisted-transitions/IHumanHoldCarrier";
 import { continuesHumanDrive } from "../object-articulation/continuesHumanDrive";
 import {
   findHumanPerson,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { prepareGuideHumanSharedCarry } from "../assisted-transitions/prepareGuideHumanSharedCarry";
 import { prepareHumanHoldCarrier } from "../assisted-transitions/prepareHumanHoldCarrier";
 import { prepareMoveHumanHold } from "../human-contact-windows/prepareMoveHumanHold";

@@ -2,7 +2,7 @@ import { test } from "../../../../../test/src/support/unit";
 import {
   verifyDrawControlPassOrder,
   verifyDrawControlPassRefusals,
-} from "../../../test/fixtures/verifyDrawControlPassAdmission";
+} from "../../../../../test/src/support/render/verifyDrawControlPassAdmission";
 
 void test(
   "keeps the requested guide order in a new list",

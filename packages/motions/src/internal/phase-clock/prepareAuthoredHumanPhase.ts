@@ -10,7 +10,7 @@ import {
   preparePhaseTiming,
   readScaledPhaseLength,
 } from "./preparePhaseTiming";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "./motionManner";
 import type { IPhaseTimingAxis } from "./preparePhaseTiming";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionMannerTime } from "./motionMannerTime";

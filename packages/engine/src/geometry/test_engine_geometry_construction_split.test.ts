@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A `split` node realizes one open end of its host as two children's loops

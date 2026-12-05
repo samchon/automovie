@@ -18,7 +18,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import {
   prepareHumanObjectActiveTravel,
 } from "../object-articulation/prepareHumanObjectActiveTravel";
@@ -35,6 +34,7 @@ import {
 import { findHumanProp } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type { HumanAimReader } from "./HumanAimReader";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 
 /*
  * A target's world point and outward normal at a film second: a person's
@@ -144,7 +144,7 @@ function preparePersonAim(
           region,
         );
   return (t: number): IAutoMovieMotionHumanPerformanceAim.IResult => {
-    const perceived: number = when(t - HumanPerception.REACTION);
+    const perceived: number = when(t - HUMAN_PERCEPTION_REACTION);
     if (region === undefined)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",

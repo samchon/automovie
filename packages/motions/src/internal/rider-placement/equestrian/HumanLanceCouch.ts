@@ -25,7 +25,6 @@ import type {
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingHeldGoal } from "../../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingReachMiss";
@@ -58,6 +57,7 @@ import {
 import { prepareHumanUnseatPoseReach } from "./HumanUnseatPose";
 import { prepareHumanLanceCouchCarriage } from "./prepareHumanLanceCouchCarriage";
 import { prepareHumanLanceCouchClear } from "./prepareHumanLanceCouchClear";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
 /*
  * A lance couched and lowered to a skill-at-arms target from the saddle
@@ -128,7 +128,7 @@ function planHumanLanceCouch(
   const goal = prepareStrikingHeldGoal(context, tool, tool.length);
   const m = context.body.measure;
   // The hand's own line and reach to the grip socket, from the body's hand placed with no turn at the origin.
-  const wrist: IAutoMovieVector3 = HumanHand.preparePlace(
+  const wrist: IAutoMovieVector3 = humanHandPreparePlace(
     context.body,
     "right",
     "grip",

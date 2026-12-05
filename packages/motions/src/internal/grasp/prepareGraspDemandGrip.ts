@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { prepareHumanHeldGrasped } from "../../compose/internal/prepareHumanHeldGrasped";
+import { prepareHumanHeldGrasped } from "./prepareHumanHeldGrasped";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 
 /*

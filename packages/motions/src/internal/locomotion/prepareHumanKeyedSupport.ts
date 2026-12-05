@@ -24,14 +24,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanBodyFitFit } from "../../internal/body-fit/prepareHumanBodyFitFit";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { type IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
 

@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { walkCadenceBeats } from "../walk-cadence/walkCadenceBeats";
 import { walkCadencePeriod } from "../walk-cadence/walkCadencePeriod";
-import { walkStationResolve } from "../../compose/locomotion/walkStationResolve";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { walkStationResolve } from "./walkStationResolve";
+import { walkStationRests } from "./walkStationRests";
 import { walkWalking } from "./walkWalking";
 import { HumanGaitCounted } from "./HumanGaitCounted";
 import { HumanGaitDistance } from "./HumanGaitDistance";

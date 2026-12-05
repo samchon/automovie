@@ -7,7 +7,6 @@ import type {
   IAutoMoviePose,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuditTangle } from "../../audit/internal/AutoMovieMotionHumanAuditTangle";
 import { prepareHumanArmOvershoot } from "../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -16,6 +15,7 @@ import type { IArmBones } from "./IArmBones";
 import { armBones } from "./armBones";
 import { preparePosedHumanArmClearance } from "./preparePosedHumanArmClearance";
 import { prepareHumanArmObstacles } from "./prepareHumanArmObstacles";
+import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 
 /*
  * Keep overshoot, its allowance read, tangle and its allowance read in original
@@ -41,8 +41,8 @@ export function prepareRoomTerms(
     preparePoseBones(body);
   const place: ReturnType<typeof prepareHumanColliderPlacement> =
     prepareHumanColliderPlacement(body);
-  const tangle: ReturnType<typeof AutoMovieMotionHumanAuditTangle.prepareArm> =
-    AutoMovieMotionHumanAuditTangle.prepareArm(body, side);
+  const tangle: ReturnType<typeof autoMovieMotionHumanAuditTanglePrepareArm> =
+    autoMovieMotionHumanAuditTanglePrepareArm(body, side);
   return (
     pose: IAutoMoviePose,
     arm: IAutoMovieMotionHumanArmClearance.IArm,

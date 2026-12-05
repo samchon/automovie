@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
-import { gestureJoints } from "../../everyday/internal/gestureJoints";
+import { ANGLES as GESTURE_JOINTS_ANGLES } from "./gesture-joints/ANGLES";
 
 /*
  * Extra finger flexion of a stroke, independent of its world hand goal. Only
@@ -16,5 +16,5 @@ export function prepareGestureCurl(
   if (kind !== "beckon") return (): number => 0;
   const turn: number = 2 * Math.PI * cycles;
   return (u: number, extent: number): number =>
-    gestureJoints.ANGLES.beckon * extent * (0.5 - 0.5 * Math.cos(turn * u));
+    GESTURE_JOINTS_ANGLES.beckon * extent * (0.5 - 0.5 * Math.cos(turn * u));
 }

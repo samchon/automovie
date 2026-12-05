@@ -25,14 +25,24 @@ import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanOb
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { AquaticCrew } from "../../sport/internal/AquaticCrew";
-import { AquaticHeld } from "../../sport/internal/AquaticHeld";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import { SAIL_HANDOVER_EASE_SECONDS } from "./SAIL_HANDOVER_EASE_SECONDS";
 import { SAIL_HELM_ENTRY_SHARE } from "./SAIL_HELM_ENTRY_SHARE";
 import { SAIL_CROUCH_HEIGHT_SHARE } from "./SAIL_CROUCH_HEIGHT_SHARE";
 import type { IAquaticSailControl } from "./IAquaticSailControl";
 import { prepareAquaticSailPosture } from "./prepareAquaticSailPosture";
+import type { Context as AquaticPostureContext } from "../aquatic-support/aquatic-posture/Context";
+import type { IHull as IAquaticCrewHull } from "../aquatic-support/aquatic-crew/IHull";
+import { bind as aquaticCrewBind } from "../aquatic-support/aquatic-crew/bind";
+import { markers as aquaticPostureMarkers } from "../aquatic-support/aquatic-posture/markers";
+import { prepareSpan as aquaticCrewPrepareSpan } from "../aquatic-support/aquatic-crew/prepareSpan";
+import { bear as aquaticCrewBear } from "../aquatic-support/aquatic-crew/bear";
+import { grips as aquaticCrewGrips } from "../aquatic-support/aquatic-crew/grips";
+import { prepareDirection } from "../aquatic-support/aquatic-crew/prepareDirection";
+import type { IHeld as IAquaticHeldHeld } from "../aquatic-support/aquatic-held/IHeld";
+import { prepare as aquaticHeldPrepare } from "../aquatic-support/aquatic-held/prepare";
+import { seeded as aquaticHeldSeeded } from "../aquatic-support/aquatic-held/seeded";
+import { prepareRest as aquaticPosturePrepareRest } from "../aquatic-support/aquatic-posture/prepareRest";
+import type { IReading as IAquaticHeldReading } from "../aquatic-support/aquatic-held/IReading";
 
 /**
  * Dinghy tack and near-side recovery when a tack is aborted. The visible foot
@@ -45,11 +55,11 @@ import { prepareAquaticSailPosture } from "./prepareAquaticSailPosture";
  * transfers lead the helm's.
  */
 export function planAquaticSail(
-  context: AquaticPosture.Context,
+  context: AquaticPostureContext,
   aborted: boolean,
 ): IAutoMovieMotionHumanActionPlan {
-  const { body, entry, params }: AquaticPosture.Context = context;
-  const hull: AquaticCrew.IHull = AquaticCrew.bind(context, true);
+  const { body, entry, params }: AquaticPostureContext = context;
+  const hull: IAquaticCrewHull = aquaticCrewBind(context, true);
   const carrier: IAutoMovieMotionHumanPropReader = context.prop(hull.id);
   const affordances: readonly IAutoMovieAffordance[] =
     carrier.prop.affordances ?? [];
@@ -69,12 +79,12 @@ export function planAquaticSail(
       ? [{ side, handle }]
       : [];
   });
-  const hipsAt: ReturnType<typeof AquaticPosture.markers> =
-    AquaticPosture.markers(body, ["hips"]);
-  const legsAt: ReturnType<typeof AquaticPosture.markers> =
-    AquaticPosture.markers(body, ["leftUpperLeg", "rightUpperLeg"]);
-  const shouldersAt: ReturnType<typeof AquaticPosture.markers> =
-    AquaticPosture.markers(body, ["leftUpperArm", "rightUpperArm"]);
+  const hipsAt: ReturnType<typeof aquaticPostureMarkers> =
+    aquaticPostureMarkers(body, ["hips"]);
+  const legsAt: ReturnType<typeof aquaticPostureMarkers> =
+    aquaticPostureMarkers(body, ["leftUpperLeg", "rightUpperLeg"]);
+  const shouldersAt: ReturnType<typeof aquaticPostureMarkers> =
+    aquaticPostureMarkers(body, ["leftUpperArm", "rightUpperArm"]);
   const duration: number = 3.65;
   const helm: boolean = params.role !== "crew";
 
@@ -127,30 +137,30 @@ export function planAquaticSail(
   // half as far as the foot, where the knee's fit left its hinted plane and
   // flipped 0.15 m in 16 ms.
   const clearance: number = 0.0129;
-  const gathering: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(0, SAIL_HELM_ENTRY_SHARE);
-  const leading: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(leadStart, leadEnd);
-  const trailing: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(trailStart, trailEnd);
+  const gathering: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(0, SAIL_HELM_ENTRY_SHARE);
+  const leading: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(leadStart, leadEnd);
+  const trailing: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(trailStart, trailEnd);
 
   const plants: IAutoMovieMotionHumanContactWindow[] = [
-    AquaticCrew.bear(hull.id, `${lead}Foot`, "plant", 0, leadStart),
-    AquaticCrew.bear(
+    aquaticCrewBear(hull.id, `${lead}Foot`, "plant", 0, leadStart),
+    aquaticCrewBear(
       hull.id,
       `${lead}Foot`,
       "plant",
       leadEnd,
       aborted ? trailStart : 1,
     ),
-    AquaticCrew.bear(
+    aquaticCrewBear(
       hull.id,
       `${trail}Foot`,
       "plant",
       0,
       aborted ? 1 : trailStart,
     ),
-    AquaticCrew.bear(
+    aquaticCrewBear(
       hull.id,
       aborted ? `${lead}Foot` : `${trail}Foot`,
       "plant",
@@ -198,7 +208,7 @@ export function planAquaticSail(
       : plants),
     // A hand takes its handle control at the helm-in instant, after it
     // has reached there from the entered pose; placed grips hold from entry.
-    ...AquaticCrew.grips(hull, params).map(
+    ...aquaticCrewGrips(hull, params).map(
       (
         window: IAutoMovieMotionHumanContactWindow,
       ): IAutoMovieMotionHumanContactWindow =>
@@ -221,10 +231,10 @@ export function planAquaticSail(
     const entered: number = hull.travel(params.boom);
     const trim: number =
       entered !== 0 ? entered : initialSide * CLOSE_HAULED;
-    const luffing: ReturnType<typeof AquaticCrew.prepareSpan> =
-      AquaticCrew.prepareSpan(SAIL_HELM_ENTRY_SHARE, leadEnd);
-    const hauling: ReturnType<typeof AquaticCrew.prepareSpan> =
-      AquaticCrew.prepareSpan(leadStart, trailEnd);
+    const luffing: ReturnType<typeof aquaticCrewPrepareSpan> =
+      aquaticCrewPrepareSpan(SAIL_HELM_ENTRY_SHARE, leadEnd);
+    const hauling: ReturnType<typeof aquaticCrewPrepareSpan> =
+      aquaticCrewPrepareSpan(leadStart, trailEnd);
     drives.push({
       prop: hull.id,
       articulation: params.boom,
@@ -241,10 +251,10 @@ export function planAquaticSail(
   }
   if (helm && params.rudder !== undefined) {
     const start: number = hull.travel(params.rudder);
-    const pushing: ReturnType<typeof AquaticCrew.prepareSpan> =
-      AquaticCrew.prepareSpan(SAIL_HELM_ENTRY_SHARE, leadStart);
-    const easing: ReturnType<typeof AquaticCrew.prepareSpan> =
-      AquaticCrew.prepareSpan(leadEnd, trailEnd);
+    const pushing: ReturnType<typeof aquaticCrewPrepareSpan> =
+      aquaticCrewPrepareSpan(SAIL_HELM_ENTRY_SHARE, leadStart);
+    const easing: ReturnType<typeof aquaticCrewPrepareSpan> =
+      aquaticCrewPrepareSpan(leadEnd, trailEnd);
     drives.push({
       prop: hull.id,
       articulation: params.rudder,
@@ -259,8 +269,8 @@ export function planAquaticSail(
     });
   }
   const site = AutoMovieMotionHumanObject.articulateSite(carrier.prop);
-  const direct: ReturnType<typeof AquaticCrew.prepareDirection> =
-    AquaticCrew.prepareDirection(context, hull);
+  const direct: ReturnType<typeof prepareDirection> =
+    prepareDirection(context, hull);
   // A handle carried on a universal joint (a hinged tiller extension, a
   // sheet's tail from its block): the hand carries it. The joint is the
   // handle's `rides` chain, a lift hinge on a swing wheel; their drives aim
@@ -470,13 +480,13 @@ export function planAquaticSail(
  * read against the body with the hold's instants (`AquaticHeld.clear`).
  */
 function held(
-  body: AquaticPosture.Context["body"],
+  body: AquaticPostureContext["body"],
   preparedSailPlan: IAutoMovieMotionHumanActionPlan,
   sides: readonly AutoMovieHumanSide[],
   instants: readonly number[],
 ): IAutoMovieMotionHumanActionPlan {
   if (sides.length === 0 || instants.length === 0) return preparedSailPlan;
-  const hold: AquaticHeld.IHeld = AquaticHeld.prepare({
+  const hold: IAquaticHeldHeld = aquaticHeldPrepare({
     body,
     posture: (t: number): IAutoMovieMotionHumanPosture => preparedSailPlan.posture(t),
     sides,
@@ -489,10 +499,10 @@ function held(
   const opening: IAutoMovieMotionHumanPosture = preparedSailPlan.posture(0);
   const resolve = prepareResolveHumanPosture(body);
   const arrived: IAutoMoviePose = resolve(
-    AquaticHeld.seeded(preparedSailPlan.posture(ready), hold.seeds(ready)),
+    aquaticHeldSeeded(preparedSailPlan.posture(ready), hold.seeds(ready)),
   ).pose;
-  const restOf: ReturnType<typeof AquaticPosture.prepareRest> =
-    AquaticPosture.prepareRest(body, opening);
+  const restOf: ReturnType<typeof aquaticPosturePrepareRest> =
+    aquaticPosturePrepareRest(body, opening);
   const left: IReach | undefined = sides.includes("left")
     ? prepareReach(
         body,
@@ -509,8 +519,8 @@ function held(
         prepareHumanArmAnglesAngles("right")(arrived),
       )
     : undefined;
-  const reaching: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(0, ready);
+  const reaching: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(0, ready);
   function preparePosture(
     channels?: readonly AutoMovieMotionHumanChannel[],
   ): IAutoMovieMotionHumanActionPlan.Read {
@@ -531,7 +541,7 @@ function held(
         evaluation,
       );
       t = Math.max(0, Math.min(preparedSailPlan.end, t));
-      if (t >= ready) return AquaticHeld.seeded(posture, hold.seeds(t));
+      if (t >= ready) return aquaticHeldSeeded(posture, hold.seeds(t));
       const ratio: number = reaching(t);
       const joints: IAutoMovieMotionHumanPosture["joints"] = {
         ...posture.joints,
@@ -565,7 +575,7 @@ function held(
   hold.clear(
     [
       ...[0, ready / 2].map(
-        (t: number): AquaticHeld.IReading => ({
+        (t: number): IAquaticHeldReading => ({
           time: t,
           pose: resolve(out.posture(t)).pose,
         }),
@@ -593,7 +603,7 @@ interface IReach {
  * seed places.
  */
 function prepareReach(
-  body: AquaticPosture.Context["body"],
+  body: AquaticPostureContext["body"],
   side: AutoMovieHumanSide,
   from: IAutoMovieMotionHumanArmAngles.IAngles,
   to: IAutoMovieMotionHumanArmAngles.IAngles,
@@ -630,8 +640,8 @@ function prepareReach(
  * An ankle's clearance pulse between release and replant.
  */
 function prepareSwing(start: number, end: number): (u: number) => number {
-  const span: ReturnType<typeof AquaticCrew.prepareSpan> =
-    AquaticCrew.prepareSpan(start, end);
+  const span: ReturnType<typeof aquaticCrewPrepareSpan> =
+    aquaticCrewPrepareSpan(start, end);
   return (u: number): number => Math.sin(Math.PI * span(u)) ** 2;
 }
 

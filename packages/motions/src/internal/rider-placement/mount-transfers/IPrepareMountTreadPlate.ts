@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBox } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalShapeBox,
+} from "@automovie/interface";
 import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
 
 /*
@@ -12,6 +15,9 @@ export interface IPrepareMountTreadPlate extends IPrepareMountSeatSolid {
    * The finite box in the named tread's axes.
    */
   shape: PlateShape;
+
+  /** Bounds at the admitted pose in the named tread's axes. */
+  readonly bounds: IAutoMoviePhysicalShapeBounds.IResult;
 }
 
 /*

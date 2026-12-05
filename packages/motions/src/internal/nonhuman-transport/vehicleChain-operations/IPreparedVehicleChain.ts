@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan } from "@automovie/interface";
-import type { IVehicleRollSample } from "../vehicleRoll";
 
 /*
  * A pedalled chain drive as a rider works it: the crank's angle, its cycle,
@@ -29,8 +28,8 @@ export interface IPreparedVehicleChain<Link extends string> {
   /* The crank's link. */
   link: Link;
 
-  /* The crank's value at a time, degrees. */
-  crank(t: number, sample?: IVehicleRollSample): number;
+  /** Read the crank angle, reusing the driven wheel's distance when supplied. */
+  crank(t: number, distance?: number): number;
 
   /* The crank's cycle, named `crank`. */
   cycle: IAutoMovieMotionCycle;

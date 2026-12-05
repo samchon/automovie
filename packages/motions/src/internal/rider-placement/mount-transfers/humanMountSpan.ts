@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { sitPlace } from "../../../everyday/internal/sitPlace";
+import { band as sitPlaceBand } from "../../vehicle-transfers/sit-place/band";
 
 /*
  * The distances from a hip joint an ankle can be placed at: the sitting's own
@@ -11,5 +11,5 @@ import { sitPlace } from "../../../everyday/internal/sitPlace";
 export function humanMountSpan(
   body: IAutoMovieMotionHumanBody,
 ): readonly [number, number] {
-  return sitPlace.band(body, "left");
+  return sitPlaceBand(body, "left");
 }

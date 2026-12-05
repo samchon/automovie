@@ -23,7 +23,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareClosePreparedLimb } from "./prepareClosePreparedLimb";
 import { prepareLayPreparedLimb } from "./prepareLayPreparedLimb";
@@ -36,7 +36,7 @@ import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";

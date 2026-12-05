@@ -22,6 +22,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { ISeatedAnkleCrossLegPose } from "./ISeatedAnkleCrossLegPose";
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
+import { prepareSeatedAnkleCrossFrames } from "./prepareSeatedAnkleCrossFrames";
 import { prepareSeatedAnkleCrossInterpolation } from "./prepareSeatedAnkleCrossInterpolation";
 import { prepareSeatedAnkleCrossShapes } from "./prepareSeatedAnkleCrossShapes";
 import { seatedAnkleCrossBoundsGap } from "./seatedAnkleCrossBoundsGap";
@@ -136,10 +137,6 @@ export function fitSeatedAnkleCross(
     carryReader.shapes,
     movingReader.shapes,
   );
-  const posedMoving: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    moving,
-  );
   const neutral = readMoving(before);
   const standingFoot = neutral.filter(({ bone }) => bone === foot);
   if (!surface)
@@ -173,18 +170,15 @@ export function fitSeatedAnkleCross(
   if (!admits(start)) return refuse("the entered hip or knee exceeds its range");
   // A reading places the moving leg alone: its shapes, its knee and its
   // ankle are all it reads, and a requested bone's frame is the full pose's.
-  // The synchronous pose reader keeps nothing from a candidate. Retain the
-  // fixed joints and write only the two selected entries for each fit probe.
-  const candidate = { ...entry.pose, joints: entry.pose.joints.slice() };
-  const names = candidate.joints.map(({ bone }) => bone);
-  const hipSlot = names.lastIndexOf(upper);
-  const kneeSlot = names.lastIndexOf(lower);
+  const framesOf: ReturnType<typeof prepareSeatedAnkleCrossFrames> =
+    prepareSeatedAnkleCrossFrames(
+      body.poseResolution,
+      entry.pose,
+      moving,
+      upper,
+      lower,
+    );
   const footIndex = AutoMovieEngineBoneIndex[foot];
-  function framesOf(leg: ISeatedAnkleCrossLegPose): ReturnType<typeof posedMoving> {
-    candidate.joints[hipSlot] = leg.hip;
-    candidate.joints[kneeSlot] = leg.knee;
-    return posedMoving(candidate);
-  }
   function read(leg: ISeatedAnkleCrossLegPose): IReading {
     const frames = framesOf(leg);
     return {

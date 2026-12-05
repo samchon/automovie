@@ -4,7 +4,7 @@ import type {
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { preparePhysicalShapeBounds } from "../../internal/physical-bounds/preparePhysicalShapeBounds";
+import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import type { IPreparedPart } from "./IPreparedPart";
 
 /*

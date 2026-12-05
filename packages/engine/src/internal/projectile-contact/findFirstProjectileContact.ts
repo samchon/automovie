@@ -292,12 +292,6 @@ function firstFixedRoundContact(
   span: IAutoMovieProjectileFirstContact.ISpan,
   options: IAutoMovieProjectileFirstContact.IOptions,
 ): IAutoMovieHit | null | undefined {
-  if (
-    !Number.isFinite(span.start) ||
-    !Number.isFinite(span.end) ||
-    !Number.isFinite(options.radius)
-  ) return undefined;
-
   let tail: IAutoMovieVector3 | undefined;
   if (options.tail !== undefined) {
     if (projectile.attitude?.kind !== "fixed") return undefined;
@@ -305,7 +299,6 @@ function firstFixedRoundContact(
       projectile.attitude.rotation ?? AutoMovieEngineQuaternion.identity(),
       options.tail,
     );
-    if (!finiteProjectileVector(tail)) return undefined;
   }
 
   const fixed: (IPlaneCollider | IRoundCollider)[] = [];
@@ -319,19 +312,10 @@ function firstFixedRoundContact(
     if (
       admission === undefined ||
       collider.distance !== admission.distance ||
-      collider.nearest !== admission.nearest ||
-      !Number.isFinite(admission.geometry.radius) ||
-      !finiteProjectileVector(admission.geometry.a) ||
-      !finiteProjectileVector(admission.geometry.b)
+      collider.nearest !== admission.nearest
     ) return undefined;
     fixed.push({ collider, round: admission.geometry });
   }
-  if (
-    !finiteProjectileVector(projectile.origin) ||
-    !finiteProjectileVector(projectile.velocity) ||
-    !finiteProjectileVector(projectile.gravity)
-  ) return undefined;
-
   const round = prepareProjectileRoundContact(
     projectile,
     span,
@@ -375,12 +359,6 @@ function firstFixedRoundContact(
     normal: nearest.normal,
     collider: which.id,
   };
-}
-
-function finiteProjectileVector(vector: IAutoMovieVector3): boolean {
-  return Number.isFinite(vector.x) &&
-    Number.isFinite(vector.y) &&
-    Number.isFinite(vector.z);
 }
 
 /** Bind the swept endpoints when the query needs the flight state. */
@@ -529,7 +507,7 @@ function prepareFirstNonPositive(
       t = doubleAbove(t);
     for (let k: number = 0; k < 64; ++k) {
       const before: number = doubleBelow(t);
-      if (!(before > start) || value(before) > 0) break;
+      if (before <= start || value(before) > 0) break;
       t = before;
     }
     return value(t) <= 0 ? t : Infinity;

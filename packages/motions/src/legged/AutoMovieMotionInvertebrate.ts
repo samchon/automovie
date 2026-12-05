@@ -112,14 +112,12 @@ export namespace AutoMovieMotionInvertebrate {
   /**
    * Time an insect's alternating tripod stride.
    *
-   * The front left, middle right and hind left touch down at phase 0. The
-   * other three touch down half a stride later. The 0.5 duty factor is an
-   * idealized handoff between tripods. Supply distinct effector IDs, positive
-   * frequency in hertz and film seconds for `start` and optional `end`.
-   * The `stride` clock holds its phase before `start` and from `end` onward.
-   * The plan gives contact timing. The caller supplies any displayed poses.
+   * The front left, middle right and hind left touch down at phase 0 and the
+   * other three half a stride later, each bearing for half the stride.
+   * Effector IDs are distinct. The `stride` clock reads film seconds and holds
+   * its phase before `start` and from `end` onward. The plan gives contact
+   * timing only; the caller poses the rig.
    *
-   * @param props The insect's three leg pairs and stride window.
    * @returns The prepared stride clock and its six footfalls.
    * @throws {Error} If frequency is nonpositive or end does not follow start.
    * @see {@link https://doi.org/10.1242/jeb.078139 | Wosnitza et al. on tripod coordination in Drosophila}
@@ -131,13 +129,12 @@ export namespace AutoMovieMotionInvertebrate {
   /**
    * Time a spider's alternating tetrapod stride.
    *
-   * The first and third right feet and second and fourth left feet touch down
-   * at phase 0. Their partners touch down half a stride later. The idealized
-   * groups each bear for half the stride. Supply distinct effector IDs and an
-   * authored rate in hertz. The `stride` clock reads film seconds and holds at
-   * the ends of its window. Use its footfalls to cue a separate spider rig.
+   * The first and third right feet and the second and fourth left feet touch
+   * down at phase 0 and their partners half a stride later, each group bearing
+   * for half the stride. Effector IDs are distinct. The `stride` clock reads
+   * film seconds and holds at the ends of its window. The footfalls cue a
+   * separate spider rig.
    *
-   * @param props The spider's four leg pairs and stride window.
    * @returns The prepared stride clock and its eight footfalls.
    * @throws {Error} If frequency is nonpositive or end does not follow start.
    * @see {@link https://doi.org/10.1242/jeb.128.1.427 | Shultz on terrestrial spider footfalls}
@@ -149,25 +146,20 @@ export namespace AutoMovieMotionInvertebrate {
   /**
    * Stage a centipede or millipede following its head along a path.
    *
-   * Give one gait pair for each leg-bearing centipede segment and list each
-   * millipede segment's pairs in order, including both pairs where the segment
-   * carries four legs. Use unique effector IDs across the body. `stride.lag`
-   * delays each pair ahead of the one behind by that fraction of a stride,
-   * modulo a full turn. To cue the wave toward the tail, use a lag above 0.5
-   * and below 1. The hindmost pair's nominal left touchdown defines phase 0.
-   * `stride.opposition` delays the right side relative to the left and
-   * defaults to 0.5 turns.
-   * The gait and head progression are authored independently on the same
-   * film clock. Footfalls are timing cues for a separate leg rig.
+   * Give one gait pair per leg-bearing centipede segment, or each millipede
+   * segment's pairs in order, both where it carries four legs; effector IDs
+   * are unique across the body. `stride.lag` delays each pair ahead of the
+   * one behind by that share of a stride, modulo a turn; a lag in (0.5, 1)
+   * sends the wave tailward. The hindmost pair's left touchdown is phase 0.
+   * `stride.opposition` delays the right side, 0.5 turns by default. Gait and
+   * head progression share the film clock but are authored independently;
+   * footfalls cue a separate leg rig.
    *
    * `body.at(t)` places segment leading points in the world, with +Z along
-   * each segment's chord toward the front. Give `head(t)` as a pure reader of
-   * distance along the path in metres. On open paths it must stay between
-   * the occupied span and the path length at every sample. Closed paths
-   * wrap. The stride holds outside its window. The body keeps following the
-   * supplied head reader.
+   * each segment's chord toward the front. `head(t)` is a pure reader of path
+   * distance in metres; on an open path it stays within [occupied span, path
+   * length]. Closed paths wrap. The stride holds outside its window.
    *
-   * @param props The segments, prepared world path, head reader and stride.
    * @returns Both readers, or a refusal for the first invalid chain or gait
    *   input. The refusal's axis and correction come from its kernel.
    * @throws {Error} If frequency is nonpositive or end does not follow start.
@@ -184,19 +176,16 @@ export namespace AutoMovieMotionInvertebrate {
   /**
    * Stage a mirrored wing stroke for an insect or butterfly.
    *
-   * `flap` and `flapGlide` stroke in elevation. `flapGlide` pauses at the
-   * positive extreme when its duty is below 1. `hover` sweeps horizontally.
-   * `glide` holds the wings spread. Use one stroke per side for a butterfly
-   * with forewings and hindwings moving together. Sample in seconds relative
-   * to the first stroke extreme. Before time zero the wing pose holds that
-   * extreme. Author body travel and rig binding separately.
+   * `flap` and `flapGlide` stroke in elevation; `flapGlide` pauses at the
+   * positive extreme when its duty is below 1. `hover` sweeps horizontally
+   * and `glide` holds the wings spread. A butterfly's forewing and hindwing
+   * share one stroke per side. Time is seconds from the first stroke extreme,
+   * held before zero. Body travel and rig binding are separate.
    *
-   * Supply mass in kilograms, full span in metres and total wing area in
-   * square metres. Give peak-to-peak amplitude in degrees and an observed
-   * frequency in hertz when available. The kernel's default frequency uses
+   * Mass is in kilograms, full span in metres, total wing area in square
+   * metres and peak-to-peak amplitude in degrees. An omitted frequency takes
    * Pennycuick's cruising-bird estimate.
    *
-   * @param props The wing dimensions, stroke mode and timing.
    * @returns The prepared wing poses and beat reader, or the wing kernel's
    *   refusal and correction for size, frequency, amplitude or duty.
    * @see {@link AutoMovieEngineMotionWing.prepare} for admission and sampling.
@@ -212,13 +201,11 @@ export namespace AutoMovieMotionInvertebrate {
   /**
    * Stage lateral undulation of a nematode with its head held at the origin.
    *
-   * Give head-to-tail link lengths and wavelength in metres, winding in
-   * degrees, frequency in hertz and optional entry phase in turns. A
-   * positive frequency travels toward the tail. Zero winding holds a
-   * straight body. Read the leading-point frames in the local XZ plane, with
-   * +Z forward. Use a separate world placement for any head travel.
+   * Link lengths and wavelength are in metres, winding in degrees, frequency
+   * in hertz and entry phase in turns. A positive frequency travels tailward;
+   * zero winding holds a straight body. Leading-point frames lie in the local
+   * XZ plane with +Z forward; head travel needs a separate world placement.
    *
-   * @param props The body lengths and prescribed undulation.
    * @returns The prepared chain or the wave kernel's refusal and correction.
    * @see {@link AutoMovieEngineMotionChain.wave} for admission and sampling.
    * @see {@link https://doi.org/10.1073/pnas.1003016107 | Fang-Yen et al. on travelling body waves in nematodes}

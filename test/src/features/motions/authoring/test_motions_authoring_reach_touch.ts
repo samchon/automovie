@@ -26,12 +26,12 @@ import { AutoMovieMotionHumanAuthoring } from "../../../../../packages/motions/s
 import { AutoMovieMotionHumanBase } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../../../../packages/motions/src/authoring/AutoMovieMotionHumanReach";
-import { HumanHand } from "../../../../../packages/motions/src/posture/internal/HumanHand";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { preparedCurve } from "../../internal/prepared/preparedCurve";
 import { preparedMotion } from "../../internal/prepared/preparedMotion";
+import { prepareFrameRead } from "../../../../../packages/motions/src/internal/hand-placement/human-hand/prepareFrameRead";
 
 /**
  * A goal stage marked `touch` is met exactly at its instant: two hands that
@@ -122,7 +122,7 @@ export async function test_motions_authoring_reach_touch(): Promise<void> {
     context.entry.posture,
   );
   const pose = AutoMovieMotionHumanPosture.prepareDisplay(body)(posture);
-  const surface = HumanHand.prepareFrameRead(body, "right", "palm", "relaxed");
+  const surface = prepareFrameRead(body, "right", "palm", "relaxed");
   const bones = body.poseResolution.prepareBones(surface.requiredBones()).map(
     pose,
   );

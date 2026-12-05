@@ -1,6 +1,4 @@
-/*
- * Whether an earlier value of a list equals the one at a place.
- */
+/** Whether `value` appears in `values` before index `place`. */
 export function repeats(
   values: readonly number[],
   value: number,

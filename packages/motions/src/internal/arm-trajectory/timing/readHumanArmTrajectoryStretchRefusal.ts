@@ -2,13 +2,14 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { closeHumanArmPaceDuration } from "./closeHumanArmPaceDuration";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import type { IHumanArmTrajectoryStretchGrid } from "./IHumanArmTrajectoryStretchGrid";
 import type { IHumanArmTrajectoryStretchSolution } from "./IHumanArmTrajectoryStretchSolution";
 import type { IHumanArmTrajectoryStretchRefusal } from "./IHumanArmTrajectoryStretchRefusal";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import type { IWorst as IHumanArmTrajectoryModelWorst } from "../human-arm-trajectory-model/IWorst";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
 
 /**
  * The refusal of a solve its frame-grid reading does not admit, in the plan's
@@ -26,13 +27,13 @@ export function readHumanArmTrajectoryStretchRefusal(grid: IHumanArmTrajectorySt
   const at: readonly number[] = last.context.times;
   const n: number = last.context.n;
   const span: number = at[n - 1]! - at[0]!;
-  const reading: HumanArmTrajectoryModel.IEvaluation = last.played.evaluation;
-  const worst: HumanArmTrajectoryModel.IWorst =
+  const reading: IHumanArmTrajectoryModelEvaluation = last.played.evaluation;
+  const worst: IHumanArmTrajectoryModelWorst =
     reading.placement.value > HUMAN_ARM_TRAJECTORY_TOLERANCE
       ? reading.placement
       : reading.worst;
   const arms: string = last.problem.arms
-    .map((a: HumanArmTrajectory.IArm): string => a.side)
+    .map((a: IHumanArmTrajectoryArm): string => a.side)
     .join(" and ");
   if (worst.axis !== "duration")
     return {

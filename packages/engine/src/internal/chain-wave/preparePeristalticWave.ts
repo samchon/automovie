@@ -7,7 +7,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { refuseKernel } from "../../motion/internal/refuseKernel";
+import { refuseKernel } from "../motion-validation/refuseKernel";
 
 /**
  * Prepares axial shortening in the chain's local frame.

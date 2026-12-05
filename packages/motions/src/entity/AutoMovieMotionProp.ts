@@ -45,15 +45,13 @@ import {
 } from "../internal/entity-interaction/prop";
 
 /**
- * Prop laws: an entity's own joint movements, such as a door shutting on its
- * closer, a lid lifted, a trebuchet's arm swinging when its pin is pulled or a
- * cannon's barrel recoiling, as the entity's pose over film seconds.
+ * Prop laws: an entity's own joint movements, such as a door on its closer or
+ * a cannon's recoiling barrel, as the entity's pose over film seconds.
  *
- * Every move is one of the engine's closed profiles
- * (`AutoMovieEngineMotionProfile`): minimum-jerk for a part moved by hand
- * (Flash and Hogan 1985), trapezoid or jerk-limited for a driven part, a
- * critically damped closer, or an exact pendulum at any amplitude by the Jacobi
- * elliptic functions.
+ * Each move is a closed profile of `AutoMovieEngineMotionProfile`:
+ * minimum-jerk for a hand-moved part (Flash and Hogan 1985), trapezoid or
+ * jerk-limited for a driven part, a critically damped closer, or an exact
+ * pendulum at any amplitude by the Jacobi elliptic functions.
  */
 export namespace AutoMovieMotionProp {
   /** A rigid entity and the physical inputs for moving its root. */
@@ -226,7 +224,6 @@ export namespace AutoMovieMotionProp {
    * source's displayed placement at `time` and keep that world placement.
    * Keep the intact prop visible while the replacement reader returns null.
    *
-   * @param props The rigid entity plan, the cue and the ordered local sites.
    * @returns The placed replacement or a typed cue, entity or geometry refusal.
    * @see AutoMovieEngineConvexFracture.partition
    * @evidence contracts/development/common.md#meaningful-documentation The signature and cue document the source frame, time and intact boundary.
@@ -250,7 +247,6 @@ export namespace AutoMovieMotionProp {
    * clear the level floor from release until `end`. It may touch the floor
    * at `end`; any further descent or response needs its own action.
    *
-   * @param props The prepared fracture, the film-second end and the floor height.
    * @returns The fall reader or a typed source, span, floor or Engine refusal.
    * @see AutoMovieEngineMotionBallistic.prepareFlight
    * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
@@ -280,7 +276,6 @@ export namespace AutoMovieMotionProp {
    * incoming rates at `end` and the held poses afterward. Choose outgoing
    * rates that separate the pieces. The floor is the sole collider checked.
    *
-   * @param props The prepared fracture, the film span, floor and world rates.
    * @returns The piece trajectories or a typed source, span, floor, rate count or Engine refusal.
    * @see AutoMovieEngineMotionBallistic.prepareFlight
    * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
@@ -308,7 +303,6 @@ export namespace AutoMovieMotionProp {
    * Preparation refuses a piece that begins through the floor or has not
    * reached it by `end`. The floor is the sole collider.
    *
-   * @param props The prepared fracture, closing film second and floor height.
    * @returns The piece trajectories and their contact cues, or a typed refusal.
    * @see AutoMovieEngineMotionBallistic.prepareFlight
    * @see AutoMovieEnginePhysicalProjectile.firstPlaneContact
@@ -332,7 +326,6 @@ export namespace AutoMovieMotionProp {
    * The prop origin is at the roll centre. The physical plan supplies any
    * `rolling` and `rest` cues and holds the final pose after its end.
    *
-   * @param props The entity and the centre, surface and release inputs.
    * @returns The entity plan or the unchanged support or roll refusal.
    * @see AutoMovieEnginePhysicalProp.roll
    */
@@ -349,7 +342,6 @@ export namespace AutoMovieMotionProp {
    * The plan keeps that endpoint, including when it falls outside the
    * requested slide window.
    *
-   * @param props The entity and the release frame, velocity and surface.
    * @returns The entity plan or the unchanged slide refusal.
    * @see AutoMovieEnginePhysicalProp.slide
    */
@@ -365,7 +357,6 @@ export namespace AutoMovieMotionProp {
    * Place the prop's centre at its rig origin and align its disc axis with
    * local +Y. The physical plan publishes `flat` when the disc settles.
    *
-   * @param props The entity and its disc, tilt and support inputs.
    * @returns The entity plan or the unchanged spin-down refusal.
    * @see AutoMovieEnginePhysicalProp.spinDown
    */
@@ -381,7 +372,6 @@ export namespace AutoMovieMotionProp {
    * Align the chord with local +X and the span with +Z. The generated
    * `landing` cue marks the first ground contact and the end of the descent.
    *
-   * @param props The entity and the plate, release and air inputs.
    * @returns The entity plan or the unchanged flutter refusal.
    * @see AutoMovieEnginePhysicalProp.flutter
    */
@@ -406,7 +396,6 @@ export namespace AutoMovieMotionProp {
    * Prepare the wind once and use its world position and film-second reader
    * throughout the fall. The displayed plan retains the fall's `landing` cue.
    *
-   * @param props The entity, plate and release, and the shot's wind.
    * @returns The plan or the original wind or fall refusal.
    * @see AutoMovieEngineWind.prepare
    * @see flutter
@@ -433,7 +422,6 @@ export namespace AutoMovieMotionProp {
    * the tip offset in metres and the local turn in degrees at any fraction
    * of the branch length. Reuse the wind seed for adjoining shots.
    *
-   * @param props The placed branch and the shot's wind.
    * @returns The prepared bend or the original wind or branch refusal.
    * @see AutoMovieEngineWind.prepare
    * @see AutoMovieEngineWind.sway
@@ -494,7 +482,6 @@ export namespace AutoMovieMotionProp {
    * The link shows the tip tangent as a rotation about the branch's fixed
    * base. Use {@link vegetation} for the beam's curved tip displacement.
    *
-   * @param props The fixed entity placement, one hinge, material, wind and window.
    * @returns The articulated plan or a refusal for its clock, hinge, branch or wind.
    * @throws {RangeError} If the entity rig or its rigid placement is malformed.
    * @see AutoMovieEngineWind.sway
@@ -539,7 +526,6 @@ export namespace AutoMovieMotionProp {
    * outside it. The link-addressed channels follow Godot 7c97c297,
    * `scene/resources/animation.cpp`, `Animation::track_set_path`.
    *
-   * @param props The fixed placement, sibling hinges, wind and film window.
    * @returns The articulated plan or a refusal for its clock, wind, beam,
    *   duplicate link, different parent or inadmissible hinge.
    * @throws {RangeError} If the entity rig or its rigid placement is malformed.
@@ -575,12 +561,11 @@ export namespace AutoMovieMotionProp {
    * a pendulum. The plan runs from the earliest track's start to the latest's
    * end, infinite when a closer or pendulum never settles.
    *
-   * @param props The entity, its placement and its tracks. Before planning, the
-   *   rig admits every pose the tracks reach: no joint past its limit, no
-   *   interlocked joint off its rest while the joint that holds it lies outside
-   *   its free range (a door hinged open while its bolt is out), no coupled
-   *   joint driven but through a reversible coupling. A door is opened by first
-   *   turning its key and then swinging its leaf, each on its own track.
+   * @param props Before planning, the rig admits every pose the tracks reach:
+   *   no joint past its limit, no interlocked joint off its rest while its
+   *   holder lies outside its free range, and no coupled joint driven except
+   *   through a reversible coupling. Open a door by turning its key, then
+   *   swinging its leaf, each on its own track.
    * @returns The plan, or a refusal: no track, a link the rig lacks or that is
    *   not a revolute, continuous or prismatic joint, a track that begins before
    *   the track of its link before it ends, one that does not begin at the
@@ -607,8 +592,6 @@ export namespace AutoMovieMotionProp {
    * motion follow the profiles and materials given. Skill and seed change
    * nothing.
    *
-   * @param input The release, the fixed surface, the placed targets and the
-   *   simulated extent.
    * @returns The replay of every body and the first target the ball strikes, if
    *   any.
    * @throws {RangeError} For a duration that is not whole 120 Hz intervals
@@ -629,8 +612,7 @@ export namespace AutoMovieMotionProp {
    * standing is not (USBC). Use {@link pocketed} for balls dropped. Skill and
    * seed change nothing.
    *
-   * @param props The placed pins, each upright on its base with +Y along its
-   *   axis, and the baked deck.
+   * @param props Each pin stands upright on its base with +Y along its axis.
    * @returns The ids of the pins down, in rack order.
    * @throws {RangeError} For a pin with no hull base below its centre of mass or
    *   one the cache lacks: give the pin its hull and bake it with the deck.
@@ -649,8 +631,8 @@ export namespace AutoMovieMotionProp {
    * left the table and is not credited. Use {@link toppled} for pins. Skill and
    * seed change nothing.
    *
-   * @param props The balls, each one rigid sphere about its centre of mass, the
-   *   mouths at bed height and the baked shot.
+   * @param props Each ball is one rigid sphere about its centre of mass, and
+   *   the mouths lie at bed height.
    * @returns The pocketed balls in the order they drop; empty when none does.
    * @throws {RangeError} For a ball with no sphere, no mouth, or a ball the cache
    *   lacks: give the sphere, a mouth, or bake the ball with the deck.
@@ -669,7 +651,6 @@ export namespace AutoMovieMotionProp {
    * the field and the whole sphere passes inside the mouth before the flight
    * ends, is caught or is thrown again. Skill and seed change nothing.
    *
-   * @param props The film, the ball and the fixed goal.
    * @returns The goals in flight order, each at the second the ball clears the
    *   plane.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `goal` for a movable
@@ -720,7 +701,6 @@ export namespace AutoMovieMotionProp {
    * pelvis's colliders by the room. Use the result as the prop's `worn` frame.
    * Skill and seed change nothing. No refusal.
    *
-   * @param body The wearer.
    * @param hang The hip, the belt line, the direction, the room, the carrier's
    *   mouth and its turn.
    * @returns The carrier's frame in the hips' posed frame.

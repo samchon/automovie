@@ -27,7 +27,7 @@ import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
 import { AutoMovieEngineValidation } from "./AutoMovieEngineValidation";
 import { AutoMovieEngineViolationCollector } from "./AutoMovieEngineViolationCollector";
 import { DEFAULT_GAIN } from "../internal/collision-validation/DEFAULT_GAIN";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
 import type { ICollisionComparisons } from "../internal/collision-validation/ICollisionComparisons";
 import type { ICollisionGroup } from "../internal/collision-validation/ICollisionGroup";
 import type { ICollisionPair } from "../internal/collision-validation/ICollisionPair";

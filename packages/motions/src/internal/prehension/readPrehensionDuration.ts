@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/interface";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
 
 /*
  * A reach-to-grasp transport time, seconds, with the performer's timing
@@ -17,7 +17,7 @@ export function readPrehensionDuration(
   distance: number,
   width: number,
 ): number {
-  return HumanSkill.prepareJitter(skill)(
+  return humanSkillPrepareJitter(skill)(
     random,
     prepareHumanTimingAimed(width)(distance),
   );

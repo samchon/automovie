@@ -14,17 +14,17 @@ import type {
 
 import type { IHumanTrunkPoseWrist } from "../../trunk-pose/IHumanTrunkPoseWrist";
 import { chooseHumanTouchStance } from "../../touch-placement/chooseHumanTouchStance";
-import { prepareHumanArmTargetGoal } from "../../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
 import { prepareHumanTouchStanceReaches } from "../../touch-placement/prepareHumanTouchStanceReaches";
 import { prepareHumanTrunkPoseLeast } from "../../trunk-pose/prepareHumanTrunkPoseLeast";
-import { pickUpAdjustStepped } from "../../../handling/internal/pickUpAdjustStepped";
-import type { pickUpPosture } from "../../../handling/internal/pickUpPosture";
+import { pickUpAdjustStepped } from "../../pickup/pickUpAdjustStepped";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IOverheadStance } from "./IOverheadStance";
 import type { IOverheadStanceChoice } from "./IOverheadStanceChoice";
 import type { IOverheadStanceScope } from "./IOverheadStanceScope";
+import type { IStance as IPickUpPostureStance } from "../../pickup/pick-up-posture/IStance";
 
 /*
  * A neck-loop dresser's stance (`placeOverHead`): the first of standing where
@@ -134,7 +134,7 @@ export function placeOverHeadStance(
   // timing, a step bounded by `pickUpAdjust.STEP`), as a dresser steps in
   // to a seated partner's knees. The step is taken only where its stance
   // clears the crown.
-  const standing: pickUpPosture.IStance = {
+  const standing: IPickUpPostureStance = {
     posture: entry,
     at: (): IAutoMovieMotionHumanPosture => entry,
     lower: (
@@ -149,7 +149,7 @@ export function placeOverHeadStance(
         crowned(entry);
         return { posture: entry, stride: null };
       }
-      const stride: pickUpPosture.IStance | null = pickUpAdjustStepped(
+      const stride: IPickUpPostureStance | null = pickUpAdjustStepped(
         context,
         side,
         near.wrist.point,

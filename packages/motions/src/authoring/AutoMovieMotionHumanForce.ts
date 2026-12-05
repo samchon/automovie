@@ -14,7 +14,7 @@ import {
 } from "../internal/force-authoring/prepareAuthoredHumanForceResponse";
 import { readAuthoredHumanForceResponse } from "../internal/force-authoring/readAuthoredHumanForceResponse";
 import { prepareAuthoredHumanForcePivot } from "../internal/force-authoring/prepareAuthoredHumanForcePivot";
-import { readHumanPushImpulse } from "./internal/readHumanPushImpulse";
+import { readHumanPushImpulse } from "../internal/body-kinematics/readHumanPushImpulse";
 import { readHumanForceDirection } from "../internal/force-authoring/readHumanForceDirection";
 import { prepareHumanForceExchangeDrawn } from "../internal/force-exchange/prepareHumanForceExchangeDrawn";
 import { solveHumanForceBreakingLoad } from "../internal/force-authoring/solveHumanForceBreakingLoad";

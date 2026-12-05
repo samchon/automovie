@@ -10,7 +10,7 @@ import type {
 import {
   humanArmPlannedTogether,
 } from "../../arm-pose-planning/humanArmPlannedTogether";
-import { braceOnThigh } from "../../../everyday/internal/braceOnThigh";
+import { braceOnThigh } from "../bracing/braceOnThigh";
 import {
   prepareHumanArmAnglesAngles,
 } from "../../arm-placement/prepareHumanArmAnglesAngles";

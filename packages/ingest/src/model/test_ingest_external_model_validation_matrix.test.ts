@@ -1,8 +1,8 @@
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { externalModelValidationFacts1 } from "../../test/fixtures/ingestMatrix/externalModelValidationFacts1";
-import { externalModelValidationFacts2 } from "../../test/fixtures/ingestMatrix/externalModelValidationFacts2";
-import { externalModelValidationFacts3 } from "../../test/fixtures/ingestMatrix/externalModelValidationFacts3";
+import { externalModelValidationFacts1 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts1";
+import { externalModelValidationFacts2 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts2";
+import { externalModelValidationFacts3 } from "../../../../test/src/support/ingest/ingestMatrix/externalModelValidationFacts3";
 import { namedFacts } from "../../../../test/src/features/internal/predicates";
 import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
 

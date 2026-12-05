@@ -1,5 +1,6 @@
 import type { IAutoMovieRealizeConvexSupportLoft } from "@automovie/interface";
 
+/** Tell whether the support-loft controls lie in their supported domains. */
 export function isValidControls(
   controls: IAutoMovieRealizeConvexSupportLoft.IControls,
 ): boolean {

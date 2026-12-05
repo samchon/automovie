@@ -22,11 +22,12 @@ import {
   readFloorEntryPosture,
 } from "../../internal/floor-support/readFloorEntryPosture";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareReach as humanHandPrepareReach } from "../hand-placement/human-hand/prepareReach";
 
 /*
  * Move a prone entry through a low aperture with alternating palm support. The
@@ -129,8 +130,8 @@ export function planProneOpening(
           };
         },
       ),
-      palm: HumanHand.prepareOffset(body, side, "palm", "flat")(),
-      reach: HumanHand.prepareReach(body, side, "palm", "flat"),
+      palm: humanHandPrepareOffset(body, side, "palm", "flat")(),
+      reach: humanHandPrepareReach(body, side, "palm", "flat"),
       shoulder:
         rest[
           left

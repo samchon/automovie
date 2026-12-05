@@ -1,11 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Read one component by its axis index.
+ * Read a component by axis index.
  *
- * @param a The vector.
- * @param axis 0 for X, 1 for Y; any other index reads Z.
- * @returns The component.
+ * Index 0 reads X, 1 reads Y, and any other index reads Z.
  */
 export function component(a: IAutoMovieVector3, axis: number): number {
   return axis === 0 ? a.x : axis === 1 ? a.y : a.z;

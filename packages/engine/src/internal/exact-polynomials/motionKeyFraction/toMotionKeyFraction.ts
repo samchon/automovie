@@ -3,6 +3,7 @@ import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
+/** Convert a finite binary64 value to its exact fraction. */
 export function toMotionKeyFraction(value: number): IMotionKeyFraction {
   const { significand, exponent }: IAutoMovieBinary64Dyadic =
     AutoMovieEngineMath.decomposeFiniteBinary64(value);

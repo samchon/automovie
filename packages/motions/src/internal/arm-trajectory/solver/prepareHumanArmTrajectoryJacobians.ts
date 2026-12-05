@@ -1,12 +1,12 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type {
   IHumanArmTrajectoryJacobiansJacobian,
 } from "./IHumanArmTrajectoryJacobiansJacobian";
 import {
   prepareHumanArmWaypointJacobian,
 } from "./prepareHumanArmWaypointJacobian";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
 
 /*
  * The Jacobians of every probe, the contact and the hand's rotation of every
@@ -17,10 +17,10 @@ import {
  * iterate's evaluation, of its Jacobians per arm and waypoint.
  */
 export function prepareHumanArmTrajectoryJacobians(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (
   x: readonly (readonly number[])[][],
-  at: HumanArmTrajectoryModel.IEvaluation,
+  at: IHumanArmTrajectoryModelEvaluation,
 ) => IHumanArmTrajectoryJacobiansJacobian[][] {
   const waypoints: readonly (readonly WaypointJacobian[])[] = c.frames.map(
     (
@@ -39,7 +39,7 @@ export function prepareHumanArmTrajectoryJacobians(
   );
   return (
     x: readonly (readonly number[])[][],
-    at: HumanArmTrajectoryModel.IEvaluation,
+    at: IHumanArmTrajectoryModelEvaluation,
   ): IHumanArmTrajectoryJacobiansJacobian[][] =>
     waypoints.map(
       (

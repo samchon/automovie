@@ -36,7 +36,7 @@ import { DEFAULT_FOOT_BONES } from "../internal/support-validation/DEFAULT_FOOT_
 import { DEFAULT_FPS } from "../internal/support-validation/DEFAULT_FPS";
 import { DEFAULT_MARGIN } from "../internal/support-validation/DEFAULT_MARGIN";
 import { DEFAULT_MAX_HORIZONTAL_SPEED } from "../internal/support-validation/DEFAULT_MAX_HORIZONTAL_SPEED";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
+import { DEFAULT_SAMPLE_RATE } from "../internal/validation-shared/DEFAULT_SAMPLE_RATE";
 import { DEFAULT_VELOCITY } from "../internal/support-validation/DEFAULT_VELOCITY";
 import type { IGroundPenetration } from "../internal/formation-ground-admission/IGroundPenetration";
 import type { ITimedPosition } from "../internal/support-validation/ITimedPosition";

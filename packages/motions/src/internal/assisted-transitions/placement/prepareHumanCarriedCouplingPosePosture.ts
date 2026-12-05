@@ -19,7 +19,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareHumanHandGoal } from "../../../posture/internal/prepareHumanHandGoal";
+import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 /*

@@ -141,9 +141,8 @@ export namespace AutoMovieMotionBird {
   /**
    * Walk with alternating planted feet.
    *
-   * Supply planting effectors `leftFoot` and `rightFoot` and measured gait
-   * rows with at least half a stride of bearing. The right foot lands half
-   * a stride after the left. The action emits contact cues and rests the wings.
+   * The right foot lands half a stride after the left. The action emits
+   * contact cues and rests the wings.
    *
    * @see AutoMovieMotionLegged.move
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
@@ -157,19 +156,19 @@ export namespace AutoMovieMotionBird {
   /**
    * Bind wing motion to a prepared course.
    *
+   * The course supplies root placement, rates and cues. Wing time starts at
+   * the course's first second and holds the endpoint poses outside it.
+   * Continuous `flap` emits `wingbeat`; `glide` and `soar` keep the wings
+   * spread. The full stroke must fit every binding's range. A `wing-joint`
+   * refusal names an inadmissible rig, a missing or shared hinge, a coupled or
+   * interlocked binding, or a fold without tuck travel or on the wrong
+   * shoulder.
+   *
    * Link binding follows three.js PropertyBinding
    * (`55ac1a2b1c21705e768cac2d0542f48d7e69bd32`,
-   * `src/animation/PropertyBinding.js:277`). The three.js bird example keeps
-   * the wing animation and the body path separate
-   * (`examples/webgl_gpgpu_birds_gltf.html:235` at the same revision).
-   *
-   * The course supplies root placement, rates and cues. Wing time starts
-   * at the first course second and holds endpoint poses outside it.
-   * Continuous `flap` emits `wingbeat`. `glide` and `soar` keep wings spread.
-   *
-   * The full stroke must fit every binding's range. A `wing-joint` refusal
-   * identifies an inadmissible rig, missing or shared hinge, coupled or
-   * interlocked binding, or a fold without tuck travel or on the wrong shoulder.
+   * `src/animation/PropertyBinding.js:277`); its bird example keeps the wing
+   * animation apart from the body path
+   * (`examples/webgl_gpgpu_birds_gltf.html:235`).
    */
   export function bindWings<Link extends string>(
     props: IBindWings<Link>,

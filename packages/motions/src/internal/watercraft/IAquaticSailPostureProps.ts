@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionPropDrive,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AquaticCrew } from "../../sport/internal/AquaticCrew";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
 import type { IAquaticSailControl } from "./IAquaticSailControl";
+import type { Context as AquaticPostureContext } from "../aquatic-support/aquatic-posture/Context";
+import type { IHull as IAquaticCrewHull } from "../aquatic-support/aquatic-crew/IHull";
+import { markers as aquaticPostureMarkers } from "../aquatic-support/aquatic-posture/markers";
 
 /** Prepared deck, carrier, controls and support inputs for the sailing posture. */
 export interface IAquaticSailPostureProps {
@@ -66,7 +66,7 @@ export interface IAquaticSailPostureProps {
   /*
    * The `body` `AquaticSail.plan` prepared.
    */
-  body: AquaticPosture.Context["body"];
+  body: AquaticPostureContext["body"];
 
   /*
    * The `initialSide` `AquaticSail.plan` prepared.
@@ -81,7 +81,7 @@ export interface IAquaticSailPostureProps {
   /*
    * The `hull` `AquaticSail.plan` prepared.
    */
-  hull: AquaticCrew.IHull;
+  hull: IAquaticCrewHull;
 
   /*
    * The `lead` `AquaticSail.plan` prepared.
@@ -123,12 +123,12 @@ export interface IAquaticSailPostureProps {
   /*
    * The `hipsAt` `AquaticSail.plan` prepared.
    */
-  hipsAt: ReturnType<typeof AquaticPosture.markers>;
+  hipsAt: ReturnType<typeof aquaticPostureMarkers>;
 
   /*
    * The `context` `AquaticSail.plan` prepared.
    */
-  context: AquaticPosture.Context;
+  context: AquaticPostureContext;
 
   /*
    * The `plants` `AquaticSail.plan` prepared.
@@ -138,7 +138,7 @@ export interface IAquaticSailPostureProps {
   /*
    * The `legsAt` `AquaticSail.plan` prepared.
    */
-  legsAt: ReturnType<typeof AquaticPosture.markers>;
+  legsAt: ReturnType<typeof aquaticPostureMarkers>;
 
   /*
    * The `controls` `AquaticSail.plan` prepared.
@@ -153,5 +153,5 @@ export interface IAquaticSailPostureProps {
   /*
    * The `shouldersAt` `AquaticSail.plan` prepared.
    */
-  shouldersAt: ReturnType<typeof AquaticPosture.markers>;
+  shouldersAt: ReturnType<typeof aquaticPostureMarkers>;
 }

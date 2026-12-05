@@ -41,7 +41,6 @@ export namespace AutoMovieMotionCrab {
    * A lower duty leaves an unsupported interval between groups. The hind
    * left is the zero-phase foot.
    *
-   * @param props The walking pairs, stance share and constant-frequency clock.
    * @returns The `stride` clock or the gait kernel's refusal and correction.
    * @throws {Error} If frequency is nonpositive or end does not follow start.
    * @see {@link metachronal} for reading the plan and placement requirements.
@@ -64,7 +63,6 @@ export namespace AutoMovieMotionCrab {
    * World-space side-stepping needs `AutoMovieMotionLegged.move` to accept
    * four distinct pairs and preserve the carapace heading across the course.
    *
-   * @param props The walking pairs, footfall offsets and constant-frequency clock.
    * @returns The `stride` clock or the gait kernel's refusal and correction.
    * @throws {Error} If frequency is nonpositive or end does not follow start.
    * @see {@link AutoMovieEngineMotionCycle.metachronal} for the gait table.

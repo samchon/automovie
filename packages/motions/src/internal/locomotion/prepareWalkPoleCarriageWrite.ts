@@ -15,7 +15,7 @@ import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBe
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
 import { type IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
-import { WALK_FOOT_CLEARANCE } from "../../internal/walk-foot-contacts/WALK_FOOT_CLEARANCE";
+import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
 import { preparePlaceWalkPoleFrame } from "./preparePlaceWalkPoleFrame";
 import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";

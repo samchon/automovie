@@ -3,6 +3,7 @@ import { AutoMovieEngineLoftFrame } from "../../../geometry/AutoMovieEngineLoftF
 
 import { frame } from "./frame";
 
+/** Express world points in the section frame at a station. */
 export function local(
   chain: IAutoMovieLoftChain,
   s: number,

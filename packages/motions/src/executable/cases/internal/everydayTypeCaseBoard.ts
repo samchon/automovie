@@ -3,8 +3,7 @@ import type {
   IAutoMovieMotionHumanProp,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanTypingPassage } from "../../../compose/internal/HumanTypingPassage";
+import { WIDTH as HUMAN_TYPING_PASSAGE_WIDTH } from "../../../internal/device-touch/human-typing-passage/WIDTH";
 
 /*
  * A keyboard as a prop: a home row contact at its origin and a key field as
@@ -32,7 +31,7 @@ export function everydayTypeCaseBoard(
         kind: "surface",
         frame: AutoMovieEngineTransform.identity(),
         extent: null,
-        width: HumanTypingPassage.WIDTH,
+        width: HUMAN_TYPING_PASSAGE_WIDTH,
       },
     ],
   };

@@ -5,6 +5,7 @@ import type {
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -20,8 +21,9 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { composeHumanSegment } from "../../perform/internal/composeHumanSegment";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
+import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
 import { prepareReadSettledHumanPose } from "./prepareReadHumanFrame";
 
 const SIX: readonly AutoMovieHumanoidBone[] = [
@@ -37,7 +39,17 @@ test("binds moving ancestors and support frames without reading unused fingers",
       clamped.push(joint.bone);
       return original.joints(joint);
     },
-    { values: original.joints.values },
+    {
+      values(
+        bone: AutoMovieHumanoidBone,
+        flexion: number | null,
+        abduction: number | null,
+        twist: number | null,
+      ): IAutoMovieJointPose {
+        clamped.push(bone);
+        return original.joints.values(bone, flexion, abduction, twist);
+      },
+    },
   );
   const performance = walk({
     ...body,
@@ -83,6 +95,83 @@ test("binds moving ancestors and support frames without reading unused fingers",
   assert.ok(clamped.includes("leftThumbProximal"));
 });
 
+test("samples the requested tracks and their ancestors from prepared keys", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const read = prepareProjectedHumanFrame(
+    body,
+    preparedMotion.of([
+      {
+        type: "root",
+        start: 0,
+        end: 1,
+        position: {
+          times: [0, 1],
+          width: 3,
+          degree: 1,
+          coefficients: [2, 4, 0, 0, -3, 0],
+        },
+        rotation: {
+          times: [0, 1],
+          width: 4,
+          degree: 0,
+          coefficients: [0, 0, 0],
+          origins: [0, 0, 0, 1],
+        },
+      },
+      jointTrack("neck", [2, 4, 0, 0, 0, 0]),
+      jointTrack("head", [4, 8, 0, 0, 0, 0]),
+      jointTrack("leftLowerArm", [20, 8, 0, 0, 0, 0]),
+    ]),
+    ["head", "head"],
+  );
+  assert.ok(read);
+  for (const t of [0.75, 0, 0.875, 0.25, 0.75]) {
+    const pose: IAutoMoviePose = read(t);
+    assert.equal(pose.skeleton, body.skeleton.id);
+    assert.deepEqual(pose.root, {
+      translation: { x: 2 + 4 * t, y: 0, z: -3 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    });
+    assert.ok(!pose.joints.some(({ bone }) => bone === "leftLowerArm"));
+    for (const [bone, degrees] of [["neck", 2 + 4 * t], ["head", 4 + 8 * t]] as const) {
+      const joints = pose.joints.filter((joint) => joint.bone === bone);
+      assert.deepEqual(joints, [{ bone, flexion: degrees, abduction: 0, twist: 0 }]);
+    }
+  }
+});
+
+test("declines projection for a full demand or a live track dependency", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  assert.equal(
+    prepareProjectedHumanFrame(body, preparedMotion.of([]), body.topology.reachableBones),
+    undefined,
+  );
+  const dependent = { ...jointTrack("head", [4, 0, 0, 0, 0, 0]), source: 0 };
+  const motion = {
+    ...preparedMotion.of([dependent]),
+    inputs: [{ name: "guide", target: { type: "root", entity: "partner" } }] as const,
+  };
+  assert.equal(
+    prepareProjectedHumanFrame(body, motion, ["head"]),
+    undefined,
+  );
+});
+
+function jointTrack(
+  bone: AutoMovieHumanoidBone,
+  coefficients: readonly number[],
+): IAutoMovieMotionHumanPreparedJoint {
+  return {
+    type: "joint",
+    bone,
+    start: 0,
+    end: 1,
+    blend: "replace",
+    angles: { times: [0, 1], width: 3, degree: 1, coefficients },
+  };
+}
+
 test("reuses an admitted held pose and isolates nested caller mutations", async () => {
   const performance = walk(await humanFixtureBody("m-average"));
   const segment: IAutoMovieMotionHumanSegment = performance.segments("walker")[0]!;
@@ -103,12 +192,30 @@ test("reuses an admitted held pose and isolates nested caller mutations", async 
   assert.deepEqual(pose(late), expected);
   assert.equal(calls, 1);
 
-  const bones = performance.preparePerformer("walker").prepareBones(SIX);
-  const firstBones = bones(late);
-  const expectedBones = structuredClone(firstBones);
-  firstBones[AutoMovieEngineBoneIndex.head]!.worldPosition.x += 5;
-  firstBones[AutoMovieEngineBoneIndex.head]!.worldRotation.w = 0;
-  assert.deepEqual(bones(late + 0.5), expectedBones);
+  const prepared = performance.preparePerformer("walker");
+  const bones = prepared.prepareBones(SIX);
+  const full = prepared.prepareBones();
+  const head: number = AutoMovieEngineBoneIndex.head;
+  const keys: readonly string[] = [
+    "bone", "localRotation", "worldRotation", "worldPosition",
+  ];
+  const expectedBones = bones(performance.end);
+  for (const read of [bones, full]) {
+    const endpoint = read(performance.end);
+    assert.deepEqual(Object.keys(endpoint[head]!), keys);
+    const firstBones = read(late);
+    assert.deepEqual(firstBones, endpoint);
+    assert.deepEqual(Object.keys(firstBones[head]!), keys);
+    firstBones[head]!.localRotation.x += 5;
+    firstBones[head]!.worldPosition.x += 5;
+    firstBones[head]!.worldRotation.w = 0;
+    const repeated = read(late + 0.5);
+    assert.deepEqual(repeated, endpoint);
+    assert.deepEqual(Object.keys(repeated[head]!), keys);
+  }
+  const finger: number = AutoMovieEngineBoneIndex.leftThumbProximal;
+  assert.equal(bones(late)[finger], undefined);
+  assert.ok(full(late)[finger]);
 
   segment.composed.read = (...args) => {
     const value = original(...args);

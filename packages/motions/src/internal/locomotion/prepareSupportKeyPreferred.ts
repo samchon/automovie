@@ -5,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import { prepareSupportContactPoints } from "../../internal/support-contacts/prepareSupportContactPoints";
-import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
+import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareSupportContactPoints } from "../support-contacts/prepareSupportContactPoints";
+import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
 /*
  * A stance's preferred posture: its stated posture (`prefer`) over the key

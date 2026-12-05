@@ -191,22 +191,34 @@ function evidenceJson(value: unknown): string {
 }
 
 const testFixtures = {
-  "selective-set-down": "motions/handling/test_motions_handling_selective_set_down",
-  monkey: "motions/rope/test_motions_rope_monkey_traverse",
+  "selective-set-down": "selectiveSetDown",
+  monkey: "monkeyTraverse",
 };
 type TestWorkload = keyof typeof testFixtures;
+
+// Gallery scenes whose every take the head must accept.
+const galleryScenes = {
+  wardrobe: ["wardrobe-change"],
+  dojo: ["dojo"],
+  vehicles: ["a-bicycle-ride", "a-scooter-ride", "a-motorcycle-ride"],
+};
+type GalleryWorkload = keyof typeof galleryScenes;
 
 function isTestWorkload(workload: string): workload is TestWorkload {
   return Object.hasOwn(testFixtures, workload);
 }
 
-function loadTestFixture(workload: TestWorkload): ITestFixture {
-  const relative = testFixtures[workload];
-  const file = path.join(root, "test/src/features", relative + ".ts");
-  assert.ok(fs.existsSync(file), `Expected the maintained ${relative} fixture`);
+function isGalleryWorkload(workload: string): workload is GalleryWorkload {
+  return Object.hasOwn(galleryScenes, workload);
+}
+
+// Both arms run the head's workload against their own packages.
+function loadTestFixture(workload: TestWorkload, benchmark: (name: string) => unknown): ITestFixture {
+  const name = testFixtures[workload];
+  const file = `workloads/${name}.ts`;
   return {
-    inputHash: hash(fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n")),
-    run: (fromRoot(file) as Record<string, ITestFixture["run"]>)[path.basename(relative)],
+    inputHash: hash(fs.readFileSync(path.join(__dirname, file), "utf8").replaceAll("\r\n", "\n")),
+    run: (benchmark(file) as Record<string, ITestFixture["run"]>)[name],
   };
 }
 
@@ -509,7 +521,7 @@ function measureFormation(count: number, seed: number, { engine, render, archety
 }
 
 function measureGallery(
-  workload: "office" | "wardrobe",
+  workload: "office" | GalleryWorkload,
   checkSceneTakes: typeof import("../../../website/build/checkSceneTakes").checkSceneTakes,
   takes: readonly {
     job: checkSceneTakes.ITakeJob;
@@ -782,7 +794,7 @@ async function main(): Promise<void> {
     "owner-counts": { type: "boolean", default: false },
   } });
   const { workload, density, representation, "group-material": groupMaterial, "presentation-trace": trace } = values;
-  assert(["humans", "formations", "contact", "office", "office-40", "wardrobe", "staged-crowd", ...Object.keys(testFixtures)].includes(workload), `Unknown workload ${workload}`);
+  assert(["humans", "formations", "contact", "office", "office-40", "staged-crowd", ...Object.keys(testFixtures), ...Object.keys(galleryScenes)].includes(workload), `Unknown workload ${workload}`);
   assert(density === "sparse" || density === "dense", "Expected sparse or dense contact density");
   assert(groupMaterial === "canonical" || groupMaterial === "markers", "Expected canonical or marker contact material");
   assert(representation === "individual" || representation === "instanced" || representation === "both", "Unknown crowd representation");
@@ -832,7 +844,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromWebsite("three"),
     };
     if (isTestWorkload(workload)) return {
-      kind: "test" as const, workload, fixture: loadTestFixture(workload), motions: fromRoot("./packages/motions/src/index.ts"),
+      kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark), motions: fromRoot("./packages/motions/src/index.ts"),
     };
     if (workload === "office-40") return {
       kind: "office-control" as const, engine, motions: fromRoot("./packages/motions/src/index.ts"),
@@ -878,13 +890,13 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     measureOfficeControl(seed, source);
   } else if (source.checkSceneTakes !== undefined) {
     const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
-    if (workload === "wardrobe") {
-      const jobs = takeSource.list(["wardrobe-change"]);
-      print("wardrobe-jobs", { workload, jobs });
+    if (isGalleryWorkload(workload)) {
+      const jobs = takeSource.list(galleryScenes[workload]);
+      print("gallery-jobs", { workload, jobs });
       const takes = jobs.map((job) => ({
         job, composition: measure(() => takeSource.compose(job)),
       }));
-      if (!measureGallery("wardrobe", takeSource, takes)) process.exitCode = 1;
+      if (!measureGallery(workload, takeSource, takes)) process.exitCode = 1;
     } else if (workload === "office") {
       if (!measureOffice(source, takeSource, seed, observe === undefined))
         process.exitCode = 1;

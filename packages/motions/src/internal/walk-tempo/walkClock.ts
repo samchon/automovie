@@ -4,17 +4,17 @@ import type {
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieMotionHumanWalkParams,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { type IWalkStationPlan } from "./IWalkStationPlan";
 import { type IWalkTempoClock } from "./IWalkTempoClock";
 import { type IWalkTempoPlan } from "./IWalkTempoPlan";
 import { prepareWalkStation } from "../locomotion/prepareWalkStation";
-import { prepareWalkStationPoint } from "../../compose/locomotion/prepareWalkStationPoint";
+import { prepareWalkStationPoint } from "../locomotion/prepareWalkStationPoint";
 import { retimeWalk } from "./retimeWalk";
 import { walkClockEntrainment } from "./walkClockEntrainment";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { walkStationRests } from "../locomotion/walkStationRests";
 import { walkTempo } from "./walkTempo";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
+import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 
 /*
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
@@ -79,10 +79,10 @@ function prepareUnevenness(
 ): (index: number) => number {
   const spread: number =
     Math.SQRT2 *
-    HumanSkill.quantity(context.skill, "timing", 0.03, 0.01) *
+    humanSkillQuantity(context.skill, "timing", 0.03, 0.01) *
     (gait.unevenness ?? 1);
   const draws: ReturnType<IAutoMovieMotionHumanActionContext["random"]> =
     context.random("stride");
   return (index: number): number =>
-    spread * HumanSkill.normal(draws, 2 * index);
+    spread * humanSkillNormal(draws, 2 * index);
 }

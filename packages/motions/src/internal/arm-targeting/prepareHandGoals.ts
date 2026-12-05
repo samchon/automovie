@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { prepareHumanArmTargetGoal } from "../../compose/internal/prepareHumanArmTargetGoal";
+import { prepareHumanArmTargetGoal } from "./prepareHumanArmTargetGoal";
 
 /*
  * Arm goals that put hand surfaces on their points, the contact first and the

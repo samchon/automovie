@@ -1568,67 +1568,82 @@ export namespace AutoMovieEngineKinematics {
     if (rig.bones.length === 0)
       throw new RangeError("An articulated rig needs bones");
     const nodes: IPreparedArticulation<Bone>[] = [];
+    // Index admitted names as in Godot's Skeleton3D::find_bone
+    // (7c97c297793ce4711679491d34693a5719a79ebe, scene/3d/skeleton_3d.cpp, MIT).
+    const slots: Map<Bone, number> = new Map();
+    const roots: number[] = [];
     for (const raw of rig.bones) {
       const bone: Bone = raw.bone;
-      if (
-        nodes.some(
-          (node: IPreparedArticulation<Bone>): boolean => node.bone === bone,
-        )
-      )
+      if (slots.has(bone))
         throw new RangeError("Articulated bone names must be unique");
+      const slot: number = nodes.length;
+      const parent: Bone | null = raw.parent;
       nodes.push({
         bone,
-        parent: raw.parent,
+        parent,
         rest: admitRigidTransform(raw.rest),
         joint: prepareArticulatedJoint(raw.joint, `${rig.id}/${bone}`),
       });
+      slots.set(bone, slot);
+      if (parent === null) roots.push(slot);
     }
-    const roots: readonly IPreparedArticulation<Bone>[] = nodes.filter(
-      (node: IPreparedArticulation<Bone>): boolean => node.parent === null,
-    );
     if (roots.length !== 1)
       throw new RangeError("An articulated rig needs one root");
-    for (const node of nodes)
-      if (
-        node.parent !== null &&
-        !nodes.some(
-          (other: IPreparedArticulation<Bone>): boolean =>
-            other.bone === node.parent,
-        )
-      )
-        throw new RangeError(`Missing articulated parent ${node.parent}`);
-    const ordered: IPreparedArticulation<Bone>[] = [roots[0]!];
-    for (let i: number = 0; i < ordered.length; i++)
-      for (const node of nodes)
-        if (node.parent === ordered[i]!.bone) ordered.push(node);
-    if (ordered.length !== nodes.length)
+    const children: number[][] = [];
+    for (let slot: number = 0; slot < nodes.length; ++slot) {
+      const parent: Bone | null = nodes[slot]!.parent;
+      if (parent === null) continue;
+      const at: number | undefined = slots.get(parent);
+      if (at === undefined)
+        throw new RangeError(`Missing articulated parent ${parent}`);
+      (children[at] ??= []).push(slot);
+    }
+    const sheetOrder: number[] = [roots[0]!];
+    const parents: number[] = [-1];
+    for (let at: number = 0; at < sheetOrder.length; ++at) {
+      const branches: readonly number[] | undefined =
+        children[sheetOrder[at]!];
+      if (branches === undefined) continue;
+      for (const child of branches) {
+        sheetOrder.push(child);
+        parents.push(at);
+      }
+    }
+    if (sheetOrder.length !== nodes.length)
       throw new RangeError("An articulated rig must be connected and acyclic");
-    const names: readonly Bone[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): Bone => node.bone,
+    const ordered: readonly IPreparedArticulation<Bone>[] = sheetOrder.map(
+      (slot: number): IPreparedArticulation<Bone> => nodes[slot]!,
     );
-    const parents: readonly number[] = ordered.map(
-      (node: IPreparedArticulation<Bone>): number =>
-        node.parent === null ? -1 : names.indexOf(node.parent),
+    // Couplings and travels use the admitted parent-first slots.
+    const names: readonly Bone[] = ordered.map(
+      (node: IPreparedArticulation<Bone>, at: number): Bone => {
+        slots.set(node.bone, at);
+        return node.bone;
+      },
     );
     const scalar: readonly boolean[] = ordered.map(
       (node: IPreparedArticulation<Bone>): boolean => isScalarJoint(node.joint),
     );
-    const resolution: readonly number[] = couplingOrder(ordered, names);
+    const { resolution, leaders } = couplingOrder(ordered, slots);
+    const holders: number[] = [];
     // An interlock must name a one-axis joint of the rig to be held by.
     for (const at of resolution) {
       const joint: IArticulatedJoint = ordered[at]!.joint;
       if (joint.type === "fixed" || joint.type === "spherical") continue;
       if (joint.interlock === null) continue;
-      const by: number = names.indexOf(joint.interlock.by as Bone);
+      const by: number = slots.get(joint.interlock.by as Bone) ?? -1;
       if (scalar[by] !== true)
         throw new RangeError(
           `Articulated ${names[at]} is interlocked by ${joint.interlock.by}, no one-axis joint`,
         );
+      holders[at] = by;
     }
     const resolveTravels: ITravels = prepareResolveTravels(
       resolution,
       ordered,
       names,
+      leaders,
+      holders,
     );
     const motions: readonly IArticulatedMove[] = ordered.map(
       (node: IPreparedArticulation<Bone>): IArticulatedMove =>
@@ -1668,7 +1683,7 @@ export namespace AutoMovieEngineKinematics {
     ): IAutoMovieArticulatedRigReader.IDemand {
       const needed: boolean[] = ordered.map((): boolean => only === undefined);
       for (const bone of only ?? []) {
-        const at: number = names.indexOf(bone);
+        const at: number = slots.get(bone) ?? -1;
         if (at < 0) throw new RangeError(`No articulated bone ${bone}`);
         for (let k: number = at; k >= 0 && !needed[k]!; k = parents[k]!)
           needed[k] = true;
@@ -1724,11 +1739,11 @@ export namespace AutoMovieEngineKinematics {
       parent: Bone,
       links: readonly Bone[],
     ): IAutoMovieArticulatedRigReader.ISphericalPath | undefined {
-      let previous = names.indexOf(parent);
+      let previous = slots.get(parent) ?? -1;
       if (previous < 0 || links.length === 0) return undefined;
       const path: number[] = [];
       for (const link of links) {
-        const row = names.indexOf(link);
+        const row = slots.get(link) ?? -1;
         if (row < 0 || parents[row] !== previous || ordered[row]!.joint.type !== "spherical")
           return undefined;
         path.push(row);
@@ -5267,7 +5282,7 @@ export namespace AutoMovieEngineKinematics {
     clamp: IClamp,
     constraint: IAutoMovieJointConstraint,
   ): boolean {
-    const owned: IClamp.IOwned | undefined = clamp.owned;
+    const owned: IOwnedJointClamp | undefined = clamp.owned;
     return owned?.producer === clamp && owned.constraint === constraint;
   }
 
@@ -8349,9 +8364,10 @@ function copyCoupling(
  */
 function couplingOrder<Bone extends string>(
   ordered: readonly IPreparedArticulation<Bone>[],
-  names: readonly Bone[],
-): number[] {
-  const result: number[] = [];
+  slots: ReadonlyMap<Bone, number>,
+): { resolution: number[]; leaders: number[] } {
+  const resolution: number[] = [];
+  const leaders: number[] = [];
   const state: ("visiting" | "done")[] = [];
   function visit(at: number): void {
     const node: IPreparedArticulation<Bone> = ordered[at]!;
@@ -8363,19 +8379,20 @@ function couplingOrder<Bone extends string>(
     if (node.joint.type !== "fixed" && node.joint.type !== "spherical") {
       const coupling: IAutoMovieJointCoupling | null = node.joint.coupling;
       if (coupling !== null) {
-        const leader: number = names.indexOf(coupling.leader as Bone);
+        const leader: number = slots.get(coupling.leader as Bone) ?? -1;
         if (!isScalarJoint(ordered[leader]?.joint))
           throw new RangeError(
             `Articulated ${node.bone} follows ${coupling.leader}, no one-axis joint`,
           );
         visit(leader);
+        leaders[at] = leader;
       }
-      result.push(at);
+      resolution.push(at);
     }
     state[at] = "done";
   }
   for (let at: number = 0; at < ordered.length; at++) visit(at);
-  return result;
+  return { resolution, leaders };
 }
 
 /*
@@ -8439,6 +8456,8 @@ function prepareResolveTravels<Bone extends string>(
   resolution: readonly number[],
   ordered: readonly IPreparedArticulation<Bone>[],
   names: readonly Bone[],
+  leaders: readonly number[],
+  holders: readonly number[],
 ): ITravels {
   const joints: readonly ITravelJoint[] = resolution.flatMap(
     (at: number): ITravelJoint[] => {
@@ -8452,7 +8471,7 @@ function prepareResolveTravels<Bone extends string>(
             joint.coupling === null
               ? null
               : {
-                  leader: names.indexOf(joint.coupling.leader as Bone),
+                  leader: leaders[at]!,
                   apply: prepareApplyCoupling(joint.coupling),
                   invert:
                     joint.coupling.reversible === true
@@ -8463,7 +8482,7 @@ function prepareResolveTravels<Bone extends string>(
             joint.interlock === null
               ? null
               : {
-                  at: names.indexOf(joint.interlock.by as Bone),
+                  at: holders[at]!,
                   by: joint.interlock.by,
                   free: joint.interlock.free,
                 },
@@ -9643,23 +9662,21 @@ type IClamp = {
   /*
    * Set only by this owner's factories; carries the source constraint.
    */
-  readonly owned?: IClamp.IOwned;
+  readonly owned?: IOwnedJointClamp;
 };
 
-/* Named shapes of `IClamp`. */
-namespace IClamp {
-  export interface IOwned {
-    readonly producer: IClamp;
-    readonly constraint: IAutoMovieJointConstraint | null | undefined;
-  }
+/** The authored constraint attached to the clamp that uses it. */
+interface IOwnedJointClamp {
+  readonly producer: IClamp;
+  readonly constraint: IAutoMovieJointConstraint | null | undefined;
 }
 
 /* Attach a fixed declaration to the exact callable it describes. */
 function declareOwnedClamp<Clamp extends IClamp>(
   clamp: Clamp,
-  constraint: IClamp.IOwned["constraint"],
+  constraint: IOwnedJointClamp["constraint"],
 ): Clamp {
-  const owned: IClamp.IOwned = Object.freeze({ producer: clamp, constraint });
+  const owned: IOwnedJointClamp = Object.freeze({ producer: clamp, constraint });
   return Object.defineProperty(clamp, "owned", { value: owned });
 }
 

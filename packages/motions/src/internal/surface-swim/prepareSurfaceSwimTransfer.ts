@@ -15,11 +15,11 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
-import { exerciseKeyShown } from "../../internal/exercise-keys/exerciseKeyShown";
+import { exerciseKeyShown } from "../exercise-keys/exerciseKeyShown";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   prepareMixHumanPostureShapeFrom,
-} from "../../internal/pose-shape-blend/prepareMixHumanPostureShapeFrom";
+} from "../pose-shape-blend/prepareMixHumanPostureShapeFrom";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 
 /*

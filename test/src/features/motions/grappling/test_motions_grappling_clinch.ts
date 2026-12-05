@@ -1,6 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-
-import { clinch } from "../../../../../packages/motions/src/grappling/internal/clinch";
+import { regions as clinchRegions } from "../../../../../packages/motions/src/internal/phase-clock/clinch/regions";
 
 /**
  * Check the target regions selected for each clinch grip.
@@ -20,9 +19,9 @@ export function test_motions_grappling_clinch(): void {
   TestValidator.equals(
     "the plum and both collars",
     [
-      clinch.regions("plum", "right"),
-      clinch.regions("collarSleeve", "right"),
-      clinch.regions("collarSleeve", "left"),
+      clinchRegions("plum", "right"),
+      clinchRegions("collarSleeve", "right"),
+      clinchRegions("collarSleeve", "left"),
     ],
     [
       {

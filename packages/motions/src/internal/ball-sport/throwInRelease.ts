@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { throwObjectLaunch } from "../../throwing/internal/throwObjectLaunch";
+import { prepareAimed as throwObjectLaunchPrepareAimed } from "../throwing/throw-object-launch/prepareAimed";
+import { launches as throwObjectLaunchLaunches } from "../throwing/throw-object-launch/launches";
 
 /** Prepare the soccer throw-in's held ball release. */
 export function throwInRelease(
@@ -29,7 +30,7 @@ export function throwInRelease(
       fix: "give `at`, or leave out `prop` for an implied ball",
     });
   const velocity: IAutoMovieVector3 | undefined =
-    throwObjectLaunch.prepareAimed(degrees)(point, at);
+    throwObjectLaunchPrepareAimed(degrees)(point, at);
   if (velocity === undefined)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
@@ -50,7 +51,7 @@ export function throwInRelease(
         support: { kind: "prop", subject: prop },
       }),
     ),
-    launches: throwObjectLaunch.launches(prop, undefined, {
+    launches: throwObjectLaunchLaunches(prop, undefined, {
       point,
       velocity,
       time: time,

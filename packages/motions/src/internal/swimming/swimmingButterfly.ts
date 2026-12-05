@@ -1,0 +1,46 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBaseSwum, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHumanPhases, AutoMovieMotionHumanAuthoring } from "../../authoring/index";
+import { AutoMovieMotionHumanRefusal } from "../../law/index";
+
+import type { AutoMovieMotionHumanSwimming } from "../../sport/AutoMovieMotionHumanSwimming";
+import { BUTTERFLY_CUTS } from "./BUTTERFLY_CUTS";
+
+/**
+ * Perform whole bilateral butterfly cycles in place on a level water plane.
+ */
+export function swimmingButterfly(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanSwimming.IButterfly>,
+): IAutoMovieMotionHumanPrepared {
+  AutoMovieMotionHumanEntry.base(context, ["immersed"]);
+  AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "leftHand" });
+  AutoMovieMotionHumanEntry.free(context, {
+    side: "right",
+    axis: "rightHand",
+  });
+  const request: IAutoMovieMotionHumanBase.IMeasureSwim = {
+    ...context.params,
+    stroke: "butterfly",
+  };
+  const { duration }: IAutoMovieMotionHumanBaseSwum =
+    AutoMovieMotionHumanRefusal.unwrap(
+      AutoMovieMotionHumanBase.measureSwim(context, request),
+    );
+  const phases: IAutoMovieMotionHumanPhases<"start" | "stroke" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "stroke", length: duration, fixed: true, event: false },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.swim(context, {
+      ...request,
+      phases,
+      start: "start",
+      end: "end",
+    }),
+    parts: [],
+    family: "swim",
+    interrupts: BUTTERFLY_CUTS,
+  });
+}

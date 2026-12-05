@@ -6,7 +6,7 @@ import type {
   IAutoMovieRegisteredConicArc,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 import {
   assert,
   describe,
@@ -288,7 +288,7 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
     "approximateAhn fits exact conics and owns its saved coefficients",
     (): void => {
       const options: IAutoMovieConicApproximation.IOptions =
-        RecoveryConicSources.options();
+        recoveryConicOptions();
 
       // The geometric oracle follows the analytic ellipse rather than comparing
       // the fitter with samples or coefficients copied from its own output.
@@ -361,7 +361,7 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
         );
         assert.ok(nclose(q[1], q[0] * q[0], 1e-11), "parabola analytic locus");
       }
-      const line: IAutoMoviePlanarCurveSource = RecoveryConicSources.line();
+      const line: IAutoMoviePlanarCurveSource = createRecoveryConicLine();
       const linear: IAutoMovieConicApproximation.IResult =
         ConicApproximation.approximateAhn(line, options);
       assert.equal(linear.success ? linear.type : "refused", "complete", "line complete");
@@ -405,9 +405,9 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
     "approximateAhn preserves translated lines and distinct corner derivatives",
     (): void => {
       const options: IAutoMovieConicApproximation.IOptions =
-        RecoveryConicSources.options();
+        recoveryConicOptions();
 
-      const line: IAutoMoviePlanarCurveSource = RecoveryConicSources.line();
+      const line: IAutoMoviePlanarCurveSource = createRecoveryConicLine();
       const translated: IAutoMovieConicApproximation.IResult =
         ConicApproximation.approximateAhn(
           {
@@ -485,10 +485,10 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
     "approximateAhn splits an inflection and bounds a reproducible convex fit in both directions",
     (): void => {
       const options: IAutoMovieConicApproximation.IOptions =
-        RecoveryConicSources.options();
+        recoveryConicOptions();
       const before: string = JSON.stringify(options);
 
-      const cubic: IAutoMoviePlanarCurveSource = RecoveryConicSources.cubic();
+      const cubic: IAutoMoviePlanarCurveSource = createRecoveryConicCubic();
       const inflected: IAutoMovieConicApproximation.IResult =
         ConicApproximation.approximateAhn(cubic, options);
       assert.equal(
@@ -511,7 +511,7 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
       );
       assert.deepStrictEqual(cubic.breaks, [0], "the source break stays intact");
 
-      const convex: IAutoMoviePlanarCurveSource = RecoveryConicSources.convex();
+      const convex: IAutoMoviePlanarCurveSource = createRecoveryConicConvex();
       const fitted: IAutoMovieConicApproximation.IResult =
         ConicApproximation.approximateAhn(convex, options);
       assert.equal(
@@ -573,7 +573,7 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
     "approximateAhn keeps a shallow stretch straight only within chord tolerance",
     (): void => {
       const options: IAutoMovieConicApproximation.IOptions =
-        RecoveryConicSources.options();
+        recoveryConicOptions();
 
       // The analytic stretch bends by about 2e-13 mm, below one ulp
       // near 1e6 mm, while the end tangents remain distinct.
@@ -671,10 +671,10 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
     "conic fitting reports refusals and retains the admitted prefix in a partial fit",
     (): void => {
       const options: IAutoMovieConicApproximation.IOptions =
-        RecoveryConicSources.options();
+        recoveryConicOptions();
 
-      const cubic: IAutoMoviePlanarCurveSource = RecoveryConicSources.cubic();
-      const convex: IAutoMoviePlanarCurveSource = RecoveryConicSources.convex();
+      const cubic: IAutoMoviePlanarCurveSource = createRecoveryConicCubic();
+      const convex: IAutoMoviePlanarCurveSource = createRecoveryConicConvex();
 
       // Invalid contracts and inadequate budgets must not return default geometry.
       for (const invalid of [
@@ -757,7 +757,7 @@ describe("AutoMovieRecoveryConicApproximation", (): void => {
         ConicApproximation.approximateGhosh,
       ]) {
         const complete: IAutoMovieConicApproximation.IResult = approximate(
-          RecoveryConicSources.line(),
+          createRecoveryConicLine(),
           options,
         );
         const partial: IAutoMovieConicApproximation.IResult = approximate(mixed, {
@@ -934,71 +934,68 @@ function assertParameters(
   );
 }
 
-/** Analytic planar sources and the budget the conic approximation tests share. */
-namespace RecoveryConicSources {
-  /** A 1e-5 mm tolerance within 128 arcs and depth 20. */
-  export function options(): IAutoMovieConicApproximation.IOptions {
-    return { toleranceMm: 1e-5, maximumArcs: 128, maximumDepth: 20 };
-  }
+/** A 1e-5 mm tolerance within 128 arcs and depth 20. */
+function recoveryConicOptions(): IAutoMovieConicApproximation.IOptions {
+  return { toleranceMm: 1e-5, maximumArcs: 128, maximumDepth: 20 };
+}
 
-  /** The line y = 2t + 3 on [0, 2]. */
-  export function line(): IAutoMoviePlanarCurveSource {
-    return {
-      domain: { start: 0, end: 2 },
-      breaks: [],
-      closed: false,
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, 2 * t + 3],
-      derivative: (
-        _t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [1, 2] : [0, 0]),
-    };
-  }
+/** The line y = 2t + 3 on [0, 2]. */
+function createRecoveryConicLine(): IAutoMoviePlanarCurveSource {
+  return {
+    domain: { start: 0, end: 2 },
+    breaks: [],
+    closed: false,
+    evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, 2 * t + 3],
+    derivative: (
+      _t: number,
+      order: 1 | 2 | 3 | 4 | 5,
+    ): Readonly<AutoMovieVector2Tuple> => (order === 1 ? [1, 2] : [0, 0]),
+  };
+}
 
-  /** The cubic y = t³ on [-1, 1], its inflection at 0 supplied as a break. */
-  export function cubic(): IAutoMoviePlanarCurveSource {
-    return {
-      domain: { start: -1, end: 1 },
-      breaks: [0],
-      closed: false,
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, t ** 3],
-      derivative: (
-        t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> =>
-        order === 1
-          ? [1, 3 * t * t]
-          : order === 2
-            ? [0, 6 * t]
-            : order === 3
-              ? [0, 6]
-              : [0, 0],
-    };
-  }
+/** The cubic y = t³ on [-1, 1], its inflection at 0 supplied as a break. */
+function createRecoveryConicCubic(): IAutoMoviePlanarCurveSource {
+  return {
+    domain: { start: -1, end: 1 },
+    breaks: [0],
+    closed: false,
+    evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [t, t ** 3],
+    derivative: (
+      t: number,
+      order: 1 | 2 | 3 | 4 | 5,
+    ): Readonly<AutoMovieVector2Tuple> =>
+      order === 1
+        ? [1, 3 * t * t]
+        : order === 2
+          ? [0, 6 * t]
+          : order === 3
+            ? [0, 6]
+            : [0, 0],
+  };
+}
 
-  /** The convex nonconic y = t² + 0.1·t³ on [0, 1]. */
-  export function convex(): IAutoMoviePlanarCurveSource {
-    return {
-      domain: { start: 0, end: 1 },
-      breaks: [],
-      closed: false,
-      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
-        t,
-        t * t + 0.1 * t ** 3,
-      ],
-      derivative: (
-        t: number,
-        order: 1 | 2 | 3 | 4 | 5,
-      ): Readonly<AutoMovieVector2Tuple> =>
-        order === 1
-          ? [1, 2 * t + 0.3 * t * t]
-          : order === 2
-            ? [0, 2 + 0.6 * t]
-            : order === 3
-              ? [0, 0.6]
-              : [0, 0],
-    };
-  }
+/** The convex nonconic y = t² + 0.1·t³ on [0, 1]. */
+function createRecoveryConicConvex(): IAutoMoviePlanarCurveSource {
+  return {
+    domain: { start: 0, end: 1 },
+    breaks: [],
+    closed: false,
+    evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => [
+      t,
+      t * t + 0.1 * t ** 3,
+    ],
+    derivative: (
+      t: number,
+      order: 1 | 2 | 3 | 4 | 5,
+    ): Readonly<AutoMovieVector2Tuple> =>
+      order === 1
+        ? [1, 2 * t + 0.3 * t * t]
+        : order === 2
+          ? [0, 2 + 0.6 * t]
+          : order === 3
+            ? [0, 0.6]
+            : [0, 0],
+  };
 }
 
 /**

@@ -30,7 +30,7 @@ import type {
 } from "@automovie/interface";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";

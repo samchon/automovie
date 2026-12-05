@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBon
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
+import type { NeutralChildDirection } from "./NeutralChildDirection";
 import { prepareAdmitPreparedJoints } from "./prepareAdmitPreparedJoints";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
@@ -56,7 +56,3 @@ export function prepareNeutralChildDirection(
     return AutoMovieEngineVector3.subtract(position, origin);
   };
 }
-
-export type NeutralChildDirection = (
-  angles: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist">,
-) => IAutoMovieVector3;

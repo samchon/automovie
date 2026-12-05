@@ -15,10 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
 import { prepareStrikingHeldHand } from "../striking-held/prepareStrikingHeldHand";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /** Fit the contact wrist and recover the entry grip in the current chest frame. */
 export function courtRacketWrist(
@@ -59,7 +59,7 @@ export function courtRacketWrist(
     )(AutoMovieEngineVector3.create(0, 0, 0));
   const fit: ReturnType<typeof prepareStrikingHeldGoal> =
     prepareStrikingHeldGoal(context, tool, 0);
-  const grip: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
     context.body,
     tool.side,
     "grip",

@@ -4,7 +4,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { archetypeBandSweep } from "../../../../test/src/features/internal/archetypeBandSweep";
 import { archetypeExtent } from "../../../../test/src/features/internal/archetypeExtent";
-import { archetypeModelSweep } from "../../test/fixtures/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /** A millimetre, the tolerance of #3368 for a placed contact. */
 const MM: number = 1e-3;

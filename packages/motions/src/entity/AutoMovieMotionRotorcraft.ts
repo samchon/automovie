@@ -74,7 +74,6 @@ export namespace AutoMovieMotionRotorcraft {
    * outside the plan. `waypoint1` and later cues are shifted to film seconds.
    *
    * @see {@link https://github.com/RobotLocomotion/drake/blob/a09e1934c7efe9350ce61edb978375f6c9386862/examples/quadrotor/quadrotor_plant.cc | Drake quadrotor plant used by the engine kernel}
-   * @param props The rig, film start and local flight course.
    * @returns The body and blade pose plan or the unchanged kernel refusal
    *   for waypoint timing or geometry, tilt, thrust or rotor configuration.
    */
@@ -91,7 +90,6 @@ export namespace AutoMovieMotionRotorcraft {
    * seconds. The rotor starts at its rig rest angle and accumulates signed
    * blade travel through the descent. The final pose holds after touchdown.
    *
-   * @param props The rig, blade link and film-clock descent keys.
    * @returns The entity plan or the typed blade-binding or descent refusal.
    * @see {@link AutoMovieEngineMotionRotorcraft.autorotate} for trajectory and rotor admission.
    * @see {@link https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch11.pdf#page=4 | FAA Helicopter Flying Handbook, chapter 11}

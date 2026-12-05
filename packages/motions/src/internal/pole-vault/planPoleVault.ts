@@ -21,21 +21,19 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
 import type { IWalkPoleFramePole } from "./IWalkPoleFramePole";
 import { preparePlaceWalkPoleFrame } from "../locomotion/preparePlaceWalkPoleFrame";
-import { walkPoleFrame } from "../../compose/locomotion/walkPoleFrame";
+import { walkPoleFrame } from "../locomotion/walkPoleFrame";
 import { walkPoleFrameNeutral } from "../locomotion/walkPoleFrameNeutral";
 import { walkPoleFramePlant } from "./walkPoleFramePlant";
 import { walkPoleFrameWrite } from "./walkPoleFrameWrite";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
-import { planTakeoff } from "../../sport/internal/planTakeoff";
+import { planTakeoff } from "../gymnastics-support/planTakeoff";
 import { poleVaultFinish } from "./poleVaultFinish";
 import { poleVaultLean } from "./poleVaultLean";
 import { poleVaultSwinging } from "./poleVaultSwinging";
@@ -45,6 +43,9 @@ import { poleVaultTakeoffFrame } from "./poleVaultTakeoffFrame";
 import type { IPoleVaultTakeoffFrame } from "./IPoleVaultTakeoffFrame";
 import { preparePoleVaultOnLine } from "./preparePoleVaultOnLine";
 import { preparePoleVaultPlant } from "./preparePoleVaultPlant";
+import { model as gymnasticsFlightModel } from "../airborne-motion/gymnastics-flight/model";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * A pole vault: out of a run, the hand that holds the pole plants its end on
@@ -106,7 +107,7 @@ export function planPoleVault(
   const body: IAutoMovieMotionHumanBody = context.body;
   const p: IAutoMovieMotionHumanPoleVault.IParams = context.params;
   const model: IAutoMovieResolveCenterOfMass.IModel =
-    GymnasticsFlight.model(body);
+    gymnasticsFlightModel(body);
 
   // The pole in the hands that hold it, the top hand (the farther from
   // the planted end) carrying it.
@@ -147,7 +148,7 @@ export function planPoleVault(
     });
   const readGrip: IHumanPoseBones = preparePoseBones(
     body,
-    HumanHand.frameBones(body, side, "grip"),
+    humanHandFrameBones(body, side, "grip"),
   );
   const entered: IAutoMovieResolvedBones = readGrip(context.entry.pose);
   const hand0: IAutoMovieResolvedBone =
@@ -243,7 +244,7 @@ export function planPoleVault(
   // the pole's length from that grip; each hand placed by its hold on the
   // pole's line (`walkPoleFrame`).
   const root0: IAutoMovieVector3 = context.entry.posture.root;
-  const gripFrom: IAutoMovieVector3 = HumanHand.prepareFrame(
+  const gripFrom: IAutoMovieVector3 = humanHandPrepareFrame(
     body,
     side,
     "grip",

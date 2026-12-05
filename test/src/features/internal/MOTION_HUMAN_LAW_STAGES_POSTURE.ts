@@ -28,9 +28,9 @@ import {
 } from "@automovie/motions";
 
 import { rest } from "../../../../packages/motions/src/internal/rest-placement/rest";
-import { rise } from "../../../../packages/motions/src/everyday/internal/rise";
-import { seated } from "../../../../packages/motions/src/everyday/internal/seated";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
+import { popliteal as seatedPopliteal } from "../../../../packages/motions/src/internal/seated-placement/seated/popliteal";
+import { template as riseTemplate } from "../../../../packages/motions/src/internal/floor-support/recovery/rise/template";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;
 
@@ -71,7 +71,7 @@ function seat(a: IAutoMovieMotionHumanBody): IAutoMovieMotionHumanSeated.ISeat {
   return {
     at: {
       x: 0,
-      y: seated.popliteal(a),
+      y: seatedPopliteal(a),
       z: a.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
@@ -359,7 +359,7 @@ export const MOTION_HUMAN_LAW_STAGES_POSTURE: Readonly<
   ): motionHumanLawSweep.IScene =>
     S.solo(
       a,
-      sitting(a).play({ name: "rise", template: rise.template, params: {} }),
+      sitting(a).play({ name: "rise", template: riseTemplate, params: {} }),
     ),
   typeText: (
     _pick: motionHumanLawSweep.Pick,

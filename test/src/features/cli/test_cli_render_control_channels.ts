@@ -20,7 +20,7 @@ import * as path from "node:path";
 import {
   verifyDrawControlPassOrder,
   verifyDrawControlPassRefusals,
-} from "../../../../packages/render/test/fixtures/verifyDrawControlPassAdmission";
+} from "../../support/render/verifyDrawControlPassAdmission";
 import { writeDeliveryMp4Header } from "../internal/writeDeliveryMp4Header";
 
 /**

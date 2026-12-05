@@ -7,9 +7,12 @@ import type {
 
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import type { IPreparedGymnasticsFrame } from "../gymnastics-support/IPreparedGymnasticsFrame";
-import type { prepareGymnasticsFrame } from "../../sport/internal/prepareGymnasticsFrame";
+import type { prepareGymnasticsFrame } from "../gymnastics-support/prepareGymnasticsFrame";
+import { prepareAt as gymnasticsFlightPrepareAt } from "../airborne-motion/gymnastics-flight/prepareAt";
+import { fall as gymnasticsFlightFall } from "../airborne-motion/gymnastics-flight/fall";
+import { touchdown as gymnasticsFlightTouchdown } from "../airborne-motion/gymnastics-flight/touchdown";
+import { mass as prepareGymnasticsFrameMass } from "../gymnastics-support/prepare-gymnastics-frame/mass";
 
 /** Prepare the arched and piked body on its ballistic centre trajectory. */
 export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
@@ -64,8 +67,8 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
       pitch: -somersault(t),
     };
   }
-  const centre: ReturnType<typeof GymnasticsFlight.prepareAt> =
-    GymnasticsFlight.prepareAt(c0, v);
+  const centre: ReturnType<typeof gymnasticsFlightPrepareAt> =
+    gymnasticsFlightPrepareAt(c0, v);
   function flying(
     t: number,
     projection?: IAutoMovieMotionHumanPosture.Projection,
@@ -94,8 +97,8 @@ export function highJumpFlight(input: IHighJumpFlight): IHighJumpAirborne {
         reason: `at the apex the body's lowest point is at ${apexLowest.toFixed(2)} m, no higher than the landing surface at ${surface.toFixed(2)} m`,
         fix: "raise the bar, or land on a lower surface",
       });
-    const fallen: number = GymnasticsFlight.fall(c0.y, v.y, surface)!;
-    return GymnasticsFlight.touchdown(rising, fallen, lowest, surface);
+    const fallen: number = gymnasticsFlightFall(c0.y, v.y, surface)!;
+    return gymnasticsFlightTouchdown(rising, fallen, lowest, surface);
   })();
 
   return { flying, down };
@@ -133,7 +136,7 @@ interface IHighJumpFlight {
   /*
    * The reader for ordinary flight samples, which need only COM placement.
    */
-  placeMass: ReturnType<typeof prepareGymnasticsFrame.mass>;
+  placeMass: ReturnType<typeof prepareGymnasticsFrameMass>;
 
   /*
    * The takeoff centre of mass, in world metres.

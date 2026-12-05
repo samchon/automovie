@@ -5,12 +5,13 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanAuditLattice } from "../motion-audit-timing/IHumanAuditLattice";
 import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
 import { readHumanAuditContactWindows } from "../floor-contact-audit/readHumanAuditContactWindows";
 import { prepareHumanAuditStanding } from "./prepareHumanAuditStanding";
 import { prepareHumanAuditBalanceAt } from "./prepareHumanAuditBalanceAt";
+import { intervals as humanPhysicsIntervals } from "../law/human-physics/intervals";
+import { prepareJudged as humanPhysicsPrepareJudged } from "../law/human-physics/prepareJudged";
 
 /** Measure the Hof margin where the declared support admits a balance reading. */
 export function measureHumanAuditBalance(
@@ -34,7 +35,7 @@ export function measureHumanAuditBalance(
   const locate: (t: number, strict: boolean) => number =
     prepareLocate(times);
   for (const span of spans)
-    for (const interval of HumanPhysics.intervals(span)) {
+    for (const interval of humanPhysicsIntervals(span)) {
       // Preserve the exact action-clock comparison at an endpoint even
       // when reversing the offset rounds onto the adjacent grid tick.
       const from: number = Math.max(0, locate(interval.start, false) - 1);
@@ -45,7 +46,7 @@ export function measureHumanAuditBalance(
       if (from <= to)
         candidates.push({
           span,
-          judged: HumanPhysics.prepareJudged(span),
+          judged: humanPhysicsPrepareJudged(span),
           from,
           to,
         });
@@ -134,7 +135,7 @@ function prepareLocate(
 
 interface ISampledInterval {
   span: IAutoMovieMotionHumanAuditMotion.ISpan;
-  judged: ReturnType<typeof HumanPhysics.prepareJudged>;
+  judged: ReturnType<typeof humanPhysicsPrepareJudged>;
   from: number;
   to: number;
 }

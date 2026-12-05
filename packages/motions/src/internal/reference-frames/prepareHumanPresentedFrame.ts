@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanTouchEffectorGoal } from "../../internal/touch-placement/prepareHumanTouchEffectorGoal";
+import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTouchEffectorGoal";
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "./humanFrameScope";
 
 /** Fit the presenting arm once and keep the resulting skin frame on the root. */
 export function prepareHumanPresentedFrame(

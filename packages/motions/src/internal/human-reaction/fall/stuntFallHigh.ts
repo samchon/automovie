@@ -32,7 +32,7 @@ import {
 } from "../../material-contact/site/prepareHumanMaterialContact";
 import {
   prepareHumanMaterialContactArrival,
-} from "../../../posture/internal/prepareHumanMaterialContactArrival";
+} from "../../material-contact/timing/prepareHumanMaterialContactArrival";
 import {
   prepareHumanMaterialContactPosture,
 } from "../../material-contact/posture/prepareHumanMaterialContactPosture";

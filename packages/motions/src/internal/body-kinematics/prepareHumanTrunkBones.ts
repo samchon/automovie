@@ -6,9 +6,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "./preparePoseBones";
 import type { IHumanTrunkBonesInput } from "../trunk-pose/IHumanTrunkBonesInput";
 
 /*

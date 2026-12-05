@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareRelativeHumanArmShape } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanRelativePlace } from "./IHumanRelativePlace";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /**
  * A point at waypoint `there` carried into a shape's frame at `here`, and the
@@ -17,7 +17,7 @@ import type { IHumanRelativePlace } from "./IHumanRelativePlace";
  * the frame at `here`, and the turn.
  */
 export function prepareHumanArmSweepHalfStepCarry(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   here: number,
   there: number,

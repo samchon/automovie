@@ -10,9 +10,9 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanLegTrack } from "../../internal/prepared-tracks/prepareHumanLegTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
 
 /*

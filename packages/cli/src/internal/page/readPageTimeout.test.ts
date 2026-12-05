@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { verifyCapturePageBudget } from "../../../test/fixtures/verifyCapturePageBudget";
+import { verifyCapturePageBudget } from "../../../../../test/src/support/cli/verifyCapturePageBudget";
 import { readPageTimeout } from "./readPageTimeout";
 
 void test("uses a two-minute default and preserves the caller's millisecond budget", () => {

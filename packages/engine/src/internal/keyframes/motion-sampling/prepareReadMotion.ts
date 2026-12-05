@@ -2,7 +2,7 @@ import { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
 import { prepareEase } from "./prepareEase";
-import { prepareNativePlaybackTime } from "./preparePlaybackTime";
+import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
 
 /*
  * Prepare the clamped or wrapped key or eased segment for the requested

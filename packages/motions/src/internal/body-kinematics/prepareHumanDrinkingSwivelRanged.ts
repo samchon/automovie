@@ -12,9 +12,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { HUMAN_DRINKING_ARM_ABDUCTION } from "../touch-placement/drinking/HUMAN_DRINKING_ARM_ABDUCTION";
 import { HUMAN_DRINKING_ARM_FLEXION } from "../touch-placement/drinking/HUMAN_DRINKING_ARM_FLEXION";
 import type { IHumanDrinkingSwivelRanged } from "../touch-placement/drinking/IHumanDrinkingSwivelRanged";

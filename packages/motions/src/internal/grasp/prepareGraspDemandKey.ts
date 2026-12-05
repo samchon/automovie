@@ -13,9 +13,10 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareStrikingHeldDeviation } from "../striking-held/prepareStrikingHeldDeviation";
 import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 
 /*
  * A demanded pose as a key of the grasp's choice, fitted and judged as the
@@ -40,13 +41,13 @@ export function prepareGraspDemandKey(
   demand: IAutoMovieMotionHumanActionLaw.IDemand,
 ) => IAutoMovieMotionHumanGrasp.IKey {
   const hand: number = AutoMovieEngineBoneIndex[`${side}Hand`];
-  const socket: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const socket: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     side,
     "grip",
   )().point;
-  const point: ReturnType<typeof HumanHand.preparePoint> =
-    HumanHand.preparePoint(body, side, "grip");
+  const point: ReturnType<typeof humanHandPreparePoint> =
+    humanHandPreparePoint(body, side, "grip");
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, side);
   return (

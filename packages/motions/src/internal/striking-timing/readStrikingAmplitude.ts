@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { quantity as humanSkillQuantity } from "./human-skill/quantity";
 
 /** Read the share of the available movement range at the occurrence's skill. */
 export function readStrikingAmplitude(skill: IAutoMovieMotionHumanSkill): number {
-  return HumanSkill.quantity(skill, "power", 0.6, 1);
+  return humanSkillQuantity(skill, "power", 0.6, 1);
 }

@@ -30,7 +30,7 @@ import type {
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import {
   prepareExternalHumanFrame,
-} from "../../internal/reference-frames/prepareExternalHumanFrame";
+} from "../reference-frames/prepareExternalHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
@@ -51,13 +51,13 @@ import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { placeHumanKeys } from "../../internal/prepared-tracks/placeHumanKeys";
-import { prepareHumanKeyReader } from "../../internal/prepared-tracks/prepareHumanKeyReader";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPathError } from "../../internal/action-preparation/prepareHumanPathError";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { placeHumanKeys } from "./placeHumanKeys";
+import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPathError } from "../action-preparation/prepareHumanPathError";
+import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { PREPARE_WALK_REACH_SWING_EASE } from "../locomotion/PREPARE_WALK_REACH_SWING_EASE";
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";

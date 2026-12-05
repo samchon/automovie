@@ -16,7 +16,7 @@ import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import {
   prepareHumanHandMovingTarget,
-} from "../../posture/internal/prepareHumanHandMovingTarget";
+} from "../hand-kinematics/prepareHumanHandMovingTarget";
 
 /*
  * Rank the palm rolls for one catching hand by the displayed arm's strain.

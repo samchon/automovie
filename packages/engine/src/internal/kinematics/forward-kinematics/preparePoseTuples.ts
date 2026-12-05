@@ -51,11 +51,10 @@ export function preparePoseTuples(
           rig.joints[AutoMovieEngineBoneIndex[bone]] ?? rig.unnamed;
         // Without names every joint is converted, an unreached one too.
         if (
-          requested !== undefined &&
-          (joint.row < 0 || (needed !== undefined && needed[joint.row] !== true))
+          requested === undefined ||
+          (joint.row >= 0 && (needed === undefined || needed[joint.row] === true))
         )
-          joint.check(flexion, abduction, twist);
-        else joint.write(rows, joint.admit(flexion, abduction, twist));
+          joint.write(rows, joint.admit(flexion, abduction, twist));
       }
     } catch (refusal: unknown) {
       // A joint's refusal is given where its pose is read.

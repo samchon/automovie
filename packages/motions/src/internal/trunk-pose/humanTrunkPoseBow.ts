@@ -4,10 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
 } from "@automovie/interface";
-
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
+import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
+import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 
 /*
  * A bow: the trunk pitched by a share of a peak, and with the balance option
@@ -21,7 +22,7 @@ import { prepareHumanTrunkPoseTip } from "./prepareHumanTrunkPoseTip";
  */
 export function humanTrunkPoseBow(
   props: IAutoMovieMotionHumanLean.IBow,
-  window: IAutoMovieMotionHumanBalance.Window = HumanPhysics.prepare(
+  window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     props,
     { balance: { by: "hips" } },
     0,
@@ -30,7 +31,7 @@ export function humanTrunkPoseBow(
 ): IAutoMovieMotionHumanPrimitive {
   if (props.peak <= 0) throw new Error("A bow's peak pitch is positive");
   if (window?.by === "trunk")
-    HumanPhysics.unsupported(
+    humanPhysicsUnsupported(
       window.by,
       "the bow prescribes the trunk pitch and counterbalances with the hips",
     );
@@ -39,7 +40,7 @@ export function humanTrunkPoseBow(
     pitch: number,
     back: number,
   ) => IAutoMovieMotionHumanPosture = prepareHumanTrunkPoseTip(props.body);
-  const weightAt: (t: number) => number = HumanPhysics.prepareWeightAt(window);
+  const weightAt: (t: number) => number = prepareWeightAt(window);
   function sine(degrees: number): number {
     return Math.sin((degrees * Math.PI) / 180);
   }

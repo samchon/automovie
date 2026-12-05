@@ -8,7 +8,7 @@ import {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { verifyFiniteClipSampling } from "../../../../packages/engine/test/fixtures/verifyFiniteClipSampling";
+import { verifyFiniteClipSampling } from "../../support/engine/verifyFiniteClipSampling";
 import { namedFacts } from "../internal/namedFacts";
 import { nclose } from "../internal/nclose";
 import { qclose } from "../internal/qclose";

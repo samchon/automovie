@@ -24,13 +24,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
+import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 
 export function prepareHandToFaceHeldPhone(
   context: IAutoMovieMotionHumanActionContext,

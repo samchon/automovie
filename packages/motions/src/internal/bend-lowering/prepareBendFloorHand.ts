@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanHandShape } from "../hand-kinematics/humanHandShape";
-import { prepareBendFloorThumb } from "../../everyday/internal/prepareBendFloorThumb";
+import { prepareBendFloorThumb } from "../body-kinematics/prepareBendFloorThumb";
 
 /*
  * Open the working hand against its palmar plane as it arrives at the floor:

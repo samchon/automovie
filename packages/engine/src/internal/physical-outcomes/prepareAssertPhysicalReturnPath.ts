@@ -16,10 +16,10 @@ import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
-import { createNativePhysicalGeometryQueries } from "../../internal/physical-geometry/createNativePhysicalGeometryQueries";
-import { preparePhysicalGeometryContact } from "../../internal/physical-geometry/preparePhysicalGeometryContact";
-import { preparePhysicalGeometryMinimumY } from "../../internal/physical-geometry/preparePhysicalGeometryMinimumY";
-import { preparePhysicalGeometryShape } from "../../internal/physical-geometry/preparePhysicalGeometryShape";
+import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
+import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
+import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhysicalGeometryMinimumY";
+import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
 
 /*
  * Reject an obstructed C1 return before advancing native bodies. This checks

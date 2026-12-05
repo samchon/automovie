@@ -26,12 +26,12 @@ import type {
 } from "@automovie/interface";
 
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPropTrack } from "../../internal/prepared-tracks/prepareHumanPropTrack";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanPropTrack } from "./prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";

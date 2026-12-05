@@ -4,12 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/**
- * Normalize a Cartesian tuple in X, Y, Z order.
- *
- * Return a fresh unit tuple or a fresh zero tuple for a zero input. The
- * vector normalizer supplies the same scaling for extreme finite components.
- */
+/** Normalize an X, Y, Z tuple with {@link normalize} into a fresh tuple. */
 export function normalizeTuple(
   value: Readonly<AutoMovieVector3Tuple>,
 ): AutoMovieVector3Tuple {

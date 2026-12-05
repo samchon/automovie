@@ -17,13 +17,12 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanLimbPair } from "../../../../../packages/motions/src/posture/internal/HumanLimbPair";
 import { HumanLimbVanishedRefusal } from "../../../../../packages/motions/src/internal/limb-chain-placement/HumanLimbVanishedRefusal";
-import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/posture/internal/mirrorHumanLimbGoal";
-import { mirrorHumanPose } from "../../../../../packages/motions/src/posture/internal/mirrorHumanPose";
+import { mirrorHumanLimbGoal } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanLimbGoal";
+import { mirrorHumanPose } from "../../../../../packages/motions/src/internal/bone-symmetry/mirrorHumanPose";
 import { prepareFitHumanLimb } from "../../../../../packages/motions/src/internal/arm-pose-planning/prepareFitHumanLimb";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareFitted as humanLimbPairPrepareFitted } from "../../../../../packages/motions/src/internal/body-kinematics/human-limb-pair/prepareFitted";
 
 /**
  * Continued limb fits follow the constraints their own chain uses.
@@ -239,14 +238,14 @@ function arm(body: IAutoMovieMotionHumanBody, pose: IAutoMoviePose): void {
         ),
       ),
       refused(() =>
-        HumanLimbPair.prepareFitted(body)(
+        humanLimbPairPrepareFitted(body)(
           pose,
           { left: other, right: next },
           { right: near },
         ),
       ),
       refused(() =>
-        HumanLimbPair.prepareFitted(body)(
+        humanLimbPairPrepareFitted(body)(
           image,
           { left: reflected, right: mirrorHumanLimbGoal(other) },
           { left: near },

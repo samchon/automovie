@@ -9,8 +9,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { ICrutchContacts } from "./ICrutchContacts";
+import { prepareFacing as humanHandPrepareFacing } from "../../hand-placement/human-hand/prepareFacing";
 
 /*
  * A crutch in the grip frame of the hand that closes on its handgrip: the
@@ -34,7 +34,7 @@ export function graspCrutch(
   affordances: readonly IAutoMovieAffordance[],
 ): IAutoMovieMotionHumanHeld.IHeld {
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    HumanHand.prepareFacing(side, { fingers: "down", palm: "in" })(yaw),
+    humanHandPrepareFacing(side, { fingers: "down", palm: "in" })(yaw),
   );
   return {
     prop,

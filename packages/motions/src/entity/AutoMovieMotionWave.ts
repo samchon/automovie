@@ -25,7 +25,6 @@ export namespace AutoMovieMotionWave {
    * Pass `ground` as a vehicle's `surface` to bind support at each film second.
    * Coordinates and heights are in metres, with +Y up. Velocity is in m/s.
    *
-   * @param surface Still-water level and the authored or seeded wave inputs.
    * @returns The prepared surface or the water engine's refusal with the input
    *   at fault and guidance to correct it.
    * @see {@link AutoMovieEngineWaterSurface.prepare} for admission and read limits.
@@ -99,7 +98,6 @@ export namespace AutoMovieMotionWave {
    * last film step both reads are inactive. Seeking does not solve water or
    * retain playback state.
    *
-   * @param props Admitted fluid inputs, consecutive solved states and a film cue.
    * @returns Placed spray and surface readers, or located domain, state or clock violations.
    * @see {@link AutoMovieEngineFluid.prepareFluidSpray}
    * @see {@link AutoMovieEngineFluid.prepareFluidSurfaceGeometry}

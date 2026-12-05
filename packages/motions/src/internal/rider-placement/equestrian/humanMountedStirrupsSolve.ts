@@ -9,7 +9,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -22,6 +21,8 @@ import type { IHumanMountedSeatsContext } from "./HumanMountedSeats";
 import type { IHumanMountedStirrupsProfile } from "./IHumanMountedStirrupsProfile";
 import { humanMountedStirrupsProfile } from "./humanMountedStirrupsProfile";
 import { HUMAN_MOUNTED_STIRRUPS_CLEAR } from "./HUMAN_MOUNTED_STIRRUPS_CLEAR";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
 /*
  * An out-of-saddle seat: both balls of the feet on their stirrups, the hips
@@ -93,7 +94,7 @@ export function humanMountedStirrupsSolve(
   const lifted: IAutoMovieVector3 | undefined =
     shape.clear === undefined
       ? undefined
-      : seated.prepareRoot(body)(
+      : seatedPrepareRoot(body)(
           {
             x: 0,
             y: Math.max(shape.clear * m.thigh, HUMAN_MOUNTED_STIRRUPS_CLEAR + slack),
@@ -171,7 +172,7 @@ export function humanMountedStirrupsSolve(
     ...attitude,
     root,
   };
-  const socket: number = seated.prepareSocket(body)(posture).y;
+  const socket: number = seatedPrepareSocket(body)(posture).y;
   if (socket < HUMAN_MOUNTED_STIRRUPS_CLEAR + slack)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",

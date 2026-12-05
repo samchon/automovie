@@ -14,13 +14,13 @@ import type {
 import { isFixedWorldFrameTarget } from "../reference-frames/isFixedWorldFrameTarget";
 import {
   prepareExternalHumanFrame,
-} from "../../internal/reference-frames/prepareExternalHumanFrame";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+} from "../reference-frames/prepareExternalHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { uprightHumanPropFrame } from "../partner-exchange/uprightHumanPropFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";

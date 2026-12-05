@@ -4,7 +4,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 import {
   createExternalModelHierarchyChain,
   inspectExternalModelHierarchyFixture,
-} from "../../test/fixtures/model-hierarchy/externalModelHierarchyFixture";
+} from "../../../../test/src/support/ingest/model-hierarchy/externalModelHierarchyFixture";
 import { throwsError } from "../../../../test/src/features/internal/predicates";
 import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
 

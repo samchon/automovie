@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { AutoMovieMotionHumanAuditTangle } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangle";
 import { auditStanceMotion } from "../../internal/auditStanceMotion";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
+import { prepareAcross as autoMovieMotionHumanAuditTanglePrepareAcross } from "../../../../../packages/motions/src/internal/collider-audit/auto-movie-motion-human-audit-tangle/prepareAcross";
 
 /**
  * `AutoMovieMotionHumanAuditTangle.across` lists every segment of one body that
@@ -33,7 +32,7 @@ export async function test_motions_audit_auto_movie_motion_human_audit_tangle_ac
   const away = auditStanceMotion(body, {
     shift: () => ({ x: 2, y: 0, z: 0 }),
   }).bones("b")(0);
-  const across = AutoMovieMotionHumanAuditTangle.prepareAcross(body, body);
+  const across = autoMovieMotionHumanAuditTanglePrepareAcross(body, body);
   TestValidator.equals("apart", across(still, away), []);
   const met: IAutoMovieMotionHumanAuditTangle.IPair[] = across(still, still);
   TestValidator.predicate(

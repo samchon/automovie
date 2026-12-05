@@ -33,9 +33,8 @@ import { prepareWorkoutSpans } from "./contact-timing/prepareWorkoutSpans";
 import type { IWorkoutSpan } from "./contact-timing/IWorkoutSpan";
 import type { IPlannedWorkoutSpans } from "./contact-timing/IPlannedWorkoutSpans";
 import { prepareWorkoutWallSit } from "./wall-sit/prepareWorkoutWallSit";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareStandKeys } from "../foot-support/prepareStandKeys";
-import { GymnasticsFlight } from "../../sport/internal/GymnasticsFlight";
 import { prepareWorkoutEmptyBar } from "../workout-programming/apparatus/prepareWorkoutEmptyBar";
 import { readWorkoutSupportPoint } from "./prop-support/readWorkoutSupportPoint";
 import { exerciseKeyStanding } from "../exercise-keys/exerciseKeyStanding";
@@ -50,6 +49,7 @@ import { prepareWorkoutLaidHands } from "./contact-timing/prepareWorkoutLaidHand
 import { hangRings } from "../suspension-exercise/hangRings";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
+import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
 
 /**
  * Plan an exercise.
@@ -85,9 +85,9 @@ export function planWorkout(
   // The opening standing reference can inherit a low root. A floor rise
   // returns to the same fully settled foot placement that stand solves.
   const recovery: ReturnType<
-    ReturnType<typeof GymnasticsFlight.prepareFreeze>
+    ReturnType<typeof gymnasticsFlightPrepareFreeze>
   > | null = restoresStance
-    ? GymnasticsFlight.prepareFreeze(body)(stand.settled())
+    ? gymnasticsFlightPrepareFreeze(body)(stand.settled())
     : null;
 
   // The support a prop gives: its affordance's place as the action starts.

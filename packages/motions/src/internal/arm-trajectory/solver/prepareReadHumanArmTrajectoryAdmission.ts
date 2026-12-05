@@ -1,8 +1,8 @@
 import type { IHumanArmTrajectoryKnotRates } from "../timing/IHumanArmTrajectoryKnotRates";
 import { prepareReadHumanArmKnots } from "../timing/prepareReadHumanArmKnots";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * The reading of an arms' trajectory as it is played back: the knots'
@@ -20,7 +20,7 @@ import type { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTraject
  * and the same bounded knot rates used in playback.
  */
 export function prepareReadHumanArmTrajectoryAdmission(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   fineTimes: readonly number[],
   evaluate: ReturnType<typeof prepareHumanArmTrajectoryEvaluate>,
 ): (

@@ -1,6 +1,7 @@
 import type { IAutoMovieLoftChain } from "@automovie/interface";
 import { AutoMovieEngineLoftPoint } from "../../../geometry/AutoMovieEngineLoftPoint";
 
+/** Sample a section's world points at the given phases. */
 export function ring(
   chain: IAutoMovieLoftChain,
   s: number,

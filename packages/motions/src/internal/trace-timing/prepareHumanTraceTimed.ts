@@ -9,7 +9,6 @@ import type {
 import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
 import type { IHumanTraceDefaulted } from "../trace-placement/IHumanTraceDefaulted";
 import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
@@ -24,6 +23,7 @@ import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
 import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTraceDefaulted";
 import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /*
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
@@ -166,7 +166,7 @@ function sized(
   const [novice, elite] = range.scatter ?? [0, 0];
   const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
   const envelope: number =
-    HumanSkill.quantity(context.skill, range.axis ?? "path", novice, elite) *
+    humanSkillQuantity(context.skill, range.axis ?? "path", novice, elite) *
     HUMAN_VARIATION_DRAW_TRUNCATE *
     (Math.sqrt(share) + Math.sqrt(1 - share));
   const fit: number =

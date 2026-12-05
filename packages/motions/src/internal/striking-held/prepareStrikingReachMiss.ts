@@ -9,11 +9,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareStrikingHeldGoal } from "./prepareStrikingHeldGoal";
 import { prepareStrikingHeldDeviation } from "./prepareStrikingHeldDeviation";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * Bind the hand fit and measure in metres its largest kept- or working-point
@@ -38,8 +38,8 @@ export function prepareStrikingReachMiss(
     context.body,
     [left ? "leftHand" : "rightHand"],
   );
-  const gripAt: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(context.body, tool.side, "grip");
+  const gripAt: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(context.body, tool.side, "grip");
   const hand: number = left
     ? AutoMovieEngineBoneIndex.leftHand
     : AutoMovieEngineBoneIndex.rightHand;

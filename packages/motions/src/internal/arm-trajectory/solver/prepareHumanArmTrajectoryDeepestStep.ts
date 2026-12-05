@@ -16,10 +16,10 @@ import {
 } from "../clearance/prepareHumanArmSweepHalfStepSphere";
 import { prepareHumanArmSweepHalfStepPoint } from "../clearance/prepareHumanArmSweepHalfStepPoint";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import type { HumanArmTrajectorySweep } from "../../../posture/internal/HumanArmTrajectorySweep";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArmShapeBoxDistance";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISwept as IHumanArmTrajectorySweepSwept } from "../human-arm-trajectory-sweep/ISwept";
 
 /*
  * A part's deepest probe past its allowance over one frame step, as a sweep
@@ -39,7 +39,7 @@ import { prepareHumanArmShapeBoxDistance } from "../../arm-shape/prepareHumanArm
  * reports the deepest sweep at the placed arm and the relevant audit part.
  */
 export function prepareHumanArmTrajectoryDeepestStep(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   shape: number,
@@ -67,8 +67,8 @@ export function prepareHumanArmTrajectoryDeepestStep(
     return (
       placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
       link: IHumanArmTrajectoryLinksLink,
-    ): HumanArmTrajectorySweep.ISwept | undefined => {
-      let best: HumanArmTrajectorySweep.ISwept | undefined;
+    ): IHumanArmTrajectorySweepSwept | undefined => {
+      let best: IHumanArmTrajectorySweepSwept | undefined;
       let deepest: number = 0;
       for (const probe of link.probes) {
         const r: number = placed[k]!.probes[probe]![1];
@@ -135,7 +135,7 @@ export function prepareHumanArmTrajectoryDeepestStep(
 type IStep = (
   placed: readonly IAutoMovieMotionHumanArmGeometry.IPlaced[],
   link: IHumanArmTrajectoryLinksLink,
-) => HumanArmTrajectorySweep.ISwept | undefined;
+) => IHumanArmTrajectorySweepSwept | undefined;
 
 function prepareNearest(
   shape: IAutoMovieMotionHumanArmGeometry.IShape,

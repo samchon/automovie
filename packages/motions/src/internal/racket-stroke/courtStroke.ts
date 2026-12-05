@@ -19,11 +19,11 @@ import type {
 } from "@automovie/interface";
 
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { motionClock } from "../phase-clock/motionClock";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
@@ -31,7 +31,7 @@ import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlace
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";

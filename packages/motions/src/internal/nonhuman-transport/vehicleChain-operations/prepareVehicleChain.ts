@@ -15,8 +15,8 @@ import { findVehicleStretchesAbove } from "../findVehicleStretchesAbove";
 import { mergeVehicleWindows } from "../mergeVehicleWindows";
 import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
+import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
 import {
-  type IVehicleRollSample,
   type IPreparedVehicleRoll,
   sampleVehicleRollGrid,
 } from "../vehicleRoll";
@@ -109,14 +109,13 @@ export function prepareVehicleChain<Link extends string>(
     const count: number = entered(t);
     return count > 0 && t < still[count - 1]!.end;
   }
-  function pedalled(t: number, sample?: IVehicleRollSample): number {
+  function pedalled(t: number, distance?: number): number {
     const window: IStill | undefined = still[entered(t) - 1];
     if (window !== undefined && t < window.end) return window.held;
-    const distance: number =
-      sample === undefined ? drivenRoll.at(t) : drivenRoll.atSample(sample);
+    const roll: number = distance ?? drivenRoll.at(t);
     return window === undefined
-      ? distance
-      : window.held + (distance - window.endRoll);
+      ? roll
+      : window.held + (roll - window.endRoll);
   }
 
   // Gear segments: the gear changes where the wheel's speed crosses the
@@ -161,12 +160,12 @@ export function prepareVehicleChain<Link extends string>(
       segments.length,
       (index: number): number => segments[index]!.start,
     );
-  function turns(t: number, sample?: IVehicleRollSample): number {
+  function turns(t: number, distance?: number): number {
     const clamped: number = Math.min(end, Math.max(start, t));
     const segment: ISegment = segments[segmentsBy(clamped) - 1]!;
     return (
       segment.base +
-      (pedalled(clamped, sample) - segment.at) / segment.development
+      (pedalled(clamped, distance) - segment.at) / segment.development
     );
   }
 
@@ -205,22 +204,30 @@ export function prepareVehicleChain<Link extends string>(
     previous = endAngle;
   }
   const parked: (angle: number) => number = prepareVehicleParkOffset(parks);
-  function crank(t: number, sample?: IVehicleRollSample): number {
-    const angle: number = 360 * turns(t, sample);
+  function crank(t: number, distance?: number): number {
+    const angle: number = 360 * turns(t, distance);
     return angle + parked(angle);
   }
 
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
+  const atStart: number = crank(start);
+  const whole: number = crank(end);
   const crankWhen: (value: number) => number = prepareMonotoneInverse(
     crank,
     start,
     end,
+    atStart,
+    whole,
   );
-  const whole: number = crank(end);
+  const targets: number[] = [];
   for (let k: number = 1; 180 * k <= whole; ++k)
-    instants.push({
-      name: k % 2 === 0 ? "leftTopDeadCentre" : "rightTopDeadCentre",
-      time: crankWhen(180 * k),
+    targets.push(180 * k);
+  readOrderedMonotoneInverses(crank, { start, end, atStart, atEnd: whole }, targets)
+    .forEach((time: number, index: number): void => {
+      instants.push({
+        name: index % 2 === 1 ? "leftTopDeadCentre" : "rightTopDeadCentre",
+        time,
+      });
     });
   shifts.forEach((time: number, i: number): void => {
     if (!stopped(time)) instants.push({ name: `shift${i + 1}`, time: time });
@@ -240,8 +247,8 @@ export function prepareVehicleChain<Link extends string>(
     prepareVehicleWheelTravel(joint);
   return {
     link: chain.crank,
-    crank: (t: number, sample?: IVehicleRollSample): number =>
-      travel(crank(t, sample)),
+    crank: (t: number, distance?: number): number =>
+      travel(crank(t, distance)),
     cycle: AutoMovieEngineMotionCycle.prepareFromTurns({
       name: "crank",
       turns: (t: number): number => crank(t) / 360,

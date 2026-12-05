@@ -9,7 +9,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -21,6 +20,8 @@ import { humanMountSpan } from "../mount-transfers/HumanMount";
 import type { IHumanMountedSeatsContext } from "./IHumanMountedSeatsContext";
 import { HUMAN_MOUNTED_SEATS_CLEAR } from "./HUMAN_MOUNTED_SEATS_CLEAR";
 import { HUMAN_MOUNTED_SEATS_OUT } from "./HUMAN_MOUNTED_SEATS_OUT";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
 /*
  * The side-saddle seat: the pelvis turned square to the carrier's front on
@@ -47,8 +48,8 @@ export function humanMountedSeatsAside(
     pitch: entry.pitch,
     roll: 0,
   };
-  const root: IAutoMovieVector3 = seated.prepareRoot(body)(
-    seated.prepareSocket(body)(entry),
+  const root: IAutoMovieVector3 = seatedPrepareRoot(body)(
+    seatedPrepareSocket(body)(entry),
     attitude,
   );
   const turn: IAutoMovieQuaternion = humanPostureHeading(attitude);

@@ -1,6 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { addContourLoftVector, scaleContourLoftVector } from "../AutoMovieContourLoftCurves64Data";
 
+/** Average a point list. */
 export function centroid(
   points: AutoMovieVector3Tuple[],
 ): AutoMovieVector3Tuple {

@@ -2,13 +2,12 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import type { IHumanTrunkPoseCrouchFit } from "./IHumanTrunkPoseCrouchFit";
 import type { IHumanTrunkPoseShape } from "./IHumanTrunkPoseShape";
 import { prepareHumanBalanceShift } from "../balance-reading/prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseCrouchBack } from "./prepareHumanTrunkPoseCrouchBack";
 import { prepareHumanTrunkPoseFooting } from "./prepareHumanTrunkPoseFooting";
+import { fixed as humanPhysicsFixed } from "../law/human-physics/fixed";
 
 /*
  * Prepare one crouch's planted feet and full-depth balance shift so repeated
@@ -26,7 +25,7 @@ export function prepareHumanTrunkPoseCrouch(
   window?: IAutoMovieMotionHumanBalance.Window,
 ): IHumanTrunkPoseCrouchFit {
   if (window === undefined)
-    HumanPhysics.fixed(
+    humanPhysicsFixed(
       props,
       "a geometric crouch share has no event clock for a timed balance correction",
     );

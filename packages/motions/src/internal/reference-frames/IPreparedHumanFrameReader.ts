@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import type { HumanPostureAt } from "../../authoring/internal/HumanPostureAt";
+import type { HumanPostureAt } from "./HumanPostureAt";
 import type { IHumanFrameReader } from "./IHumanFrameReader";
 
 export interface IPreparedHumanFrameReader extends IHumanFrameReader {

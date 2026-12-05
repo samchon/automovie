@@ -1,16 +1,5 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanFlight,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
+import type { IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { aerialCanopyDescent } from "../internal/aerial/aerialCanopyDescent";
 
 /** Airborne action templates that use the performer's current exit frame. */
 export namespace AutoMovieMotionHumanAerial {
@@ -45,38 +34,6 @@ export namespace AutoMovieMotionHumanAerial {
   export function canopyDescent(
     context: IAutoMovieMotionHumanActionContext<ICanopyDescent>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["airborne"]);
-    const { canopy, keys }: ICanopyDescent = context.params;
-    const { measure, inflatedDuration, place }: IAutoMovieMotionHumanFlight.IPreparedFall =
-      AutoMovieMotionHumanFlight.prepareFall(context, context.params);
-    const phases: IAutoMovieMotionHumanPhases<CanopyInstant | "freeFall"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "freeFall", length: measure.open, fixed: true, event: false },
-          {
-            name: "deploy",
-            length: canopy.inflation,
-            fixed: true,
-            event: false,
-          },
-          {
-            name: "full",
-            length: inflatedDuration,
-            fixed: true,
-            event: false,
-          },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: place({
-        phases,
-        open: "deploy",
-        end: "end",
-        keys,
-      }),
-      parts: [],
-      decisive: "touchdown",
-    });
+    return aerialCanopyDescent(context);
   }
 }

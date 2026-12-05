@@ -14,14 +14,11 @@ import type {
   IAutoMovieScheduleEntry,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHitTrack } from "../../perform/internal/HumanHitTrack";
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
 import {
   describeUnplayedHumanActionEvent,
 } from "../performance-cues/describeUnplayedHumanActionEvent";
-import { HumanPerformanceContacts } from "../../perform/internal/HumanPerformanceContacts";
-import { HumanPerformanceOverlays } from "../../perform/internal/HumanPerformanceOverlays";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
@@ -34,6 +31,9 @@ import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
 import { prepareHumanScheduleAlignment } from "./prepareHumanScheduleAlignment";
 import { readHumanScheduleLatency } from "./readHumanScheduleLatency";
 import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
+import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
+import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
+import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
 
 /**
  * Place a performance on the film clock with scoped timing demand. Report
@@ -116,15 +116,15 @@ export function resolveHumanPerformanceSchedule(
       if (recordsLayerEvents)
         recordPlacedHumanActionEvents(person, entry);
       if (!overlay && entry.cut === undefined) return;
-      if (overlay) HumanPerformanceOverlays.finish(person, entry);
+      if (overlay) humanPerformanceOverlaysFinish(person, entry);
       if (entry.cut !== undefined)
-        HumanPerformanceContacts.cutHolds(person, entry.index, entry.end);
+        humanPerformanceContactsCutHolds(person, entry.index, entry.end);
     },
     realizedEnd: (entry: IAutoMovieScheduleEntry): number | undefined =>
       self.clipped[entry.index],
     // A struck subject's hits are a track computed from what is placed.
     instants: (of: string): readonly IAutoMovieScheduleCue[] | undefined =>
-      HumanHitTrack.instants(self, of),
+      humanHitTrackInstants(self, of),
     cues: {
       ...self.cues,
       ...cuedLayers(self),

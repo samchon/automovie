@@ -15,14 +15,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeld } from "../locomotion/IPrepareSupportHeldFramesHeld";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
-import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
-import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
+import type { SupportContactForm } from "../support-contacts/SupportContactForm";
+import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { prepareSupportLimbSeed } from "../locomotion/prepareSupportLimbSeed";
 
 /*

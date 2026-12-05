@@ -19,7 +19,6 @@ import type {
 
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
@@ -37,6 +36,8 @@ import {
   HUMAN_WEAPON_PRESENT_TURN,
 } from "./HumanWeaponPresent";
 import type { IHumanWeaponPosePosed } from "./IHumanWeaponPosePosed";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /*
  * A presentation's stance and pose with the weapon as a setup holds it.
@@ -156,8 +157,8 @@ export function HumanWeaponPose(
   const bones: IAutoMovieResolvedBones = prepareResolveHumanTrunk(
     context.body,
   )(bladed);
-  const placeGrip: ReturnType<typeof HumanHand.preparePlace> =
-    HumanHand.preparePlace(context.body, s.tool.side, "grip", "relaxed");
+  const placeGrip: ReturnType<typeof humanHandPreparePlace> =
+    humanHandPreparePlace(context.body, s.tool.side, "grip", "relaxed");
   const upper: number =
     s.tool.side === "left"
       ? AutoMovieEngineBoneIndex.leftUpperArm
@@ -331,7 +332,7 @@ export function HumanWeaponPose(
             eye,
             s.arm +
               AutoMovieEngineVector3.length(
-                HumanHand.prepareOffset(context.body, s.tool.side, "grip")()
+                humanHandPrepareOffset(context.body, s.tool.side, "grip")()
                   .point,
               ),
           ),

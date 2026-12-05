@@ -14,11 +14,13 @@ import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareHumanArmColliderReaders, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
   IHumanArmTrajectoryLimitsRead,
 } from "./IHumanArmTrajectoryLimitsRead";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import { prepareHeld as humanArmTrajectoryPairsPrepareHeld } from "../human-arm-trajectory-pairs/prepareHeld";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
 
 /*
  * Read each limited point on the actual hand and the site's asked frame.
@@ -30,24 +32,24 @@ import type {
  * When limits name no asked rotation.
  */
 export function prepareHumanArmTrajectoryLimits(
-  site: HumanArmTrajectoryModel.ISite,
+  site: IHumanArmTrajectoryModelSite,
   frame: IAutoMovieMotionHumanArmGeometry.IFrame,
 ): (
-  at: HumanArmTrajectoryPairs.ILocated,
+  at: IHumanArmTrajectoryPairsLocated,
   own: IAutoMovieMotionHumanArmGeometry.IPlaced,
 ) => IHumanArmTrajectoryLimitsRead[] {
   const skin: ReturnType<typeof prepareSkin> | undefined =
     site.skinDistance === undefined
       ? undefined
       : prepareSkin(frame, site.skinDistance);
-  const held: ReturnType<typeof HumanArmTrajectoryPairs.prepareHeld> =
-    HumanArmTrajectoryPairs.prepareHeld(site);
+  const held: ReturnType<typeof humanArmTrajectoryPairsPrepareHeld> =
+    humanArmTrajectoryPairsPrepareHeld(site);
   const limits: readonly ILimit[] | undefined = site.limits?.map(
     (
-      limit: NonNullable<HumanArmTrajectoryModel.ISite["limits"]>[number],
+      limit: NonNullable<IHumanArmTrajectoryModelSite["limits"]>[number],
     ): ILimit => ({
       contact: limit.contact,
-      pad: HumanArmTrajectoryPairs.preparePad(limit.contact),
+      pad: humanArmTrajectoryPairsPreparePad(limit.contact),
       offset: AutoMovieEngineVector3.subtract(limit.contact, site.contact),
       allowance: Math.max(
         0,
@@ -56,7 +58,7 @@ export function prepareHumanArmTrajectoryLimits(
     }),
   );
   return (
-    at: HumanArmTrajectoryPairs.ILocated,
+    at: IHumanArmTrajectoryPairsLocated,
     own: IAutoMovieMotionHumanArmGeometry.IPlaced,
   ): IHumanArmTrajectoryLimitsRead[] => {
     const material: IHumanArmTrajectoryLimitsRead[] =
@@ -102,7 +104,7 @@ interface ILimit {
   /*
    * Its point on an arm placed.
    */
-  pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad>;
+  pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad>;
 
   /*
    * The point from the site's contact, in that frame.

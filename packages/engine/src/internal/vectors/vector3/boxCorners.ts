@@ -1,12 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * List the eight corners of an axis-aligned box, X outermost and Z
- * innermost.
+ * List the eight corners of an axis-aligned box.
  *
- * @param min The box's least corner.
- * @param max The box's greatest corner.
- * @returns The corners, from `min` to `max`.
+ * Orders X outermost and Z innermost, from `min` to `max`.
  */
 export function boxCorners(
   min: IAutoMovieVector3,

@@ -12,15 +12,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanCollidersLowest } from "../../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
-import type { ISupportContactStance } from "../../internal/support-contacts/ISupportContactStance";
-import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
-import type { SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
-import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
-import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
+import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { ISupportContactStance } from "./ISupportContactStance";
+import type { SupportContactForm } from "./SupportContactForm";
+import type { SupportContactPlace } from "./SupportContactPlace";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import { supportContactOnFloor } from "./supportContactOnFloor";
 
 /*
  * The posture a support stance prefers over a key: its stated shape placed

@@ -1,14 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Snapshot a vector segment and return a function that evaluates its affine
- * line.
+ * Snapshot a segment and return its linear interpolator.
  *
- * Use one Cartesian frame and unit for both endpoints. The evaluator retains
- * the initial origin and coordinate differences. Later edits to the endpoint
- * records are invisible. Each call adds the origin to the endpoint difference
- * multiplied by the ratio, returns a fresh vector and allows extrapolation.
- * Ordinary binary64 operations apply, including overflow in the difference.
+ * Later edits of `from` and `to` do not reach the interpolator. A ratio outside
+ * [0, 1] extrapolates, and each call returns a fresh vector.
  */
 export function prepareLerp(
   from: IAutoMovieVector3,

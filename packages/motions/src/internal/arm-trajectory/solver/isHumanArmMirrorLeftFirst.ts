@@ -1,4 +1,5 @@
-import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
+
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
 
 /*
  * An arms' trajectory problem (`HumanArmTrajectory.IProblem`) read in the
@@ -15,7 +16,7 @@ import type { HumanArmTrajectory } from "../../../posture/internal/HumanArmTraje
  * Returns: Whether its first arm is the left.
  */
 export function isHumanArmMirrorLeftFirst(
-  problem: HumanArmTrajectory.IProblem,
+  problem: IHumanArmTrajectoryProblem,
 ): boolean {
   return problem.arms[0]!.side === "left";
 }

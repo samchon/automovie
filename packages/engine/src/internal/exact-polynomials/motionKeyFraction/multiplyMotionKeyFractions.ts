@@ -2,6 +2,7 @@ import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { MOTION_KEY_ZERO } from "./MOTION_KEY_ZERO";
 import { gcd } from "./gcd";
 
+/** Multiply two fractions into a reduced fraction. */
 export function multiplyMotionKeyFractions(
   a: IMotionKeyFraction,
   b: IMotionKeyFraction,

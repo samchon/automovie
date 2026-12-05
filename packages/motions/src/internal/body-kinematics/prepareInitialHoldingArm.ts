@@ -16,10 +16,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanLimbs";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
 
 /*

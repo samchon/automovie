@@ -13,7 +13,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import {
   prepareHumanBodyFitFit,
@@ -27,7 +26,8 @@ import {
 import {
   AutoMovieMotionHumanVariation,
 } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /** Fit an authored pose against its supports and measured relations. */
 export function fitAuthoredHumanPose(
@@ -212,7 +212,7 @@ function fitTarget(
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     };
   if (effector.type === "hand") {
-    const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+    const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
       context.body,
       effector.side,
       effector.surface ?? "palm",

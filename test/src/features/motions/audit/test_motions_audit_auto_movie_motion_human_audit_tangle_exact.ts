@@ -6,11 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { AutoMovieMotionHumanAuditTangleMargin } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleMargin";
-import { AutoMovieMotionHumanAuditTangleModel } from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { prepareMotionHumanAuditDepths } from "../../../../../packages/motions/src/internal/collider-audit/prepareMotionHumanAuditDepths";
 import { nclose } from "../../internal/nclose";
+import { prepareWithin as autoMovieMotionHumanAuditTangleMarginPrepareWithin } from "../../../../../packages/motions/src/internal/collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareWithin";
+import { prepareExcess as autoMovieMotionHumanAuditTangleModelPrepareExcess } from "../../../../../packages/motions/src/internal/body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareExcess";
 
 /**
  * The tangle reading counts a segment's face passing between another's corners
@@ -118,7 +117,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_tangle_exact():
     place(crossing + 1),
   );
 
-  const within = AutoMovieMotionHumanAuditTangleMargin.prepareWithin(free, []);
+  const within = autoMovieMotionHumanAuditTangleMarginPrepareWithin(free, []);
   const depths = parts.map((part) =>
     prepareMotionHumanAuditDepths(part.shapes),
   );
@@ -129,7 +128,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_tangle_exact():
       [1, 0],
     ].every(
       ([i, j]) =>
-        AutoMovieMotionHumanAuditTangleModel.prepareExcess(
+        autoMovieMotionHumanAuditTangleModelPrepareExcess(
           free,
           i!,
           j!,
@@ -148,7 +147,7 @@ export function test_motions_audit_auto_movie_motion_human_audit_tangle_exact():
   );
   TestValidator.equals(
     "the same overlap at rest is the pair's reference",
-    AutoMovieMotionHumanAuditTangleMargin.prepareWithin(model(crossed), [])(
+    autoMovieMotionHumanAuditTangleMarginPrepareWithin(model(crossed), [])(
       crossed,
       [],
     ).flatMap((row) => row.pair ?? []),

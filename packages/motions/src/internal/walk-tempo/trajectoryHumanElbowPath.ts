@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITrajectoryHumanElbowPathProps } from "./ITrajectoryHumanElbowPathProps";
-import { humanArmPlannedPlanned } from "../../compose/internal/humanArmPlannedPlanned";
+import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
 import { prepareHumanArmObservationLimbs } from "../arm-observation/prepareHumanArmObservationLimbs";
 import { trajectoryHumanElbowPathSide } from "./trajectoryHumanElbowPathSide";
 

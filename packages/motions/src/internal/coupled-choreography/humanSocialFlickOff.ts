@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { MOTION_MANNER_PRESETS } from "../../compose/internal/MOTION_MANNER_PRESETS";
+import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
 
 

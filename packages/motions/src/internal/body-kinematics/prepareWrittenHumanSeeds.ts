@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareReadHumanLimbSeed } from "./prepareReadHumanLimbSeed";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * The placement a resolve of a posture's limb goals takes where no fit of an

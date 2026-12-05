@@ -18,7 +18,10 @@ const plans = {
   formations: [["--actors", "100,300"]],
   contact: [[]],
   wardrobe: [[]],
+  dojo: [[]],
+  vehicles: [[]],
 };
+const galleryWorkloads: readonly string[] = ["wardrobe", "dojo", "vehicles"];
 type Workload = keyof typeof plans;
 type ArmName = "base" | "head";
 type Digest = "inputHash" | "outputHash" | "cueHash" | "fidelityHash";
@@ -39,7 +42,7 @@ interface IExitStatus {
 interface IObservation {
   [key: string]: unknown;
   stage: "result" | "formation-witness" | "contact-refusal" |
-    "office-acceptance" | "office-refusal" | "wardrobe-jobs";
+    "office-acceptance" | "office-refusal" | "gallery-jobs";
   count?: number;
   representation?: string;
   groupMaterial?: string;
@@ -69,7 +72,7 @@ interface IPairedTimes {
   stages: { stage: string; changes: Record<string, number> }[];
 }
 
-const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd";
+const defaultWorkloads = "humans,office,office-40,selective-set-down,monkey,staged-crowd,dojo,vehicles";
 const benchmark = path.join(__dirname, "run.cts");
 const head = path.resolve(__dirname, "../../..");
 
@@ -129,9 +132,14 @@ async function run(arm: IArm, workload: Workload, args: readonly string[], seed:
       item.inputHash === officeRelease.inputHash && item.kind === "missing-action" &&
       item.action === officeRelease.action)
     : undefined;
+  // The baseline may refuse a Gallery take the head accepts; it still reports
+  // every take, and a refused take exits with 1.
+  const galleryRefusal = arm.name === "base" && galleryWorkloads.includes(workload) &&
+    status.code === 1 && observed.some((item) => item.stage === "result" && item.judgment !== null);
   return {
     arm: arm.name, repeat, observed,
-    ok: status.code === 0 && resultCoverage(workload, args, observed) && acceptsOffice,
+    ok: (status.code === 0 || galleryRefusal) &&
+      resultCoverage(workload, args, observed, arm.name) && acceptsOffice,
     officeBaselineRefusal,
   };
 }
@@ -167,15 +175,18 @@ function hasSample(value: unknown): boolean {
     [sample?.p50Ms, sample?.p95Ms, sample?.p99Ms].every(duration);
 }
 
-function wardrobeCoverage(results: readonly IObservation[], observed: readonly IObservation[]): boolean {
-  const manifests = observed.filter(({ stage }) => stage === "wardrobe-jobs");
+// Every listed take reports once. An accepted take reports its baked output;
+// only the baseline may report a refusal instead.
+function galleryCoverage(results: readonly IObservation[], observed: readonly IObservation[], arm: ArmName): boolean {
+  const manifests = observed.filter(({ stage }) => stage === "gallery-jobs");
   const jobs: unknown = manifests[0]?.jobs;
   return manifests.length === 1 && Array.isArray(jobs) && jobs.length > 0 &&
-    results.length === jobs.length && jobs.every((entry: unknown, index) => {
+    results.length === jobs.length && jobs.every((entry: unknown) => {
       const job = fields(entry);
-      return job?.id === "wardrobe-change" && job.index === index && typeof job.label === "string" &&
-        results.some((row) => row.job?.id === job.id && row.job?.index === index &&
-          row.job.label === job.label && row.judgment === null && hasTiming(row.take) && hasTiming(row.verify));
+      return typeof job?.id === "string" && typeof job.index === "number" && typeof job.label === "string" &&
+        results.some((row) => row.job?.id === job.id && row.job?.index === job.index &&
+          row.job.label === job.label && digest(row.inputHash) && hasTiming(row.take) && hasTiming(row.verify) &&
+          (row.judgment === null ? digest(row.outputHash) : arm === "base"));
     });
 }
 
@@ -205,10 +216,10 @@ function stagedCoverage(counts: readonly number[], args: readonly string[], resu
     });
 }
 
-function resultCoverage(workload: Workload, args: readonly string[], observed: readonly IObservation[]): boolean {
+function resultCoverage(workload: Workload, args: readonly string[], observed: readonly IObservation[], arm: ArmName): boolean {
   const results = observed.filter(({ stage }) => stage === "result");
+  if (galleryWorkloads.includes(workload)) return galleryCoverage(results, observed, arm);
   if (!results.every(({ inputHash, outputHash }) => digest(inputHash) && digest(outputHash))) return false;
-  if (workload === "wardrobe") return wardrobeCoverage(results, observed);
   if (!results.every((row) => hasTiming(row.fixture))) return false;
   if (workload === "humans" || workload === "formations" || workload === "staged-crowd") {
     const counts = args[args.indexOf("--actors") + 1]!.split(",").map(Number);
@@ -222,7 +233,7 @@ function resultCoverage(workload: Workload, args: readonly string[], observed: r
 function isObservation(value: unknown): value is IObservation {
   if (typeof value !== "object" || value === null || !("stage" in value)) return false;
   return value.stage === "result" || value.stage === "formation-witness" || value.stage === "contact-refusal" ||
-    value.stage === "office-acceptance" || value.stage === "office-refusal" || value.stage === "wardrobe-jobs";
+    value.stage === "office-acceptance" || value.stage === "office-refusal" || value.stage === "gallery-jobs";
 }
 
 function accepted(workload: Workload, args: readonly string[], trials: readonly ITrial[]): boolean {
@@ -249,7 +260,7 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
   const rows = new Map<string, Row>();
   for (const { arm, repeat, observed } of trials)
     for (const result of observed) {
-      if (result.stage === "wardrobe-jobs") continue;
+      if (result.stage === "gallery-jobs") continue;
       const key = rowKey(result);
       const row: Row = rows.get(key) ?? { base: [], head: [] };
       row[arm].push({ repeat, ...result });

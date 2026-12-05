@@ -5,9 +5,6 @@ import {
   HUMAN_ARM_TRAJECTORY_TOLERANCE,
 } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { preparePlacedHumanArmColliders, type IPlacedHumanArmColliders } from "../../arm-shape/HumanArmShapes";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type { IHumanArmExcess } from "./IHumanArmExcess";
 import type { IHumanArmViolation } from "./IHumanArmViolation";
 import {
@@ -18,6 +15,12 @@ import {
 } from "./prepareHumanArmTrajectoryLimits";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /*
  * How far the arms' configuration at a waypoint passes the tangle audit's
@@ -38,7 +41,7 @@ import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
  * The reader can also collect the chains of a valid configuration.
  */
 export function prepareHumanArmTrajectoryInvalid(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (k: number, forwardCertified?: boolean) => IWaypoint {
   const coordinates: readonly ReturnType<
     typeof prepareHumanArmCoordinateExcess
@@ -59,17 +62,17 @@ export function prepareHumanArmTrajectoryInvalid(
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
     prepareNameArmTrajectoryPair(c);
   const locate = c.setups.map((_, a: number) =>
-    HumanArmTrajectoryPairs.prepareLocated(c, a),
+    humanArmTrajectoryPairsPrepareLocated(c, a),
   );
   const deepestAt = c.setups.map((_, a: number) =>
-    HumanArmTrajectoryPairs.prepareDeepest(c, a, 0),
+    humanArmTrajectoryPairsPrepareDeepest(c, a, 0),
   );
   const embeddedAt = c.setups.map((_, a: number) =>
-    HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0),
+    prepareEmbedded(c, a, 0),
   );
   const crossingAt =
     c.setups.length === 2
-      ? HumanArmTrajectoryOverlap.prepareCrossing(c, 0)
+      ? prepareCrossing(c, 0)
       : undefined;
   return (
     k: number,
@@ -78,10 +81,10 @@ export function prepareHumanArmTrajectoryInvalid(
     // Each arm's task points here, where they are read.
     const held: readonly (ITask | undefined)[] = c.sites.map(
       (
-        sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[],
+        sites: readonly (IHumanArmTrajectoryModelSite | undefined)[],
         a: number,
       ): ITask | undefined => {
-        const site: HumanArmTrajectoryModel.ISite | undefined = sites[k];
+        const site: IHumanArmTrajectoryModelSite | undefined = sites[k];
         return site !== undefined &&
           (site.limits !== undefined || site.skinDistance !== undefined)
           ? {
@@ -216,7 +219,7 @@ interface ITask {
   /*
    * The site that names them.
    */
-  site: HumanArmTrajectoryModel.ISite;
+  site: IHumanArmTrajectoryModelSite;
 
   /*
    * Their readings.
@@ -226,7 +229,7 @@ interface ITask {
   /*
    * The site as the arms placed put it.
    */
-  locate: ReturnType<ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated>>;
+  locate: ReturnType<ReturnType<typeof humanArmTrajectoryPairsPrepareLocated>>;
 }
 
 /*

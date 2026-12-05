@@ -1,11 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * Create a mutable Cartesian vector from its X, Y and Z components.
- *
- * Each omitted component defaults to zero. Supplied numbers are stored
- * directly, and the result is a fresh record.
- */
+/** Create a vector, each omitted component zero. */
 export function create(
   x: number = 0,
   y: number = 0,

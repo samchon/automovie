@@ -8,9 +8,10 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanWater } from "./internal/HumanWater";
-import { prepareImmersedSwim } from "./internal/prepareImmersedSwim";
+import { prepareImmersedSwim } from "../internal/surface-swim/prepareImmersedSwim";
+import { prepareSum as humanWaterPrepareSum } from "../internal/aquatic-motion/human-water/prepareSum";
+import { prepareFloat as humanWaterPrepareFloat } from "../internal/aquatic-motion/human-water/prepareFloat";
+import { prepareStroke as humanWaterPrepareStroke } from "../internal/aquatic-motion/human-water/prepareStroke";
 
 /**
  * Prepare buoyancy, drag, float height and stroke travel in still water.
@@ -62,7 +63,7 @@ export namespace AutoMovieMotionHumanWater {
     bones: IAutoMovieResolvedBones,
     velocity: IAutoMovieVector3,
   ) => IAutoMovieMotionHumanWater.ISum {
-    return HumanWater.prepareSum(body, water);
+    return humanWaterPrepareSum(body, water);
   }
 
   /**
@@ -78,7 +79,7 @@ export namespace AutoMovieMotionHumanWater {
     body: IAutoMovieMotionHumanBody,
     water: IAutoMovieMotionHumanWater,
   ): (bones: IAutoMovieResolvedBones) => number | null {
-    return HumanWater.prepareFloat(body, water);
+    return humanWaterPrepareFloat(body, water);
   }
 
   /**
@@ -103,6 +104,6 @@ export namespace AutoMovieMotionHumanWater {
   ): (
     stroke: IAutoMovieMotionHumanWater.IStroke,
   ) => IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return HumanWater.prepareStroke(body, water);
+    return humanWaterPrepareStroke(body, water);
   }
 }

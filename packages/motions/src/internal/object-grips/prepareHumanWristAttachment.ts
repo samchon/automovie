@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { prepareHumanGripFrame } from "../../internal/object-grips/prepareHumanGripFrame";
+import { prepareHumanGripFrame } from "./prepareHumanGripFrame";
 
 /** Convert a wrist-local displacement to the grip frame used in playback. */
 export function prepareHumanWristAttachment(

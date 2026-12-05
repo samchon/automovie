@@ -68,7 +68,8 @@ import type { ISoftBodyTetherState } from "../internal/soft-body-tethers/ISoftBo
 import { prepareSoftBodyTethers } from "../internal/soft-body-tethers/prepareSoftBodyTethers";
 import type { IIndexedSoftClothTopology } from "../internal/soft-body-topology/IIndexedSoftClothTopology";
 import type { ISoftClothEdge } from "../internal/soft-body-topology/ISoftClothEdge";
-import { prepareIndexedSoftCloth, shortestIndexedSoftClothRest } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { prepareIndexedSoftCloth } from "../internal/soft-body-topology/prepareIndexedSoftCloth";
+import { shortestIndexedSoftClothRest } from "../internal/soft-body-topology/shortestIndexedSoftClothRest";
 import { prepareProjectSoftBodyTethers } from "../internal/soft-body-tethers/prepareProjectSoftBodyTethers";
 import { prepareSoftBodyAerodynamics } from "../internal/soft-body-aerodynamics/prepareSoftBodyAerodynamics";
 import { prepareSoftBodyDihedralAngle } from "../internal/soft-body-bending/prepareSoftBodyDihedralAngle";

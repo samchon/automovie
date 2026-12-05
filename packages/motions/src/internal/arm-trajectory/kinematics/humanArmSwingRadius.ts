@@ -1,5 +1,5 @@
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * The radius of an arm's chart disc in coordinate units: the chart's unit
@@ -9,7 +9,7 @@ import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArm
  * Returns: The radius.
  */
 export function humanArmSwingRadius(
-  c: Pick<HumanArmTrajectoryModel.IContext, "rest" | "back">,
+  c: Pick<IHumanArmTrajectoryModelContext, "rest" | "back">,
   a: number,
 ): number {
   return Math.max(

@@ -5,13 +5,13 @@ import type {
 
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportPlanKey } from "./ISupportPlanKey";
 import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSupportHeldFramesSocket";
-import type { SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
-import { prepareSupportContactForm } from "../../internal/support-contacts/prepareSupportContactForm";
+import type { SupportContactForm } from "./SupportContactForm";
+import { prepareSupportContactForm } from "./prepareSupportContactForm";
 
 /*
  * The sole socket each floor foot holds through its window: its ball, the point

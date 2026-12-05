@@ -1,8 +1,5 @@
 import { TestValidator } from "@nestia/e2e";
-
-import {
-  AutoMovieMotionHumanAuditTangleModel,
-} from "../../../../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditTangleModel";
+import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../../../../packages/motions/src/internal/body-kinematics/auto-movie-motion-human-audit-tangle-model/group";
 
 /**
  * `AutoMovieMotionHumanAuditTangleModel.group` names the part a bone belongs to
@@ -20,11 +17,11 @@ export function test_motions_audit_auto_movie_motion_human_audit_tangle_model_gr
   TestValidator.equals(
     "the parts",
     [
-      AutoMovieMotionHumanAuditTangleModel.group("leftIndexDistal"),
-      AutoMovieMotionHumanAuditTangleModel.group("leftHand"),
-      AutoMovieMotionHumanAuditTangleModel.group("rightToes"),
-      AutoMovieMotionHumanAuditTangleModel.group("rightLowerArm"),
-      AutoMovieMotionHumanAuditTangleModel.group("head"),
+      autoMovieMotionHumanAuditTangleModelGroup("leftIndexDistal"),
+      autoMovieMotionHumanAuditTangleModelGroup("leftHand"),
+      autoMovieMotionHumanAuditTangleModelGroup("rightToes"),
+      autoMovieMotionHumanAuditTangleModelGroup("rightLowerArm"),
+      autoMovieMotionHumanAuditTangleModelGroup("head"),
     ],
     ["leftHand", "leftHand", "rightFoot", "rightLowerArm", "head"],
   );

@@ -10,9 +10,9 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
-import type { ISoundSubjectSample } from "../../internal/spatial-sound/ISoundSubjectSample";
-import type { prepareSampleSoundSubject } from "../../internal/spatial-sound/prepareSampleSoundSubject";
-import { AUTOMOVIE_CONTACT_MODES } from "../../sound/constants/AUTOMOVIE_CONTACT_MODES";
+import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
+import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
+import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
 
 /*
  * The physical quantities of one contact event: each subject's acoustic class

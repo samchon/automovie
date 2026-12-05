@@ -6,7 +6,6 @@ import type {
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { prepareAssembleHumanPosture } from "../../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "../../body-kinematics/prepareFitHumanPosture";
 import type { IFixedSeatWorkingPosturesFeedback } from "./fixedSeatWorkingPostures";
@@ -15,6 +14,7 @@ import type { prepareFixedSeatWorkingPostures } from "./prepareFixedSeatWorkingP
 import type { IWorkingSeatRidePlanPlan } from "./IWorkingSeatRidePlanPlan";
 import type { Frame } from "./Frame";
 import type { IWorkingSeatRidePlanWritten } from "./IWorkingSeatRidePlanWritten";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../../arm-trajectory/human-arm-trajectory-model/IEvaluation";
 
 /*
  * The native working-seat ride. It proposes torso articulation only when
@@ -115,7 +115,7 @@ function prepareSelect(
           assess: {
             analytic: !next.done,
             inspect: (
-              reading: Readonly<HumanArmTrajectoryModel.IEvaluation>,
+              reading: Readonly<IHumanArmTrajectoryModelEvaluation>,
             ): void => {
               violation = reading.worst.value;
               if (reading.worst.term !== "embedded") return;

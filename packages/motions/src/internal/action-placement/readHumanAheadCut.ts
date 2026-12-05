@@ -6,7 +6,7 @@ import type {
 
 import {
   findHumanPerson,
-} from "../../internal/action-placement";
+} from "./index";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
 
 /*

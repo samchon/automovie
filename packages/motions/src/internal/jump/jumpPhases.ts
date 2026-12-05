@@ -30,7 +30,7 @@ import {
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import {
   prepareRangeSteppingFootPitch,
 } from "../locomotion/prepareRangeSteppingFootPitch";

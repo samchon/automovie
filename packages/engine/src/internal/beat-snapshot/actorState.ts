@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
-import { FORWARD } from "../../film/internal/FORWARD";
+import { FORWARD } from "./FORWARD";
 import type { IActorStateProps } from "./IActorStateProps";
 import { gaitPhaseOf } from "./gaitPhaseOf";
 import { plantsAtEnd } from "./plantsAtEnd";

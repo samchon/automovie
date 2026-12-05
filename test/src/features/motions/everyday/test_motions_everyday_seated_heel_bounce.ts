@@ -3,8 +3,8 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
-
-import { seatedHeelBounce } from "../../../../../packages/motions/src/everyday/internal/seatedHeelBounce";
+import { beatDuration as seatedHeelBounceBeatDuration } from "../../../../../packages/motions/src/internal/seated-placement/seated-heel-bounce/beatDuration";
+import { admitBase as seatedHeelBounceAdmitBase } from "../../../../../packages/motions/src/internal/seated-placement/seated-heel-bounce/admitBase";
 
 /**
  * Four beats at 2 Hz take two seconds and need a seat and two flat feet.
@@ -14,25 +14,25 @@ import { seatedHeelBounce } from "../../../../../packages/motions/src/everyday/i
  * @evidence contracts/development/testing.md#independent-expectations Duration is count divided by cadence. Separate missing-support and zero-input assertions isolate refusal axes.
  */
 export function test_motions_everyday_seated_heel_bounce(): void {
-  assert.equal(seatedHeelBounce.beatDuration(4, 2), 2);
+  assert.equal(seatedHeelBounceBeatDuration(4, 2), 2);
   const seat: IAutoMovieMotionHumanEntryState.ISupport = {
     part: "seat",
     kind: "seat",
     support: { kind: "prop", subject: "chair" },
   };
-  seatedHeelBounce.admitBase("seated", seat, true);
-  assert.throws(() => seatedHeelBounce.beatDuration(0, 2), refuses("count"));
-  assert.throws(() => seatedHeelBounce.beatDuration(4, 0), refuses("cadence"));
+  seatedHeelBounceAdmitBase("seated", seat, true);
+  assert.throws(() => seatedHeelBounceBeatDuration(0, 2), refuses("count"));
+  assert.throws(() => seatedHeelBounceBeatDuration(4, 0), refuses("cadence"));
   assert.throws(
-    () => seatedHeelBounce.admitBase("standing", seat, true),
+    () => seatedHeelBounceAdmitBase("standing", seat, true),
     refuses("base"),
   );
   assert.throws(
-    () => seatedHeelBounce.admitBase("seated", seat, false),
+    () => seatedHeelBounceAdmitBase("seated", seat, false),
     refuses("base"),
   );
   assert.throws(
-    () => seatedHeelBounce.admitBase("seated", undefined, true),
+    () => seatedHeelBounceAdmitBase("seated", undefined, true),
     refuses("base"),
   );
 }

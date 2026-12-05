@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
-import { prepareStandFeetOffset } from "../../internal/foot-support/prepareStandFeetOffset";
-import { prepareWriteStandFeet } from "../../internal/foot-support/prepareWriteStandFeet";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
+import { prepareStandFeetOffset } from "./prepareStandFeetOffset";
+import { prepareWriteStandFeet } from "./prepareWriteStandFeet";
 
 /*
  * A stance's posture at a ratio of its settling, displaced by its sway and

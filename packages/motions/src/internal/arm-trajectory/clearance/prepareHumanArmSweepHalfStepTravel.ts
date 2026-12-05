@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmSweepStepNear } from "./IHumanArmSweepStepNear";
 import type { IHumanArmSweepStepTravel } from "./IHumanArmSweepStepTravel";
 import { prepareHumanArmSweepHalfStepPoint } from "./prepareHumanArmSweepHalfStepPoint";
 import type { IHumanArmSweepHalfStep } from "./IHumanArmSweepHalfStep";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * An arm's trajectory from a read waypoint to the next, as the swept readings take
@@ -28,7 +28,7 @@ import type { IHumanArmSweepHalfStep } from "./IHumanArmSweepHalfStep";
  * the next read waypoint.
  */
 export function prepareHumanArmSweepHalfStepTravel(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   k: number,
   path: readonly number[],

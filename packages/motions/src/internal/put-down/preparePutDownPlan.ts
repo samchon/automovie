@@ -36,10 +36,7 @@ import { preparePutDownTargetCheckContact } from "./preparePutDownTargetCheckCon
 import { preparePutDownTargetSeated } from "./preparePutDownTargetSeated";
 import { putDownTargetTranslation } from "./putDownTargetTranslation";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
-import { humanReachStance } from "../../handling/internal/humanReachStance";
-import { pickUpAdjust } from "../../handling/internal/pickUpAdjust";
-import { pickUpPosture } from "../../handling/internal/pickUpPosture";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { humanReachStance } from "../whole-body-reach/humanReachStance";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -54,6 +51,10 @@ import { STRIKING_ROLL_LIMITS } from "../striking-held/STRIKING_ROLL_LIMITS";
 import { admitPutDown } from "./admitPutDown";
 import { preparePutDownTravel } from "./preparePutDownTravel";
 import { preparePutDownWrist } from "./preparePutDownWrist";
+import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareReachable } from "../pickup/pick-up-posture/prepareReachable";
+import { preparePlants as pickUpAdjustPreparePlants } from "../pickup/pick-up-adjust/preparePlants";
 
 /*
  * Plan a put down.
@@ -136,7 +137,7 @@ export function preparePutDownPlan(
   );
   const initial: IPutDownTravel | undefined =
     context.carrier === undefined ? travelOf(first) : undefined;
-  const stance: pickUpPosture.IStance | null =
+  const stance: IPickUpPostureStance | null =
     initial !== undefined
       ? humanReachStance(
           context,
@@ -171,7 +172,7 @@ export function preparePutDownPlan(
       place,
       AutoMovieEngineQuaternion.rotateVector(
         rotation,
-        HumanHand.prepareOffset(body, side, "grip")().point,
+        humanHandPrepareOffset(body, side, "grip")().point,
       ),
     ),
     rotation,
@@ -223,8 +224,8 @@ export function preparePutDownPlan(
   const duration: number = opened + back;
   const free: number = travel.free === undefined ? down : travel.free.carry;
   const reaches: ReturnType<
-    ReturnType<typeof pickUpPosture.prepareReachable>
-  > = pickUpPosture.prepareReachable(context, side)(bottom);
+    ReturnType<typeof prepareReachable>
+  > = prepareReachable(context, side)(bottom);
   for (const target of targets) {
     reaches(AutoMovieEngineVector3.add(place, target));
     if (tool !== undefined)
@@ -349,7 +350,7 @@ export function preparePutDownPlan(
               support: s.support,
             }),
           )
-        : pickUpAdjust.preparePlants(stance, {
+        : pickUpAdjustPreparePlants(stance, {
             leftFoot: feet.find((s) => s.part === "leftFoot")?.support,
             rightFoot: feet.find((s) => s.part === "rightFoot")?.support,
           })(free, rising, leaving, 1)),

@@ -17,7 +17,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /** Read a named plant when native limb tracks have written only its joints. */
 export function prepareBearingFootPlants(

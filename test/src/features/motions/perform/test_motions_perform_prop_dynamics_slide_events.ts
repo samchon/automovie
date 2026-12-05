@@ -7,9 +7,8 @@ import type {
   IAutoMovieMotionHumanPropDynamics,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropDynamics } from "../../../../../packages/motions/src/perform/internal/HumanPropDynamics";
 import { nclose } from "../../internal/nclose";
+import { slide as humanPropDynamicsSlide } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-dynamics/slide";
 
 /**
  * Switches between sliding and exact rest on the authored force clock.
@@ -163,7 +162,7 @@ function slide(
     Pick<IAutoMovieMotionHumanPropDynamics.ISlide, "force" | "end">,
 ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
   const g: number = AutoMovieEngineGravity.STANDARD;
-  return HumanPropDynamics.slide({
+  return humanPropDynamicsSlide({
     start: 0,
     mass: 1,
     friction: 4 / g,

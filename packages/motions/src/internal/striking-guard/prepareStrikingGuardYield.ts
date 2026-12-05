@@ -17,7 +17,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanPerception } from "../../law/internal/HumanPerception";
 import { prepareHumanCollidersReading } from "../collider-distance/prepareHumanCollidersReading";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
@@ -25,6 +24,7 @@ import { STRIKING_TARGET_LOOK_BACK } from "../striking-target/STRIKING_TARGET_LO
 import { readStrikingTargetLine } from "../striking-target/readStrikingTargetLine";
 import { resolveHeldStrikingGuard } from "./resolveHeldStrikingGuard";
 import { separateStrikingGuardStances } from "./separateStrikingGuardStances";
+import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 
 /** Prepare the floor offset needed to keep two animated guard poses clear. */
 export function prepareStrikingGuardYield(
@@ -40,7 +40,7 @@ export function prepareStrikingGuardYield(
   // and a reaction time before (`context.aim`): their hips, heading and
   // feet.
   const seen: number =
-    context.offset - STRIKING_TARGET_LOOK_BACK - HumanPerception.REACTION;
+    context.offset - STRIKING_TARGET_LOOK_BACK - HUMAN_PERCEPTION_REACTION;
   const other: IAutoMovieMotionHumanPerformerReader = context.performer(
     facing.subject,
   );

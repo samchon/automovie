@@ -7,11 +7,11 @@ import type {
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
-import { HumanResponse } from "../../skill/internal/HumanResponse";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
+import { latency as humanResponseLatency } from "../seeded-variation/human-response/latency";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
 /**
  * Draw latency on the action occurrence's seeded stream. A same-occurrence
@@ -43,9 +43,9 @@ export function readHumanScheduleLatency(
     context.anchor.instants.filter(
       (cue: IAutoMovieScheduleCue): boolean => cue.name === `${event}Caution`,
     ).length > index;
-  return HumanResponse.latency(
+  return humanResponseLatency(
     person.skill,
-    HumanSkill.stream(
+    humanSkillStream(
       person.skill,
       intent.subject,
       intent.anchor ?? intent.capability,

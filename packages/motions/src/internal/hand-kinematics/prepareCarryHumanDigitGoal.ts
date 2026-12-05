@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanDigitCarried } from "./IHumanDigitCarried";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 
 /*
  * A goal's point and normal carried from a bone's posed frame into the world.

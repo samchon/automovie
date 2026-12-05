@@ -7,7 +7,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
-import { builtElementRestMatrices } from "../../internal/built-element-transforms/builtElementRestMatrices";
+import { builtElementRestMatrices } from "../built-element-transforms/builtElementRestMatrices";
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IPropPassage } from "./IPropPassage";

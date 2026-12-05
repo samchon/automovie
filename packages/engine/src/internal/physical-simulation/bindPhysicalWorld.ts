@@ -21,7 +21,7 @@ import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbd
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
-import { preparePhysicalTargetSampler } from "../../physics/internal/preparePhysicalTargetSampler";
+import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 
 /*
  * Create the world's bodies, colliders and joints for every admitted body, or

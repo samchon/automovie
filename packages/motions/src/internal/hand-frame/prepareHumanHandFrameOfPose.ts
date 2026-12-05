@@ -4,9 +4,8 @@ import type {
   IAutoMovieMotionHumanHand,
   IAutoMoviePose,
 } from "@automovie/interface";
-
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareFrameRead } from "../hand-placement/human-hand/prepareFrameRead";
 
 /**
  * Bind a hand surface to poses on the body's canonical rig.
@@ -19,8 +18,8 @@ function prepareOfPose(
   surface: IAutoMovieMotionHumanHand.Surface,
   shape: IAutoMovieMotionHumanHand.Shape = "relaxed",
 ): (pose: IAutoMoviePose) => IAutoMovieMotionHumanHand.IFrame {
-  const frame: ReturnType<typeof HumanHand.prepareFrameRead> =
-    HumanHand.prepareFrameRead(body, side, surface, shape);
+  const frame: ReturnType<typeof prepareFrameRead> =
+    prepareFrameRead(body, side, surface, shape);
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
     body,
     frame.requiredBones(),

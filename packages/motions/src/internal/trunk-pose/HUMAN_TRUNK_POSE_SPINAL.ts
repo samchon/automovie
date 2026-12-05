@@ -1,4 +1,4 @@
-import type { HumanTrunkPoseSpinalBone } from "../../internal/trunk-pose/HumanTrunkPoseSpinalBone";
+import type { HumanTrunkPoseSpinalBone } from "./HumanTrunkPoseSpinalBone";
 
 /*
  * The spinal joints a lean bends, lumbar to cervical.

@@ -30,7 +30,7 @@ import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
 import { prepareHumanNaturalBend } from "../body-kinematics/prepareHumanNaturalBend";
 import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
@@ -40,7 +40,6 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { prepareReadPosedLimb } from "../prepared-track-sampling/prepareReadPosedLimb";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -49,6 +48,7 @@ import { admitHumanWarpWindow } from "./admitHumanWarpWindow";
 import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * How far a frame's axes have turned from where they were as the warp lands, on
@@ -137,7 +137,7 @@ export function prepareHumanWarpEffector<Instant extends string>(
       ? context.body.surfaces.sockets[
           `${props.effector.point ?? "sole"}${side === "left" ? "Left" : "Right"}`
         ].point
-      : HumanHand.prepareOffset(
+      : humanHandPrepareOffset(
           context.body,
           side,
           props.effector.surface ?? "palm",

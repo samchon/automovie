@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
-import { prepareHumanColliderPlacementPlace } from "../../internal/collider-placement/prepareHumanColliderPlacementPlace";
+import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
 
 /*

@@ -13,7 +13,8 @@ import { AutoMovieEngineSolidDomain } from "./AutoMovieEngineSolidDomain";
 import { AutoMovieEngineSolidTraceLaw } from "./AutoMovieEngineSolidTraceLaw";
 import { AutoMovieEngineSolidTraceSolve } from "./AutoMovieEngineSolidTraceSolve";
 import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
-import { AutoMovieSolidTraceObservation } from "./construction/AutoMovieSolidTraceObservation";
+import { formatSolidTraceFailure } from "../internal/solid-trace/formatSolidTraceFailure";
+import { recordSolidTraceFailure } from "../internal/solid-trace/recordSolidTraceFailure";
 
 /**
  * Original arc-mode loop preparation, separate from parameterized trace
@@ -79,7 +80,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         p.theta,
       );
       if (a === null || b === null)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           a === null ? "part-jet-unavailable" : "host-jet-unavailable",
           [p.s, p.phi, p.y, p.theta],
@@ -97,7 +98,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
         ),
       );
       if (t === null)
-        return AutoMovieSolidTraceObservation.fail(
+        return recordSolidTraceFailure(
           observation,
           "singular-tangent",
           [p.s, p.phi, p.y, p.theta],
@@ -282,7 +283,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       }
       return distance <= allowance
         ? next
-        : AutoMovieSolidTraceObservation.fail(
+        : recordSolidTraceFailure(
             observation,
             "branch-distance",
             [next.s, next.phi, next.y, next.theta],
@@ -451,7 +452,7 @@ export namespace AutoMovieEngineSolidIntersectionWalk {
       if (!back.success)
         return {
           success: false,
-          reason: AutoMovieSolidTraceObservation.format(forth.reason, directions),
+          reason: formatSolidTraceFailure(forth.reason, directions),
         };
       sense = -1;
       adaptive = back.value;

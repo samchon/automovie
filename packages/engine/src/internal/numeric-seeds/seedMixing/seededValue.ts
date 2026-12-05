@@ -1,10 +1,10 @@
 import { mixSeed } from "./mixSeed";
 
 /**
- * Return one deterministic half-open [0, 1) sample from ordered seed parts.
+ * Draw one deterministic sample in [0, 1) from ordered seed parts.
  *
- * Callers must include a stable domain constant when the same identities feed
- * independent decisions such as misfire, hit, scale, or palette.
+ * Include a distinct domain constant when the same identities feed independent
+ * decisions.
  */
 export function seededValue(...values: number[]): number {
   let state: number = 0x9e3779b9;

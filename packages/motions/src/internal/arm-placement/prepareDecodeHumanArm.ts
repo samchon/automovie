@@ -8,7 +8,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IHumanClinicalAngles } from "../body-kinematics/IHumanClinicalAngles";
+import type { IHumanClinicalAngles } from "../../internal/body-kinematics/IHumanClinicalAngles";
 import { prepareSolveHumanArmShoulder } from "./prepareSolveHumanArmShoulder";
 
 /*

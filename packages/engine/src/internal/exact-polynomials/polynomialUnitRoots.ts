@@ -5,10 +5,7 @@ import {
 } from "./motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "./solveUnitPolynomialRoots";
 
-/*
- * The normalised polynomial at `x` by Horner's rule, from the leading
- * coefficient down.
- */
+/** Evaluate the normalized polynomial at `x` by Horner's rule. */
 function horner(
   coefficients: readonly number[],
   degree: number,
@@ -20,7 +17,7 @@ function horner(
   return value;
 }
 
-/** Return distinct represented polynomial roots in ascending order. */
+/** Sort `roots` ascending in place and return them without repeats. */
 function distinctRoots(roots: number[]): number[] {
   roots.sort((a: number, b: number): number => a - b);
   return roots.filter(
@@ -30,14 +27,16 @@ function distinctRoots(roots: number[]): number[] {
 }
 
 /**
- * Real polynomial roots on the closed unit interval, from ascending
- * coefficients.
+ * Find the real roots of a polynomial on [0, 1].
  *
- * Derivative roots delimit monotone intervals. A sign-changing interval
- * shrinks by safeguarded Newton steps and bisection, adapted from Ruckig
- * 14c9814, `include/ruckig/roots.hpp`, `shrink_interval` (MIT).
- * When rounding can change a boundary sign, an exact square-free Sturm
- * count on the original coefficients distinguishes tangency from a split.
+ * Coefficients ascend by degree, and the roots return ascending and distinct.
+ * Derivative roots split [0, 1] into monotone intervals. Each sign-changing
+ * interval shrinks by safeguarded Newton steps and bisection. When rounding can
+ * flip a boundary sign, an exact square-free Sturm count on the input separates
+ * tangency from a split.
+ *
+ * Adapted from Ruckig 14c9814, `include/ruckig/roots.hpp`, `shrink_interval`
+ * (MIT).
  */
 export function polynomialUnitRoots(input: readonly number[]): number[] {
   let degree: number = input.length - 1;

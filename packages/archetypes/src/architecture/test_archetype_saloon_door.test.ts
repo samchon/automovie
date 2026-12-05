@@ -6,7 +6,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 
 import { archetypeBandSweep } from "../../../../test/src/features/internal/archetypeBandSweep";
 import { archetypeExtent } from "../../../../test/src/features/internal/archetypeExtent";
-import { archetypeModelSweep } from "../../test/fixtures/archetypeModelSweep";
+import { archetypeModelSweep } from "../../../../test/src/support/archetypes/archetypeModelSweep";
 
 /**
  * Saloon doors hang at the maker's leaf and opening sizes, each leaf half the

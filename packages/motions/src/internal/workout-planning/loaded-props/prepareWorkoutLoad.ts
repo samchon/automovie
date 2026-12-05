@@ -22,10 +22,9 @@ import type {
 import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHumanBend";
 import { humanHeldGrip } from "../../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { prepareHumanArmTargetFromWrist } from "../../arm-placement/prepareHumanArmTargetFromWrist";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { prepareAlignHumanHandSurface } from "../../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
@@ -42,6 +41,9 @@ import { readStrikingHeldTool } from "../../striking-held/readStrikingHeldTool";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import type { IWorkoutBarLevel } from "./IWorkoutBarLevel";
 import { prepareWorkoutBarLevel } from "./prepareWorkoutBarLevel";
+import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 
 /**
  * Prepare the workout's held load, contacts, and arm goals.
@@ -143,7 +145,7 @@ export function prepareWorkoutLoad(
     right: armLength(body, "right", side),
   };
   // The other hand's fist place on the bar's other handle, at rest.
-  const fistOffset: IAutoMovieVector3 = HumanHand.prepareOffset(
+  const fistOffset: IAutoMovieVector3 = humanHandPrepareOffset(
     body,
     other,
     "grip",
@@ -156,10 +158,10 @@ export function prepareWorkoutLoad(
     preparePoseBones(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const fistFrame: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, other, "grip", "fist");
-  const gripFrame: ReturnType<typeof HumanHand.prepareFrame> =
-    HumanHand.prepareFrame(body, side, "grip");
+  const fistFrame: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, other, "grip", "fist");
+  const gripFrame: ReturnType<typeof humanHandPrepareFrame> =
+    humanHandPrepareFrame(body, side, "grip");
   const toolPoint: ReturnType<typeof prepareStrikingHeldPoint> =
     prepareStrikingHeldPoint(tool);
   const toolGoal: ReturnType<typeof prepareStrikingHeldGoal> =
@@ -170,8 +172,8 @@ export function prepareWorkoutLoad(
       // the bar, so the bar's line is read from its two handles.
       { normal: line, forward: own.axis },
     );
-  const placeFist: ReturnType<typeof HumanHand.preparePlace> =
-    HumanHand.preparePlace(body, other, "grip", "fist");
+  const placeFist: ReturnType<typeof humanHandPreparePlace> =
+    humanHandPreparePlace(body, other, "grip", "fist");
   const bendOf: Record<
     AutoMovieHumanSide,
     ReturnType<typeof AutoMovieMotionHumanBend.prepareSolve>
@@ -488,7 +490,7 @@ function armLength(
     AutoMovieEngineVector3.distance(body.rest[bones.upper]!, elbow) +
     AutoMovieEngineVector3.distance(elbow, body.rest[bones.hand]!) +
     AutoMovieEngineVector3.length(
-      HumanHand.prepareOffset(
+      humanHandPrepareOffset(
         body,
         arm,
         "grip",

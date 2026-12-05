@@ -12,13 +12,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAffordance } from "../../affordance/AutoMovieMotionHumanAffordance";
-import { operateState } from "../../affordance/internal/operateState";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
 import { prepareMotionCaseSocket } from "./internal/prepareMotionCaseSocket";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { prepare as operateStatePrepare } from "../../internal/object-affordances/operation/operate-state/prepare";
 
 /*
  * Capture cases of the articulated affordances family, each from quiet standing
@@ -114,15 +114,15 @@ export function affordanceCases(
       const bonesOf: ReturnType<typeof performance.bones> =
         performance.bones("a");
       // The hand's surface by film second, prepared for the mechanism.
-      const tip: ReturnType<typeof HumanHand.prepareFrame> =
-        HumanHand.prepareFrame(who.body, "right", "indexTip", "point");
+      const tip: ReturnType<typeof humanHandPrepareFrame> =
+        humanHandPrepareFrame(who.body, "right", "indexTip", "point");
       const grip: ReturnType<typeof prepareMotionCaseSocket> =
         prepareMotionCaseSocket(who.body, performance, "a", "gripRight");
       function surfaceAt(t: number): IAutoMovieVector3 {
         return mechanism.kind === "button" ? tip(bonesOf(t)).point : grip(t);
       }
-      const stateAt: ReturnType<typeof operateState.prepare> =
-        operateState.prepare(mechanism, rest, hinge);
+      const stateAt: ReturnType<typeof operateStatePrepare> =
+        operateStatePrepare(mechanism, rest, hinge);
       // The plan moves the part on the clock's minimum-jerk progress.
       function smooth(t: number): number {
         const u: number = progress(t);

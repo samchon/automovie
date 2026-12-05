@@ -1,44 +1,79 @@
-import type {
-  IAutoMoviePose,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMoviePose } from "@automovie/interface";
 
 import { findHumanSimulatedPerformer } from "../simulation-playback/findHumanSimulatedPerformer";
-import type { IHumanSimulatedPerformer } from "../simulation-playback/IHumanSimulatedPerformer";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareHumanSimulationCoverage } from "../simulation-playback/prepareHumanSimulationCoverage";
 import { preparePoseFromHumanSimulation } from "../simulation-playback/preparePoseFromHumanSimulation";
+import { preparePlaybackOrdinals } from "./preparePlaybackOrdinals";
 
-/** Layer successive bakes in declaration order, letting later windows take over. */
+/** Read only the windows active at a film second, in bake order. */
 export function prepareShownHumanPlaybackPose(
   windows: readonly IHumanSimulationReading[],
   subject: string,
 ): IShowBakedHumanPose | undefined {
-  const layers: IHumanPlaybackLayer[] = windows.flatMap(
-    (reading: IHumanSimulationReading): IHumanPlaybackLayer[] => {
-      const performer: IHumanSimulatedPerformer | undefined =
-        findHumanSimulatedPerformer(reading, subject);
-      return performer === undefined
-        ? []
-        : [
-            {
-              covers: prepareHumanSimulationCoverage(reading, performer),
-              pose: preparePoseFromHumanSimulation(reading, performer),
-            },
-          ];
+  if (windows.length === 1) {
+    const reading: IHumanSimulationReading = windows[0]!;
+    const performer = findHumanSimulatedPerformer(reading, subject);
+    if (performer === undefined) return undefined;
+    const covers: (t: number) => boolean =
+      prepareHumanSimulationCoverage(reading, performer);
+    const show: IShowBakedHumanPose =
+      preparePoseFromHumanSimulation(reading, performer);
+    return (t: number, base: IAutoMoviePose): IAutoMoviePose =>
+      covers(t) ? show(t, base) : base;
+  }
+
+  const layers: IHumanPlaybackLayer[] = [];
+  for (const reading of windows) {
+    const performer = findHumanSimulatedPerformer(reading, subject);
+    if (performer === undefined) continue;
+    const { end, last }: IHumanSimulationReading = reading;
+    layers.push({
+      start: reading.record.window.start,
+      end,
+      last,
+      pose: preparePoseFromHumanSimulation(reading, performer),
+    });
+  }
+  if (layers.length === 0) return undefined;
+
+  const admitted: IHumanPlaybackLayer[] = layers.filter(
+    ({ start, end, last }: IHumanPlaybackLayer): boolean =>
+      start <= Infinity && (last || start < end),
+  );
+  const boundaries: Set<number> = new Set();
+  for (const { start, end, last } of admitted) {
+    boundaries.add(start);
+    if (!last) boundaries.add(end);
+  }
+  const times: number[] = [...boundaries].sort((a, b) => a - b);
+  const after: (time: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+      times.length,
+      (index: number): number => times[index]!,
+    );
+  const active: (leaf: number) => readonly number[] = preparePlaybackOrdinals(
+    times.length,
+    (cover): void => {
+      for (const [index, { start, end, last }] of admitted.entries())
+        cover(after(start) - 1, last ? times.length - 1 : after(end) - 2, index);
     },
   );
-  if (layers.length === 0) return undefined;
   return (t: number, base: IAutoMoviePose): IAutoMoviePose => {
+    if (!(times[0]! <= t)) return base;
     let pose: IAutoMoviePose = base;
-    for (const layer of layers)
-      if (layer.covers(t)) pose = layer.pose(t, pose);
+    for (const index of active(after(t) - 1))
+      pose = admitted[index]!.pose(t, pose);
     return pose;
   };
 }
 
-/** One compiled simulation layer's coverage and pose transformation. */
+/** A window bound to its performer and film clock. */
 interface IHumanPlaybackLayer {
-  covers: (t: number) => boolean;
+  start: number;
+  end: number;
+  last: boolean;
   pose: IShowBakedHumanPose;
 }
 

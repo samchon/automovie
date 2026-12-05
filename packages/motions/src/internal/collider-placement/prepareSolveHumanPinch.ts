@@ -22,13 +22,13 @@ import type {
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_PINCH_CONTACT } from "../hand-kinematics/HUMAN_PINCH_CONTACT";
-import type { IHumanColliderPlacementPlaced } from "../../internal/collider-placement/IHumanColliderPlacementPlaced";
+import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersPlaced } from "../../internal/collider-placement/prepareHumanCollidersPlaced";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "../body-kinematics/preparePoseHumanJoints";
-import { prepareSolveHumanPinchSeed } from "../../posture/internal/prepareSolveHumanPinchSeed";
+import { prepareSolveHumanPinchSeed } from "../body-kinematics/prepareSolveHumanPinchSeed";
 
 /*
  * The precision pinch: the thumb and index pads opposed along one axis, an

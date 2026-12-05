@@ -1,18 +1,16 @@
 import type { AutoMovieEngineMatrix2 } from "../../../math/AutoMovieEngineMatrix2";
 
+/** A read-only 2x2 matrix as rows. */
 type Matrix = AutoMovieEngineMatrix2.Matrix;
 
+/** A fresh 2x2 matrix as rows. */
 type MutableMatrix = AutoMovieEngineMatrix2.MutableMatrix;
 
 /**
- * Invert a two-by-two matrix by its adjugate over its determinant.
+ * Invert a 2x2 matrix by its adjugate over its determinant.
  *
- * The input is only read. The result is fresh. This performs no conditioning
- * check or refusal: a singular matrix divides by zero and yields nonfinite
- * entries, so callers that need a refusal check the determinant first.
- *
- * @param matrix Rows of the matrix to invert.
- * @returns The inverse's rows.
+ * A singular matrix yields nonfinite entries, so a caller that refuses one
+ * checks the determinant first.
  */
 export function inverse(matrix: Matrix): MutableMatrix {
   // EJML UnrolledInverseFromMinor_DDRM.inv, l.113: unrolled minors with one

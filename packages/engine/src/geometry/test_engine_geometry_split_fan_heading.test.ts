@@ -1,9 +1,9 @@
 import type { IAutoMovieSolidSurface } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionRead } from "../../test/fixtures/construction/ConstructionRead";
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
-import { ConstructionSplitFan as F } from "../../test/fixtures/construction/ConstructionSplitFan";
+import { ConstructionRead } from "../../../../test/src/support/engine/construction/ConstructionRead";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
+import { ConstructionSplitFan as F } from "../../../../test/src/support/engine/construction/ConstructionSplitFan";
 
 /**
  * A fan split's curved seam follows its heading, and correspondence by length

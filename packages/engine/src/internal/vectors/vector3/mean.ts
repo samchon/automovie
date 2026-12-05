@@ -1,11 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * Average points with equal weights.
- *
- * @param points At least one point, in one frame and unit.
- * @returns Their centroid.
- */
+/** Average at least one point with equal weights. */
 export function mean(
   points: readonly IAutoMovieVector3[],
 ): IAutoMovieVector3 {

@@ -15,21 +15,18 @@ import type {
   IAutoMovieSkeleton,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuditTangleModel,
-} from "../../audit/internal/AutoMovieMotionHumanAuditTangleModel";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { STAND_RELAXED } from "../locomotion/STAND_RELAXED";
 import { standRelaxedSolve } from "./standRelaxedSolve";
 import { standUprightAlign } from "./standUprightAlign";
-import { prepareBendFloorThumb } from "../../everyday/internal/prepareBendFloorThumb";
+import { prepareBendFloorThumb } from "./prepareBendFloorThumb";
 import {
   humanColliderPlacementSided,
 } from "../collider-placement/humanColliderPlacementSided";
 import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
 import { humanSettledJoints } from "./humanSettledJoints";
 import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
+import { build as autoMovieMotionHumanAuditTangleModelBuild } from "./auto-movie-motion-human-audit-tangle-model/build";
 
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(
@@ -165,7 +162,7 @@ export function createHumanBody(
     record({ ...unsolved, hanging, upright }),
   );
   const tangle: IAutoMovieMotionHumanBody["tangle"] =
-    AutoMovieMotionHumanAuditTangleModel.build(
+    autoMovieMotionHumanAuditTangleModelBuild(
       record({ ...unsolved, hanging, upright, relaxed }),
     );
   const thumbless: IAutoMovieMotionHumanBody = record({

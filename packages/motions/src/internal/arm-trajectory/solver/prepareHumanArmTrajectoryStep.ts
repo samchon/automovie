@@ -1,5 +1,8 @@
-import type { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
+import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
+import { prepareInner as humanArmTrajectoryModelPrepareInner } from "../human-arm-trajectory-model/prepareInner";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /*
  * The iterate after a step of the convex subproblem: each inner waypoint's free
@@ -13,15 +16,15 @@ import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTraje
  */
 export function prepareHumanArmTrajectoryStep(
   c: StepContext,
-  pinned?: HumanArmSeed.IHolds,
+  pinned?: IHumanArmSeedHolds,
 ): (
   x: readonly (readonly number[])[][],
   step: Float64Array,
 ) => number[][][] {
-  const inner: (k: number) => boolean = HumanArmTrajectoryModel.prepareInner(c);
+  const inner: (k: number) => boolean = humanArmTrajectoryModelPrepareInner(c);
   const ranged: readonly ((v: readonly number[]) => number[])[] = c.free.map(
     (_: readonly number[], a: number): ((v: readonly number[]) => number[]) =>
-      HumanArmTrajectoryModel.prepareRanged(c, a),
+      humanArmTrajectoryModelPrepareRanged(c, a),
   );
   const held: readonly (readonly (readonly number[] | undefined)[])[] =
     c.free.map(
@@ -52,7 +55,7 @@ export function prepareHumanArmTrajectoryStep(
  * The knot and chart data needed to apply a step.
  */
 type StepContext = Pick<
-  HumanArmTrajectoryModel.IContext,
+  IHumanArmTrajectoryModelContext,
   | "n"
   | "open"
   | "times"

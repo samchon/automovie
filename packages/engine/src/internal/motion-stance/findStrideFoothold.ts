@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
-import { prepareFootholdAtPoint } from "../../motion/internal/prepareFootholdAtPoint";
+import { prepareFootholdAtPoint } from "./prepareFootholdAtPoint";
 
 /**
  * Find the nearest sampled holding contact within the stance's range.

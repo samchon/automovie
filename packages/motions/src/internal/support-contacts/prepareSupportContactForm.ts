@@ -14,13 +14,13 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_BONES_TOES } from "../body-kinematics/HUMAN_BONES_TOES";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import type { ISupportContactForm } from "./ISupportContactForm";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -262,7 +262,7 @@ function prepareHand(
     c.target !== "on" &&
     c.target?.kind === "person" &&
     (c.target.region === "palmLeft" || c.target.region === "palmRight");
-  const surface: IAutoMovieMotionHumanHand.IFrame = HumanHand.prepareOffset(
+  const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
     body,
     side.hand === "leftHand" ? "left" : "right",
     c.kind === "grip" && !clasp ? "grip" : "palm",

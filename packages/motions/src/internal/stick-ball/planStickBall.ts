@@ -21,11 +21,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanBall } from "../../ballStrike/internal/HumanBall";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
-import { humanPlacedArm } from "../../compose/internal/humanPlacedArm";
+import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanGripFingers } from "../partner-exchange/prepareHumanGripFingers";
 import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
@@ -33,7 +31,6 @@ import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlace
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -41,6 +38,12 @@ import { prepareThrowObjectCurve } from "../throwing/prepareThrowObjectCurve";
 import { stickBallClock } from "./stickBallClock";
 import { stickBallPoint } from "./stickBallPoint";
 import { prepareAdmitPuckContact } from "./prepareAdmitPuckContact";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
+import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
+import type { IBall as IHumanBallBall } from "../ballStrike/human-ball/IBall";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * A hockey blade push or a lacrosse pocket exchange. The carrier owns the foot
@@ -126,9 +129,9 @@ export function planStickBall(
   for (const hand of reaching) {
     const bones: IAutoMovieResolvedBones = preparePoseBones(
       body,
-      HumanHand.frameBones(body, hand, "grip"),
+      humanHandFrameBones(body, hand, "grip"),
     )(context.entry.pose);
-    const frame = HumanHand.prepareFrame(body, hand, "grip");
+    const frame = humanHandPrepareFrame(body, hand, "grip");
     taken = Math.max(
       taken,
       aimTime(
@@ -151,11 +154,11 @@ export function planStickBall(
   const cue: IAutoMovieMotionHumanPosture = base.posture(time);
 
   const ballFrame: IAutoMovieRigidTransform = ball.frame(filmTime);
-  const ballMaterial: HumanBall.IPlaced = HumanBall.preparePlaced(
+  const ballMaterial: IHumanBallPlaced = humanBallPreparePlaced(
     ball.prop,
     "ball",
   );
-  const ballShape: HumanBall.IBall = ballMaterial.read(ballFrame);
+  const ballShape: IHumanBallBall = ballMaterial.read(ballFrame);
   const scoop: boolean = params.kind === "lacrosseScoop";
   const pocketPass: boolean = params.kind === "lacrossePass";
   const pocket: boolean = scoop || pocketPass;
@@ -430,7 +433,7 @@ export function planStickBall(
       ),
     );
     const handOffset: number = AutoMovieEngineVector3.length(
-      HumanHand.prepareOffset(body, hand, "grip", "fist")().point,
+      humanHandPrepareOffset(body, hand, "grip", "fist")().point,
     );
     if (reach > arm + handOffset)
       throw new AutoMovieMotionHumanRefusal({

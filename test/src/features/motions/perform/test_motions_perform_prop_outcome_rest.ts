@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanPropOutcome } from "../../../../../packages/motions/src/perform/internal/HumanPropOutcome";
+import { drag as humanPropOutcomeDrag } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-outcome/drag";
+import { prepareRest as humanPropOutcomePrepareRest } from "../../../../../packages/motions/src/internal/prop-flight/human-prop-outcome/prepareRest";
 
 /**
  * `HumanPropOutcome.drag` reads the quadratic drag a prop's body declares with
@@ -65,20 +65,20 @@ export function test_motions_perform_prop_outcome_rest(): void {
   };
 
   // 1. Drag.
-  TestValidator.equals("a declared drag", HumanPropOutcome.drag(ball), {
+  TestValidator.equals("a declared drag", humanPropOutcomeDrag(ball), {
     coefficient: 0.47,
     area: 0.01,
     mass: 0.4,
   });
   TestValidator.predicate(
     "no declared drag",
-    HumanPropOutcome.drag(arrow) === undefined &&
-      HumanPropOutcome.drag(bare) === undefined,
+    humanPropOutcomeDrag(arrow) === undefined &&
+      humanPropOutcomeDrag(bare) === undefined,
   );
 
-  const arrowRest = HumanPropOutcome.prepareRest(arrow);
-  const ballRest = HumanPropOutcome.prepareRest(ball);
-  const bareRest = HumanPropOutcome.prepareRest(bare);
+  const arrowRest = humanPropOutcomePrepareRest(arrow);
+  const ballRest = humanPropOutcomePrepareRest(ball);
+  const bareRest = humanPropOutcomePrepareRest(bare);
 
   // 2. Embedded.
   const contact: IAutoMovieVector3 = { x: 1, y: 1, z: 0 };

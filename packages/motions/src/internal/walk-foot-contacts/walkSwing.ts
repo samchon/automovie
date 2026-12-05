@@ -12,13 +12,13 @@ import type {
 
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { type IWalkFootEnd } from "../../internal/walk-foot-contacts/IWalkFootEnd";
+import { type IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import { WALK_LIFT } from "../locomotion/WALK_LIFT";
 import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
 import { WALK_TICK } from "../locomotion/WALK_TICK";
-import { prepareWalkFootSwing } from "../../internal/walk-foot-contacts/prepareWalkFootSwing";
+import { prepareWalkFootSwing } from "./prepareWalkFootSwing";
 
 /*
  * Prepare every swing of a plan from the stance reader that owns its endpoints:

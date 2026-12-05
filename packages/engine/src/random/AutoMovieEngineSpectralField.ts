@@ -4,7 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { gaussLegendre8 } from "../geometry/internal/gaussLegendre8";
+import { GAUSS_LEGENDRE_8_NODES } from "../internal/numeric-integration/GAUSS_LEGENDRE_8_NODES";
+import { GAUSS_LEGENDRE_8_WEIGHTS } from "../internal/numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRandom } from "./AutoMovieEngineRandom";
@@ -217,10 +218,10 @@ export namespace AutoMovieEngineSpectralField {
   ): number {
     const half: number = (high - low) / 2;
     let sum: number = 0;
-    for (let k: number = 0; k < gaussLegendre8.NODES.length; ++k)
+    for (let k: number = 0; k < GAUSS_LEGENDRE_8_NODES.length; ++k)
       sum +=
-        gaussLegendre8.WEIGHTS[k]! *
-        density((low + high) / 2 + half * gaussLegendre8.NODES[k]!);
+        GAUSS_LEGENDRE_8_WEIGHTS[k]! *
+        density((low + high) / 2 + half * GAUSS_LEGENDRE_8_NODES[k]!);
     return sum * half;
   }
 }

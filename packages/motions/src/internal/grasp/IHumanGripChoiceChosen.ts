@@ -17,5 +17,6 @@ export interface IHumanGripChoiceChosen {
   grip: AutoMovieGripKind;
   colliders: IAutoMovieMotionHumanGrasp.ITarget["colliders"];
   aperture: number;
+  fixedWrist?: true;
   freedom?: IAutoMovieMotionContactFreedom;
 }

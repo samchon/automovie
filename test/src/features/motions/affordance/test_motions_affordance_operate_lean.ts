@@ -23,7 +23,7 @@ import assert from "node:assert/strict";
 
 import {
   prepareHumanHandMovingTarget,
-} from "../../../../../packages/motions/src/posture/internal/prepareHumanHandMovingTarget";
+} from "../../../../../packages/motions/src/internal/hand-kinematics/prepareHumanHandMovingTarget";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";

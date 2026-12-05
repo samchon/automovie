@@ -7,12 +7,15 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
-import { HumanSupportFrame } from "../../../../../packages/motions/src/carrier/internal/HumanSupportFrame";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
+import type { IBoardContext as IHumanSupportFrameBoardContext } from "../../../../../packages/motions/src/internal/carrier-support/human-support-frame/IBoardContext";
+import { board as humanSupportFrameBoard } from "../../../../../packages/motions/src/internal/carrier-support/human-support-frame/board";
+import { contact as humanSupportFrameContact } from "../../../../../packages/motions/src/internal/carrier-support/human-support-frame/contact";
+import { floor as humanSupportFrameFloor } from "../../../../../packages/motions/src/internal/carrier-support/human-support-frame/floor";
+import { prepareAt as humanSupportFramePrepareAt } from "../../../../../packages/motions/src/internal/carrier-support/human-support-frame/prepareAt";
+import { plan as humanSupportCarryPlan } from "../../../../../packages/motions/src/internal/carrier-support/human-support-carry/plan";
 
 namespace part_human_support_frame_board {
   /** The gait's speed the props are boarded at, m/s. */
@@ -37,14 +40,14 @@ namespace part_human_support_frame_board {
    */
   export function verify(): void {
     function context(
-      supports: HumanSupportFrame.IBoardContext["entry"]["supports"],
-    ): HumanSupportFrame.IBoardContext {
+      supports: IHumanSupportFrameBoardContext["entry"]["supports"],
+    ): IHumanSupportFrameBoardContext {
       return {
         entry: { supports },
         offset: 0.5,
         prop: (
           subject: string,
-        ): ReturnType<HumanSupportFrame.IBoardContext["prop"]> => ({
+        ): ReturnType<IHumanSupportFrameBoardContext["prop"]> => ({
           frame: (seconds: number): IAutoMovieRigidTransform => ({
             position: {
               x: (subject === "fast" ? GAIT + OVER : GAIT - OVER) * seconds,
@@ -59,8 +62,8 @@ namespace part_human_support_frame_board {
         },
       };
     }
-    HumanSupportFrame.board(context([]), "slow", GAIT);
-    HumanSupportFrame.board(
+    humanSupportFrameBoard(context([]), "slow", GAIT);
+    humanSupportFrameBoard(
       context([
         {
           part: "leftFoot",
@@ -73,7 +76,7 @@ namespace part_human_support_frame_board {
     );
     let refusal: AutoMovieMotionHumanRefusal | undefined;
     try {
-      HumanSupportFrame.board(context([]), "fast", GAIT);
+      humanSupportFrameBoard(context([]), "fast", GAIT);
     } catch (error: unknown) {
       if (error instanceof AutoMovieMotionHumanRefusal) refusal = error;
     }
@@ -135,9 +138,9 @@ namespace part_human_support_frame_floor {
     TestValidator.equals(
       "the contacts",
       [
-        HumanSupportFrame.contact(low, "leftFoot"),
-        HumanSupportFrame.contact(low, "leftHand"),
-        HumanSupportFrame.contact(onCart, "leftFoot"),
+        humanSupportFrameContact(low, "leftFoot"),
+        humanSupportFrameContact(low, "leftHand"),
+        humanSupportFrameContact(onCart, "leftFoot"),
       ],
       [
         { kind: "ground" },
@@ -155,12 +158,12 @@ namespace part_human_support_frame_floor {
     TestValidator.predicate(
       "the floor",
       nclose(
-        HumanSupportFrame.floor(body, high.entry),
-        HumanSupportFrame.floor(body, low.entry) + 0.5,
+        humanSupportFrameFloor(body, high.entry),
+        humanSupportFrameFloor(body, low.entry) + 0.5,
         ROUNDING,
-      ) && HumanSupportFrame.floor(body, lifted) === 0,
+      ) && humanSupportFrameFloor(body, lifted) === 0,
     );
-    const frame = HumanSupportFrame.prepareAt(low)(1);
+    const frame = humanSupportFramePrepareAt(low)(1);
     TestValidator.equals(
       "the ground",
       [frame.support, frame.position, frame.velocity, frame.acceleration],
@@ -203,7 +206,7 @@ namespace part_human_support_frame_floor {
           ],
         },
       );
-    const aimed: IAutoMovieMotionHumanActionPlan = HumanSupportCarry.plan(
+    const aimed: IAutoMovieMotionHumanActionPlan = humanSupportCarryPlan(
       riding,
       {
         end: 1,

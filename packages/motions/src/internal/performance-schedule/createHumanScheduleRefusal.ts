@@ -4,10 +4,10 @@ import type {
   IAutoMovieMotionHumanRefusalAlternatives,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHitTrack } from "../../perform/internal/HumanHitTrack";
 import {
   UNPLAYED_HUMAN_ACTION_EVENT_FIX,
 } from "../performance-cues/UNPLAYED_HUMAN_ACTION_EVENT_FIX";
+import { PREFIX as HUMAN_HIT_TRACK_PREFIX } from "../human-hit-resolution/human-hit-track/PREFIX";
 
 /** Translate repairable scheduler errors with occurrence context while preserving law and timing errors by identity. */
 export function createHumanScheduleRefusal(
@@ -42,7 +42,7 @@ export function createHumanScheduleRefusal(
       // An empty hit track names no instant at all: no strike placed
       // before this action reaches the struck body.
       if (
-        error.of?.startsWith(HumanHitTrack.PREFIX) === true &&
+        error.of?.startsWith(HUMAN_HIT_TRACK_PREFIX) === true &&
         error.alternatives.length === 0
       )
         return new AutoMovieMotionHumanRefusal({
@@ -51,7 +51,7 @@ export function createHumanScheduleRefusal(
           axis: "hit",
           value: error.of,
           feasible: null,
-          reason: `no strike placed before this action reaches ${error.of.slice(HumanHitTrack.PREFIX.length)}, so ${error.of} has no instant yet`,
+          reason: `no strike placed before this action reaches ${error.of.slice(HUMAN_HIT_TRACK_PREFIX.length)}, so ${error.of} has no instant yet`,
           fix: "compose the strikers' chains first and this reaction in a chain of its own after them, or aim a strike that reaches the struck body",
         });
       {

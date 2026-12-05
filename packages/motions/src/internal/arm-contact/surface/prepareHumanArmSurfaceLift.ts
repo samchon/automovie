@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import type { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../../arm-trajectory/human-arm-trajectory-pairs/ILocated";
 
 /*
  * Read a contact's height above the outward side of its authored surface.
@@ -25,13 +25,13 @@ import type { IHumanArmSurfaceLiftReading } from "./IHumanArmSurfaceLiftReading"
  * @see Li, Luo, Tai and Yang (2021), Theorem 3.1, signed-distance convexity. https://arxiv.org/abs/2003.09600
  */
 export function prepareHumanArmSurfaceLift(
-  at: HumanArmTrajectoryPairs.ILocated,
+  at: IHumanArmTrajectoryPairsLocated,
 ): (contact: IAutoMovieVector3) => IHumanArmSurfaceLiftReading | undefined {
   if (at.normal === undefined || at.shape === undefined)
     return (): undefined => undefined;
   // Bound after narrowing: the reader below reads both.
   const normal: IAutoMovieVector3 = at.normal;
-  const shape: NonNullable<HumanArmTrajectoryPairs.ILocated["shape"]> = at.shape;
+  const shape: NonNullable<IHumanArmTrajectoryPairsLocated["shape"]> = at.shape;
   const height: number = at.height ?? at.gap(at.point);
   const touch: ReturnType<
     typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest

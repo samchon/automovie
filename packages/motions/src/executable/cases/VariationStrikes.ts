@@ -21,7 +21,6 @@ import { humanContactSeconds } from "../../internal/human-contact-windows/humanC
 import { humanVariationStrike } from "../../internal/seeded-variation/humanVariationStrike";
 import { motionHumanVariation } from "../../internal/seeded-variation/motionHumanVariation";
 import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { AutoMovieMotionHumanStrike } from "../../striking/AutoMovieMotionHumanStrike";
 import { STRIKING_DISCIPLINE } from "../../internal/striking-actions/STRIKING_DISCIPLINE";
 import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
@@ -31,6 +30,8 @@ import { StrikingEventVerdicts } from "./StrikingEventVerdicts";
 import { StrikingLimb } from "./StrikingLimb";
 import { VariationSeries } from "./VariationSeries";
 import { strikingScenarios } from "./strikingScenarios";
+import { resolve as humanSkillResolve } from "../../internal/striking-timing/human-skill/resolve";
+import { series as humanSkillSeries } from "../../internal/striking-timing/human-skill/series";
 
 /*
  * The strike verdicts of the variation capture: the points a straight punch
@@ -210,7 +211,7 @@ function aimed(
   index: number,
   proficiency: number,
 ): IAutoMovieHumanoidSurfaces.ITangent {
-  const skill: IAutoMovieMotionHumanSkill = HumanSkill.resolve(
+  const skill: IAutoMovieMotionHumanSkill = humanSkillResolve(
     { type: "level", level: "trained" },
     "variation",
   );
@@ -219,7 +220,7 @@ function aimed(
       {
         skill,
         series: (channel: string) => ({
-          random: HumanSkill.series(skill, "a", anchor, channel),
+          random: humanSkillSeries(skill, "a", anchor, channel),
           index,
         }),
       },

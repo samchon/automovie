@@ -26,7 +26,7 @@ import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngine
 import { AutoMovieEngineCamera } from "./AutoMovieEngineCamera";
 import { AutoMovieEngineStaging } from "./AutoMovieEngineStaging";
 import { UNIT_QUATERNION_TOLERANCE } from "../internal/scene-staging/UNIT_QUATERNION_TOLERANCE";
-import { UP } from "./internal/UP";
+import { UP } from "../internal/film-shared/UP";
 import { reRooted } from "../internal/scene-staging/reRooted";
 import { admitStageCast } from "../internal/scene-staging/admitStageCast";
 import { admitStageSupport } from "../internal/scene-staging/admitStageSupport";

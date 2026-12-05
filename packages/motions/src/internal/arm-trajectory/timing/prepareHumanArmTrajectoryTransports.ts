@@ -1,11 +1,12 @@
 import type { IAutoMovieMotionHumanArmGeometry } from "@automovie/interface";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
 import { prepareReadHumanArmPaceSlower } from "./prepareReadHumanArmPaceSlower";
 import type { IHumanArmTrajectoryTransports } from "./IHumanArmTrajectoryTransports";
 import type { IHumanArmTrajectoryRetimePath } from "./IHumanArmTrajectoryRetimePath";
 import { prepareHumanArmTrajectoryTiming } from "./prepareHumanArmTrajectoryTiming";
 import { prepareRetimedHumanArmTrajectory } from "./prepareRetimedHumanArmTrajectory";
 import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /**
  * The trajectory's transports that take part in a failing reading, each retimed
@@ -24,7 +25,7 @@ import type { IHumanArmTrajectoryTiming } from "./IHumanArmTrajectoryTiming";
  * its span.
  */
 export function prepareHumanArmTrajectoryTransports(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (
   x: readonly (readonly (readonly number[])[])[],
   failing: readonly boolean[],
@@ -108,11 +109,11 @@ export function prepareHumanArmTrajectoryTransports(
  * there.
  */
 function preparePinned(
-  c: Pick<HumanArmTrajectoryModel.IContext, "sites">,
+  c: Pick<IHumanArmTrajectoryModelContext, "sites">,
 ): (k: number) => boolean {
   return (k: number): boolean =>
     c.sites.some(
-      (sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean => sites[k] !== undefined,
+      (sites: readonly (IHumanArmTrajectoryModelSite | undefined)[]): boolean => sites[k] !== undefined,
     );
 }
 

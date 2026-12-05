@@ -15,8 +15,9 @@ import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameSco
 import {
   humanPostureHeadingAngles,
 } from "../body-kinematics/humanPostureHeadingAngles";
-import { seated } from "../../everyday/internal/seated";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { point as seatedPoint } from "../seated-placement/seated/point";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 
 /** Read the root frame for the authored posture at an occupied site. */
 export function prepareHumanSlotFrame(
@@ -38,14 +39,14 @@ export function prepareHumanSlotFrame(
       IAutoMovieMotionHumanPosture,
       "yaw" | "pitch" | "roll"
     > = humanPostureHeadingAngles(site.rotation);
-    const socket: IAutoMovieVector3 = seated.point(context.body, {
+    const socket: IAutoMovieVector3 = seatedPoint(context.body, {
       at: site.position,
       yaw: heading.yaw,
       pitch: heading.pitch,
       roll: heading.roll,
     });
     return {
-      position: seated.prepareRoot(context.body)(socket, heading),
+      position: seatedPrepareRoot(context.body)(socket, heading),
       rotation: humanPostureHeading(heading),
     };
   }

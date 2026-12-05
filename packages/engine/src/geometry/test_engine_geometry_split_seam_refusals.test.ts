@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionSplitSeam as S } from "../../test/fixtures/construction/ConstructionSplitSeam";
+import { ConstructionSplitSeam as S } from "../../../../test/src/support/engine/construction/ConstructionSplitSeam";
 
 /**
  * A curved-seam split refuses a profile it cannot realize.

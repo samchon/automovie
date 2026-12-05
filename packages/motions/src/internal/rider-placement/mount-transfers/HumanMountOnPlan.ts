@@ -24,15 +24,13 @@ import type {
 } from "@automovie/interface";
 
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { prepareHumanTrunkPosePelvisPitch } from "../../trunk-posture/prepareHumanTrunkPosePelvisPitch";
 import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { prepareStandFeet } from "../../foot-support/prepareStandFeet";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { seated } from "../../../everyday/internal/seated";
-import { sitCarried } from "../../../everyday/internal/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
@@ -85,6 +83,11 @@ import {
 } from "./prepareMountHang";
 import { prepareMountMaterialSeat, prepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer, preparePrepareMountTransferRestrict } from "./prepareMountTransfer";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import { point as seatedPoint } from "../../seated-placement/seated/point";
+import { ratio as seatedRatio } from "../../seated-placement/seated-2/ratio";
+import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
+import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
 
 /*
  * Plan getting onto a seat.
@@ -119,7 +122,7 @@ export function HumanMountOnPlan(
     prepareHipJoints(body);
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const start: IAutoMovieVector3 = seated.prepareSocket(body)(
+  const start: IAutoMovieVector3 = seatedPrepareSocket(body)(
     context.entry.posture,
   );
   function finalFrame(): IHumanMountOnFrameFrame {
@@ -136,7 +139,7 @@ export function HumanMountOnPlan(
   const goal: IAutoMovieVector3 =
     material?.goal ??
     prepareMountMaterialSeat(context, seat, finalFrame) ??
-    seated.point(body, seat);
+    seatedPoint(body, seat);
 
   // The body gets on from within a leg's length of its place on the seat.
   const away: number = Math.hypot(goal.x - start.x, goal.z - start.z);
@@ -167,7 +170,7 @@ export function HumanMountOnPlan(
           ? HUMAN_MOUNT_SETTLE
           : Math.min(
               4,
-              2 * (1 + 0.6 * Math.max(0, seated.ratio(body, seat, under) - 1)),
+              2 * (1 + 0.6 * Math.max(0, seatedRatio(body, seat, under) - 1)),
             )) * motionManner(context, context.params.manner).tempo
       : clock.seated;
   const duration: number = clock?.end ?? climb + hold;
@@ -830,7 +833,7 @@ export function HumanMountOnPlan(
       crossingSwing !== null && t >= crossingSwing[0] && t < crossingSwing[1]
     );
   }
-  const carry: sitCarried.Pose = sitCarried.prepare(
+  const carry: SitCarriedPose = sitCarriedPrepare(
     context,
     seat,
     duration,

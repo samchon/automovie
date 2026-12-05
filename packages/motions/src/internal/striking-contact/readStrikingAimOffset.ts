@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanStrikingQuality, IAutoMovieVector3 } from "@automovie/interface";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { prepareScatter as humanSkillPrepareScatter } from "../striking-timing/human-skill/prepareScatter";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
+import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 
 /** Read the declared center offset and seeded variation in the authored target frame. */
 export function readStrikingAimOffset(
@@ -25,24 +27,24 @@ export function readStrikingAimOffset(
         : accuracy === "miss"
           ? AutoMovieEngineVector3.scale(lift, 4 * input.radius + 0.05)
           : accuracy;
-  const sigma: number = HumanSkill.prepareScatter(input.skill)(
+  const sigma: number = humanSkillPrepareScatter(input.skill)(
     input.distance,
     input.duration,
   );
-  const lateral: number = HumanSkill.quantity(input.skill, "path", 1, 0.3);
+  const lateral: number = humanSkillQuantity(input.skill, "path", 1, 0.3);
   const scatter: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     AutoMovieEngineVector3.scale(
       d,
-      sigma * HumanSkill.normal(input.random, 0),
+      sigma * humanSkillNormal(input.random, 0),
     ),
     AutoMovieEngineVector3.add(
       AutoMovieEngineVector3.scale(
         sideways,
-        sigma * lateral * HumanSkill.normal(input.random, 2),
+        sigma * lateral * humanSkillNormal(input.random, 2),
       ),
       AutoMovieEngineVector3.scale(
         lift,
-        sigma * lateral * HumanSkill.normal(input.random, 4),
+        sigma * lateral * humanSkillNormal(input.random, 4),
       ),
     ),
   );

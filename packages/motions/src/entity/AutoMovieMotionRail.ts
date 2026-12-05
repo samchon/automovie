@@ -92,7 +92,7 @@ export namespace AutoMovieMotionRail {
    * Uses the path and chain kernels based on Godot `7c97c29`,
    * `scene/3d/path_3d.cpp` and `scene/3d/spline_ik_3d.cpp`.
    *
-   * @param props The cars, track and head travel in metres.
+   * @param props Head travel in metres.
    * @returns The consist plan, or a refusal for invalid consist spans, or
    *   for either end of the run falling outside `[consist length, path length]`
    *   on an open track. The chain reader throws if a car's reference points
@@ -112,7 +112,7 @@ export namespace AutoMovieMotionRail {
    * reference-frame convention and track limits as `train`. `depart` and
    * `arrive` can cue doors or boarding against the returned entity plan.
    *
-   * @param props The tram, its track and the leading point's travel in metres.
+   * @param props The leading point's travel in metres.
    * @returns The tram plan or the train command's refusal for its one car.
    * @throws {Error} When the profile refuses the travel limits.
    */
@@ -134,7 +134,7 @@ export namespace AutoMovieMotionRail {
    * Uses the path constraint based on Jolt `7f019b7`,
    * `Jolt/Physics/Constraints/PathConstraint.cpp`.
    *
-   * @param props The carriage, cable and guide-point travel in metres.
+   * @param props Guide-point travel in metres.
    * @returns The carriage plan or a `head` refusal for an endpoint outside an
    *   open cable's arc range `[0, path length]`.
    * @throws {Error} When the profile refuses the travel limits.

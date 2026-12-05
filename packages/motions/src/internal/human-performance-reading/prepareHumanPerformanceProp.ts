@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { HumanPerformanceHold } from "../../perform/internal/HumanPerformanceHold";
 import { findHumanProp } from "../action-placement";
+import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
 
 /**
  * A prop's world frame at a film second: its rest frame, or the bone it is
@@ -59,7 +59,7 @@ export function prepareHumanPerformanceProp(
     | IAutoMovieMotionHumanPerformanceState.IPropDisplay
     | undefined = findHumanProp(self, subject)?.display;
   if (display === undefined)
-    return HumanPerformanceHold.prepareProp(self, subject);
+    return humanPerformanceHoldPrepareProp(self, subject);
   display.refuse?.();
   return display.frame;
 }

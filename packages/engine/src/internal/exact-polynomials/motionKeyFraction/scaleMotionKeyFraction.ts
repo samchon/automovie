@@ -4,6 +4,7 @@ import { multiplyMotionKeyFractions } from "./multiplyMotionKeyFractions";
 import { makeMotionKeyFraction } from "./makeMotionKeyFraction";
 import { gcd } from "./gcd";
 
+/** Multiply a fraction by `n/d`. */
 export function scaleMotionKeyFraction(
   a: IMotionKeyFraction,
   n: bigint,

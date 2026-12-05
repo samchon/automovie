@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
-import { HumanSupportStep } from "../../../carrier/internal/HumanSupportStep";
+import { HumanSupportStep } from "../../carrier-support/HumanSupportStep";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

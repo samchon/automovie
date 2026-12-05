@@ -5,6 +5,12 @@ import { readClosestContourLoftPoint } from "../AutoMovieContourLoftCurves64Data
 
 import { controls } from "./controls";
 
+/**
+ * Subdivide a Bézier leaf until each piece is flat within a chord tolerance.
+ *
+ * Throws for a nonpositive tolerance, an empty restriction or unresolved path
+ * metadata.
+ */
 export function partition(
   leaf: IAutoMovieContourLoftCurves64.ILeaf,
   toleranceMm: number,

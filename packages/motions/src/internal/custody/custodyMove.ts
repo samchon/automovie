@@ -1,0 +1,120 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanHeld, IAutoMovieRigidTransform, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+
+import { uprightPose } from "./uprightPose";
+
+/**
+ * Moves a held prop along authored poses with one hand or two: a long tool
+ * swung through its stroke, an infant laid in a cradle hold, a loop lifted
+ * over a head.
+ */
+export function custodyMove<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanCustody.IMove<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
+    context,
+    props.lead,
+    props.prop,
+  );
+  const first: IAutoMovieMotionHumanCustody.IKey<Instant> | undefined =
+    props.path[0];
+  if (first === undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "path",
+      value: 0,
+      reason: "a move names no pose of the prop",
+      fix: "give the prop's pose at one instant at least",
+    });
+  const last: IAutoMovieMotionHumanCustody.IKey<Instant> = props.path.at(-1)!;
+  const upright: Instant = props.upright ?? last.time;
+  const uprightTime: number = props.phases.time(upright);
+  const frameAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
+    props.orientation === "upright"
+      ? AutoMovieMotionHumanFrame.prepareAt(context, { target: props.frame })
+      : undefined;
+  const stages: IAutoMovieMotionHumanReach.IStage<Instant>[] = props.path.map(
+    (
+      key: IAutoMovieMotionHumanCustody.IKey<Instant>,
+    ): IAutoMovieMotionHumanReach.IStage<Instant> => ({
+      type: "goal",
+      goal: {
+        effector: { type: "held", prop: props.prop },
+        target: {
+          type: "offset",
+          of: props.frame,
+          transform: frameAt === undefined
+            ? key.pose
+            : uprightPose(key.pose, frameAt(props.phases.time(key.time)).rotation),
+        },
+        align: "frame",
+        track: "live",
+      },
+      start: key.time,
+    }),
+  );
+  if (uprightTime < props.phases.time(last.time))
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "upright",
+      value: upright,
+      reason: "the upright instant precedes the last prop key",
+      fix: "return the body at or after the last key",
+    });
+  const reach: IAutoMovieMotionHumanPreparedPart = AutoMovieMotionHumanReach.arm(
+    context,
+    {
+      phases: { ...props.phases, end: uprightTime },
+      side: props.lead,
+      stages,
+      upright,
+      ...(props.recourse === undefined ? {} : { recourse: props.recourse }),
+    },
+  );
+  const lead: IAutoMovieMotionHumanPreparedPart = {
+    ...reach,
+    tracks: reach.tracks.map((track) =>
+      track.type === "limb" && track.limb === `${props.lead}Arm`
+        ? { ...track, end: props.phases.end }
+        : track,
+    ),
+  };
+  return joinHumanParts([
+    lead,
+    ...(props.support === undefined
+      ? []
+      : [
+          AutoMovieMotionHumanGrip.on(
+            AutoMovieMotionHumanAuthoring.over(context, [lead]),
+            {
+              phases: props.phases,
+              target: {
+                type: "site",
+                entity: props.prop,
+                site: props.support.site,
+              },
+              side: props.support.side,
+              freedom: props.support.freedom,
+              time: props.support.start ?? first.time,
+              ...(props.support.end === undefined
+                ? {}
+                : { release: props.support.end }),
+            },
+          ),
+        ]),
+    prepareHumanPart({
+      contacts: [humanCustodyGrip(props.lead, props.prop, 0, 1)],
+      holds: [humanHeldHold(context, held)],
+    }),
+  ]);
+}

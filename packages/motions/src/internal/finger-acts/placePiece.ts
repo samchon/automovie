@@ -1,0 +1,48 @@
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
+import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+
+import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
+import { recoveredCuts } from "./recoveredCuts";
+
+/** Place the entered piece and separate the landing and release cues. */
+export function placePiece(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanFingerActs.IPiecePlacement>,
+  family: "dealCard" | "countMoney",
+  landed: "cardLanded" | "pieceLanded",
+  released: "cardDealt" | "pieceCounted",
+): IAutoMovieMotionHumanPrepared {
+  const { piece, side, bearing, target, approach, hold, recover } = context.params;
+  const phases: IAutoMovieMotionHumanPhases<
+    "start" | "approach" | typeof landed | typeof released | "end"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
+    phases: [
+      { name: "approach", length: approach, fixed: true, event: false },
+      { name: landed, length: hold, fixed: true },
+      { name: released, length: recover, fixed: true },
+    ],
+  });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.place(context, {
+        phases,
+        prop: piece,
+        side,
+        target: { type: "rest", on: target },
+        ...(bearing === undefined ? {} : { via: bearing }),
+        start: "start",
+        time: landed,
+        holdEnd: released,
+        end: "end",
+        recourse: [],
+      }),
+    ],
+    family,
+    decisive: released,
+    interrupts: recoveredCuts(released),
+  });
+}

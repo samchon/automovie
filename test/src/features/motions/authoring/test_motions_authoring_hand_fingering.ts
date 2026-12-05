@@ -10,11 +10,10 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanFingering } from "../../../../../packages/motions/src/posture/internal/HumanFingering";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
+import { spans as humanFingeringSpans } from "../../../../../packages/motions/src/internal/piano-playing/human-fingering/spans";
 
 /**
  * `AutoMovieMotionHumanHand.fingering` chooses the least-difficulty fingering
@@ -74,13 +73,13 @@ export async function test_motions_authoring_hand_fingering(): Promise<void> {
   for (const [f, g, interval, points] of cells)
     TestValidator.equals(
       `Table 2: ${f}-${g} over ${interval} semitones`,
-      HumanFingering.spans(f, g, interval),
+      humanFingeringSpans(f, g, interval),
       points,
     );
   TestValidator.predicate(
     "an interval past MaxPrac is unplayable",
-    HumanFingering.spans(1, 2, 11) === Infinity &&
-      HumanFingering.spans(3, 4, 5) === Infinity,
+    humanFingeringSpans(1, 2, 11) === Infinity &&
+      humanFingeringSpans(3, 4, 5) === Infinity,
   );
 
   function fingers(

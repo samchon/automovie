@@ -46,7 +46,7 @@ import { receiveLaw } from "../../../../packages/motions/src/internal/partner-ex
 import { prepareHumanFootOffset } from "../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
 import { useTool } from "../../../../packages/motions/src/internal/tool-use/useTool";
 import { wipe } from "../../../../packages/motions/src/internal/tasks/wipe";
-import { release } from "../../../../packages/motions/src/throwing/internal/release";
+import { release } from "../../../../packages/motions/src/internal/throwing/release";
 import { motionHumanLawSweep } from "./motionHumanLawSweep";
 
 const S: typeof motionHumanLawSweep = motionHumanLawSweep;

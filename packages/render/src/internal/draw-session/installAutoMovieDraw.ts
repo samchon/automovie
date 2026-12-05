@@ -29,6 +29,7 @@ import type { IAutoMovieRenderDrawProps } from "../../draw/IAutoMovieRenderDrawP
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import { AutoMovieDrawBeauty } from "../film-compositing/AutoMovieDrawBeauty";
+import { configureDrawRaster } from "./configureDrawRaster";
 import { createDrawInspection } from "./createDrawInspection";
 import { describeDrawScene } from "./describeDrawScene";
 import { readDrawResult } from "./readDrawResult";
@@ -144,6 +145,7 @@ export function installAutoMovieDraw<Props = unknown>(
         name,
         scene,
         renderer,
+        rasterSize: new THREE.Vector2(),
         placement: new AutoMovieRenderDrawPlacement(name, scene, renderer),
         inspection: createDrawInspection(),
         beauty: new AutoMovieDrawBeauty(renderer),
@@ -232,6 +234,9 @@ interface ILoaded {
    */
   renderer: THREE.WebGLRenderer;
 
+  /** Logical renderer size read before each raster configuration. */
+  rasterSize: THREE.Vector2;
+
   /*
    * The subject's placement, inspection and dialogue mouths.
    */
@@ -280,9 +285,16 @@ async function drawCall(
   const factor: number = shade === "beauty" ? SUPERSAMPLE : 1;
   const width: number = call.width * factor;
   const height: number = call.height * factor;
-  function configureRaster(): void {
-    renderer.setClearAlpha(transparent ? 0 : 1);
-    renderer.setSize(width, height, false);
+  function configureRaster(hookCanReadCanvas: boolean): void {
+    configureDrawRaster(
+      renderer,
+      width,
+      height,
+      loaded.rasterSize,
+      transparent ? 0 : 1,
+      hookCanReadCanvas ||
+        scene.scene.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender,
+    );
   }
 
   // 2. A fitted view's framing over the call's seconds.
@@ -330,7 +342,8 @@ async function drawCall(
       (shade === "beauty" || shade === "graphics") &&
       (delivery || isAutoMoviePlainBeautyRequest({ ...call.request, shade: "beauty" })),
     camera: cameraAt,
-    configureRaster,
+    configureRaster: (): void =>
+      configureRaster(scene.beforeDraw !== undefined),
     restore: (): void => placement.restore(),
   });
   const drawPicture: (camera: THREE.Camera) => void = await picture.prepare();
@@ -383,7 +396,7 @@ async function drawCall(
   // passes never ask for optics. A composited transition takes the witness
   // cubes over its composite, at full strength.
   const resolved: ReturnType<typeof resolveAt> = resolveAt(call.seconds);
-  configureRaster();
+  configureRaster(false);
   handle.resize(width, height);
   if (picture.composites) drawPicture(resolved.camera);
   const diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[] =

@@ -9,7 +9,7 @@ import { prepareWriteArticulation } from "./prepareWriteArticulation";
 /**
  * Admit joint records in authored order. The last record for a bone wins.
  *
- * Check every record and convert only rows in the closure when one is supplied.
+ * Convert only rows in the closure when one is supplied.
  * Reset every slot to identity before each pose, even in a caller-owned buffer.
  */
 export function prepareAdmitPreparedJoints(
@@ -35,8 +35,8 @@ export function prepareAdmitPreparedJoints(
       const { flexion, abduction, twist }: IAutoMovieJointPose = joint;
       const write: IPreparedRigJoint["write"] | undefined =
         closure === undefined ? prepared.write : writes[prepared.row];
-      if (write === undefined) prepared.check(flexion, abduction, twist);
-      else write(rows, prepared.admit(flexion, abduction, twist));
+      if (write !== undefined)
+        write(rows, prepared.admit(flexion, abduction, twist));
     }
     return rows;
   };

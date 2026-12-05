@@ -25,7 +25,6 @@ import type {
 } from "@automovie/interface";
 
 import { prepareMotionIntervalProgress } from "../../phase-clock/prepareMotionIntervalProgress";
-import { seated } from "../../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -57,6 +56,7 @@ import {
   humanHandrimStrokePhases,
   type IHumanHandrimStrokePhasesPhases,
 } from "./humanHandrimStrokePhases";
+import { point as seatedPoint } from "../../seated-placement/seated/point";
 
 /*
  * One single-handed or bilateral handrim engagement over a seated ride.
@@ -185,7 +185,7 @@ function planHumanHandrimStroke(
   const seatGap: number = AutoMovieEngineVector3.length(
     AutoMovieEngineVector3.subtract(
       socket,
-      seated.point(context.body, chairSeat),
+      seatedPoint(context.body, chairSeat),
     ),
   );
   const yawGap: number = context.entry.posture.yaw - chairSeat.yaw;

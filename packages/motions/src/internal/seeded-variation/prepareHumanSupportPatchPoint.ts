@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanSupportPatchFrame } from "../../posture/internal/humanSupportPatchFrame";
+import { humanSupportPatchFrame } from "./humanSupportPatchFrame";
 
 /*
  * Place the touching surface's centre in world metres.

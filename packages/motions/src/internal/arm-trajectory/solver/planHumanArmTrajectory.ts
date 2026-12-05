@@ -7,9 +7,6 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_TRAJECTORY_SKIN } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_SKIN";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { HumanArmOptimiser } from "../../../posture/internal/HumanArmOptimiser";
-import { HumanArmSeed } from "../../../posture/internal/HumanArmSeed";
-import { HumanArmTrajectory } from "../../../posture/internal/HumanArmTrajectory";
 import {
   prepareBoundedHumanArmKnotRates,
 } from "../timing/prepareBoundedHumanArmKnotRates";
@@ -19,10 +16,7 @@ import type {
 import type {
   IAdmittedHumanArmTrajectory,
 } from "./IAdmittedHumanArmTrajectory";
-import { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryOverlap } from "../../../posture/internal/HumanArmTrajectoryOverlap";
 import { HumanArmTrajectoryPaced } from "../timing/HumanArmTrajectoryPaced";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import type {
   IHumanArmTrajectoryTransports,
 } from "../timing/IHumanArmTrajectoryTransports";
@@ -68,12 +62,12 @@ import {
 import type { IHumanArmTrajectoryReading } from "./IHumanArmTrajectoryReading";
 import { closeHumanArmPaceDuration } from "../timing/closeHumanArmPaceDuration";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
-import { mirrorHumanArmTrajectory } from "../../../posture/internal/mirrorHumanArmTrajectory";
+import { mirrorHumanArmTrajectory } from "../mirrorHumanArmTrajectory";
 import { prepareHumanArmHermite } from "../kinematics/prepareHumanArmHermite";
 import {
   prepareHumanArmTrajectoryContactCircle,
-} from "../../../posture/internal/prepareHumanArmTrajectoryContactCircle";
-import { prepareHumanArmTrajectoryContext } from "../../../posture/internal/prepareHumanArmTrajectoryContext";
+} from "../prepareHumanArmTrajectoryContactCircle";
+import { prepareHumanArmTrajectoryContext } from "../prepareHumanArmTrajectoryContext";
 import { prepareHumanArmTrajectoryEvaluate } from "./prepareHumanArmTrajectoryEvaluate";
 import { prepareHumanArmTrajectoryPlayback } from "../timing/prepareHumanArmTrajectoryPlayback";
 import { prepareNameArmTrajectoryPair } from "./prepareNameArmTrajectoryPair";
@@ -82,6 +76,21 @@ import { prepareReadHumanArmTrajectoryAdmission } from "./prepareReadHumanArmTra
 import { prepareTraceHumanArmWaypoints } from "./prepareTraceHumanArmWaypoints";
 import { readHumanArmFrameGrid } from "../readHumanArmFrameGrid";
 import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTrajectoryContext";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../human-arm-trajectory/IProblem";
+import type { IMirrorTold as IHumanArmTrajectoryMirrorTold } from "../human-arm-trajectory/IMirrorTold";
+import type { ISolved as IHumanArmTrajectorySolved } from "../human-arm-trajectory/ISolved";
+import type { IArm as IHumanArmTrajectoryArm } from "../human-arm-trajectory/IArm";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareRanged as humanArmTrajectoryModelPrepareRanged } from "../human-arm-trajectory-model/prepareRanged";
+import type { IHolds as IHumanArmSeedHolds } from "../clearance/human-arm-seed/IHolds";
+import { prepareHolds as humanArmSeedPrepareHolds } from "../clearance/human-arm-seed/prepareHolds";
+import { prepareSeed as humanArmSeedPrepareSeed } from "../clearance/human-arm-seed/prepareSeed";
+import { prepareOptimise } from "../timing/human-arm-optimiser/prepareOptimise";
+import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
+import { prepareEmbedded } from "../human-arm-trajectory-overlap/prepareEmbedded";
+import { prepareCrossing } from "../human-arm-trajectory-overlap/prepareCrossing";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 
 /*
  * The work of `HumanArmTrajectory.solve`: one solve per span. A refused
@@ -102,13 +111,13 @@ import { windowHumanArmTrajectoryContext } from "../kinematics/windowHumanArmTra
  * and on the frame grid.
  */
 export function planHumanArmTrajectory(
-  read: (times: readonly number[]) => HumanArmTrajectory.IProblem,
+  read: (times: readonly number[]) => IHumanArmTrajectoryProblem,
   times: readonly number[],
   trajectory: IAdmittedHumanArmTrajectory | undefined,
   warm: IAutoMovieMotionHumanArmTrajectory.IState | undefined,
   stretches: boolean,
-  told: HumanArmTrajectory.IMirrorTold,
-): HumanArmTrajectory.ISolved {
+  told: IHumanArmTrajectoryMirrorTold,
+): IHumanArmTrajectorySolved {
   // The frame grid over the span, the instants the played trajectory is
   // admitted at: the trajectory's own where one was read. The knots are
   // instants of that grid, the nearest to the caller's, so a stretch
@@ -118,16 +127,16 @@ export function planHumanArmTrajectory(
     readHumanArmFrameGrid(times[0]!, times[times.length - 1]!);
   const snap = prepareSnapHumanArmTrajectory(grid);
   const snapped: number[] = snap(times);
-  const first: HumanArmTrajectory.IProblem = read(
+  const first: IHumanArmTrajectoryProblem = read(
     snapped.map((g: number): number => grid[g]!),
   );
   const flip: boolean = isHumanArmMirrorLeftFirst(first);
   told.flip = flip;
   const reading: IReadHumanArmTrajectoryStretch = flip
-    ? (t: readonly number[]): HumanArmTrajectory.IProblem =>
+    ? (t: readonly number[]): IHumanArmTrajectoryProblem =>
         mirrorHumanArmTrajectory(read(t))
     : read;
-  const problem: HumanArmTrajectory.IProblem = flip
+  const problem: IHumanArmTrajectoryProblem = flip
     ? mirrorHumanArmTrajectory(first)
     : first;
   const contextOf: IHumanArmTrajectoryStretchContext =
@@ -135,10 +144,10 @@ export function planHumanArmTrajectory(
     prepareHumanArmTrajectoryContext(
       problem.body,
       problem.arms.map(
-        (arm: HumanArmTrajectory.IArm): AutoMovieHumanSide => arm.side,
+        (arm: IHumanArmTrajectoryArm): AutoMovieHumanSide => arm.side,
       ),
     );
-  const fine: HumanArmTrajectoryModel.IContext = trajectory?.read.context ?? contextOf(reading(grid));
+  const fine: IHumanArmTrajectoryModelContext = trajectory?.read.context ?? contextOf(reading(grid));
   const whole: IHumanArmTrajectoryStretchGrid = {
     reading,
     contextOf,
@@ -186,14 +195,14 @@ export function planHumanArmTrajectory(
     );
     if (retimed.ratio <= 1) {
       const x: number[][][] = retimed.x;
-      const evaluation: HumanArmTrajectoryModel.IEvaluation =
+      const evaluation: IHumanArmTrajectoryModelEvaluation =
         trajectory.read.evaluate(x);
       if (evaluation.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         const rates: IHumanArmTrajectoryKnotRates = bounded(x);
         return {
           trajectories: problem.arms.map(
             (
-              _: HumanArmTrajectory.IArm,
+              _: IHumanArmTrajectoryArm,
               a: number,
             ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
               prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
@@ -212,7 +221,7 @@ export function planHumanArmTrajectory(
           maximum: null,
           unit: "s",
         },
-        reason: `the laid trajectory of the ${problem.arms.map((a: HumanArmTrajectory.IArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
+        reason: `the laid trajectory of the ${problem.arms.map((a: IHumanArmTrajectoryArm): string => a.side).join(" and ")} arm over the action moves faster than the law's own pace`,
         fix: "give the action more time",
       });
   } // A hold whose law prescribes the hand's pose at every instant (its site
@@ -233,7 +242,7 @@ export function planHumanArmTrajectory(
   const entered = prepareEntered(fine);
   function tracked(
     laid: IAdmittedHumanArmTrajectory,
-    verdict: HumanArmTrajectoryModel.IEvaluation,
+    verdict: IHumanArmTrajectoryModelEvaluation,
   ): IAdmittedHumanArmTrajectory {
     if (fine.still) return laid;
     const x: number[][][] = laid.read.x.map((arm: number[][]): number[][] => [
@@ -272,7 +281,7 @@ export function planHumanArmTrajectory(
       g = k;
     }
     if (!changed.some((c: boolean): boolean => c)) return laid;
-    const evaluation: HumanArmTrajectoryModel.IEvaluation = laid.read.evaluate(
+    const evaluation: IHumanArmTrajectoryModelEvaluation = laid.read.evaluate(
       x,
       {
         reading: verdict,
@@ -283,7 +292,7 @@ export function planHumanArmTrajectory(
     return {
       trajectories: problem.arms.map(
         (
-          _: HumanArmTrajectory.IArm,
+          _: IHumanArmTrajectoryArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
           prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
@@ -316,12 +325,12 @@ export function planHumanArmTrajectory(
       whole,
       snap(warm.times),
     );
-    const c: HumanArmTrajectoryModel.IContext = knotted.context;
+    const c: IHumanArmTrajectoryModelContext = knotted.context;
     const seed: number[][][] = warm.x.map(
       (arm: readonly (readonly number[])[], a: number): number[][] => {
         const curve: ReturnType<typeof prepareHumanArmHermite> =
           prepareHumanArmHermite(warm.times, arm);
-        const ranged = HumanArmTrajectoryModel.prepareRanged(c, a);
+        const ranged = humanArmTrajectoryModelPrepareRanged(c, a);
         return knotted.knots.map((g: number, k: number): number[] =>
           k === 0
             ? [...c.rest[a]!]
@@ -353,7 +362,7 @@ export function planHumanArmTrajectory(
 
   // Bound the repair from the authored trajectory. A tracking attempt can move
   // other frames and shift the defects beyond the original neighbourhood.
-  const repaired: HumanArmTrajectory.ISolved | undefined =
+  const repaired: IHumanArmTrajectorySolved | undefined =
     laidTrajectory === undefined ||
     warm !== undefined ||
     laidTrajectory.refused === "speed"
@@ -375,12 +384,12 @@ export function planHumanArmTrajectory(
     trajectory === undefined
       ? undefined
       : prepareTraceHumanArmWaypoints(from.context)(trajectory.trajectories);
-  const pinned: HumanArmSeed.IHolds = HumanArmSeed.prepareHolds(
+  const pinned: IHumanArmSeedHolds = humanArmSeedPrepareHolds(
     from.problem,
     from.context,
   )(earlier?.x ?? laid);
   const seed: number[][][] =
-    earlier?.x ?? HumanArmSeed.prepareSeed(from.context, fine)(pinned);
+    earlier?.x ?? humanArmSeedPrepareSeed(from.context, fine)(pinned);
   const solved: IHumanArmTrajectoryStretchSolution = optimiseHumanArmTrajectoryStretch(
     whole,
     from,
@@ -415,12 +424,12 @@ export function planHumanArmTrajectory(
  * including the joins and the law's pace.
  */
 function repair(
-  fine: HumanArmTrajectoryModel.IContext,
-  problem: HumanArmTrajectory.IProblem,
+  fine: IHumanArmTrajectoryModelContext,
+  problem: IHumanArmTrajectoryProblem,
   trajectory: IAdmittedHumanArmTrajectory,
   tracked: number[][][] | undefined,
   bounded: ReturnType<typeof prepareBoundedHumanArmKnotRates>,
-): HumanArmTrajectory.ISolved | undefined {
+): IHumanArmTrajectorySolved | undefined {
   const failed: readonly boolean[] | undefined =
     trajectory.read.evaluation?.failing;
   if (failed === undefined || fine.still || failed[0] || failed[fine.n - 1])
@@ -458,7 +467,7 @@ function repair(
         { length: to - from + 1 },
         (_, i: number): number => from + i,
       );
-      const window: HumanArmTrajectoryModel.IContext | undefined = windowHumanArmTrajectoryContext(
+      const window: IHumanArmTrajectoryModelContext | undefined = windowHumanArmTrajectoryContext(
         fine,
         selected,
         false,
@@ -467,7 +476,7 @@ function repair(
         complete = false;
         break;
       }
-      const local: HumanArmTrajectoryModel.IContext = {
+      const local: IHumanArmTrajectoryModelContext = {
         ...window,
         open: false,
         rest: x.map((arm: number[][]): number[] => arm[from]!),
@@ -491,7 +500,7 @@ function repair(
               arm[to]!,
             ])
           : x.map((arm: number[][]): number[][] => arm.slice(from, to + 1));
-      const answer = HumanArmOptimiser.prepareOptimise(local)(seed);
+      const answer = prepareOptimise(local)(seed);
       if (answer.evaluation.worst.value > HUMAN_ARM_TRAJECTORY_TOLERANCE) {
         complete = false;
         break;
@@ -509,7 +518,7 @@ function repair(
     return {
       trajectories: problem.arms.map(
         (
-          _: HumanArmTrajectory.IArm,
+          _: IHumanArmTrajectoryArm,
           a: number,
         ): IAutoMovieMotionHumanArmTrajectory.Trajectory =>
           prepareHumanArmTrajectoryPlayback(fine.setups, fine.times, x, a, rates),
@@ -529,8 +538,8 @@ function repair(
  * design and is not read. None where every rest is clear.
  */
 function restInside(
-  c: HumanArmTrajectoryModel.IContext,
-  problem: HumanArmTrajectory.IProblem,
+  c: IHumanArmTrajectoryModelContext,
+  problem: IHumanArmTrajectoryProblem,
 ): AutoMovieMotionHumanRefusal | undefined {
   const at: string = c.times[0]!.toFixed(3);
   const namePair: ReturnType<typeof prepareNameArmTrajectoryPair> =
@@ -554,14 +563,14 @@ function restInside(
     });
   }
   for (let a: number = 0; a < placed.length; ++a) {
-    for (const pair of HumanArmTrajectoryPairs.prepareDeepest(c, a, 0)(0)(placed[a]!))
+    for (const pair of humanArmTrajectoryPairsPrepareDeepest(c, a, 0)(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
           pair.short,
           `${namePair(a, 0, pair.probe, pair.shape)} ${pair.short.toFixed(1)} mm deep`,
         );
-    for (const pair of HumanArmTrajectoryOverlap.prepareEmbedded(c, a, 0)(0)(placed[a]!))
+    for (const pair of prepareEmbedded(c, a, 0)(0)(placed[a]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           a,
@@ -570,7 +579,7 @@ function restInside(
         );
   }
   if (placed.length === 2)
-    for (const pair of HumanArmTrajectoryOverlap.prepareCrossing(c, 0)(0)(placed[0]!, placed[1]!))
+    for (const pair of prepareCrossing(c, 0)(0)(placed[0]!, placed[1]!))
       if (!pair.rested && pair.short - HUMAN_ARM_TRAJECTORY_SKIN > HUMAN_ARM_TRAJECTORY_TOLERANCE)
         return refuse(
           pair.a,
@@ -585,13 +594,13 @@ function restInside(
  * its asked attitude, on nothing that moves with another arm.
  */
 function preparePrescribed(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (g: number) => boolean {
   const holds: boolean[] = Array.from(
     { length: c.n },
     (_: unknown, g: number): boolean =>
-      c.sites.every((sites: readonly (HumanArmTrajectoryModel.ISite | undefined)[]): boolean => {
-        const site: HumanArmTrajectoryModel.ISite | undefined = sites[g];
+      c.sites.every((sites: readonly (IHumanArmTrajectoryModelSite | undefined)[]): boolean => {
+        const site: IHumanArmTrajectoryModelSite | undefined = sites[g];
         return (
           site !== undefined &&
           site.rotation !== undefined &&
@@ -608,7 +617,7 @@ function preparePrescribed(
  * clear.
  */
 function prepareEntered(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
 ): (
   a: number,
   k: number,

@@ -7,11 +7,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import type { IPrepareHumanFloorRestRest } from "../floor-support/IPrepareHumanFloorRestRest";
-import { prepareLowestHumanColliders } from "../../internal/collider-placement/bounds/prepareLowestHumanColliders";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareLowestHumanColliders } from "../collider-placement/bounds/prepareLowestHumanColliders";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 
 /*
  * Prepare one unchanged body's reader of how a posture rests on a level

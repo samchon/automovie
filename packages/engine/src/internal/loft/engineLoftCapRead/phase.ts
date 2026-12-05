@@ -6,6 +6,12 @@ import { AutoMovieEngineLoftReliefCompose } from "../../../geometry/AutoMovieEng
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 
+/**
+ * Prepare the phase reader of a cap section at a station past the layers.
+ *
+ * Returns `null` outside every retained cap source. Throws when the cap tip
+ * differs from its collapsed source.
+ */
 export function phase(
   chain: IAutoMovieLoftChain,
   station: number,

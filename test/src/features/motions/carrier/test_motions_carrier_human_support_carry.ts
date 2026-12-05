@@ -6,10 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanSupportCarry } from "../../../../../packages/motions/src/carrier/internal/HumanSupportCarry";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { prepareOf as humanSupportCarryPrepareOf } from "../../../../../packages/motions/src/internal/carrier-support/human-support-carry/prepareOf";
+import { blend as humanSupportCarryBlend } from "../../../../../packages/motions/src/internal/carrier-support/human-support-carry/blend";
+import { posture as humanSupportCarryPosture } from "../../../../../packages/motions/src/internal/carrier-support/human-support-carry/posture";
 
 /**
  * Check which posture geometry inherits the motion of its support.
@@ -45,7 +46,7 @@ export function test_motions_carrier_human_support_carry(): void {
         };
   }
   const origin: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  const readCarry = HumanSupportCarry.prepareOf(frame(0), frame);
+  const readCarry = humanSupportCarryPrepareOf(frame(0), frame);
   const carry: IAutoMovieMotionHumanSupportCarry.ICarry = readCarry(2);
   TestValidator.predicate(
     "a point on the bench",
@@ -57,13 +58,13 @@ export function test_motions_carrier_human_support_carry(): void {
   );
   const still: IAutoMovieMotionHumanSupportCarry.ICarry = readCarry(0);
   const half: IAutoMovieMotionHumanSupportCarry.ICarry =
-    HumanSupportCarry.blend(still, carry, origin, 0.5);
+    humanSupportCarryBlend(still, carry, origin, 0.5);
   TestValidator.predicate(
     "half way",
     vclose(half.point(origin), { x: 2, y: 0, z: 0 }, ROUNDING) &&
       nclose(half.yaw, 45, ROUNDING) &&
-      HumanSupportCarry.blend(still, carry, origin, 0) === still &&
-      HumanSupportCarry.blend(still, carry, origin, 1) === carry,
+      humanSupportCarryBlend(still, carry, origin, 0) === still &&
+      humanSupportCarryBlend(still, carry, origin, 1) === carry,
   );
   const posture: IAutoMovieMotionHumanPosture = {
     root: { x: 1, y: 0.9, z: 0.5 },
@@ -83,7 +84,7 @@ export function test_motions_carrier_human_support_carry(): void {
       },
     },
   };
-  const carried: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
+  const carried: IAutoMovieMotionHumanPosture = humanSupportCarryPosture(
     carry,
     posture,
   );

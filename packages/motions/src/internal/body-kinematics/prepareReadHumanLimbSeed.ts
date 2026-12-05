@@ -14,13 +14,13 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import type { IHumanLimbView } from "../limb-chain-placement/IHumanLimbView";
-import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
-import { mirrorHumanLimb } from "../bone-symmetry/mirrorHumanLimb";
-import { mirrorHumanPose } from "../../posture/internal/mirrorHumanPose";
-import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
-import { prepareHumanLimbRequest } from "../limb-chain-placement/prepareHumanLimbRequest";
-import { prepareHumanLimbView } from "../limb-chain-placement/prepareHumanLimbView";
+import type { IHumanLimbView } from "../../internal/limb-chain-placement/IHumanLimbView";
+import { humanLimbChain } from "../../internal/limb-chain-placement/humanLimbChain";
+import { mirrorHumanLimb } from "../../internal/bone-symmetry/mirrorHumanLimb";
+import { mirrorHumanPose } from "../../internal/bone-symmetry/mirrorHumanPose";
+import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepareAdmitHumanLimbPose";
+import { prepareHumanLimbRequest } from "../../internal/limb-chain-placement/prepareHumanLimbRequest";
+import { prepareHumanLimbView } from "../../internal/limb-chain-placement/prepareHumanLimbView";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
 
 /*

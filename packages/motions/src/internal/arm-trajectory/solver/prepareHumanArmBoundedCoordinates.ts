@@ -1,8 +1,9 @@
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
+
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 
 /** Capture each bounded coordinate and its original slot among the free ones. */
 export function prepareHumanArmBoundedCoordinates(
-  c: Pick<HumanArmTrajectoryModel.IContext, "bounds">,
+  c: Pick<IHumanArmTrajectoryModelContext, "bounds">,
   arm: number,
   free: readonly number[],
 ): IBoundedCoordinate[] {

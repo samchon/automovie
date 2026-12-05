@@ -1,5 +1,5 @@
 import { skateboardPhraseLaw } from "../../surface-board/skateboardPhraseLaw";
-import { prepareSwungArms } from "../../../carrier/internal/prepareSwungArms";
+import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
 
 /*
  * Push, pop, land and recover on an authored skateboard track.

@@ -1,24 +1,12 @@
-/*
- * Brent's search (`AutoMovieEngineMath.bracketedMinimum`) over candidates
- * ranked by an order rather than a value: the candidate a probe gives at the
- * least argument found.
+/**
+ * Run Brent's minimum search over candidates ranked by a strict order.
  *
- * Brent's `localmin` keeps its bracket by comparisons alone: a trial `u`
- * replaces the best `x` when `f(u) <= f(x)` and otherwise cuts the bracket
- * at `u`, and the second and third best are kept the same way. Here every
- * such comparison is the order's (`!better(x, u)` for `f(u) <= f(x)`), so
- * on an order that is unimodal on the interval the bracket holds its least
- * candidate exactly as it holds a function's low. Only the parabolic
- * proposal needs numbers: it is fitted through `value` of the three kept
- * candidates, and a proposal the safeguards admit is still only a trial
- * inside the bracket, so a `value` that follows the order where the
- * candidates are alike (a smooth stretch) makes the search fast there and
- * one that does not slows it to golden steps without changing what it
- * keeps. The answer is a probed candidate; a trial that ties the best
- * becomes the best, as `f(u) <= f(x)` does.
- * Parameter props: The probe, the strict order, the proposal value, the
- * interval, the tolerance as in `bracketedMinimum` and the most probes.
- * Returns: The best candidate probed.
+ * Every comparison of `bracketedMinimum` becomes the order's, with `!better(x,
+ * u)` for `f(u) <= f(x)`. On an order unimodal on the interval, the bracket
+ * thus keeps the best candidate. Only the parabolic proposal fits through
+ * `value`: one that follows the order speeds the search, and one that does not
+ * slows it to golden steps. Returns the best probed candidate; a tie with the
+ * best replaces it. Throws for a nonpositive tolerance.
  */
 export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   if (props.tolerance <= 0)
@@ -103,54 +91,36 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   return tx;
 }
 
-/*
- * The `props` of `orderedMinimum`.
- */
+/** The `props` of {@link orderedMinimum}. */
 interface IOrderedMinimumProps<T> {
-  /*
-   * The candidate at an argument; called only inside the interval.
-   */
+  /** The candidate at an argument, read only inside the interval. */
   probe: (x: number) => T;
 
-  /*
-   * Whether the first candidate is strictly ahead of the second.
-   */
+  /** Whether `a` is strictly ahead of `b`. */
   better: (a: T, b: T) => boolean;
 
-  /*
-   * A number the parabolic proposal is fitted through.
-   */
+  /** The number the parabolic proposal fits through. */
   value: (candidate: T) => number;
 
-  /*
-   * One end of the interval.
-   */
+  /** One end of the interval. */
   low: number;
 
-  /*
-   * The other end.
-   */
+  /** The other end. */
   high: number;
 
-  /*
-   * The absolute width the least candidate is located to; positive.
-   */
+  /** The absolute width the best candidate is located to, positive. */
   tolerance: number;
 
-  /*
-   * The most probes; 64 when absent.
-   */
+  /** The most probes, 64 by default. */
   limit?: number;
 }
 
-/*
- * The golden section's smaller share, `(3 - sqrt 5) / 2`.
- */
+/** The golden section's smaller share, (3 - sqrt 5) / 2. */
 const GOLDEN: number = (3 - Math.sqrt(5)) / 2;
 
-/*
- * The relative tolerance of an argument: the square root of the double
- * precision, below which a function's rounding hides its curvature (Brent
- * 1973).
+/**
+ * The relative argument tolerance below which rounding hides curvature.
+ *
+ * The square root of the binary64 epsilon (Brent 1973).
  */
 const EPSILON: number = Math.sqrt(Number.EPSILON);

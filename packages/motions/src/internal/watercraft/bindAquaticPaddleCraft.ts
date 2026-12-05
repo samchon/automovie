@@ -14,25 +14,28 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportCarry } from "../../carrier/internal/HumanSupportCarry";
 import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
-import { seated } from "../../everyday/internal/seated";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AquaticPosture } from "../../sport/internal/AquaticPosture";
-import { AquaticProp } from "../../sport/internal/AquaticProp";
 import type { IAquaticPaddleCraftStroke } from "./IAquaticPaddleCraftStroke";
+import type { Context as AquaticPostureContext } from "../aquatic-support/aquatic-posture/Context";
+import { prepareContacts } from "../aquatic-support/aquatic-prop/prepareContacts";
+import type { IGrip as IAquaticPropGrip } from "../aquatic-support/aquatic-prop/IGrip";
+import { prepareGrip as aquaticPropPrepareGrip } from "../aquatic-support/aquatic-prop/prepareGrip";
+import type { IContact as IAquaticPropContact } from "../aquatic-support/aquatic-prop/IContact";
+import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
+import { posture as humanSupportCarryPosture } from "../carrier-support/human-support-carry/posture";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 
 /**
  * The native canoe and kayak stance and its independently moving handheld
  * paddle.
  */
 export function bindAquaticPaddleCraft(
-  context: AquaticPosture.Context,
+  context: AquaticPostureContext,
   hull: string,
   paddle: string,
   canoe: boolean,
@@ -48,13 +51,13 @@ export function bindAquaticPaddleCraft(
       : { left: "topGrip", right: "shaftGrip" }
     : { left: "leftGrip", right: "rightGrip" };
   // Both grips at a moment, read from one placement of the paddle.
-  const handlesAt: ReturnType<typeof AquaticProp.prepareContacts> =
-    AquaticProp.prepareContacts(tool, [
+  const handlesAt: ReturnType<typeof prepareContacts> =
+    prepareContacts(tool, [
       { id: names.left, kind: "handle" },
       { id: names.right, kind: "handle" },
     ]);
   handlesAt(start);
-  AquaticProp.prepareContacts(
+  prepareContacts(
     tool,
     canoe
       ? [{ id: "bladeTip", kind: "surface" }]
@@ -63,9 +66,9 @@ export function bindAquaticPaddleCraft(
           { id: "rightTip", kind: "surface" },
         ],
   )(start);
-  const grips: Record<AutoMovieHumanSide, AquaticProp.IGrip> = {
-    left: AquaticProp.prepareGrip(body, "left"),
-    right: AquaticProp.prepareGrip(body, "right"),
+  const grips: Record<AutoMovieHumanSide, IAquaticPropGrip> = {
+    left: aquaticPropPrepareGrip(body, "left"),
+    right: aquaticPropPrepareGrip(body, "right"),
   };
 
   return {
@@ -81,7 +84,7 @@ export function bindAquaticPaddleCraft(
     ),
     posture(shape, t) {
       const posture: IAutoMovieMotionHumanPosture = pose(shape, t);
-      const held: AquaticProp.IContact[] = handlesAt(start + t);
+      const held: IAquaticPropContact[] = handlesAt(start + t);
       posture.limbs.leftArm = grips.left.hold(posture, held[0]!.world);
       posture.limbs.rightArm = grips.right.hold(posture, held[1]!.world);
       return posture;
@@ -102,11 +105,11 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  * joints.
  */
 function kneel(
-  { body, entry, offset: start }: AquaticPosture.Context,
+  { body, entry, offset: start }: AquaticPostureContext,
   hull: IAutoMovieMotionHumanPropReader,
   side: AutoMovieHumanSide,
 ): IStrokePose {
-  const floor: AquaticProp.IContact = AquaticProp.prepareContacts(hull, [
+  const floor: IAquaticPropContact = prepareContacts(hull, [
     { id: "floor", kind: "surface" },
   ])(start)[0]!;
   const region =
@@ -150,10 +153,10 @@ function kneel(
       fix: "compose a half-kneel on the floor before the stroke",
     });
   const heading: IAutoMovieQuaternion = humanPostureHeading(entry.posture);
-  const carryAt = HumanSupportCarry.prepareOf(hull.frame(start), hull.frame);
+  const carryAt = humanSupportCarryPrepareOf(hull.frame(start), hull.frame);
   return (shape, t): IAutoMovieMotionHumanPosture => {
     const carry: IAutoMovieMotionHumanSupportCarry.ICarry = carryAt(start + t);
-    const current: IAutoMovieMotionHumanPosture = HumanSupportCarry.posture(
+    const current: IAutoMovieMotionHumanPosture = humanSupportCarryPosture(
       carry,
       entry.posture,
     );
@@ -180,12 +183,12 @@ function kneel(
  * Fit the seat surface and both forefeet at the actual kayak brace angles.
  */
 function sit(
-  { body, offset: start }: AquaticPosture.Context,
+  { body, offset: start }: AquaticPostureContext,
   hull: IAutoMovieMotionHumanPropReader,
 ): IStrokePose {
   // The seat and both foot plates at a moment, read from one placement.
-  const seatedAt: ReturnType<typeof AquaticProp.prepareContacts> =
-    AquaticProp.prepareContacts(hull, [
+  const seatedAt: ReturnType<typeof prepareContacts> =
+    prepareContacts(hull, [
       { id: "seat", kind: "seat" },
       { id: "leftFoot", kind: "surface" },
       { id: "rightFoot", kind: "surface" },
@@ -200,12 +203,12 @@ function sit(
     left: prepareHumanLegGoal(body, "left"),
     right: prepareHumanLegGoal(body, "right"),
   };
-  const rootAt = seated.prepareRoot(body);
+  const rootAt = seatedPrepareRoot(body);
   function prepareLeg(
     side: AutoMovieHumanSide,
   ): (
     posture: IAutoMovieMotionHumanPosture,
-    plate: AquaticProp.IContact["world"],
+    plate: IAquaticPropContact["world"],
   ) => IAutoMovieHumanLimbGoal {
     const contact: IAutoMovieVector3 = balls[side];
     const goal: ReturnType<typeof prepareHumanLegGoal> = goals[side];
@@ -224,8 +227,8 @@ function sit(
   const left: ReturnType<typeof prepareLeg> = prepareLeg("left");
   const right: ReturnType<typeof prepareLeg> = prepareLeg("right");
   return (shape, t): IAutoMovieMotionHumanPosture => {
-    const live: AquaticProp.IContact[] = seatedAt(start + t);
-    const seat: AquaticProp.IContact = live[0]!;
+    const live: IAquaticPropContact[] = seatedAt(start + t);
+    const seat: IAquaticPropContact = live[0]!;
     const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
       seat.world.translation,
       AutoMovieEngineQuaternion.rotateVector(seat.world.rotation, {

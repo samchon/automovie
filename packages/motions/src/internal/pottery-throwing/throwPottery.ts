@@ -26,14 +26,13 @@ import type { IHumanTrunkPoseWrist } from "../trunk-pose/IHumanTrunkPoseWrist";
 import type { IPotteryThrowContact } from "./IPotteryThrowContact";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmCarryCarried } from "../../compose/internal/humanArmCarryCarried";
+import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBaseUnder } from "../partner-contact/humanBaseUnder";
 import { humanTimingTransport } from "../partner-contact/humanTimingTransport";
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanTrunkPoseMoving } from "../trunk-pose/humanTrunkPoseMoving";
 import { prepareHumanTrunkPoseLean } from "../trunk-pose/prepareHumanTrunkPoseLean";
@@ -41,6 +40,7 @@ import { prepareHumanTrunkPoseLeast } from "../trunk-pose/prepareHumanTrunkPoseL
 import { POTTERY_THROW_CONTACTS } from "./POTTERY_THROW_CONTACTS";
 import { POTTERY_THROW_RPM } from "./POTTERY_THROW_RPM";
 import { throwPotteryRise } from "./throwPotteryRise";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Draw up a clay wall on a turning wheel with both hands. Register as
@@ -144,7 +144,7 @@ function plan(
     return bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!.worldRotation;
   }
   function local(side: AutoMovieHumanSide): IAutoMovieVector3 {
-    return HumanHand.prepareOffset(context.body, side, "palm")().point;
+    return humanHandPrepareOffset(context.body, side, "palm")().point;
   }
   // One hand's wrist at a lift of the wall: the face, and the palm's offset
   // turned with the hand, are the hand's own.

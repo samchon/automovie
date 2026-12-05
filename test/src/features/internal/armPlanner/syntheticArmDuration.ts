@@ -5,12 +5,13 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import type { IAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/IAdmittedHumanArmTrajectory";
 import { prepareAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
 import { captureRefusal } from "../captureRefusal";
 import { nclose } from "../nclose";
 import { syntheticArmPath } from "./syntheticArmPath";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /** Two prescribed hand sites on the same path with short and long clocks. */
 export function syntheticArmDuration(
@@ -28,7 +29,7 @@ export function syntheticArmDuration(
   const end = move(rest);
   const from = fixture.site(rest);
   const to = fixture.site(end);
-  const problem = (clock: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (clock: readonly number[]): IHumanArmTrajectoryProblem => ({
     ...fixture.problem,
     times: clock,
     arms: [{ ...arm, sites: [undefined, from, to] }],
@@ -48,7 +49,7 @@ export function syntheticArmDuration(
   const laid = lay(times);
   TestValidator.equals("the fast path fails its pace", laid.refused, "speed");
   const error = captureRefusal(AutoMovieMotionHumanRefusal, () =>
-    HumanArmTrajectory.solve(problem, times, laid, undefined, true),
+    humanArmTrajectorySolve(problem, times, laid, undefined, true),
   );
   if (
     error?.kind !== "reach" ||

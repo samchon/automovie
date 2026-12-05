@@ -15,7 +15,14 @@ import { prepareHumanStrikeKnee } from "../internal/striking-actions/prepareHuma
 import { prepareHumanStrikePunch } from "../internal/striking-actions/prepareHumanStrikePunch";
 import { prepareHumanCloseStrike } from "../internal/striking-actions/prepareHumanCloseStrike";
 import { prepareHumanFootStrike } from "../internal/striking-actions/prepareHumanFootStrike";
-import { prepareStagedBladeAction } from "../internal/striking-actions/prepareStagedBladeAction";
+import { strikeStageBladeFootwork } from "../internal/strike/strikeStageBladeFootwork";
+import { strikeEnGarde } from "../internal/strike/strikeEnGarde";
+import { strikeCut } from "../internal/strike/strikeCut";
+import { strikeLunge } from "../internal/strike/strikeLunge";
+import { strikeParry } from "../internal/strike/strikeParry";
+import { strikeBind } from "../internal/strike/strikeBind";
+import { strikeRiposte } from "../internal/strike/strikeRiposte";
+import { strikeTaken } from "../internal/strike/strikeTaken";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
@@ -31,7 +38,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function stageBladeFootwork(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["stageBladeFootwork"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "stageBladeFootwork");
+    return strikeStageBladeFootwork(context);
   }
 
   /**
@@ -42,7 +49,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function enGarde(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["enGarde"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "enGarde");
+    return strikeEnGarde(context);
   }
 
   /**
@@ -53,7 +60,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function cut(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["cut"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "cut");
+    return strikeCut(context);
   }
 
   /**
@@ -64,7 +71,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function lunge(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["lunge"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "lunge");
+    return strikeLunge(context);
   }
 
   /**
@@ -75,7 +82,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function parry(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["parry"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "parry");
+    return strikeParry(context);
   }
 
   /**
@@ -86,7 +93,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function bind(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["bind"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "bind");
+    return strikeBind(context);
   }
 
   /**
@@ -97,7 +104,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function riposte(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["riposte"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "riposte");
+    return strikeRiposte(context);
   }
 
   /**
@@ -108,7 +115,7 @@ export namespace AutoMovieMotionHumanStrike {
   export function taken(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLexiconBladeParams["taken"]>,
   ): IAutoMovieMotionHumanPrepared {
-    return prepareStagedBladeAction(context, "taken");
+    return strikeTaken(context);
   }
 
   /**

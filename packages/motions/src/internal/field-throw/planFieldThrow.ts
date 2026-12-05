@@ -31,11 +31,10 @@ import type {
 import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { motionClock } from "../phase-clock/motionClock";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { placeHumanLeg } from "../limb-chain-placement/placeHumanLeg";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
@@ -46,6 +45,8 @@ import type { ITrackRunUp } from "../track-approach/ITrackRunUp";
 import { readTrackRunUp } from "../track-approach/readTrackRunUp";
 import { fieldThrowKeys } from "./fieldThrowKeys";
 import type { IFieldThrowKeys } from "./IFieldThrowKeys";
+import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /**
  * A field event's throw. In a circle the feet stand in the power position
@@ -333,12 +334,12 @@ export function planFieldThrow(
   );
   const grip: IAutoMovieResolvedBones = preparePoseBones(
     body,
-    HumanHand.frameBones(body, side, "grip"),
+    humanHandFrameBones(body, side, "grip"),
   )(prepareResolveHumanPosture(body)(released).pose);
   const hand: IAutoMovieResolvedBone =
     grip[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
   const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    HumanHand.prepareFrame(body, side, "grip")(grip).point,
+    humanHandPrepareFrame(body, side, "grip")(grip).point,
     AutoMovieEngineQuaternion.rotateVector(
       hand.worldRotation,
       held.frame.position,

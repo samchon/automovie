@@ -8,7 +8,7 @@ import {
   createExternalModelHierarchyChain,
   createExternalModelHierarchyFixture,
   inspectExternalModelHierarchyFixture,
-} from "../../test/fixtures/model-hierarchy/externalModelHierarchyFixture";
+} from "../../../../test/src/support/ingest/model-hierarchy/externalModelHierarchyFixture";
 import { test12ValuesClose } from "../../../../test/src/features/internal/test12ValuesClose";
 import { throwsError } from "../../../../test/src/features/internal/throwsError";
 import { assert, describe, test } from "../../../../test/src/support/unit";

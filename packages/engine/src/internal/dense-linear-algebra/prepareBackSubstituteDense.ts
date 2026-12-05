@@ -1,7 +1,8 @@
-/*
- * Prepare the descending substitution from either an augmented column or a replayed one.
- * With `right` omitted, the augmented last column of `matrix` is the right-hand
- * side; the matrix's upper triangle must already be reduced.
+/**
+ * Prepare back substitution on a reduced upper-triangular matrix.
+ *
+ * Without `right`, the solver reads the right side from the matrix's augmented
+ * last column.
  */
 export function prepareBackSubstituteDense(
   matrix: readonly (readonly number[])[],

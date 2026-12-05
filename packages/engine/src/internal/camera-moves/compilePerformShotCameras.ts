@@ -17,9 +17,9 @@ import {
 import { AutoMovieEngineCamera } from "../../film/AutoMovieEngineCamera";
 import { AutoMovieEngineCameraClearance } from "../../film/AutoMovieEngineCameraClearance";
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
-import { compilePerformShotFocusPull } from "../../film/internal/compilePerformShotFocusPull";
+import { compilePerformShotFocusPull } from "./compilePerformShotFocusPull";
 import { deliveryFrameRate } from "../shot-compilation/deliveryFrameRate";
-import { resolvedPerformShotPoint } from "../../film/internal/resolvedPerformShotPoint";
+import { resolvedPerformShotPoint } from "../shot-framing/resolvedPerformShotPoint";
 
 /**
  * Compile the camera fields of a performed shot: the live camera's move, its

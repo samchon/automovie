@@ -9,14 +9,14 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { readHumanLayerAction } from "../performance-cues/readHumanLayerAction";
-import { HumanSegmentClock } from "../../perform/internal/HumanSegmentClock";
 import { findHumanAnchor } from "../action-placement";
 import { findHumanLayer } from "./findHumanLayer";
 import { prepareHumanRamp } from "./prepareHumanRamp";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
 /**
  * Place a layer and refuse overlap with held channels. A whole-film track
@@ -61,7 +61,7 @@ export function prepareHumanLayerWindow(
       fix: "end the layer after it starts",
     });
   const fade: number = Math.min(
-    scheduled.fade ?? (wholeFilm ? 0 : HumanSegmentClock.FADE),
+    scheduled.fade ?? (wholeFilm ? 0 : HUMAN_SEGMENT_CLOCK_FADE),
     (end - start) / 2,
   );
   for (const segment of person.segments) {
@@ -123,8 +123,8 @@ export function prepareHumanLayerWindow(
       ...person.layer,
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] =>
         person.segments.map(readHumanLayerAction),
-      random: (channel: string): ReturnType<typeof HumanSkill.stream> =>
-        HumanSkill.stream(
+      random: (channel: string): ReturnType<typeof humanSkillStream> =>
+        humanSkillStream(
           person.skill,
           person.performer.subject,
           `layer:${layer.name}`,

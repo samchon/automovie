@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanSurface,
 } from "@automovie/interface";
 import { prepareSurfaceBoardRide } from "../../surface-board/prepareSurfaceBoardRide";
-import { prepareSwungArms } from "../../../carrier/internal/prepareSwungArms";
+import { prepareSwungArms } from "../../carrier-support/prepareSwungArms";
 import {
   HUMAN_SURFACE_DATA_AT_END,
   HUMAN_SURFACE_DATA_YIELDS,

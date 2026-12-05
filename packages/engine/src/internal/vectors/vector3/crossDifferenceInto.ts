@@ -1,12 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
- * Write the right-handed cross product of two edges sharing an origin into a
- * caller-owned vector.
+ * Write the cross product of `a - origin` and `b - origin` into `target`.
  *
- * Read both endpoint differences before writing. The target can alias the
- * origin or either endpoint. Edge order determines orientation, and all
- * operands share a coordinate frame.
+ * Reads every input before writing, so `target` may alias any of them.
  */
 export function crossDifferenceInto(
   target: IAutoMovieVector3,

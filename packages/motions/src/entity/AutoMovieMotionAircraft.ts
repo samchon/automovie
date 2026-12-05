@@ -44,7 +44,6 @@ export namespace AutoMovieMotionAircraft {
    *
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook | FAA Airplane Flying Handbook, chapters 3, 6, 9 and 10}
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook | FAA Glider Flying Handbook, chapters 5 and 7}
-   * @param props The entity and its course.
    * @returns The root pose plan, with all rig joints at rest, or the unchanged
    *   flight refusal for the legs, speed, bank, roll, load or touchdown sink.
    */
@@ -61,7 +60,6 @@ export namespace AutoMovieMotionAircraft {
    * The entity plan keeps the trajectory's film clock and named instants.
    *
    * @see {@link https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook | FAA Airplane Flying Handbook, chapter 3, turns}
-   * @param props The entity, prepared trajectory and optional bank limit.
    * @returns The root pose plan, with all rig joints at rest, or the unchanged
    *   bank refusal when a declared bend exceeds the limit.
    */

@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanFrame } from "../../authoring/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { refuseMovingGrip } from "../grasp/refuseMovingGrip";
 
 /** Read the translating site's incoming velocity before custody changes. */

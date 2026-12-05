@@ -1,8 +1,7 @@
 /**
- * Swap rows and columns of a row-major three-by-three matrix.
+ * Transpose a row-major 3x3 matrix.
  *
- * Provide nine finite entries. The result is a fresh array. A wrong length
- * throws.
+ * Throws for a wrong length.
  */
 export function transpose(matrix: readonly number[]): number[] {
   if (matrix.length !== 9)

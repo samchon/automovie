@@ -25,10 +25,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
-import { motionManner } from "../../../compose/internal/motionManner";
+import { motionManner } from "../../phase-clock/motionManner";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { trajectoryHumanLegs } from "../../limb-swivel/trajectoryHumanLegs";
@@ -37,8 +36,6 @@ import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
 import { prepareStandRoot } from "../../locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../foot-support/prepareStandingLegs";
 import { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { seated } from "../../../everyday/internal/seated";
-import { seatedHands } from "../../../everyday/internal/seatedHands";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_ARM_SWING_PHASES } from "../../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
@@ -86,6 +83,11 @@ import {
   type IPrepareMountOffFloorRead,
   type IPrepareMountOffFloorPlaced,
 } from "./prepareMountOffFloor";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { floor as humanSupportFrameFloor } from "../../carrier-support/human-support-frame/floor";
+import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 
 /*
  * Getting off a high seat onto the floor: what `rise` plans where a foot is off
@@ -130,10 +132,10 @@ export function humanMountOffPlan(
   const entry: IAutoMovieMotionHumanEntryState = context.entry;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const socketOf: ReturnType<typeof seated.prepareSocket> =
-    seated.prepareSocket(body);
-  const rootOf: ReturnType<typeof seated.prepareRoot> =
-    seated.prepareRoot(body);
+  const socketOf: ReturnType<typeof seatedPrepareSocket> =
+    seatedPrepareSocket(body);
+  const rootOf: ReturnType<typeof seatedPrepareRoot> =
+    seatedPrepareRoot(body);
   const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
   const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> =
     prepareHumanTrunkPoseIncline();
@@ -214,7 +216,7 @@ export function humanMountOffPlan(
 
   // Where it stands afterwards: the pelvis clear of the seat, the feet at their rest places under it.
   const under: IAutoMovieMotionHumanFrame = {
-    origin: { ...start, y: HumanSupportFrame.floor(body, entry) },
+    origin: { ...start, y: humanSupportFrameFloor(body, entry) },
     yaw,
   };
   const nearAnkle: IAutoMovieVector3 =
@@ -497,7 +499,7 @@ export function humanMountOffPlan(
         start: 0,
         end: flight[side][0] / duration,
         // Keep the entry's material socket while that foot still bears.
-        support: held?.support ?? HumanSupportFrame.contact(context, part),
+        support: held?.support ?? humanSupportFrameContact(context, part),
         socket: held?.socket ?? "ball",
       });
     }
@@ -779,8 +781,8 @@ export function humanMountOffPlan(
     body,
     entry.posture,
   );
-  const arms: ReturnType<typeof seatedHands.prepareArms> =
-    seatedHands.prepareArms(body, palms);
+  const arms: ReturnType<typeof seatedHandsPrepareArms> =
+    seatedHandsPrepareArms(body, palms);
   const hangingGoals: ReturnType<typeof prepareHumanHangingGoals> =
     prepareHumanHangingGoals(body);
   function hung(

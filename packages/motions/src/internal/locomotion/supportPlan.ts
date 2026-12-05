@@ -18,15 +18,15 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
-import { prepareSupportStationInterval } from "../../internal/stationing/prepareSupportStationInterval";
-import type { HumanArmSwingAngles } from "../../internal/arm-trajectory/swing/HumanArmSwingAngles";
+import { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
+import type { HumanArmSwingAngles } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import {
   prepareSwingHumanArmTrajectory,
-} from "../../internal/arm-trajectory/swing/prepareSwingHumanArmTrajectory";
-import type { ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+} from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
+import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPlanKey } from "../support-contacts/ISupportPlanKey";
 import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
@@ -41,10 +41,10 @@ import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "../support-contacts/prepareSupportInterval";
 import { prepareSupportLimbSeed } from "./prepareSupportLimbSeed";
 import { prepareSupportTrajectoryApply } from "./prepareSupportTrajectoryApply";
-import { supportBalance } from "../../compose/locomotion/supportBalance";
+import { supportBalance } from "./supportBalance";
 import { supportTrajectoryBearings } from "../support-contacts/supportTrajectoryBearings";
 import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
-import { supportWindows } from "../../internal/support-contacts/supportWindows";
+import { supportWindows } from "../support-contacts/supportWindows";
 
 /*
  * Build the plan from solved keys.

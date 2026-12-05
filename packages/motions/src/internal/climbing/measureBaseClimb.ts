@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBase,
 } from "@automovie/interface";
 
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
+import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareBaseClimbCourse as prepareCourse } from "../action-preparation/prepareBaseClimbCourse";
 import { readBaseClimbArrivals as arrivals } from "./readBaseClimbArrivals";

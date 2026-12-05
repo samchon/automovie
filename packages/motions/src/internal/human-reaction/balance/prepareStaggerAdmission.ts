@@ -23,7 +23,7 @@ import type {
 } from "../../locomotion/IWalkLegCapsulesPrepared";
 import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
-import { prepareWalkLegCapsules } from "../../../compose/locomotion/prepareWalkLegCapsules";
+import { prepareWalkLegCapsules } from "../../locomotion/prepareWalkLegCapsules";
 import {
   prepareWalkLegClearanceExcess,
 } from "../../locomotion/prepareWalkLegClearanceExcess";

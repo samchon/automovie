@@ -4,6 +4,12 @@ import { AutoMovieEngineLoftCapSource } from "../../../geometry/AutoMovieEngineL
 import { AutoMovieEngineLoftSectionNative } from "../../../geometry/AutoMovieEngineLoftSectionNative";
 import { AutoMovieEngineLoftViewRead } from "../../../geometry/AutoMovieEngineLoftViewRead";
 
+/**
+ * Read the second-order jet of a cap at a station past the layers.
+ *
+ * Returns `null` outside every retained cap source. Throws at the collapsed
+ * pole or where the native view or cap axis has no second-order reading.
+ */
 export function jet(
   chain: IAutoMovieLoftChain,
   station: number,

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPosturePreparationPrepared } from "../posture-curves/IHumanPosturePreparationPrepared";
-import type { IHumanPostureRoute } from "../../posture/internal/IHumanPostureRoute";
+import type { IHumanPostureRoute } from "./IHumanPostureRoute";
 import { humanPostureRawEligible } from "../posture-curves/humanPostureRawEligible";
 import { prepareAssembleHumanPosture } from "./prepareAssembleHumanPosture";
 import { prepareFitHumanPosture } from "./prepareFitHumanPosture";

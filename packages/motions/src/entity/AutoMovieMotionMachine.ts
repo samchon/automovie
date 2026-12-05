@@ -36,7 +36,6 @@ export namespace AutoMovieMotionMachine {
    * stops. The placed rig supplies the hinge or slide axis and each follower's
    * coupling. Only the motor receives a track.
    *
-   * @param props Placed machine, motor link and jerk-limited stroke.
    * @returns The articulation plan or its joint admission failure.
    * @throws {Error} When the motion profile refuses the stroke.
    */
@@ -53,7 +52,7 @@ export namespace AutoMovieMotionMachine {
    * on the rig as its followers. The plan holds both end poses and publishes
    * `depart` and `arrive`. A reverse stroke closes the bridge.
    *
-   * @param props The placed bridge and hinge stroke in degrees.
+   * @param props The hinge stroke in degrees.
    * @returns The bridge plan or the stroke's joint admission failure.
    * @throws {Error} When the profile refuses the stroke's limits.
    */
@@ -71,7 +70,7 @@ export namespace AutoMovieMotionMachine {
    * An unwrapped continuous crank can make several turns in either direction.
    * The plan holds both end poses and publishes `depart` and `arrive`.
    *
-   * @param props The placed engine and crank stroke in degrees.
+   * @param props The crank stroke in degrees.
    * @returns The engine plan or the stroke's joint admission failure.
    * @throws {Error} When the profile refuses the stroke's limits.
    */
@@ -88,7 +87,7 @@ export namespace AutoMovieMotionMachine {
    * authored attitude with an opposing ratio on a parallel hinge. The plan
    * publishes `depart` and `arrive` and holds at the supplied stop angle.
    *
-   * @param props The placed wheel and axle stroke in unwrapped degrees.
+   * @param props The axle stroke in unwrapped degrees.
    * @returns The wheel plan or the stroke's joint admission failure.
    * @throws {Error} When the profile refuses the stroke's limits.
    */
@@ -116,7 +115,6 @@ export namespace AutoMovieMotionMachine {
    * hands. Each step begins at the previous step's final angle. The gears
    * hold between steps. `tick1`, `tick2`, and so on mark the settled steps.
    *
-   * @param props The placed clock, its drive gear and the timed angular steps.
    * @returns The clock plan or the first articulation refusal.
    * @throws {Error} When a step's end does not follow its start.
    */
@@ -191,7 +189,6 @@ export namespace AutoMovieMotionMachine {
    * until release, then holds its release pose as the arm retracts. Supply
    * reachable joint keys, jaw motion, and clearance at the two supports.
    *
-   * @param props The arm, holder, load and ordered phases.
    * @returns The arm and load plans or the first articulation refusal.
    * @throws {Error} For a phase of nonpositive duration, an inadmissible arm
    *   rig or a holder absent from that rig.
@@ -209,7 +206,6 @@ export namespace AutoMovieMotionMachine {
    * hook on the load at the approach end and use the rig for reeving and
    * follower joints. The load is rigidly held at the hook through the carry.
    *
-   * @param props The placed crane, hook link, load and movement keys.
    * @returns The crane and load plans or the first articulation refusal.
    * @throws {Error} For a phase of nonpositive duration, an inadmissible crane
    *   rig or a hook absent from that rig.

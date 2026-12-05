@@ -1,16 +1,10 @@
 import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 
 /**
- * Decompose a finite binary64 number exactly into a signed integer
- * significand and a power-of-two exponent.
+ * Decompose a finite binary64 value exactly into `significand * 2 ** exponent`.
  *
- * The value equals `significand * 2 ** exponent` without rounding. Normal
- * values include the implicit leading bit; subnormals and both zeros use
- * exponent -1074. Exact predicates place several decompositions on one dyadic
- * grid to compare or combine them with integer arithmetic.
- *
- * @param value A finite number. NaN and infinities have no dyadic value.
- * @returns The exact dyadic decomposition.
+ * Normal values include the implicit leading bit. Subnormals and both zeros use
+ * exponent -1074.
  */
 export function decomposeFiniteBinary64(
   value: number,

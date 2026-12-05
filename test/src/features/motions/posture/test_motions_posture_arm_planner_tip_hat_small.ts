@@ -1,12 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { armPlannerAuthored } from "../../internal/armPlanner/armPlannerAuthored";
 import { armPlannerPlayback } from "../../internal/armPlanner/armPlannerPlayback";
 import { motionHumanBody } from "../../internal/motionHumanBody";
 import { qclose } from "../../internal/qclose";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /**
  * A small performer turns the wrist close to the hat without moving the cue.
@@ -34,7 +34,7 @@ export function test_motions_posture_arm_planner_tip_hat_small(): void {
   const cue = armPlannerAuthored.wristSite(arm, base, tipped);
   const site = { ...cue, freedom: { type: "fixed" } } as const;
   const knots = [0, 0.3, 0.6, 0.9, 1.2];
-  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (times: readonly number[]): IHumanArmTrajectoryProblem => ({
     body,
     times,
     bases: times.map(() => base),
@@ -49,7 +49,7 @@ export function test_motions_posture_arm_planner_tip_hat_small(): void {
     ratio: (t) => Math.min(1, t / 0.3, (1.2 - t) / 0.3),
   });
 
-  const solved = HumanArmTrajectory.solve(problem, knots);
+  const solved = humanArmTrajectorySolve(problem, knots);
   const play = solved.trajectories[0]!;
   for (const t of [0.3, 0.45, 0.6, 0.75, 0.9]) {
     const tipped = at(arm.encode(play(t)));

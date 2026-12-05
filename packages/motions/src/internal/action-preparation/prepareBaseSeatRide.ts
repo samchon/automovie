@@ -11,12 +11,12 @@ import type {
 import {
   prepareLiveHumanLegGoal as prepareHumanLegGoal,
 } from "../pool-transitions/prepareLiveHumanLegGoal";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import type { IHumanPlan } from "./IHumanPlan";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanPart } from "./prepareHumanPart";
+import { prepareHumanPlan } from "./prepareHumanPlan";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
 /**
  * Keep the seated entry's existing ground plants while its seat moves.

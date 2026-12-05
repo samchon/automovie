@@ -2,6 +2,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@auto
 
 import { at } from "./at";
 
+/** Sample a closed polyline at evenly spaced phases from an offset. */
 export function sample(
   c: IAutoMovieContourLoftCurves64.ICurve,
   count: number,

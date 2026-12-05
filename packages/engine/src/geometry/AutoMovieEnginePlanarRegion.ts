@@ -12,7 +12,7 @@ import type {
 import { AutoMovieEngineGeometry } from "./AutoMovieEngineGeometry";
 import { AutoMovieEnginePlanarArea } from "./AutoMovieEnginePlanarArea";
 import { AutoMovieEnginePlanarEpsilon } from "./AutoMovieEnginePlanarEpsilon";
-import { positive } from "./internal/positive";
+import { positive } from "../internal/geometry-admission/positive";
 import { triangulateRegion } from "../internal/planar-region/triangulateRegion";
 
 /*

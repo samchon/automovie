@@ -10,11 +10,11 @@ import type {
   IAutoMovieMotionHumanPreparedTrack,
 } from "@automovie/interface";
 
-import { prepareStageCatch } from "../../internal/prop-interception/prepareStageCatch";
+import { prepareStageCatch } from "../prop-interception/prepareStageCatch";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import type { IHumanPlan } from "../../internal/action-preparation/IHumanPlan";
-import { planHumanAction } from "../../internal/action-preparation/planHumanAction";
-import { prepareHumanPlan } from "../../internal/action-preparation/prepareHumanPlan";
+import type { IHumanPlan } from "./IHumanPlan";
+import { planHumanAction } from "./planHumanAction";
+import { prepareHumanPlan } from "./prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";

@@ -17,8 +17,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareStrikingRegion } from "../../internal/striking-body/prepareStrikingRegion";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
 function prepareSwing(

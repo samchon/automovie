@@ -36,7 +36,7 @@ import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
 import { AutoMovieEngineMatrix4 } from "../math/AutoMovieEngineMatrix4";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineSpace } from "../space";
-import { readSurfaceGround } from "../internal/surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../internal/surface-ground/prepareSurfaceGround";
 import { AutoMovieEngineModelValidation } from "../validation/AutoMovieEngineModelValidation";
 import { AutoMovieEngineViolationCollector } from "../validation/AutoMovieEngineViolationCollector";
 import { AutoMovieEngineFraming } from "./AutoMovieEngineFraming";
@@ -264,7 +264,7 @@ export namespace AutoMovieEngineProp {
         return AutoMovieEngineTransform.of(
           {
             x: anchor.x,
-            y: readSurfaceGround.prepareSurfaceGround(entry.surface)(
+            y: prepareSurfaceGround(entry.surface)(
               anchor.x,
               anchor.z,
             ),
@@ -580,7 +580,7 @@ export namespace AutoMovieEngineProp {
   export function preparePropSupportGap(
     face: IAutoMoviePropSupportFace,
   ): (bounds: IAutoMoviePropBox) => number | null {
-    const ground: (x: number, z: number) => number = readSurfaceGround.prepareSurfaceGround(
+    const ground: (x: number, z: number) => number = prepareSurfaceGround(
       face.height,
     );
     const probes = preparePropSupportProbes(face);

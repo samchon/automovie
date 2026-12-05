@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-import { type ISupportContactPlaced } from "../../internal/support-contacts/ISupportContactPlaced";
+import { type ISupportContactPlaced } from "./ISupportContactPlaced";
 import { type ISupportTrajectoryTrajectory } from "./ISupportTrajectoryTrajectory";
-import { type SupportContactForm } from "../../internal/support-contacts/SupportContactForm";
-import { type SupportContactPlace } from "../../internal/support-contacts/SupportContactPlace";
-import type { SupportFloorLaid } from "../../internal/support-contacts/SupportFloorLaid";
+import { type SupportContactForm } from "./SupportContactForm";
+import { type SupportContactPlace } from "./SupportContactPlace";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
 import type { SupportKeySolve } from "./SupportKeySolve";
 
 /*

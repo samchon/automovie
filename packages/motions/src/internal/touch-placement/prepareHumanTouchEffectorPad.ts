@@ -15,10 +15,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
 import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanTouchEffectorLocal } from "./prepareHumanTouchEffectorLocal";
+import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
+import { SHAPES as HUMAN_HAND_SHAPES } from "../hand-placement/human-hand/SHAPES";
 
 /*
  * How far a skin surface stands inside its own hand's colliders, metres: the
@@ -40,8 +41,8 @@ export function prepareHumanTouchEffectorPad(
     side === "left"
       ? AutoMovieEngineBoneIndex.leftHand
       : AutoMovieEngineBoneIndex.rightHand;
-  const boneOf: ReturnType<typeof HumanHand.prepareBone> =
-    HumanHand.prepareBone(side);
+  const boneOf: ReturnType<typeof humanHandPrepareBone> =
+    humanHandPrepareBone(side);
   const distanceOf: ReturnType<typeof prepareHumanCollidersDistance> =
     prepareHumanCollidersDistance(body);
   return (effector: IAutoMovieMotionHumanTouchEffector.IEffector): number => {
@@ -98,8 +99,8 @@ const HUMAN_TOUCH_EFFECTOR_ADMITS: Readonly<
   fist: ["fist"],
   indexTip: ["flat", "point"],
   indexPad: ["flat", "point"],
-  handBack: HumanHand.SHAPES,
-  wrist: HumanHand.SHAPES,
+  handBack: HUMAN_HAND_SHAPES,
+  wrist: HUMAN_HAND_SHAPES,
   thumbTip: ["flat"],
   thumbPad: ["flat"],
   middleTip: ["flat"],

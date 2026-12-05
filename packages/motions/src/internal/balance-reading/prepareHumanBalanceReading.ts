@@ -5,8 +5,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanPhysics } from "../../law/internal/HumanPhysics";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
@@ -14,6 +12,8 @@ import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading"
 import { humanBalanceReadingProjected } from "./humanBalanceReadingProjected";
 import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingHeading";
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
+import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
+import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 
 /*
  * A posture's balance, read on one solve of it.
@@ -41,8 +41,8 @@ export function prepareHumanBalanceReading(
   );
   const heading: ReturnType<typeof prepareHumanBalanceReadingHeading> =
     prepareHumanBalanceReadingHeading();
-  const supportOffset: ReturnType<typeof HumanPhysics.prepareSupportOffset> =
-    HumanPhysics.prepareSupportOffset();
+  const supportOffset: ReturnType<typeof prepareSupportOffset> =
+    prepareSupportOffset();
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): IHumanBalanceReadingReading => {
@@ -52,7 +52,7 @@ export function prepareHumanBalanceReading(
       AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassMargin(
         placed.base,
       )(placed.centre);
-    const candidate: HumanPhysics.SupportOffset =
+    const candidate: HumanPhysicsSupportOffset =
       propose && margin < 0
         ? supportOffset({ centre: placed.centre, points: placed.base }, forward)
         : null;

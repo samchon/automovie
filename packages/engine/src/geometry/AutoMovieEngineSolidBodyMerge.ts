@@ -12,8 +12,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineSolidBlendChain } from "./AutoMovieEngineSolidBlendChain";
-import { AutoMovieEngineSolidBlendGuide } from "./AutoMovieEngineSolidBlendGuide";
-import { AutoMovieEngineSolidBlendRail } from "./AutoMovieEngineSolidBlendRail";
+import {
+  raiseSolidBlendGuide,
+} from "../internal/solid-blending/raiseSolidBlendGuide";
+import {
+  carrySolidBlendRail,
+} from "../internal/solid-blending/carrySolidBlendRail";
 import { AutoMovieEngineSolidChain } from "./AutoMovieEngineSolidChain";
 import { AutoMovieEngineSolidClip } from "./AutoMovieEngineSolidClip";
 import { AutoMovieEngineSolidCycle } from "./AutoMovieEngineSolidCycle";
@@ -312,7 +316,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
         };
       const carried =
         input.kind === "merge" && blend.parameter === "arc"
-          ? AutoMovieEngineSolidBlendRail.carry(
+          ? carrySolidBlendRail(
               blendSurface,
               blend,
               host.faces,
@@ -323,7 +327,7 @@ export namespace AutoMovieEngineSolidBodyMerge {
       const guidedSurface =
         input.interiorGuide === undefined
           ? registered
-          : AutoMovieEngineSolidBlendGuide.raise(
+          : raiseSolidBlendGuide(
               registered,
               blend,
               input.interiorGuide,

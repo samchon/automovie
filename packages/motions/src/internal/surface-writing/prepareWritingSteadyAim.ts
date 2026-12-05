@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IWritingSteadyAim } from "./IWritingSteadyAim";
-import { motionHumanHeld } from "../../compose/internal/motionHumanHeld";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { HumanHand } from "../../posture/internal/HumanHand";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * The steadying tool's aim: the tool as the other hand holds it, its attitude
@@ -51,7 +51,7 @@ export function prepareWritingSteadyAim(
       ),
     ),
     contact: AutoMovieEngineVector3.add(
-      HumanHand.prepareOffset(context.body, other, "grip")().point,
+      humanHandPrepareOffset(context.body, other, "grip")().point,
       prepareHumanHeldPoint(held)(steady.tip).point,
     ),
     target: AutoMovieEngineVector3.add(

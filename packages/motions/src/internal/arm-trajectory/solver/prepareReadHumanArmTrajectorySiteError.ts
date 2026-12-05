@@ -1,9 +1,15 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmGeometry, IAutoMovieVector3 } from "@automovie/interface";
-import type { HumanArmTrajectoryModel } from "../../../posture/internal/HumanArmTrajectoryModel";
-import { HumanArmTrajectoryPairs } from "../../../posture/internal/HumanArmTrajectoryPairs";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
 import type { IHumanArmTrajectorySiteErrorReading } from "./IHumanArmTrajectorySiteErrorReading";
+import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
+import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "../human-arm-trajectory-model/IEvaluation";
+import { prepareLocated as humanArmTrajectoryPairsPrepareLocated } from "../human-arm-trajectory-pairs/prepareLocated";
+import { preparePad as humanArmTrajectoryPairsPreparePad } from "../human-arm-trajectory-pairs/preparePad";
+import type { ILocated as IHumanArmTrajectoryPairsLocated } from "../human-arm-trajectory-pairs/ILocated";
+import { AXES as HUMAN_ARM_TRAJECTORY_PAIRS_AXES } from "../human-arm-trajectory-pairs/AXES";
+import { tangents as humanArmTrajectoryPairsTangents } from "../human-arm-trajectory-pairs/tangents";
 
 /*
  * A hand's error on its site at a waypoint, the very function the trajectory's
@@ -27,22 +33,22 @@ import type { IHumanArmTrajectorySiteErrorReading } from "./IHumanArmTrajectoryS
  * waypoint, the iterate.
  */
 export function prepareReadHumanArmTrajectorySiteError(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
   index: (a: number, k: number, f: number) => number,
 ): (
   k: number,
-  site: HumanArmTrajectoryModel.ISite,
+  site: IHumanArmTrajectoryModelSite,
 ) => (
-  placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+  placed: IHumanArmTrajectoryModelEvaluation["placed"],
   x: readonly (readonly (readonly number[])[])[],
 ) => IHumanArmTrajectorySiteErrorReading {
   const valueAt: ReturnType<typeof prepareValue> = prepareValue(c, a);
   return (
     k: number,
-    site: HumanArmTrajectoryModel.ISite,
+    site: IHumanArmTrajectoryModelSite,
   ): ((
-    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+    placed: IHumanArmTrajectoryModelEvaluation["placed"],
     x: readonly (readonly (readonly number[])[])[],
   ) => IHumanArmTrajectorySiteErrorReading) => {
     const value: ReturnType<typeof valueAt> = valueAt(k, site);
@@ -59,7 +65,7 @@ export function prepareReadHumanArmTrajectorySiteError(
       ),
     );
     return (
-      placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+      placed: IHumanArmTrajectoryModelEvaluation["placed"],
       x: readonly (readonly (readonly number[])[])[],
     ): IHumanArmTrajectorySiteErrorReading => {
       const base: IValue = value(placed, x);
@@ -116,29 +122,29 @@ interface IVariable {
  * axis where the site has no surface).
  */
 function prepareValue(
-  c: HumanArmTrajectoryModel.IContext,
+  c: IHumanArmTrajectoryModelContext,
   a: number,
 ): (
   k: number,
-  site: HumanArmTrajectoryModel.ISite,
+  site: IHumanArmTrajectoryModelSite,
 ) => (
-  placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+  placed: IHumanArmTrajectoryModelEvaluation["placed"],
   x: readonly (readonly (readonly number[])[])[],
   variable?: IVariable,
 ) => IValue {
-  const locatedAt: ReturnType<typeof HumanArmTrajectoryPairs.prepareLocated> =
-    HumanArmTrajectoryPairs.prepareLocated(c, a);
+  const locatedAt: ReturnType<typeof humanArmTrajectoryPairsPrepareLocated> =
+    humanArmTrajectoryPairsPrepareLocated(c, a);
   return (
     k: number,
-    site: HumanArmTrajectoryModel.ISite,
+    site: IHumanArmTrajectoryModelSite,
   ): ((
-    placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+    placed: IHumanArmTrajectoryModelEvaluation["placed"],
     x: readonly (readonly (readonly number[])[])[],
     variable?: IVariable,
   ) => IValue) => {
     const located: ReturnType<typeof locatedAt> = locatedAt(k, site);
-    const pad: ReturnType<typeof HumanArmTrajectoryPairs.preparePad> =
-      HumanArmTrajectoryPairs.preparePad(site.contact);
+    const pad: ReturnType<typeof humanArmTrajectoryPairsPreparePad> =
+      humanArmTrajectoryPairsPreparePad(site.contact);
     const disc: number = 1000 * site.disc;
     // The arms a step of one coordinate moves, each placed in its frame at
     // the waypoint without surface probes.
@@ -150,7 +156,7 @@ function prepareValue(
         false,
       )(c.frames[arm]![k]!);
     return (
-      placed: HumanArmTrajectoryModel.IEvaluation["placed"],
+      placed: IHumanArmTrajectoryModelEvaluation["placed"],
       x: readonly (readonly (readonly number[])[])[],
       variable?: IVariable,
     ): IValue => {
@@ -168,7 +174,7 @@ function prepareValue(
           ? moved
           : placed[b]![k]!;
       }
-      const at: HumanArmTrajectoryPairs.ILocated = located(read);
+      const at: IHumanArmTrajectoryPairsLocated = located(read);
       const contact: IAutoMovieVector3 = pad(read(a));
       const off: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
         AutoMovieEngineVector3.subtract(contact, at.point),
@@ -187,8 +193,8 @@ function prepareValue(
         );
       const axes: readonly IAutoMovieVector3[] =
     normal === undefined
-      ? HumanArmTrajectoryPairs.AXES
-      : HumanArmTrajectoryPairs.tangents(normal);
+      ? HUMAN_ARM_TRAJECTORY_PAIRS_AXES
+      : humanArmTrajectoryPairsTangents(normal);
       return {
         excess: AutoMovieEngineVector3.length(slide) - disc,
         offsets: axes.map((e: IAutoMovieVector3): number =>

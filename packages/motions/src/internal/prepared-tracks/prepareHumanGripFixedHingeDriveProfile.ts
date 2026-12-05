@@ -23,20 +23,20 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanGripOnAt } from "../grasp/prepareHumanGripOnAt";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { joinHumanParts } from "../../internal/part-composition/joinHumanParts";
-import { prepareHumanCurve } from "../../internal/prepared-tracks/prepareHumanCurve";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
+import type { IHumanLimbKey } from "./IHumanLimbKey";
+import { joinHumanParts } from "../part-composition/joinHumanParts";
+import { prepareHumanCurve } from "./prepareHumanCurve";
+import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareHumanObjectAffordance,
-} from "../../internal/object-articulation/prepareHumanObjectAffordance";
+} from "../object-articulation/prepareHumanObjectAffordance";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
-import * as humanFrameScope from "../../internal/reference-frames/humanFrameScope";
+import * as humanFrameScope from "../reference-frames/humanFrameScope";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 /**

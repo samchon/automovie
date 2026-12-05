@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionPropDrive,
 } from "@automovie/interface";
 
-import { pianoPedal } from "../../handling/internal/pianoPedal";
-import { pianoScore } from "../../handling/internal/pianoScore";
+import { pianoPedal } from "../piano-pedal/pianoPedal";
+import { pianoScore } from "./pianoScore";
 
 /*
  * Play a keyboard score while the right foot works the damper pedal. Both parts

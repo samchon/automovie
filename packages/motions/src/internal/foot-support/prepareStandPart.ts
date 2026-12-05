@@ -21,21 +21,21 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import type { IHumanLimbKey } from "../../internal/prepared-tracks/IHumanLimbKey";
-import { prepareHumanJointTrack } from "../../internal/prepared-tracks/prepareHumanJointTrack";
-import { prepareHumanLimbTrack } from "../../internal/prepared-tracks/prepareHumanLimbTrack";
-import { prepareHumanPart } from "../../internal/action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../../internal/prepared-tracks/prepareHumanRootTrack";
-import type { IHumanStandFoot } from "../../internal/foot-support/IHumanStandFoot";
-import type { IHumanStandSettle } from "../../internal/foot-support/IHumanStandSettle";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
+import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
+import type { IHumanStandFoot } from "./IHumanStandFoot";
+import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import { STAND_SWAY_FREQUENCY } from "../locomotion/STAND_SWAY_FREQUENCY";
 import { preparePoseStand } from "./preparePoseStand";
-import { prepareRequireStandFloor } from "../../internal/foot-support/prepareRequireStandFloor";
+import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 import { prepareSwayStand } from "../locomotion/prepareSwayStand";
-import { settleStand } from "../../compose/locomotion/settleStand";
+import { settleStand } from "./settleStand";
 
 /*
  * A quiet stance over a motion, as tracks: the root from the entry over the

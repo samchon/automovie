@@ -18,7 +18,7 @@ import type {
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { DANCE_BPM } from "./DANCE_BPM";
-import { motionManner } from "../../compose/internal/motionManner";
+import { motionManner } from "../phase-clock/motionManner";
 import { prepareDanceBeats } from "./prepareDanceBeats";
 import { motionClock } from "../phase-clock/motionClock";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

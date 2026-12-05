@@ -1,4 +1,8 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import {
+  AutoMovieEngineMotionKeyChannels,
+  type IAutoMovieEngineMotionKeyChannelRotation,
+  type IAutoMovieEngineMotionKeyChannelVector,
+} from "@automovie/engine";
 import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieQuaternion,
@@ -10,83 +14,94 @@ import type { IPostureLimb } from "./IPostureLimb";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
 
-/** Compile joint guides and tip paths once for the analytic limb reader. */
+/** Sample the limb's tip and joint guides on one clock. */
 export function prepareLeggedPostureLimbCurves<Link extends string>(
   limb: IPostureLimb<Link>,
 ): IPostureLimbReader<Link> | IAutoMovieMotionLeggedFailure {
   const { keys, links, parent, close, bend } = limb;
-  const position = AutoMovieEngineMotionKeyCurve.prepareVector(
+  const interpolation: IAutoMovieEngineMotionKeyChannelRotation["interpolation"] =
     keys.map(
-      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-        time: key.time,
-        type: key.type,
-        value: key.tip.position,
-      }),
-    ),
-  );
-  const orientation = AutoMovieEngineMotionKeyCurve.prepareRotation(
-    keys.map(
-      (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-        time: key.time,
-        type: key.type,
-        value: key.tip.rotation,
-      }),
-    ),
-  );
-  if (!position.success || !orientation.success)
-    return refuseLeggedPosture(
-      "keys", limb.id, "Give finite leg goals over strictly increasing seconds.",
+      ({ type }: ILimbKey): IAutoMovieEngineMotionKeyChannelRotation["interpolation"][number] => ({ type }),
     );
-  const tipPosition: (t: number) => IAutoMovieVector3 = position.value.at;
-  const tipRotation: (t: number) => IAutoMovieQuaternion = orientation.value.at;
+  const channels: [
+    IAutoMovieEngineMotionKeyChannelVector,
+    IAutoMovieEngineMotionKeyChannelRotation,
+    ...AutoMovieEngineMotionKeyChannels.IChannel[],
+  ] = [
+    {
+      type: "vector",
+      values: keys.map(({ tip }: ILimbKey): IAutoMovieVector3 => tip.position),
+      interpolation,
+    },
+    {
+      type: "rotation",
+      values: keys.map(({ tip }: ILimbKey): IAutoMovieQuaternion => tip.rotation),
+      interpolation,
+    },
+  ];
   // The cannon fixes the hock's offset from the planted paw. Its own local
   // curve would also inherit both changing proximal turns, which can carry
   // the hock and the tibia's lower rim below the ground during the rise.
-  let distalAt: ((t: number) => IAutoMovieQuaternion) | undefined;
-  if (keys[0]!.distal !== undefined) {
-    const distal = AutoMovieEngineMotionKeyCurve.prepareRotation(
-      keys.map(
-        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          time: key.time,
-          type: key.type,
-          value: key.distal!,
-        }),
-      ),
-    );
-    if (!distal.success)
-      return refuseLeggedPosture("keys", limb.id, "Give the hock compatible world attitudes.");
-    distalAt = distal.value.at;
+  let distal: number | undefined;
+  if (keys[0]?.distal !== undefined) {
+    distal = channels.length;
+    channels.push({
+      type: "rotation",
+      values: keys.map((key: ILimbKey): IAutoMovieQuaternion => key.distal!),
+      interpolation,
+    });
   }
-  let bendAt: ((t: number) => number) | undefined;
+  let weight: number | undefined;
   if (bend !== null) {
-    const weight = AutoMovieEngineMotionKeyCurve.prepare(
-      keys.map(
-        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IKey => ({
-          time: key.time,
-          type: key.type,
-          value: key.seated ? 1 : 0,
-        }),
-      ),
-    );
-    if (!weight.success)
-      return refuseLeggedPosture("keys", limb.id, "Give ordered seated bend keys.");
-    bendAt = weight.value.at;
+    weight = channels.length;
+    channels.push({
+      type: "scalar",
+      values: keys.map((key: ILimbKey): number => (key.seated ? 1 : 0)),
+      interpolation,
+    });
   }
-  const rotations: ((t: number) => IAutoMovieQuaternion)[] = [];
-  for (let slot: number = 0; slot < links.length; ++slot) {
-    const guide = AutoMovieEngineMotionKeyCurve.prepareRotation(
-      keys.map(
-        (key: ILimbKey): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-          time: key.time,
-          type: key.type,
-          value: key.rotations[slot]!,
-        }),
-      ),
+  const guideStart: number = channels.length;
+  for (let slot: number = 0; slot < links.length; ++slot)
+    channels.push({
+      type: "rotation",
+      values: keys.map((key: ILimbKey): IAutoMovieQuaternion => key.rotations[slot]!),
+      interpolation,
+    });
+  const prepared = AutoMovieEngineMotionKeyChannels.prepare({
+    times: keys.map(({ time }: ILimbKey): number => time),
+    channels,
+  });
+  const goalFix: string = "Give finite leg goals over strictly increasing seconds.";
+  if (!prepared.success) {
+    const match: RegExpExecArray | null = /^channels\[(\d+)\]\./.exec(
+      prepared.axis,
     );
-    if (!guide.success)
-      return refuseLeggedPosture("keys", limb.id, "Give the limb compatible quaternion keys.");
-    rotations.push(guide.value.at);
+    const channel: number = match === null ? -1 : Number(match[1]);
+    const fix: string =
+      channel === distal
+        ? "Give the hock compatible world attitudes."
+        : channel === weight
+          ? "Give ordered seated bend keys."
+          : channel >= guideStart
+            ? "Give the limb compatible quaternion keys."
+            : goalFix;
+    return refuseLeggedPosture("keys", limb.id, fix);
   }
+  const at = prepared.value.prepareRead([
+    { channel: 0, demand: "value" },
+    { channel: 1, demand: "value" },
+    ...links.map(
+      (_: Link, slot: number) => ({ channel: guideStart + slot, demand: "value" }) as const,
+    ),
+    ...(weight === undefined
+      ? []
+      : [{ channel: weight, demand: "value" } as const]),
+    ...(weight === undefined || distal === undefined
+      ? []
+      : [{ channel: distal, demand: "value" } as const]),
+  ]);
+  if (!at.success) return refuseLeggedPosture("keys", limb.id, goalFix);
+  const guideEnd: number = 2 + links.length;
   return {
     parent,
     place(
@@ -94,15 +109,18 @@ export function prepareLeggedPostureLimbCurves<Link extends string>(
       carrier: IAutoMovieRigidTransform,
       pose: Partial<Record<Link, IAutoMovieQuaternion>>,
     ): void {
+      const values = at.value(t);
       const placed: readonly IAutoMovieQuaternion[] = close(
         carrier,
-        rotations.map((read: (t: number) => IAutoMovieQuaternion): IAutoMovieQuaternion => read(t)),
-        tipPosition(t),
-        tipRotation(t),
-        bend === null ? undefined : {
-          bend: bend(carrier, bendAt!(t)),
-          distal: distalAt?.(t),
-        },
+        values.slice(2, guideEnd) as readonly IAutoMovieQuaternion[],
+        values[0],
+        values[1],
+        bend === null
+          ? undefined
+          : {
+              bend: bend(carrier, values[guideEnd] as number),
+              distal: values[guideEnd + 1] as IAutoMovieQuaternion | undefined,
+            },
       );
       for (const [slot, link] of links.entries()) pose[link] = placed[slot]!;
     },

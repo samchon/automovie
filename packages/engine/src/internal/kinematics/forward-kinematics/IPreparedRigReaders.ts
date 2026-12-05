@@ -4,7 +4,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { NeutralChildDirection } from "./prepareNeutralChildDirection";
+import type { NeutralChildDirection } from "./NeutralChildDirection";
 
 /** Retain the rig's original identity and readers for ownership checks. */
 export interface IPreparedRigReaders

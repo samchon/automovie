@@ -11,16 +11,12 @@ import {
 } from "../internal/entity-interaction/fixture";
 
 /**
- * Fixture laws: an escalator or moving walkway running, a playground swing
- * pumped, a seesaw rocked, a turntable pushed, and an elevator riding its
- * trips. Each reads its installed entity's pose over film seconds.
+ * Fixture laws, each a closed-form pose of an installed entity over film
+ * seconds.
  *
- * Every law is closed form. A conveyor's treads ride the engine's conveyor
- * (`AutoMovieEngineMotionConveyor`) at one band travel, so treads and handrails
- * never drift apart, as EN 115-1 couples them. A swing's half swings run
- * between their turning points. An elevator's car rides the seven-segment
- * S-curve (`AutoMovieEngineMotionProfile`, `jerk-limited`) between landings,
- * and its doors open and shut on the minimum-jerk profile.
+ * A conveyor's treads and handrails ride one band travel
+ * (`AutoMovieEngineMotionConveyor`), as EN 115-1 couples them. An elevator
+ * car rides the jerk-limited S-curve of `AutoMovieEngineMotionProfile`.
  */
 export namespace AutoMovieMotionFixture {
   /** A hammock with a fixed line between the two anchors. */
@@ -43,7 +39,6 @@ export namespace AutoMovieMotionFixture {
    * mass as `length`. The small-angle sway keeps both attachments fixed and
    * holds the first and last turning angles outside the authored span.
    *
-   * @param props The installed cradle and its release angle and clock.
    * @returns The sway with `turn` cues in film seconds or a fixture refusal.
    * @see {@link swing} for the pendulum's clock and angle reader.
    * @see {@link https://github.com/google-deepmind/dm_control/blob/9a220fc061bdd180eaf318b02b2b27afeeebbab1/dm_control/suite/pendulum.xml#L16-L20 | dm_control's gravity-loaded hinge, Apache-2.0}
@@ -77,7 +72,6 @@ export namespace AutoMovieMotionFixture {
    * keeps its contact fixed. The spring returns to rest before flight. Each
    * touchdown, takeoff and apex uses the same film clock as the entity pose.
    *
-   * @param props The stick rig, first touchdown and spring-mass settings.
    * @returns The posed stick or the original hop or fixture refusal.
    * @see {@link AutoMovieEngineMotionHop.prepare} for the spring and flight phases.
    * @see {@link https://github.com/erincatto/box2d/blob/178495ba35695aefe9c321e569d2277f06db3b90/src/prismatic_joint.c | Box2D's axial spring and joint limits, MIT}
@@ -105,7 +99,6 @@ export namespace AutoMovieMotionFixture {
    * walkway is inclined at most 12 degrees and runs at most 0.75 m/s (KONE,
    * Escalator planning guide, section 5.4).
    *
-   * @param props The fixture, its band, speed, direction and rails.
    * @returns The running conveyor, or a refusal: a speed that is not positive
    *   or exceeds its bound, an incline past its kind's, a pitch that is not
    *   positive, a band link the rig lacks or that is not prismatic, rails that
@@ -131,7 +124,6 @@ export namespace AutoMovieMotionFixture {
    * plan publishes the `swing` cycle, one turn per two half swings, and a
    * `turn<k>` instant at each turning point after the first.
    *
-   * @param props The frame, its hanger, the pendulum and the pumping.
    * @returns The plan, or a refusal: a hanger the rig lacks or that is not
    *   revolute, a length that is not positive, a start at 60 degrees or more,
    *   or an increment outside `[0, 15)`, or more pumps than half swings.
@@ -154,8 +146,8 @@ export namespace AutoMovieMotionFixture {
    * `landed` instant to cue a rider who waits for the first end to reach its
    * stop. The plan can be sampled throughout the film.
    *
-   * @param props The installed fixture and the explicit release and push-off
-   *   times in film seconds. An empty `pushes` list leaves the first end down.
+   * @param props Times in film seconds. An empty `pushes` leaves the first end
+   *   down.
    * @returns The plan or a refusal. On `beam`, name a revolute link. On
    *   `limit`, give a positive angle below 90 degrees whose positive and
    *   negative stops fit the joint. On `rock`, give a positive duration. On
@@ -177,8 +169,7 @@ export namespace AutoMovieMotionFixture {
    * The plan publishes `push` and `release` and can be sampled throughout the
    * film.
    *
-   * @param props The installed fixture, its continuous spindle, the angle
-   *   profile in degrees and the release time in film seconds.
+   * @param props The profile in degrees and `release` in film seconds.
    * @returns The plan or a refusal. On `spindle`, name a continuous link. On
    *   `release`, choose a film second within the push's span, including either
    *   endpoint.
@@ -202,7 +193,6 @@ export namespace AutoMovieMotionFixture {
    * instants are `shut<k>`, `depart<k>`, `arrive<k>` and `open<k>` for the k-th
    * trip from 1.
    *
-   * @param props The elevator, its landings, ride, doors and trips.
    * @returns The plan, or a refusal: a car link the rig lacks or that is not
    *   prismatic, a door link that is neither prismatic nor revolute, a landing
    *   index outside the landings, a rated cap or door time that is not

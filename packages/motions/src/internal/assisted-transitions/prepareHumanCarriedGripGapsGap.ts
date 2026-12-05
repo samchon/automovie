@@ -13,7 +13,7 @@ import type {
 
 import {
   prepareHumanHandMovingTarget,
-} from "../../posture/internal/prepareHumanHandMovingTarget";
+} from "../hand-kinematics/prepareHumanHandMovingTarget";
 import { humanCarriedWristCircle } from "./humanCarriedWristCircle";
 
 /*

@@ -10,7 +10,7 @@ import type {
 
 import type { IHumanHoldSeat } from "../assisted-transitions/IHumanHoldSeat";
 import { prepareHumanHoldCarrier } from "../assisted-transitions/prepareHumanHoldCarrier";
-import { solveHumanHoldSeat } from "../../perform/internal/solveHumanHoldSeat";
+import { solveHumanHoldSeat } from "../assisted-transitions/solveHumanHoldSeat";
 
 /*
  * The offset that puts a hand's prop on the socket it is set exactly on as the

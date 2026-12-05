@@ -21,7 +21,7 @@ import {
 import { prepareHumanFootOffset } from "../../../../../packages/motions/src/internal/jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../../../../../packages/motions/src/internal/foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../../../../../packages/motions/src/internal/body-kinematics/preparePoseBones";
-import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/posture/internal/prepareRefitHumanPosture";
+import { prepareRefitHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "../../../../../packages/motions/src/internal/body-kinematics/prepareResolveHumanPosture";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 

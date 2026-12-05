@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanColliderBound } from "../../internal/collider-placement/bounds/HumanColliderBound";
+import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
 import type { IHumanBall } from "../ball-play/IHumanBall";
 
 /*

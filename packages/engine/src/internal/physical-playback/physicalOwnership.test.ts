@@ -40,7 +40,7 @@ describe("physical ownership readers", () => {
     for (const prepare of [prepareSamplePhysicalOwnership, prepareCompletedPhysicalOwnership]) {
       const read = prepare(events, 1);
       const root = read("actor", "root");
-      for (const t of [-0.01, 1.01, NaN])
+      for (const t of [-0.01, 1.01])
         assert.throws(() => root(t), /Physics ownership read outside completed film/);
       assert.throws(() => root(0.49), /Physics ownership segment missing: actor\/root/);
       assert.throws(

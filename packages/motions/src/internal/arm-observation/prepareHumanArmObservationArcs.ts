@@ -13,10 +13,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePosedHumanArmClearance } from "../../internal/arm-clearance/HumanArmClearance";
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import { preparePosedHumanArmClearance } from "../arm-clearance/HumanArmClearance";
+import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanArmObservationArcsRate } from "./IHumanArmObservationArcsRate";
 import { humanArmObservationArcSamples } from "./humanArmObservationArcSamples";
 

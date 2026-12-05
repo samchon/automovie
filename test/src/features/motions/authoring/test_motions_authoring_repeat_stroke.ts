@@ -23,12 +23,12 @@ import { humanStrokeClock } from "../../../../../packages/motions/src/internal/r
 import { humanStrokeDecisive } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeDecisive";
 import { humanStrokeSide } from "../../../../../packages/motions/src/internal/repeat-placement/humanStrokeSide";
 import { prepareHumanStrokeAt } from "../../../../../packages/motions/src/internal/repeat-placement/prepareHumanStrokeAt";
-import { HumanSkill } from "../../../../../packages/motions/src/skill/internal/HumanSkill";
 import { captureRefusal } from "../../internal/captureRefusal";
 import { humanFixtureBody } from "../../internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../internal/motionActionContext";
 import { nclose } from "../../internal/nclose";
 import { vclose } from "../../internal/vclose";
+import { resolve as humanSkillResolve } from "../../../../../packages/motions/src/internal/striking-timing/human-skill/resolve";
 
 /** The window: four cycles from 0.5 s to 2.5 s. */
 const AT: number = 0.5;
@@ -75,7 +75,7 @@ export async function test_motions_authoring_repeat_stroke(): Promise<void> {
     level: "novice" | "elite",
   ): IAutoMovieMotionHumanActionContext<object> => ({
     ...motionActionContext(body, {}),
-    skill: HumanSkill.resolve({ type: "level", level }, "unit"),
+    skill: humanSkillResolve({ type: "level", level }, "unit"),
   });
   const novice = contextAt("novice");
   const elite = contextAt("elite");

@@ -7,14 +7,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { HumanArmTrajectory } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectory";
 import { prepareAdmittedHumanArmTrajectory } from "../../../../../packages/motions/src/internal/arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
-import type { HumanArmTrajectoryModel } from "../../../../../packages/motions/src/posture/internal/HumanArmTrajectoryModel";
 import type { IHumanArmBase } from "../../../../../packages/motions/src/internal/arm-trajectory/kinematics/IHumanArmBase";
 import { motionHumanBody } from "../motionHumanBody";
 import { armPlannerAuthored } from "./armPlannerAuthored";
 import { armPlannerPlayback } from "./armPlannerPlayback";
+import type { ISite as IHumanArmTrajectoryModelSite } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory-model/ISite";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/IProblem";
+import { solve as humanArmTrajectorySolve } from "../../../../../packages/motions/src/internal/arm-trajectory/human-arm-trajectory/solve";
 
 /** Check fixed-clock speed repair with external or arm-relative sites. */
 export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void {
@@ -44,7 +44,7 @@ export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void 
   const frames = arms.map((arm) => arm.place(start)(arm.encode(rest)));
   const right = frames[0]!;
   const left = frames[1]!;
-  const relative: HumanArmTrajectoryModel.ISite["on"] =
+  const relative: IHumanArmTrajectoryModelSite["on"] =
     target === "forearm"
       ? {
           arm: 1,
@@ -91,7 +91,7 @@ export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void 
       ],
     };
   }
-  function site(a: number, t: number): HumanArmTrajectoryModel.ISite {
+  function site(a: number, t: number): IHumanArmTrajectoryModelSite {
     const { wrist, hand } = frames[a]!;
     return a === 0 && relative !== undefined
       ? {
@@ -107,7 +107,7 @@ export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void 
           disc,
         };
   }
-  const problem = (times: readonly number[]): HumanArmTrajectory.IProblem => ({
+  const problem = (times: readonly number[]): IHumanArmTrajectoryProblem => ({
     body,
     times,
     bases: times.map(base),
@@ -148,7 +148,7 @@ export function checkPairedArmPlannerSpeed(target: "partner" | "forearm"): void 
 
   // The offending frame is between two knots. The regular fixed-clock solve
   // must recover the grasp without being handed another solution.
-  const solved = HumanArmTrajectory.solve(problem, knots, laid);
+  const solved = humanArmTrajectorySolve(problem, knots, laid);
   const clock = solved.state.times;
   TestValidator.predicate(
     "the paired solve keeps the authored clock",

@@ -1,0 +1,91 @@
+import { AutoMovieEngineVector3, AutoMovieEngineMotionTrajectory } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWater, IAutoMovieIntegrateMotionTrajectory, IAutoMovieVector3, IAutoMovieResolvedBones } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+
+import type { ISegment } from "./ISegment";
+import { prepareSegments } from "./prepareSegments";
+import { STROKE_INTERVALS } from "./STROKE_INTERVALS";
+import type { IStrokeKnot } from "./IStrokeKnot";
+import { ZERO } from "./ZERO";
+import { prepareStrokeRate } from "./prepareStrokeRate";
+
+/**
+ * Integrate heading travel over the prescribed stroke in local seconds.
+ *
+ * Sample each segment's position and immersed drag on the stroke's 120
+ * intervals. Difference the positions at internal knots and hold zero
+ * prescribed velocity at either end. Interpolate both quantities during
+ * integration. Nakashima et al. (2007) §2 uses prescribed segment motion and
+ * segment fluid loads. This solve keeps only the heading component of drag.
+ *
+ * @see https://doi.org/10.1299/jfst.2.56
+ */
+export function prepareStroke(
+  body: IAutoMovieMotionHumanBody,
+  water: IAutoMovieMotionHumanWater,
+): (
+  stroke: IAutoMovieMotionHumanWater.IStroke,
+) => IAutoMovieIntegrateMotionTrajectory.ITrajectory {
+  const segments: readonly ISegment[] = prepareSegments(body, water);
+  const inverseMass: number = 1 / body.profile.mass;
+  return ({
+    duration,
+    direction,
+    bonesAt,
+  }: IAutoMovieMotionHumanWater.IStroke): IAutoMovieIntegrateMotionTrajectory.ITrajectory => {
+    AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
+    const step: number = duration / STROKE_INTERVALS;
+    const times: readonly number[] = Array.from(
+      { length: STROKE_INTERVALS + 1 },
+      (_value: unknown, i: number): number =>
+        i === STROKE_INTERVALS ? duration : i * step,
+    );
+    const centres: readonly (readonly IAutoMovieVector3[])[] = times.map(
+      (time: number): readonly IAutoMovieVector3[] => {
+        const bones: IAutoMovieResolvedBones = bonesAt(time);
+        return segments.map((segment: ISegment): IAutoMovieVector3 =>
+          segment.centreAt(bones),
+        );
+      },
+    );
+    const knots: readonly (readonly IStrokeKnot[])[] = centres.map(
+      (
+        positions: readonly IAutoMovieVector3[],
+        k: number,
+      ): readonly IStrokeKnot[] => {
+        const first: readonly IAutoMovieVector3[] | undefined =
+          centres[k - 1];
+        const last: readonly IAutoMovieVector3[] | undefined = centres[k + 1];
+        const inverseSpan: number =
+          first === undefined || last === undefined
+            ? 0
+            : 1 / (times[k + 1]! - times[k - 1]!);
+        return positions.map(
+          (centre: IAutoMovieVector3, i: number): IStrokeKnot => ({
+            velocity:
+              first === undefined || last === undefined
+                ? ZERO
+                : AutoMovieEngineVector3.scale(
+                    AutoMovieEngineVector3.subtract(last[i]!, first[i]!),
+                    inverseSpan,
+                  ),
+            resistance:
+              -AutoMovieEngineVector3.dot(
+                segments[i]!.resolve({ centre, velocity: direction }).drag,
+                direction,
+              ) * inverseMass,
+          }),
+        );
+      },
+    );
+    const readRate: IAutoMovieIntegrateMotionTrajectory.IProps["f"] =
+      prepareStrokeRate(times, knots, direction);
+    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      x0: [0, 0],
+      start: 0,
+      end: duration,
+      h: step,
+      f: readRate,
+    });
+  };
+}

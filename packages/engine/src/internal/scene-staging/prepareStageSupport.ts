@@ -8,7 +8,7 @@ import type {
 
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { readSurfaceGround } from "../surface-ground/readSurfaceGround";
+import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IStageGround } from "./IStageGround";
 
 /*
@@ -40,7 +40,7 @@ export function prepareStageSupport(
           contains: AutoMovieEngineSpace.prepareFootprintContains(
             entry.footprint,
           ),
-          ground: readSurfaceGround.prepareSurfaceGround(entry.surface),
+          ground: prepareSurfaceGround(entry.surface),
         };
       }
   return staged.supports.map(({ node, windows }): IStageGround => {

@@ -8,7 +8,6 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../../posture/internal/HumanHand";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../IHumanFrame";
@@ -22,6 +21,7 @@ import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader
 import type { IPersonDemand } from "./IPersonDemand";
 import type { IPersonSample } from "./IPersonSample";
 import type { Show } from "./Show";
+import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 
 type DisplayedFrame = IAutoMovieMotionHumanPerformance.IDisplayedFrame;
 
@@ -49,10 +49,10 @@ export function prepareDisplayPerson(
     demand.person.performer;
   const required: AutoMovieHumanoidBone[] = [...(demand.bones ?? [])];
   const hands:
-    | readonly ReturnType<typeof HumanHand.prepareFrameRead>[]
+    | readonly ReturnType<typeof prepareFrameRead>[]
     | undefined = demand.hands?.map(({ side, surface }) => {
     try {
-      const hand = HumanHand.prepareFrameRead(body, side, surface, "relaxed");
+      const hand = prepareFrameRead(body, side, surface, "relaxed");
       const bones: readonly AutoMovieHumanoidBone[] = hand.requiredBones();
       if (
         bones.some(

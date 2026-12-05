@@ -10,9 +10,9 @@ import type {
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import { WalkPath } from "../../internal/walk-footprints/WalkPath";
-import { prepareWalkStationPoint } from "../../compose/locomotion/prepareWalkStationPoint";
-import { walkStationRests } from "../../compose/locomotion/walkStationRests";
+import { WalkPath } from "../walk-footprints/WalkPath";
+import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
+import { walkStationRests } from "./walkStationRests";
 
 /*
  * A cadenced walk's way on its station: the share of its way its pelvis has

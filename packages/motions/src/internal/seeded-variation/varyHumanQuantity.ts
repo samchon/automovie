@@ -3,10 +3,9 @@ import type {
   IAutoMovieMotionHumanVariation,
   IAutoMovieMotionHumanSkill,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
 import { readHumanVariationRange as read } from "./readHumanVariationRange";
 import { prepareHumanVariationDraw as prepareDraw } from "./prepareHumanVariationDraw";
+import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 
 /** Bind range and proficiency before sampling the seeded spread. */
 export function varyHumanQuantity(
@@ -34,7 +33,7 @@ function scatter(
 ): number {
   return range.scatter === undefined
     ? 0
-    : HumanSkill.quantity(
+    : humanSkillQuantity(
         skill,
         range.axis ?? "path",
         range.scatter[0],

@@ -5,11 +5,11 @@ import type {
 } from "@automovie/interface";
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
-import { prepareSitHandMeet } from "../../../everyday/internal/prepareSitHandMeet";
-import { seatedHands } from "../../../everyday/internal/seatedHands";
-import { sitHandMeet } from "../../../everyday/internal/sitHandMeet";
+import { prepareSitHandMeet } from "../../body-kinematics/prepareSitHandMeet";
 import { humanSwungLegPlan } from "./HumanSwungLeg";
 import type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectoriesProps";
+import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
+import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
 
 /*
  * The limb trajectories laid over a climb onto a high seat (`HumanMountOn`): a
@@ -43,7 +43,7 @@ export function HumanMountOnTrajectories(
     props.plan,
     props.swing,
   );
-  const approach: Omit<sitHandMeet.IProps, "side"> = {
+  const approach: Omit<ISitHandMeetProps, "side"> = {
     body,
     entry: props.pose,
     end: climb,
@@ -82,8 +82,8 @@ export function HumanMountOnTrajectories(
   }
   // Read the same displayed thigh for the first meeting and for the palm
   // goal. A swing may replace the world ankle goal with joint keys.
-  const arms: ReturnType<typeof seatedHands.prepareArms> =
-    seatedHands.prepareArms(body, props.palms);
+  const arms: ReturnType<typeof seatedHandsPrepareArms> =
+    seatedHandsPrepareArms(body, props.palms);
   const prepareBearing = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
     (t, projection, evaluation) => arms(read(t, projection, evaluation), 1);
   const bearing: IAutoMovieMotionHumanActionPlan = {

@@ -20,13 +20,9 @@ import type {
 } from "@automovie/interface";
 
 import { addHumanSpineFlexion } from "../rider-placement/mount-transfers/addHumanSpineFlexion";
-import { HumanSupportFrame } from "../../carrier/internal/HumanSupportFrame";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
-import { rise } from "../../everyday/internal/rise";
-import { seated } from "../../everyday/internal/seated";
-import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -35,6 +31,11 @@ import { type IHumanMountFoot, humanMountHeld } from "../rider-placement/mount-t
 import { admitCarExitSill } from "./admitCarExitSill";
 import { prepareCarExitAnkleAt } from "./prepareCarExitAnkleAt";
 import { verifyCarExitSill } from "./verifyCarExitSill";
+import { prepareSocket as seatedPrepareSocket } from "../seated-placement/seated/prepareSocket";
+import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
+import { plan as risePlan } from "../floor-support/recovery/rise/plan";
+import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
 
 /*
  * Static rear-seat egress via the adjacent, already-open door. Shippen (2012,
@@ -93,11 +94,11 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
             "the seated turn requires valid dimensions, flexion and phase controls",
           fix: "use the authored bounds for the bench and turn controls",
         });
-      const start: IAutoMovieVector3 = seated.prepareSocket(body)(
+      const start: IAutoMovieVector3 = seatedPrepareSocket(body)(
         entry.posture,
       );
-      const rooted: ReturnType<typeof seated.prepareRoot> =
-        seated.prepareRoot(body);
+      const rooted: ReturnType<typeof seatedPrepareRoot> =
+        seatedPrepareRoot(body);
       const { share: eased }: AutoMovieEngineMotionSampling.IMinimumJerk =
         AutoMovieEngineMotionSampling.prepareMinimumJerk();
       const resolve: ReturnType<typeof prepareResolveHumanPosture> =
@@ -247,7 +248,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
       }
       const { from: _previous, ...atBench }: IAutoMovieMotionHumanEntryState =
         entry;
-      const up: IAutoMovieMotionHumanActionPlan = rise.plan({
+      const up: IAutoMovieMotionHumanActionPlan = risePlan({
         ...context,
         params: {},
         entry: {
@@ -303,7 +304,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
       const lastSill: number = (1 + stagger) / 2;
       const leaned: number = Math.min(
         entry.posture.pitch,
-        sitPlace.BACKS.lean.pitch,
+        SIT_PLACE_BACKS.lean.pitch,
       );
       const ankleLevel: number =
         through.at.y + body.measure.ankleHeight + gap;
@@ -477,7 +478,7 @@ export const humanTravelCarExitGetOut: IAutoMovieMotionHumanActionLaw<IAutoMovie
             kind: "plant",
             start: 0,
             end: (from * prepare) / end,
-            support: HumanSupportFrame.contact(context, part),
+            support: humanSupportFrameContact(context, part),
           });
         const landing: IAutoMovieMotionHumanContactWindow | undefined =
           contacts.find(

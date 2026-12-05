@@ -1,9 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-
-import { GymnasticsFlight } from "../../../../../packages/motions/src/sport/internal/GymnasticsFlight";
 import { nclose } from "../../internal/nclose";
+import { prepareAt as gymnasticsFlightPrepareAt } from "../../../../../packages/motions/src/internal/airborne-motion/gymnastics-flight/prepareAt";
+import { fall as gymnasticsFlightFall } from "../../../../../packages/motions/src/internal/airborne-motion/gymnastics-flight/fall";
 
 /**
  * Check ballistic positions, landing and the descending crossing of a raised
@@ -29,7 +29,7 @@ export function test_motions_next_acrobatics_window(): void {
     z: 3,
   };
   const at: (t: number) => IAutoMovieVector3 =
-    GymnasticsFlight.prepareAt(from, velocity);
+    gymnasticsFlightPrepareAt(from, velocity);
   const apex: IAutoMovieVector3 = at(1);
   const landing: IAutoMovieVector3 = at(2);
   for (let index = 0; index <= 20; index++) {
@@ -66,14 +66,14 @@ export function test_motions_next_acrobatics_window(): void {
 function descendingCrossing(): void {
   const speed: number = AutoMovieEngineGravity.STANDARD;
   const descent: number | null =
-    GymnasticsFlight.fall(0, speed, (3 * speed) / 8);
+    gymnasticsFlightFall(0, speed, (3 * speed) / 8);
   TestValidator.predicate(
     "descending crossing",
     descent !== null && nclose(descent, 1.5),
   );
   TestValidator.equals(
     "above apex",
-    GymnasticsFlight.fall(0, speed, speed),
+    gymnasticsFlightFall(0, speed, speed),
     null,
   );
 }

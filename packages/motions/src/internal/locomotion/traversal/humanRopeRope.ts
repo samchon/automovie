@@ -1,4 +1,4 @@
-import { planRope } from "../../../rope/internal/planRope";
+import { planRope } from "../../action-preparation/planRope";
 
 /*
  * Crossings on an anchored rope: a hand-over-hand climb with a foot lock, an

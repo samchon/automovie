@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { prepareShankTilt } from "../../../../../packages/motions/src/carrier/internal/prepareShankTilt";
+import { prepareShankTilt } from "../../../../../packages/motions/src/internal/foot-support/prepareShankTilt";
 import { nclose } from "../../internal/nclose";
 
 /**

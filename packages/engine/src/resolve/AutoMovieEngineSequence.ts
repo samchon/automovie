@@ -21,8 +21,9 @@ export namespace AutoMovieEngineSequence {
     keys: readonly string[];
 
     /**
-     * Each channel's winning sampled record at a shot time, in key order, or
-     * `undefined` where no track of the channel has started.
+     * Each channel's winning record at a shot time.
+     *
+     * `undefined` marks a channel before its first track.
      */
     sample: (t: number) => (IAutoMovieSampledChannel | undefined)[];
   }
@@ -30,25 +31,21 @@ export namespace AutoMovieEngineSequence {
   /**
    * Prepare every admitted track on the native playback clock.
    *
-   * Repeat seams select the opening state. STEP changes at exact keys. LINEAR
-   * uses quaternion slerp where declared. Cubic Hermite scales tangents by segment
-   * duration and normalizes interpolated rotations. Before/after-key endpoints
-   * copy authored values verbatim.
+   * STEP changes at exact keys. LINEAR slerps declared rotations. Cubic Hermite
+   * scales tangents by segment duration and normalizes rotations. Endpoints
+   * outside the keys copy authored values.
    *
-   * Negative times clamp to zero or wrap for a looping clip. A zero duration
-   * reads at zero. Finite linear endpoints remain sampleable when their
-   * difference overflows. Malformed durations or tracks and duplicate channel
-   * keys throw at preparation.
+   * Negative times clamp to zero, or wrap for a looping clip. Malformed
+   * durations or tracks and duplicate channel keys throw here.
    */
   export function prepareSampleClip(clip: IAutoMovieClip): ISampleClip {
     return prepareSampleClipImplementation(clip);
   }
 
   /**
-   * Prepare each channel's latest started track, with ties by clip order.
+   * Prepare each channel's latest started track, ties broken by clip order.
    *
-   * Select the track by the requested second before folding its clip clock.
-   * Each winning record is returned at its channel's place among `keys`.
+   * The track is selected by shot time before its clip clock is folded.
    */
   export function prepareSampleClipSequence(
     clips: readonly IAutoMovieClip[],

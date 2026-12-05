@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { ConstructionChecks } from "../../test/fixtures/construction/ConstructionChecks";
-import { ConstructionShapes } from "../../test/fixtures/construction/ConstructionShapes";
+import { ConstructionChecks } from "../../../../test/src/support/engine/construction/ConstructionChecks";
+import { ConstructionShapes } from "../../../../test/src/support/engine/construction/ConstructionShapes";
 
 /**
  * A diff join realizes the part cut from the host: the seam lies on both

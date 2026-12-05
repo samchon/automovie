@@ -21,7 +21,6 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareResolveHumanPosture,
 } from "../body-kinematics/prepareResolveHumanPosture";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import {
   AutoMovieEngineBoneIndex,
@@ -29,7 +28,8 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { prepareHumanFrame } from "../../posture/internal/prepareHumanFrame";
+import { prepareHumanFrame } from "./crawl/prepareHumanFrame";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 
 /*
  * A posture's legs moved a ratio of the way from where its joints hold them
@@ -75,8 +75,8 @@ export function prepareFloorSeat(
   const wrist: number = 0.2 * body.measure.hand;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
-  const handFacing: ReturnType<typeof HumanHand.prepareRotation> =
-    HumanHand.prepareRotation("left");
+  const handFacing: ReturnType<typeof prepareRotation> =
+    prepareRotation("left");
   const hang: ReturnType<typeof AutoMovieMotionHumanBend.prepareHang> =
     AutoMovieMotionHumanBend.prepareHang(body, "left", 0.2);
   return (

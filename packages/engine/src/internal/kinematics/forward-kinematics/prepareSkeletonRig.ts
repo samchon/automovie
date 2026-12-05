@@ -21,7 +21,6 @@ import { copyRestFrame } from "./copyRestFrame";
 import { definedConventionBones } from "./definedConventionBones";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
-import { prepareAdmitPreparedAngles } from "./prepareAdmitPreparedAngles";
 import { prepareAdmitPreparedJoint } from "./prepareAdmitPreparedJoint";
 import { prepareJointConvention } from "./prepareJointConvention";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
@@ -114,7 +113,6 @@ export function prepareSkeletonRig(
   ): IPreparedRigJoint {
     return {
       row,
-      check: prepareAdmitPreparedAngles(convention),
       admit: prepareAdmitPreparedJoint(convention),
       write: prepareWriteArticulation(row),
     };

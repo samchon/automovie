@@ -1,8 +1,10 @@
 import type { IFoldedRootSearch } from "./IFoldedRootSearch";
 
-/*
- * The Illinois search of `bracketedRootSearch`, each reading taking and giving
- * the value the search carries along.
+/**
+ * Run the Illinois search of `bracketedRootSearch`, threading a carried value
+ * through every reading.
+ *
+ * Throws for a nonpositive tolerance or for read ends of one sign.
  */
 export function foldRootSearch<Carried>(
   f: (

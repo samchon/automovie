@@ -1,12 +1,6 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * Map a point through a column-major affine transform.
- *
- * Apply its three basis columns and translation. Supply a point in the source
- * frame and an affine matrix. The result is a fresh point in the destination
- * frame.
- */
+/** Map a point through a column-major affine matrix. */
 export function transformPoint(
   m: readonly number[],
   p: IAutoMovieVector3,

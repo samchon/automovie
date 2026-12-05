@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareStandStance } from "../../internal/foot-support/prepareStandStance";
+import { prepareStandStance } from "../foot-support/prepareStandStance";
 
 /*
  * The standing posture of a body at a floor point and heading, the state

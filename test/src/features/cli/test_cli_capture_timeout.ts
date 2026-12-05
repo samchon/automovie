@@ -5,7 +5,7 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 
-import { verifyCapturePageBudget } from "../../../../packages/cli/test/fixtures/verifyCapturePageBudget";
+import { verifyCapturePageBudget } from "../../support/cli/verifyCapturePageBudget";
 
 /**
  * Capture and video rendering consume their draw-session budget before parsing

@@ -9,7 +9,8 @@ import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEnginePhysicalBalance } from "./AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "./AutoMovieEnginePhysicalBalanceTypes";
 import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
-import { preparePhysicalSupportFootprint } from "./internal/preparePhysicalSupportFootprint";
+import { preparePhysicalSupportFootprint } from "../internal/physical-balance/preparePhysicalSupportFootprint";
+import { preparePhysicalSupportPoseLookup } from "../internal/physical-balance/preparePhysicalSupportPoseLookup";
 
 /**
  * The stance's support polygons (`AutoMovieEnginePhysicalStanceBalance`): the
@@ -41,7 +42,7 @@ export namespace AutoMovieEnginePhysicalStanceSupport {
     const footprints = limbs.map((limb) =>
       preparePhysicalSupportFootprint(profile, limb, floor),
     );
-    const lookup = preparePhysicalSupportFootprint.prepareLookup(profile);
+    const lookup = preparePhysicalSupportPoseLookup(profile);
     return (
       poses: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
     ): IAutoMovieVector3[] => {

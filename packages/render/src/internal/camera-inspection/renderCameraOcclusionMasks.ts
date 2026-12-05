@@ -5,6 +5,7 @@ import { countCameraOcclusionPixels } from "./countCameraOcclusionPixels";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
+import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
 
 /*
  * Paint the admitted binary variant of the scene in a depth-matched scratch
@@ -20,6 +21,24 @@ import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
  */
 export function renderCameraOcclusionMasks(
   props: IProps,
+  scratch?: IPictureScratch,
+): ICameraOcclusionPixelMeasurement {
+  return scratch?.renderer === props.renderer
+    ? renderMasks(props, scratch)
+    : withCameraOcclusionScratch(
+        props.renderer,
+        (owned: IPictureScratch): ICameraOcclusionPixelMeasurement =>
+          renderMasks(props, owned),
+      );
+}
+
+type IPictureScratch = Parameters<
+  Parameters<typeof withCameraOcclusionScratch>[1]
+>[0];
+
+function renderMasks(
+  props: IProps,
+  scratch: IPictureScratch,
 ): ICameraOcclusionPixelMeasurement {
   const {
     renderer,
@@ -37,24 +56,17 @@ export function renderCameraOcclusionMasks(
     renderer.getContext();
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const background: THREE.Scene["background"] = scene.background;
-  const renderTarget: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(
+  const {
+    target: renderTarget,
+    white,
+    black,
+  }: ReturnType<IPictureScratch["masks"]> = scratch.masks(
     region.width,
     region.height,
-    { samples: 0, depthBuffer: true, stencilBuffer: false },
   );
 
   // The delivered raster's viewport, shifted so the region's corner is the origin.
   renderTarget.viewport.set(-region.x, -region.y, sampleWidth, sampleHeight);
-  const white: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-    toneMapped: false,
-    fog: false,
-  });
-  const black: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
-    color: 0x000000,
-    toneMapped: false,
-    fog: false,
-  });
   const restore: (() => void)[] = [
     (): void => {
       for (const drawable of drawables) {
@@ -66,9 +78,6 @@ export function renderCameraOcclusionMasks(
       scene.background = background;
     },
     restoreFramebuffer,
-    (): void => renderTarget.dispose(),
-    (): void => white.dispose(),
-    (): void => black.dispose(),
   ];
   let result: ICameraOcclusionPixelMeasurement;
   try {
@@ -77,6 +86,7 @@ export function renderCameraOcclusionMasks(
     return restoreRenderModeState(restore, { error });
   }
   restoreRenderModeState(restore);
+  if (!result.success) scratch.discardTarget();
   return result;
 
   /*
@@ -94,7 +104,7 @@ export function renderCameraOcclusionMasks(
         success: false,
         reason: "delivery scratch depth precision mismatch",
       };
-    const bytes: Uint8Array = new Uint8Array(region.width * region.height * 4);
+    const bytes: Uint8Array = scratch.readback(region.width, region.height);
     function read(
       pack: boolean,
       isolated?: Uint8Array,

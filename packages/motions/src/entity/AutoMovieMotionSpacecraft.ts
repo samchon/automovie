@@ -95,7 +95,6 @@ export namespace AutoMovieMotionSpacecraft {
    * the first frame. Use `periapsis1` and `apoapsis1`, where present, to cue
    * the shot from the same clock as the visible craft.
    *
-   * @param props The craft and the authored orbit.
    * @returns The entity plan or the orbit kernel's refusal.
    * @see AutoMovieEngineMotionOrbit.prepare
    */
@@ -109,7 +108,6 @@ export namespace AutoMovieMotionSpacecraft {
    * Use it to begin a shot at the state after a separately staged burn.
    * The coast begins at `epoch`, with the apsis cues of the resulting orbit.
    *
-   * @param props The craft, central-body gravity and orbital entry state.
    * @returns The coast or the element conversion or orbit refusal.
    * @see AutoMovieEngineMotionOrbit.prepareElements
    */
@@ -126,7 +124,6 @@ export namespace AutoMovieMotionSpacecraft {
    * burnouts and separations retain their film seconds. The exact cutoff
    * retains its outgoing rate for the next shot. Rig joints stay at rest.
    *
-   * @param props The craft and authored ascent.
    * @returns The entity plan or the ascent kernel's refusal.
    * @see AutoMovieEngineMotionOrbit.ascend
    */
@@ -143,7 +140,6 @@ export namespace AutoMovieMotionSpacecraft {
    * thrust. The plan publishes `ignition` and `touchdown` on the film clock
    * and holds the endpoint pose after touchdown. Rig joints remain at rest.
    *
-   * @param props The craft, descent and landing pad.
    * @returns The entity plan or the kernel's time, clearance or burn refusal.
    * @see AutoMovieEngineMotionOrbit.land
    */
@@ -157,7 +153,6 @@ export namespace AutoMovieMotionSpacecraft {
    * The root's position and rig joints stay fixed. `slewStart` and
    * `slewEnd` mark the engine's bounded turn on the film clock.
    *
-   * @param props The craft, fixed world position and authored turn.
    * @returns The entity plan with its angular rate and endpoint holds.
    * @throws {Error} When the turn's motion profile refuses the drive limits.
    * @see AutoMovieEngineMotionAttitude.prepareSlew
@@ -176,7 +171,6 @@ export namespace AutoMovieMotionSpacecraft {
    * film clock and holds its final pose after contact. Stage clearance
    * on the approach before corridor entry.
    *
-   * @param props The approaching craft and the authored docking course.
    * @returns The entity plan or the docking kernel's refusal.
    * @see AutoMovieEngineMotionOrbit.dock
    */

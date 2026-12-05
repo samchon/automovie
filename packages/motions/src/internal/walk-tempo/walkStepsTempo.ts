@@ -2,8 +2,7 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieRandom,
 } from "@automovie/interface";
-
-import { HumanSkill } from "../../skill/internal/HumanSkill";
+import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
 
 /*
  * The stream a take's tempo is drawn from: one per performer and per occurrence
@@ -17,7 +16,7 @@ import { HumanSkill } from "../../skill/internal/HumanSkill";
 export function walkStepsTempo(
   context: Pick<IAutoMovieMotionHumanActionContext, "skill" | "subject" | "series">,
 ): IAutoMovieRandom {
-  return HumanSkill.stream(
+  return humanSkillStream(
     context.skill,
     context.subject,
     "walk",

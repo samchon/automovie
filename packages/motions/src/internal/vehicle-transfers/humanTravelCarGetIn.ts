@@ -32,10 +32,7 @@ import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportT
 import { planSupport } from "../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../support-contacts/prepareSupportContactOnFloors";
 import { standQuietKey } from "../locomotion/standQuietKey";
-import { seated } from "../../everyday/internal/seated";
-import { sitPlace } from "../../everyday/internal/sitPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
@@ -54,6 +51,10 @@ import { HUMAN_TRAVEL_CAR_BOW } from "./HUMAN_TRAVEL_CAR_BOW";
 import { HUMAN_TRAVEL_CAR_HEAD } from "./HUMAN_TRAVEL_CAR_HEAD";
 import { HUMAN_TRAVEL_CAR_SAMPLES } from "./HUMAN_TRAVEL_CAR_SAMPLES";
 import { HUMAN_TRAVEL_CAR_LEAD } from "./HUMAN_TRAVEL_CAR_LEAD";
+import { point as seatedPoint } from "../seated-placement/seated/point";
+import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
+import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /*
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -124,7 +125,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
         ])(context.entry.posture);
       const inside: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
         seat.footrests ?? {};
-      const socket: IAutoMovieVector3 = seated.point(body, seat);
+      const socket: IAutoMovieVector3 = seatedPoint(body, seat);
       const turnTo: number = AutoMovieEngineMath.wrapDegrees(
         seat.yaw - context.entry.posture.yaw,
       );
@@ -197,7 +198,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       // erect, thighs horizontal, lower legs vertical); the feet's rests
       // and the seat's socket then fit the legs.
       const sitting: IAutoMovieMotionHumanSupport.IStance["prefer"] = {
-        pitch: sitPlace.BACKS.upright.pitch,
+        pitch: SIT_PLACE_BACKS.upright.pitch,
         roll: 0,
         joints: {
           ...body.relaxed,
@@ -259,7 +260,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
                 : { radius: hold.aperture / 2 }),
             },
           );
-        const rotation: IAutoMovieQuaternion = HumanHand.prepareRotation(lead)({
+        const rotation: IAutoMovieQuaternion = prepareRotation(lead)({
           fingers: wrist.fingers,
           palm: AutoMovieEngineVector3.scale(normal, -1),
         });
@@ -275,7 +276,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
               wrist.point,
               AutoMovieEngineQuaternion.rotateVector(
                 rotation,
-                HumanHand.prepareOffset(body, lead, "grip")().point,
+                humanHandPrepareOffset(body, lead, "grip")().point,
               ),
             ),
           },

@@ -2,10 +2,8 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
-
-import {
-  HumanMediumWalk,
-} from "../../../../../packages/motions/src/carrier/internal/HumanMediumWalk";
+import type { IMeasure as IHumanMediumWalkMeasure } from "../../../../../packages/motions/src/internal/medium-gait/human-medium-walk/IMeasure";
+import { admitDepth as humanMediumWalkAdmitDepth } from "../../../../../packages/motions/src/internal/medium-gait/human-medium-walk/admitDepth";
 
 /**
  * Check each medium's measured anatomical depth limit.
@@ -22,17 +20,17 @@ import {
  * @evidence contracts/development/testing.md#independent-expectations The test sets the chest and shank lengths directly and compares the exact reporting maxima against those inputs.
  */
 export function test_motions_carrier_medium_depth(): void {
-  const measure: HumanMediumWalk.IMeasure = { chestHeight: 1.2, shank: 0.4 };
-  HumanMediumWalk.admitDepth({ kind: "water", depth: 1.2 }, measure);
-  HumanMediumWalk.admitDepth({ kind: "mud", depth: 0 }, measure);
-  HumanMediumWalk.admitDepth({ kind: "mud", depth: 0.4 }, measure);
+  const measure: IHumanMediumWalkMeasure = { chestHeight: 1.2, shank: 0.4 };
+  humanMediumWalkAdmitDepth({ kind: "water", depth: 1.2 }, measure);
+  humanMediumWalkAdmitDepth({ kind: "mud", depth: 0 }, measure);
+  humanMediumWalkAdmitDepth({ kind: "mud", depth: 0.4 }, measure);
 
   function limit(
     kind: "water" | "snow",
     depth: number,
   ): number | null | undefined {
     try {
-      HumanMediumWalk.admitDepth({ kind, depth }, measure);
+      humanMediumWalkAdmitDepth({ kind, depth }, measure);
     } catch (error: unknown) {
       if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
       if (error.axis === "medium.depth" && error.feasible?.kind === "range")

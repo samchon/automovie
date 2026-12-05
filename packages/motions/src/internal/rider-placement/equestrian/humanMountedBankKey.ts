@@ -3,8 +3,9 @@ import type {
   IAutoMovieMotionHumanMounted,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-import { seated } from "../../../everyday/internal/seated";
 import { HUMAN_MOUNTED_BANK_TRUNK } from "./HUMAN_MOUNTED_BANK_TRUNK";
+import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 
 /*
  * A bank seat's key: the descent's sits with the pelvis and the trunk upright
@@ -33,7 +34,7 @@ export function humanMountedBankKey(
   return {
     ...key,
     ...attitude,
-    root: seated.prepareRoot(body)(seated.prepareSocket(body)(key), attitude),
+    root: seatedPrepareRoot(body)(seatedPrepareSocket(body)(key), attitude),
     joints,
   };
 }

@@ -4,9 +4,10 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEnginePlanarHull } from "../math/AutoMovieEnginePlanarHull";
-import { spatialFrame } from "./internal/spatial/spatialFrame";
+import { supportPrepareMasses } from "../internal/motion-support/supportPrepareMasses";
+import { supportPrepareCentre } from "../internal/motion-support/supportPrepareCentre";
+import { supportPreparePolygon } from "../internal/motion-support/supportPreparePolygon";
+import { supportPrepareMargin } from "../internal/motion-support/supportPrepareMargin";
 
 /**
  * Measure static support from link masses and world contact points.
@@ -30,36 +31,7 @@ export namespace AutoMovieEngineMotionSupport {
   ) =>
     | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass[]>
     | IAutoMovieMotionSupport.IFailure {
-    const placed: ILinkMass<Link>[] = [];
-    for (const body of bodies) {
-      if (body.body.mass === 0) continue;
-      const centre: IAutoMovieVector3 | null = body.body.centerOfMass;
-      if (centre === null) {
-        const link: Link = body.link;
-        return (): IAutoMovieMotionSupport.IFailure => ({
-          success: false,
-          reason: `the body of link ${link} declares no centre of mass`,
-        });
-      }
-      placed.push({
-        link: body.link,
-        mass: body.body.mass,
-        centre: { ...centre },
-      });
-    }
-    return (
-      frame: (link: Link) => IAutoMovieTransform,
-    ):
-      | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass[]>
-      | IAutoMovieMotionSupport.IFailure => {
-      const value: IAutoMovieMotionSupport.IMass[] = placed.map(
-        ({ link, mass, centre }): IAutoMovieMotionSupport.IMass => ({
-          mass,
-          centre: spatialFrame.preparePoint(frame(link))(centre),
-        }),
-      );
-      return { success: true, value };
-    };
+    return supportPrepareMasses<Link>(bodies);
   }
 
   /**
@@ -77,28 +49,7 @@ export namespace AutoMovieEngineMotionSupport {
   ) =>
     | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass>
     | IAutoMovieMotionSupport.IFailure {
-    return (
-      masses: readonly IAutoMovieMotionSupport.IMass[],
-    ):
-      | IAutoMovieMotionSupport.ISuccess<IAutoMovieMotionSupport.IMass>
-      | IAutoMovieMotionSupport.IFailure => {
-      let mass: number = 0;
-      let x: number = 0;
-      let y: number = 0;
-      let z: number = 0;
-      for (const point of masses) {
-        mass += point.mass;
-        x += point.mass * point.centre.x;
-        y += point.mass * point.centre.y;
-        z += point.mass * point.centre.z;
-      }
-      if (mass <= 0)
-        return { success: false, reason: "no mass carries the centre" };
-      return {
-        success: true,
-        value: { mass, centre: { x: x / mass, y: y / mass, z: z / mass } },
-      };
-    };
+    return supportPrepareCentre();
   }
 
   /**
@@ -114,12 +65,7 @@ export namespace AutoMovieEngineMotionSupport {
   export function preparePolygon(): (
     contacts: readonly IAutoMovieVector3[],
   ) => IAutoMovieVector3[] {
-    const hull: (contacts: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-      AutoMovieEnginePlanarHull.prepareVertices("x", "z");
-    return (contacts: readonly IAutoMovieVector3[]): IAutoMovieVector3[] =>
-      hull(contacts).map(
-        (vertex: IAutoMovieVector3): IAutoMovieVector3 => ({ ...vertex }),
-      );
+    return supportPreparePolygon();
   }
 
   /**
@@ -141,65 +87,6 @@ export namespace AutoMovieEngineMotionSupport {
   export function prepareMargin(
     polygon: readonly IAutoMovieVector3[],
   ): (point: IAutoMovieVector3) => number {
-    if (polygon.length === 0) return (): number => -Infinity;
-    const origin: IAutoMovieVector3 = polygon[0]!;
-    let area: number = 0;
-    const edges: IEdge[] = [];
-    for (let i: number = 0; i < polygon.length; ++i) {
-      const a: IAutoMovieVector3 = polygon[i]!;
-      const b: IAutoMovieVector3 = polygon[(i + 1) % polygon.length]!;
-      const ex: number = b.x - a.x;
-      const ez: number = b.z - a.z;
-      const span: number = ex * ex + ez * ez;
-      // Translate the shoelace sum to the first vertex before multiplying.
-      area += (a.x - origin.x) * ez - (a.z - origin.z) * ex;
-      edges.push({ x: a.x, z: a.z, ex, ez, span, length: Math.sqrt(span) });
-    }
-    const side: number = Math.sign(area);
-    return (point: IAutoMovieVector3): number => {
-      if (side !== 0) {
-        let nearest: number = Infinity;
-        for (const { x, z, ex, ez, length } of edges) {
-          if (length === 0) continue;
-          const distance: number =
-            (side * (ex * (point.z - z) - ez * (point.x - x))) / length;
-          if (distance < 0) {
-            nearest = distance;
-            break;
-          }
-          nearest = Math.min(nearest, distance);
-        }
-        if (nearest >= 0) return nearest;
-      }
-      let outside: number = Infinity;
-      for (const { x, z, ex, ez, span } of edges) {
-        const px: number = point.x - x;
-        const pz: number = point.z - z;
-        const u: number =
-          span === 0 ? 0 : Math.min(1, Math.max(0, (px * ex + pz * ez) / span));
-        outside = Math.min(outside, Math.hypot(px - u * ex, pz - u * ez));
-      }
-      return 0 - outside;
-    };
+    return supportPrepareMargin(polygon);
   }
-}
-
-/** A positive mass and its centre in the associated link's frame. */
-interface ILinkMass<Link extends string> {
-  link: Link;
-  mass: number;
-  centre: IAutoMovieVector3;
-}
-
-/*
- * One edge of a support polygon in plan: its first end, its run, the run's
- * square and length.
- */
-interface IEdge {
-  x: number;
-  z: number;
-  ex: number;
-  ez: number;
-  span: number;
-  length: number;
 }

@@ -17,12 +17,12 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import type { IHumanPoseBones } from "../../internal/body-kinematics/IHumanPoseBones";
+import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../../internal/body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "./preparePoseBones";
+import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
-import { supportContactOnFloor } from "../../internal/support-contacts/supportContactOnFloor";
+import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
 
 /*
  * Keep the horizontal heel datum of a foot already on an unnamed floor

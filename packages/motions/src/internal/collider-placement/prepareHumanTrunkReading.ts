@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { listResolvedBones } from "../prop-interception/listResolvedBones";
-import { prepareHumanColliderPlacement } from "../../internal/collider-placement/prepareHumanColliderPlacement";
+import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import type { IHumanTrunkReading } from "../trunk-pose/IHumanTrunkReading";
 import type { IHumanTrunkReadingInput } from "../trunk-pose/IHumanTrunkReadingInput";
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";

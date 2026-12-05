@@ -6,7 +6,7 @@ import type {
 
 import {
   findHumanProp,
-} from "../../internal/action-placement";
+} from "../action-placement";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
 
 /*

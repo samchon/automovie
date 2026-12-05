@@ -1,9 +1,7 @@
 /**
- * Fold one full safe-integer seed into a domain-separated 32-bit state.
+ * Fold a safe-integer seed into a salted 32-bit state.
  *
- * Both 32-bit words participate, so values separated by 2^32 remain distinct.
- * The function is pure and stable across effect, combat, formation, and
- * instance-set runtimes.
+ * Both 32-bit words of the seed take part, so seeds 2^32 apart stay distinct.
  */
 export function mixSeed(seed: number, salt: number): number {
   const integer: number = Math.trunc(seed);

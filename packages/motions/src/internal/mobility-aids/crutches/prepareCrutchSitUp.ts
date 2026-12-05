@@ -17,10 +17,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HumanSupportFrame } from "../../../carrier/internal/HumanSupportFrame";
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
-import { rise } from "../../../everyday/internal/rise";
 import { prepareHumanLimbReference } from "./prepareHumanLimbReference";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import {
@@ -38,6 +35,8 @@ import {
   graspCrutch,
   holdCrutch,
 } from "./crutchSitPath";
+import { plan as risePlan } from "../../floor-support/recovery/rise/plan";
+import { entered as humanSupportFrameEntered } from "../../carrier-support/human-support-frame/entered";
 
 /*
  * Rise from a chair with two crutches held in the injured side's hand, in the
@@ -86,7 +85,7 @@ export function prepareCrutchSitUp(
     injured === "left" ? "leftLeg" : "rightLeg",
   )(prepareResolveHumanPosture(body)(entry).pose);
 
-  const plan: IAutoMovieMotionHumanActionPlan = rise.plan({
+  const plan: IAutoMovieMotionHumanActionPlan = risePlan({
     ...context,
     params: {},
   });
@@ -252,7 +251,7 @@ export function prepareCrutchSitUp(
             kind: "plant" as const,
             start: 0,
             end: ratio(off),
-            support: HumanSupportFrame.entered(context),
+            support: humanSupportFrameEntered(context),
           },
         ]),
     {

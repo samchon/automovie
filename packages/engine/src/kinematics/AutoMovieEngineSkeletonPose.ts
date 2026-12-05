@@ -14,7 +14,7 @@ import type {
 import { prepareResolveAttachment as prepareAttachmentReader } from "../internal/kinematics/attachment/prepareResolveAttachment";
 import type { IPreparedRigReaders } from "../internal/kinematics/forward-kinematics/IPreparedRigReaders";
 import { prepareAdmitPreparedSkeletonPoseSource as prepareSourceAdmission } from "../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
-import type { NeutralChildDirection } from "../internal/kinematics/forward-kinematics/prepareNeutralChildDirection";
+import type { NeutralChildDirection } from "../internal/kinematics/forward-kinematics/NeutralChildDirection";
 import { prepareSkeletonPoseResolution as prepareRigReaders } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 import { preparedSkeletonRest as readPreparedRest } from "../internal/kinematics/forward-kinematics/preparedSkeletonRest";
 

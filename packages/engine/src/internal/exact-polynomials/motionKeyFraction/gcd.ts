@@ -1,3 +1,8 @@
+/**
+ * Return the greatest common divisor of two integers' magnitudes.
+ *
+ * Takes a shortcut when either is a power of two, as binary64 denominators are.
+ */
 export function gcd(a: bigint, b: bigint): bigint {
   if (a < 0n) a = -a;
   if (b < 0n) b = -b;

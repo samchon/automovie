@@ -13,13 +13,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { createBareStrikingTool } from "../striking-held/createBareStrikingTool";
 import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
 import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
 import type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";
+import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 
 /*
  * What a precision stroke strikes with, read from the implement as the hand
@@ -108,7 +108,7 @@ function palm(
     AutoMovieEngineQuaternion.inverse(
       bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
     ),
-    HumanHand.prepareFrame(body, side, "palm")(bones).normal,
+    humanHandPrepareFrame(body, side, "palm")(bones).normal,
   );
 }
 

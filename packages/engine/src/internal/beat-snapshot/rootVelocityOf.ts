@@ -6,7 +6,7 @@ import {
 
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareMirrorClipTime } from "../../internal/keyframes/normalizeClipTime";
+import { prepareMirrorClipTime } from "../keyframes/normalizeClipTime";
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
 import { velocityOver } from "./velocityOver";
 
