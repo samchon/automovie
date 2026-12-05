@@ -16,7 +16,8 @@ export function normalizeRenderTier(
   if (
     value.resolutionScale <= 0 ||
     value.resolutionScale > 1 ||
-    value.frameStep <= 0 ||
+    !Number.isInteger(value.frameStep) ||
+    value.frameStep < 1 ||
     value.frameStep > 16 ||
     (value.kind === "final" &&
       (value.resolutionScale !== 1 || value.frameStep !== 1)) ||

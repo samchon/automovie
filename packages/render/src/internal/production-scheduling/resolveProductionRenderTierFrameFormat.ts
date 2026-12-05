@@ -5,8 +5,6 @@ import type {
   IAutoMovieProductionRenderTier,
 } from "@automovie/interface";
 
-import { normalizeRenderTier } from "./normalizeRenderTier";
-
 /**
  * Project a production's frame format through a render tier.
  *
@@ -14,28 +12,25 @@ import { normalizeRenderTier } from "./normalizeRenderTier";
  * and height by `resolutionScale`, rounding each down to an even pixel count of
  * at least 2, divides the exact frame rate by `frameStep` and reduces it, sets
  * `fps` to that rate's decimal value, and keeps the color space and crop.
- * Throws when the tier is not admissible under `normalizeRenderTier` or the
- * source frame rate is invalid on the proxy branch. Final returns the source
- * copy before rate resolution and performs no raster or rate admission.
+ * The tier must already be admitted by `normalizeRenderTier`; this projection
+ * does not admit it again. Throws when the source frame rate is invalid on the
+ * proxy branch. Final returns the source copy before rate resolution and
+ * performs no raster or rate admission.
  */
 export function resolveProductionRenderTierFrameFormat(
   source: IAutoMovieProductionDesign["frameFormat"],
   tier: IAutoMovieProductionRenderTier,
 ): IAutoMovieProductionDesign["frameFormat"] {
-  const normalized: IAutoMovieProductionRenderTier = normalizeRenderTier(tier);
-  if (normalized.kind === "final") return structuredClone(source);
+  if (tier.kind === "final") return structuredClone(source);
   function even(value: number): number {
-    return Math.max(
-      2,
-      Math.floor((value * normalized.resolutionScale) / 2) * 2,
-    );
+    return Math.max(2, Math.floor((value * tier.resolutionScale) / 2) * 2);
   }
   const sourceRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineProduction.resolveProductionFrameRate(source);
   const frameRate: IAutoMovieProductionFrameRate =
     AutoMovieEngineProduction.canonicalProductionFrameRate({
       numerator: sourceRate.numerator,
-      denominator: sourceRate.denominator * normalized.frameStep,
+      denominator: sourceRate.denominator * tier.frameStep,
     });
   return {
     width: even(source.width),
