@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanPickUpMoving,
 } from "@automovie/interface";
 
-import { planMovingPickUpGrasp } from "../../internal/pickup/planMovingPickUpGrasp";
+import { planMovingPickUpGrasp } from "./planMovingPickUpGrasp";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { pickUpIntercept } from "./pickUpIntercept";
 
