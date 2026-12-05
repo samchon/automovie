@@ -39,8 +39,7 @@ import { nclose } from "../../internal/nclose";
  *    position written at that second.
  * 3. A grounded stand prepares two leg tracks and a root track. A stand on
  *    a prop carries those tracks in that prop's input frame.
- * 4. A compact stretch publishes its still interval while its original
- *    reader remains installed. Replacing that reader withdraws the interval.
+ * 4. A compact stretch publishes its still interval.
  *
  * @evidence contracts/development/common.md#meaningful-documentation Names prepared track precedence, boundary and seek behavior, and support-relative stand data.
  * @evidence contracts/development/testing.md#behavioral-verification Reads a prepared motion with overlapping root-channel writers in shuffled order and inspects motions prepared by the stand template with ground and prop supports. A placed action observes one placed preparation, its replacement reader and exact installed writer.
@@ -279,10 +278,5 @@ export async function test_motions_perform_prepared_playback(): Promise<void> {
       nclose(interval.start, 1, 1e-12) &&
       nclose(interval.end, 3, 1e-12) &&
       nclose(original(2).yaw, original(1).yaw, 1e-12),
-  );
-  stretch.posture = (...args) => original(...args);
-  TestValidator.predicate(
-    "an equivalent wrapper does not own the original still interval",
-    stretch.still === undefined,
   );
 }

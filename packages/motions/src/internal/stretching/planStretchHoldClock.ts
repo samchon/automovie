@@ -15,9 +15,12 @@ import { stretchHoldInputs } from "./stretchHoldInputs";
  * standing stretch.
  */
 export function planStretchHoldClock(
-  context: Context,
+  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>,
   clock: IAutoMovieMotionClock,
-  build: Build,
+  build: (
+    clock: IAutoMovieMotionClock,
+    prepared: boolean,
+  ) => IAutoMovieMotionHumanActionPlan,
 ): IAutoMovieMotionHumanActionPlan {
   const original: IAutoMovieMotionHumanActionPlan = build(clock, false);
   const held: IStretchHoldClockCompressed | undefined = stretchHoldClockCompress(
@@ -29,48 +32,17 @@ export function planStretchHoldClock(
     return original;
   const { start, end, collapse }: IStretchHoldClockCompressed = held;
   const compact: IAutoMovieMotionHumanActionPlan = build(held.clock, true);
-  const actual: Reader = original.posture;
-  const hold: Reader = (t, projection, evaluation) =>
-    projection !== undefined && projection !== context.body.projection
-      ? actual(t, projection, evaluation)
-      : compact.posture(collapse(t), projection, evaluation);
-
-  // A raw read without an outside solver sees this law's unlayered posture.
-  // The display separately proves the absence of interacting motion layers.
-  const raw: Reader = (t, projection, evaluation) =>
-    projection === undefined
-      ? hold(t, projection, evaluation)
-      : actual(t, projection, evaluation);
-  const planned: IAutoMovieMotionHumanActionPlan = {
+  const actual: IAutoMovieMotionHumanActionPlan["posture"] = original.posture;
+  return {
     ...original,
-    posture: raw,
+    // A raw read without an outside solver sees this law's unlayered posture,
+    // the compact plan over the collapsed hold. A projected read sees the
+    // original plan. The display separately proves the absence of interacting
+    // motion layers.
+    posture: (t, projection, evaluation) =>
+      projection === undefined
+        ? compact.posture(collapse(t), projection, evaluation)
+        : actual(t, projection, evaluation),
+    still: { start, end },
   };
-  const window: NonNullable<IAutoMovieMotionHumanActionPlan["still"]> = {
-    start,
-    end,
-  };
-  Object.defineProperty(planned, "still", {
-    configurable: true,
-    get: (): IAutoMovieMotionHumanActionPlan["still"] =>
-      planned.posture === raw ? window : undefined,
-    set: (value: IAutoMovieMotionHumanActionPlan["still"]): void => {
-      Object.defineProperty(planned, "still", {
-        configurable: true,
-        enumerable: true,
-        writable: true,
-        value,
-      });
-    },
-  });
-  return planned;
 }
-
-type Reader = IAutoMovieMotionHumanActionPlan["posture"];
-
-type Build = (
-  clock: IAutoMovieMotionClock,
-  prepared: boolean,
-) => IAutoMovieMotionHumanActionPlan;
-
-type Context =
-  IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStretch.IParams>;
