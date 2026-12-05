@@ -7,7 +7,12 @@ import { beginCaptureStage } from "./beginCaptureStage";
 
 /** Open one subject on a new page, closing the page on admission failure. */
 export async function openCaptureSession(
-  host: IOpenedCaptureHost,
+  host: Pick<
+    IOpenedCaptureHost,
+    "backend" | "browser" | "observe" | "page" | "timeout"
+  > & {
+    render: Pick<IOpenedCaptureHost["render"], "AutoMovieRenderDrawSession">;
+  },
   props: IAutoMovieCliCaptureSessionInput,
 ): Promise<AutoMovieRenderDrawSession> {
   const openedPage: (() => void) | undefined = beginCaptureStage(

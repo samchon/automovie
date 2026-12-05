@@ -2,11 +2,12 @@ import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureStorage, IAutoMovie
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/AutoMovieFfmpegStaticPath";
+import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
-import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { hashFile } from "../file/hashFile";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { readProductionRevision } from "../production/readProductionRevision";
 import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
 import type { IWorldRootSeal } from "./IWorldRootSeal";
@@ -15,36 +16,44 @@ import { beginCaptureStage } from "./beginCaptureStage";
 import { digestCaptureSource } from "./digestCaptureSource";
 import { readVideoPresentation } from "./readVideoPresentation";
 import { sealWorldRoot } from "./sealWorldRoot";
-import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
+import { readCaptureHostOptions } from "./readCaptureHostOptions";
+import { readCaptureRetainedFrames } from "./readCaptureRetainedFrames";
+import { readCaptureVideoProbe } from "./readCaptureVideoProbe";
 
 /** Dispatch a capture request using the production host. */
 export async function runCaptureCommand(
   props: AutoMovieCliCaptureTypes.Props,
 ): Promise<number> {
   const { root } = props;
+  const write: (text: string) => void =
+    props.write ??
+    ((text: string): void => {
+      process.stdout.write(text);
+    });
   const observe: AutoMovieCliCaptureHost.Observer | undefined =
     props.env.AUTOMOVIE_CAPTURE_TIMING === "1"
       ? createCaptureTimingObserver()
       : undefined;
-  const render: typeof Render = AutoMovieCliProduction.loadModule<
+  const render: typeof Render = loadProductionDependency<
     typeof Render
   >(root, "@automovie/render");
-  const options: ReturnType<typeof AutoMovieCliCapture.readHostOptions> =
-    AutoMovieCliCapture.readHostOptions(
+  const options: ReturnType<typeof readCaptureHostOptions> =
+    readCaptureHostOptions(
       render.AutoMovieRenderCapture.readArguments(props.args),
     );
   // Both read modes answer from retained bytes or arithmetic, so neither
   // opens a browser, a decoder or the capture folder.
   if (options.retained !== null)
     return printRetainedFrames(
-      await AutoMovieCliCapture.readRetainedFrames({
+      write,
+      await readCaptureRetainedFrames({
         ...options.retained,
         root,
         render,
       }),
     );
   if (options.review !== null) {
-    process.stdout.write(
+    write(
       JSON.stringify(
         render.AutoMovieRenderCapture.planReviewFrames(options.review),
       ) + "\n",
@@ -110,15 +119,15 @@ export async function runCaptureCommand(
     if (options.out === null) admitFolder(folder);
     const ffmpeg: string = resolveFfmpeg({
       env: props.env,
-      load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
-        AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(
+      load: (id: "ffmpeg-static"): FfmpegStaticPath =>
+        loadProductionDependency<FfmpegStaticPath>(
           root,
           id,
         ),
     });
-    const fileSha256: string = await AutoMovieCliFile.hash(file);
-    const probe: ReturnType<typeof AutoMovieCliCapture.readVideoProbe> =
-      AutoMovieCliCapture.readVideoProbe(
+    const fileSha256: string = await hashFile(file);
+    const probe: ReturnType<typeof readCaptureVideoProbe> =
+      readCaptureVideoProbe(
         await runFfmpeg(ffmpeg, [
           "-hide_banner",
           "-threads",
@@ -151,7 +160,7 @@ export async function runCaptureCommand(
         frames: readonly number[],
       ): Promise<IAutoMovieCaptureVideoSource.IPresentation> => {
         const log: string = await runFfmpeg(ffmpeg, args);
-        if ((await AutoMovieCliFile.hash(file)) !== fileSha256)
+        if ((await hashFile(file)) !== fileSha256)
           throw new Error(
             `Video ${file} changed during capture. Run the capture again.`,
           );
@@ -162,7 +171,7 @@ export async function runCaptureCommand(
           frames,
         );
       },
-      revision: AutoMovieCliProduction.readRevision(root),
+      revision: readProductionRevision(root),
     });
     backend = `ffmpeg ${ffmpeg}`;
   } else if (module !== null) {
@@ -286,8 +295,7 @@ export async function runCaptureCommand(
   }
   const output: string = `${lines.join("\n")}\n`;
   drawn?.();
-  if (props.write === undefined) process.stdout.write(output);
-  else props.write(output);
+  write(output);
   return failed.length === 0 ? 0 : 1;
 }
 
@@ -339,9 +347,10 @@ function describeFindings(diff: IAutoMovieCaptureFindingDiff): string[] {
  * sets status 1 like an undrawn capture cell.
  */
 function printRetainedFrames(
+  write: (text: string) => void,
   found: AutoMovieCliCaptureTypes.IRetainedFrames,
 ): number {
-  process.stdout.write(
+  write(
     JSON.stringify({
       requested: found.requested,
       truncated: found.truncated,

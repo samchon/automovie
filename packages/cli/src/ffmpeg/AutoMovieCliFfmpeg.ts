@@ -1,11 +1,11 @@
-import type { IAutoMovieFfmpegSources } from "../internal/ffmpeg/IAutoMovieFfmpegSources";
+import type { IFfmpegSources } from "../internal/ffmpeg/IFfmpegSources";
 import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 
 /** Operations for finding and running a production's FFmpeg binary. */
 export class AutoMovieCliFfmpeg {
   /** Resolve FFmpeg from the environment or the production's ffmpeg-static. */
-  public static resolve(props: IAutoMovieFfmpegSources): string {
+  public static resolve(props: IFfmpegSources): string {
     return resolveFfmpeg(props);
   }
 

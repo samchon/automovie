@@ -10,14 +10,14 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { IAutoMovieCliCaptureHostInput } from "../../capture/IAutoMovieCliCaptureHostInput";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { readProductionRevision } from "../production/readProductionRevision";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 
 /** Capture and publish one prepared subject, closing its session on completion or failure. */
 export async function capturePreparedSession(
-  host: IOpenedCaptureHost,
-  session: AutoMovieRenderDrawSession,
+  host: Pick<IOpenedCaptureHost, "render" | "root" | "observe">,
+  session: Pick<AutoMovieRenderDrawSession, "subject" | "speak" | "drawing" | "close">,
   props: IAutoMovieCliCaptureHostInput,
 ): Promise<IAutoMovieCaptureCompleteRecord> {
   const { render } = host;
@@ -76,7 +76,7 @@ export async function capturePreparedSession(
           cell: IAutoMovieCaptureCell,
         ): Promise<IAutoMovieCaptureDrawing> => session.drawing(cell, plan),
         folder,
-        revision: AutoMovieCliProduction.readRevision(host.root),
+        revision: readProductionRevision(host.root),
         match: "cell",
         ...(props.section === undefined ? {} : { section: props.section }),
         ...(props.resume === undefined ? {} : { resume: props.resume }),

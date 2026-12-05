@@ -1,8 +1,10 @@
 import * as path from "node:path";
 import { promisify } from "node:util";
-import { AutoMovieCliProductionPage } from "../../production/AutoMovieCliProductionPage";
+import type { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
 import { planPageBuildOptions } from "./planPageBuildOptions";
-import { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
+import { planProductionPageViteConfig } from "./planProductionPageViteConfig";
+import { writeProductionModulePage } from "./writeProductionModulePage";
 
 /** Build and serve a production draw page with a cleanup handle. */
 export async function serveProductionDrawPage(
@@ -11,8 +13,8 @@ export async function serveProductionDrawPage(
   const vite: IVite = props.vite as IVite;
 
   // The generated page, in a scratch folder of this process.
-  const page: ReturnType<typeof AutoMovieCliProductionPage.writeModulePage> =
-    AutoMovieCliProductionPage.writeModulePage({
+  const page: ReturnType<typeof writeProductionModulePage> =
+    writeProductionModulePage({
       root: props.root,
       module: props.module,
       kind: "draw",
@@ -29,7 +31,7 @@ export async function serveProductionDrawPage(
     const outDir: string = path.join(scratch, "dist");
     const built: (() => void) | undefined = props.begin?.("vite-build");
     await vite.build({
-      ...AutoMovieCliProductionPage.planViteConfig(page),
+      ...planProductionPageViteConfig(page),
       base: "./",
       build: {
         outDir,
@@ -43,7 +45,7 @@ export async function serveProductionDrawPage(
     built?.();
 
     const served: (() => void) | undefined = props.begin?.("vite-preview");
-    const port: number = await AutoMovieCliPage.findFreePort();
+    const port: number = await findAvailableLoopbackPort();
     const server: Awaited<ReturnType<IVite["preview"]>> = await vite.preview({
       root: scratch,
       configFile: false,
