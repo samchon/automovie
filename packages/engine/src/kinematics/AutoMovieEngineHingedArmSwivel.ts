@@ -14,6 +14,8 @@ import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { AutoMovieEngineRomTolerance } from "../rom/AutoMovieEngineRomTolerance";
 import { prepareHingedArmSpan } from "../internal/hinged-arm-fit/prepareHingedArmSpan";
+import { HINGED_SWIVEL_GOLDEN } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
+import { HINGED_SWIVEL_SWEEP_STEP } from "../internal/kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import { softenTwoBoneDistance } from "../internal/kinematics/softenTwoBoneDistance";
 
 /**
@@ -36,13 +38,13 @@ export namespace AutoMovieEngineHingedArmSwivel {
    * gets. One degree gives 360 candidates per bend branch, and the solve runs
    * once per authored action rather than per frame.
    */
-  export const STEP: number = 1;
+  export const STEP: number = HINGED_SWIVEL_SWEEP_STEP;
 
   /**
    * The golden-section ratio, `(sqrt(5) - 1) / 2`, by which each refinement
    * pass shrinks the swivel bracket.
    */
-  export const GOLDEN: number = (Math.sqrt(5) - 1) / 2;
+  export const GOLDEN: number = HINGED_SWIVEL_GOLDEN;
 
   /**
    * Golden-section passes whose bracket width the swivel's refinement reaches

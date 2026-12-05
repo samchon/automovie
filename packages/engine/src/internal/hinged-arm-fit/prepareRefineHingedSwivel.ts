@@ -1,5 +1,6 @@
 import { orderedMinimum } from "../numeric-search/orderedMinimum";
-import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
+import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
 import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelLegal";
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
@@ -30,12 +31,11 @@ import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwiv
 export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
   better: (a: T, b: T) => boolean,
   passes: number,
-  half: number = AutoMovieEngineHingedArmSwivel.STEP,
+  half: number = HINGED_SWIVEL_SWEEP_STEP,
 ): (probe: (angle: number) => T, angle: number) => T {
   // Brent's search stops once its bracket is at most four times its
   // tolerance, so a quarter of golden section's final width keeps it no wider.
-  const width: number =
-    2 * half * AutoMovieEngineHingedArmSwivel.GOLDEN ** passes;
+  const width: number = 2 * half * HINGED_SWIVEL_GOLDEN ** passes;
   return (probe: (angle: number) => T, angle: number): T =>
     orderedMinimum<T>({
       probe,

@@ -3,6 +3,7 @@ import type { IAutoMovieSwivelNear } from "@automovie/interface";
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
 import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
+import { HINGED_SWIVEL_GOLDEN } from "./HINGED_SWIVEL_GOLDEN";
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
 
 /**
@@ -55,7 +56,7 @@ export function prepareHingedSwivelNear<T extends IHingedSwivelScore>(
         : Math.log(ratio);
     const passes: number = Math.max(
       0,
-      Math.ceil(contraction / Math.log(AutoMovieEngineHingedArmSwivel.GOLDEN)),
+      Math.ceil(contraction / Math.log(HINGED_SWIVEL_GOLDEN)),
     );
 
     const refine: (probe: (angle: number) => T, angle: number) => T =

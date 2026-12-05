@@ -1,5 +1,4 @@
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import { AutoMovieEngineHingedArmSwivel } from "../../../kinematics/AutoMovieEngineHingedArmSwivel";
 import type { IHingedSwivelSweptBranch } from "./IHingedSwivelSweptBranch";
 import { prepareHingedSwivelSweep } from "./prepareHingedSwivelSweep";
 
@@ -24,7 +23,6 @@ describe("prepareHingedSwivelSweep", () => {
       },
     });
 
-    assert.equal(AutoMovieEngineHingedArmSwivel.STEP, 1);
     assert.deepEqual(sweep([branch]), { chosen: 359.5, skipped: false });
     assert.deepEqual(sampled, Array.from({ length: 360 }, (_, i) => i));
     assert.deepEqual(refined, [359]);
