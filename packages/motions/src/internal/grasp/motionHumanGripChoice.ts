@@ -33,13 +33,14 @@ import type { IHumanGraspFrame } from "./IHumanGraspFrame";
 import type { IHumanGripCandidatesFamily } from "./IHumanGripCandidatesFamily";
 import type { IHumanGripChoiceChosen } from "./IHumanGripChoiceChosen";
 import type { IHumanGripChoiceProps } from "./IHumanGripChoiceProps";
-import { humanContactFreedom } from "../../compose/internal/humanContactFreedom";
+import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 import { prepareHumanGraspHandTurns } from "./prepareHumanGraspHandTurns";
 import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
+import { prepareFootwearGraspWrist } from "./prepareFootwearGraspWrist";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
 /*
@@ -77,11 +78,10 @@ export function motionHumanGripChoice(
     props.site,
   )(closure);
   const grip: AutoMovieGripKind = props.grip ?? target.grip;
-  const affordance: IAutoMovieAffordance | undefined = context
-    .prop(props.prop)
-    .prop.affordances?.find(
-      (a: IAutoMovieAffordance): boolean => a.id === props.site,
-    );
+  const affordances = context.prop(props.prop).prop.affordances;
+  const affordance: IAutoMovieAffordance | undefined = affordances?.find(
+    (a: IAutoMovieAffordance): boolean => a.id === props.site,
+  );
   const family: IHumanGripCandidatesFamily = prepareHumanGripCandidatesOf(
     body,
     {
@@ -110,6 +110,23 @@ export function motionHumanGripChoice(
     side,
     target,
   );
+  if (
+    props.use === undefined &&
+    grip === "precision" &&
+    target.grip === "precision" &&
+    (affordance?.symmetry ?? "none") === "none" &&
+    (props.site === "heelLeft" || props.site === "heelRight") &&
+    affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
+  ) {
+    const declaredWrist = wristAt(0, 0);
+    const supportedWrist = prepareFootwearGraspWrist(body, side, target)(
+      declaredWrist,
+    );
+    // The reach lays the admitted fixed grasp from its prepared opening
+    // posture. Ranking an unbraced entry would pick an unrelated approach.
+    if (supportedWrist !== declaredWrist)
+      return { ...chosen(supportedWrist, target), fixedWrist: true };
+  }
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     body,
@@ -408,26 +425,32 @@ export function motionHumanGripChoice(
     tolerance,
     closes,
   );
-  const turned: IHumanGraspFrame = around(reached.turn);
-  return {
-    wrist,
-    approach: turned.approach,
-    grip,
-    colliders: target.colliders,
-    aperture: target.width,
-    ...(affordance === undefined
-      ? {}
-      : {
-          freedom: humanContactFreedom({
-            body,
-            side,
-            affordance,
-            grip,
-            axis: turned.axis,
-            hand: wrist.rotation,
+  return chosen(wrist, around(reached.turn));
+
+  function chosen(
+    wrist: IAutoMovieMotionHumanHand.IWrist,
+    turned: IHumanGraspFrame,
+  ): IHumanGripChoiceChosen {
+    return {
+      wrist,
+      approach: turned.approach,
+      grip,
+      colliders: target.colliders,
+      aperture: target.width,
+      ...(affordance === undefined
+        ? {}
+        : {
+            freedom: humanContactFreedom({
+              body,
+              side,
+              affordance,
+              grip,
+              axis: turned.axis,
+              hand: wrist.rotation,
+            }),
           }),
-        }),
-  };
+    };
+  }
 }
 
 /*
