@@ -1,27 +1,15 @@
 import type { IAutoMovieViewConic } from "@automovie/interface";
 
-/*
- * Numeric branch data shared before either capability performs its inverse.
- */
+/** Numeric branch data shared before either reader inverts. */
 export interface Selection {
-  /*
-   * Original quarter.
-   */
+  /** Original quarter. */
   q: number;
-  /*
-   * Original-quarter angle.
-   */
+  /** Angle within the original quarter. */
   local: number;
-  /*
-   * Distance to its final end.
-   */
+  /** Distance to its final end. */
   toEnd: number;
-  /*
-   * Selected source quarter.
-   */
+  /** Selected source quarter. */
   arc: IAutoMovieViewConic.IQuarter;
-  /*
-   * Actual rational piece.
-   */
+  /** Actual rational piece. */
   kind: IAutoMovieViewConic.IRay["kind"];
 }

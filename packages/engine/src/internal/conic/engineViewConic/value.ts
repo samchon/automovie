@@ -6,6 +6,12 @@ import { unread } from "./unread";
 import type { Selection } from "./Selection";
 import { selection } from "./types/selection";
 
+/**
+ * Read the radial value without phase derivatives.
+ *
+ * Throws for a failed curve, a phase without an admitted ray or a nonpositive
+ * radius.
+ */
 export function value(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,

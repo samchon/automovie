@@ -1,5 +1,10 @@
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
+/**
+ * Lift a station scalar `[value, ds, dss]` to a jet.
+ *
+ * The phase is held constant.
+ */
 export function fromStation(
   input: readonly [number, number, number],
 ): IAutoMovieConicFieldJet.IJet {

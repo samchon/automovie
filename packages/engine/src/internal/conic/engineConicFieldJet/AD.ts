@@ -1,5 +1,6 @@
 import type { IAutoMovieConicFieldJet } from "@automovie/interface";
 
+/** Source-partial algebra; each result is a fresh jet. */
 export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> =
   {
     /** Primal value without changing derivative data. */
@@ -60,10 +61,7 @@ export const AD: IAutoMovieConicFieldJet.IAlgebra<IAutoMovieConicFieldJet.IJet> 
     exp,
   };
 
-/*
- * Full two-variable product rule, with actual Hessian rather than Taylor
- * entries.
- */
+/** Multiply two jets by the two-variable product rule with full Hessians. */
 function multiply(
   a: IAutoMovieConicFieldJet.IJet,
   b: IAutoMovieConicFieldJet.IJet,
@@ -78,8 +76,8 @@ function multiply(
   ];
 }
 
-/*
- * Differentiate a=q*b, avoiding separately materialized reciprocal powers.
+/**
+ * Divide two jets by differentiating `a = q * b`, without reciprocal powers.
  */
 function divide(
   a: IAutoMovieConicFieldJet.IJet,
@@ -98,9 +96,7 @@ function divide(
   ];
 }
 
-/*
- * Implicit square-root recurrence avoids inverse powers of a tiny input value.
- */
+/** Square root of a jet by implicit recurrence, avoiding inverse powers. */
 function sqrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   const value: number = Math.sqrt(a[0]);
   const s: number = a[1] / (2 * value);
@@ -115,10 +111,7 @@ function sqrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   ];
 }
 
-/*
- * Differentiate y cubed equals a using representable root powers and first
- * jets.
- */
+/** Cube root of a jet by differentiating `y³ = a` with representable powers. */
 function cbrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   const value: number = Math.cbrt(a[0]);
   const square: number = value * value;
@@ -134,9 +127,7 @@ function cbrt(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   ];
 }
 
-/*
- * Log Hessian is the normalized input Hessian minus its gradient outer product.
- */
+/** Logarithm of a jet: normalized Hessian minus the gradient outer product. */
 function log(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   const s: number = a[1] / a[0];
   const p: number = a[2] / a[0];
@@ -150,9 +141,7 @@ function log(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   ];
 }
 
-/*
- * Reuse exp(a)*a_i before multiplying again in the Hessian's outer product.
- */
+/** Exponential of a jet, reusing `exp(a) * a_i` in the Hessian. */
 function exp(a: IAutoMovieConicFieldJet.IJet): IAutoMovieConicFieldJet.IJet {
   const value: number = Math.exp(a[0]);
   const s: number = value * a[1];

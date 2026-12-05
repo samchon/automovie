@@ -1,5 +1,6 @@
 import type { IAutoMovieConicHermite } from "@automovie/interface";
 
+/** Read the cubic's point and two derivatives in its unit parameter. */
 export function jet(
   patch: IAutoMovieConicHermite.IPatch,
   t: number,

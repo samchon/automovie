@@ -6,6 +6,7 @@ import { evaluate } from "./evaluate";
 import { orient } from "./orient";
 import { finish } from "./finish";
 
+/** Read quadratic source partials at an already selected numeric clock. */
 export function read(
   extents: readonly [
     IAutoMovieConicFieldJet.IJet,

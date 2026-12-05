@@ -2,6 +2,12 @@ import type { IAutoMovieViewSection } from "@automovie/interface";
 
 import { geometryFault } from "./geometryFault";
 
+/**
+ * Read a section's geometry or measured-girth fault, or `null`.
+ *
+ * A measured section is refused when its quadrature admits no finite, positive
+ * girth. Judge a bare section with `geometryFault`.
+ */
 export function fault(
   section: Pick<IAutoMovieViewSection.ISection, "conics" | "box" | "girth">,
 ): string | null {

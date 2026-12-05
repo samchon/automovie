@@ -2,6 +2,11 @@ import type { IAutoMovieAlgebra, IAutoMovieConicHermite, IAutoMovieConicHermiteF
 
 import { sumAtMaximum } from "./sumAtMaximum";
 
+/**
+ * Read the rational cubic point at a log-odds clock or an endpoint.
+ *
+ * Throws for an interior reading without its clock.
+ */
 export function projective<T>(
   ops: IAutoMovieAlgebra<T>,
   patch: IAutoMovieConicHermite.IPatch<T>,

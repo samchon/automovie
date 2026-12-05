@@ -1,5 +1,10 @@
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
+/**
+ * Convert a Cartesian point jet to a polar jet on a regular positive ray.
+ *
+ * Returns `null` at the origin or where the ray does not advance in phase.
+ */
 export function polar(
   c: readonly [number, number, number, number, number, number],
 ): IAutoMoviePolarSector.Jet | null {

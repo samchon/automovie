@@ -4,9 +4,10 @@ import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineC
 import { end } from "./end";
 import type { Own } from "./Own";
 
-/*
- * Build one invocation's quarters; null own preserves independent generic end
- * calculations.
+/**
+ * Build one preparation's quarters.
+ *
+ * A `null` own keeps the independent generic end calculations.
  */
 export function build<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,

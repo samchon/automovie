@@ -1,10 +1,11 @@
 import type { IAutoMovieQuarters, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 
-/*
- * The source radius toward each box corner. A failed source or an unread
- * ray keeps the bare zero, since a faulted section is still published with
- * its `fault` diagnostic.
+/**
+ * Read the source radius toward each box corner.
+ *
+ * A failed source or unread ray keeps zero, since a faulted section is still
+ * published with its fault.
  */
 export function diagonals(
   section: IAutoMovieViewSection.ISection,

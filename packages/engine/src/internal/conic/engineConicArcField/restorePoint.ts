@@ -2,9 +2,7 @@ import type { IAutoMovieAlgebra } from "@automovie/interface";
 
 import type { Basis } from "./Basis";
 
-/*
- * The same final point operations occur after velocity work in evaluate.
- */
+/** Finish the point from its basis with the operations `evaluate` uses. */
 export function restorePoint<T>(
   ops: IAutoMovieAlgebra<T>,
   basis: Basis<T>,

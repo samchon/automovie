@@ -3,6 +3,7 @@ import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineC
 import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEngineConicHermiteField";
 import { failure } from "../engineViewSectionField/failure";
 
+/** Evaluate one descriptor after validating this preparation's metadata. */
 export function evaluate(
   prepared: IAutoMovieViewSectionField.IPrepared,
   ray: IAutoMovieViewConic.IRay,
@@ -47,14 +48,7 @@ export function evaluate(
   return !reading.success ? reading : lift(reading);
 }
 
-/*
- * Convert the original numerical premise into its named failure record.
- */
-
-/*
- * Keep signed curvature products in logarithmic scale until the original final
- * exponential.
- */
+/** Multiply signed curvatures in log scale until the final exponential. */
 function curvatureProduct(
   logCurvature: number,
   a: number,
@@ -68,9 +62,7 @@ function curvatureProduct(
   );
 }
 
-/*
- * Remove the material clock with the unchanged normal shape-derivative formula.
- */
+/** Remove the material clock by the normal shape-derivative formula. */
 function lift(
   reading: IAutoMovieConicArcField.IReading,
 ): IAutoMovieViewSectionField.IRead {

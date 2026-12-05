@@ -2,6 +2,12 @@ import type { IAutoMovieViewChain } from "@automovie/interface";
 
 import { read } from "./read";
 
+/**
+ * Read the chain's radius at a phase, in millimetres.
+ *
+ * Throws for a faulted chain or a ray meeting no admitted arc point; `read` is
+ * the nullable reading.
+ */
 export function radius(
   section: IAutoMovieViewChain.ISection,
   phi: number,

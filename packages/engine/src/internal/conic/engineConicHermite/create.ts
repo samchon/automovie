@@ -3,6 +3,7 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 
 import { prepare } from "./prepare";
 
+/** Prepare a convex G2 end approximation, or a finite-arithmetic failure. */
 export function create(
   a: number,
   b: number,

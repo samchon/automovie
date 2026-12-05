@@ -7,6 +7,7 @@ import { AutoMovieEngineConicHermite } from "../../../geometry/AutoMovieEngineCo
 import type { Selection } from "./Selection";
 import { selection } from "./types/selection";
 
+/** Locate a periodic polar query's quarter and source piece. */
 export function read(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,

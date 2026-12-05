@@ -1,5 +1,6 @@
 import type { IAutoMovieConicArc, IAutoMovieConicArcField, IAutoMovieConicFieldJet } from "@automovie/interface";
 
+/** Admit and copy exactly the required source derivative orders. */
 export function finish(
   geometry: IAutoMovieConicArcField.IGeometry<IAutoMovieConicFieldJet.IJet>,
   ray: IAutoMovieConicArc.IRay,

@@ -2,6 +2,7 @@ import type { IAutoMovieQuarters, IAutoMovieViewSection } from "@automovie/inter
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
 
+/** Shared positive guide curvatures, in inverse millimetres. */
 export function curvatures(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieQuarters<number>,

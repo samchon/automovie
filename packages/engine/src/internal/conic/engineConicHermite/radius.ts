@@ -3,6 +3,11 @@ import type { IAutoMovieConicArc, IAutoMovieConicHermite, IAutoMoviePolarSector 
 import { locate } from "./locate";
 import { unread } from "./unread";
 
+/**
+ * Read the polar jet on the end's closed angular interval.
+ *
+ * Throws where the angle has no admitted ray; `locate` is the nullable reading.
+ */
 export function radius(
   patch: IAutoMovieConicHermite.IPatch,
   angle: number,

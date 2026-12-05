@@ -4,6 +4,7 @@ import { bare } from "./bare";
 import { length } from "./length";
 import { diagonals } from "./diagonals";
 
+/** Prepare the source section and its diagonal and girth observations. */
 export function of(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieQuarters<number>,

@@ -6,6 +6,11 @@ import { pointBasis } from "./pointBasis";
 import { restorePoint } from "./restorePoint";
 import type { Basis } from "./Basis";
 
+/**
+ * Read the rational point and unit tangent at a native parameter.
+ *
+ * Works in any algebra.
+ */
 export function evaluate<T>(
   ops: IAutoMovieAlgebra<T>,
   a: T,

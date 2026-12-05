@@ -5,6 +5,7 @@ import { viewSectionEllipse } from "../viewSectionEllipse";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
 
+/** Admitted common-shoulder reach, with each quarter's departure. */
 export function create(
   box: IAutoMovieViewSection.IBox,
   departures: IAutoMovieViewSection.ISection["shoulders"] = [0, 0, 0, 0],

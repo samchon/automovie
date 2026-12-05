@@ -1,6 +1,7 @@
 import type { IAutoMoviePolarSector, IAutoMovieViewConic, IAutoMovieViewSection } from "@automovie/interface";
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 
+/** Read a section's geometry fault, or `null`. */
 export function geometryFault(
   section: Pick<IAutoMovieViewSection.ISection, "conics" | "box">,
 ): string | null {

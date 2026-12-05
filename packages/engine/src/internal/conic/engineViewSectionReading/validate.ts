@@ -1,5 +1,11 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieViewConic, IAutoMovieViewSectionField } from "@automovie/interface";
 
+/**
+ * Check source data against its copied numeric geometry.
+ *
+ * `null` certifies this metadata check, not pole regularity or derivative
+ * accuracy.
+ */
 export function validate(
   prepared: IAutoMovieViewSectionField.IPrepared,
 ): string | null {
@@ -52,17 +58,12 @@ export function validate(
   return null;
 }
 
-/*
- * Compare one explicit tuple primal with the numeric snapshot.
- */
+/** Compare one explicit tuple primal with the numeric snapshot. */
 function same(value: IAutoMovieConicFieldJet.IJet, numeric: number): boolean {
   return value[0] === numeric;
 }
 
-/*
- * Check the fixed control/weight snapshot without requiring unused auxiliary
- * Hessians.
- */
+/** Check the control and weight snapshot, ignoring unused Hessians. */
 function patchMatches(
   a: IAutoMovieConicHermite.IPatch<IAutoMovieConicFieldJet.IJet> | null,
   b: IAutoMovieConicHermite.IPatch | null,

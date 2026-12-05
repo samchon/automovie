@@ -4,6 +4,11 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 
 import { interiorGuide } from "./interiorGuide";
 
+/**
+ * Read the conic point at a native parameter as a polar guide.
+ *
+ * The guide carries two analytic angle derivatives.
+ */
 export function guide(
   a: number,
   b: number,

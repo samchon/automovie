@@ -4,6 +4,11 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 import { logSum } from "./logSum";
 import { direction } from "./direction";
 
+/**
+ * Read the numeric phase geometry of a shared projective reading.
+ *
+ * Returns `null` where the tangent does not advance in phase.
+ */
 export function ray(
   patch: IAutoMovieConicHermite.IPatch,
   reading: IAutoMovieConicHermiteField.IProjective<number>,
@@ -74,9 +79,10 @@ export function ray(
   };
 }
 
-/*
- * Polar slope and second derivative from unit direction and logarithmic
- * geometric curvature; null where the tangent does not advance in phase.
+/**
+ * Read polar slope and second derivative from direction and log curvature.
+ *
+ * Null where the tangent does not advance in phase.
  */
 function polarGeometry(
   point: readonly [number, number],

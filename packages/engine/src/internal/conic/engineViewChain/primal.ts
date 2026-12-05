@@ -1,5 +1,6 @@
 import type { AutoMovieVector2Tuple, IAutoMovieConicFieldJet, IAutoMovieViewChain } from "@automovie/interface";
 
+/** Drop the station derivatives of station-jet inputs. */
 export function primal(
   input: IAutoMovieViewChain.IFieldInput,
 ): IAutoMovieViewChain.IInput {

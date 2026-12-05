@@ -3,6 +3,12 @@ import type { AutoMovieVector2Tuple, IAutoMovieViewChain } from "@automovie/inte
 import { evaluate } from "./evaluate";
 import { cross } from "./cross";
 
+/**
+ * Find where a phase's ray meets the chain.
+ *
+ * The one owner of phase reduction, arc lookup and point. Returns `null` for a
+ * faulted chain or no admitted root.
+ */
 export function read(
   section: IAutoMovieViewChain.ISection,
   phi: number,

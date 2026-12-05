@@ -5,6 +5,12 @@ import { viewSectionEllipse } from "../viewSectionEllipse";
 import { TOLERANCE } from "./TOLERANCE";
 import { measure } from "./measure";
 
+/**
+ * Find a section near a requested girth.
+ *
+ * Accepts the ellipse when its residual passes; otherwise tries one interior
+ * shoulder before searching the reach endpoints.
+ */
 export function nearby(
   box: IAutoMovieViewSection.IBox,
   departures: IAutoMovieViewSection.ISection["shoulders"],
@@ -12,7 +18,9 @@ export function nearby(
 ): IAutoMovieViewSectionRange.IFamily {
   const trials: Map<number, IAutoMovieViewSectionRange.ITrial> = new Map();
 
-  /*
+  /**
+   * Read the family at a station.
+   *
    * Public generic algebra callbacks never enter this numeric preparation.
    */
   const at: IAutoMovieViewSectionRange.IFamily["at"] = (

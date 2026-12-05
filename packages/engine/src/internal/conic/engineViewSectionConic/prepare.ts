@@ -3,6 +3,7 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
 import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewConic";
 
+/** Prepare shared guides and the native quadrature partition. */
 export function prepare(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieViewSection.ISection["shoulders"],

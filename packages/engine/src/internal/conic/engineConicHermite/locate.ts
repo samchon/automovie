@@ -4,6 +4,7 @@ import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEng
 import { locateReading } from "./locateReading";
 import type { Located } from "./Located";
 
+/** Locate a G2 ray once, keeping exact endpoint identities. */
 export function locate(
   patch: IAutoMovieConicHermite.IPatch,
   angle: number,

@@ -2,9 +2,7 @@ import type { IAutoMovieAlgebra } from "@automovie/interface";
 
 import type { Basis } from "./Basis";
 
-/*
- * Preserve the original pre-velocity operation order and normalization.
- */
+/** Prepare the normalized Bernstein terms in pre-velocity operation order. */
 export function pointBasis<T>(
   ops: IAutoMovieAlgebra<T>,
   a: T,

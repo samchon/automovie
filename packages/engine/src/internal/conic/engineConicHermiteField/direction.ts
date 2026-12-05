@@ -3,6 +3,7 @@ import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineC
 
 import { logSum } from "./logSum";
 
+/** Unit tangent from positive projective pair sums. */
 export function direction<T>(
   ops: IAutoMovieAlgebra<T>,
   patch: IAutoMovieConicHermite.IPatch<T>,

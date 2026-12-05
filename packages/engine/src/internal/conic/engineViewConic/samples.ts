@@ -3,6 +3,12 @@ import { AutoMovieEngineConicArc } from "../../../geometry/AutoMovieEngineConicA
 
 import { read } from "./read";
 
+/**
+ * Sample native conic-turn and G2-end boundary observations.
+ *
+ * The samples define no interpolant. A failed curve has none, and an angle
+ * without an admitted ray is omitted.
+ */
 export function samples(
   curve: IAutoMovieViewConic.ICurve,
 ): IAutoMoviePolarSector.IGuide[] {

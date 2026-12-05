@@ -4,8 +4,10 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 import { half } from "./half";
 import type { Inverse } from "./types/Inverse";
 
-/*
- * Preserve every inverse and normalization operation used by locate.
+/**
+ * Invert a phase to its nearest-end native parameter.
+ *
+ * Uses every inverse and normalization operation of `locate`.
  */
 export function inverse(
   a: number,

@@ -1,9 +1,6 @@
 import type { IAutoMoviePolarSector } from "@automovie/interface";
 
-/*
- * Read the existing polar quotient arithmetic from an already evaluated
- * normalized interior point.
- */
+/** Read the polar guide of an evaluated normalized interior point. */
 export function interiorGuide(
   A: number,
   B: number,

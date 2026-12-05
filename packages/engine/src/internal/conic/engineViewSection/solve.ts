@@ -8,6 +8,7 @@ import { observations } from "./observations";
 import { diagonals } from "./diagonals";
 import type { Measured } from "./Measured";
 
+/** Solve the source section of a requested girth, or its reach diagnostic. */
 export function solve(
   producer: string,
   box: IAutoMovieViewSection.IBox,
@@ -107,21 +108,12 @@ export function solve(
   }
 }
 
-/*
- * Decorate only a selected public section, retaining its already measured
- * girth.
- */
+/** Decorate a selected public section, keeping its measured girth. */
 function completed(value: Measured): IAutoMovieViewSection.ISection {
   const section: IAutoMovieViewSection.ISection = observations(value);
   section.diagonals = diagonals(section);
   return section;
 }
 
-/*
- * Accepted measured girth residual, in source length units (kernel
- * millimetres).
- */
-/*
- * Bounded Illinois residual evaluations.
- */
+/** Bounded Illinois residual evaluations. */
 const ITERATIONS: number = 100;

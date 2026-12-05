@@ -3,6 +3,11 @@ import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngi
 
 import { observations } from "./observations";
 
+/**
+ * Prepare only the source and its observation partition.
+ *
+ * Measures stay at zero.
+ */
 export function bare(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieQuarters<number>,

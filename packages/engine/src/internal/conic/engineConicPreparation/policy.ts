@@ -3,10 +3,7 @@ import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineC
 
 import type { Own } from "./Own";
 
-/*
- * Retain own values only for the fixed-AD assembly; generic calls preserve
- * their original effects.
- */
+/** Keep own values only for the fixed source-algebra assembly. */
 export function policy<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,
   extents: readonly T[],

@@ -1,9 +1,6 @@
 import type { IAutoMovieAlgebra } from "@automovie/interface";
 
-/*
- * Preserve the ordered log-sum arithmetic while reusing an already read
- * primal gauge.
- */
+/** Sum logs in order, reusing an already read primal gauge. */
 export function sumAtMaximum<T>(
   ops: IAutoMovieAlgebra<T>,
   values: readonly T[],

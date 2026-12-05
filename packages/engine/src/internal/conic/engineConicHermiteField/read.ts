@@ -5,6 +5,7 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 import { projective } from "./projective";
 import { direction } from "./direction";
 
+/** Read prepared G2 source partials at the final primal clock. */
 export function read(
   patch: IAutoMovieConicHermite.IPatch<IAutoMovieConicFieldJet.IJet>,
   ray: IAutoMovieConicArc.IRay,

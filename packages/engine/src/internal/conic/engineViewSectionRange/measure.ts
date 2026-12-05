@@ -1,6 +1,7 @@
 import type { IAutoMovieSource, IAutoMovieViewSection } from "@automovie/interface";
 import { AutoMovieEngineViewSectionConic } from "../../../geometry/AutoMovieEngineViewSectionConic";
 
+/** Prepare and measure a numeric candidate before admission. */
 export function measure(
   box: IAutoMovieViewSection.IBox,
   shoulders: IAutoMovieViewSection.ISection["shoulders"],

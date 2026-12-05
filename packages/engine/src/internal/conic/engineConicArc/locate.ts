@@ -7,6 +7,7 @@ import { interiorGuide } from "./interiorGuide";
 import { inverse } from "./inverse";
 import type { Inverse } from "./types/Inverse";
 
+/** Locate the ray of a phase once, for both numeric and source readers. */
 export function locate(
   a: number,
   b: number,

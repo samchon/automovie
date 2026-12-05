@@ -4,8 +4,8 @@ import { AutoMovieEngineConicHermiteField } from "../../../geometry/AutoMovieEng
 
 import type { Located } from "./Located";
 
-/*
- * The original inverse, including its exact endpoint and residual policy.
+/**
+ * Invert an angle on the patch, with its exact endpoint and residual policy.
  */
 export function locateReading(
   patch: IAutoMovieConicHermite.IPatch,

@@ -4,6 +4,7 @@ import { AutoMovieEngineViewSectionReading } from "../../../geometry/AutoMovieEn
 
 import { failure } from "./failure";
 
+/** Read one polar ray and its radial 2-jet over the station. */
 export function read(
   prepared: IAutoMovieViewSectionField.IPrepared,
   phi: number,

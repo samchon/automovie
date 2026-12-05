@@ -1,5 +1,6 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieViewConic } from "@automovie/interface";
 
+/** Project prepared algebra-valued geometry to numeric lookup data. */
 export function primal<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,
   curve: IAutoMovieViewConic.ICurve<T>,
@@ -25,10 +26,7 @@ export function primal<T>(
   };
 }
 
-/*
- * Copy one prepared patch's primal values; no preparation formula is
- * repeated.
- */
+/** Copy one prepared patch's primal values without repeating preparation. */
 function projectedPatch<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,
   patch: IAutoMovieConicHermite.IPatch<T> | null,

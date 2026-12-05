@@ -1,6 +1,11 @@
 import type { IAutoMovieConicFieldJet, IAutoMovieConicHermite, IAutoMovieResult } from "@automovie/interface";
 import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineConicArcField";
 
+/**
+ * Apply the G2 end formula to this preparation's own curvature.
+ *
+ * Callers either just computed it or use the fixed source algebra plan.
+ */
 export function end<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,
   a: T,

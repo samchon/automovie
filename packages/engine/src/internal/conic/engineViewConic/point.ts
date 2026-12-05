@@ -5,6 +5,7 @@ import { AutoMovieEngineConicHermite } from "../../../geometry/AutoMovieEngineCo
 import type { Selection } from "./Selection";
 import { selection } from "./types/selection";
 
+/** Locate a phase's value in the selected quarter and source piece. */
 export function point(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,

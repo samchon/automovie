@@ -3,10 +3,7 @@ import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewC
 
 import type { Measured } from "./Measured";
 
-/*
- * Public records retain every original observation, including failed-source
- * numbers.
- */
+/** Build the public observation records, keeping failed-source numbers. */
 export function observations(value: Measured): IAutoMovieViewSection.ISection {
   return {
     box: value.box,

@@ -4,6 +4,7 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 import { inverse } from "./inverse";
 import type { Inverse } from "./types/Inverse";
 
+/** Read the point at a phase, without tangent or polar derivatives. */
 export function point(
   a: number,
   b: number,

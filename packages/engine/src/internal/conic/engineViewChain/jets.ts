@@ -6,6 +6,13 @@ import { of } from "./of";
 import { primal } from "./primal";
 import { read } from "./read";
 
+/**
+ * Prepare the native jets of a chain at one station.
+ *
+ * Each phase reads its ray and the radius Hessian over station and phase. The
+ * reader returns `null` where `read` has none or the phase speed vanishes.
+ * Returns the chain's fault instead of a reader.
+ */
 export function jets(
   input: IAutoMovieViewChain.IFieldInput,
 ): IAutoMovieResult<Reader> {
@@ -139,9 +146,10 @@ export function jets(
 
 type Reader = AutoMovieEngineViewChain.Reader;
 
-/*
- * Atan2 of a point jet as a jet: first partials `B x B_i / |B|^2`, second
- * partials by the quotient rule.
+/**
+ * Read a point jet's atan2 as a jet.
+ *
+ * First partials are `B x B_i / |B|^2`; second partials by the quotient rule.
  */
 function phase(
   B: [IAutoMovieConicFieldJet.IJet, IAutoMovieConicFieldJet.IJet],

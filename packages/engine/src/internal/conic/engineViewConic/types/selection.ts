@@ -2,10 +2,7 @@ import type { IAutoMovieViewConic } from "@automovie/interface";
 
 import type { Selection } from "../Selection";
 
-/*
- * Preserve the existing signed small-distance arithmetic and branch
- * boundaries.
- */
+/** Select the branch with signed small-distance arithmetic. */
 export function selection(
   curve: IAutoMovieViewConic.ICurve,
   phi: number,

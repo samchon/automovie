@@ -2,6 +2,7 @@ import type { AutoMovieVector2Tuple, IAutoMovieViewChain } from "@automovie/inte
 
 import { cross } from "./cross";
 
+/** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(
   input: IAutoMovieViewChain.IInput,
 ): IAutoMovieViewChain.ISection {

@@ -4,6 +4,11 @@ import { unread } from "./unread";
 import { locateReading } from "./locateReading";
 import type { Located } from "./Located";
 
+/**
+ * Read only the radius of the admitted projective point.
+ *
+ * Throws where the angle has no admitted ray or the radius is not positive.
+ */
 export function value(
   patch: IAutoMovieConicHermite.IPatch,
   angle: number,

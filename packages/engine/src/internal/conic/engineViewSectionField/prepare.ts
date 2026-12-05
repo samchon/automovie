@@ -5,6 +5,13 @@ import { AutoMovieEngineViewConic } from "../../../geometry/AutoMovieEngineViewC
 
 import { failure } from "./failure";
 
+/**
+ * Prepare extent and effective shoulder jets at one regular station.
+ *
+ * Each quarter supplies `[value, first, second]` over the station in
+ * millimetres. The first invalid input returns its field and quarter
+ * diagnostic.
+ */
 export function prepare(
   extents: readonly IAutoMovieViewSectionField.IStationJet[],
   shoulders: readonly IAutoMovieViewSectionField.IStationJet[],
@@ -46,9 +53,7 @@ export function prepare(
   };
 }
 
-/*
- * Actual regular station jets contain three scalars.
- */
+/** Read a regular station jet's three scalars. */
 function stationJet(
   value: readonly number[] | undefined,
 ): value is IAutoMovieViewSectionField.IStationJet {

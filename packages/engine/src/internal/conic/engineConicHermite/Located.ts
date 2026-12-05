@@ -1,19 +1,11 @@
 import type { IAutoMovieConicHermiteField } from "@automovie/interface";
 
-/*
- * A final projective reading of the unchanged bounded numeric inverse.
- */
+/** Final projective reading of the bounded numeric inverse. */
 export interface Located {
-  /*
-   * Same final point/log probabilities.
-   */
+  /** Final point and log probabilities. */
   reading: IAutoMovieConicHermiteField.IProjective<number>;
-  /*
-   * Null only for an explicit endpoint.
-   */
+  /** Native clock; null only for an explicit endpoint. */
   clock: number | null;
-  /*
-   * Explicit selected position.
-   */
+  /** Explicit selected position. */
   position: "first" | "interior" | "last";
 }

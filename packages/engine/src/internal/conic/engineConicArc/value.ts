@@ -5,6 +5,11 @@ import { outside } from "./outside";
 import { inverse } from "./inverse";
 import type { Inverse } from "./types/Inverse";
 
+/**
+ * Read the radius at a phase by the same inverse as `locate`.
+ *
+ * Throws outside `[0, π/2]` or where the radius is not positive.
+ */
 export function value(a: number, b: number, r: number, phi: number): number {
   const selected: Inverse | null = inverse(a, b, r, phi);
   if (selected === null) throw outside(phi);

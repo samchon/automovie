@@ -3,6 +3,7 @@ import { AutoMovieEngineConicArcField } from "../../../geometry/AutoMovieEngineC
 import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineConicFieldJet";
 import { AutoMovieEngineConicPreparation } from "../../../geometry/AutoMovieEngineConicPreparation";
 
+/** Prepare exact conics and only their necessary shared-curvature supports. */
 export function create(
   extents: readonly number[],
   shoulders: readonly number[],
@@ -29,9 +30,10 @@ export function create(
   return curve;
 }
 
-/*
- * The existing bounded native-turn partition, used only to split numerical
- * quadrature. Normalized extents preserve its angular meaning.
+/**
+ * Read the bounded native-turn partition that splits numerical quadrature.
+ *
+ * Normalized extents preserve its angular meaning.
  */
 function turned(a: number, b: number, r: number, share: number): number {
   const scale: number = Math.max(a, b);

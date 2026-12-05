@@ -2,6 +2,7 @@ import type { IAutoMovieAlgebra } from "@automovie/interface";
 
 import { sumAtMaximum } from "./sumAtMaximum";
 
+/** Stable logarithm of a positive sum with a primal scaling gauge. */
 export function logSum<T>(
   ops: IAutoMovieAlgebra<T>,
   values: readonly T[],

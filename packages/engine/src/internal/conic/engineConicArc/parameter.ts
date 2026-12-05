@@ -3,6 +3,7 @@ import { AutoMovieEngineConicFieldJet } from "../../../geometry/AutoMovieEngineC
 
 import { half } from "./half";
 
+/** Native parameter of the ray at angle `phi` in `[0, π/2]`. */
 export function parameter(
   a: number,
   b: number,
